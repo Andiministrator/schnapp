@@ -113,7 +113,7 @@ func (s *Sitzung) Einfuegen(q *document.Dokument, pruefe func(*document.Dokument
 		}
 		alle := append(s.D.ObjekteOhneZug(), os...)
 		if len(alle) > document.MaxObjekte {
-			return nil, fmt.Errorf("canvas: mehr als %d Objekte", document.MaxObjekte)
+			return nil, fmt.Errorf("canvas: %w: mehr als %d Objekte", document.ErrObjekteVoll, document.MaxObjekte)
 		}
 		if _, err := probe.HinzufuegenMehrere(alle); err != nil {
 			return nil, err

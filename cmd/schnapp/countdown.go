@@ -15,12 +15,18 @@ import (
 // Uhr und Pause des Countdowns; Tests tauschen sie. Der letzte Hinweis schließt hinweisWeg (mcp.go, F-490) vor der
 // Aufnahme, damit er nicht im Bild steht.
 var (
-	countdownJetzt   = time.Now
-	countdownSchlaf  = time.Sleep
-	countdownErsetze = func(ctx context.Context, id uint32, titel, text string) (uint32, error) {
+	countdownJetzt  = time.Now
+	countdownSchlaf = time.Sleep
+	// countdownErsetze zeigt oder ersetzt den Hinweis; mit knopf trägt er „Cancel“ (nur wenn das Abonnement steht,
+	// sonst wäre der Knopf ohne Wirkung, F-1060).
+	countdownErsetze = func(ctx context.Context, id uint32, titel, text string, knopf bool) (uint32, error) {
+		if !knopf {
+			return countdownOhneKnopf(ctx, id, titel, text)
+		}
 		return countdownMitKnopf(ctx, id, titel, text, aktionAbbrechen, i18n.T("Cancel"))
 	}
 	countdownMitKnopf  = notify.ErsetzeMitAktion
+	countdownOhneKnopf = notify.Ersetze
 	countdownSchliesse = notify.Schliesse
 	// countdownAbo abonniert die Knöpfe der Hinweise (ADR-0042 Nachtrag 2); ein Fehler heißt: ohne „Abbrechen“.
 	countdownAbo = notify.Aktionen
@@ -101,7 +107,7 @@ func countdown(sek int, fehler io.Writer) (abgebrochen bool) {
 		if !aufgegeben && n != gezeigt {
 			ctx, abbrechen := context.WithTimeout(context.Background(), hinweisFrist)
 			neu, err := countdownErsetze(ctx, id, i18n.T("Screenshot"),
-				fmt.Sprintf(i18n.N("Capturing in %d second", "Capturing in %d seconds", n), n))
+				fmt.Sprintf(i18n.N("Capturing in %d second", "Capturing in %d seconds", n), n), knoepfe != nil)
 			abbrechen()
 			if err != nil {
 				diagnose(fehler, "Countdown-Hinweis: %v", err)

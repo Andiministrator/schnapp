@@ -98,7 +98,7 @@ func TestCountdown(t *testing.T) {
 	var ersetzt []uint32
 	var zuBei time.Duration
 	start := jetzt
-	countdownErsetze = func(_ context.Context, id uint32, _, text string) (uint32, error) {
+	countdownErsetze = func(_ context.Context, id uint32, _, text string, _ bool) (uint32, error) {
 		texte = append(texte, text)
 		ersetzt = append(ersetzt, id)
 		return 7, nil
@@ -127,7 +127,7 @@ func TestCountdown(t *testing.T) {
 	// Ohne Dienst: kein Schließen, trotzdem volle Wartezeit.
 	start = jetzt
 	aufrufe := 0
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) {
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) {
 		aufrufe++
 		return 0, errors.New("kein Dienst")
 	}

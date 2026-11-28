@@ -2,7 +2,6 @@
 
 Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
-
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 
 - **Eine Testattrappe muss die Lebensdauer des Echten nachbilden (F-1052).** Der Countdown übergab dem Abonnement
@@ -15,6 +14,9 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
   Lesen nicht mehr `Gleich`.
 - **Eine Grenze gilt erst, wenn jeder Weg sie prüft, der die Größe ändern kann (F-1055)** — Hinzufügen reicht nicht,
   Ersetzen und Züge gehören dazu. Erst dann darf eine Prüfung weiter hinten (Schreiber) entfallen.
+- **Eine Absenderregel beim Bus schützt nur vor gestreuten Signalen (F-1058).** Ein an die eigene Verbindung gerichtetes
+  Signal stellt der Bus ohne Regel zu; wer nur einem Dienst glauben will, vergleicht `sig.Sender` selbst mit
+  `GetNameOwner`. `dbus.SessionBus()` merkt die Verbindung je Prozess: Tests auf eigenem Bus gehören in einen Test.
 - **`grep … | head -1 || sed …` ergänzt nie etwas:** Der Status der Pipe ist der von `head` (immer 0). Für „fehlt,
   dann ergänzen“ `grep -q … || …` ohne Pipe.
 

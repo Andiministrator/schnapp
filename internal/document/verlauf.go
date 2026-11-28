@@ -239,7 +239,7 @@ func (d *Dokument) Hinzufuegen(o Objekt) (int, error) {
 		return 0, ErrZugLaeuft
 	}
 	if len(d.objekte) >= MaxObjekte {
-		return 0, fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return 0, fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if err := d.pruefeFreihandDazu(o); err != nil {
 		return 0, err
@@ -310,7 +310,7 @@ func (d *Dokument) BeginneNeuenZug(o Objekt) (int, error) {
 		return 0, ErrZugLaeuft
 	}
 	if len(d.objekte) >= MaxObjekte {
-		return 0, fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return 0, fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if _, ok := o.(Freihand); ok && d.FreihandPlatz() < MaxFreihandPunkte {
 		// Der Zug wächst bis MaxFreihandPunkte; Platz für einen ganzen Strich muss da sein (F-1051).

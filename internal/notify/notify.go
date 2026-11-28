@@ -122,26 +122,44 @@ func Aktionen(ctx context.Context, aufbau time.Duration) (aus <-chan Aktion, feh
 	return k, nil
 }
 
+// aufraeumFrist begrenzt das Abmelden der Regel beim Bus (F-1061): Ein hängender Bus hält die Goroutine sonst ewig.
+const aufraeumFrist = 2 * time.Second
+
 func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion) error {
 	c, err := dbus.SessionBus()
 	if err != nil {
 		return err
 	}
-	// Nur Signale des Benachrichtigungsdienstes: Der Bus vergleicht den Absender mit dem Inhaber des Namens; ein
-	// anderes Programm kann den Countdown so nicht abbrechen (Kritik F-1054).
+	// Nur Signale des Benachrichtigungsdienstes: Für gestreute Signale vergleicht der Bus den Absender mit dem Inhaber
+	// des Namens (F-1054). Ein an diese Verbindung gerichtetes Signal stellt der Bus aber ohne Regel zu; deshalb
+	// vergleicht die Goroutine den Absender selbst mit dem Inhaber (F-1058).
 	regel := []dbus.MatchOption{dbus.WithMatchSender(dienst), dbus.WithMatchObjectPath(pfad),
 		dbus.WithMatchInterface(dienst), dbus.WithMatchMember("ActionInvoked")}
+	abmelden := func() {
+		actx, aende := context.WithTimeout(context.Background(), aufraeumFrist)
+		_ = c.RemoveMatchSignalContext(actx, regel...)
+		aende()
+	}
 	fctx, ende := context.WithTimeout(ctx, aufbau)
 	defer ende()
 	if err := c.AddMatchSignalContext(fctx, regel...); err != nil { // kehrt erst zurück, wenn der Bus die Regel kennt
+		abmelden() // die Frist kann abgelaufen sein, als der Bus die Regel schon kannte (F-1061)
 		return err
 	}
+	inhaber := func(fctx context.Context) string {
+		var n string
+		if c.BusObject().CallWithContext(fctx, "org.freedesktop.DBus.GetNameOwner", 0, dienst).Store(&n) != nil {
+			return ""
+		}
+		return n
+	}
+	bekannt := inhaber(fctx) // leer: noch kein Dienst; dann wird beim ersten Signal gefragt
 	roh := make(chan *dbus.Signal, 16)
 	c.Signal(roh)
 	go func() {
 		defer func() {
 			c.RemoveSignal(roh)
-			_ = c.RemoveMatchSignal(regel...)
+			abmelden()
 		}()
 		for {
 			select {
@@ -151,6 +169,15 @@ func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion)
 				a, ok := aktionAus(sig)
 				if !ok {
 					continue
+				}
+				if sig.Sender != bekannt {
+					// Der Dienst kann neu gestartet sein: einmal nachfragen, sonst gilt das Signal nicht.
+					qctx, qende := context.WithTimeout(ctx, aufraeumFrist)
+					bekannt = inhaber(qctx)
+					qende()
+					if bekannt == "" || sig.Sender != bekannt {
+						continue
+					}
 				}
 				select {
 				case aus <- a:

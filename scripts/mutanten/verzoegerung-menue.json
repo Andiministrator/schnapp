@@ -103,7 +103,9 @@
     "datei": "internal/notify/notify.go",
     "paket": "./internal/notify",
     "alt": "dbus.WithMatchSender(dienst), ",
-    "neu": ""
+    "neu": "",
+    "aequivalent": true,
+    "grund": "Seit F-1058 vergleicht die Goroutine von echtAbonniere jeden Absender mit dem Inhaber des Dienstnamens; ohne WithMatchSender kommen gestreute Signale Fremder zwar an, werden dort aber verworfen (mutiert in VM17). Die Regel spart nur die Zustellung."
   },
   {
     "name": "VM16 Abonnement endet mit der Aufbaufrist (F-1052)",
@@ -111,5 +113,19 @@
     "paket": "./internal/notify",
     "alt": "\t\t\tcase <-ctx.Done():\n\t\t\t\treturn",
     "neu": "\t\t\tcase <-fctx.Done():\n\t\t\t\treturn"
+  },
+  {
+    "name": "VM17 gerichtete Signale fremder Absender (F-1058)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "\t\t\t\tif sig.Sender != bekannt {",
+    "neu": "\t\t\t\tif false {"
+  },
+  {
+    "name": "VM18 Knopf auch ohne Abonnement (F-1060)",
+    "datei": "cmd/schnapp/countdown.go",
+    "paket": "./cmd/schnapp",
+    "alt": "n), knoepfe != nil)",
+    "neu": "n), true)"
   }
 ]

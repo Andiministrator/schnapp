@@ -105,7 +105,7 @@ func (d *Dokument) FuegeEinMehrere(os []Objekt, ueber []int) ([]int, error) {
 		return nil, nil // nichts einzufügen: kein leerer Schritt im Verlauf (F-898)
 	}
 	if len(d.objekte)+len(os) > MaxObjekte {
-		return nil, fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return nil, fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if err := d.pruefeFreihandDazu(os...); err != nil {
 		return nil, err
@@ -257,7 +257,7 @@ func (d *Dokument) HinzufuegenMehrere(os []Objekt) ([]int, error) {
 		return nil, nil // kein leerer Schritt im Verlauf
 	}
 	if len(d.objekte)+len(os) > MaxObjekte {
-		return nil, fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return nil, fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if err := d.pruefeFreihandDazu(os...); err != nil {
 		return nil, err

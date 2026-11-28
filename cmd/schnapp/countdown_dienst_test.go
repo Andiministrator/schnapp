@@ -29,7 +29,7 @@ func TestKritikHaengenderDienstVerlaengertNicht(t *testing.T) {
 	jetzt := kritikUhr(t)
 	start := *jetzt
 	aufrufe := 0
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) {
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) {
 		aufrufe++
 		*jetzt = jetzt.Add(5 * time.Second) // notify.frist
 		return 0, errors.New("notify: context deadline exceeded")
@@ -50,7 +50,7 @@ func TestKritikHaengenderDienstVerlaengertNicht(t *testing.T) {
 func TestKritikLangsamerDienstHaeltAbstand(t *testing.T) {
 	jetzt := kritikUhr(t)
 	var zu time.Time
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) {
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) {
 		*jetzt = jetzt.Add(700 * time.Millisecond)
 		return 7, nil
 	}
@@ -70,7 +70,7 @@ func TestKritikLangsamerDienstHaeltAbstand(t *testing.T) {
 func TestKritikZahlStimmtBeiVerzug(t *testing.T) {
 	jetzt := kritikUhr(t)
 	start := *jetzt
-	countdownErsetze = func(_ context.Context, _ uint32, _, text string) (uint32, error) {
+	countdownErsetze = func(_ context.Context, _ uint32, _, text string, _ bool) (uint32, error) {
 		rest := 3*time.Second - jetzt.Sub(start)
 		t.Logf("bei Rest %v gezeigt: %q", rest, text)
 		*jetzt = jetzt.Add(2500 * time.Millisecond)
@@ -88,7 +88,7 @@ func TestKritikZahlStimmtBeiVerzug(t *testing.T) {
 func TestKritikKennungBleibtNachFehler(t *testing.T) {
 	kritikUhr(t)
 	n := 0
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) {
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) {
 		n++
 		if n == 1 {
 			return 7, nil
@@ -144,7 +144,7 @@ func TestCountdownAbbrechen(t *testing.T) {
 	abbruchAttrappe(t, jetzt, 2, notify.Aktion{ID: 7, Schluessel: aktionAbbrechen})
 	var hinweise int
 	var zu []uint32
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) { hinweise++; return 7, nil }
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) { hinweise++; return 7, nil }
 	countdownSchliesse = func(_ context.Context, id uint32) error { zu = append(zu, id); return nil }
 	if !countdown(5, io.Discard) {
 		t.Fatal("nicht abgebrochen")
@@ -167,7 +167,7 @@ func TestCountdownFremderKnopf(t *testing.T) {
 			jetzt := kritikUhr(t)
 			start := *jetzt
 			abbruchAttrappe(t, jetzt, 1, a)
-			countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) { return 7, nil }
+			countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) { return 7, nil }
 			countdownSchliesse = func(context.Context, uint32) error { return nil }
 			if countdown(3, io.Discard) {
 				t.Fatal("abgebrochen")
@@ -186,7 +186,7 @@ func TestCountdownOhneAbo(t *testing.T) {
 	alt := countdownAbo
 	t.Cleanup(func() { countdownAbo = alt })
 	countdownAbo = func(context.Context, time.Duration) (<-chan notify.Aktion, error) { return nil, errors.New("kein Bus") }
-	countdownErsetze = func(context.Context, uint32, string, string) (uint32, error) { return 7, nil }
+	countdownErsetze = func(context.Context, uint32, string, string, bool) (uint32, error) { return 7, nil }
 	countdownSchliesse = func(context.Context, uint32) error { return nil }
 	if countdown(2, io.Discard) || jetzt.Sub(start) < 2*time.Second {
 		t.Errorf("ohne Abo: %v gewartet", jetzt.Sub(start))
@@ -202,10 +202,44 @@ func TestCountdownHinweisMitKnopf(t *testing.T) {
 		schluessel, text = s, b
 		return id + 1, nil
 	}
-	if id, err := countdownErsetze(context.Background(), 4, "T", "x"); err != nil || id != 5 {
+	if id, err := countdownErsetze(context.Background(), 4, "T", "x", true); err != nil || id != 5 {
 		t.Fatalf("Kennung %d, Fehler %v", id, err)
 	}
 	if schluessel != aktionAbbrechen || text != "Cancel" {
 		t.Errorf("Knopf %q %q", schluessel, text)
+	}
+	// F-1060: Ohne Abonnement kein Knopf, der nichts tut.
+	altO := countdownOhneKnopf
+	t.Cleanup(func() { countdownOhneKnopf = altO })
+	ohne := false
+	countdownOhneKnopf = func(_ context.Context, id uint32, _, _ string) (uint32, error) { ohne = true; return id, nil }
+	schluessel = ""
+	if _, err := countdownErsetze(context.Background(), 4, "T", "x", false); err != nil || !ohne || schluessel != "" {
+		t.Errorf("ohne Knopf: Fehler %v, ohne %v, Knopf %q", err, ohne, schluessel)
+	}
+}
+
+// F-1060: Der Countdown fragt den Knopf nur an, wenn das Abonnement steht.
+func TestCountdownKnopfNurMitAbo(t *testing.T) {
+	for _, mitAbo := range []bool{false, true} {
+		jetzt := kritikUhr(t)
+		if mitAbo {
+			abbruchAttrappe(t, jetzt, 0, notify.Aktion{})
+		}
+		var knoepfe []bool
+		countdownErsetze = func(_ context.Context, _ uint32, _, _ string, knopf bool) (uint32, error) {
+			knoepfe = append(knoepfe, knopf)
+			return 7, nil
+		}
+		countdownSchliesse = func(context.Context, uint32) error { return nil }
+		countdown(2, io.Discard)
+		if len(knoepfe) == 0 {
+			t.Fatal("kein Hinweis")
+		}
+		for _, k := range knoepfe {
+			if k != mitAbo {
+				t.Errorf("mit Abo %v: Knopf %v", mitAbo, k)
+			}
+		}
 	}
 }

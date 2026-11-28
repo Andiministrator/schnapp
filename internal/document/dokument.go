@@ -61,6 +61,8 @@ var (
 	ErrUnbekannt   = errors.New("document: Objekt unbekannt")
 	ErrNichtsDa    = errors.New("document: nichts rückgängig zu machen oder zu wiederholen")
 	ErrBildGroesse = errors.New("document: Bildgröße ungültig")
+	// ErrObjekteVoll: Das Dokument hätte mehr als MaxObjekte Objekte (F-1059: Doppeln meldet es).
+	ErrObjekteVoll = errors.New("document: Grenze der Objekte erreicht")
 )
 
 // Neu legt ein Dokument mit einer Kopie von bild als Original an. Die Kopie schützt davor, dass der Aufrufer die Pixel

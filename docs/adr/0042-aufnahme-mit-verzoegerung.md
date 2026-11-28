@@ -22,7 +22,7 @@ klickt. Snagit, Spectacle und Flameshot bieten deshalb eine Wartezeit vor der Au
    F-490), damit er nicht im Bild steht; die Gesamtzeit bleibt N Sekunden. Gibt es keinen Benachrichtigungsdienst, wird
    trotzdem gewartet.
 5. **MCP und Editor:** Der MCP-Server kennt keine Verzögerung; „Neue Aufnahme“ im Editor (Karte #341) soll die Stufen
-   später anbieten.
+   später anbieten (erledigt mit Nachtrag 2, Karte #396).
 
 ## Erwogene Alternativen
 - **Eigenes Countdown-Fenster:** braucht ein zweites Gio-Fenster vor der Aufnahme und müsste ebenso verschwinden; die
@@ -33,7 +33,9 @@ klickt. Snagit, Spectacle und Flameshot bieten deshalb eine Wartezeit vor der Au
 `cmd/schnapp/argumente.go`, `main.go` (`plane`), `aufnehmen.go` (`anschluesse.warte`), `countdown.go`;
 `internal/notify` (`Ersetze`); `internal/settings` (`Verzoegerung`, `MaxVerzoegerung`); Tafel
 `internal/ui/einstellungen_logik.go`. Tests und Mutanten `scripts/mutanten/verzoegerung.json`. Echtlauf mit
-Benachrichtigung in der Plasma-Sitzung offen.
+Benachrichtigung in der Plasma-Sitzung offen. Seit Nachtrag 2 dazu: `internal/notify` (`ErsetzeMitAktion`,
+`Aktionen`, Test auf eigenem Bus `abo_bus_test.go`), `internal/ui/neueaufnahme.go`, `oberflaeche.go`, `menue.go`,
+`cmd/schnapp/main.go` (`neueAufnahmeArgs`), Mutanten `scripts/mutanten/verzoegerung-menue.json`.
 
 ## Nachtrag 1 (27.11.2026, Kritik #338, F-938, F-939, F-941)
 1. **Wartezeit hängt nur an der Uhr (F-938):** Jeder Hinweis hat eine Frist von 800 ms; nach dem ersten Fehler gibt der
@@ -43,7 +45,8 @@ Benachrichtigung in der Plasma-Sitzung offen.
    Dienst), wartet der Countdown 600 ms ab dem Schließen; ein sauberes Bild geht vor der genauen Gesamtzeit.
 3. **Abbrechen (F-941, Entscheidung Claude):** Ein laufender Countdown lässt sich nur mit Strg+C im Terminal abbrechen;
    vom Tastenkürzel gestartet wartet er ab, beim Bereich führt Esc im Overlay heraus. Eine Aktion „Abbrechen“ am
-   Hinweis (`ActionInvoked`) kommt erst mit dem Menü „Neue Aufnahme“ (#341) in Betracht; bis dahin bleibt es so.
+   Hinweis (`ActionInvoked`) kommt erst mit dem Menü „Neue Aufnahme“ (#341) in Betracht; bis dahin bleibt es so. (Abgelöst durch Nachtrag 2
+   Punkt 3, Karte #396.)
 
 ## Nachtrag 2 (28.11.2026, Karte #396; ADR-0046 Nachtrag 1 Punkt 9, F-941)
 1. **Verzögerung im Menü:** Datei → „New capture“ (Strg+N) nimmt wie bisher mit `[capture] delay` auf. Darunter stehen
@@ -62,6 +65,9 @@ Benachrichtigung in der Plasma-Sitzung offen.
    Tastenkürzel oder aus dem Terminal.
 4. **Nach der Kritik der Sitzung (28.11.2026, Fable):** Das Abonnement lebt bis zum Ende des Countdowns; die Frist von
    800 ms gilt nur für das Anmelden beim Bus (`notify.Aktionen(ctx, aufbau)`). Die erste Fassung band die Lebensdauer
-   an die Frist, und kein Klick kam an (F-1052). Die Regel nimmt nur Signale des Inhabers von
-   `org.freedesktop.Notifications` an (`WithMatchSender`), ein anderes Programm bricht nichts ab (F-1054). Geprüft auf
+   an die Frist, und kein Klick kam an (F-1052). Die Regel nimmt nur gestreute Signale des Inhabers von
+   `org.freedesktop.Notifications` an (`WithMatchSender`, F-1054); ein an die eigene Verbindung gerichtetes Signal
+   stellt der Bus ohne Regel zu, deshalb vergleicht das Abonnement jeden Absender mit dem Inhaber (`GetNameOwner`,
+   bei Abweichung einmal neu gefragt, F-1058). Steht das Abonnement nicht, trägt der Hinweis keinen Knopf (F-1060).
+   Die Regel wird auch nach einer überschrittenen Aufbaufrist abgemeldet, das Abmelden hat eine Frist (F-1061). Geprüft auf
    einem eigenen, leeren Bus (`internal/notify/abo_bus_test.go`, startet `dbus-daemon`).

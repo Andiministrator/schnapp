@@ -22,7 +22,8 @@ Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin di
 
 Without `--output`, a capture is stored in the library (`~/Pictures/schnapp/YYYY-MM/…`, see the README) and the
 editor opens unless `--no-editor` is given or the setting `[capture] open-editor` is off. `--cursor`/`--no-cursor` include the mouse pointer or not (`[capture] cursor`). `--delay=SEC` (0 to 60) waits
-before capturing and shows a countdown notification; `[capture] delay` does the same for every capture.
+before capturing and shows a countdown notification; *Cancel* on that notification ends the capture with exit code 3;
+`[capture] delay` does the same for every capture.
 
 Rules:
 
@@ -97,7 +98,7 @@ language of the system; do not parse them.
 | 0 | Success |
 | 1 | Error (capture failed, file not readable or not writable, …); details on standard error |
 | 2 | Wrong call (unknown option, options that do not combine); nothing was captured or written |
-| 3 | Cancelled by the user (Esc in the area or window selection) |
+| 3 | Cancelled by the user (Esc in the area or window selection, or *Cancel* on the countdown notification of `--delay`) |
 
 ## Limits and privacy
 

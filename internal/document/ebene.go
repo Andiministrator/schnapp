@@ -239,7 +239,7 @@ func (d *Dokument) FuegeEin(o Objekt, stelle int) (int, error) {
 		return 0, ErrZugLaeuft
 	}
 	if len(d.objekte) >= MaxObjekte {
-		return 0, fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return 0, fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if err := d.pruefeFreihandDazu(o); err != nil {
 		return 0, err

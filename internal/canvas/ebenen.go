@@ -237,8 +237,11 @@ const DoppelVersatz = 10.0
 
 // grenzAblehnung übersetzt einen Fehler beim Einfügen in die Ablehnung, die die Oberfläche meldet (F-1056).
 func grenzAblehnung(err error) Ablehnung {
-	if errors.Is(err, document.ErrFreihandVoll) {
+	switch {
+	case errors.Is(err, document.ErrFreihandVoll):
 		return AblehnungFreihand
+	case errors.Is(err, document.ErrObjekteVoll): // F-1059
+		return AblehnungObjekte
 	}
 	return AblehnungKeine
 }

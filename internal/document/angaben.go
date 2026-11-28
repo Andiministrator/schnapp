@@ -79,7 +79,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		return ErrZugLaeuft
 	}
 	if len(objekte) > MaxObjekte {
-		return fmt.Errorf("document: mehr als %d Objekte", MaxObjekte)
+		return fmt.Errorf("%w: mehr als %d Objekte", ErrObjekteVoll, MaxObjekte)
 	}
 	if n := FreihandPunkteGesamt(objekte); n > MaxFreihandGesamt {
 		return fmt.Errorf("%w: %d Punkte", ErrFreihandVoll, n)

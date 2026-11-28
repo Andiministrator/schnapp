@@ -552,7 +552,7 @@ The stroke has round ends and round joins and is drawn so that every pixel is co
 crosses itself or turns back (a translucent colour does not get darker there). Layer attributes (8.5) apply, including
 `s:mischung` (Schnapp's free highlighter). The object type exists from format version 3 on: in a file with
 `s:format="1"` or `"2"` it is an unknown object type (8.6), and the file is damaged; a writer emits `s:format="3"` if the
-document contains one (section 12). Fewer than 2 or more than 4096 points, an entry that does not parse, a sum that is not finite, or a polyline of zero length
+document contains one (section 12). Fewer than 2 or more than 4096 points, an entry that does not parse, a sum that is not finite or outside `max_coordinate` (section 10), or a polyline of zero length
 (all points equal after rounding) make the file damaged. Informative: Schnapp smooths and thins a stroke when the pointer is released and stores the result; the points
 are not control points of a curve. The presentation is a `path` with the same numbers: `M` with the first point, then
 `l` with the offsets. Example:

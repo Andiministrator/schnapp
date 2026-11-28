@@ -106,3 +106,29 @@ func TestFreihandGesamtgrenzeBeimDoppeln(t *testing.T) {
 		t.Errorf("Doppeln des Pfeils: Ablehnung %v", s.Abgelehnt())
 	}
 }
+
+// F-1059 (Verify der Sitzung 28.11., V-2): Auch an der Objektgrenze meldet Doppeln den Grund, einzeln und mehrere.
+func TestDoppelnAnObjektgrenze(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 200, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	os := make([]document.Objekt, document.MaxObjekte)
+	for i := range os {
+		os[i] = document.GeraderPfeil(document.Pt(1, 1), document.Pt(9, 9), document.Strich{Breite: 2})
+	}
+	ids, err := d.HinzufuegenMehrere(os)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(248, 148))
+	s.waehleNur(ids[0])
+	if s.Doppeln() || s.Abgelehnt() != AblehnungObjekte {
+		t.Errorf("einzeln: Ablehnung %v", s.Abgelehnt())
+	}
+	s.setzeAuswahl(ids[0], []int{ids[0], ids[1]})
+	if s.Doppeln() || s.Abgelehnt() != AblehnungObjekte {
+		t.Errorf("mehrere: Ablehnung %v", s.Abgelehnt())
+	}
+}

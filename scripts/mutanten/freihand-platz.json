@@ -136,8 +136,8 @@
     "name": "FP20 Grenzfehler nicht erkannt",
     "datei": "internal/canvas/ebenen.go",
     "paket": "./internal/canvas",
-    "alt": "\t\treturn AblehnungFreihand\n\t}\n\treturn AblehnungKeine",
-    "neu": "\t\treturn AblehnungKeine\n\t}\n\treturn AblehnungKeine"
+    "alt": "\tcase errors.Is(err, document.ErrFreihandVoll):\n\t\treturn AblehnungFreihand",
+    "neu": "\tcase errors.Is(err, document.ErrFreihandVoll):\n\t\treturn AblehnungKeine"
   },
   {
     "name": "FP21 alte Ablehnung bleibt nach Doppeln",
@@ -159,5 +159,12 @@
     "paket": "./internal/ui",
     "alt": "\tif !e.s.Doppeln() {\n\t\te.meldeAbgelehnt()\n\t}",
     "neu": "\te.s.Doppeln()"
+  },
+  {
+    "name": "FP24 Objektgrenze beim Doppeln still (F-1059)",
+    "datei": "internal/canvas/ebenen.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase errors.Is(err, document.ErrObjekteVoll): // F-1059\n\t\treturn AblehnungObjekte",
+    "neu": "\tcase errors.Is(err, document.ErrObjekteVoll): // F-1059\n\t\treturn AblehnungKeine"
   }
 ]

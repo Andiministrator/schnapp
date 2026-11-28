@@ -199,6 +199,17 @@ func TestFreihandPunkteRelativLesen(t *testing.T) {
 	if !errors.Is(err, ErrBeschaedigt) {
 		t.Errorf("Überlauf: %v, Soll beschädigt", err)
 	}
+	// docs/format.md §8.9: Eine Summe außerhalb von max_coordinate beschädigt die Arbeitsdatei, auch wenn jeder Abstand
+	// passt.
+	var buf bytes.Buffer
+	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), Metadaten{}); err != nil {
+		t.Fatal(err)
+	}
+	roh := string(entpackeSVG(t, buf.Bytes()))
+	daten := pngMitSVG(t, buf.Bytes(), strings.Replace(roh, `s:punkte="5,40 95,10"`, `s:punkte="999999,0 10,0"`, 1))
+	if _, err := LeseArbeitsdatei(bytes.NewReader(daten)); urteil(err) != "beschädigt" {
+		t.Errorf("Summe über max_coordinate: %v, Soll beschädigt", err)
+	}
 }
 
 // F-1053 (Kritik der Sitzung 28.11., K-2): Ein verschobener Strich bleibt auf Hundertsteln (0,1 + 0,2 ist im

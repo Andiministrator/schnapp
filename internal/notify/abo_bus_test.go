@@ -14,7 +14,8 @@ import (
 )
 
 // eigenerBus startet einen leeren Sitzungsbus nur für diesen Test (nie den der Sitzung) und richtet
-// DBUS_SESSION_BUS_ADDRESS darauf. Ohne dbus-daemon wird der Test übersprungen.
+// DBUS_SESSION_BUS_ADDRESS darauf. Ohne dbus-daemon wird der Test übersprungen. Weil dbus.SessionBus die Verbindung
+// je Prozess merkt, gibt es genau einen Test auf eigenem Bus.
 func eigenerBus(t *testing.T) {
 	t.Helper()
 	prog, err := exec.LookPath("dbus-daemon")
@@ -30,51 +31,91 @@ func eigenerBus(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = c.Process.Kill(); _ = c.Wait() })
-	adresse, err := bufio.NewReader(aus).ReadString('\n')
-	if err != nil {
-		t.Fatal(err)
+	adresse := make(chan string, 1)
+	go func() { // mit Frist: druckt der Daemon keine Adresse, scheitert der Test statt zu hängen (F-1061)
+		a, _ := bufio.NewReader(aus).ReadString('\n')
+		adresse <- strings.TrimSpace(a)
+	}()
+	select {
+	case a := <-adresse:
+		if a == "" {
+			t.Fatal("dbus-daemon nannte keine Adresse")
+		}
+		t.Setenv("DBUS_SESSION_BUS_ADDRESS", a)
+	case <-time.After(10 * time.Second):
+		t.Fatal("dbus-daemon nannte binnen 10 s keine Adresse")
 	}
-	t.Setenv("DBUS_SESSION_BUS_ADDRESS", strings.TrimSpace(adresse))
 }
 
-// sende schickt ActionInvoked von einer eigenen Verbindung, mit dem Namen des Dienstes oder ohne.
-func sende(t *testing.T, alsDienst bool, id uint32) {
+// verbinde öffnet eine eigene Verbindung, wahlweise als Inhaber des Dienstnamens.
+func verbinde(t *testing.T, alsDienst bool) *dbus.Conn {
 	t.Helper()
 	c, err := dbus.ConnectSessionBus()
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer c.Close()
+	t.Cleanup(func() { _ = c.Close() })
 	if alsDienst {
 		if r, err := c.RequestName(dienst, dbus.NameFlagDoNotQueue); err != nil || r != dbus.RequestNameReplyPrimaryOwner {
 			t.Fatalf("Name: %v %v", r, err)
 		}
 	}
-	if err := c.Emit(dbus.ObjectPath(pfad), dienst+".ActionInvoked", id, "cancel"); err != nil {
-		t.Fatal(err)
+	return c
+}
+
+// sende schickt ActionInvoked von c, gestreut oder an ziel gerichtet, und wartet, bis der Bus es hat.
+func sende(t *testing.T, c *dbus.Conn, ziel string, id uint32) {
+	t.Helper()
+	if ziel == "" {
+		if err := c.Emit(dbus.ObjectPath(pfad), dienst+".ActionInvoked", id, "cancel"); err != nil {
+			t.Fatal(err)
+		}
+	} else {
+		msg := &dbus.Message{Type: dbus.TypeSignal, Headers: map[dbus.HeaderField]dbus.Variant{
+			dbus.FieldPath:        dbus.MakeVariant(dbus.ObjectPath(pfad)),
+			dbus.FieldInterface:   dbus.MakeVariant(dienst),
+			dbus.FieldMember:      dbus.MakeVariant("ActionInvoked"),
+			dbus.FieldDestination: dbus.MakeVariant(ziel),
+			dbus.FieldSignature:   dbus.MakeVariant(dbus.SignatureOf(uint32(0), "")),
+		}, Body: []any{id, "cancel"}}
+		c.Send(msg, nil)
 	}
 	var s string
 	_ = c.BusObject().Call("org.freedesktop.DBus.GetId", 0).Store(&s) // Rundlauf: das Signal ist beim Bus
 }
 
-// F-1052, F-1054 (Kritik der Sitzung 28.11.): Das echte Abonnement lebt über die Aufbaufrist hinaus, bis sein Kontext
-// endet, und nimmt nur Signale des Benachrichtigungsdienstes an; ein anderes Programm bricht nichts ab.
+func nichts(t *testing.T, k <-chan Aktion, was string) {
+	t.Helper()
+	select {
+	case a := <-k:
+		t.Fatalf("%s angenommen: %+v", was, a)
+	case <-time.After(300 * time.Millisecond):
+	}
+}
+
+// F-1052, F-1054, F-1058 (Kritik und Verify der Sitzung 28.11.): Das echte Abonnement lebt über die Aufbaufrist
+// hinaus, bis sein Kontext endet, und nimmt nur Signale des Benachrichtigungsdienstes an — weder gestreute noch an die
+// eigene Verbindung gerichtete eines anderen Programms. Nach dem Ende des Kontexts kommt nichts mehr.
 func TestAboAufEigenemBus(t *testing.T) {
 	eigenerBus(t)
+	dienstConn := verbinde(t, true)
+	fremd := verbinde(t, false)
 	ctx, ende := context.WithCancel(context.Background())
-	defer ende()
 	k, err := Aktionen(ctx, 800*time.Millisecond)
 	if err != nil {
 		t.Fatal(err)
 	}
-	time.Sleep(900 * time.Millisecond) // länger als die Aufbaufrist
-	sende(t, false, 3)
-	select {
-	case a := <-k:
-		t.Fatalf("Signal eines fremden Absenders angenommen: %+v", a)
-	case <-time.After(300 * time.Millisecond):
+	gemeinsam, err := dbus.SessionBus()
+	if err != nil {
+		t.Fatal(err)
 	}
-	sende(t, true, 7)
+	ich := gemeinsam.Names()[0]
+	time.Sleep(900 * time.Millisecond) // länger als die Aufbaufrist
+	sende(t, fremd, "", 3)
+	nichts(t, k, "gestreutes Signal eines Fremden")
+	sende(t, fremd, ich, 4)
+	nichts(t, k, "gerichtetes Signal eines Fremden")
+	sende(t, dienstConn, "", 7)
 	select {
 	case a := <-k:
 		if a != (Aktion{ID: 7, Schluessel: "cancel"}) {
@@ -83,4 +124,8 @@ func TestAboAufEigenemBus(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("Klick des Dienstes kam nicht an")
 	}
+	ende()
+	time.Sleep(200 * time.Millisecond)
+	sende(t, dienstConn, "", 8)
+	nichts(t, k, "Signal nach dem Ende des Abonnements")
 }
