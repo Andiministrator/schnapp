@@ -5,7 +5,9 @@ package notify
 import (
 	"bufio"
 	"context"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -22,7 +24,28 @@ func eigenerBus(t *testing.T) {
 	if err != nil {
 		t.Skip("dbus-daemon fehlt")
 	}
-	c := exec.Command(prog, "--session", "--nofork", "--print-address=1")
+	// Eigene Konfiguration statt --session: session.conf liegt unter Ubuntu in einem eigenen Paket, das in der CI
+	// fehlen kann; so hängt der Test nur am Programm dbus-daemon.
+	ordner := t.TempDir()
+	konf := filepath.Join(ordner, "bus.conf")
+	if err := os.WriteFile(konf, []byte(`<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:dir=`+ordner+`</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(prog, "--config-file="+konf, "--nofork", "--print-address=1")
+	var fehler strings.Builder
+	c.Stderr = &fehler
 	aus, err := c.StdoutPipe()
 	if err != nil {
 		t.Fatal(err)
@@ -39,7 +62,7 @@ func eigenerBus(t *testing.T) {
 	select {
 	case a := <-adresse:
 		if a == "" {
-			t.Fatal("dbus-daemon nannte keine Adresse")
+			t.Fatalf("dbus-daemon nannte keine Adresse: %s", fehler.String())
 		}
 		t.Setenv("DBUS_SESSION_BUS_ADDRESS", a)
 	case <-time.After(10 * time.Second):
