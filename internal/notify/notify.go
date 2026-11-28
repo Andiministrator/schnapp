@@ -167,7 +167,7 @@ func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion)
 				return
 			case sig := <-roh:
 				a, ok := aktionAus(sig)
-				if !ok {
+				if !ok || sig.Sender == "" { // ohne Absender kein Vergleich möglich (F-1063)
 					continue
 				}
 				if sig.Sender != bekannt {
