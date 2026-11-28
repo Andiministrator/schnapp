@@ -17,6 +17,10 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
 - **Eine Absenderregel beim Bus schützt nur vor gestreuten Signalen (F-1058).** Ein an die eigene Verbindung gerichtetes
   Signal stellt der Bus ohne Regel zu; wer nur einem Dienst glauben will, vergleicht `sig.Sender` selbst mit
   `GetNameOwner`. `dbus.SessionBus()` merkt die Verbindung je Prozess: Tests auf eigenem Bus gehören in einen Test.
+- **CI-Logs von GitHub Actions brauchen eine Anmeldung (F-1064).** Ohne `gh`-Anmeldung liefert die API nur Job,
+  Schritt und eine leere Annotation („exit code 1“). Tests, die ein fremdes Programm starten (hier `dbus-daemon`),
+  geben deshalb dessen Fehlerausgabe in ihrer eigenen Meldung aus und verlassen sich nicht auf Dateien aus
+  Nachbarpaketen (eigene Minimal-Konfiguration statt `--session`).
 - **`grep … | head -1 || sed …` ergänzt nie etwas:** Der Status der Pipe ist der von `head` (immer 0). Für „fehlt,
   dann ergänzen“ `grep -q … || …` ohne Pipe.
 
