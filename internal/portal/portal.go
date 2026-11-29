@@ -56,12 +56,24 @@ type Anfrage struct {
 	Dateiname string // Vorschlag (current_name)
 	Filter    []Filter
 	Aktuell   int // Index des voreingestellten Filters
+	// Auswahl sind Auswahllisten im Dialog (Option choices; ADR-0055). Ob das Portal sie zeigt, ist nicht zugesagt.
+	Auswahl []Auswahl
+}
+
+// Auswahl ist eine Auswahlliste im Dialog: Kennung, Beschriftung, Einträge (Kennung, Beschriftung) und die
+// voreingestellte Kennung.
+type Auswahl struct {
+	ID, Name string
+	Werte    [][2]string
+	Vorgabe  string
 }
 
 // Ergebnis ist die Wahl des Nutzers.
 type Ergebnis struct {
 	URI    string
 	Filter int // Index in Anfrage.Filter, -1 wenn nicht bestimmbar
+	// Auswahl: gewählte Kennung je Auswahlliste (choices der Antwort); fehlt eine, hat das Portal sie nicht gemeldet.
+	Auswahl map[string]string
 }
 
 // Antwort ist das Signal Request.Response, schon aus dem Bus-Paket gelöst.
@@ -139,6 +151,18 @@ func drahtFilter(f Filter) filterD {
 	return w
 }
 
+// auswahlD ist die Drahtform einer Auswahlliste (ssa(ss)s).
+type auswahlD struct {
+	ID, Name string
+	Werte    []wertD
+	Vorgabe  string
+}
+
+// wertD ist ein Eintrag (ss): Kennung, Beschriftung — auch die Form der gewählten Werte in der Antwort.
+type wertD struct {
+	ID, Name string
+}
+
 // baueOptionen setzt die Optionen von SaveFile zusammen.
 func baueOptionen(token string, a Anfrage) map[string]dbus.Variant {
 	opt := map[string]dbus.Variant{
@@ -158,6 +182,16 @@ func baueOptionen(token string, a Anfrage) map[string]dbus.Variant {
 			opt["current_filter"] = dbus.MakeVariant(fl[a.Aktuell])
 		}
 	}
+	if len(a.Auswahl) > 0 {
+		al := make([]auswahlD, len(a.Auswahl))
+		for i, w := range a.Auswahl {
+			al[i] = auswahlD{ID: w.ID, Name: w.Name, Werte: []wertD{}, Vorgabe: w.Vorgabe}
+			for _, v := range w.Werte {
+				al[i].Werte = append(al[i].Werte, wertD{v[0], v[1]})
+			}
+		}
+		opt["choices"] = dbus.MakeVariant(al)
+	}
 	return opt
 }
 
@@ -174,6 +208,18 @@ func (d *Dialog) Oeffnen(ctx context.Context, a Anfrage) (Ergebnis, error) {
 		a.Dateiname = "" // OpenFile kennt kein current_name
 		opt := baueOptionen(token, a)
 		opt["multiple"] = dbus.MakeVariant(false)
+		return opt
+	})
+}
+
+// Ordner zeigt den Dialog zur Wahl eines Ordners (OpenFile mit directory, Portal-Version 3; ADR-0055) und wartet wie
+// Speichern auf die Antwort. Filter und Dateiname gelten nicht, Auswahllisten schon.
+func (d *Dialog) Ordner(ctx context.Context, a Anfrage) (Ergebnis, error) {
+	const methode = "OpenFile" // mit directory: ein Ordner statt einer Datei
+	return d.dialog(ctx, methode, a, func(token string, a Anfrage) map[string]dbus.Variant {
+		a.Dateiname, a.Filter = "", nil
+		opt := baueOptionen(token, a)
+		opt["directory"], opt["multiple"] = dbus.MakeVariant(true), dbus.MakeVariant(false)
 		return opt
 	})
 }
@@ -248,6 +294,15 @@ func auswerten(r Antwort, a Anfrage) (Ergebnis, error) {
 					erg.Filter = i
 					break
 				}
+			}
+		}
+	}
+	if v, ok := r.Ergebnisse["choices"]; ok {
+		var gewaehlt []wertD
+		if err := v.Store(&gewaehlt); err == nil && len(gewaehlt) > 0 {
+			erg.Auswahl = map[string]string{}
+			for _, w := range gewaehlt {
+				erg.Auswahl[w.ID] = w.Name // in der Antwort: Kennung der Liste, Kennung des Werts
 			}
 		}
 	}

@@ -297,15 +297,15 @@
     "name": "VX6a Teilfehler zählt Gespeicherte (F-1150 V-5.1)",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tr.fehlgeschlagen, n, fehlerGrund(r.err)))",
-    "neu": "\t\t\tr.anzahl+r.unveraendert, n, fehlerGrund(r.err)))"
+    "alt": "\t\t\t\"Could not save keywords for %d of %d captures: %v.\", n), r.fehlgeschlagen, n,",
+    "neu": "\t\t\t\"Could not save keywords for %d of %d captures: %v.\", n), r.anzahl+r.unveraendert, n,"
   },
   {
     "name": "VX6b Abbruch zählt Gescheiterte nicht (F-1150)",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tr.anzahl+r.unveraendert+r.fehlgeschlagen, n))",
-    "neu": "\t\t\tr.anzahl+r.unveraendert, n))"
+    "alt": "r.anzahl+r.unveraendert+r.fehlgeschlagen, n))",
+    "neu": "r.anzahl+r.unveraendert, n))"
   },
   {
     "name": "VX7 unverändert zählt als gespeichert (F-1150 V-5.1)",
@@ -402,15 +402,15 @@
     "name": "QK9 verdrängte Meldung nicht gemerkt (F-1147 V-4)",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {\n\t\tr.vorher",
-    "neu": "\tif false && e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {\n\t\tr.vorher"
+    "alt": "\tif e.haltendeMeldung() { // eine frühere Rückfrage",
+    "neu": "\tif false && e.haltendeMeldung() { // eine frühere Rückfrage"
   },
   {
     "name": "QK10 verdrängte Meldung kommt auch ungültig zurück (F-1147 V-4)",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\tif vorherHalt != keinHalt && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) {",
-    "neu": "\tif vorherHalt != keinHalt {"
+    "alt": " && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) && (vorherHalt",
+    "neu": " && (vorherHalt"
   },
   {
     "name": "QK11 Ablauf überschreibt die zurückgeholte Meldung (F-1147 V-4)",
@@ -418,5 +418,33 @@
     "paket": "./internal/ui",
     "alt": "\tif e.rueckfrageVergessen() {\n\t\treturn",
     "neu": "\tif e.rueckfrageVergessen() && false {\n\t\treturn"
+  },
+  {
+    "name": "QK12 abgelöste Rückfrage holt zurück (Kritik K-2)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.meldungHaelt != haltRueckfrage {\n\t\treturn false\n\t}",
+    "neu": "\tif e.meldungHaelt != haltRueckfrage && vorherHalt == keinHalt {\n\t\treturn false\n\t}"
+  },
+  {
+    "name": "QK13 Papierkorb-Rückfrage merkt nichts (Kritik K-2)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\te.meldeRueckfrage(fmt.Sprintf(i18n.T(\"Move %d captures",
+    "neu": "\te.meldeHaltend(haltRueckfrage, \"\", false)\n\t_ = (fmt.Sprintf(i18n.T(\"Move %d captures"
+  },
+  {
+    "name": "QK14 Fenster-Warnung ohne Kopie zurück (Kritik K-1)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": " && (vorherHalt != haltFenster || e.fensterHaeltKopie) {",
+    "neu": " {"
+  },
+  {
+    "name": "QK15 Enter ohne Menge vergisst Rückfrage nicht (Kritik K-5)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\te.feldSchliessen() // auch eine Rückfrage",
+    "neu": "\tb.bearbeite, b.mehrere = \"\", nil // auch eine Rückfrage"
   }
 ]

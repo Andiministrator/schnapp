@@ -61,5 +61,26 @@
     "paket": "./internal/ui",
     "alt": "\t\tif r.err == nil && zuordnen != nil {",
     "neu": "\t\tif false {"
+  },
+  {
+    "name": "OR1 Ordnerwahl ohne directory (ADR-0055)",
+    "datei": "internal/portal/portal.go",
+    "paket": "./internal/portal",
+    "alt": "\t\topt[\"directory\"], opt[\"multiple\"] = dbus.MakeVariant(true), dbus.MakeVariant(false)",
+    "neu": "\t\topt[\"multiple\"] = dbus.MakeVariant(false)"
+  },
+  {
+    "name": "OR2 Auswahl nicht gesendet (ADR-0055)",
+    "datei": "internal/portal/portal.go",
+    "paket": "./internal/portal",
+    "alt": "\t\topt[\"choices\"] = dbus.MakeVariant(al)",
+    "neu": "\t\t_ = al"
+  },
+  {
+    "name": "OR3 Auswahl der Antwort verworfen (ADR-0055)",
+    "datei": "internal/portal/portal.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\terg.Auswahl[w.ID] = w.Name",
+    "neu": "\t\t\t\t_ = w"
   }
 ]

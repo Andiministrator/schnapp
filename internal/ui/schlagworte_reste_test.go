@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -194,6 +195,7 @@ func TestRueckfrageGibtHaltendeMeldungZurueck(t *testing.T) {
 		mitWorteSchwelle(t, 2)
 		jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
 		leisteUhr = func() time.Time { return jetzt }
+		l.e.fensterHaeltKopie = true
 		l.e.meldeHaltend(haltFenster, "Fenster hält die Kopie", true)
 		l.klickMit(l.bibKachel(0), key.ModShortcut)
 		l.klickMit(l.bibKachel(2), key.ModShortcut)
@@ -266,5 +268,115 @@ func TestRueckfrageVerdraengteUngueltig(t *testing.T) {
 	l.setle()
 	if !strings.Contains(l.e.meldung.Text, "Not confirmed") || l.e.meldungHaelt != keinHalt {
 		t.Errorf("Meldung %+v, hält %v", l.e.meldung, l.e.meldungHaelt)
+	}
+}
+
+// Kritik 7318134 K-1: Übernimmt ein anderes Programm die Zwischenablage während der Rückfrage, kommt die
+// Fenster-Warnung danach nicht zurück (sie wäre falsch).
+func TestRueckfrageFensterWarnungVeraltet(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	mitWorteSchwelle(t, 2)
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	leisteUhr = func() time.Time { return jetzt }
+	l.e.fensterHaeltKopie = true
+	if !l.e.fensterWarnen() {
+		t.Fatal("keine Fenster-Warnung")
+	}
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	l.tippe("neu")
+	l.taste(key.NameReturn, 0)
+	if l.e.meldungHaelt != haltRueckfrage {
+		t.Fatalf("keine Rückfrage: %+v", l.e.meldung)
+	}
+	zwischenablageUebernommen.Store(true)
+	l.e.zwischenablageUebernommenMelden()
+	if l.e.fensterHaeltKopie {
+		t.Fatal("Merker nicht zurückgenommen")
+	}
+	jetzt = jetzt.Add(11 * time.Second)
+	l.setle()
+	if l.e.meldungHaelt == haltFenster || !strings.Contains(l.e.meldung.Text, "Not confirmed") {
+		t.Errorf("hält %v, Meldung %q", l.e.meldungHaelt, l.e.meldung.Text)
+	}
+}
+
+// Kritik 7318134 K-2: Auch die Rückfrage des Papierkorbs gibt die verdrängte Meldung zurück; eine Rückfrage, die eine
+// andere Meldung schon abgelöst hat, holt beim Ablauf nichts zurück.
+func TestRueckfragePapierkorbGibtZurueck(t *testing.T) {
+	l := bibLauf(t, 3)
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	leisteUhr = func() time.Time { return jetzt }
+	alt := papierkorbRueckfrageAb
+	papierkorbRueckfrageAb = 2
+	t.Cleanup(func() { papierkorbRueckfrageAb = alt })
+	l.e.fensterHaeltKopie = true
+	l.e.meldeHaltend(haltFenster, "Fenster hält die Kopie", true)
+	if l.e.papierkorbBestaetigt([]string{"a", "b"}) {
+		t.Fatal("ohne Rückfrage bestätigt")
+	}
+	l.e.melde("etwas anderes", false)
+	jetzt = jetzt.Add(11 * time.Second)
+	l.setle()
+	if l.e.meldungHaelt != keinHalt || l.e.meldung.Text != "etwas anderes" {
+		t.Errorf("abgelöste Rückfrage: hält %v, Meldung %q", l.e.meldungHaelt, l.e.meldung.Text)
+	}
+	l.e.meldeHaltend(haltFenster, "Fenster hält die Kopie", true)
+	l.e.papierkorbBestaetigt([]string{"a", "b"})
+	if l.e.meldungHaelt != haltRueckfrage {
+		t.Fatalf("keine Rückfrage: %+v", l.e.meldung)
+	}
+	jetzt = jetzt.Add(11 * time.Second)
+	l.setle()
+	if l.e.meldungHaelt != haltFenster || l.e.meldung.Text != "Fenster hält die Kopie" {
+		t.Errorf("Papierkorb-Rückfrage: hält %v, Meldung %q", l.e.meldungHaelt, l.e.meldung.Text)
+	}
+}
+
+// Kritik 7318134 K-5: Ist beim bestätigenden Enter keine Aufnahme mehr übrig, vergisst das Schließen des Felds auch
+// die Rückfrage.
+func TestSchlagworteRueckfrageLeereMenge(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	mitWorteSchwelle(t, 2)
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	leisteUhr = func() time.Time { return jetzt }
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	l.tippe("neu")
+	l.taste(key.NameReturn, 0)
+	if b.rueckfrage.rels == nil {
+		t.Fatal("keine Rückfrage")
+	}
+	b.r.Markierung().Leere()
+	jetzt = jetzt.Add(time.Second)
+	l.taste(key.NameReturn, 0)
+	if b.rueckfrage.rels != nil || b.rueckfrage.worte || b.bearbeite != "" {
+		t.Errorf("Rückfrage bleibt: %+v, Feld %q", b.rueckfrage, b.bearbeite)
+	}
+}
+
+// Kritik 7318134 K-4: Punkt nach dem Fehlergrund vor dem Folgesatz, Einzahl bei einer Aufnahme.
+func TestSchlagworteMehrereMeldungSatzbau(t *testing.T) {
+	l := bibLauf(t, 3)
+	l.bibRuhig()
+	l.e.schlagworteMehrereFertig(bibArbeit{worteMehrere: true, rels: []string{"a", "b"}, anzahl: 1, fehlgeschlagen: 1,
+		err: errors.New("library: Platte voll"), offenBleibt: true})
+	if !strings.Contains(l.e.meldung.Text, "voll. The open capture was left out.") {
+		t.Errorf("Satzgrenze: %q", l.e.meldung.Text)
+	}
+	l.e.schlagworteMehrereFertig(bibArbeit{worteMehrere: true, rels: []string{"a"}, fehlgeschlagen: 1,
+		err: errors.New("library: Platte voll.")})
+	if !strings.Contains(l.e.meldung.Text, "for 1 of 1 capture: ") || strings.Contains(l.e.meldung.Text, "..") {
+		t.Errorf("Einzahl/Punkt: %q", l.e.meldung.Text)
+	}
+	l.e.schlagworteMehrereFertig(bibArbeit{worteMehrere: true, rels: []string{"a"}, abgebrochen: true})
+	if !strings.Contains(l.e.meldung.Text, "Stopped after 0 of 1 capture;") {
+		t.Errorf("Abbruch Einzahl: %q", l.e.meldung.Text)
 	}
 }

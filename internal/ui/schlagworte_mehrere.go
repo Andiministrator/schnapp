@@ -67,7 +67,7 @@ func (e *editor) bibSchlagworteMehrereUebernehmen() {
 	if len(rels) > 0 && !e.schlagworteBestaetigt(rels, eingabe) {
 		return // Rückfrage steht in der Fußzeile, das Feld bleibt offen (F-1142)
 	}
-	b.bearbeite, b.mehrere = "", nil
+	e.feldSchliessen() // auch eine Rückfrage, deren Menge inzwischen leer ist (Kritik 7318134 K-5)
 	switch {
 	case len(markiert) == 0:
 		e.melde(i18n.T("The selection changed while editing; no keywords were saved."), false)
@@ -156,8 +156,8 @@ func (e *editor) schlagworteMehrereFertig(r bibArbeit) {
 	var teile []string
 	fehler := r.fehlgeschlagen > 0
 	if r.abgebrochen { // Esc: Zwischenstand, die übrigen wurden nicht versucht (F-1142)
-		teile = append(teile, fmt.Sprintf(i18n.T("Stopped after %d of %d captures; the others are unchanged."),
-			r.anzahl+r.unveraendert+r.fehlgeschlagen, n))
+		teile = append(teile, fmt.Sprintf(i18n.N("Stopped after %d of %d capture; the others are unchanged.",
+			"Stopped after %d of %d captures; the others are unchanged.", n), r.anzahl+r.unveraendert+r.fehlgeschlagen, n))
 	}
 	switch {
 	case r.anzahl > 0:
@@ -166,8 +166,9 @@ func (e *editor) schlagworteMehrereFertig(r bibArbeit) {
 		teile = append(teile, i18n.T("No keywords changed."))
 	}
 	if fehler {
-		teile = append(teile, fmt.Sprintf(i18n.T("Could not save keywords for %d of %d captures: %v"),
-			r.fehlgeschlagen, n, fehlerGrund(r.err)))
+		teile = append(teile, fmt.Sprintf(i18n.N("Could not save keywords for %d of %d capture: %v.",
+			"Could not save keywords for %d of %d captures: %v.", n), r.fehlgeschlagen, n,
+			strings.TrimRight(fehlerGrund(r.err), ".")))
 	}
 	text := strings.Join(teile, " ")
 	if r.offenBleibt {

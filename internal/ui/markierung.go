@@ -336,7 +336,9 @@ func (e *editor) rueckfrageVergessen() bool {
 		return false
 	}
 	e.meldungHaelt = keinHalt
-	if vorherHalt != keinHalt && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) {
+	// Die Fenster-Warnung gilt nur, solange das Fenster die Kopie noch hält: Übernahm sie inzwischen ein anderes Programm
+	// oder ein Halter, käme sonst eine falsche Warnung zurück (Kritik 7318134 K-1).
+	if vorherHalt != keinHalt && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) && (vorherHalt != haltFenster || e.fensterHaeltKopie) {
 		e.meldung, e.meldungHaelt = vorher, vorherHalt
 		return true
 	}
@@ -347,7 +349,7 @@ func (e *editor) rueckfrageVergessen() bool {
 // sagt, was die nächste Schließen-Anfrage tut, und käme sonst nach der Rückfrage nicht zurück.
 func (e *editor) meldeRueckfrage(text string) {
 	r := &e.bibl.rueckfrage
-	if e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {
+	if e.haltendeMeldung() { // eine frühere Rückfrage ist schon vergessen (beide Aufrufer), also nie haltRueckfrage
 		r.vorher, r.vorherHalt = e.meldung, e.meldungHaelt
 	}
 	e.meldeHaltend(haltRueckfrage, text, false)

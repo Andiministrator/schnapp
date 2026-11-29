@@ -570,9 +570,17 @@ selbstständig“).
      zu beginnen.
    - **Haltende Meldung unter der Rückfrage (V-4):** Verdrängt eine Rückfrage (Papierkorb oder Schlagworte vieler) eine
      haltende Meldung, die noch gilt (das Fenster hält die Kopie, Hinweis beim Speichern), merkt sie sie
-     (`meldeRueckfrage`). Endet die Rückfrage — vergessen, bestätigt oder abgelaufen —, steht jene wieder und hält
-     weiter, solange sie gilt (`canvas.Meldung.Frisch`); der Ablauf sagt dann nicht „Not confirmed…“, denn die alte
-     Meldung sagt, was das Schließen tut.
+     (`meldeRueckfrage`). Endet die Rückfrage — vergessen oder abgelaufen —, steht jene wieder und hält weiter, solange
+     sie gilt (`canvas.Meldung.Frisch`; die Fenster-Warnung nur, solange das Fenster die Kopie noch hält); der Ablauf
+     sagt dann nicht „Not confirmed…“, denn die alte Meldung sagt, was das Schließen tut. Nach einer Bestätigung
+     überschreibt die Start- bzw. Schlussmeldung der Handlung sie (das Ergebnis der bestätigten Handlung geht vor); ist
+     der Papierkorb beim bestätigenden Auslösen gesperrt, steht die zurückgeholte Meldung, und der Grund der Sperre geht
+     wie jede späte Meldung nur an die Diagnose (Regel „haltend geht vor“, F-356). Hat eine andere Meldung die Rückfrage
+     schon abgelöst, holt ihr Ende nichts zurück.
+   - **Nach der Kritik (Fable, Commit 7318134, F-1159 bis F-1163):** Fenster-Warnung nur mit `fensterHaeltKopie`
+     zurück (K-1); Tests für die Papierkorb-Rückfrage und die abgelöste Rückfrage (K-2); Wortlaut oben (K-3); Punkt
+     nach dem Fehlergrund und Einzahl bei einer Aufnahme (K-4, `i18n.N`); die Enter-Zweige ohne verbleibende Aufnahme
+     schließen das Feld über `feldSchliessen` und vergessen so auch die Rückfrage (K-5). Mutanten QK12–QK15.
    - Testlücken QK2–QK6 geschlossen (Eintrag grau, Weg über `UmDatei`, Vorschauen vergessen, Ziel Raster, „2 of 2“ bei
      allen gescheitert). Tests `internal/ui/schlagworte_reste_test.go`, Mutanten QK2–QK11.
 

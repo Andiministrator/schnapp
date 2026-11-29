@@ -377,3 +377,47 @@ func TestOeffnenRuftOpenFile(t *testing.T) {
 		t.Error("OpenFile ohne Filter")
 	}
 }
+
+// ADR-0055: Ordner ruft OpenFile mit directory, ohne Filter und Namen, mit der Auswahlliste; die gewählte Kennung kommt
+// aus choices der Antwort zurück.
+func TestOrdnerMitAuswahl(t *testing.T) {
+	erg := map[string]dbus.Variant{
+		"uris":    dbus.MakeVariant([]string{"file:///ziel/ordner"}),
+		"choices": dbus.MakeVariant([]wertD{{"format", "jpg"}}),
+	}
+	a := &attrappe{name: ":1.7", antwort: &Antwort{Code: 0, Ergebnisse: erg}}
+	d := &Dialog{t: a, token: func() string { return "t1" }}
+	auswahl := Auswahl{ID: "format", Name: "Format", Werte: [][2]string{{"png", "PNG"}, {"jpg", "JPEG"}}, Vorgabe: "png"}
+	e, err := d.Ordner(context.Background(), Anfrage{Titel: "Export", Dateiname: "weg", Filter: []Filter{pngFilter()},
+		Auswahl: []Auswahl{auswahl}})
+	if err != nil || e.URI != "file:///ziel/ordner" || e.Auswahl["format"] != "jpg" {
+		t.Fatalf("Ergebnis %+v, %v", e, err)
+	}
+	if len(a.ablauf) < 2 || a.ablauf[1] != "OpenFile" {
+		t.Errorf("Ablauf %v", a.ablauf)
+	}
+	if v, ok := a.letzteOpt["directory"]; !ok || v.Value() != true {
+		t.Errorf("directory %v", a.letzteOpt["directory"])
+	}
+	for _, k := range []string{"current_name", "filters", "current_filter"} {
+		if _, ok := a.letzteOpt[k]; ok {
+			t.Errorf("Ordnerwahl mit %s", k)
+		}
+	}
+	var al []auswahlD
+	if err := a.letzteOpt["choices"].Store(&al); err != nil {
+		t.Fatal(err)
+	}
+	want := []auswahlD{{ID: "format", Name: "Format", Werte: []wertD{{"png", "PNG"}, {"jpg", "JPEG"}}, Vorgabe: "png"}}
+	if !reflect.DeepEqual(al, want) {
+		t.Errorf("choices %+v", al)
+	}
+	if sig := a.letzteOpt["choices"].Signature().String(); sig != "a(ssa(ss)s)" {
+		t.Errorf("Signatur %s", sig)
+	}
+	// Ohne choices in der Antwort: keine Auswahl.
+	a.antwort = &Antwort{Code: 0, Ergebnisse: map[string]dbus.Variant{"uris": dbus.MakeVariant([]string{"file:///z"})}}
+	if e, err := d.Ordner(context.Background(), Anfrage{Auswahl: []Auswahl{auswahl}}); err != nil || e.Auswahl != nil {
+		t.Errorf("ohne choices: %+v %v", e, err)
+	}
+}

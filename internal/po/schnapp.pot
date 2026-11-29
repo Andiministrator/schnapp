@@ -2939,16 +2939,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: internal/ui/schlagworte_mehrere.go
-msgid "Stopped after %d of %d captures; the others are unchanged."
-msgstr ""
+msgid "Stopped after %d of %d capture; the others are unchanged."
+msgid_plural "Stopped after %d of %d captures; the others are unchanged."
+msgstr[0] ""
+msgstr[1] ""
 
 #: internal/ui/schlagworte_mehrere.go
 msgid "No keywords changed."
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go
-msgid "Could not save keywords for %d of %d captures: %v"
-msgstr ""
+msgid "Could not save keywords for %d of %d capture: %v."
+msgid_plural "Could not save keywords for %d of %d captures: %v."
+msgstr[0] ""
+msgstr[1] ""
 
 #: internal/ui/schlagworte_mehrere.go
 msgid "The open capture was left out."
