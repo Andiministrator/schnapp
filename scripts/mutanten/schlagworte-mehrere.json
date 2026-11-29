@@ -52,8 +52,8 @@
     "name": "SM8 Esc vergisst die Menge nicht",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\t\tcase k.Name == key.NameEscape:\n\t\t\tb.bearbeite, b.mehrere = \"\", nil",
-    "neu": "\t\tcase k.Name == key.NameEscape:\n\t\t\tb.bearbeite = \"\""
+    "alt": "\tb.bearbeite, b.mehrere, b.mehrereOffen = \"\", nil, false\n\tif b.rueckfrage.worte",
+    "neu": "\tb.bearbeite = \"\"\n\tif b.rueckfrage.worte"
   },
   {
     "name": "SM9 Übernehmen schreibt nur eine",
@@ -110,5 +110,117 @@
     "paket": "./internal/libview",
     "alt": "\tdefer func() { geaendert = !slices.Equal(alt, neu) }()",
     "neu": ""
+  },
+  {
+    "name": "SV1 Schlagworte vieler ohne Rückfrage (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "if len(rels) > 0 && !e.schlagworteBestaetigt(rels, eingabe) {",
+    "neu": "if len(rels) > 0 && false {"
+  },
+  {
+    "name": "SV2 Rückfrage ohne Sperre (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif gleich && jetzt.Before(r.ab) { // Tastenwiederholung",
+    "neu": "\tif false && gleich && jetzt.Before(r.ab) { // Tastenwiederholung"
+  },
+  {
+    "name": "SV3 Rückfrage vergleicht die Eingabe nicht (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "r.worte && r.eingabe == eingabe && ",
+    "neu": "r.worte && "
+  },
+  {
+    "name": "SV4 Esc hält die Arbeit nicht an (F-1142)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tb.abbruch.Store(true)\n\t\te.melde(",
+    "neu": "\t\te.melde("
+  },
+  {
+    "name": "SV5 Arbeit prüft den Abbruch nicht (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif abbruch.Load() { // Esc",
+    "neu": "\t\t\tif false { // Esc"
+  },
+  {
+    "name": "SV6 Ablauf meldet bei Schlagworten den Papierkorb (F-1142)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase zeigt && worte:",
+    "neu": "\tcase false && worte:"
+  },
+  {
+    "name": "SV7 Esc im Feld lässt die Rückfrage stehen (F-1142)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase k.Name == key.NameEscape:\n\t\t\te.feldSchliessen()\n",
+    "neu": "\t\tcase k.Name == key.NameEscape:\n\t\t\tb.bearbeite, b.mehrere = \"\", nil\n"
+  },
+  {
+    "name": "SV8 Abbruch-Merker bleibt nach dem Ende (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\te.bibl.abbruch = nil\n",
+    "neu": ""
+  },
+  {
+    "name": "SV9 Abbruch meldet keinen Zwischenstand (F-1142)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase r.abgebrochen: // Esc",
+    "neu": "\tcase false: // Esc"
+  },
+  {
+    "name": "SV10 Ansicht schließt während der Arbeit (Kritik F-1142 B1)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b.abbruch != nil && b.arbeitLaeuft {\n\t\t// Schlagworte vieler laufen",
+    "neu": "\tif false {\n\t\t// Schlagworte vieler laufen"
+  },
+  {
+    "name": "SV11 Fenster schließen hält nicht an (Kritik F-1142 B2)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tb.abbruch.Store(true)\n\t}\n\tt := time.NewTimer(frist)",
+    "neu": "\t}\n\tt := time.NewTimer(frist)"
+  },
+  {
+    "name": "SV12 Abbruch nicht vermerkt (Kritik F-1142 B3)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\ta.abgebrochen = true\n",
+    "neu": ""
+  },
+  {
+    "name": "SV13 Feld schließen lässt die Rückfrage stehen (Kritik F-1142 B4)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b.rueckfrage.worte {\n\t\te.rueckfrageVergessen()",
+    "neu": "\tif false {\n\t\te.rueckfrageVergessen()"
+  },
+  {
+    "name": "SV14 gehaltenes Enter beginnt die Sperre nicht neu (Kritik F-1142 B5)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tr.ab, r.bis = jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)\n\t\treturn false\n",
+    "neu": "\t\treturn false\n"
+  },
+  {
+    "name": "SV15 Schlagwort-Rückfrage bestätigt den Papierkorb (Kritik F-1142 B5)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "gleich := !r.worte && ",
+    "neu": "gleich := "
+  },
+  {
+    "name": "SV16 Papierkorb-Rückfrage bestätigt die Schlagworte (Kritik F-1142 B5)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "gleich := r.worte && r.eingabe",
+    "neu": "gleich := r.eingabe"
   }
 ]

@@ -1027,6 +1027,10 @@ msgid "Opening another capture. Open the library afterwards."
 msgstr ""
 
 #: internal/ui/bibliothek.go
+msgid "Keywords are still being saved. Press Esc to stop, then close the library."
+msgstr ""
+
+#: internal/ui/bibliothek.go
 msgid "Moved to the trash. It can be restored from there."
 msgstr ""
 
@@ -1102,6 +1106,10 @@ msgstr ""
 
 #: internal/ui/bibliothek.go
 msgid "Search by keyword"
+msgstr ""
+
+#: internal/ui/bibliothek.go
+msgid "Stopping after the current capture…"
 msgstr ""
 
 #: internal/ui/bibliothek.go
@@ -2473,6 +2481,10 @@ msgid "Move %d captures to the trash? Press Delete again (or choose it again) wi
 msgstr ""
 
 #: internal/ui/markierung.go
+msgid "Not confirmed; no keywords were changed."
+msgstr ""
+
+#: internal/ui/markierung.go
 msgid "Nothing was moved to the trash."
 msgstr ""
 
@@ -2913,6 +2925,14 @@ msgid "The selection changed while editing; no keywords were saved."
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go
+msgid "Saving keywords for %d captures… Press Esc to stop."
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "Change the keywords of %d captures? Each file is rewritten. Press Enter again within 10 seconds to confirm."
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
 msgid "Keywords saved for %d capture."
 msgid_plural "Keywords saved for %d captures."
 msgstr[0] ""
@@ -2920,6 +2940,14 @@ msgstr[1] ""
 
 #: internal/ui/schlagworte_mehrere.go
 msgid "No keywords changed."
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "Stopped. Keywords saved for %d of %d captures; the others are unchanged."
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "Some could not be saved: %v"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

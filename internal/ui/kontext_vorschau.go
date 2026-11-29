@@ -78,7 +78,7 @@ func (e *editor) bibKontext(gtx layout.Context, i int, p image.Point, perTaste b
 		return // an der Kachel im Schlagwortfeld kein Menü, wie bei Umschalt+F10 (F-876)
 	}
 	if b.bearbeite != "" {
-		b.bearbeite = "" // wie ein Linksklick woanders: bricht die Bearbeitung der Schlagworte ab
+		e.feldSchliessen() // wie ein Linksklick woanders: bricht die Bearbeitung der Schlagworte ab
 	}
 	b.r.SetzeFokus(i)
 	b.ziel, b.langDruck, b.letzteKachel = bibZielRaster, -1, -1

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"slices"
+	"sync/atomic"
 
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
@@ -51,14 +53,26 @@ func (e *editor) bibSchlagworteMehrereUebernehmen() {
 			rels = append(rels, rel)
 		}
 	}
+	if len(rels) > 0 && !e.schlagworteBestaetigt(rels, eingabe) {
+		return // Rückfrage steht in der Fußzeile, das Feld bleibt offen (F-1142)
+	}
 	b.bearbeite, b.mehrere, b.mehrereOffen = "", nil, false
 	if len(rels) == 0 {
 		e.melde(i18n.T("The selection changed while editing; no keywords were saved."), false)
 		return
 	}
 	bib, um := e.bib.Bibliothek, e.bib.UmDatei
+	abbruch := new(atomic.Bool)
+	b.abbruch = abbruch
+	if len(rels) >= schlagworteRueckfrageAb {
+		e.melde(fmt.Sprintf(i18n.T("Saving keywords for %d captures… Press Esc to stop."), len(rels)), false)
+	}
 	e.bibArbeitenMit(bibArbeit{worteMehrere: true, rels: rels, offenBleibt: offen}, func(a *bibArbeit) {
 		for _, rel := range rels {
+			if abbruch.Load() { // Esc: zwischen zwei Aufnahmen anhalten, die übrigen bleiben unberührt (F-1142)
+				a.abgebrochen = true
+				return
+			}
 			geaendert := false
 			setze := func() error {
 				var err error
@@ -88,15 +102,51 @@ func (e *editor) bibSchlagworteMehrereUebernehmen() {
 	})
 }
 
+// schlagworteRueckfrageAb ist die Zahl markierter Aufnahmen, ab der Schlagworte für mehrere eine Bestätigung verlangen
+// (F-1142): Jede Arbeitsdatei wird neu geschrieben, nicht rückholbar, gemessen 0,12 s je Aufnahme bei 1920×1080 und
+// 0,55 s bei 4K. Wie beim Papierkorb vieler (papierkorbRueckfrageAb).
+var schlagworteRueckfrageAb = 20 // Variable: Tests setzen eine kleinere Schwelle
+
+// schlagworteBestaetigt meldet, ob die Schlagworte für rels mit eingabe jetzt geschrieben werden dürfen: ab
+// schlagworteRueckfrageAb erst nach einem zweiten Enter mit derselben Menge und Eingabe, nach der Sperre und innerhalb
+// der Frist (gleiche Mechanik wie papierkorbBestaetigt). Die Rückfrage steht haltend in der Fußzeile.
+func (e *editor) schlagworteBestaetigt(rels []string, eingabe string) bool {
+	r := &e.bibl.rueckfrage
+	jetzt := leisteUhr()
+	gleich := r.worte && r.eingabe == eingabe && slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
+	if gleich && jetzt.Before(r.ab) { // Tastenwiederholung oder Doppeltipp (wie F-1143)
+		r.ab, r.bis = jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)
+		return false
+	}
+	e.rueckfrageVergessen()
+	if len(rels) < schlagworteRueckfrageAb || gleich {
+		return true
+	}
+	r.rels, r.ab, r.bis, r.worte, r.eingabe = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtSperre),
+		jetzt.Add(papierkorbBestaetigtFrist), true, eingabe
+	e.meldeHaltend(haltRueckfrage, fmt.Sprintf(i18n.T("Change the keywords of %d captures? Each file is rewritten. Press Enter again within 10 seconds to confirm."),
+		len(rels)), false)
+	return false
+}
+
 // schlagworteMehrereFertig meldet das Ende (bibliothekArbeitFertig).
 func (e *editor) schlagworteMehrereFertig(r bibArbeit) {
+	e.bibl.abbruch = nil
 	n := len(r.rels)
 	text, fehler := fmt.Sprintf(i18n.N("Keywords saved for %d capture.", "Keywords saved for %d captures.", r.anzahl),
 		r.anzahl), false
 	if r.anzahl == 0 && r.unveraendert == n { // nichts zu ändern (F-1141, K-6)
 		text = i18n.T("No keywords changed.")
 	}
-	if r.anzahl+r.unveraendert < n {
+	switch {
+	case r.abgebrochen: // Esc: Zwischenstand, die übrigen wurden nicht versucht (F-1142)
+		text = fmt.Sprintf(i18n.T("Stopped. Keywords saved for %d of %d captures; the others are unchanged."),
+			r.anzahl+r.unveraendert, n)
+		if r.err != nil {
+			text += " " + fmt.Sprintf(i18n.T("Some could not be saved: %v"), fehlerGrund(r.err))
+			fehler = true
+		}
+	case r.anzahl+r.unveraendert < n:
 		text = fmt.Sprintf(i18n.T("Keywords saved for %d of %d captures. Could not save the others: %v"),
 			r.anzahl+r.unveraendert, n, fehlerGrund(r.err))
 		fehler = true

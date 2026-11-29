@@ -302,7 +302,7 @@ const papierkorbBestaetigtSperre = 800 * time.Millisecond
 func (e *editor) papierkorbBestaetigt(rels []string) bool {
 	r := &e.bibl.rueckfrage
 	jetzt := leisteUhr()
-	gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
+	gleich := !r.worte && slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
 	if gleich && jetzt.Before(r.ab) {
 		// Tastenwiederholung oder Doppeltipp: weder bestätigen noch neu fragen; die Sperre beginnt neu, solange die Taste
 		// gehalten wird (Verify 93b8d9d V-1, F-1143), und die Frist läuft ab jetzt.
@@ -317,7 +317,7 @@ func (e *editor) papierkorbBestaetigt(rels []string) bool {
 		e.meldeNebenbei(grund, false)
 		return false
 	}
-	r.rels, r.ab, r.bis = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)
+	r.rels, r.ab, r.bis, r.worte = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist), false
 	e.meldeHaltend(haltRueckfrage, fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
 		len(rels)), false)
 	return false
@@ -326,7 +326,7 @@ func (e *editor) papierkorbBestaetigt(rels []string) bool {
 // rueckfrageVergessen hebt eine offene Rückfrage auf; steht ihre Meldung noch, hält sie nicht mehr.
 func (e *editor) rueckfrageVergessen() {
 	r := &e.bibl.rueckfrage
-	r.rels, r.ab, r.bis = nil, time.Time{}, time.Time{}
+	r.rels, r.ab, r.bis, r.worte, r.eingabe = nil, time.Time{}, time.Time{}, false, ""
 	if e.meldungHaelt == haltRueckfrage {
 		e.meldungHaelt = keinHalt
 	}
@@ -343,9 +343,12 @@ func (e *editor) rueckfrageAblauf(gtx layout.Context) {
 		gtx.Execute(op.InvalidateCmd{At: r.bis})
 		return
 	}
-	zeigt := e.meldungHaelt == haltRueckfrage
+	zeigt, worte := e.meldungHaelt == haltRueckfrage, r.worte
 	e.rueckfrageVergessen()
-	if zeigt {
+	switch {
+	case zeigt && worte:
+		e.melde(i18n.T("Not confirmed; no keywords were changed."), false)
+	case zeigt:
 		e.melde(i18n.T("Nothing was moved to the trash."), false)
 	}
 }

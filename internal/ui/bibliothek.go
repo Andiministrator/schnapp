@@ -21,6 +21,7 @@ import (
 	"image/color"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"gioui.org/f32"
@@ -105,7 +106,12 @@ type bibAnsicht struct {
 	rueckfrage struct {
 		rels    []string
 		ab, bis time.Time // Bestätigung gilt ab ab (Sperre gegen Tastenwiederholung) bis bis
+		// worte: Rückfrage der Schlagworte vieler mit dieser Eingabe (F-1142), sonst Papierkorb.
+		worte   bool
+		eingabe string
 	}
+	// abbruch hält Schlagworte vieler zwischen zwei Aufnahmen an (Esc, F-1142); nil ohne laufende Arbeit dieser Art.
+	abbruch *atomic.Bool
 
 	sucheKnopf, zeitraumKnopf, agentenKnopf, zurueckKnopf widget.Clickable
 	flaeche                                               int // Zeigerziel des Rasters (Klick, Mausrad, Zeiger)
@@ -150,9 +156,11 @@ type bibArbeit struct {
 	index       bool
 	offenBleibt bool
 	// worteMehrere: Schlagworte für die markierten rels (Karte #373 Teil c), offenBleibt dann: die offene war ausgenommen;
-	// unveraendert: so viele trugen schon, was die Eingabe verlangt (nicht neu geschrieben).
+	// unveraendert: so viele trugen schon, was die Eingabe verlangt (nicht neu geschrieben); abgebrochen: Esc hat
+	// angehalten, die übrigen sind unberührt (F-1142).
 	worteMehrere bool
 	unveraendert int
+	abgebrochen  bool
 }
 
 // bibliothekStart legt den Zustand an (mit der Leiste, nur mit Bibliothek).
@@ -221,7 +229,13 @@ func (e *editor) bibliothekSchliessen(gtx *layout.Context) {
 	if !b.offen {
 		return
 	}
-	b.offen, b.bearbeite, b.hinweis, b.ueber, b.langDruck, b.druckStelle = false, "", "", -1, -1, -1
+	if b.abbruch != nil && b.arbeitLaeuft {
+		// Schlagworte vieler laufen: Esc hält sie nur in der Ansicht an, die deshalb offen bleibt (Kritik F-1142 Befund 1).
+		e.meldeNebenbei(i18n.T("Keywords are still being saved. Press Esc to stop, then close the library."), false)
+		return
+	}
+	e.feldSchliessen()
+	b.offen, b.hinweis, b.ueber, b.langDruck, b.druckStelle = false, "", -1, -1, -1
 	b.kacheln, b.von, b.bis = nil, 0, 0
 	if b.r != nil {
 		b.r.Markierung().Leere() // das nächste Öffnen beginnt ohne Markierung (Karte #361 Punkt 1)
@@ -312,7 +326,7 @@ func (e *editor) bibliothekAbholen() bool {
 				b.r.Setze(r.es)
 				b.langDruck = -1 // die Stelle zeigt nach dem Neulesen womöglich eine andere Aufnahme (K-3)
 				if b.bearbeite != "" && b.r.Stelle(b.bearbeite) < 0 {
-					b.bearbeite, b.mehrere = "", nil // die bearbeitete Aufnahme ist nicht mehr da
+					e.feldSchliessen() // die bearbeitete Aufnahme ist nicht mehr da
 				}
 				if b.fokusAnfang {
 					b.fokusAnfang = false
@@ -679,6 +693,9 @@ func (e *editor) bibliothekArbeitAbwarten(frist time.Duration) {
 	if !b.arbeitLaeuft {
 		return
 	}
+	if b.abbruch != nil { // Schlagworte vieler: nach der laufenden Aufnahme anhalten, statt mitten in einer abzureißen
+		b.abbruch.Store(true)
+	}
 	t := time.NewTimer(frist)
 	defer t.Stop()
 	select {
@@ -908,7 +925,7 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 			}
 			b.druckStelle, b.druckZeit = stelle, pe.Time
 			if b.bearbeite != "" && (stelle < 0 || b.r.Eintraege()[stelle].Pfad != b.bearbeite) {
-				b.bearbeite = "" // Klick woanders bricht die Bearbeitung ab
+				e.feldSchliessen() // Klick woanders bricht die Bearbeitung ab
 			}
 			b.ziel = bibZielRaster
 			gtx.Execute(key.FocusCmd{Tag: b})
@@ -961,12 +978,17 @@ func (e *editor) bibliothekTippe(text string) {
 func (e *editor) bibliothekTaste(gtx layout.Context, k key.Event) {
 	b := &e.bibl
 	enter := k.Name == key.NameReturn || k.Name == key.NameEnter
+	if k.Name == key.NameEscape && b.abbruch != nil && b.arbeitLaeuft { // Schlagworte vieler anhalten (F-1142)
+		b.abbruch.Store(true)
+		e.melde(i18n.T("Stopping after the current capture…"), false)
+		return
+	}
 	if b.bearbeite != "" { // Schlagwortfeld offen: Enter übernimmt, Esc bricht ab, sonst wirkt nichts
 		switch {
 		case enter:
 			e.bibSchlagworteUebernehmen()
 		case k.Name == key.NameEscape:
-			b.bearbeite, b.mehrere = "", nil
+			e.feldSchliessen()
 		case k.Name == key.NameDeleteBackward:
 			b.worte = libview.Zurueck(b.worte)
 		}
@@ -1432,4 +1454,14 @@ func zeichneVorschau(gtx layout.Context, v *libview.Vorschauen, alt map[string]l
 	paint.PaintOp{}.Add(gtx.Ops)
 	t.Pop()
 	cl.Pop()
+}
+
+// feldSchliessen schließt das Schlagwortfeld ohne zu schreiben und vergisst eine Rückfrage der Schlagworte vieler, die
+// sonst bis zu 10 s weiter zum zweiten Enter aufforderte (Kritik F-1142 Befund 4).
+func (e *editor) feldSchliessen() {
+	b := &e.bibl
+	b.bearbeite, b.mehrere, b.mehrereOffen = "", nil, false
+	if b.rueckfrage.worte {
+		e.rueckfrageVergessen()
+	}
 }

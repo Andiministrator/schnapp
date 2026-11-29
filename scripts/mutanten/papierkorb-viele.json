@@ -45,15 +45,15 @@
     "name": "PV8 Rückfrage ohne Frist",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
-    "neu": "gleich := slices.Equal(r.rels, rels)"
+    "alt": "gleich := !r.worte && slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
+    "neu": "gleich := !r.worte && slices.Equal(r.rels, rels)"
   },
   {
     "name": "PV9 Rückfrage ohne Mengenvergleich",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
-    "neu": "gleich := r.rels != nil && jetzt.Before(r.bis)"
+    "alt": "gleich := !r.worte && slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
+    "neu": "gleich := !r.worte && r.rels != nil && jetzt.Before(r.bis)"
   },
   {
     "name": "PV10 Bestätigung gilt mehrfach",
