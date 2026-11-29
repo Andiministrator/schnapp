@@ -1085,6 +1085,12 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1169 | [K] | P3 | Sprint 14 | **Esc im Schlagwortfeld der Ansicht hielt den Export mehrerer an (Kritik 7eb99f1 K-6).** | behoben 38a02aa (`TestExportMehrereEscReihenfolge`, EM22) |
 | F-1170 | [S] | P3 | Sprint 14 | **Gescheiterter Abzug der offenen Aufnahme fiel still auf die Datei zurück, ohne ungespeicherte Schwärzung (Kritik 7eb99f1 K-7; kein Weg dorthin gefunden).** | behoben 38a02aa (zählt als gescheitert, EM17) |
 | F-1171 | [D] | P3 | Sprint 14 | **Meldungstexte des Exports mehrerer: Verbzahl, „Exported 0“ nach Esc, Datei statt Ordner (Kritik 7eb99f1 K-8).** | behoben 38a02aa (EM16, EM20) |
+| F-1172 | [K] | P2 | Sprint 14 | **PDF-Seite sprang bei schmalen Zuschnitten um den Faktor 2 (gedeckelter KantenFaktor statt Dichte des Originals; Kritik f81ecde K-1).** | behoben aa31c3d (`TestSchreibePDFZuschnittBehaeltFaktor`, PD28) |
+| F-1173 | [V] | P2 | Sprint 14 | **PDF: feste Seite, Schreibfehler, langsamer Weg, Teilbild, Trailer, Filter 3 im Editor ungetestet; sechs Kritik-Mutanten überlebten (Kritik f81ecde K-2).** | behoben aa31c3d (PD14–PD29, `TestSchreibeBildFesteSeite` u. a.) |
+| F-1174 | [K] | P3 | Sprint 14 | **PDF-Seiten unter 3 pt bei sehr kleinen oder schmalen Bildern (Kritik f81ecde K-3).** | behoben aa31c3d (`MinSeite`, `TestSeiteGrenzen`, PD22) |
+| F-1175 | [V] | P3 | Sprint 14 | **PDF: Maske auch bei deckendem Bild gepackt und verworfen (Kritik f81ecde K-4).** | behoben aa31c3d (`istDeckend`, PD26) |
+| F-1176 | [V] | P3 | Sprint 14 | **`pdf.Seite` ungeprüft: halbe Angaben, negativer Rand, NaN (Kritik f81ecde K-5).** | behoben aa31c3d (`Seite.pruefe`, PD23–PD25) |
+| F-1177 | [D] | P3 | Sprint 14 | **Lupen-Hinweis und `docs/agents.md` kannten PDF nicht (Kritik f81ecde K-6).** | behoben aa31c3d |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
