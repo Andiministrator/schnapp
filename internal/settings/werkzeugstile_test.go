@@ -122,3 +122,18 @@ func TestWerkzeugStileShape(t *testing.T) {
 		t.Errorf("rounded: %+v %q", stile, warn)
 	}
 }
+
+// ADR-0051 Punkt 6: shape in [text] ist die Form der Sprechblase.
+func TestWerkzeugStileShapeText(t *testing.T) {
+	stile, warn := ParseWerkzeugStile("t", "[text]\nshape = pill\n")
+	if len(warn) != 0 || stile[0].Blasenform != document.BlasePille || stile[0].Lupenform != document.LupeRechteck {
+		t.Errorf("%+v %q", stile, warn)
+	}
+	if _, warn := ParseWerkzeugStile("t", "[text]\nshape = cloud\n"); len(warn) != 1 {
+		t.Errorf("ungültig ohne Warnung: %q", warn)
+	}
+	text, err := FormatWerkzeugStile([]WerkzeugStil{{Stil: Stil{Art: ArtText}, Blasenform: document.BlaseEllipse}})
+	if err != nil || !strings.Contains(text, "shape = ellipse") {
+		t.Errorf("geschrieben %q %v", text, err)
+	}
+}

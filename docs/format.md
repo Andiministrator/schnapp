@@ -144,7 +144,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1`, `2` and `3` (version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box and magnifier, 8.2 and 8.7; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1`, `2` and `3` (version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -334,6 +334,7 @@ outline is laid out per quarter from vertex to vertex with half a dash, or a dot
 | `s:stil` | OPTIONAL. Words separated by spaces from `bold`, `italic`, `underline`, `strike`; unknown words are ignored. Missing: none |
 | `s:ausrichtung` | OPTIONAL. Alignment of each line: `left`, `center` or `right`. Missing or any other value: `left` |
 | `s:spitze` | OPTIONAL, format version 2 and later. Point (5.2): the tip of a speech bubble, in original pixels, which makes the text a callout (below). Missing: a plain text. In a file with `s:format="1"` the attribute is unknown content (section 11, rule 3) and is ignored, whatever it holds |
+| `s:form` | OPTIONAL, format version 2 and later. Shape of a callout's body: `rounded`, `pill` or `ellipse` (below). Missing or any other value: the rectangle of the label. It only applies to a text with `s:spitze`; writers emit it only for one of the three values. In a version-1 file it is ignored |
 
 `s:inhalt` is the text as typed. Line feed (U+000A) separates lines. The value MUST be valid UTF-8 with at most
 `max_text_chars` characters (Unicode scalar values) and MUST NOT contain control characters below U+0020 other than
@@ -363,7 +364,7 @@ left-aligned text has no `text-anchor` and `x` at the line start. Like all prese
 **Callout (speech bubble).** A text with `s:spitze` is a callout; there is no separate object type. The tip may lie
 anywhere inside the coordinate range (inside or outside the image and the label). `s:spitze` is part of format version
 2: a writer emits `s:format="2"` if the document contains a magnifier, a text with `s:spitze`, an arrow with
-`s:ende`/`s:anfang`, a stroke with `s:strichart`, a box with `s:form` or an object with `s:schatten`, `s:gruppe` or `s:mischung` (section 12), and a
+`s:ende`/`s:anfang`, a stroke with `s:strichart`, a box, magnifier or text with `s:form` or an object with `s:schatten`, `s:gruppe` or `s:mischung` (section 12), and a
 version-1 reader that meets a version-2 file reports it as newer instead of dropping the tip silently. A value that
 does not parse as a point makes a version-2 file damaged (section 11, rule 4).
 
@@ -376,6 +377,22 @@ is too short for a base. The polygon is filled with the label colour (`s:hinterg
 reference renderer draws the two legs of the triangle (base corner, tip, base corner) as a line in the text colour,
 `max(1, 0.06 x grad)` wide with round ends and joins, so that the bubble still points. The presentation (section 5)
 shows this as one `path`. Example: `testdata/format/callout`.
+
+**Callout shapes.** With `s:form` the body of a callout is not the label but a shape around it, so that the text ink
+(the label without its `0.25 x grad` padding) stays inside; the text itself does not move:
+
+- `rounded`: the label with corners rounded by `0.75 x grad` (at most half the shorter side);
+- `pill`: the label's height, corners rounded by half the height, widened on both sides just enough that the ink's
+  corners lie at least `0.1 x grad` inside the half circles;
+- `ellipse`: the ellipse whose half axes are `sqrt(2)` times the ink's half width and half height plus the padding,
+  centred on the label.
+
+The triangle's base then lies on the outline of the body: centred where the ray from the body's centre to the tip
+crosses it, `grad` long measured along the outline (at most an eighth of the outline's length), and the triangle
+replaces the piece of outline between the two base points. The triangle is omitted if the tip lies inside the body or
+closer to its outline than `0.25 x grad`; then the body alone is filled. `s:form` makes the document format version 2
+even without `s:spitze`. Informative: the presentation shows the outline as a polygon sampled like Schnapp's ellipse and
+rounded corners. Example: `testdata/format/callout-shapes`.
 
 ### 8.4 `"nummer"` step number
 
@@ -663,7 +680,7 @@ Original width and height are at least 1.
    than patch single chunks.
 7. Write the lowest format version that carries the content: `s:format="3"` if and only if the document contains a
    `freihand` (8.9); otherwise `s:format="2"` if and only if the document contains a
-   `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
+   `lupe` (8.7), a text with `s:spitze` or `s:form` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
    an object with `s:strichart` (8.8), `s:schatten`, `s:gruppe` or `s:mischung` (8.5), otherwise `1`. A reader that knows only version 1 then still reads
    every file without them, and reports a file with one as newer instead of damaged.
 
@@ -711,6 +728,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `highlighter` | format version 2: a yellow arrow without heads blended with `s:mischung="multiply"` (a highlighter) |
 | `shadow` | format version 2: a filled box with a soft black shadow at 40 % opacity down and to the right and an arrow with a sharp blue shadow 3 pixels to the right (light from the left, angle 180) |
 | `callout` | format version 2: two texts with `s:spitze`, one with a label (filled polygon) and one without (legs as a line) |
+| `callout-shapes` | format version 2: a white callout of shape `pill` and a yellow one of shape `ellipse` (`s:form`, 8.3) |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

@@ -193,6 +193,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.pfeilformAuswerten(gtx)
 	e.strichartAuswerten(gtx)
 	e.lupenformAuswerten(gtx)
+	e.blasenformAuswerten(gtx)
 	for j, f := range kantenFormen {
 		if k.kanten[j].Clicked(gtx) && an() && e.s.SetzeKante(f) {
 			e.melde(kantenMeldung(f), false)
@@ -254,6 +255,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
 	e.strichart.rahm, e.strichart.hinweis = image.Rectangle{}, ""
 	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
+	e.blasenform.rahmen, e.blasenform.hinweis = [4]image.Rectangle{}, ""
 	e.schnell.gezeigt, e.schnell.hinweis = false, ""
 	k.farbRahmen, k.kantRahmen, k.strRahmen = [farbPlaetze]image.Rectangle{}, [3]image.Rectangle{}, [2]image.Rectangle{}
 	k.strRegler = image.Rectangle{}
@@ -322,6 +324,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Spitze { // Schalter „Spitze“ (ADR-0021 Nachtrag 13 Punkt 6)
 		y = e.zeichneSpitze(gtx, x, y, spalte)
+	}
+	if inhalt.Blasenform { // Form der Sprechblase (ADR-0051 Punkt 6)
+		y = e.zeichneBlasenform(gtx, x, y, breite, spalte)
 	}
 	if inhalt.Strich {
 		hoch, kb := gtx.Dp(26), gtx.Dp(30)

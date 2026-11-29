@@ -223,6 +223,14 @@ func beispiele() []beispiel {
 				Spitze: &document.Punkt{X: 12, Y: 22.5}})
 			return d
 		}, Metadaten{}, false},
+		{"callout-shapes", func(t *testing.T) *document.Dokument { // Sprechblasen mit Form, Formatversion 2 (ADR-0051)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Text{Ort: document.Pt(4, 4), Inhalt: "Pill", Schriftgrad: 8, Farbe: color.NRGBA{0, 0, 0, 255},
+				Hintergrund: color.NRGBA{255, 255, 255, 255}, Spitze: &document.Punkt{X: 30, Y: 22}, Blasenform: document.BlasePille})
+			fuege(t, d, document.Text{Ort: document.Pt(36, 30), Inhalt: "Oval", Schriftgrad: 8, Farbe: color.NRGBA{0, 0, 255, 255},
+				Hintergrund: color.NRGBA{255, 230, 40, 255}, Spitze: &document.Punkt{X: 20, Y: 44}, Blasenform: document.BlaseEllipse})
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),

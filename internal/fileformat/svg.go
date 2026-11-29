@@ -65,7 +65,7 @@ func schreibVersion(objekte []document.Objekt) int {
 		case document.Lupe:
 			return versionLupe
 		case document.Text:
-			if v.Spitze != nil {
+			if v.Spitze != nil || v.Blasenform != document.BlaseEckig { // s:form am Text ab Version 2 (ADR-0051 Punkt 5)
 				return versionSpitze
 			}
 		case document.Pfeil:
@@ -469,6 +469,9 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			if o.Spitze != nil {
 				s.attr("s:spitze", punkt(*o.Spitze))
 			}
+			if o.Blasenform != document.BlaseEckig { // ADR-0051 Punkt 5
+				s.attr("s:form", o.Blasenform.Name())
+			}
 			// Schrift, Stil und Ausrichtung nur, wo sie von der Voreinstellung abweichen (docs/format.md 8.3).
 			if o.Schrift != "" && o.Schrift != fonts.Go { // Go ist die Voreinstellung (Sitzungs-QA B-11)
 				s.attr("s:schrift", o.Schrift)
@@ -510,6 +513,20 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 					s.attr("stroke-linecap", "round")
 					s.attr("stroke-linejoin", "round")
 				}
+				s.WriteString(`/>`)
+			} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig {
+				// Runde Blase ohne Dreieck (Spitze zu nah): der Körper (ADR-0051 Punkt 4).
+				var pfad strings.Builder
+				for i, p := range document.Blasenkoerper(o) {
+					if i == 0 {
+						pfad.WriteString("M" + punkt(p))
+					} else {
+						pfad.WriteString(" L" + punkt(p))
+					}
+				}
+				s.WriteString(`<path`)
+				s.attr("d", pfad.String()+" Z")
+				s.farbeSVG("fill", o.Hintergrund)
 				s.WriteString(`/>`)
 			} else if o.Hintergrund.A > 0 {
 				g := o.Grenzen()
@@ -935,6 +952,10 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 		leseTextStil(&t, l.a)
 		// s:spitze gibt es erst ab Version 2 (ADR-0021 Nachtrag 13 Punkt 7); in Version 1 ist es unbekannter Inhalt,
 		// ignoriert (docs/format.md 11, Regel 3).
+		// s:form ab Version 2, fehlend oder unbekannt: eckig (ADR-0051 Punkt 5).
+		if f, ok := document.BlasenformAus(l.a["form"]); ok && l.version >= versionSpitze {
+			t.Blasenform = f
+		}
 		if _, da := l.a["spitze"]; da && l.version >= versionSpitze {
 			sp := l.punkt("spitze")
 			t.Spitze = &sp

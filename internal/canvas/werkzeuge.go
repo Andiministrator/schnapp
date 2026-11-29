@@ -108,6 +108,8 @@ type Stil struct {
 	Freihand bool
 	// Lupenform neuer Lupen (ADR-0050 Punkt 9).
 	Lupenform document.Lupenform
+	// Blasenform neuer Texte und Sprechblasen (ADR-0051 Punkt 6); wirkt nur mit Spitze.
+	Blasenform document.Blasenform
 }
 
 // StandardStil ist die Voreinstellung (ADR-0021 Punkt 4, Strich seit Nachtrag 16).

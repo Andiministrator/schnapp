@@ -2338,3 +2338,19 @@ msgstr "Abgerundet"
 msgctxt "magnifier shape"
 msgid "Ellipse"
 msgstr "Ellipse"
+
+msgctxt "callout shape"
+msgid "Rectangle"
+msgstr "Eckig"
+
+msgctxt "callout shape"
+msgid "Rounded"
+msgstr "Abgerundet"
+
+msgctxt "callout shape"
+msgid "Pill"
+msgstr "Pille"
+
+msgctxt "callout shape"
+msgid "Ellipse"
+msgstr "Ellipse"

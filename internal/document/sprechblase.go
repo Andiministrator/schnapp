@@ -28,6 +28,12 @@ func (t Text) Spitzendreieck() (basis1, spitze, basis2 Punkt, ok bool) {
 	if t.Spitze == nil {
 		return
 	}
+	if t.rundeForm() { // ADR-0051 Punkt 3: auf dem Umriss des Körpers
+		g := t.Grenzen()
+		m := Pt((g.Min.X+g.Max.X)/2, (g.Min.Y+g.Max.Y)/2)
+		basis1, basis2, _, ok = spitzeAufUmriss(koerperUmriss(t.Blasenform, g, t.Schriftgrad), m, *t.Spitze, t.Schriftgrad)
+		return basis1, *t.Spitze, basis2, ok
+	}
 	basis1, spitze, basis2, _, ok = spitzendreieck(t.Grenzen(), *t.Spitze, t.Schriftgrad)
 	return
 }
@@ -89,7 +95,19 @@ func spitzendreieck(g Rechteck, s Punkt, grad float64) (basis1, spitze, basis2 P
 // Sprechblase liefert den Umriss der Blase als ein Vieleck im Uhrzeigersinn (y nach unten): die vier Ecken des Schilds
 // (Text.Grenzen), an der Seite der Spitze das Dreieck eingesetzt (ADR-0021 Nachtrag 13 Punkt 2). Ohne Spitze oder ohne
 // Dreieck (Spitzendreieck) sind es nur die vier Ecken, beginnend links oben.
+//
+// Mit runder Form (ADR-0051) ist es der Umriss des Körpers (Blasenkoerper), mit dem Dreieck anstelle des Bogens
+// zwischen den Basispunkten.
 func Sprechblase(t Text) []Punkt {
+	if t.rundeForm() {
+		g := t.Grenzen()
+		u := koerperUmriss(t.Blasenform, g, t.Schriftgrad)
+		m := Pt((g.Min.X+g.Max.X)/2, (g.Min.Y+g.Max.Y)/2)
+		if _, _, blase, ok := spitzeAufUmriss(u, m, *t.Spitze, t.Schriftgrad); ok {
+			return blase
+		}
+		return u
+	}
 	g := t.Grenzen()
 	tl, tr, br, bl := g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)
 	if t.Spitze == nil {

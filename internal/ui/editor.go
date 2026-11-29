@@ -371,8 +371,9 @@ type editor struct {
 	// dateimanager: „Im Dateimanager zeigen“ aus dem Kontextmenü einer Vorschau (ADR-0038 Punkt 3, kontext_vorschau.go).
 	dateimanager dateimanagerZustand
 	pfeilform    pfeilformLeiste
-	strichart    strichartLeiste // Klappfeld „Line style“ (ADR-0021 Nachtrag 25, strichart.go)
-	lupenform    lupenformLeiste // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
+	strichart    strichartLeiste  // Klappfeld „Line style“ (ADR-0021 Nachtrag 25, strichart.go)
+	lupenform    lupenformLeiste  // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
+	blasenform   blasenformLeiste // Knöpfe „Shape“ der Sprechblase (ADR-0051 Punkt 6, blasenform.go)
 	// schatten: gemerkte Schattenbilder je Objekt (ADR-0021 Nachtrag 26, schatten.go).
 	schatten      map[int]schattenBild
 	schattenBytes int
@@ -2158,6 +2159,22 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 					paint.FillShape(gtx.Ops, v.Farbe, clip.Stroke{Path: pfad.End(), Width: float32(v.SchenkelBreite())}.Op())
 				}
 			})
+		} else if v.Hintergrund.A > 0 && !nurSpitze && v.Spitze != nil && v.Blasenform != document.BlaseEckig {
+			// Runde Blase ohne Dreieck (Spitze zu nah): der Körper wie im Renderer (ADR-0051 Punkt 4).
+			umriss := document.Blasenkoerper(v)
+			e.jeStueck(gtx, v.Grenzen(), 1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
+				var pfad clip.Path
+				pfad.Begin(gtx.Ops)
+				for i, p := range umriss {
+					if i == 0 {
+						pfad.MoveTo(abb(p))
+					} else {
+						pfad.LineTo(abb(p))
+					}
+				}
+				pfad.Close()
+				paint.FillShape(gtx.Ops, v.Hintergrund, clip.Outline{Path: pfad.End()}.Op())
+			})
 		} else if v.Hintergrund.A > 0 && !nurSpitze {
 			g := v.Grenzen()
 			a, b := an(g.Min), an(g.Max)
@@ -2994,6 +3011,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.schattenL.alle()...)
 	alle = append(alle, e.strichart.alle()...)
 	alle = append(alle, e.lupenform.alle()...)
+	alle = append(alle, e.blasenform.alle()...)
 	alle = append(alle, e.pfeilform.alle()...)
 	alle = append(alle, e.schnell.alle()...)
 	alle = append(alle, e.unten.alle()...) // Vorschauen der Leiste (ADR-0036)
@@ -3156,6 +3174,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.lupenform.hinweis != "" { // Knopf der Lupenform (ADR-0050 Punkt 9)
 		return e.lupenform.hinweis
+	}
+	if e.blasenform.hinweis != "" { // Knopf der Blasenform (ADR-0051 Punkt 6)
+		return e.blasenform.hinweis
 	}
 	if e.unten.hinweis != "" { // Vorschau der Leiste mit Fokus oder Zeiger (ADR-0036)
 		return e.unten.hinweis

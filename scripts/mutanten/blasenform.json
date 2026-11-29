@@ -1,0 +1,242 @@
+[
+  {
+    "name": "BF1 Rundung kleiner",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "const BlasenRundung = 0.75",
+    "neu": "const BlasenRundung = 0.25"
+  },
+  {
+    "name": "BF2 Pille ohne Verbreiterung",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\t\thb = math.Max(hb, w)\n",
+    "neu": "\t\t_ = w\n"
+  },
+  {
+    "name": "BF3 Pille ohne Luft",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "rr := math.Max(0, hh-pillenRand*grad)",
+    "neu": "rr := hh"
+  },
+  {
+    "name": "BF4 Ellipse ohne Wurzel zwei",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "hb, hh = math.Sqrt2*p+d, math.Sqrt2*q+d",
+    "neu": "hb, hh = p+d, q+d"
+  },
+  {
+    "name": "BF5 Form auch ohne Spitze",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "func (t Text) rundeForm() bool { return t.Spitze != nil && t.Blasenform != BlaseEckig }",
+    "neu": "func (t Text) rundeForm() bool { return t.Blasenform != BlaseEckig }"
+  },
+  {
+    "name": "BF6 Spitze im Körper nicht erkannt",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "if n < 3 || imVieleck(u, s) || abstandZumUmriss(u, s) < SpitzeAbstand*grad {",
+    "neu": "if n < 3 || abstandZumUmriss(u, s) < SpitzeAbstand*grad {"
+  },
+  {
+    "name": "BF7 Spitzenabstand nicht geprüft",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "if n < 3 || imVieleck(u, s) || abstandZumUmriss(u, s) < SpitzeAbstand*grad {",
+    "neu": "if n < 3 || imVieleck(u, s) {"
+  },
+  {
+    "name": "BF8 Basis nicht begrenzt",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "breite := math.Min(SpitzeBasis*grad, umfang/8)",
+    "neu": "breite := 2 * SpitzeBasis * grad"
+  },
+  {
+    "name": "BF9 Strahl nimmt den letzten Schnitt",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "if t > 0 && v >= 0 && v <= 1 && t < bestT {",
+    "neu": "if t > 0 && v >= 0 && v <= 1 && bestT > -1 {",
+    "aequivalent": true,
+    "grund": "Der Körper ist konvex und der Strahl beginnt in seiner Mitte: Er schneidet den Umriss genau einmal mit t > 0, der erste und der letzte Schnitt sind derselbe."
+  },
+  {
+    "name": "BF10 Basis zentriert falsch",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "p2, i2 := punktBei(c + breite/2)",
+    "neu": "p2, i2 := punktBei(c + breite)"
+  },
+  {
+    "name": "BF11 Pille als Rechteck",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\t\treturn RundesRechteck(k, math.Min(k.Breite(), k.Hoehe())/2)",
+    "neu": "\t\treturn RundesRechteck(k, 0)"
+  },
+  {
+    "name": "BF12 Ellipse als Rechteck",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tcase BlaseEllipse:\n\t\treturn EllipsenUmriss(k)\n",
+    "neu": "\tcase BlaseEllipse:\n\t\treturn RundesRechteck(k, 0)\n"
+  },
+  {
+    "name": "BF13 Spitzendreieck eckig bei runder Form",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.rundeForm() { // ADR-0051 Punkt 3: auf dem Umriss des Körpers",
+    "neu": "\tif false { // ADR-0051 Punkt 3: auf dem Umriss des Körpers"
+  },
+  {
+    "name": "BF14 Umriss eckig bei runder Form",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.rundeForm() {\n\t\tg := t.Grenzen()\n\t\tu := koerperUmriss",
+    "neu": "\tif false {\n\t\tg := t.Grenzen()\n\t\tu := koerperUmriss"
+  },
+  {
+    "name": "BF15 unbekannte Form gültig",
+    "datei": "internal/document/objekte.go",
+    "paket": "./internal/document",
+    "alt": "if int(t.Blasenform) >= len(Blasenformen) {",
+    "neu": "if int(t.Blasenform) > len(Blasenformen) {"
+  },
+  {
+    "name": "BF16 Grenzen ohne Körper",
+    "datei": "internal/document/objekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.rundeForm() {\n\t\treturn koerperRahmen(t.Blasenform, g, t.Schriftgrad)\n\t}",
+    "neu": "\tif false {\n\t\treturn koerperRahmen(t.Blasenform, g, t.Schriftgrad)\n\t}"
+  },
+  {
+    "name": "BF17 Renderer füllt ohne Dreieck das Rechteck",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "} else if v.Hintergrund.A > 0 && !nurSpitze && v.Spitze != nil && v.Blasenform != document.BlaseEckig {",
+    "neu": "} else if false {"
+  },
+  {
+    "name": "BF18 Editor füllt ohne Dreieck das Rechteck",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "} else if v.Hintergrund.A > 0 && !nurSpitze && v.Spitze != nil && v.Blasenform != document.BlaseEckig {",
+    "neu": "} else if false {"
+  },
+  {
+    "name": "BF19 Export füllt ohne Dreieck das Rechteck",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig {",
+    "neu": "} else if false {"
+  },
+  {
+    "name": "BF20 Schreiber ohne s:form am Text",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\ts.attr(\"s:form\", o.Blasenform.Name())\n",
+    "neu": "\t\t\t\t_ = o\n"
+  },
+  {
+    "name": "BF21 Leser ohne s:form am Text",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tt.Blasenform = f\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "BF22 Leser liest s:form auch in Version 1",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if f, ok := document.BlasenformAus(l.a[\"form\"]); ok && l.version >= versionSpitze {",
+    "neu": "if f, ok := document.BlasenformAus(l.a[\"form\"]); ok {"
+  },
+  {
+    "name": "BF23 Version 1 trotz Form",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if v.Spitze != nil || v.Blasenform != document.BlaseEckig {",
+    "neu": "if v.Spitze != nil {"
+  },
+  {
+    "name": "BF24 neuer Text ohne Form des Stils",
+    "datei": "internal/canvas/textstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tt.Blasenform = st.Blasenform // wirkt erst mit Spitze (ADR-0051 Punkt 1)\n",
+    "neu": ""
+  },
+  {
+    "name": "BF25 Setzen ändert die gewählte Blase nicht",
+    "datei": "internal/canvas/blasenform.go",
+    "paket": "./internal/canvas",
+    "alt": "\tt.Blasenform = f\n\tif s.zug == zugText {",
+    "neu": "\tif s.zug == zugText {"
+  },
+  {
+    "name": "BF26 in der Eingabe eigener Schritt",
+    "datei": "internal/canvas/blasenform.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == zugText { // in der Texteingabe Teil der Eingabe, wie SchalteSpitze\n\t\t_ = s.D.ZugSetze(t)\n\t\treturn false\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BF27 mehrere: Text ohne Spitze geändert",
+    "datei": "internal/canvas/blasenform.go",
+    "paket": "./internal/canvas",
+    "alt": "if !ok || t.Spitze == nil {\n\t\t\t\treturn o, false",
+    "neu": "if !ok {\n\t\t\t\treturn o, false"
+  },
+  {
+    "name": "BF28 Gemischt kennt die Form nicht",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tcase EigBlasenform:\n\t\t\tif v.Spitze == nil {\n\t\t\t\treturn nil, false\n\t\t\t}\n\t\t\treturn v.Blasenform, true\n",
+    "neu": ""
+  },
+  {
+    "name": "BF29 Leiste ohne Form beim Werkzeug",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tBlasenform: s.Werkzeug == WerkzeugSprechblase}",
+    "neu": "\t\tBlasenform: false}"
+  },
+  {
+    "name": "BF30 Leiste ohne Form bei gewählter Blase",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\t\ti.Blasenform = w == WerkzeugSprechblase\n",
+    "neu": ""
+  },
+  {
+    "name": "BF31 tools.ini übernimmt shape des Texts nicht",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tst.Blasenform = e.Blasenform\n",
+    "neu": ""
+  },
+  {
+    "name": "BF32 tools.ini liest shape des Texts als Lupe",
+    "datei": "internal/settings/werkzeugstile.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tif s.Art == ArtText { // Form der Sprechblase",
+    "neu": "\t\tif false { // Form der Sprechblase"
+  },
+  {
+    "name": "BF33 Knopf setzt die Form nicht",
+    "datei": "internal/ui/blasenform.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.s.SetzeBlasenform(f)\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "BF34 Abschnitt Form nicht in der Leiste",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ty = e.zeichneBlasenform(gtx, x, y, breite, spalte)\n",
+    "neu": ""
+  }
+]

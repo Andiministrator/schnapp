@@ -51,6 +51,7 @@ func (t TextStil) An(a StilArt) bool {
 func (st Stil) aufText(t *document.Text) {
 	t.Schrift, t.Fett, t.Kursiv = st.Schrift, st.Fett, st.Kursiv
 	t.Unterstrichen, t.Durchgestrichen, t.Ausrichtung = st.Unterstrichen, st.Durchgestrichen, st.Ausrichtung
+	t.Blasenform = st.Blasenform // wirkt erst mit Spitze (ADR-0051 Punkt 1)
 }
 
 // textZiel liefert den Text, den eine Wahl ändert: den in der Eingabe (eingabe true), sonst den gewählten.

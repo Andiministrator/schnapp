@@ -217,6 +217,8 @@ type Text struct {
 	// Originals; nil = keine Spitze. Objekte sind Werte: Wer die Spitze ändert, setzt einen neuen Zeiger, schreibt nie
 	// durch den alten.
 	Spitze *Punkt
+	// Blasenform ist die Form des Körpers einer Sprechblase (ADR-0051); sie wirkt nur mit Spitze.
+	Blasenform Blasenform
 }
 
 // Gleich meldet, ob a und b dasselbe Objekt mit denselben Werten sind. Anders als a == b vergleicht es die Spitze einer
@@ -255,7 +257,18 @@ func (t Text) Kennung() int { return t.ID }
 // Auswahlrahmen und Verschieben nutzen dieselbe Fläche (F-108, F-149, F-172). Der Umbruch bei BreiteGrenze ist nicht
 // umgesetzt, die Fläche kappt deshalb nicht. Nur wenn die Schrift nicht zu laden ist, gilt die grobe Schätzung: je Zeile
 // Schriftgrad × 1,3, je Zeichen Schriftgrad × 0,6, mit demselben Rand.
+//
+// Bei einer Sprechblase mit runder Form (ADR-0051 Punkt 2) ist es der Rahmen des Körpers, der das Schild einschließt.
 func (t Text) Grenzen() Rechteck {
+	g := t.schild()
+	if t.rundeForm() {
+		return koerperRahmen(t.Blasenform, g, t.Schriftgrad)
+	}
+	return g
+}
+
+// schild ist das Schild des Textes ohne Rücksicht auf die Form der Blase (siehe Grenzen).
+func (t Text) schild() Rechteck {
 	if r, ok := textFlaeche(t); ok {
 		return r
 	}
@@ -280,6 +293,9 @@ func (t Text) pruefe() error {
 	}
 	if t.Spitze != nil && !endlich(t.Spitze.X, t.Spitze.Y) {
 		return fmt.Errorf("document: Text mit ungültiger Spitze")
+	}
+	if int(t.Blasenform) >= len(Blasenformen) {
+		return fmt.Errorf("document: Text mit unbekannter Form der Sprechblase")
 	}
 	if (t.Schrift != "" && !fonts.NameGueltig(t.Schrift)) || t.Ausrichtung > AusrichtungRechts {
 		return fmt.Errorf("document: Text mit ungültiger Schrift oder Ausrichtung")

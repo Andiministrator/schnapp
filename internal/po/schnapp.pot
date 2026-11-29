@@ -1144,6 +1144,30 @@ msgstr ""
 msgid "Open the library (%s)"
 msgstr ""
 
+#: internal/ui/blasenform.go
+msgctxt "callout shape"
+msgid "Rounded"
+msgstr ""
+
+#: internal/ui/blasenform.go
+msgctxt "callout shape"
+msgid "Pill"
+msgstr ""
+
+#: internal/ui/blasenform.go
+msgctxt "callout shape"
+msgid "Ellipse"
+msgstr ""
+
+#: internal/ui/blasenform.go
+msgctxt "callout shape"
+msgid "Rectangle"
+msgstr ""
+
+#: internal/ui/blasenform.go internal/ui/lupenform.go
+msgid "Shape"
+msgstr ""
+
 #: internal/ui/ebenen.go
 msgid "Speech bubble “%s”"
 msgstr ""
@@ -2349,10 +2373,6 @@ msgstr ""
 #: internal/ui/lupenform.go
 msgctxt "magnifier shape"
 msgid "Rectangle"
-msgstr ""
-
-#: internal/ui/lupenform.go
-msgid "Shape"
 msgstr ""
 
 #: internal/ui/markierung.go

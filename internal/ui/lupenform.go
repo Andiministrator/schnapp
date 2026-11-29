@@ -73,7 +73,7 @@ func (e *editor) zeichneLupenform(gtx layout.Context, x, y, breite, spalte int) 
 		}
 		paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
 		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
-		zeichneFormSymbol(gtx, f, r.Inset(gtx.Dp(6)), linie)
+		zeichneFormSymbol(gtx, lupenSymbol(f), r.Inset(gtx.Dp(6)), linie)
 		e.knopfAn(gtx, &k.knoepfe[j], r)
 		if k.knoepfe[j].Hovered() || gtx.Focused(&k.knoepfe[j]) {
 			k.hinweis = i18n.T("Shape") + ": " + lupenformName(f)
@@ -82,22 +82,49 @@ func (e *editor) zeichneLupenform(gtx layout.Context, x, y, breite, spalte int) 
 	return y + hoch + gtx.Dp(10)
 }
 
-// zeichneFormSymbol zeichnet den Umriss der Form f in r (Strich 2 dp): Rechteck, Rechteck mit runden Ecken (Radius wie
-// die Lupe, document.LupenRundung) oder Ellipse. Das Symbol steht mittig im Seitenverhältnis 3 : 2, nicht über die
-// ganze Breite des Knopfs: Flach gestreckt sähe „abgerundet“ wie eine Pille aus.
-func zeichneFormSymbol(gtx layout.Context, f document.Lupenform, r image.Rectangle, farbe color.NRGBA) {
+// formSymbol ist die Art eines Umriss-Symbols der Form-Knöpfe (Lupe, Sprechblase).
+type formSymbol int
+
+const (
+	symbolRechteck formSymbol = iota
+	symbolAbgerundet
+	symbolPille
+	symbolEllipse
+)
+
+// lupenSymbol ist das Symbol der Lupenform f.
+func lupenSymbol(f document.Lupenform) formSymbol {
+	switch f {
+	case document.LupeAbgerundet:
+		return symbolAbgerundet
+	case document.LupeEllipse:
+		return symbolEllipse
+	}
+	return symbolRechteck
+}
+
+// zeichneFormSymbol zeichnet den Umriss f in r (Strich 2 dp): Rechteck, Rechteck mit runden Ecken, Pille oder Ellipse.
+// Das Symbol steht mittig im Seitenverhältnis 3 : 2, nicht über die ganze Breite des Knopfs: Flach gestreckt sähe
+// „abgerundet“ wie eine Pille aus.
+func zeichneFormSymbol(gtx layout.Context, f formSymbol, r image.Rectangle, farbe color.NRGBA) {
 	w := float32(gtx.Dp(2))
-	if b := r.Dy() * 3 / 2; b < r.Dx() {
+	b := r.Dy() * 3 / 2
+	if f == symbolPille {
+		b = r.Dy() * 5 / 2 // die Pille ist länglich
+	}
+	if b < r.Dx() {
 		x := r.Min.X + (r.Dx()-b)/2
 		r = image.Rect(x, r.Min.Y, x+b, r.Max.Y)
 	}
 	var pfad clip.PathSpec
 	switch f {
-	case document.LupeEllipse:
+	case symbolEllipse:
 		pfad = clip.Ellipse(r).Path(gtx.Ops)
-	case document.LupeAbgerundet:
+	case symbolAbgerundet:
 		rad := int(float64(min(r.Dx(), r.Dy())) * document.LupenRundung * 2) // im kleinen Symbol etwas deutlicher
 		pfad = clip.UniformRRect(r, rad).Path(gtx.Ops)
+	case symbolPille:
+		pfad = clip.UniformRRect(r, min(r.Dx(), r.Dy())/2).Path(gtx.Ops)
 	default:
 		pfad = clip.Rect(r).Path()
 	}

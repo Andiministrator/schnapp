@@ -152,8 +152,8 @@
     "name": "LF22 Leiste ohne Form beim Werkzeug",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe}",
-    "neu": "Freihand: s.Werkzeug == WerkzeugTextmarker}"
+    "alt": "Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe,",
+    "neu": "Freihand: s.Werkzeug == WerkzeugTextmarker,"
   },
   {
     "name": "LF23 tools.ini übernimmt shape nicht",

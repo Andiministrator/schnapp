@@ -28,6 +28,7 @@ const (
 	EigSchrift                          // Schriftfamilie (Text, Sprechblase)
 	EigGrad                             // Schriftgrad (Text, Sprechblase)
 	EigLupenform                        // Form der Lupe (ADR-0050 Punkt 9)
+	EigBlasenform                       // Form der Sprechblase (nur Texte mit Spitze, ADR-0051 Punkt 6)
 )
 
 // stilMehrere meldet, ob eine Änderung der Leiste mehreren gewählten gilt: mehr als eines gewählt, keine Texteingabe.
@@ -93,6 +94,11 @@ func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
 			return v.Schrift, true
 		case EigGrad:
 			return v.Schriftgrad, true
+		case EigBlasenform:
+			if v.Spitze == nil {
+				return nil, false
+			}
+			return v.Blasenform, true
 		}
 	}
 	return nil, false

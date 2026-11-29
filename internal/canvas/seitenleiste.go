@@ -34,6 +34,7 @@ type SeitenInhalt struct {
 	Pfeilform      bool // Spitzenart und Enden wählbar (Werkzeug oder gewählter Pfeil, ADR-0021 Nachtrag 19)
 	Freihand       bool // Kästchen „Freehand“ (Werkzeug Textmarker, auch mit gewähltem Textmarker, ADR-0049 Punkt 5)
 	Lupenform      bool // Form der Lupe wählbar (Werkzeug oder gewählte Lupe, ADR-0050 Punkt 9)
+	Blasenform     bool // Form der Sprechblase wählbar (Werkzeug Sprechblase oder gewählter Text mit Spitze, ADR-0051)
 	// Anzahl ist die Zahl der gewählten Objekte, wenn mehrere gewählt sind (sonst 0): Der Kopf nennt sie, und die
 	// Abschnitte sind die aller gewählten Arten (ADR-0039 Nachtrag 4 Punkt 4); Werkzeug ist das der Hauptauswahl.
 	Anzahl  int
@@ -98,6 +99,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 					// Das Kästchen gehört dem Werkzeug Textmarker; es bleibt, solange ein Textmarker gewählt ist, also auch
 					// nach einem Strich, der sich selbst wählt (F-1039).
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
+				i.Blasenform = w == WerkzeugSprechblase
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl
 					i.Anzahl = s.AnzahlGewaehlt()
 					for _, g := range s.gewaehlteObjekte() {
@@ -106,6 +108,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 							i.Text = i.Text || textWerkzeug(gw)
 							i.Pfeilform = i.Pfeilform || gw == WerkzeugPfeil
 							i.Lupenform = i.Lupenform || gw == WerkzeugLupe
+							i.Blasenform = i.Blasenform || gw == WerkzeugSprechblase
 						}
 					}
 				}
@@ -115,7 +118,8 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	}
 	i := SeitenInhalt{Werkzeug: s.Werkzeug, Farbe: farbWerkzeug(s.Werkzeug),
 		Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,
-		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe}
+		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe,
+		Blasenform: s.Werkzeug == WerkzeugSprechblase}
 	switch s.Werkzeug {
 	case WerkzeugAuswahl:
 		i.Hinweis = SeitenHinweisNichts

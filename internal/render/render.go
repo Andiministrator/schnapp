@@ -695,6 +695,16 @@ func (z zeichner) objekt(o document.Objekt) error {
 					zs.strich(pts, false, document.Strich{Farbe: v.Farbe, Breite: v.SchenkelBreite()})
 				}
 			})
+		} else if v.Hintergrund.A > 0 && !nurSpitze && v.Spitze != nil && v.Blasenform != document.BlaseEckig {
+			// Runde Blase ohne Dreieck (Spitze zu nah): der Körper, je Bereich wie das Dreieck (ADR-0051 Punkt 4).
+			umriss := document.Blasenkoerper(v)
+			z.jeStueck(huelleVon(umriss, 1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
+				pts := make([]document.Punkt, len(umriss))
+				for i, p := range umriss {
+					pts[i] = abb(p)
+				}
+				zs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)
+			})
 		} else if v.Hintergrund.A > 0 && !nurSpitze {
 			g := v.Grenzen()
 			r := document.R(z.ansicht(g.Min), z.ansicht(g.Max))

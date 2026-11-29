@@ -103,8 +103,8 @@
     "name": "S15 Blase ohne Füllung gezeichnet",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "zs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)",
-    "neu": "zs.fuelle(nil, nil, v.Hintergrund)"
+    "alt": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)",
+    "neu": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle(nil, nil, v.Hintergrund)"
   },
   {
     "name": "S16 Schenkel ohne Breite",

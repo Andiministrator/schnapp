@@ -44,8 +44,9 @@ type WerkzeugStil struct {
 	KopfEnde   document.Kopfart
 	KopfAnfang document.Kopfart // KopfKeine = keine Spitze am Anfang
 	Eckradius  float64
-	Freihand   bool               // Textmarker: freier Strich (ADR-0049 Punkt 5)
-	Lupenform  document.Lupenform // Lupe: Form (ADR-0050 Punkt 9)
+	Freihand   bool                // Textmarker: freier Strich (ADR-0049 Punkt 5)
+	Lupenform  document.Lupenform  // Lupe: Form (ADR-0050 Punkt 9)
+	Blasenform document.Blasenform // Text und Sprechblase: Form der Blase (ADR-0051 Punkt 6)
 	// Gesetzt sind die Schlüssel, die beim Lesen gültig in der Datei standen (nil beim Schreiben: alle).
 	Gesetzt map[string]bool
 }
@@ -57,8 +58,8 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "width", "line_style", "start_head", "end_head", "shadow_on", "shadow"}
 	case ArtKasten:
 		return []string{"color", "fill", "width", "corner_radius", "line_style", "shadow_on", "shadow"}
-	case ArtText:
-		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shadow_on", "shadow"}
+	case ArtText: // shape: Form der Sprechblase (ADR-0051 Punkt 6)
+		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shape", "shadow_on", "shadow"}
 	case ArtNummer:
 		return []string{"color", "radius", "shadow_on", "shadow"}
 	case ArtLupe: // dazu die Form (ADR-0050 Punkt 9)
@@ -215,6 +216,11 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 		}
 		return true
 	case "shape":
+		if s.Art == ArtText { // Form der Sprechblase (ADR-0051), sonst die der Lupe (ADR-0050)
+			f, ok := document.BlasenformAus(wert)
+			s.Blasenform = pick(ok, f, s.Blasenform)
+			return ok
+		}
 		f, ok := document.LupenformAus(wert)
 		s.Lupenform = pick(ok, f, s.Lupenform)
 		return ok
@@ -280,6 +286,9 @@ func FormatWerkzeugStile(stile []WerkzeugStil) (string, error) {
 				w = zahlText(s.Eckradius)
 			case "shape":
 				w = s.Lupenform.Name()
+				if s.Art == ArtText {
+					w = s.Blasenform.Name()
+				}
 			case "shadow_on":
 				w = jaNein(s.Schatten.An)
 			case "freehand":
