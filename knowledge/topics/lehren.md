@@ -1631,7 +1631,7 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #414 bis #4
   Spotlights nacheinander drankommen, bekommt jede Stufe ihre Schleife; `a || b` in einer Schleife mischt die Ränge nach
   Ebenenfolge (F-1126).
 - **Eine haltende Meldung ersetzt die vorige haltende.** Vor einer neuen Halt-Art prüfen, welche Warnung sie verdrängt
-  (offen: F-1147).
+  (erledigt: F-1147, 7318134).
 - **Antworten aus Goroutinen holt `nachEreignis` ab, nicht `setle`.** Ein Testhelfer, der die Abholfunktion selbst
   ruft, deckt die Verdrahtung nicht (F-1133); der Test ruft `nachEreignis` und braucht dafür Signalwache und Wecker.
 - **Eine Antwort, die später kommt, gehört zur Sitzung, die sie angefordert hat.** Beim Start `e.s` merken, beim
@@ -1674,3 +1674,9 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #414 bis #4
   einer Datei mit `i18n.T` die volle Suite fahren oder `TestVorlage` — der Commit 0d31700 brach die CI damit.
 - **Zwei Commits aus einer Datei mit Änderungen beider Karten:** vorübergehend die fremden Zeilen auf HEAD zurück,
   committen, dann den vollen Stand aus der Kopie unter `tmp/` zurückholen — kein `git add -p` im Agentenbetrieb.
+- **Wer einen verdrängten Zustand zurückholt, prüft seinen Grund, nicht nur sein Alter** (F-1159, Kritik 7318134 K-1).
+  Die Rückfrage merkte die haltende Fenster-Warnung und holte sie zurück, solange `Meldung.Frisch` galt; dass inzwischen
+  ein anderes Programm die Zwischenablage übernommen hatte, sah sie nicht. Die Stellen, die eine Meldung auflösen
+  (`meldungHaelt == haltFenster`), erreichen eine gemerkte Kopie nicht — beim Zurückholen die Bedingung neu prüfen.
+- **Jeder Weg, der ein Feld schließt, geht über den einen Helfer** (F-1163): ein direktes `b.bearbeite = ""` in einem
+  Seitenzweig ließ die Rückfrage scharf, obwohl `feldSchliessen` genau dafür da war.
