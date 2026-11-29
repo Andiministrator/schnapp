@@ -38,8 +38,8 @@
     "name": "SM6 Fehler zählt als Erfolg",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tif a.err == nil {\n\t\t\t\t\ta.err = err\n\t\t\t\t}\n\t\t\t\tcontinue",
-    "neu": "\t\t\t\tif a.err == nil {\n\t\t\t\t\ta.err = err\n\t\t\t\t}"
+    "alt": "\t\t\tcase a.err == nil:\n\t\t\t\ta.err = err\n\t\t\t}",
+    "neu": "\t\t\tdefault:\n\t\t\t\ta.anzahl++\n\t\t\t}"
   },
   {
     "name": "SM7 ohne Hinweis auf die offene",
@@ -52,8 +52,8 @@
     "name": "SM8 Esc vergisst die Menge nicht",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tb.bearbeite, b.mehrere = \"\", nil",
-    "neu": "\t\t\tb.bearbeite = \"\""
+    "alt": "\t\tcase k.Name == key.NameEscape:\n\t\t\tb.bearbeite, b.mehrere = \"\", nil",
+    "neu": "\t\tcase k.Name == key.NameEscape:\n\t\t\tb.bearbeite = \"\""
   },
   {
     "name": "SM9 Übernehmen schreibt nur eine",
@@ -68,5 +68,47 @@
     "paket": "./internal/ui",
     "alt": "\t\tif !e.kontext.inLeiste { // Schlagworte für alle markierten",
     "neu": "\t\tif false { // Schlagworte für alle markierten"
+  },
+  {
+    "name": "SM11 rechnet an der Liste statt an der Datei (F-1141)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\treturn libview.AendereSchlagworte(alt, eingabe)",
+    "neu": "\t\t\t\t\treturn libview.AendereSchlagworte(nil, eingabe)"
+  },
+  {
+    "name": "SM12 nicht mehr gezeigte werden geschrieben (F-1141)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif b.r.Stelle(rel) >= 0 && b.r.Markierung().Enthaelt(rel) {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "SM13 nicht mehr markierte werden geschrieben (F-1141)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif b.r.Stelle(rel) >= 0 && b.r.Markierung().Enthaelt(rel) {",
+    "neu": "\t\tif b.r.Stelle(rel) >= 0 {"
+  },
+  {
+    "name": "SM14 unverändert zählt als gespeichert",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif r.anzahl == 0 && r.unveraendert == n {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "SM15 ohne Änderung wird geschrieben",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tworte, aendern := aendere(m.Schlagworte)\n\tif !aendern {",
+    "neu": "\tworte, aendern := aendere(m.Schlagworte)\n\tif false && !aendern {"
+  },
+  {
+    "name": "SM16 hinzu und weg gilt als Änderung (K-6)",
+    "datei": "internal/libview/ansicht.go",
+    "paket": "./internal/libview",
+    "alt": "\tdefer func() { geaendert = !slices.Equal(alt, neu) }()",
+    "neu": ""
   }
 ]

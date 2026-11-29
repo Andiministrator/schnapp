@@ -106,10 +106,10 @@
   },
   {
     "name": "PV17 Ablauf nie geprüft (Kritik K-2)",
-    "datei": "internal/ui/bibliothek.go",
+    "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.rueckfrageAblauf(gtx) //",
-    "neu": "\t_ = gtx //"
+    "alt": "\te.rueckfrageAblauf(gtx) // Frist der Papierkorb-Rückfrage in jedem Bild",
+    "neu": "\t_ = gtx // Frist der Papierkorb-Rückfrage in jedem Bild"
   },
   {
     "name": "PV18 Ablauf ohne Meldung (Kritik K-2)",
@@ -124,5 +124,12 @@
     "paket": "./internal/ui",
     "alt": "if e.dateimanagerStarten(abs...) && len(markiert) > dateimanagerGrenze {",
     "neu": "if _ = e.dateimanagerStarten(abs...); len(markiert) > dateimanagerGrenze {"
+  },
+  {
+    "name": "PV20 Sperre beginnt bei gehaltener Taste nicht neu (F-1143)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tr.ab, r.bis = jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)\n\t\treturn false",
+    "neu": "\t\treturn false"
   }
 ]

@@ -34,7 +34,8 @@ var farbwahlFehlt = map[string]bool{
 // rufeFarbwahl ist die Naht zu D-Bus: ein Aufruf von pick über eine eigene, kurze Verbindung zum Sitzungsbus. Tests
 // ersetzen sie.
 var rufeFarbwahl = func(ctx context.Context) (uint32, error) {
-	c, err := dbus.ConnectSessionBus() // eigene Verbindung, damit sie nach dem Aufruf wieder zu ist
+	// Eigene Verbindung, damit sie nach dem Aufruf wieder zu ist; schon das Verbinden hält die Frist ein (F-1137).
+	c, err := verbindeFarbwahl(ctx)
 	if err != nil {
 		return 0, &nutzerFehler{sentinel: ErrKeinFarbwaehler, ursache: err}
 	}
@@ -42,6 +43,11 @@ var rufeFarbwahl = func(ctx context.Context) (uint32, error) {
 	var antwort struct{ RGBA uint32 }
 	err = c.Object(kwinDienst, farbwahlPfad).CallWithContext(ctx, farbwahlSchnittstelle+".pick", 0).Store(&antwort)
 	return antwort.RGBA, err
+}
+
+// verbindeFarbwahl verbindet mit dem Sitzungsbus unter ctx; Tests setzen einen eigenen Bus ein.
+var verbindeFarbwahl = func(ctx context.Context) (*dbus.Conn, error) {
+	return dbus.ConnectSessionBus(dbus.WithContext(ctx))
 }
 
 // FarbeVomBildschirm lässt den Nutzer mit dem Farbwähler von KWin eine Farbe irgendwo auf dem Bildschirm wählen
@@ -54,7 +60,9 @@ func FarbeVomBildschirm(ctx context.Context) (color.NRGBA, error) {
 	if err != nil {
 		return color.NRGBA{}, farbwahlFehler(err)
 	}
-	return color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: uint8(v >> 24)}, nil
+	c := color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: uint8(v >> 24)}
+	c.A = 0xff // deckend wie die Pipette im Bild: Ein Bildschirmpunkt hat keine Deckkraft (ADR-0054 Punkt 1, F-1134)
+	return c, nil
 }
 
 // farbwahlFehler macht aus den bekannten Fehlern der Farbwahl die erkennbaren Fehlerwerte.

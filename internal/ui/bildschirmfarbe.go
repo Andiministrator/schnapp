@@ -29,6 +29,7 @@ type bildschirmFarbeZustand struct {
 	laeuft  bool
 	antwort chan bildschirmFarbeErgebnis
 	abbruch context.CancelFunc
+	sitzung *canvas.Sitzung // Sitzung beim Start: Nach einem Wechsel der Aufnahme gilt die Antwort nicht (F-1135)
 }
 
 // bildschirmFarbeStarten beginnt die Farbwahl über KWin. Ein zweiter Start während einer laufenden tut nichts; ruht
@@ -47,7 +48,7 @@ func (e *editor) bildschirmFarbeStarten() {
 		z.antwort = make(chan bildschirmFarbeErgebnis, 1)
 	}
 	ctx, abbruch := context.WithCancel(context.Background())
-	z.laeuft, z.abbruch = true, abbruch
+	z.laeuft, z.abbruch, z.sitzung = true, abbruch, e.s
 	ch, wecker := z.antwort, e.wecker
 	go func() {
 		c, err := farbeVomBildschirm(ctx)
@@ -68,7 +69,12 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 			z.abbruch()
 			z.abbruch = nil
 		}
+		start := z.sitzung
+		z.sitzung = nil
 		switch {
+		case e.s != start:
+			// Inzwischen ist eine andere Aufnahme offen: Die Farbe war für die alte gedacht (F-1135).
+			diagnoseEditor("Farbe vom Bildschirm: Antwort nach Wechsel der Aufnahme verworfen")
 		case r.err == nil:
 			if !e.s.UebernimmFarbe(r.farbe) {
 				e.meldeNebenbei(i18n.T("The color was not applied: editing is paused right now."), true)
@@ -76,17 +82,28 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 			}
 			e.meldeNebenbei(fmt.Sprintf(i18n.T("Picked color %s."), canvas.HexText(r.farbe)), false)
 		case errors.Is(r.err, capture.ErrAbgebrochen), errors.Is(r.err, context.Canceled):
-		case errors.Is(r.err, capture.ErrKeinFarbwaehler), errors.Is(r.err, capture.ErrFarbwahlLaeuft):
-			diagnoseEditor("Farbe vom Bildschirm: %v", r.err)
-			e.meldeNebenbei(r.err.Error(), true)
 		default:
 			diagnoseEditor("Farbe vom Bildschirm: %v", r.err)
-			e.meldeNebenbei(i18n.T("Could not pick a color from the screen."), true)
+			e.meldeNebenbei(bildschirmFarbeFehlerText(r.err), true)
 		}
 		return true
 	default:
 		return false
 	}
+}
+
+// bildschirmFarbeFehlerText ist die Meldung zu einem Fehler der Farbwahl, übersetzt und ohne Paketpräfix (F-1140).
+// Nach Ablauf der Frist wählt KWin womöglich noch; Esc beendet die Auswahl dort (F-1138).
+func bildschirmFarbeFehlerText(err error) string {
+	switch {
+	case errors.Is(err, capture.ErrKeinFarbwaehler):
+		return i18n.T("KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing.")
+	case errors.Is(err, capture.ErrFarbwahlLaeuft):
+		return i18n.T("A color pick is already in progress. Finish it with a click or cancel it with Esc, then try again.")
+	case errors.Is(err, context.DeadlineExceeded):
+		return i18n.T("Picking a color took too long. If KWin still shows its crosshair, press Esc there.")
+	}
+	return i18n.T("Could not pick a color from the screen.")
 }
 
 // bildschirmFarbeAbbrechen beendet einen laufenden Aufruf (Schließen des Fensters). KWin beendet seine Auswahl dann

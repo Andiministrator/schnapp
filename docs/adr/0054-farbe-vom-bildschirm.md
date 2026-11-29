@@ -24,8 +24,8 @@ liefern. Wege:
 
 ## Entscheidung
 1. **KWin-ColorPicker als Teil der Aufnahmeschicht.** `capture.FarbeVomBildschirm(ctx)` ruft `pick` über eine eigene,
-   kurze Verbindung zum Sitzungsbus (Naht `rufeFarbwahl` für Tests) und liefert `color.NRGBA` (deckend, wie KWin sie
-   liefert). Fehlerwerte: `ErrAbgebrochen` (Esc, Rechtsklick), `ErrKeinFarbwaehler` (Objekt oder Methode fehlt, kein
+   kurze Verbindung zum Sitzungsbus (Naht `rufeFarbwahl` für Tests) und liefert `color.NRGBA` (deckend; *seit Nachtrag 1
+   erzwungen*). Fehlerwerte: `ErrAbgebrochen` (Esc, Rechtsklick), `ErrKeinFarbwaehler` (Objekt oder Methode fehlt, kein
    KWin), `ErrFarbwahlLaeuft` (ein anderer wählt gerade). Frist 5 Minuten wie bei `CaptureInteractive`.
 2. **Bedienung.** Menü Bearbeiten → „Pick color from screen“ (Strg+Umschalt+P) und Umschalt+Klick auf die Pipette.
    Ein gewöhnlicher Klick auf die Pipette nimmt weiter eine Farbe aus dem Bild. Die Farbe gilt dem aktiven Feld wie
@@ -44,3 +44,22 @@ liefern. Wege:
 - Neue Funktion in `capture`, neue Datei in `ui`, ein Menüeintrag und ein Kürzel; Übersicht F1 bekommt eine Zeile.
 - Echtlauf in Plasma (Hinweistext und Fadenkreuz von KWin) bei Andi gebündelt am Sprintende; der virtuelle KWin prüft
   den Weg mit Klick per Fernbedienung.
+
+## Nachtrag 1 (29.11.2026): Kritik #360 (F-1133 bis F-1140, Karte #413)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Kritik zu d168aa6 (Fable, K-1 bis K-8).
+
+1. **Deckend (F-1134):** `FarbeVomBildschirm` liefert immer Deckkraft 255, wie die Pipette im Bild; ein Bildschirmpunkt
+   hat keine Deckkraft, und ein Alpha von KWin (fehlerhafte Fassungen lieferten Schwarz mit 0) würde sonst zu „Keine“.
+2. **Antwort nach Wechsel (F-1135):** Die Oberfläche merkt die Sitzung beim Start; ist beim Abholen eine andere offen
+   (Wechsel der Aufnahme), wird die Farbe still verworfen (nur Diagnose). Sie war für die alte Aufnahme gedacht.
+3. **Meldungen (F-1138, F-1140):** übersetzte Texte je Fehlerwert (`bildschirmFarbeFehlerText`), ohne Paketpräfix;
+   nach Ablauf der Frist eigener Text mit dem Hinweis, KWins Fadenkreuz mit Esc zu beenden; „läuft schon“ neutral
+   (es kann Schnapps eigene, verlassene Auswahl sein).
+4. **Bedienung (F-1139):** Die Pipette nennt in der Fußzeile beim Überfahren oder mit Fokus Umschalt+Klick und
+   Strg+Umschalt+P (`pipHinweis`, tritt hinter den Hinweis der laufenden Pipette zurück) und ist während der Farbwahl
+   hervorgehoben.
+5. **Verbinden mit Frist (F-1137):** Schon der Aufbau der Busverbindung läuft unter dem Kontext
+   (`dbus.WithContext`, Naht `verbindeFarbwahl`). Der echte Aufruf ist auf einem eigenen dbus-daemon mit einer
+   Attrappe von `/ColorPicker` getestet (abstrakter Socket, weil der Pfad im Laufordner der Mutationsprobe zu lang wird).
+6. **Tests (F-1133, F-1136):** Die Antwort wird im Test über `nachEreignis` abgeholt wie im Programm; Wecken,
+   Schließen, Texteingabe, Speichern und die Fehlernamen sind getestet, Mutanten BF20–BF34.

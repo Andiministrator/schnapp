@@ -149,8 +149,10 @@ type bibArbeit struct {
 	anzahl      int
 	index       bool
 	offenBleibt bool
-	// worteMehrere: Schlagworte für die markierten rels (Karte #373 Teil c), offenBleibt dann: die offene war ausgenommen.
+	// worteMehrere: Schlagworte für die markierten rels (Karte #373 Teil c), offenBleibt dann: die offene war ausgenommen;
+	// unveraendert: so viele trugen schon, was die Eingabe verlangt (nicht neu geschrieben).
 	worteMehrere bool
+	unveraendert int
 }
 
 // bibliothekStart legt den Zustand an (mit der Leiste, nur mit Bibliothek).
@@ -310,7 +312,7 @@ func (e *editor) bibliothekAbholen() bool {
 				b.r.Setze(r.es)
 				b.langDruck = -1 // die Stelle zeigt nach dem Neulesen womöglich eine andere Aufnahme (K-3)
 				if b.bearbeite != "" && b.r.Stelle(b.bearbeite) < 0 {
-					b.bearbeite = "" // die bearbeitete Aufnahme ist nicht mehr da
+					b.bearbeite, b.mehrere = "", nil // die bearbeitete Aufnahme ist nicht mehr da
 				}
 				if b.fokusAnfang {
 					b.fokusAnfang = false
@@ -567,7 +569,6 @@ func (e *editor) loeschRuheWecken(gtx layout.Context) {
 	if e.loeschRuht() {
 		gtx.Execute(op.InvalidateCmd{At: e.bibl.loeschRuheBis})
 	}
-	e.rueckfrageAblauf(gtx) // Frist der Rückfrage des Papierkorbs vieler (Kritik #373a K-2)
 }
 
 // loeschRahmen ist das ✕ oben rechts in der Vorschau br.
@@ -1337,7 +1338,8 @@ func (e *editor) bibliothekHinweis() string {
 	es := b.r.Eintraege()
 	switch {
 	case b.bearbeite != "" && b.mehrere != nil:
-		return fmt.Sprintf(i18n.T("Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."),
+		return fmt.Sprintf(i18n.N("Keywords for %d capture: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels.",
+			"Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels.", len(b.mehrere)),
 			len(b.mehrere))
 	case b.bearbeite != "":
 		return i18n.T("Keywords, separated by commas. Enter saves, Esc cancels.")

@@ -452,7 +452,7 @@ Mehrfachmarkierung erweitert dieselbe Liste des Kontextmenüs.
    die Markierung auf (wie Dolphin). Das ✕ gilt immer nur seiner Vorschau.
 6. **Kontextmenü mit mehreren:** „Show N captures in file manager“ (ein Aufruf `ShowItems` mit allen; *seit Zusatz
    Karte #373 höchstens 100*) · „Move N captures
-   to trash“. Öffnen und Schlagworte entfallen bei mehreren.
+   to trash“. Öffnen und Schlagworte entfallen bei mehreren (*Schlagworte seit Zusatz Karte #373 Punkt 6 in der vollen Ansicht*).
 7. **Papierkorb mehrerer:** eine Arbeit im Hintergrund (`bibArbeiten`), die Aufnahmen nacheinander über
    `library.InPapierkorb` (je Aufnahme unter der Index-Sperre; *seit Zusatz Karte #373 ein Index-Schritt für alle über
    `InPapierkorbMehrere`, Rückfrage ab 20*); die Meldung nennt, wie viele gingen und warum eine nicht.
@@ -472,7 +472,7 @@ Mehrfachmarkierung erweitert dieselbe Liste des Kontextmenüs.
    abgeschnitten hat. Kopieren und Teilen laufen deshalb über gerenderte Exporte (Folgekarte), nie über die Arbeitsdateien.
 
 Tests `internal/libview/markierung_test.go`, `internal/ui/markierung_test.go`, `internal/portal/dateimanager_test.go`;
-Mutanten `scripts/mutanten/markierung.json` (MK1–MK61, MK31 ff. nach der Kritik); Sichtprobe `scripts/drehbuecher/markierung-361.txt`
+Mutanten `scripts/mutanten/markierung.json` (MK1–MK65, MK31 ff. nach der Kritik); Sichtprobe `scripts/drehbuecher/markierung-361.txt`
 (Probe-Bibliothek, legt nichts in den Papierkorb).
 
 ## Zusatz (29.11.2026, Karte #373, Teil a: Papierkorb vieler; Claude Opus 5.5)
@@ -496,7 +496,10 @@ selbstständig“).
    (`papierkorbBestaetigtSperre`); früher wird ein Auslösen derselben Menge überhört — eine gehaltene Entf-Taste
    wiederholt sich, ein Doppeltipp ist ebenso schnell. Die Rückfrage hält in der Fußzeile (`haltRueckfrage`, späte
    Meldungen verdrängen sie nicht); läuft die Frist ab, räumt das nächste Bild sie ab („Nothing was moved to the
-   trash.“, `rueckfrageAblauf`). Das ✕ gilt immer nur seiner Vorschau und fragt nie. Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
+   trash.“, `rueckfrageAblauf`). Das ✕ gilt immer nur seiner Vorschau und fragt nie. **Nach dem Verify:** Jedes
+   Auslösen in der Sperre beginnt sie neu (eine gehaltene Taste bestätigt nie, F-1143), und der Ablauf läuft in jedem
+   Bild des Editors, auch ohne Leiste und Ansicht (F-1144). Die haltende Rückfrage verdrängt eine andere haltende
+   Meldung (offen, F-1147). Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
    gefragt, sondern die Sperre gemeldet. Warum kein Dialog: Der Papierkorb ist rückholbar, ein modaler Dialog wäre für
    eine rückholbare Handlung zu schwer; die Schwelle fängt das versehentliche Strg+A, Entf über der ganzen Bibliothek ab,
    unter ihr bleibt es beim einen Tastendruck. Die Zahl 20 liegt über dem, was man in der Leiste oder einem Monat
@@ -514,9 +517,14 @@ selbstständig“).
    wie die Suche (`strings.EqualFold`; `libview.AendereSchlagworte`). Eine Aufnahme ohne Änderung wird nicht neu
    geschrieben. Die offene Aufnahme ist ausgenommen wie beim einzelnen F2 (ihre Datei schreibt der Editor), die
    Meldung sagt es; ist sie die einzige, öffnet sich kein Feld. Geschrieben wird in einer Arbeit im Hintergrund je
-   Aufnahme über `SetzeSchlagworte` (mit `UmDatei`, F-703); die Meldung nennt die Zahl, bei Fehlern „N of M“. In der
+   Aufnahme (mit `UmDatei`, F-703); die Meldung nennt die Zahl, bei Fehlern „N of M“. **Nach der Prüfung (F-1141,
+   F-1146):** Gerechnet wird am Stand der Datei unter der Sperre der Bibliothek (`library.AendereSchlagworte`), nicht
+   an der Liste der Ansicht; übernommen werden nur Aufnahmen, die beim Enter noch gezeigt und markiert sind (wie F-887);
+   ohne Änderung wird nicht geschrieben, „No keywords changed.“; „x, -x“ ist keine Änderung; ein Wort, das selbst mit
+   „-“ beginnt, entfernt „--wort“, hinzufügen lässt es sich nur einzeln. Offen: Rückfrage, Fortschritt und Abbruch bei
+   vielen (F-1142). In der
    Leiste gibt es keine Schlagworte (wie beim einzelnen). Tests `internal/ui/schlagworte_mehrere_test.go`,
    `internal/libview/schlagworte_mehrere_test.go`, Mutanten `scripts/mutanten/schlagworte-mehrere.json`.
 
 Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
-`scripts/mutanten/papierkorb-viele.json` (PV1–PV14 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.
+`scripts/mutanten/papierkorb-viele.json` (PV1–PV20 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.

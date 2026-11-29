@@ -341,4 +341,13 @@ func TestUebernimmFarbe(t *testing.T) {
 	if s.PipetteLaeuft() {
 		t.Error("BeendePipette")
 	}
+	// Eine laufende Texteingabe wird bestätigt, die Farbe ist nicht Teil der Eingabe (Kritik #360 M3).
+	s.SetzeWerkzeug(WerkzeugText)
+	klick(s, f(20, 80), false)
+	if !s.TextLaeuft() {
+		t.Fatal("Vorbedingung: Texteingabe läuft")
+	}
+	if !s.UebernimmFarbe(color.NRGBA{R: 1, G: 2, B: 3, A: 255}) || s.TextLaeuft() {
+		t.Errorf("Texteingabe läuft nach UebernimmFarbe noch: %v", s.TextLaeuft())
+	}
 }

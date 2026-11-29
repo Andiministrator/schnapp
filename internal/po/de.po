@@ -2458,9 +2458,6 @@ msgstr "Die Farbe vom Bildschirm ließ sich nicht aufnehmen."
 msgid "KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing."
 msgstr "KWin bietet hier keinen Farbwähler an. Er braucht KDE Plasma unter Wayland mit OpenGL-Compositing."
 
-msgid "Another program is picking a color right now. Try again when it is done."
-msgstr "Ein anderes Programm wählt gerade eine Farbe. Danach noch einmal versuchen."
-
 msgid "Nothing was moved to the trash."
 msgstr "Nichts wurde in den Papierkorb gelegt."
 
@@ -2475,10 +2472,27 @@ msgstr "Schlagworte für %d von %d Aufnahmen gespeichert. Die übrigen ließen s
 msgid "The open capture was left out."
 msgstr "Die offene Aufnahme blieb ausgenommen."
 
-msgid "Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."
-msgstr "Schlagworte für %d Aufnahmen: „Wort“ fügt hinzu, „-Wort“ entfernt, durch Kommas getrennt. Enter speichert, Esc bricht ab."
+msgid "Keywords for %d capture: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."
+msgid_plural "Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."
+msgstr[0] "Schlagworte für %d Aufnahme: „Wort“ fügt hinzu, „-Wort“ entfernt, durch Kommas getrennt. Enter speichert, Esc bricht ab."
+msgstr[1] "Schlagworte für %d Aufnahmen: „Wort“ fügt hinzu, „-Wort“ entfernt, durch Kommas getrennt. Enter speichert, Esc bricht ab."
 
 msgid "Edit keywords of %d capture"
 msgid_plural "Edit keywords of %d captures"
 msgstr[0] "Schlagworte von %d Aufnahme bearbeiten"
 msgstr[1] "Schlagworte von %d Aufnahmen bearbeiten"
+
+msgid "Pick a color from the image. Shift+click: from anywhere on the screen"
+msgstr "Farbe aus dem Bild aufnehmen. Umschalt+Klick: von irgendwo auf dem Bildschirm"
+
+msgid "A color pick is already in progress. Finish it with a click or cancel it with Esc, then try again."
+msgstr "Eine Farbwahl läuft schon. Mit einem Klick abschließen oder mit Esc abbrechen, dann noch einmal versuchen."
+
+msgid "Picking a color took too long. If KWin still shows its crosshair, press Esc there."
+msgstr "Die Farbwahl hat zu lange gedauert. Zeigt KWin noch sein Fadenkreuz, dort Esc drücken."
+
+msgid "The selection changed while editing; no keywords were saved."
+msgstr "Die Markierung hat sich beim Bearbeiten geändert; es wurden keine Schlagworte gespeichert."
+
+msgid "No keywords changed."
+msgstr "Keine Schlagworte geändert."

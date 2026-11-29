@@ -9,6 +9,8 @@ import (
 	"testing"
 
 	"gioui.org/io/key"
+
+	"github.com/Andiministrator/schnapp/internal/library"
 )
 
 // ADR-0036 Zusatz Karte #373 Teil c: F2 an einer markierten Vorschau der vollen Ansicht öffnet ein leeres Feld für alle
@@ -101,5 +103,101 @@ func TestBibliothekSchlagworteMehrereTeilfehler(t *testing.T) {
 	}
 	if l.e.bibSchlagworteMehrereBeginnen(1, []string{l.rel(1)}) || !strings.Contains(l.e.meldung.Text, "open capture") {
 		t.Errorf("nur die offene: Meldung %q", l.e.meldung.Text)
+	}
+}
+
+func worteIn(t *testing.T, l *leistenLauf, rel string) []string {
+	t.Helper()
+	for _, e := range l.e.bibl.r.Eintraege() {
+		if e.Pfad == rel {
+			return e.Schlagworte
+		}
+	}
+	t.Fatalf("%s fehlt in der Liste", rel)
+	return nil
+}
+
+// F-1141 (Prüfung 29.11. K-1): Die Liste der Ansicht verliert eine markierte Aufnahme, während das Feld offen ist (Neulesen).
+func TestSchlagworteMehrereListeSchrumpft(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	l.taste(key.NameLeftArrow, 0)
+	l.taste(key.NameF2, 0)
+	l.tippe("alt")
+	l.taste(key.NameReturn, 0)
+	l.bibRuhig()
+	rel0 := l.rel(0)
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	var ohne []library.Eintrag
+	for _, e := range b.r.Eintraege() {
+		if e.Pfad != rel0 {
+			ohne = append(ohne, e)
+		}
+	}
+	b.r.Setze(ohne) // wie bibliothekAbholen nach einem Neulesen
+	l.tippe("neu")
+	l.taste(key.NameReturn, 0)
+	l.bibRuhig()
+	// Nicht mehr gezeigt: unberührt, die Eingabe ersetzt nichts.
+	if got, _ := l.e.bib.Bibliothek.Suchen(library.Anfrage{}); !slices.ContainsFunc(got, func(e library.Eintrag) bool {
+		return e.Pfad == rel0 && slices.Equal(e.Schlagworte, []string{"alt"})
+	}) {
+		t.Errorf("Stelle 0 nach Hinzufügen nicht unberührt: %v", got)
+	}
+}
+
+// F-1141 (K-2): Ein anderes Fenster hat inzwischen ein Schlagwort gesetzt; die Liste der Ansicht ist veraltet.
+func TestSchlagworteMehrereAmDateistand(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	rel0 := l.rel(0)
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	if _, err := l.e.bib.Bibliothek.SetzeSchlagworte(rel0, []string{"fremd"}); err != nil {
+		t.Fatal(err)
+	}
+	l.tippe("neu")
+	l.taste(key.NameReturn, 0)
+	l.bibRuhig()
+	if got := worteIn(t, l, rel0); !slices.Equal(got, []string{"fremd", "neu"}) {
+		t.Errorf("Stelle 0: %q, das fremde Schlagwort ist weg", got)
+	}
+}
+
+// F-1141 (K-4): Klick ohne Umschalter auf die Kachel mit dem Feld hebt die Markierung auf, das Feld gilt weiter allen.
+func TestSchlagworteMehrereNurNochMarkierte(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	l.klickMit(l.bibKachel(2), 0)
+	l.tippe("z")
+	l.taste(key.NameReturn, 0)
+	l.bibRuhig()
+	if b.r.Markierung().Anzahl() == 0 && len(worteIn(t, l, l.rel(0))) != 0 {
+		t.Errorf("nicht mehr markierte Stelle 0 bekam %q", worteIn(t, l, l.rel(0)))
+	}
+}
+
+// K-6: Eine Eingabe ohne Wirkung schreibt nichts und meldet „No keywords changed.“
+func TestSchlagworteMehrereOhneAenderung(t *testing.T) {
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	l.tippe("-gibtsnicht")
+	l.taste(key.NameReturn, 0)
+	l.bibRuhig()
+	if !strings.Contains(l.e.meldung.Text, "No keywords changed") || l.e.meldung.Fehler {
+		t.Errorf("Meldung %+v", l.e.meldung)
 	}
 }

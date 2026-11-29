@@ -843,28 +843,43 @@ func hatSchlagwort(e Eintrag, w string) bool {
 // Kernprinzip 2). Verglichen wird der Stand wie bei Speichern (standAus) direkt vor dem Umbenennen.
 func (b *Bibliothek) SetzeSchlagworte(pfad string, worte []string) (_ Eintrag, fehler error) {
 	defer errprefix.Defer("library", &fehler)
+	neu, _, err := b.aendereSchlagworte(pfad, func([]string) ([]string, bool) { return worte, true })
+	return neu, err
+}
+
+// AendereSchlagworte ändert die Schlagworte der Aufnahme pfad relativ zu ihrem Stand in der Datei: f bekommt die
+// Schlagworte, die die Arbeitsdatei jetzt trägt, und liefert die neuen und ob sich etwas ändert. Lesen, Ändern und
+// Schreiben laufen unter derselben Sperre wie SetzeSchlagworte (ADR-0036 Zusatz Karte #373 Punkt 6, F-1141): Eine
+// veraltete Liste der Ansicht kann so keine fremden Schlagworte mehr überschreiben. Ohne Änderung wird nicht
+// geschrieben (geaendert false, Eintrag leer).
+func (b *Bibliothek) AendereSchlagworte(pfad string, f func(alt []string) ([]string, bool)) (_ Eintrag, geaendert bool, fehler error) {
+	defer errprefix.Defer("library", &fehler)
+	return b.aendereSchlagworte(pfad, f)
+}
+
+func (b *Bibliothek) aendereSchlagworte(pfad string, aendere func([]string) ([]string, bool)) (Eintrag, bool, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	e := Eintrag{Pfad: pfad, Breite: 1, Hoehe: 1}
 	if !e.gueltig() {
-		return Eintrag{}, fmt.Errorf("%w: %q", ErrPfad, pfad)
+		return Eintrag{}, false, fmt.Errorf("%w: %q", ErrPfad, pfad)
 	}
 	voll := filepath.Join(b.Orte.Ablage, filepath.FromSlash(pfad))
 	st, err := os.Lstat(voll)
 	if err != nil {
-		return Eintrag{}, err
+		return Eintrag{}, false, err
 	}
 	if !st.Mode().IsRegular() {
-		return Eintrag{}, fmt.Errorf("%w: %q", ErrPfad, pfad)
+		return Eintrag{}, false, fmt.Errorf("%w: %q", ErrPfad, pfad)
 	}
 	// Auch die Ordner auf dem Weg dürfen nicht aus der Ablage hinausführen (Monatsordner als Verweis, F-675).
 	if echt, ok := b.Relativ(voll); !ok || echt != pfad {
-		return Eintrag{}, fmt.Errorf("%w: %q", ErrPfad, pfad)
+		return Eintrag{}, false, fmt.Errorf("%w: %q", ErrPfad, pfad)
 	}
 	stand := standAus(st)
 	f, err := os.Open(voll)
 	if err != nil {
-		return Eintrag{}, err
+		return Eintrag{}, false, err
 	}
 	g, err := fileformat.LeseArbeitsdatei(f)
 	if err == nil && !g.Fremd {
@@ -877,14 +892,18 @@ func (b *Bibliothek) SetzeSchlagworte(pfad string, worte []string) (_ Eintrag, f
 	f.Close()
 	if err != nil {
 		if fileformat.IstBeschaedigt(err) {
-			return Eintrag{}, fmt.Errorf("%w: %v", ErrFremd, err)
+			return Eintrag{}, false, fmt.Errorf("%w: %v", ErrFremd, err)
 		}
-		return Eintrag{}, err
+		return Eintrag{}, false, err
 	}
 	if g.Fremd {
-		return Eintrag{}, ErrFremd
+		return Eintrag{}, false, ErrFremd
 	}
 	m := g.Meta
+	worte, aendern := aendere(m.Schlagworte)
+	if !aendern {
+		return Eintrag{}, false, nil
+	}
 	m.Schlagworte = bereinige(worte)
 	err = schreibeAtomarGeprueft(voll, func(w io.Writer) error {
 		return fileformat.SchreibeArbeitsdatei(w, g.Dokument, sichtbar, m)
@@ -896,7 +915,7 @@ func (b *Bibliothek) SetzeSchlagworte(pfad string, worte []string) (_ Eintrag, f
 		return nil
 	})
 	if err != nil {
-		return Eintrag{}, err
+		return Eintrag{}, false, err
 	}
 	gr := g.Dokument.Groesse()
 	neu := Eintrag{Pfad: pfad, Erstellt: m.Erstellt.UTC(), Breite: gr.X, Hoehe: gr.Y, Schlagworte: m.Schlagworte,
@@ -905,9 +924,9 @@ func (b *Bibliothek) SetzeSchlagworte(pfad string, worte []string) (_ Eintrag, f
 		neu.Erstellt = st.ModTime().UTC().Truncate(time.Second)
 	}
 	if err := b.ersetzeImIndex(neu); err != nil {
-		return neu, fmt.Errorf("%w: %v", ErrIndex, err)
+		return neu, true, fmt.Errorf("%w: %v", ErrIndex, err)
 	}
-	return neu, nil
+	return neu, true, nil
 }
 
 // ErzeugeVorschau schreibt das Vorschaubild der Aufnahme rel (Pfad relativ zur Ablage, wie im Index) neu, wenn es

@@ -4,17 +4,22 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"image/color"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/capture"
+	"github.com/Andiministrator/schnapp/internal/document"
 )
 
 // ADR-0054: Farbe vom Bildschirm über KWin. Die Attrappe ersetzt capture.FarbeVomBildschirm; tor hält die Antwort an,
@@ -40,7 +45,16 @@ func mitBildschirmFarbe(t *testing.T, antwort func() (color.NRGBA, error)) (aufr
 // bildschirmFarbeWarte wartet, bis die Antwort abgeholt ist.
 func (l *menueLauf) bildschirmFarbeWarte(t *testing.T) {
 	t.Helper()
-	l.warteBis(t, "Antwort der Farbwahl", func() bool { l.e.bildschirmFarbeAbholen(); l.setle(); return !l.e.bfarbe.laeuft })
+	if l.e.wache == nil { // nachEreignis fragt die Signalwache (wie rettung_pfade_test.go)
+		l.e.weitereSignale = make(chan struct{}, 1)
+		l.e.wache = canvas.NeueSignalwache(make(chan os.Signal), func() {}, func(os.Signal, bool) {})
+		t.Cleanup(l.e.wache.Ende)
+	}
+	if l.e.wecker == nil { // nachEreignis fordert nach jeder Antwort ein Bild an
+		l.e.wecker = canvas.NeuerWecker(func() {}, time.Hour, time.Hour)
+		t.Cleanup(l.e.wecker.Ende)
+	}
+	l.warteBis(t, "Antwort der Farbwahl", func() bool { l.e.nachEreignis(); l.setle(); return !l.e.bfarbe.laeuft }) // echter Weg (F-1133)
 }
 
 func TestBildschirmFarbeUebernimmt(t *testing.T) {
@@ -109,7 +123,8 @@ func TestBildschirmFarbeFehler(t *testing.T) {
 		text string
 	}{
 		{fmt.Errorf("x: %w", capture.ErrKeinFarbwaehler), "no color picker"},
-		{capture.ErrFarbwahlLaeuft, "capture: color picking"},
+		{capture.ErrFarbwahlLaeuft, "already in progress"},
+		{fmt.Errorf("capture: pick: %w", context.DeadlineExceeded), "took too long"}, // F-1138
 		{fmt.Errorf("Bus weg"), "Could not pick a color"},
 	} {
 		l := neuerMenueLauf(t, image.Pt(1200, 800))
@@ -117,8 +132,9 @@ func TestBildschirmFarbeFehler(t *testing.T) {
 		l.e.bildschirmFarbeStarten()
 		tor <- struct{}{}
 		l.bildschirmFarbeWarte(t)
-		if !strings.Contains(l.e.meldung.Text, fall.text) || !l.e.meldung.Fehler {
-			t.Errorf("%v: Meldung %+v", fall.err, l.e.meldung)
+		if !strings.Contains(l.e.meldung.Text, fall.text) || !l.e.meldung.Fehler || strings.Contains(l.e.meldung.Text, "capture:") ||
+			strings.Contains(l.e.meldung.Text, "x:") {
+			t.Errorf("%v: Meldung %+v (übersetzt, ohne Präfix, F-1140)", fall.err, l.e.meldung)
 		}
 	}
 }
@@ -144,11 +160,86 @@ func TestBildschirmFarbeRuhtUndAbbruch(t *testing.T) {
 	if l.e.bfarbe.laeuft {
 		t.Error("Start trotz Ruhe")
 	}
-	// Abbrechen (Schließen): der Aufruf endet über den Kontext, ohne Meldung als Fehler.
+	// Während des Speicherns beginnt nichts (Kritik #360 M6).
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(1, 1), document.Pt(5, 5))}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.e.s.SpeichernJetzt(); err != nil {
+		t.Fatal(err)
+	}
+	l.e.bildschirmFarbeStarten()
+	l.e.s.SpeichernEnde(false, nil)
+	if l.e.bfarbe.laeuft {
+		t.Error("Start während des Speicherns")
+	}
+	// Abbrechen (Schließen): der Aufruf endet über den Kontext, ohne Fehlermeldung (Kritik #360 M5).
+	meldung := l.e.meldung
 	l.e.bildschirmFarbeStarten()
 	l.e.bildschirmFarbeAbbrechen()
 	l.bildschirmFarbeWarte(t)
-	if l.e.s.Farbe(feld) != farbe {
-		t.Errorf("nach Abbruch Farbe %v", l.e.s.Farbe(feld))
+	if l.e.s.Farbe(feld) != farbe || l.e.meldung != meldung {
+		t.Errorf("nach Abbruch Farbe %v, Meldung %+v", l.e.s.Farbe(feld), l.e.meldung)
+	}
+}
+
+// F-1133: Die Goroutine weckt die Schleife, nachdem sie die Antwort abgelegt hat.
+func TestBildschirmFarbeWeckt(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	_, tor := mitBildschirmFarbe(t, func() (color.NRGBA, error) { return color.NRGBA{R: 9, A: 255}, nil })
+	l.e.wecker = canvas.NeuerWecker(func() {}, time.Hour, time.Hour)
+	t.Cleanup(l.e.wecker.Ende)
+	l.e.bildschirmFarbeStarten()
+	tor <- struct{}{}
+	l.warteBis(t, "Antwort abgelegt", func() bool { return len(l.e.bfarbe.antwort) == 1 })
+	l.warteBis(t, "geweckt", func() bool { return l.e.wecker.Offen() })
+	l.bildschirmFarbeWarte(t)
+}
+
+// F-1135: Wechselt die Aufnahme zwischen Start und Antwort, wird die Farbe verworfen.
+func TestBildschirmFarbeNachWechselVerworfen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	_, tor := mitBildschirmFarbe(t, func() (color.NRGBA, error) { return color.NRGBA{R: 7, G: 7, B: 7, A: 255}, nil })
+	l.e.bildschirmFarbeStarten()
+	alt := l.e.s
+	l.e.bfarbe.sitzung = &canvas.Sitzung{} // als hätte uebernimm eine neue Sitzung gesetzt
+	vorher := l.e.meldung
+	tor <- struct{}{}
+	l.bildschirmFarbeWarte(t)
+	if alt.Farbe(alt.AktivesFeld()) == (color.NRGBA{R: 7, G: 7, B: 7, A: 255}) || l.e.meldung != vorher {
+		t.Errorf("nach Wechsel übernommen oder gemeldet: %+v", l.e.meldung)
+	}
+}
+
+// F-1139: Die Pipette nennt Umschalt+Klick in der Fußzeile und ist während der Farbwahl hervorgehoben.
+func TestPipettenHinweis(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.maus(pointer.Move, mittenPunkt(l.e.seite.fw.pipRahmen), 0)
+	l.setle()
+	l.setle() // Hovered gilt ab dem Bild nach dem Zeigerereignis
+	if h := l.e.hinweis(); !strings.Contains(h, "Shift+click") || !strings.Contains(h, "Ctrl+Shift+P") {
+		t.Errorf("Hinweis %q", h)
+	}
+}
+
+// Kritik #360 M4: Schließen bricht eine laufende Farbwahl ab (der Kontext des Aufrufs endet).
+func TestZerstoertBrichtFarbwahlAb(t *testing.T) {
+	e := testEditor(t)
+	beendet := make(chan error, 1)
+	alt := farbeVomBildschirm
+	farbeVomBildschirm = func(ctx context.Context) (color.NRGBA, error) {
+		<-ctx.Done()
+		beendet <- ctx.Err()
+		return color.NRGBA{}, ctx.Err()
+	}
+	t.Cleanup(func() { farbeVomBildschirm = alt })
+	e.bildschirmFarbeStarten()
+	_ = e.zerstoert(nil)
+	select {
+	case err := <-beendet:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Ende mit %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Error("Farbwahl läuft nach dem Schließen weiter")
 	}
 }

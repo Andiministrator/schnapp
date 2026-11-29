@@ -241,7 +241,8 @@ func (e *editor) vorschauEintraegeRoh() []menueEintrag {
 	i := e.vorschauStelle()
 	da := i >= 0 && e.vorschauFrei()
 	if len(e.kontext.mehrere) > 1 {
-		// Mehrere markiert (Karte #361 Punkt 6): Dateimanager und Papierkorb für alle; Öffnen und Schlagworte entfallen.
+		// Mehrere markiert (Karte #361 Punkt 6): Dateimanager und Papierkorb für alle, in der vollen Ansicht auch Schlagworte
+		// (Karte #373 Punkt 6); Öffnen entfällt.
 		n := len(e.vorschauMarkiert())
 		mehr := []menueEintrag{
 			{akt: aktVorschauZeigen, text: fmt.Sprintf(i18n.N("Show %d capture in file manager",

@@ -22,6 +22,8 @@ func TestAendereSchlagworte(t *testing.T) {
 		{[]string{"a"}, "- , -b, a", []string{"a"}, false},
 		{nil, "x, X", []string{"x"}, true},
 		{[]string{"a"}, "", []string{"a"}, false},
+		{nil, "x, -x", nil, false},                // hinzu und weg: keine Änderung (K-6)
+		{[]string{"-a"}, "--a", []string{}, true}, // „--wort“ entfernt „-wort“
 	} {
 		got, g := AendereSchlagworte(fall.alt, fall.eingabe)
 		if !slices.Equal(got, fall.soll) || g != fall.geaendert {

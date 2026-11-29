@@ -3,15 +3,17 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/libview"
 )
 
 // Schlagworte für mehrere markierte Aufnahmen der vollen Ansicht (ADR-0036 Zusatz Karte #373 Teil c): F2 oder
-// „Keywords…“ im Kontextmenü an einer markierten Vorschau öffnen ein leeres Feld unter ihr; „wort“ fügt allen hinzu,
+// „Edit keywords of N captures“ im Kontextmenü an einer markierten Vorschau öffnen ein leeres Feld unter ihr; „wort“ fügt allen hinzu,
 // „-wort“ entfernt es (libview.AendereSchlagworte). Die offene Aufnahme ist ausgenommen wie beim einzelnen F2.
 
 // bibSchlagworteMehrereBeginnen öffnet das Feld für die markierten Aufnahmen rels an der Stelle i (Fokus). Liefert, ob
@@ -36,27 +38,33 @@ func (e *editor) bibSchlagworteMehrereBeginnen(i int, rels []string) bool {
 	return true
 }
 
-// bibSchlagworteMehrereUebernehmen schreibt die Änderung des Felds für alle gemerkten Aufnahmen im Hintergrund. Die
-// bisherigen Schlagworte kommen aus der Liste der Ansicht; eine Aufnahme, an der sich nichts ändert, wird nicht neu
+// bibSchlagworteMehrereUebernehmen schreibt die Änderung des Felds für die gemerkten Aufnahmen im Hintergrund, aber
+// nur für die, die jetzt noch gezeigt und markiert sind (wie nochMarkiert, F-887; F-1141). Gerechnet wird am Stand der
+// Datei (library.AendereSchlagworte), nicht an der Liste der Ansicht; eine Aufnahme ohne Änderung wird nicht neu
 // geschrieben.
 func (e *editor) bibSchlagworteMehrereUebernehmen() {
 	b := &e.bibl
-	eingabe, rels, offen := b.worte, b.mehrere, b.mehrereOffen
-	alt := map[string][]string{}
-	for _, ein := range b.r.Eintraege() {
-		alt[ein.Pfad] = ein.Schlagworte
+	eingabe, offen := b.worte, b.mehrereOffen
+	var rels []string
+	for _, rel := range b.mehrere {
+		if b.r.Stelle(rel) >= 0 && b.r.Markierung().Enthaelt(rel) {
+			rels = append(rels, rel)
+		}
 	}
 	b.bearbeite, b.mehrere, b.mehrereOffen = "", nil, false
+	if len(rels) == 0 {
+		e.melde(i18n.T("The selection changed while editing; no keywords were saved."), false)
+		return
+	}
 	bib, um := e.bib.Bibliothek, e.bib.UmDatei
 	e.bibArbeitenMit(bibArbeit{worteMehrere: true, rels: rels, offenBleibt: offen}, func(a *bibArbeit) {
 		for _, rel := range rels {
-			neu, geaendert := libview.AendereSchlagworte(alt[rel], eingabe)
-			if !geaendert {
-				a.anzahl++
-				continue
-			}
+			geaendert := false
 			setze := func() error {
-				_, err := bib.SetzeSchlagworte(rel, neu)
+				var err error
+				_, geaendert, err = bib.AendereSchlagworte(rel, func(alt []string) ([]string, bool) {
+					return libview.AendereSchlagworte(alt, eingabe)
+				})
 				return err
 			}
 			var err error
@@ -65,13 +73,17 @@ func (e *editor) bibSchlagworteMehrereUebernehmen() {
 			} else {
 				err = setze()
 			}
-			if err != nil {
-				if a.err == nil {
-					a.err = err
-				}
-				continue
+			switch {
+			case err == nil && !geaendert:
+				a.unveraendert++
+			case err == nil:
+				a.anzahl++
+			case errors.Is(err, library.ErrIndex): // geschrieben, nur der Index nicht (wie F-678)
+				a.anzahl++
+				a.index = true
+			case a.err == nil:
+				a.err = err
 			}
-			a.anzahl++
 		}
 	})
 }
@@ -81,15 +93,21 @@ func (e *editor) schlagworteMehrereFertig(r bibArbeit) {
 	n := len(r.rels)
 	text, fehler := fmt.Sprintf(i18n.N("Keywords saved for %d capture.", "Keywords saved for %d captures.", r.anzahl),
 		r.anzahl), false
-	if r.anzahl < n {
-		text = fmt.Sprintf(i18n.T("Keywords saved for %d of %d captures. Could not save the others: %v"), r.anzahl, n,
-			fehlerGrund(r.err))
+	if r.anzahl == 0 && r.unveraendert == n { // nichts zu ändern (F-1141, K-6)
+		text = i18n.T("No keywords changed.")
+	}
+	if r.anzahl+r.unveraendert < n {
+		text = fmt.Sprintf(i18n.T("Keywords saved for %d of %d captures. Could not save the others: %v"),
+			r.anzahl+r.unveraendert, n, fehlerGrund(r.err))
 		fehler = true
 	}
 	if r.offenBleibt {
 		text += " " + i18n.T("The open capture was left out.")
 	}
 	e.melde(text, fehler)
+	if r.index || r.anzahl+r.unveraendert < n {
+		e.abgleichAnfordern() // Index nachführen bzw. fehlende austragen (F-672, F-678)
+	}
 	if e.unten.v != nil {
 		for _, rel := range r.rels {
 			e.unten.v.Vergiss(rel)

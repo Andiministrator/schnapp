@@ -263,6 +263,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k.strRegler = image.Rectangle{}
 	k.ff.rahmen, k.ff.plusRahmen, k.ff.hinweis = [len(k.ff.rahmen)]image.Rectangle{}, image.Rectangle{}, ""
 	k.fw.flaeche, k.fw.ton, k.fw.deck, k.fw.pipRahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	k.fw.pipHinweis = false
 	k.fw.hex.rahmen, k.fw.deckkraft.rahmen = image.Rectangle{}, image.Rectangle{}
 	if !e.seiteSichtbar(gtx) {
 		return

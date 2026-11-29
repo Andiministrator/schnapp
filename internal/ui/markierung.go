@@ -304,7 +304,10 @@ func (e *editor) papierkorbBestaetigt(rels []string) bool {
 	jetzt := leisteUhr()
 	gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
 	if gleich && jetzt.Before(r.ab) {
-		return false // Tastenwiederholung oder Doppeltipp: weder bestätigen noch neu fragen
+		// Tastenwiederholung oder Doppeltipp: weder bestätigen noch neu fragen; die Sperre beginnt neu, solange die Taste
+		// gehalten wird (Verify 93b8d9d V-1, F-1143), und die Frist läuft ab jetzt.
+		r.ab, r.bis = jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)
+		return false
 	}
 	e.rueckfrageVergessen()
 	if len(rels) < papierkorbRueckfrageAb || gleich {

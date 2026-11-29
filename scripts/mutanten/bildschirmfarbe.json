@@ -7,11 +7,11 @@
     "neu": "color.NRGBA{R: uint8(v), G: uint8(v >> 8), B: uint8(v >> 16), A: uint8(v >> 24)}"
   },
   {
-    "name": "BF2 Deckkraft fest",
+    "name": "BF2 Deckkraft von KWin durchgereicht (F-1134)",
     "datei": "internal/capture/farbe.go",
     "paket": "./internal/capture",
-    "alt": "B: uint8(v), A: uint8(v >> 24)}",
-    "neu": "B: uint8(v), A: 255}"
+    "alt": "\tc.A = 0xff // deckend wie die Pipette im Bild",
+    "neu": "\t_ = 0 // deckend wie die Pipette im Bild"
   },
   {
     "name": "BF3 ohne Frist",
@@ -98,13 +98,6 @@
     "neu": ""
   },
   {
-    "name": "BF15 Fehler ohne eigene Meldung",
-    "datei": "internal/ui/bildschirmfarbe.go",
-    "paket": "./internal/ui",
-    "alt": "\t\t\te.meldeNebenbei(r.err.Error(), true)",
-    "neu": "\t\t\te.meldeNebenbei(i18n.T(\"Could not pick a color from the screen.\"), true)"
-  },
-  {
     "name": "BF16 Abbrechen wirkungslos",
     "datei": "internal/ui/bildschirmfarbe.go",
     "paket": "./internal/ui",
@@ -130,6 +123,111 @@
     "datei": "internal/ui/kuerzel.go",
     "paket": "./internal/ui",
     "alt": "{filter: key.Filter{Name: \"P\", Required: key.ModShortcut | key.ModShift}, akt: aktBildschirmFarbe},",
+    "neu": ""
+  },
+  {
+    "name": "BF20 Antwort nie abgeholt (F-1133)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.bildschirmFarbeAbholen() {\n\t\te.wecker.Anfordern()\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BF21 Goroutine weckt nicht (F-1133)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif wecker != nil {\n\t\t\twecker.Anfordern() // erst nach dem Ablegen der Antwort (F-231)\n\t\t}\n",
+    "neu": "\t\t_ = wecker\n"
+  },
+  {
+    "name": "BF22 Antwort nach Wechsel übernommen (F-1135)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase e.s != start:",
+    "neu": "\t\tcase false && e.s != start:"
+  },
+  {
+    "name": "BF23 Texteingabe nicht bestätigt (Kritik M3)",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.pipette = false\n\ts.TextBestaetigen()\n\treturn s.setzeEigeneFarbe(c)",
+    "neu": "\ts.pipette = false\n\treturn s.setzeEigeneFarbe(c)"
+  },
+  {
+    "name": "BF24 Schließen bricht nicht ab (Kritik M4)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.bildschirmFarbeAbbrechen()\n\te.speichernAbwarten()",
+    "neu": "\te.speichernAbwarten()"
+  },
+  {
+    "name": "BF25 Abbruch über Kontext meldet Fehler (Kritik M5)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase errors.Is(r.err, capture.ErrAbgebrochen), errors.Is(r.err, context.Canceled):",
+    "neu": "\t\tcase errors.Is(r.err, capture.ErrAbgebrochen):"
+  },
+  {
+    "name": "BF26 Start während des Speicherns (Kritik M6)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "if e.s.Zieht() || e.s.SpeichernLaeuft() || e.s.Ruht() {",
+    "neu": "if e.s.Zieht() || e.s.Ruht() {"
+  },
+  {
+    "name": "BF27 „in progress“ ohne Fehlernamen (Kritik M9)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "case de.Name == dbusFehlgeschlagen && strings.Contains(",
+    "neu": "case strings.Contains("
+  },
+  {
+    "name": "BF28 Meldung nach Frist allgemein (F-1138)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, context.DeadlineExceeded):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "BF29 Fehlertext roh (F-1140)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.meldeNebenbei(bildschirmFarbeFehlerText(r.err), true)",
+    "neu": "\t\t\te.meldeNebenbei(r.err.Error(), true)"
+  },
+  {
+    "name": "BF30 Pipette ohne Hinweis (F-1139)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.seite.fw.pipHinweis && !e.s.PipetteLaeuft() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BF31 Bus-Aufruf mit falscher Methode (F-1137)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "farbwahlSchnittstelle+\".pick\"",
+    "neu": "farbwahlSchnittstelle+\".Pick\""
+  },
+  {
+    "name": "BF32 Bus-Antwort falsch entpackt (F-1137)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\treturn antwort.RGBA, err",
+    "neu": "\treturn antwort.RGBA >> 8, err"
+  },
+  {
+    "name": "BF33 NameHasNoOwner nicht erkannt (Kritik M7)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\"org.freedesktop.DBus.Error.NameHasNoOwner\":   true,\n",
+    "neu": ""
+  },
+  {
+    "name": "BF34 UnknownInterface nicht erkannt (Kritik M7b)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\"org.freedesktop.DBus.Error.UnknownInterface\": true,\n",
     "neu": ""
   }
 ]

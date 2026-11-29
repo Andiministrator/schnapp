@@ -65,6 +65,7 @@ type farbwaehler struct {
 	wache              int      // Ziel der durchlässigen Fläche über dem Fenster (zeichneFeldWache)
 	pipette            widget.Clickable
 	pipRahmen          image.Rectangle
+	pipHinweis         bool // Zeiger oder Fokus auf der Pipette: Hinweis in der Fußzeile (F-1139)
 
 	flaechenBild paint.ImageOp
 	flaechenTon  float64
@@ -697,7 +698,7 @@ func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) i
 	}
 	// Pipette rechts in der Zeile (Karte #318): Sie holt eine Farbe für das aktive Feld.
 	{
-		r, an := fw.pipRahmen, e.s.PipetteLaeuft()
+		r, an := fw.pipRahmen, e.s.PipetteLaeuft() || e.bfarbe.laeuft // auch während der Farbwahl über KWin (F-1139)
 		grund, rnd := farbeGrund, farbeLinie
 		switch {
 		case an:
@@ -710,8 +711,15 @@ func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) i
 		seite := r.Dx() - 2*gtx.Dp(2)
 		zeichneSymbol(gtx, icons.Pipette, r.Min.Add(image.Pt(gtx.Dp(2), gtx.Dp(2))), seite, farbeText, farbeAkzent)
 		e.knopfAn(gtx, &fw.pipette, r)
+		fw.pipHinweis = fw.pipette.Hovered() || gtx.Focused(&fw.pipette) // Hinweis in der Fußzeile (F-1139)
 	}
 	return y + h + gtx.Dp(10)
+}
+
+// pipettenHinweis ist der Hinweis an der Pipette: Klick nimmt aus dem Bild, Umschalt+Klick vom ganzen Bildschirm.
+func pipettenHinweis() string {
+	return i18n.T("Pick a color from the image. Shift+click: from anywhere on the screen") + " (" +
+		kuerzelText(aktBildschirmFarbe) + ")"
 }
 
 // zeichneFarbReiter zeichnet einen Reiter des Farbziels in r: Farbmuster (Schachbrett unter Durchsichtigem, roter

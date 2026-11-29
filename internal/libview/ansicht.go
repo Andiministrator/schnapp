@@ -93,8 +93,10 @@ func ZerlegeSchlagworte(s string) []string {
 // AendereSchlagworte wendet die Eingabe für mehrere markierte Aufnahmen (ADR-0036 Zusatz Karte #373 Teil c) auf die
 // Schlagworte alt einer Aufnahme an: Ein Eintrag mit „-“ oder „−“ davor entfernt das Wort (gleich nach
 // strings.EqualFold), jeder andere fügt es hinten an, wenn es fehlt. Die Reihenfolge der übrigen bleibt. geaendert
-// meldet, ob sich etwas geändert hat.
+// meldet, ob sich das Ergebnis vom alten unterscheidet („x, -x“ ändert nichts). Ein Wort, das selbst mit „-“ beginnt,
+// entfernt „--wort“; hinzufügen lässt es sich hier nicht (nur über das Feld einer einzelnen Aufnahme).
 func AendereSchlagworte(alt []string, eingabe string) (neu []string, geaendert bool) {
+	defer func() { geaendert = !slices.Equal(alt, neu) }()
 	neu = append([]string(nil), alt...)
 	for _, w := range ZerlegeSchlagworte(eingabe) {
 		weg, ok := strings.CutPrefix(w, "-")

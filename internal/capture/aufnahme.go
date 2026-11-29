@@ -93,7 +93,7 @@ func (f *nutzerFehler) Error() string {
 	case ErrKeinFarbwaehler:
 		return i18n.T("KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing.")
 	case ErrFarbwahlLaeuft:
-		return i18n.T("Another program is picking a color right now. Try again when it is done.")
+		return i18n.T("A color pick is already in progress. Finish it with a click or cancel it with Esc, then try again.")
 	default:
 		return i18n.T("KWin offers no screenshot interface. Schnapp needs KDE Plasma on Wayland.")
 	}

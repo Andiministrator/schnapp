@@ -35,8 +35,8 @@ func TestFarbeVomBildschirm(t *testing.T) {
 		t.Errorf("Frist %v, Soll %v", d, zeitgrenzeInteraktiv)
 	}
 	mitFarbwahl(t, func(context.Context) (uint32, error) { return 0x80a0b0c0, nil })
-	if c, _ := FarbeVomBildschirm(context.Background()); c != (color.NRGBA{R: 0xa0, G: 0xb0, B: 0xc0, A: 0x80}) {
-		t.Errorf("halbdurchsichtig %v", c)
+	if c, _ := FarbeVomBildschirm(context.Background()); c != (color.NRGBA{R: 0xa0, G: 0xb0, B: 0xc0, A: 0xff}) {
+		t.Errorf("Deckkraft von KWin nicht deckend gemacht (F-1134): %v", c)
 	}
 	for _, fall := range []struct {
 		name string
@@ -47,6 +47,8 @@ func TestFarbeVomBildschirm(t *testing.T) {
 		{"kein Objekt", dbus.Error{Name: "org.freedesktop.DBus.Error.UnknownObject"}, ErrKeinFarbwaehler},
 		{"keine Methode", dbus.Error{Name: "org.freedesktop.DBus.Error.UnknownMethod"}, ErrKeinFarbwaehler},
 		{"kein KWin", dbus.Error{Name: "org.freedesktop.DBus.Error.ServiceUnknown"}, ErrKeinFarbwaehler},
+		{"kein Besitzer", dbus.Error{Name: "org.freedesktop.DBus.Error.NameHasNoOwner"}, ErrKeinFarbwaehler},
+		{"keine Schnittstelle", dbus.Error{Name: "org.freedesktop.DBus.Error.UnknownInterface"}, ErrKeinFarbwaehler},
 		{"läuft schon", dbus.Error{Name: "org.freedesktop.DBus.Error.Failed", Body: []any{"Color picking is already in progress"}}, ErrFarbwahlLaeuft},
 		{"kein Bus", &nutzerFehler{sentinel: ErrKeinFarbwaehler, ursache: errors.New("kein Bus")}, ErrKeinFarbwaehler},
 	} {
@@ -54,6 +56,13 @@ func TestFarbeVomBildschirm(t *testing.T) {
 		if _, err := FarbeVomBildschirm(context.Background()); !errors.Is(err, fall.soll) {
 			t.Errorf("%s: %v, Soll %v", fall.name, err, fall.soll)
 		}
+	}
+	// „in progress“ unter einem anderen Fehlernamen ist kein „läuft schon“ (Kritik #360 M9).
+	mitFarbwahl(t, func(context.Context) (uint32, error) {
+		return 0, dbus.Error{Name: "org.example.Other", Body: []any{"in progress"}}
+	})
+	if _, err := FarbeVomBildschirm(context.Background()); errors.Is(err, ErrFarbwahlLaeuft) {
+		t.Errorf("fremder Fehlername gilt als läuft schon: %v", err)
 	}
 	// Ein anderer Fehlschlag bleibt der Fehler des Busses, mit Paketpräfix.
 	mitFarbwahl(t, func(context.Context) (uint32, error) {

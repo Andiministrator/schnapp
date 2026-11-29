@@ -1578,6 +1578,7 @@ func (e *editor) frame(gtx layout.Context) {
 	_ = e.speichernAbholen() // ebenso die Antwort des Speicherns und des Kopierens (ADR-0020 Nachtrag 6)
 	_ = e.wechselAbholen()   // und des Wechsels der Aufnahme und des Index der Leiste (ADR-0036)
 	_ = e.leisteIndexAbholen()
+	e.rueckfrageAblauf(gtx) // Frist der Papierkorb-Rückfrage in jedem Bild, auch ohne Leiste und Ansicht (F-1144)
 	_ = e.bibliothekAbholen()
 	e.kopierenAbholen(gtx)
 	e.einfuegenAbholen() // Lesen der Zwischenablage (ADR-0045), nach dem Kopieren
@@ -3240,6 +3241,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.seite.ff.hinweis != "" { // Farbfeld oder „+“ mit Fokus oder Zeiger (Karte #364)
 		return e.seite.ff.hinweis
+	}
+	if e.seite.fw.pipHinweis && !e.s.PipetteLaeuft() { // Pipette mit Fokus oder Zeiger: auch Umschalt+Klick (ADR-0054, F-1139)
+		return pipettenHinweis()
 	}
 	if e.pfeilform.hinweis != "" { // Feld der Spitze am Anfang oder Ende (ADR-0021 Nachtrag 20)
 		return e.pfeilform.hinweis

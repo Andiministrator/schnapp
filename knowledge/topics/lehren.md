@@ -1611,3 +1611,32 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karte #330 (Spotlight, F
   Drehbücher waren für den Stempel nachgezogen, der nächste Commit fügte das Spotlight ein. Zum Werkzeug-Commit gehört
   `grep -n 'klick [0-9]\{1,2\} ' scripts/drehbuecher/*.txt` und der Probelauf der Treffer.
 
+
+## Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm (29.11.2026, Sprint 14, Karten #360, #373, #411, #413; F-1120 bis F-1148)
+
+- **Eine Bestätigung per Wiederholung braucht eine untere Zeitgrenze, und die beginnt bei jedem Auslösen neu.** Entf
+  wiederholt sich selbst; „zweimal dieselbe Taste“ bestätigte ohne Sperre sofort (F-1128), mit fester Sperre nach
+  800 ms gehaltener Taste (F-1143). Der Test hält die Taste länger als die Sperre.
+- **Was eine Frist hat, braucht einen Aufrufer, der in jedem Bild läuft.** `rueckfrageAblauf` hing am Zeichnen von
+  Leiste und Ansicht; ohne beide blieb die Frage stehen und hielt die Fußzeile (F-1144). Ablauf-Prüfungen gehören in
+  `editor.frame`, nicht in ein Teil, das sich ausblenden lässt.
+- **Eine relative Änderung rechnet am Stand der Datei, nicht am Stand der Anzeige.** „Wort hinzufügen“ für mehrere nahm
+  die alten Schlagworte aus der Liste der Ansicht; fehlte eine Aufnahme dort oder war die Liste alt, ersetzte die
+  Eingabe alles (F-1141). Lesen, Ändern und Schreiben gehören unter dieselbe Sperre (`library.AendereSchlagworte`).
+- **Eine gemerkte Menge altert wie eine Markierung.** Wer beim Öffnen eines Felds Pfade merkt, prüft sie beim
+  Übernehmen (nur noch gezeigt und markiert, wie `nochMarkiert`, F-887).
+- **Ein Fix an einem Zweig: den Geschwisterzweig mit ansehen.** `hsvGemerkt = false` fiel bei „Keine“ am Rand weg
+  (F-1125), bei „Keine“ an der Füllung blieb es (F-1145).
+- **Rangfolge in eigenen Schleifen, nicht in einem „oder“.** Wo Objekte, getroffene Spotlights und verborgene
+  Spotlights nacheinander drankommen, bekommt jede Stufe ihre Schleife; `a || b` in einer Schleife mischt die Ränge nach
+  Ebenenfolge (F-1126).
+- **Eine haltende Meldung ersetzt die vorige haltende.** Vor einer neuen Halt-Art prüfen, welche Warnung sie verdrängt
+  (offen: F-1147).
+- **Antworten aus Goroutinen holt `nachEreignis` ab, nicht `setle`.** Ein Testhelfer, der die Abholfunktion selbst
+  ruft, deckt die Verdrahtung nicht (F-1133); der Test ruft `nachEreignis` und braucht dafür Signalwache und Wecker.
+- **Eine Antwort, die später kommt, gehört zur Sitzung, die sie angefordert hat.** Beim Start `e.s` merken, beim
+  Abholen vergleichen (F-1135) — `uebernimm` ersetzt die Sitzung.
+- **Eigener D-Bus im Test mit abstraktem Socket.** `unix:dir=` unter `t.TempDir()` wird im Laufordner der
+  Mutationsprobe zu lang („Socket name too long“); `unix:abstract=` hat keinen Pfad (F-1137).
+- **Die Ausgangslage der Mutationsprobe zeigt Testfehler, die der normale Lauf nicht zeigt** (Pfadlänge, ein Hinweis,
+  der einen älteren Test bricht). Nach neuen Tests die Gruppe fahren, bevor man Mutanten bewertet.

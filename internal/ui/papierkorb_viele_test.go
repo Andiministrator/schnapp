@@ -5,6 +5,7 @@ package ui
 import (
 	"fmt"
 	"image"
+	"os"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -120,6 +121,14 @@ func TestPapierkorbRueckfrageNurGleicheMenge(t *testing.T) {
 	if !l.e.papierkorbBestaetigt([]string{rel(3)}) {
 		t.Error("unter der Schwelle gefragt")
 	}
+	// Nach der Frist bestätigt dieselbe Menge nicht mehr, auch ohne Bild dazwischen (PV8).
+	if l.e.papierkorbBestaetigt([]string{rel(1), rel(2)}) {
+		t.Fatal("ohne Rückfrage")
+	}
+	jetzt = jetzt.Add(papierkorbBestaetigtFrist + time.Second)
+	if l.e.papierkorbBestaetigt([]string{rel(1), rel(2)}) {
+		t.Error("nach der Frist bestätigt")
+	}
 	// Gesperrt: keine Rückfrage merken, die Sperre melden.
 	l.e.bibl.arbeitLaeuft = true
 	if l.e.papierkorbBestaetigt([]string{rel(0), rel(3)}) || l.e.bibl.rueckfrage.rels != nil {
@@ -208,4 +217,57 @@ func TestDateimanagerGrenzeNurBeiStart(t *testing.T) {
 		t.Errorf("Meldung ohne Start: %q", l.e.meldung.Text)
 	}
 	l.e.dateimanager.laeuft = false
+}
+
+// F-1143 (Verify 93b8d9d V-1): Entf länger als die Sperre gehalten (Tastenwiederholung alle 100 ms, 1,5 s lang).
+func TestPapierkorbRueckfrageGehalteneTaste(t *testing.T) {
+	mitSchwelle(t, 2)
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 4)
+	k := &l.e.unten
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	altUhr := leisteUhr
+	leisteUhr = func() time.Time { return jetzt }
+	t.Cleanup(func() { leisteUhr = altUhr })
+	l.klickMit(l.kachel(2), key.ModShortcut)
+	l.klickMit(l.kachel(3), key.ModShortcut)
+	l.fokusiere(&k.knoepfe[3])
+	for range 15 {
+		l.taste(key.NameDeleteForward, 0)
+		jetzt = jetzt.Add(100 * time.Millisecond)
+	}
+	l.ruhig()
+	weg := 0
+	for _, p := range l.pfade {
+		if _, err := os.Stat(p); err != nil {
+			weg++
+		}
+	}
+	if weg != 0 {
+		t.Errorf("gehaltene Taste hat nach der Sperre bestätigt: %d Aufnahmen im Papierkorb", weg)
+	}
+}
+
+// F-1144 (V-2): Rückfrage steht, dann wird die Leiste ausgeschaltet; die Frist läuft ab.
+func TestPapierkorbRueckfrageAblaufOhneLeiste(t *testing.T) {
+	mitSchwelle(t, 2)
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 4)
+	k := &l.e.unten
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	altUhr := leisteUhr
+	leisteUhr = func() time.Time { return jetzt }
+	t.Cleanup(func() { leisteUhr = altUhr })
+	l.klickMit(l.kachel(2), key.ModShortcut)
+	l.klickMit(l.kachel(3), key.ModShortcut)
+	l.fokusiere(&k.knoepfe[3])
+	l.taste(key.NameDeleteForward, 0)
+	frage := l.e.meldung.Text
+	k.an = false // wie Ansicht → „Recent captures“ aus
+	l.setle()
+	jetzt = jetzt.Add(papierkorbBestaetigtFrist + time.Minute)
+	l.setle()
+	l.setle()
+	l.e.meldeNebenbei("Copied to clipboard", false)
+	if l.e.meldung.Text == frage {
+		t.Errorf("abgelaufene Rückfrage steht und hält weiter, späte Meldung verschluckt: %q", l.e.meldung.Text)
+	}
 }

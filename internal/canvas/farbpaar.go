@@ -328,8 +328,7 @@ func (s *Sitzung) KeineFuellung() bool {
 	if s.Zieht() || s.gesperrt() || s.AktivesFeld() != FeldFuellung {
 		return false
 	}
-	if s.stilMehrere() { // je Objekt nur die Deckkraft, der Farbton bleibt (F-948)
-		s.hsvGemerkt = false
+	if s.stilMehrere() { // je Objekt nur die Deckkraft, der Farbton bleibt (F-948); der gemerkte auch, wie einzeln (F-1145)
 		s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
 			c, ok := objektFarbe(o, FeldFuellung)
 			c.A = 0
