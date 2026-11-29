@@ -5,7 +5,7 @@ package rescue
 // F-1151: Scheitert aendere erst nach dem eigenen Schreiben der Datei (library.ErrIndex beim Schlagworte-Setzen, vom
 // Aufrufer mit NachSchreiben gekennzeichnet), zieht UmDatei die Kopie trotzdem nach und reicht den Fehler weiter. Ein
 // ungekennzeichneter Fehler (etwa library.ErrGeaendert: ein fremder Schreiber hat ersetzt) zieht nicht nach (Kritik
-// #415 K-1). Mutanten: scripts/mutanten/rescue.json (N16 bis N19).
+// #415 K-1). Mutanten: scripts/mutanten/rescue.json (N16 bis N20).
 
 import (
 	"errors"

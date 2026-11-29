@@ -1125,6 +1125,10 @@ func (b *Bibliothek) stempleIndex(vorher os.FileInfo, z time.Time) {
 	})
 }
 
+// nachLesenHaken läuft in Abgleich nach dem Lesen einer Datei und vor dem Vergleich (nil: nichts); Tests spielen damit
+// einen Schreiber zwischen Lesen und Sperre ein.
+var nachLesenHaken func(pfad string)
+
 // jungeDatei ist eine Aufnahme, die jünger als die Indexdatei ist (Abgleich, F-1154).
 type jungeDatei struct {
 	e    Eintrag
@@ -1161,10 +1165,18 @@ func (p *veraltetPruefung) pruefe(e Eintrag, pfad string, fi os.FileInfo, gemerk
 	if !ausDatei { // ohne Angabe in der Datei stammt Erstellt aus der Änderungszeit, die das Schreiben verschiebt
 		neuE.Erstellt = e.Erstellt
 	}
+	if nachLesenHaken != nil {
+		nachLesenHaken(pfad)
+	}
 	if gleicherEintrag(neuE, e) {
 		if gemerkt {
+			// Zeile stimmt (etwa von einem anderen Schreiber nachgeführt). Streichen nur, wenn die Datei noch den gelesenen
+			// Stand trägt: Ein Schreiber mit erneutem Indexfehler zwischen Lesen und Sperre hat den Merker frisch gesetzt
+			// (Sitzungs-QA 29.11. B-3).
 			p.b.mu.Lock()
-			delete(p.b.veraltet, e.Pfad) // Zeile stimmt (etwa von einem anderen Schreiber nachgeführt)
+			if fi2, err := os.Lstat(pfad); err == nil && standAus(fi2) == standAus(fi) {
+				delete(p.b.veraltet, e.Pfad)
+			}
 			p.b.mu.Unlock()
 		}
 		return

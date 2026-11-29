@@ -450,8 +450,8 @@
     "name": "AV20 Merker bleibt bei stimmender Zeile (F-1155)",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "\t\t\tdelete(p.b.veraltet, e.Pfad) // Zeile stimmt",
-    "neu": "\t\t\t_ = e // Zeile stimmt"
+    "alt": "\t\t\t\tdelete(p.b.veraltet, e.Pfad)\n",
+    "neu": "\t\t\t\t_ = e\n"
   },
   {
     "name": "AV21 Merker bleibt bei fehlender Datei (F-1155)",
@@ -466,5 +466,12 @@
     "paket": "./internal/library",
     "alt": "} else if !k.gemerkt && err == nil {",
     "neu": "} else if !k.gemerkt {"
+  },
+  {
+    "name": "AV23 Merker ohne Standvergleich gestrichen (Sitzungs-QA B-3)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "err == nil && standAus(fi2) == standAus(fi) {",
+    "neu": "err == nil && fi2 != nil {"
   }
 ]

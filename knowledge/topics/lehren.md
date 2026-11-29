@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 
@@ -1640,3 +1640,37 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #360, #373, #411,
   Mutationsprobe zu lang („Socket name too long“); `unix:abstract=` hat keinen Pfad (F-1137).
 - **Die Ausgangslage der Mutationsprobe zeigt Testfehler, die der normale Lauf nicht zeigt** (Pfadlänge, ein Hinweis,
   der einen älteren Test bricht). Nach neuen Tests die Gruppe fahren, bevor man Mutanten bewertet.
+
+## Rettungskopie, veraltete Indexzeilen, Schlagworte für viele (29.11.2026 abends, Sprint 14, Karten #373, #414 bis #418; F-1142, F-1149 bis F-1155)
+
+- **„Nach dem Fehler nachziehen“ braucht ein Merkmal vom Aufrufer, nicht vom Fehlerwert.** `rescue.UmDatei` sollte bei
+  `ErrIndex` die Kopie nachziehen (die Datei ist schon geschrieben). Erste Fassung: bei jedem Fehler auf den Stand der
+  Platte — dann auch bei `ErrGeaendert`, und die Kopie hinge an einem fremden Stand und würfe beim Anwenden dessen
+  Beschriftungen weg (Kritik #415 K-1). Der Aufrufer, der den Fehlerwert kennt, kennzeichnet ihn
+  (`rescue.NachSchreiben`); die tiefere Schicht unterscheidet nur „gekennzeichnet“ und „nicht“.
+- **Die Änderungszeit einer Datei ist als Merkmal „veraltet“ schwach.** Jeder spätere gelungene Schreiber verdeckt sie
+  (K417-1), ein Stempel „jetzt“ verdeckt, was während des Laufs geändert wurde (V-1), und eine Grenze je Lauf kommt
+  bei gleichen Zeiten nie weiter (V-3). Abhilfe: Merker im Prozess für den eigenen Fall, Zeit nur für fremde
+  Prozesse; nach Zeit sortiert lesen, bei Gleichstand weiter; die Wasserlinie knapp unter die erste ungelesene, nie
+  auf „jetzt“.
+- **Eine Zeit für die Wasserlinie unter der Sperre neu lesen.** Die Zeit beim Lesen kann später liegen als die jetzige
+  (Datei inzwischen zurückdatiert); dann fiel sie unter den Index (gefunden vom Test zu F-1155).
+- **`os.Chmod` auf einen Ordner taugt nicht, um einen Schreibfehler zu erzwingen, wenn der Code den Ordner selbst
+  wieder einrichtet** (`eigenerOrdner` setzt 0700). Ein Ordner an der Stelle der Datei erzwingt den Fehler sicher.
+- **Ein Abbruch, den die Meldung verspricht, muss auf jedem Weg erreichbar bleiben.** „Press Esc to stop“ galt nur in
+  der Ansicht, die sich aber während der Arbeit schließen ließ (Kritik F-1142 Befund 1); das Fenster-Schließen wartete
+  5 s und riss dann mitten in einer Datei ab (Befund 2). Esc-Ziel offen halten und den Abbruch auch beim Schließen
+  setzen.
+- **Eine Rückfrage hängt am Feld, das sie gestellt hat.** Jedes Schließen des Felds (Klick, Rechtsklick, Neulesen,
+  Schließen der Ansicht, Esc) vergisst sie, sonst steht „Enter zum Bestätigen“ über einem Raster, in dem Enter etwas
+  anderes tut (Befund 4). Ein Helfer für alle Wege (`feldSchliessen`).
+- **Ein gesetzter, nie gelesener Merker ist ein überlebender Mutant mit Folgen.** `abgebrochen` wurde gesetzt, die
+  Meldung erkannte den Abbruch aber nur indirekt und hielt ihn bei einem früheren Fehler für einen Fehlschlag
+  (Befund 3).
+- **Fristfehler beim Verbinden sind keine Aussage über den Dienst.** Scheitert das Verbinden, weil der Kontext endet,
+  ist das Frist oder Abbruch, nicht „kein Farbwähler“; und der Lesefehler der vom Kontext geschlossenen Verbindung
+  kann den Kontextfehler überholen — nach dem Aufruf `ctx.Err()` prüfen (F-1149, Kritik #414).
+- **Fundstellen in der `.pot` verschieben sich mit jeder neuen Zeile vor einem übersetzten Text.** Nach jeder Änderung an
+  einer Datei mit `i18n.T` die volle Suite fahren oder `TestVorlage` — der Commit 0d31700 brach die CI damit.
+- **Zwei Commits aus einer Datei mit Änderungen beider Karten:** vorübergehend die fremden Zeilen auf HEAD zurück,
+  committen, dann den vollen Stand aus der Kopie unter `tmp/` zurückholen — kein `git add -p` im Agentenbetrieb.

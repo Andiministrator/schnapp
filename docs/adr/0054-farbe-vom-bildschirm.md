@@ -59,7 +59,7 @@ liefern. Wege:
    Strg+Umschalt+P (`pipHinweis`, tritt hinter den Hinweis der laufenden Pipette zurück) und ist während der Farbwahl
    hervorgehoben.
 5. **Verbinden mit Frist (F-1137):** Anmeldung und Hello beim Aufbau der Busverbindung laufen unter dem Kontext
-   (`dbus.WithContext`, Naht `verbindeFarbwahl`; das Wählen des lokalen Sockets selbst nicht). Endet der Kontext beim Verbinden oder während `pick` (Frist, Schließen), liefert `rufeFarbwahl` den eingewickelten Kontextfehler, nie `ErrKeinFarbwaehler` und nie den Lesefehler der vom Kontext geschlossenen Verbindung (F-1149, Kritik #414; Tests `TestFarbwahlVerbindungEndetMitKontext`, `TestFarbwahlFristBeimVerbindenIstKeinFehlenderFarbwaehler`, `TestFarbwahlFristWaehrendPick`, Mutanten BF38, BF40, BF41). Der echte Aufruf ist auf einem eigenen dbus-daemon mit einer
+   (`dbus.WithContext`, Naht `verbindeFarbwahl`; das Wählen des lokalen Sockets selbst nicht). Endet der Kontext beim Verbinden oder während `pick` (Frist, Schließen), liefert `rufeFarbwahl` den eingewickelten Kontextfehler, nie `ErrKeinFarbwaehler` und nie den Lesefehler der vom Kontext geschlossenen Verbindung (F-1149, Kritik #414; Tests `TestFarbwahlVerbindungEndetMitKontext`, `TestFarbwahlFristBeimVerbindenIstKeinFehlenderFarbwaehler`, `TestFarbwahlFristWaehrendPick`, Mutanten BF38, BF40, BF41 in `scripts/mutanten/bildschirmfarbe.json`). Der echte Aufruf ist auf einem eigenen dbus-daemon mit einer
    Attrappe von `/ColorPicker` getestet (abstrakter Socket, weil der Pfad im Laufordner der Mutationsprobe zu lang wird).
 6. **Tests (F-1133, F-1136):** Die Antwort wird im Test über `nachEreignis` abgeholt wie im Programm; Wecken,
    Schließen, Texteingabe, Speichern und die Fehlernamen sind getestet, Mutanten BF20–BF34.

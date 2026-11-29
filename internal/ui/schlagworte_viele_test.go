@@ -10,11 +10,12 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 )
 
 // F-1142: Schlagworte für viele schreiben jede Arbeitsdatei neu. Ab schlagworteRueckfrageAb fragt Enter erst nach (zweites
 // Enter nach der Sperre, innerhalb der Frist, gleiche Menge und Eingabe); Esc hält eine laufende Arbeit zwischen zwei
-// Aufnahmen an, die Meldung nennt den Zwischenstand. Mutanten SV1 bis SV9 in scripts/mutanten/schlagworte-mehrere.json.
+// Aufnahmen an, die Meldung nennt den Zwischenstand. Mutanten SV1 bis SV20 in scripts/mutanten/schlagworte-mehrere.json.
 
 func mitWorteSchwelle(t *testing.T, n int) {
 	alt := schlagworteRueckfrageAb
@@ -281,4 +282,65 @@ func TestRueckfragenBestaetigenEinanderNicht(t *testing.T) {
 		t.Error("Papierkorb-Rückfrage bestätigt die Schlagworte")
 	}
 	l.e.rueckfrageVergessen()
+}
+
+// rueckfrageOffen öffnet das Feld für die Stellen 0 und 2 und stellt die Rückfrage (Schwelle 2).
+func rueckfrageOffen(t *testing.T) *leistenLauf {
+	t.Helper()
+	mitWorteSchwelle(t, 2)
+	l := bibLauf(t, 3)
+	b := &l.e.bibl
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	b.r.SetzeFokus(2)
+	l.taste(key.NameF2, 0)
+	l.tippe("neu")
+	l.taste(key.NameReturn, 0)
+	if b.rueckfrage.rels == nil || l.e.meldungHaelt != haltRueckfrage {
+		t.Fatal("keine Rückfrage")
+	}
+	return l
+}
+
+func rueckfrageWeg(t *testing.T, l *leistenLauf, weg string) {
+	t.Helper()
+	if b := &l.e.bibl; b.bearbeite != "" || b.rueckfrage.rels != nil || l.e.meldungHaelt == haltRueckfrage {
+		t.Errorf("%s: Feld %q, Rückfrage %v, hält %v", weg, b.bearbeite, b.rueckfrage.rels, l.e.meldungHaelt)
+	}
+}
+
+// Sitzungs-QA 29.11. B-1/B-2: Auch Schließen der Ansicht, Neulesen ohne die bearbeitete Aufnahme, Rechtsklick und das
+// Menü „Search by keyword“ schließen das Feld über feldSchliessen und vergessen die Rückfrage.
+func TestSchlagworteVieleRueckfrageAndereWege(t *testing.T) {
+	t.Run("Ansicht schließen", func(t *testing.T) {
+		l := rueckfrageOffen(t)
+		l.taste("L", key.ModShortcut|key.ModShift)
+		rueckfrageWeg(t, l, "Strg+Umschalt+L")
+	})
+	t.Run("Neulesen", func(t *testing.T) {
+		l := rueckfrageOffen(t)
+		if _, err := l.b.InPapierkorb(l.rel(2), time.Now()); err != nil { // die bearbeitete Aufnahme verschwindet
+			t.Fatal(err)
+		}
+		l.e.bibliothekNeuLesen()
+		l.bibRuhig()
+		rueckfrageWeg(t, l, "Neulesen")
+	})
+	t.Run("Rechtsklick", func(t *testing.T) {
+		l := rueckfrageOffen(t)
+		p := l.bibKachel(1)
+		l.maus(pointer.Move, p, 0)
+		l.maus(pointer.Press, p, pointer.ButtonSecondary)
+		l.maus(pointer.Release, p, 0)
+		l.setle()
+		rueckfrageWeg(t, l, "Rechtsklick")
+	})
+	t.Run("Menü Suche", func(t *testing.T) {
+		l := rueckfrageOffen(t)
+		l.e.wirkung(aktBibSuchen)(l.gtx())
+		rueckfrageWeg(t, l, "Search by keyword")
+		if l.e.bibl.ziel != bibZielSuche {
+			t.Errorf("Ziel %v", l.e.bibl.ziel)
+		}
+	})
 }

@@ -406,7 +406,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktBibSuchen:
 		return func(layout.Context) {
 			if e.bibl.offen {
-				e.bibl.ziel, e.bibl.bearbeite = bibZielSuche, ""
+				e.feldSchliessen() // vergisst auch eine Rückfrage der Schlagworte vieler (Sitzungs-QA 29.11. B-2)
+				e.bibl.ziel = bibZielSuche
 			}
 		}
 	case aktDoppeln:

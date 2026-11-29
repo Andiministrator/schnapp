@@ -528,8 +528,8 @@ selbstständig“).
    gemessen 0,12 s je Aufnahme bei 1920×1080 und 0,55 s bei 4K. Ab `schlagworteRueckfrageAb` = 20 Aufnahmen fragt das
    erste Enter haltend in der Fußzeile („Change the keywords of N captures? …“), das Feld bleibt offen; bestätigt wird
    wie beim Papierkorb vieler (Punkt 2) mit einem zweiten Enter nach der Sperre von 800 ms und innerhalb von 10 s, mit
-   derselben Menge **und** derselben Eingabe (eine geänderte Eingabe fragt neu). Nach Ablauf sagt die Fußzeile „No
-   keywords were changed.“; Esc im Feld vergisst die Rückfrage. Beide Rückfragen teilen den Zustand
+   derselben Menge **und** derselben Eingabe (eine geänderte Eingabe fragt neu). Nach Ablauf sagt die Fußzeile „Not
+   confirmed; no keywords were changed.“; Esc im Feld vergisst die Rückfrage. Beide Rückfragen teilen den Zustand
    (`bibl.rueckfrage.worte`), die eine bestätigt die andere nie. Ab der Schwelle meldet der Start „Saving keywords for N
    captures… Press Esc to stop.“; Esc während der Arbeit hält zwischen zwei Aufnahmen an (`bibl.abbruch`), die übrigen
    bleiben unberührt, die Meldung nennt den Zwischenstand („Stopped. Keywords saved for k of N captures; …“). Einen
@@ -538,7 +538,7 @@ selbstständig“).
    sagt es); das Schließen des Fensters setzt den Abbruch vor dem Warten (`bibliothekArbeitAbwarten`), die Arbeit endet
    nach der laufenden Aufnahme; ein Abbruch nach einem Fehler meldet „Stopped …“ mit dem Fehler; jedes Schließen des
    Felds (`feldSchliessen`: Klick, Rechtsklick, Neulesen, Schließen der Ansicht, Esc) vergisst die Rückfrage; der
-   Ablauf sagt „Not confirmed; no keywords were changed.“. Tests `internal/ui/schlagworte_viele_test.go`, Mutanten SV1–SV16.
+   Ablauf sagt „Not confirmed; no keywords were changed.“. Nach der Sitzungs-QA (29.11.) auch das Menü „Search by keyword“ über `feldSchliessen`. Tests `internal/ui/schlagworte_viele_test.go`, Mutanten SV1–SV20.
 
 Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
 `scripts/mutanten/papierkorb-viele.json` (PV1–PV20 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.

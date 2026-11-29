@@ -222,5 +222,33 @@
     "paket": "./internal/ui",
     "alt": "gleich := r.worte && r.eingabe",
     "neu": "gleich := r.eingabe"
+  },
+  {
+    "name": "SV17 Schließen der Ansicht vergisst die Rückfrage nicht (Sitzungs-QA B-1)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\te.feldSchliessen()\n\tb.offen, b.hinweis",
+    "neu": "\tb.bearbeite = \"\"\n\tb.offen, b.hinweis"
+  },
+  {
+    "name": "SV18 Neulesen ohne Aufnahme vergisst die Rückfrage nicht (Sitzungs-QA B-1)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "e.feldSchliessen() // die bearbeitete Aufnahme ist nicht mehr da",
+    "neu": "b.bearbeite = \"\" // die bearbeitete Aufnahme ist nicht mehr da"
+  },
+  {
+    "name": "SV19 Rechtsklick vergisst die Rückfrage nicht (Sitzungs-QA B-1)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "e.feldSchliessen() // wie ein Linksklick woanders",
+    "neu": "b.bearbeite = \"\" // wie ein Linksklick woanders"
+  },
+  {
+    "name": "SV20 Menü Suche vergisst die Rückfrage nicht (Sitzungs-QA B-2)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.feldSchliessen() // vergisst auch",
+    "neu": "\t\t\t\te.bibl.bearbeite = \"\" // vergisst auch"
   }
 ]

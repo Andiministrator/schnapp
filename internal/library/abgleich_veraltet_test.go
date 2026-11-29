@@ -17,7 +17,7 @@ import (
 
 // F-1154: Schlagworte geschrieben, Index gescheitert (ErrIndex) — die Indexzeile trägt die alten Schlagworte. Abgleich
 // erkennt die Zeile an einem Merker des Prozesses (merkeVeraltet) oder daran, dass die Datei jünger als der Index ist,
-// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV22 in scripts/mutanten/bibliothek-haertung.json.
+// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV23 in scripts/mutanten/bibliothek-haertung.json.
 
 // veralteteZeile legt eine Aufnahme an, schreibt Schlagworte und stellt danach den alten Index wieder her (mit ersetze
 // darin), Änderungszeit des Index um versatz gegen jetzt verschoben. Liefert den relativen Pfad.
@@ -685,5 +685,35 @@ func TestAbgleichKandidatVerschwindetVorDerSperre(t *testing.T) {
 	}
 	if z := zeile(t, b, rels[1]); len(z.Schlagworte) != 1 {
 		t.Errorf("B nicht erneuert: %+v", z)
+	}
+}
+
+// Sitzungs-QA 29.11. B-3: Schreibt jemand zwischen Lesen und Streichen dieselbe Datei neu und scheitert wieder am
+// Index, bleibt der frisch gesetzte Merker.
+func TestAbgleichMerkerBleibtBeiErneutemFehler(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	e, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	b.merkeVeraltet(e.Pfad)
+	b.mu.Unlock()
+	nachLesenHaken = func(pfad string) {
+		spaeter := time.Now().Add(time.Minute) // die Datei ändert sich (neu geschrieben), der Merker ist frisch gesetzt
+		if err := os.Chtimes(pfad, spaeter, spaeter); err != nil {
+			t.Error(err)
+		}
+	}
+	t.Cleanup(func() { nachLesenHaken = nil })
+	if _, err := b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	gemerkt := b.veraltet[e.Pfad]
+	b.mu.Unlock()
+	if !gemerkt {
+		t.Error("Merker trotz geänderter Datei gestrichen")
 	}
 }
