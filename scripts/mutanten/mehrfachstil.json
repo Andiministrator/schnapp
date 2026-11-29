@@ -73,8 +73,8 @@
     "name": "MS11 Schalter schaltet bei teils aus nicht ein",
     "datei": "internal/canvas/mehrfachstil.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif !o.Ebenenwerte().Schatten.An {\n\t\t\tan = true\n",
-    "neu": "\t\tif !o.Ebenenwerte().Schatten.An {\n\t\t\tan = false\n"
+    "alt": "\t\tif !o.Ebenenwerte().Schatten.An && !istSpotlight(o) { // Spotlights zählen nicht (F-1112)\n\t\t\tan = true\n",
+    "neu": "\t\tif !o.Ebenenwerte().Schatten.An && !istSpotlight(o) { // Spotlights zählen nicht (F-1112)\n\t\t\tan = false\n"
   },
   {
     "name": "MS12 Breitenzug über mehrere fehlt",

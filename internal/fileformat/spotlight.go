@@ -27,12 +27,8 @@ func (s *schreiber) spotlight(d *document.Dokument, o document.Kasten) {
 	s.WriteString(`>`)
 	// Im Export verrät ein heller Bereich, der ganz weggeschnitten oder weggestaucht ist, weder Lage noch Rand: nur die
 	// gleichmäßige Abdunklung, wie der Renderer sie zeigt (F-1107, wie F-66 und F-842).
-	hw := 0.0 // nur ein sichtbarer Rand reicht über den Bereich hinaus (F-1111)
-	if o.Strich.Breite > 0 && o.Strich.Farbe.A > 0 {
-		hw = o.Strich.Breite/2 + 1
-	}
-	verborgen := !s.rundlauf && !d.Sichtbar(document.Rechteck{Min: b.Min.Minus(document.Pt(hw, hw)),
-		Max: b.Max.Plus(document.Pt(hw, hw))})
+	// Sichtbarkeit am Umriss, mit sichtbarem Rand an der Hülle samt halbem Strich (F-1111, F-1117).
+	verborgen := !s.rundlauf && !d.SpotlightBereichSichtbar(o)
 	if o.Fuellung.A > 0 {
 		g := d.OriginalGroesse()
 		rahmen := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))

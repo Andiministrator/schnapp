@@ -29,6 +29,7 @@ warte 200
 taste X
 warte 300
 foto 06-stauchen
-klick 16 744
+# Klick auf das Feld Vordergrund des Farbpaars links unter den Werkzeugen (seit Karte #330 bei 16,788): Farbliste.
+klick 16 788
 warte 300
 foto 07-farbliste-links

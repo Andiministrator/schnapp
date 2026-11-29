@@ -53,7 +53,7 @@
 | **Speichern unter** | Englisch „Save As…“, Strg+Umschalt+S, Menü Datei: schreibt eine **Kopie** als Arbeitsdatei an einen frei gewählten Ort; das Fenster bleibt bei der Aufnahme in der Bibliothek. Anders als der Export bearbeitbar und mit ganzem Original. ADR-0046 Punkte 1 bis 6. |
 | **schnapp-ocr** | Eigenes Hilfsprogramm (Modul `ocr/`): tesseract als WebAssembly mit eingebautem Deutsch und Englisch, springt ein, wenn kein `tesseract` installiert ist; langsamer, eine Sprache je Lauf (ADR-0035 Nachtrag 1). |
 | **Bereichsmodus** | Einmaliger Zustand nach Strg+Umschalt+T: Ziehen wählt den Bereich der Texterkennung, das Werkzeug bleibt. |
-| **Spotlight** | Alles außer einem Bereich abdunkeln. |
+| **Spotlight** | Werkzeug (Taste L): Hervorheben durch Abdunkeln — ein Kasten, dessen Füllung außerhalb seines Umrisses liegt; der Bereich bleibt hell (Rechteck, abgerundet, Ellipse; `Kasten.Aussen`, Format `s:aussen`, ADR-0053). Wirft keinen Schatten. |
 | **Lupe (Beschriftung)** | Vergrößerter Ausschnitt, neben die Stelle gesetzt. Englisch „Magnifier“; Form von Quelle und Ziel (Oberfläche „Shape“): Rechteck (Voreinstellung), abgerundet, Ellipse (`document.Lupe.Form`, Format `s:form`, ADR-0050). |
 | **Blatt** | Mehrere Bilder auf einer Fläche (Vorher-nachher, Schritt-für-Schritt). |
 | **Zeichenpakete** | Die aus einem Schwesterprojekt übernommenen Go-Pakete `svg`, `raster`, `geo` (ADR-0012). |
@@ -93,5 +93,4 @@
 | **Halter** | Prozess ohne Fenster (`wlclip`), der Kopiertes (Bild, Text aus dem Bild, Objekt-Kopie) nach dem Schließen des Editors in der Zwischenablage hält (ADR-0024, ADR-0045 Punkt 2). |
 | **Hängendes Speichern** | Speichern, das seit der Frist (15 s) keinen Fortschritt gemeldet hat. Nur dann gibt eine zweite Schließen-Anfrage oder ein weiteres Signal es auf; beim Zerstören des Fensters gilt zusätzlich höchstens 2 Minuten ab Beginn (ADR-0020 Nachträge 7 und 9). |
 | **Gedankenblase** | Sprechblase der Form „Wolke“ (`BlaseWolke`, `cloud`): Körper aus Kreisbögen, Spitze als ein bis drei kleiner werdende Kreise statt Dreieck (ADR-0051 Nachtrag 3). |
-| **Spotlight** | Hervorheben durch Abdunkeln: ein Kasten, dessen Füllung außerhalb seines Umrisses liegt; der Bereich bleibt hell (`Kasten.Aussen`, ADR-0053). |
 | **Plakette** | Farbige Fläche hinter einem Stempelzeichen (Kreis, bei der Warnung ein Dreieck); Füllung „Keine“ = ohne Plakette (ADR-0052). |

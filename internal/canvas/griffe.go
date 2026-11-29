@@ -126,8 +126,8 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 		default:
 			return o
 		}
-		if b := document.R(r.Min, r.Max); v.Aussen && (b.Breite() == 0 || b.Hoehe() == 0) {
-			return o // ein Spotlight ohne Fläche hätte keinen hellen Bereich (F-1109)
+		if v.Aussen { // ein Spotlight ohne Fläche hätte keinen hellen Bereich (F-1109): 1 px vor der Gegenkante halten (F-1114)
+			r = spotlightNichtFlach(r, art)
 		}
 		v.Bereich = document.R(r.Min, r.Max)
 		return v
@@ -146,4 +146,27 @@ func (s *Sitzung) zieheGriff(o document.Objekt, art GriffArt, p document.Punkt) 
 		return zieheLupenGriff(l, art, p, s.quellGroesse)
 	}
 	return ZieheGriff(o, art, p)
+}
+
+// spotlightNichtFlach hält die gezogene Kante eines Spotlights 1 px vor der Gegenkante, wenn sie genau auf ihr läge
+// (F-1109, F-1114): Ein Bereich ohne Fläche hätte keinen hellen Bereich; früher sprang der Griff dort auf die
+// Ausgangsgröße zurück.
+func spotlightNichtFlach(r document.Rechteck, art GriffArt) document.Rechteck {
+	if r.Min.X == r.Max.X {
+		switch art {
+		case GriffNW, GriffW, GriffSW:
+			r.Min.X = r.Max.X - 1
+		default:
+			r.Max.X = r.Min.X + 1
+		}
+	}
+	if r.Min.Y == r.Max.Y {
+		switch art {
+		case GriffNW, GriffN, GriffNO:
+			r.Min.Y = r.Max.Y - 1
+		default:
+			r.Max.Y = r.Min.Y + 1
+		}
+	}
+	return r
 }

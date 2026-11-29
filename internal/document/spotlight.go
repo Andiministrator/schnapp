@@ -109,3 +109,69 @@ func SchattenWirkt(o Objekt) bool {
 	}
 	return o.Ebenenwerte().Schatten.Sichtbar()
 }
+
+// SpotlightBereichSichtbar meldet, ob vom hellen Bereich des Spotlights k etwas in der Ansicht liegt (F-1117): Mit
+// sichtbarem Rand zählt die Hülle samt halbem Strich (der Rand ist dort gezeichnet), sonst der Umriss selbst — eine
+// sichtbare Ecke der Hülle einer Ellipse oder eines abgerundeten Rechtecks zeigt keinen hellen Pixel.
+func (d *Dokument) SpotlightBereichSichtbar(k Kasten) bool {
+	b := R(k.Bereich.Min, k.Bereich.Max)
+	if k.Strich.Breite > 0 && k.Strich.Farbe.A > 0 {
+		hw := k.Strich.Breite/2 + 1
+		return d.Sichtbar(Rechteck{Min: b.Min.Minus(Pt(hw, hw)), Max: b.Max.Plus(Pt(hw, hw))})
+	}
+	umriss := KastenUmriss(k)
+	for _, st := range d.Stuecke(b) {
+		q := st.Quelle
+		if q.Breite() <= 0 || q.Hoehe() <= 0 {
+			continue
+		}
+		// Eine Ecke des Stücks im Bereich, ein Punkt des Umrisses im Stück oder eine Kante des Umrisses quer durch das
+		// Stück: Dann schneiden sich beide.
+		for _, e := range []Punkt{q.Min, Pt(q.Max.X, q.Min.Y), q.Max, Pt(q.Min.X, q.Max.Y)} {
+			if SpotlightEnthaelt(k, e) && innenEcht(q, b) {
+				return true
+			}
+		}
+		for i, p := range umriss {
+			if innenOffen(q, p) || streckeSchneidet(p, umriss[(i+1)%len(umriss)], q) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// innenEcht meldet, ob q und b sich mit Fläche überlappen (nicht nur an einer Kante).
+func innenEcht(q, b Rechteck) bool {
+	return q.Min.X < b.Max.X && b.Min.X < q.Max.X && q.Min.Y < b.Max.Y && b.Min.Y < q.Max.Y
+}
+
+// innenOffen meldet, ob p echt im Inneren von q liegt (ein Punkt auf dem Rand des Stücks zeigt nichts).
+func innenOffen(q Rechteck, p Punkt) bool {
+	return p.X > q.Min.X && p.X < q.Max.X && p.Y > q.Min.Y && p.Y < q.Max.Y
+}
+
+// streckeSchneidet meldet, ob die Strecke a–b das Innere von q durchquert (Liang–Barsky, offenes Rechteck).
+func streckeSchneidet(a, b Punkt, q Rechteck) bool {
+	t0, t1 := 0.0, 1.0
+	dx, dy := b.X-a.X, b.Y-a.Y
+	for _, r := range [][2]float64{{-dx, a.X - q.Min.X}, {dx, q.Max.X - a.X}, {-dy, a.Y - q.Min.Y}, {dy, q.Max.Y - a.Y}} {
+		p, w := r[0], r[1]
+		if p == 0 {
+			if w <= 0 {
+				return false
+			}
+			continue
+		}
+		t := w / p
+		if p < 0 {
+			t0 = max(t0, t)
+		} else {
+			t1 = min(t1, t)
+		}
+		if t0 >= t1 {
+			return false
+		}
+	}
+	return true
+}

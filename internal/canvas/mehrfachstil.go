@@ -36,6 +36,9 @@ func (s *Sitzung) stilMehrere() bool { return s.zug != zugText && s.AnzahlGewaeh
 
 // eigenschaftWert ist der Wert der Eigenschaft e an o (false: o trägt sie nicht). Die Werte sind vergleichbar.
 func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
+	if (e == EigSchatten || e == EigSchattenFarbe) && istSpotlight(o) {
+		return nil, false // ein Spotlight trägt keinen Schatten (ADR-0053 Nachtrag 1, F-1112)
+	}
 	switch e {
 	case EigFarbe:
 		return objektFarbe(o, FeldVordergrund)
@@ -358,6 +361,9 @@ func (s *Sitzung) schattenErsatz(w Werkzeug) func() document.Schatten {
 // objektMitSchatten ist o mit den übertragenen Bestandteilen; false, wenn sich o dadurch nicht ändert (F-943: dann
 // merkt sein Werkzeug auch nichts).
 func (s *Sitzung) objektMitSchatten(o document.Objekt, neu document.Schatten, teile schattenTeil) (document.Objekt, bool) {
+	if istSpotlight(o) { // kein Schatten am Spotlight (F-1112)
+		return o, false
+	}
 	w, _ := objektWerkzeug(o)
 	n := mitSchatten(o, schattenUebertrag(o.Ebenenwerte().Schatten, neu, teile, s.schattenErsatz(w), true))
 	return n, !document.Gleich(n, o)
@@ -365,6 +371,9 @@ func (s *Sitzung) objektMitSchatten(o document.Objekt, neu document.Schatten, te
 
 // merkeSchatten überträgt die Bestandteile auf den Schatten des Werkzeugs w, ausgehend von basis.
 func (s *Sitzung) merkeSchatten(w Werkzeug, basis Stil, neu document.Schatten, teile schattenTeil) {
+	if w == WerkzeugSpotlight { // das Spotlight merkt keinen Schatten (F-1112)
+		return
+	}
 	s.aendereStil(w, func(st *Stil) {
 		*st = basis
 		st.Schatten = schattenUebertrag(basis.Schatten, neu, teile, func() document.Schatten {
@@ -386,7 +395,7 @@ func (s *Sitzung) setzeSchattenMehrere(vorher, neu document.Schatten) bool {
 func (s *Sitzung) schalteSchattenMehrere() bool {
 	an := false
 	for _, o := range s.gewaehlteObjekte() {
-		if !o.Ebenenwerte().Schatten.An {
+		if !o.Ebenenwerte().Schatten.An && !istSpotlight(o) { // Spotlights zählen nicht (F-1112)
 			an = true
 		}
 	}
@@ -401,4 +410,7 @@ func (s *Sitzung) schalteSchattenMehrere() bool {
 }
 
 // hatSchatten meldet, ob o einen eingeschalteten Schatten trägt (Teilnehmer eines Schattenzugs über mehrere).
-func hatSchatten(o document.Objekt) bool { return o.Ebenenwerte().Schatten.An }
+func hatSchatten(o document.Objekt) bool { return o.Ebenenwerte().Schatten.An && !istSpotlight(o) }
+
+// istSpotlight meldet, ob o ein Spotlight ist (Kasten mit Aussen, ADR-0053).
+func istSpotlight(o document.Objekt) bool { k, ok := o.(document.Kasten); return ok && k.Aussen }

@@ -234,8 +234,8 @@
     "name": "SL35 verborgener Bereich im Export (F-1107)",
     "datei": "internal/fileformat/spotlight.go",
     "paket": "./internal/fileformat",
-    "alt": "\tverborgen := !s.rundlauf && !d.Sichtbar(",
-    "neu": "\tverborgen := false && !d.Sichtbar("
+    "alt": "\tverborgen := !s.rundlauf && !d.SpotlightBereichSichtbar(o)",
+    "neu": "\tverborgen := false && !d.SpotlightBereichSichtbar(o)"
   },
   {
     "name": "SL36 annotate: color none abgelehnt (F-1108)",
@@ -259,17 +259,59 @@
     "neu": "\t\t\tif false && ((*e.From)[0] == (*e.To)[0]"
   },
   {
-    "name": "SL39 Griff macht flach (F-1109)",
-    "datei": "internal/canvas/griffe.go",
-    "paket": "./internal/canvas",
-    "alt": "v.Aussen && (b.Breite() == 0 || b.Hoehe() == 0) {",
-    "neu": "false && (b.Breite() == 0 || b.Hoehe() == 0) {"
+    "name": "SL40 unsichtbarer Rand zählt zur Sichtbarkeit (F-1111)",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif k.Strich.Breite > 0 && k.Strich.Farbe.A > 0 {\n\t\thw := k.Strich.Breite/2 + 1",
+    "neu": "\tif k.Strich.Breite > 0 {\n\t\thw := k.Strich.Breite/2 + 1"
   },
   {
-    "name": "SL40 unsichtbarer Rand zählt zur Sichtbarkeit (F-1111)",
-    "datei": "internal/fileformat/spotlight.go",
+    "name": "SL41 Spotlight trägt Schatten in der Mehrfachauswahl (F-1112)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif (e == EigSchatten || e == EigSchattenFarbe) && istSpotlight(o) {",
+    "neu": "\tif (e == EigSchatten || e == EigSchattenFarbe) && istSpotlight(o) && false {"
+  },
+  {
+    "name": "SL42 Spotlight bekommt Schatten über mehrere (F-1112)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif istSpotlight(o) { // kein Schatten am Spotlight (F-1112)\n\t\treturn o, false",
+    "neu": "\tif false {\n\t\treturn o, false"
+  },
+  {
+    "name": "SL43 Schalter zählt Spotlights (F-1112)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "if !o.Ebenenwerte().Schatten.An && !istSpotlight(o) {",
+    "neu": "if !o.Ebenenwerte().Schatten.An {"
+  },
+  {
+    "name": "SL44 Leiste zeigt Schatten aus Datei (F-1113)",
+    "datei": "internal/canvas/schatten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif istSpotlight(o) { // ein Spotlight zeigt keinen Schatten, auch keinen aus einer Datei (F-1113)",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "SL45 Griff springt auf der Gegenkante (F-1114)",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tr = spotlightNichtFlach(r, art)",
+    "neu": "\t\t\t_ = art"
+  },
+  {
+    "name": "SL46 Sichtbarkeit an der Hülle statt am Umriss (F-1117)",
+    "datei": "internal/document/spotlight.go",
     "paket": "./internal/fileformat",
-    "alt": "\tif o.Strich.Breite > 0 && o.Strich.Farbe.A > 0 {\n\t\thw = o.Strich.Breite/2 + 1",
-    "neu": "\tif o.Strich.Breite > 0 {\n\t\thw = o.Strich.Breite/2 + 1"
+    "alt": "\tif k.Strich.Breite > 0 && k.Strich.Farbe.A > 0 {\n\t\thw := k.Strich.Breite/2 + 1",
+    "neu": "\tif true {\n\t\thw := 0.0"
+  },
+  {
+    "name": "SL47 Kante quer durch das Stück übersehen (F-1117)",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "if innenOffen(q, p) || streckeSchneidet(p, umriss[(i+1)%len(umriss)], q) {",
+    "neu": "if innenOffen(q, p) || i < 0 {"
   }
 ]

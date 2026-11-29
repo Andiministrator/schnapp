@@ -1,9 +1,9 @@
-# Rückfallprobe ADR-0026 Nachtrag 1/2 (Karte #110, F-265, F-252): Menü im kleinsten Fenster — die Liste passt hinein, der
-# unterste Eintrag ist per Klick erreichbar.
+# Rückfallprobe ADR-0026 Nachtrag 1/2 (Karte #110, F-265, F-252): Menü im kleinsten Fenster — der unterste Eintrag ist
+# per Klick erreichbar (seit #330 ragt „Werkzeuge“ unten heraus, F-1034).
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/rueckfall-menue-klein.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 480 --hoehe 320
 # Fotos unter tmp/probe/fotos/<Zeitstempel>/ mit Read ansehen.
 # Neue Oberfläche (Karte #210, ADR-0031): Menüzeile oben (Titel bei y = 15: Datei x 62, Werkzeuge x 336), Fußzeile unten
-# (y 290..320). Seit Karte #332 hat „Werkzeuge“ fünfzehn Einträge (im 320 hohen Fenster über Menü- und Fußzeile: Auswählen y 16 … Stauchen y 296, F-1034), „Datei“
+# (y 290..320). Seit Karte #330 hat „Werkzeuge“ sechzehn Einträge: die Liste ist 332 px hoch und ragt 12 px unter das 320 hohe Fenster (Auswählen y 16 … Stauchen y 316, davon 14 px sichtbar, F-1034), „Datei“
 # zehn (Schließen y 291). Früher: „Werkzeuge“ mit neun Einträgen (im großen Fenster Auswählen y 52 … Stauchen y 308, im 320 hohen Fenster rückt die Liste hoch: Auswählen y 42 … Stauchen y 298).
 # Erst Werkzeuge öffnen und den untersten Eintrag „Stauchen“ anklicken (Foto 02: Werkzeug Stauchen aktiv), dann Datei
 # öffnen und „Schließen“ (y 291) anklicken: Der Editor beendet sich (Probe-Skript meldet Exit 0) oder zeigt den Hinweis.
@@ -14,7 +14,7 @@ warte 200
 klick 336 15
 warte 300
 foto 01-werkzeuge-klein
-klick 340 298
+klick 340 312
 warte 300
 foto 02-nach-klick-stauchen
 klick 62 15

@@ -173,7 +173,7 @@ func TestSpotlightOhneSchattenUndFlach(t *testing.T) {
 	if i := s.Seitenleiste(); !i.OhneSchatten {
 		t.Error("Leiste mit Schatten beim gewählten Spotlight")
 	}
-	if g := ZieheGriff(k, GriffO, k.Bereich.Min); g.(document.Kasten).Bereich != k.Bereich {
+	if g := ZieheGriff(k, GriffO, k.Bereich.Min); g.(document.Kasten).Bereich.Breite() != 1 {
 		t.Errorf("Griff macht das Spotlight flach: %+v", g)
 	}
 	s.SetzeWerkzeug(WerkzeugKasten)

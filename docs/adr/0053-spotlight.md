@@ -19,7 +19,7 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    Spotlight: Seine **Füllung** liegt **außerhalb** des Umrisses bis an den Rand des Bilds, innen bleibt das Bild
    unberührt; der Strich (wenn sichtbar) umrandet den hellen Bereich. Form wie jeder Kasten: Rechteck, mit Eckradius
    oder Ellipse (`Form`). Alles, was am Kasten über `Bereich` hängt — acht Griffe, Verschieben, Einrasten, Ausrichten,
-   Gruppen, Kopieren, Deckkraft, Schatten, Mehrfachstil —, gilt unverändert. Vorbild ist der Textmarker (ein Pfeil mit
+   Gruppen, Kopieren, Deckkraft, Schatten, Mehrfachstil —, gilt unverändert. *Seit Nachtrag 1 ohne Schatten.* Vorbild ist der Textmarker (ein Pfeil mit
    Mischung, ADR-0048).
 2. **Abdunkeln = Füllfarbe mit Deckkraft.** Voreinstellung Schwarz mit 50 % Deckkraft, ohne Rand. Die Deckkraft der
    Farbe stellt die Stärke ein (Farbwähler, Feld Füllung), die Deckkraft der Ebene wirkt zusätzlich wie bei jedem Objekt.
@@ -50,9 +50,9 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
 8. **Format:** `s:aussen="true"` am Kasten (§8.2), **FormatVersion 5** (`versionSpotlight`, nur mit einem Spotlight).
    In einer Datei der Version 1 bis 4 ist das Attribut unbekannter Inhalt und wird übergangen (der Kasten ist dann ein
    gewöhnlicher, wie `s:form` in Version 1). Darstellung: `<path>` mit der Fläche aus Punkt 3 über dem Original-Rahmen,
-   Füllregel nonzero, dazu der Rand wie beim Kasten.
+   `fill-rule="evenodd"`, dazu der Rand wie beim Kasten, ohne `s:`-Angaben.
 9. **`--annotate`/MCP:** Typ `spotlight` mit `from`/`to` (wie `rect`), `shape` (`rectangle`, `rounded`, `ellipse`), `fill` (Abdunkeln),
-   `color` und `width` (Rand, Voreinstellung ohne).
+   `color`, `width` und `line_style` (Rand, Voreinstellung ohne; `width`/`line_style` nur mit `color`, Nachträge 1 und 2).
 10. **Nicht in dieser Entscheidung:** Weichzeichnen außerhalb (bei #331 oder eigener Karte), mehrere helle Bereiche in
     einem Spotlight, weiche Kante des hellen Bereichs.
 
@@ -88,4 +88,15 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    ist in `--annotate` ein Fehler wie `width`.
 3. **Offen (F-1112 bis F-1114, Karte #412):** Schatten-Schalter der Mehrfachauswahl und Reiter „Shadow“ des
    Farbwählers behandeln Spotlights als Träger; ein Griff springt auf der Gegenkante zurück.
+
+## Nachtrag 3 (29.11.2026): #412 und Sitzungs-QA (F-1112 bis F-1118)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify V-2 bis V-4 (Karte #412) und Sitzungs-QA 29.11. (Fable).
+
+1. **Kein Schatten auch in der Bedienung (F-1112, F-1113):** Spotlights tragen weder `EigSchatten` noch
+   `EigSchattenFarbe`; Schalter, Regler und das Merken im Werkzeugstil übergehen sie, `Sitzung.Schatten()` liefert für
+   sie den Nullwert (kein Reiter „Shadow“ im Farbwähler, das Feld Schatten ist nicht wählbar).
+2. **Griff (F-1114):** Auf der Gegenkante hält der Griff das Spotlight 1 px breit bzw. hoch, statt zurückzuspringen.
+3. **Sichtbarkeit am Umriss (F-1117):** Ohne sichtbaren Rand entscheidet `Dokument.SpotlightBereichSichtbar` am Umriss
+   selbst (Ecken des Stücks im Umriss, Punkte des Umrisses im Stück, Kanten quer hindurch), mit Rand an der Hülle samt
+   halbem Strich.
 

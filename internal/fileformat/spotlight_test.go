@@ -214,3 +214,34 @@ func TestSpotlightKnappVerborgen(t *testing.T) {
 		}
 	}
 }
+
+// F-1117 (Sitzungs-QA Q-2): Sichtbarkeit am Umriss, nicht an der Hülle — eine Ellipse oder ein abgerundeter Bereich,
+// dessen Hüllen-Ecke im Zuschnitt liegt, der Umriss aber nicht, steht nicht im Export; ein angeschnittener schon.
+func TestSpotlightUmrissVerborgen(t *testing.T) {
+	for _, fall := range []struct {
+		k      document.Kasten
+		sicher bool // Umriss reicht in den Zuschnitt
+	}{
+		{document.Kasten{Bereich: document.R(document.Pt(95, 55), document.Pt(195, 115)), Form: document.FormEllipse}, false},
+		{document.Kasten{Bereich: document.R(document.Pt(98, 58), document.Pt(198, 118)), Eckradius: 40}, false},
+		{document.Kasten{Bereich: document.R(document.Pt(80, 30), document.Pt(180, 110)), Form: document.FormEllipse}, true},
+		// quer durch: kein Eckpunkt im offenen Stück, nur die Kanten durchqueren es
+		{document.Kasten{Bereich: document.R(document.Pt(0, 20), document.Pt(150, 40))}, true},
+	} {
+		d := beispielDok(t, 200, 120)
+		k := fall.k
+		k.Aussen, k.Fuellung = true, color.NRGBA{A: 128}
+		fuege(t, d, k)
+		if err := d.SetzeZuschnitt(image.Rect(0, 0, 100, 60)); err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := ExportiereSVG(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		nurRing := strings.Contains(buf.String(), `d="M0,0 H200 V120 H0 Z"`)
+		if nurRing == fall.sicher {
+			t.Errorf("%+v: nur äußerer Ring %v, Umriss sichtbar %v", k.Bereich, nurRing, fall.sicher)
+		}
+	}
+}

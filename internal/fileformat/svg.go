@@ -22,7 +22,7 @@ import (
 // 2 nur mit einer Lupe (ADR-0033 Punkt 5), einer Sprechblasen-Spitze (ADR-0021 Nachtrag 13 Punkt 7), einem Pfeil,
 // dessen Spitzen von der Voreinstellung abweichen (ADR-0021 Nachtrag 20), einem gemusterten Strich (ADR-0021
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
-// 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052); die vollständige Liste steht an den Konstanten
+// 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053); die vollständige Liste steht an den Konstanten
 // darunter und in docs/format.md §12 Regel 7.
 const FormatVersion = 5
 

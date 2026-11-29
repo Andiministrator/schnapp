@@ -38,7 +38,13 @@ func (s *Sitzung) schattenZiel() int {
 func (s *Sitzung) Schatten() document.Schatten {
 	s.stileAngleichen()
 	if o, ok := s.schattenObjekt(); ok {
+		if istSpotlight(o) { // ein Spotlight zeigt keinen Schatten, auch keinen aus einer Datei (F-1113)
+			return document.Schatten{}
+		}
 		return o.Ebenenwerte().Schatten
+	}
+	if s.Werkzeug == WerkzeugSpotlight {
+		return document.Schatten{}
 	}
 	return s.Stil.Schatten
 }
