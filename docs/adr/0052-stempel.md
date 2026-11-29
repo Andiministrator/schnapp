@@ -22,7 +22,7 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
 2. **Eigene Zeichen** in `internal/icons/stempel.go` (Raster 24, gefüllte Vielecke wie die Oberflächensymbole, keine
    Fremd-Icons, ADR-0011): `check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`,
    `heart`, `idea`, `flag`. Jedes hat ein Standard-Farbpaar (z. B. Haken weiß auf Grün). Die Plakette ist ein Kreis
-   (Warnung: ein Dreieck), das Zeichen steht dann auf 60 % verkleinert in ihrer Mitte; ohne Plakette füllt das Zeichen
+   (Warnung: ein Dreieck, das Zeichen bleibt dort unverkleinert), auf dem Kreis steht das Zeichen auf 60 % verkleinert in ihrer Mitte; ohne Plakette füllt das Zeichen
    den Bereich. **Eine Rechnung** `document.StempelTeile(s)` liefert Plakette und Zeichen als Vielecke im Original für
    Renderer, Editor, SVG-Export und Budget; der Treffer ist der ganze Bereich (Punkt 6).
 3. **Unbekannter Name** (Datei einer neueren Fassung): Der Leser behält den Namen und zeichnet das Zeichen

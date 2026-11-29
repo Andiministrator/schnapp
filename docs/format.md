@@ -427,7 +427,7 @@ Informative: the number is drawn in bold white, centred, with font size `1.2 x r
 
 ### 8.5 Layer attributes (all object types)
 
-Every object is a layer above the image; stacking order is document order (section 8). Six OPTIONAL attributes may
+Every object is a layer above the image; stacking order is document order (section 8). Seven OPTIONAL attributes may
 appear on the element of any object type:
 
 | Attribute | Value |

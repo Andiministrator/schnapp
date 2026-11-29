@@ -83,8 +83,8 @@ type StempelTeil struct {
 }
 
 // StempelTeile liefert Plakette (falls Grund sichtbar) und Zeichen von s als Vielecke im Original, alle gegen den
-// Uhrzeigersinn gleich ausgerichtet (die Teile eines Zeichens überlappen; gleich ausgerichtet ergibt die Füllung
-// nach Nicht-Null ihre Vereinigung, ohne doppelte Deckung bei durchscheinender Farbe).
+// Uhrzeigersinn gleich ausgerichtet. Seit F-1097 überlappen die Teile nicht mehr; die gleiche Ausrichtung sichert
+// trotzdem, dass die Füllung nach Nicht-Null ihre Vereinigung ergibt.
 func StempelTeile(s Stempel) []StempelTeil {
 	z, _ := icons.StempelNach(s.Name)
 	b := s.Bereich

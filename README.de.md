@@ -26,7 +26,7 @@ den Bildrand wird abgeschnitten und kommt mit *Bild → Ganzes Bild* zurück.
 
 ## Geplante Funktionen
 
-- Stempel (fertige Zeichen wie Haken und Warnhinweise).
+- Eine Stempelsammlung mit Suche und eigenen Stempeln (die zwölf eingebauten Stempel gibt es schon).
 - Andere Desktops als KDE Plasma, über das Desktop-Portal.
 - Export als PDF.
 - Ein Flatpak-Paket.

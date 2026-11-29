@@ -25,7 +25,7 @@ reaches the edge of the image is cropped off and comes back with *Image → Whol
 
 ## Planned features
 
-- Stamps (ready-made symbols such as check marks and warnings).
+- A stamp collection with search and your own stamps (the twelve built-in stamps are there already).
 - Desktops other than KDE Plasma, through the desktop portal.
 - PDF export.
 - A Flatpak package.
