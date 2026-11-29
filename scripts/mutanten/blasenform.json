@@ -131,8 +131,8 @@
     "name": "BF19 Export füllt ohne Dreieck das Rechteck",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig &&",
-    "neu": "} else if false &&"
+    "alt": "} else if o.Hintergrund.A > 0 && !nurSpitze && o.Spitze != nil && o.Blasenform != document.BlaseEckig {",
+    "neu": "} else if false {"
   },
   {
     "name": "BF20 Schreiber ohne s:form am Text",

@@ -62,11 +62,15 @@ type wolkenSchluessel struct {
 }
 
 // wolkenMerker hält die zuletzt gerechneten Wolken (Klasse F-1070): Grenzen fragt je Bild sehr oft. Der Schlüssel
-// (Schild, Grad) bestimmt das Ergebnis ganz; über blasenMerkerGrenze Einträgen fängt er neu an.
+// (Schild, Grad) bestimmt das Ergebnis ganz; über wolkenMerkerGrenze Einträgen fängt er neu an.
 var wolkenMerker = struct {
 	mu sync.Mutex
 	m  map[wolkenSchluessel]*wolke
 }{}
+
+// wolkenMerkerGrenze begrenzt den Merker (F-1082): Eine Wolke hat mit ihren Teilen höchstens rund 1 800 Punkte
+// (gemessen, 48 Bögen), rund 29 KiB; 512 Einträge sind höchstens rund 15 MiB.
+const wolkenMerkerGrenze = 512
 
 // wolkeVon liefert die Wolke um das Schild g (gemerkt).
 func wolkeVon(g Rechteck, grad float64) *wolke {
@@ -79,7 +83,7 @@ func wolkeVon(g Rechteck, grad float64) *wolke {
 	wolkenMerker.mu.Unlock()
 	w := rechneWolke(g, grad)
 	wolkenMerker.mu.Lock()
-	if wolkenMerker.m == nil || len(wolkenMerker.m) >= blasenMerkerGrenze {
+	if wolkenMerker.m == nil || len(wolkenMerker.m) >= wolkenMerkerGrenze {
 		wolkenMerker.m = map[wolkenSchluessel]*wolke{}
 	}
 	wolkenMerker.m[key] = w
@@ -88,8 +92,9 @@ func wolkeVon(g Rechteck, grad float64) *wolke {
 }
 
 // rechneWolke baut die Wolke um das Schild g (ADR-0051 Nachtrag 3 Punkt 2): Ausgang ist die Ellipse der Form
-// „ellipse“, die Halbachsen nicht flacher als wolkeFlach und nicht schmaler als wolkeSchmal; sie wächst in Schritten von 8 %, bis das Vieleck der Bogenmitten die Tinte (g ohne Innenabstand) ganz
-// einschließt. Die Bögen liegen außerhalb dieses Vielecks, die Wolke enthält es also.
+// „ellipse“, die Halbachsen nicht flacher als wolkeFlach und nicht schmaler als wolkeSchmal; sie wächst in Schritten
+// von 8 %, bis das Vieleck der Bogenmitten die Tinte (g ohne Innenabstand) ganz einschließt. Die Bögen liegen
+// außerhalb dieses Vielecks, die Wolke enthält es also.
 func rechneWolke(g Rechteck, grad float64) *wolke {
 	d := TextInnenabstand * grad
 	m := Pt((g.Min.X+g.Max.X)/2, (g.Min.Y+g.Max.Y)/2)
@@ -164,11 +169,24 @@ func rechneWolke(g Rechteck, grad float64) *wolke {
 		}
 		w.teile = append(w.teile, []Punkt{ci, bis, mitten[(i+1)%n]})
 	}
+	// Fallen die Mitten in Gleitkommazahlen zusammen (winziger Schriftgrad), teilt die Fuge durch null (F-1080).
+	for _, pt := range w.umriss {
+		if !endlich(pt.X, pt.Y) {
+			return entarteteWolke(g)
+		}
+	}
 	w.rahmen = Rechteck{Min: w.umriss[0], Max: w.umriss[0]}
 	for _, pt := range w.umriss[1:] {
 		w.rahmen = w.rahmen.Vereint(Rechteck{Min: pt, Max: pt})
 	}
 	return w
+}
+
+// entarteteWolke ist die Wolke eines Schilds, auf dem die Bogenmitten in Gleitkommazahlen zusammenfallen (winziger
+// Schriftgrad, F-1080): das Rechteck des Schilds, damit Grenzen, Sichtbarkeit und Merker endlich bleiben.
+func entarteteWolke(g Rechteck) *wolke {
+	u := []Punkt{g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)}
+	return &wolke{umriss: u, teile: [][]Punkt{u}, rahmen: g}
 }
 
 // wolkenMitten verteilt die Bogenmitten auf der Ellipse um m mit den Halbachsen a, b: je Viertel gleich viele, im

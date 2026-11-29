@@ -483,11 +483,14 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.attr("s:ausrichtung", a)
 			}
 			s.WriteString(`>`)
+			// Nur die Spitze (Dreieck bzw. Kreise der Gedankenblase) ist sichtbar: weder Körper noch Schild in die Datei,
+			// sonst stünden deren Lage und Maße darin (F-728, F-1079).
+			nurSpitze := s.ohneText != nil && s.ohneText(o)
 			if a, sp, b, ok := o.Spitzendreieck(); ok {
 				// Sprechblase (ADR-0021 Nachtrag 13 Punkte 2 und 3): ein Pfad aus Schild und Dreieck in der Füllfarbe,
 				// ohne Füllung nur die beiden Schenkel als Linie in der Schriftfarbe (wie document.Sprechblase im Renderer).
 				s.WriteString(`<path`)
-				if o.Hintergrund.A > 0 && s.ohneText != nil && s.ohneText(o) {
+				if o.Hintergrund.A > 0 && nurSpitze {
 					// Nur das Dreieck ist sichtbar: auch der Umriss des Schilds bleibt draußen, sonst stünden dessen
 					// Breite und Höhe (ungefähre Länge und Zeilenzahl des Texts) in der Datei (F-728).
 					s.attr("d", "M"+punkt(a)+" L"+punkt(sp)+" L"+punkt(b)+" Z")
@@ -514,10 +517,8 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 					s.attr("stroke-linejoin", "round")
 				}
 				s.WriteString(`/>`)
-			} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig &&
-				!(s.ohneText != nil && s.ohneText(o)) {
-				// Runde Blase ohne Dreieck (Spitze zu nah) und Gedankenblase: der Körper (ADR-0051 Punkt 4). Sind nur die
-				// Kreise der Gedankenblase sichtbar, bleibt er draußen wie das Schild bei F-728.
+			} else if o.Hintergrund.A > 0 && !nurSpitze && o.Spitze != nil && o.Blasenform != document.BlaseEckig {
+				// Runde Blase ohne Dreieck (Spitze zu nah) und Gedankenblase: der Körper (ADR-0051 Punkt 4).
 				var pfad strings.Builder
 				for i, p := range document.Blasenkoerper(o) {
 					if i == 0 {
@@ -530,7 +531,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.attr("d", pfad.String()+" Z")
 				s.farbeSVG("fill", o.Hintergrund)
 				s.WriteString(`/>`)
-			} else if o.Hintergrund.A > 0 {
+			} else if o.Hintergrund.A > 0 && !nurSpitze {
 				g := o.Grenzen()
 				s.WriteString(`<rect`)
 				s.attr("x", zahl(g.Min.X))
@@ -556,7 +557,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				}
 				s.WriteString(`/>`)
 			}
-			if s.ohneText != nil && s.ohneText(o) {
+			if nurSpitze {
 				s.WriteString(`</g>`) // nur das Dreieck ist sichtbar: kein Text im Klartext (F-692)
 				break
 			}

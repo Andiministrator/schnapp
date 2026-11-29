@@ -255,3 +255,40 @@ func TestWolkeSichtbar(t *testing.T) {
 		}
 	}
 }
+
+// F-1080 (Kritik #408 K-2): Ein winziger Schriftgrad lässt die Bogenmitten zusammenfallen; die Wolke bleibt endlich
+// (Rechteck des Schilds), Grenzen, Sichtbarkeit und Treffer widersprechen sich nicht.
+func TestWolkeEntartet(t *testing.T) {
+	for _, grad := range []float64{1e-17, 1e-12, 1e-300} {
+		w := rechneWolke(Rechteck{Min: Pt(200.3, 150.7), Max: Pt(200.3, 150.7)}, grad)
+		for _, p := range append(w.umriss, w.rahmen.Min, w.rahmen.Max) {
+			if !endlich(p.X, p.Y) {
+				t.Fatalf("Grad %g: %v nicht endlich", grad, p)
+			}
+		}
+		sp := Pt(260, 190)
+		tx := Text{Ort: Pt(200.3, 150.7), Inhalt: "x", Schriftgrad: grad, Spitze: &sp, Blasenform: BlaseWolke}
+		g := tx.Grenzen()
+		if !endlich(g.Min.X, g.Max.Y) {
+			t.Fatalf("Grad %g: Grenzen %v", grad, g)
+		}
+		d, err := Neu(image.NewNRGBA(image.Rect(0, 0, 400, 300)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if schrift, _ := d.TextSichtbar(tx); schrift && !d.ObjektSichtbar(tx) {
+			t.Errorf("Grad %g: Schrift sichtbar, Objekt nicht", grad)
+		}
+	}
+}
+
+// F-1081: Die Radien wachsen erst ab 2,5 Schriftgraden Weg mit (Umriss als Quadrat, Weg ab seinem Rand gemessen).
+func TestGedankenKreiseMitwachsen(t *testing.T) {
+	u := []Punkt{Pt(-10, -10), Pt(10, -10), Pt(10, 10), Pt(-10, 10)}
+	for _, fall := range []struct{ weg, radius float64 }{{24, 4.5}, {25, 4.5}, {37.5, 6.75}, {80, 9}} {
+		k := gedankenKreise(u, Pt(0, 0), Pt(10+fall.weg, 0), 10)
+		if len(k) != 3 || math.Abs(k[0].Radius-fall.radius) > 1e-9 {
+			t.Errorf("Weg %.1f: Kreise %v, größter Radius soll %.2f sein", fall.weg, k, fall.radius)
+		}
+	}
+}

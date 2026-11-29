@@ -2,9 +2,9 @@
 
 package document
 
-// Formen der Sprechblase (ADR-0051): eckig (wie bisher), abgerundet, Pille, Ellipse, Wolke (Nachtrag 3, wolke.go). Der Körper schließt den Text ein
-// (koerperRahmen), sein Umriss ist ein Vieleck (Blasenkoerper), die Spitze sitzt generisch auf diesem Umriss
-// (spitzeAufUmriss). Die eckige Form rechnet unverändert in sprechblase.go.
+// Formen der Sprechblase (ADR-0051): eckig (wie bisher), abgerundet, Pille, Ellipse, Wolke (Nachtrag 3, wolke.go).
+// Der Körper schließt den Text ein (koerperRahmen), sein Umriss ist ein Vieleck (Blasenkoerper), die Spitze sitzt
+// generisch auf diesem Umriss (spitzeAufUmriss). Die eckige Form rechnet unverändert in sprechblase.go.
 
 import (
 	"math"
@@ -224,7 +224,8 @@ var blasenMerker = struct {
 }{}
 
 // blasenMerkerGrenze begrenzt den Merker: höchstens 2048 Blasen zu je höchstens 2 · 512 Punkten (Umriss und Blase),
-// rund 32 MiB im schlimmsten Fall.
+// rund 32 MiB im schlimmsten Fall. Eine Gedankenblase teilt Umriss und Teile mit dem wolkenMerker und trägt selbst nur
+// die Umrisse ihrer Kreise (höchstens 3 · 64 Punkte, F-1082).
 const blasenMerkerGrenze = 2048
 
 // blasenViertelMax begrenzt die Schritte je Viertel einer Ellipsen-Blase (F-1070): Bis zu einer Halbachse von rund

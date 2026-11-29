@@ -537,8 +537,8 @@ func TestGedankenblaseStandardSpitzeEcke(t *testing.T) {
 	}
 }
 
-// Der Schalter „Spitze“ an einem fertigen Text in der Bildecke: Die Wolke reicht über alle vier Ecken-Kandidaten, eine
-// Seitenmitte trägt die Kreise (ADR-0051 Nachtrag 3 Punkt 7).
+// Der Schalter „Spitze“ an einem fertigen Text in der Bildecke: Die Standard-Spitze rechnet nach der Form, eine der vier
+// Ecken trägt die Kreise (ADR-0051 Nachtrag 3 Punkt 7).
 func TestGedankenblaseSchalterInDerEcke(t *testing.T) {
 	s := blasenSitzung(t)
 	s.SetzeWerkzeug(WerkzeugSprechblase)
@@ -567,5 +567,37 @@ func TestGedankenblaseSchalterInDerEcke(t *testing.T) {
 				t.Fatalf("Ort %v: Spitze %v ohne Kreise, Rahmen %v", tx.Ort, sp, tx.Grenzen())
 			}
 		}
+	}
+}
+
+// F-1081: Eine gezogene Spitze bleibt beim Bestätigen, auch wenn die Wolke über sie gewachsen ist; nur die
+// Standard-Spitze eines Klicks wird neu gerechnet, und Anlegen samt Neurechnen ist ein Rückgängig-Schritt.
+func TestGedankenblaseSpitzeBeimBestaetigen(t *testing.T) {
+	s := blasenSitzung(t)
+	s.SchalteEinrasten()
+	s.SetzeWerkzeug(WerkzeugSprechblase)
+	s.Stil.Blasenform = document.BlaseWolke
+	s.Druecken(f(110, 130), TastePrimaer)
+	s.Ziehen(f(105, 125))
+	s.Loslassen(f(100, 120))
+	tx := bestaetigeBlase(t, s, "Ein langer Gedanke")
+	if tx.Spitze == nil || !nah(*tx.Spitze, document.Pt(110, 130)) {
+		t.Errorf("gezogene Spitze %v verändert, Soll (110, 130)", tx.Spitze)
+	}
+	if tx.SpitzeGezeichnet() {
+		t.Fatal("Aufbau: die Spitze sollte in der gewachsenen Wolke liegen")
+	}
+	// Klick ohne Zug (eigene Sitzung, sonst träfe der Klick die erste Blase): Neurechnen, ein Schritt.
+	s = blasenSitzung(t)
+	s.SetzeWerkzeug(WerkzeugSprechblase)
+	s.Stil.Blasenform = document.BlaseWolke
+	s.Druecken(f(30, 270), TastePrimaer)
+	s.Loslassen(f(30, 270))
+	tx = bestaetigeBlase(t, s, "Ein langer Gedanke")
+	if !tx.SpitzeGezeichnet() {
+		t.Errorf("Standard-Spitze %v ohne Kreise", *tx.Spitze)
+	}
+	if !s.Rueckgaengig() || len(s.D.Objekte()) != 0 {
+		t.Errorf("nach einem Rückgängig %d Objekte, Soll 0", len(s.D.Objekte()))
 	}
 }

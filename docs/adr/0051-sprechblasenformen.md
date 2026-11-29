@@ -125,3 +125,20 @@ Punkt 1, 5, 6 und 7.
    alle Formen). `StandardSpitze` rechnet nach der Form (der Stil setzt sie vorher, in `beendeBlase` und
    `SchalteSpitze` war die Reihenfolge umgekehrt); mit der Form gerechnet finden die vier Ecken überall im Bild
    Platz für die Kreise (gemessen für Texte bis drei Zeilen und Grad 10 bis 30 auf 400 × 300).
+
+## Nachtrag 4 (29.11.2026): Kritik #408 (F-1079 bis F-1083)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Kritik zu 7a1644a (Fable, K-1 bis K-4, V-1, V-2). Ändert
+Nachtrag 3 Punkt 4.
+
+1. **Nur Spitze sichtbar heißt: weder Körper noch Schild, in keiner Gestalt (F-1079, [S]).** Der SVG-Export wertet
+   `ohneText` einmal aus (`nurSpitze`) und sperrt damit Dreieck-Umriss, Körper **und** den Rechteck-Zweig; bei der
+   Wolke fiel die Kette sonst ins `<rect>` mit dem Rahmen des verborgenen Körpers.
+2. **Kreise am Kreis geprüft (F-1083, [S]).** `TextSichtbar` meldet die Kreise der Spitze nur, wenn die um den Rand
+   geweitete Scheibe einen sichtbaren Bereich mit Fläche schneidet (`kreisSichtbar`: Abstand der Mitte zum sichtbaren
+   Rechteck kleiner als der Radius), nicht schon die leere Ecke ihres Rechtecks.
+3. **Entartete Wolke (F-1080).** Fallen die Bogenmitten in Gleitkommazahlen zusammen (winziger Schriftgrad), ist die
+   Wolke das Rechteck des Schilds (`entarteteWolke`); Grenzen, Sichtbarkeit und Merker bleiben endlich.
+4. **Merker (F-1082):** `wolkenMerker` höchstens 512 Einträge zu höchstens rund 1 800 Punkten (gemessen), rund 15 MiB.
+5. **Bewusst so (V-1):** Während der Eingabe einer per Klick angelegten Gedankenblase kann die wachsende Wolke ihre
+   Standard-Spitze verdecken; erst das Bestätigen rechnet sie neu (Punkt 7 von Nachtrag 3). Ein Neurechnen bei jedem
+   Tastendruck ließe die Spitze unter dem Tippen springen.

@@ -5,6 +5,7 @@ package document
 import (
 	"fmt"
 	"image"
+	"math"
 )
 
 // Naht ist eine Stauch-Naht in der Ansicht (ADR-0023 Punkt 6): bei Zeilen eine waagrechte Linie in Höhe Lage (dort
@@ -141,15 +142,32 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 		dreieck = d.Sichtbar(Rechteck{Min: r.Min.Minus(Pt(rand, rand)), Max: r.Max.Plus(Pt(rand, rand))})
 	} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {
 		// Gedankenblase: die Kreise der Spitze gelten wie das Dreieck (ADR-0051 Nachtrag 3).
+		// Am Kreis selbst (um den Rand geweitet), nicht an seinem Rechteck: dessen leere Ecken brächten die Kreise in
+		// den Export, obwohl nichts von ihnen zu sehen ist (F-1083).
 		for _, k := range kreise {
-			r := k.Rahmen()
-			if d.Sichtbar(Rechteck{Min: r.Min.Minus(Pt(rand, rand)), Max: r.Max.Plus(Pt(rand, rand))}) {
+			if d.kreisSichtbar(k.Mitte, k.Radius+rand) {
 				dreieck = true
 				break
 			}
 		}
 	}
 	return schrift, dreieck
+}
+
+// kreisSichtbar meldet, ob die Scheibe um m mit Radius r einen sichtbaren Bereich mit positiver Fläche schneidet: Ihr
+// Abstand zu einem sichtbaren Rechteck (senkrechter mal waagerechter Abschnitt) ist kleiner als r.
+func (d *Dokument) kreisSichtbar(m Punkt, r float64) bool {
+	ys := d.abbY.abschnitte(m.Y-r, m.Y+r)
+	for _, x := range d.abbX.abschnitte(m.X-r, m.X+r) {
+		dx := math.Max(0, math.Max(float64(x.a)-m.X, m.X-float64(x.b)))
+		for _, y := range ys {
+			dy := math.Max(0, math.Max(float64(y.a)-m.Y, m.Y-float64(y.b)))
+			if math.Hypot(dx, dy) < r {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // NurSpitzeSichtbar meldet, ob von einer Sprechblase t nur noch die Spitze in der Ansicht liegt: Schrift und Schild sind

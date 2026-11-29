@@ -1549,3 +1549,19 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
 - **Aussagen über Rundungen nennen Radius und Abtastung** (F-1073): „Sehne ≤ 0,02 px“ galt nur für die Ellipse, nicht
   für `RundesRechteck` (13 Punkte je Ecke).
 
+## Gedankenblase (29.11.2026, Sprint 14, ADR-0051 Nachträge 3 und 4, F-1079 bis F-1083)
+
+- **Eine Sperre an einem Zweig einer `else if`-Kette lässt in den nächsten Zweig fallen** (F-1079): `!ohneText` am
+  Körper-Zweig schickte die Gedankenblase in den Rechteck-Zweig, der den Rahmen des verborgenen Körpers als `<rect>`
+  schrieb. Eine Bedingung, die „nichts schreiben“ meint, einmal vor der Kette auswerten und an jedem Zweig prüfen;
+  Leck-Tests prüfen jede Gestalt (`<rect`, `<path`, Text), nicht nur die erwartete.
+- **Sichtbarkeit am Rechteck ist für runde Teile zu grob** (F-1083): Das Rechteck um einen Kreis hat leere Ecken wie
+  der Rahmen eines runden Körpers (F-1069). Für Kreise reicht der Abstand der Mitte zum sichtbaren Rechteck.
+- **Nicht konvexe Flächen über konvexe Teile prüfen**: Die Ausdehnung eines nicht konvexen Vielecks in einem Streifen
+  überdeckt die Lücken zwischen seinen Ausbuchtungen. Die Wolke zerfällt exakt in Mitten-Vieleck, Fugendreiecke und
+  Fächer (über 180° geteilt); ein Pixeltest über jede Zelle des Rahmens belegt die Gleichheit.
+- **Was erst beim Tippen wächst, verdeckt, was beim Klick gesetzt wurde**: Die Standard-Spitze eines Klicks galt dem
+  leeren Text; die Wolke wuchs mit dem Inhalt über sie. Vorgaben, die von der Größe abhängen, beim Bestätigen prüfen.
+- **Gleitkomma-Entartung über die Endprüfung abfangen, nicht doppelt** (F-1080): Eine Prüfung je Zwischenschritt
+  neben einer Endprüfung auf endliche Werte macht jeden Mutanten an einer der beiden grün. Eine Stelle genügt.
+

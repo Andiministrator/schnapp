@@ -194,8 +194,8 @@
     "name": "S28 Export schreibt den Text auch bei nur sichtbarem Dreieck (F-692)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if s.ohneText != nil && s.ohneText(o) {",
-    "neu": "if false && s.ohneText != nil && s.ohneText(o) {"
+    "alt": "\t\t\tif nurSpitze {\n\t\t\t\ts.WriteString(`</g>`)",
+    "neu": "\t\t\tif false && nurSpitze {\n\t\t\t\ts.WriteString(`</g>`)"
   },
   {
     "name": "S29 Export behält unsichtbare Sprechblasen (F-692)",
@@ -222,8 +222,8 @@
     "name": "S32 Nur sichtbares Dreieck schreibt den Umriss samt Schild ins SVG (F-728)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if o.Hintergrund.A > 0 && s.ohneText != nil && s.ohneText(o) {",
-    "neu": "if false && o.Hintergrund.A > 0 && s.ohneText != nil && s.ohneText(o) {",
+    "alt": "if o.Hintergrund.A > 0 && nurSpitze {",
+    "neu": "if false && o.Hintergrund.A > 0 && nurSpitze {",
     "timeout": "3m"
   },
   {

@@ -122,8 +122,8 @@
     "name": "WK18 Export schreibt den Körper auch bei nur sichtbaren Kreisen",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\t\t!(s.ohneText != nil && s.ohneText(o)) {",
-    "neu": "\t\t\t\ttrue {"
+    "alt": "} else if o.Hintergrund.A > 0 && !nurSpitze && o.Spitze != nil && o.Blasenform != document.BlaseEckig {",
+    "neu": "} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig {"
   },
   {
     "name": "WK19 Export ohne Kreise",
@@ -166,5 +166,54 @@
     "paket": "./internal/ui",
     "alt": "var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse, BlaseWolke}",
     "neu": "var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse}"
+  },
+  {
+    "name": "WK26 Export: Rechteck-Zweig ohne Sperre (F-1079)",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t} else if o.Hintergrund.A > 0 && !nurSpitze {\n\t\t\t\tg := o.Grenzen()",
+    "neu": "\t\t\t} else if o.Hintergrund.A > 0 {\n\t\t\t\tg := o.Grenzen()"
+  },
+  {
+    "name": "WK27 Kreise am Rechteck statt am Kreis (F-1083)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tif math.Hypot(dx, dy) < r {",
+    "neu": "\t\t\tif math.Max(dx, dy) < r {"
+  },
+  {
+    "name": "WK28 entartete Wolke nicht abgefangen (F-1080)",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif !endlich(pt.X, pt.Y) {\n\t\t\treturn entarteteWolke(g)",
+    "neu": "\t\tif false && pt.X == pt.X {\n\t\t\treturn entarteteWolke(g)"
+  },
+  {
+    "name": "WK29 Neurechnen auch bei gezogener Spitze (F-1081)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.textNeu && s.spitzeStandard && t.Spitze != nil",
+    "neu": "if s.textNeu && t.Spitze != nil"
+  },
+  {
+    "name": "WK30 spitzeStandard immer gesetzt (F-1081)",
+    "datei": "internal/canvas/sprechblase.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.spitzeStandard = s.neuID == 0\n",
+    "neu": "\ts.spitzeStandard = true\n"
+  },
+  {
+    "name": "WK31 Mitwachsen ab 2 statt 2,5 Grad (F-1081)",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "f := math.Min(math.Max(l/(2.5*grad), 1), 2)",
+    "neu": "f := math.Min(math.Max(l/(2*grad), 1), 2)"
+  },
+  {
+    "name": "WK32 Neurechnen ohne Zug (F-1081)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tt.Spitze = &sp\n\t\t\t_ = s.D.ZugSetze(t)\n",
+    "neu": "\t\t\tt.Spitze = &sp\n"
   }
 ]

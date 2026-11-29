@@ -73,7 +73,9 @@ func TestGedankenblaseNurKreiseVerraetNichts(t *testing.T) {
 		t.Fatal(err)
 	}
 	svg := buf.String()
-	if strings.Contains(svg, "GEHEIM") || strings.Contains(svg, " L") || !strings.Contains(svg, "<circle") {
+	// Weder Text noch Körper, auch nicht als Rechteck (F-1079).
+	if strings.Contains(svg, "GEHEIM") || strings.Contains(svg, " L") || strings.Contains(svg, "<rect") ||
+		!strings.Contains(svg, "<circle") {
 		t.Errorf("nur Kreise sichtbar: %.3000s", svg)
 	}
 	// Der Filter umschließt nur die Kreise (plus Rand), nicht die Wolke.
@@ -89,5 +91,40 @@ func TestGedankenblaseNurKreiseVerraetNichts(t *testing.T) {
 	}
 	if rand := tx.Schatten.Rand() + 8 + tx.SchenkelBreite() + 0.01; x < alle.Min.X-rand || y < alle.Min.Y-rand {
 		t.Errorf("Filter bei %v,%v reicht über die Kreise %v hinaus", x, y, alle)
+	}
+}
+
+// F-1083 (Kritik #408 V-2): Ein Zuschnitt auf die leere Ecke des Rechtecks um den letzten Kreis zeigt nichts; der Export
+// schreibt dann weder Kreise noch Text.
+func TestGedankenblaseKreisEckeVerraetNichts(t *testing.T) {
+	d := beispielDok(t, 400, 300)
+	tx := document.Text{Ort: document.Pt(40, 30), Inhalt: "GEHEIM-4711", Schriftgrad: 20, Farbe: color.NRGBA{A: 255},
+		Hintergrund: color.NRGBA{R: 255, A: 255}, Spitze: &document.Punkt{X: 330, Y: 260}, Blasenform: document.BlaseWolke}
+	fuege(t, d, tx)
+	kreise, _ := tx.Gedankenkreise()
+	if len(kreise) != 3 || kreise[2].Mitte != *tx.Spitze || math.Abs(kreise[2].Radius-7.2) > 1e-9 {
+		t.Fatalf("Kreise %v (erwartet der letzte bei 330,260 mit Radius 7,2)", kreise)
+	}
+	// Nächster Punkt des Zuschnitts (337,267): 9,9 px von der Mitte, mehr als Radius 7,2 plus Rand 1,6.
+	if err := d.SetzeZuschnitt(image.Rect(337, 267, 400, 300)); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := ExportiereSVG(&buf, d); err != nil {
+		t.Fatal(err)
+	}
+	if svg := buf.String(); strings.Contains(svg, "<circle") || strings.Contains(svg, "GEHEIM") {
+		t.Errorf("leere Ecke zeigt Kreise: %.2000s", svg)
+	}
+	// Gegenprobe: ein Zuschnitt, der den Kreis anschneidet, zeigt ihn.
+	if err := d.SetzeZuschnitt(image.Rect(334, 263, 400, 300)); err != nil {
+		t.Fatal(err)
+	}
+	buf.Reset()
+	if err := ExportiereSVG(&buf, d); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(buf.String(), "<circle") {
+		t.Error("angeschnittener Kreis fehlt im Export")
 	}
 }
