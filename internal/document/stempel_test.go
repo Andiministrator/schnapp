@@ -102,7 +102,7 @@ func TestStempelZeichenGroesse(t *testing.T) {
 		t.Errorf("Plus mit Plakette %v, ohne %v", mit, ohne)
 	}
 	w := rahmen(Stempel{Name: "warning", Bereich: b, Grund: color.NRGBA{A: 255}})
-	if !nahe(w.Min.X, 107) || !nahe(w.Max.Y, 183) { // „!“ unverkleinert: x 10,7 · 10, Punkt bis 18,3 · 10
+	if !nahe(w.Min.X, 107) || !nahe(w.Max.Y, 178) { // „!“ unverkleinert: x 10,7 · 10, Punkt bis 17,8 · 10
 		t.Errorf("Warnung mit Plakette %v", w)
 	}
 }

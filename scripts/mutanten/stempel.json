@@ -243,5 +243,33 @@
     "paket": "./internal/canvas",
     "alt": "\tcase document.Stempel:\n\t\tif f == FeldFuellung {\n\t\t\tv.Grund = c",
     "neu": "\tcase document.Stempel:\n\t\tif f == FeldFuellung {\n\t\t\tv.Farbe = c"
+  },
+  {
+    "name": "SP37 Plus aus zwei Balken (F-1097)",
+    "datei": "internal/icons/stempel.go",
+    "paket": "./internal/icons",
+    "alt": "{Name: \"plus\", Zeichen: teile(kreuzVieleck(12, 12, 8, 0))}",
+    "neu": "{Name: \"plus\", Zeichen: teile(flaeche(10.25, 4, 3.5, 16), flaeche(4, 10.25, 16, 3.5))}"
+  },
+  {
+    "name": "SP38 Gehrung falsch (F-1097)",
+    "datei": "internal/icons/stempel.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tk := h / (m.X*n1.X + m.Y*n1.Y) // Gehrung: Abstand h von beiden versetzten Kanten",
+    "neu": "\t\tk := h / 2 / (m.X*n1.X + m.Y*n1.Y)"
+  },
+  {
+    "name": "SP39 Darstellung ohne Runden (F-1099)",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\th := func(v float64) string { return zahl(math.Round(v*100) / 100) }",
+    "neu": "\th := func(v float64) string { return zahl(v) }"
+  },
+  {
+    "name": "SP40 Gemischt-Text fehlt (F-1099)",
+    "datei": "internal/ui/stempel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif g > 0 {\n\t\treturn fmt.Sprintf(\"%d px\", int(math.Round(g)))\n\t}",
+    "neu": "\tif g >= 0 {\n\t\treturn fmt.Sprintf(\"%d px\", int(math.Round(g)))\n\t}"
   }
 ]

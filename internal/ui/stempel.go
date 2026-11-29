@@ -148,13 +148,18 @@ func (e *editor) zeichneStempelwahl(gtx layout.Context, x, y, breite, spalte int
 		e.seiteText(gtx, zeichen, 14, farbeText, image.Pt(r.Min.X+r.Dx()/2-gtx.Dp(4), r.Min.Y+gtx.Dp(4)), r.Dx(), 1)
 		e.knopfAn(gtx, &k.groesse[j], r)
 	}
-	wertText := gemischtText() // verschiedene Größen bei Mehrfachauswahl (F-1096)
-	if g := e.s.Stempelgroesse(); g > 0 {
-		wertText = fmt.Sprintf("%d px", int(math.Round(g)))
-	}
-	e.seiteText(gtx, wertText, 13, farbeText,
+	e.seiteText(gtx, stempelGroesseText(e.s.Stempelgroesse()), 13, farbeText,
 		image.Pt(wert.Min.X+gtx.Dp(10), y+gtx.Dp(5)), wert.Dx(), 1)
 	return y + hoch + gtx.Dp(10)
+}
+
+// stempelGroesseText ist der Wert der Größe in der Leiste: „gemischt“ bei 0 (verschiedene Größen mehrerer gewählter
+// Stempel, F-1096), sonst ganze Pixel.
+func stempelGroesseText(g float64) string {
+	if g > 0 {
+		return fmt.Sprintf("%d px", int(math.Round(g)))
+	}
+	return gemischtText()
 }
 
 // zeichneStempelSymbol füllt die Teile des Stempels s (Bereich in Fensterpixeln), wie der Editor ihn im Bild zeichnet.

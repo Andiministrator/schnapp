@@ -778,8 +778,12 @@ func (z zeichner) objekt(o document.Objekt) error {
 	case document.Stempel:
 		// Stempel (ADR-0052 Punkt 5): Plakette und Zeichen je sichtbarem Bereich und darauf beschnitten wie die
 		// Schritt-Nummer; die Punkte zählen im Trockenlauf wie bei der Ellipse.
-		teile := document.StempelTeile(v)
-		z.ellipsenKosten(document.StempelPunkte(v))
+		teile := document.StempelTeile(v) // einmal je Stempel und Bild (F-1100)
+		punkte := 0
+		for _, t := range teile {
+			punkte += len(t.Punkte)
+		}
+		z.ellipsenKosten(punkte)
 		z.jeStueck(document.Reichweite(v), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
 			var grund, zeichen [][]document.Punkt
 			for _, t := range teile {

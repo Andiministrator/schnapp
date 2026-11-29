@@ -28,24 +28,59 @@ type Stempelzeichen struct {
 // stempelStrich ist die Strichbreite der Stempelzeichen in Einheiten.
 const stempelStrich = 3.5
 
-// dick ist ein Strich der Breite stempelStrich von a nach b mit eckigen Enden.
-func dick(x1, y1, x2, y2 float64) Teil {
-	dx, dy := x2-x1, y2-y1
-	l := math.Hypot(dx, dy)
+// dickZug ist ein offener Linienzug der Breite stempelStrich als **ein** Vieleck: eckige Enden, Gehrung an den
+// Gelenken. Überlappende Einzelstriche zählten an deckungsgleichen Kanten die Kantenglättung doppelt (F-1097).
+func dickZug(p ...float64) Teil {
+	n := len(p) / 2
+	pt := func(i int) Punkt { return Punkt{p[2*i], p[2*i+1]} }
 	h := stempelStrich / 2
-	ux, uy := dx/l*h, dy/l*h
-	nx, ny := -uy, ux
-	return Teil{Punkte: []Punkt{{x1 - ux + nx, y1 - uy + ny}, {x2 + ux + nx, y2 + uy + ny},
-		{x2 + ux - nx, y2 + uy - ny}, {x1 - ux - nx, y1 - uy - ny}}}
+	richtung := func(i int) Punkt { // Einheitsvektor der Strecke i → i+1
+		a, b := pt(i), pt(i+1)
+		l := math.Hypot(b.X-a.X, b.Y-a.Y)
+		return Punkt{(b.X - a.X) / l, (b.Y - a.Y) / l}
+	}
+	// versatz liefert den Punkt am Gelenk i auf der Seite s (+1 links, −1 rechts der Laufrichtung), mit Gehrung.
+	versatz := func(i int, s float64) Punkt {
+		switch i {
+		case 0:
+			d := richtung(0)
+			return Punkt{pt(0).X - d.X*h - s*d.Y*h, pt(0).Y - d.Y*h + s*d.X*h}
+		case n - 1:
+			d := richtung(n - 2)
+			return Punkt{pt(i).X + d.X*h - s*d.Y*h, pt(i).Y + d.Y*h + s*d.X*h}
+		}
+		d1, d2 := richtung(i-1), richtung(i)
+		n1 := Punkt{-d1.Y, d1.X}
+		n2 := Punkt{-d2.Y, d2.X}
+		m := Punkt{n1.X + n2.X, n1.Y + n2.Y}
+		k := h / (m.X*n1.X + m.Y*n1.Y) // Gehrung: Abstand h von beiden versetzten Kanten
+		return Punkt{pt(i).X + s*m.X*k, pt(i).Y + s*m.Y*k}
+	}
+	var links, rechts []Punkt
+	for i := range n {
+		links = append(links, versatz(i, 1))
+		rechts = append(rechts, versatz(i, -1))
+	}
+	for i := len(rechts) - 1; i >= 0; i-- {
+		links = append(links, rechts[i])
+	}
+	for i := range links {
+		links[i] = Punkt{math.Round(links[i].X*1000) / 1000, math.Round(links[i].Y*1000) / 1000}
+	}
+	return Teil{Punkte: links}
 }
 
-// dickZug ist ein offener Linienzug aus dicken Strichen.
-func dickZug(p ...float64) []Teil {
-	var t []Teil
-	for i := 0; i+3 < len(p); i += 2 {
-		t = append(t, dick(p[i], p[i+1], p[i+2], p[i+3]))
+// kreuzVieleck ist ein Kreuz aus zwei Balken der Breite stempelStrich um (cx, cy), halbe Länge l (mit Endkante), um
+// winkel gedreht, als **ein** Zwölfeck (F-1097).
+func kreuzVieleck(cx, cy, l, winkel float64) Teil {
+	h := stempelStrich / 2
+	lokal := []Punkt{{-h, -l}, {h, -l}, {h, -h}, {l, -h}, {l, h}, {h, h}, {h, l}, {-h, l}, {-h, h}, {-l, h}, {-l, -h}, {-h, -h}}
+	c, s := math.Cos(winkel), math.Sin(winkel)
+	var pt []Punkt
+	for _, q := range lokal {
+		pt = append(pt, Punkt{math.Round((cx+q.X*c-q.Y*s)*1000) / 1000, math.Round((cy+q.X*s+q.Y*c)*1000) / 1000})
 	}
-	return t
+	return Teil{Punkte: pt}
 }
 
 // stern ist ein fünfzackiger Stern um (cx, cy) mit Außenradius ra und Innenradius ri, eine Zacke oben.
@@ -90,15 +125,15 @@ func dreieckRing(d [3]Punkt, b float64) []Teil {
 // Stempel sind alle Stempelzeichen in der Reihenfolge der Leiste.
 var Stempel = []Stempelzeichen{
 	{Name: "check", Zeichen: teile(dickZug(4, 12.5, 9.5, 18, 20, 6.5))},
-	{Name: "cross", Zeichen: teile(dick(6, 6, 18, 18), dick(18, 6, 6, 18))},
-	{Name: "warning", Zeichen: teile(flaeche(10.7, 10.3, 2.6, 4.7), flaeche(10.7, 16, 2.6, 2.3)),
+	{Name: "cross", Zeichen: teile(kreuzVieleck(12, 12, 6*math.Sqrt2+stempelStrich/2, math.Pi/4))},
+	{Name: "warning", Zeichen: teile(flaeche(10.7, 10.3, 2.6, 4.7), flaeche(10.7, 15.6, 2.6, 2.2)),
 		Rand: dreieckRing(WarnDreieck, 3), Plakette: PlaketteDreieck},
 	{Name: "info", Zeichen: teile(flaeche(10.25, 4, 3.5, 3.5), flaeche(10.25, 9.5, 3.5, 10.5))},
 	{Name: "question", Zeichen: teile(dickZug(7, 7.5, 7, 4, 17, 4, 17, 11, 12, 11, 12, 15),
 		flaeche(10.25, 17.5, 3.5, 3.5))},
 	{Name: "exclamation", Zeichen: teile(flaeche(10.25, 3.5, 3.5, 11.5), flaeche(10.25, 17, 3.5, 3.5))},
 	{Name: "star", Zeichen: teile(stern(12, 12.8, 10, 4.2))},
-	{Name: "plus", Zeichen: teile(flaeche(10.25, 4, 3.5, 16), flaeche(4, 10.25, 16, 3.5))},
+	{Name: "plus", Zeichen: teile(kreuzVieleck(12, 12, 8, 0))},
 	{Name: "minus", Zeichen: teile(flaeche(4, 10.25, 16, 3.5))},
 	{Name: "heart", Zeichen: teile(vieleck(12, 21, 3, 12, 3, 7, 6.5, 3.5, 9.5, 3.5, 12, 6, 14.5, 3.5, 17.5, 3.5, 21, 7,
 		21, 12))},

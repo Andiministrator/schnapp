@@ -29,7 +29,7 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
    `question`; die Datei ist nicht beschädigt. So kommen neue Zeichen ohne neue Formatversion dazu.
 4. **Format:** `s:typ="stempel"` mit `s:zeichen` (`s:name` ist schon der Name der Ebene), `s:bereich`, `s:farbe`, `s:grund` (§8.10), **FormatVersion 4**
    (`versionStempel`, nur mit einem Stempel; in Version 1 bis 3 ist ein Stempel beschädigt wie die Lupe in Version 1).
-   Darstellung: `<g>` mit einem `<path>` je Vieleck.
+   Darstellung: `<g>` mit der Plakette und einem `<path>` für alle Vielecke des Zeichens (Nachtrag 1).
 5. **Zeichnen an Nähten** wie die Schritt-Nummer: je sichtbarem Bereich und darauf beschnitten (`jeStueck`).
    Sichtbarkeit und Reichweite am Bereich (die Plakette füllt ihn bis an den Rand, Zeichen ohne Plakette fast). Der
    Trockenlauf zählt die Punkte und die gefüllte Fläche wie bei Kasten und Ellipse.
@@ -67,3 +67,14 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
 5. **Mehrfachauswahl (F-1096):** Die Leiste zeigt Zeichen und Größe aller gewählten Stempel, bei verschiedenen keine
    hervorgehobene Kachel bzw. „gemischt“.
 6. Spezifikation §11 Regel 2 und §12 Regel 7 nennen Version 4 (F-1092).
+
+## Nachtrag 2 (29.11.2026): Verify der Nacharbeit (F-1097 bis F-1100)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify zu e3ff375 (Fable, V-1 bis V-4).
+
+1. **Keine überlappenden Teile (F-1097).** Haken und Frage sind je ein Vieleck mit Gehrung an den Gelenken
+   (`dickZug`), Plus und Kreuz je ein Zwölfeck (`kreuzVieleck`); der Punkt der Warnung liegt nicht mehr im Rahmen.
+   Überlappende Teile zählten im Renderer die Kantenglättung an deckungsgleichen Kanten doppelt (bis 61 Stufen gegen
+   das SVG). Ein Test hält fest, dass kein Punkt im Inneren zweier Teile liegt; der Rastervergleich aller Zeichen
+   (durchscheinend, an gebrochener Lage) bleibt unter 24 Stufen.
+2. Der Renderer rechnet die Teile je Stempel und Bild einmal (F-1100); Doku-Reste berichtigt (F-1098); Tests für das
+   Runden der Darstellung und den Text „gemischt“ (F-1099).

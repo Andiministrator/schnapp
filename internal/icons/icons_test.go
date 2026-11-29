@@ -206,3 +206,34 @@ func TestStempelImRaster(t *testing.T) {
 		t.Errorf("warning: %+v %v", s, ok)
 	}
 }
+
+// F-1097: Kein Punkt eines Stempels liegt im Inneren zweier Teile (Zeichen und Rand zusammen): Überlappende Teile
+// zählten an deckungsgleichen Kanten die Kantenglättung doppelt. Stichprobe auf einem Raster von 0,05 Einheiten.
+func TestStempelTeileUeberlappenNicht(t *testing.T) {
+	innen := func(v []Punkt, x, y float64) bool {
+		drin := false
+		for i, a := range v {
+			b := v[(i+1)%len(v)]
+			if (a.Y > y) != (b.Y > y) && x < (b.X-a.X)*(y-a.Y)/(b.Y-a.Y)+a.X {
+				drin = !drin
+			}
+		}
+		return drin
+	}
+	for _, s := range Stempel {
+		teile := append(append([]Teil{}, s.Zeichen...), s.Rand...)
+		for y := 0.025; y < Raster; y += 0.05 {
+			for x := 0.025; x < Raster; x += 0.05 {
+				n := 0
+				for _, tl := range teile {
+					if innen(tl.Punkte, x, y) {
+						n++
+					}
+				}
+				if n > 1 {
+					t.Fatalf("%s: (%.3f, %.3f) liegt in %d Teilen", s.Name, x, y, n)
+				}
+			}
+		}
+	}
+}

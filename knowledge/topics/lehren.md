@@ -1569,3 +1569,17 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
   Sichtbarkeitslücke alle Schwestern suchen (gleiche Funktion, andere Form, gefüllt/ungefüllt) und gegen das Gezeichnete
   prüfen — in beide Richtungen: nichts gemeldet ohne Pixel, nichts verschwiegen mit Pixel.
 
+## Stempel (29.11.2026, Sprint 14, ADR-0052, F-1090 bis F-1100)
+
+- **Ein Attributname gehört schon jemandem** (vor dem Commit gefunden): `s:name` ist der Ebenenname (§8.5); der Name
+  des Stempelzeichens kollidierte. Neue Attribute gegen die Ebenen-Attribute halten (`TestFormatSpezifikationAttribute`
+  und der Rundlauf der Beispiele fanden es).
+- **Überlappende Teile einer Form sind für jede Ausgabe ein Risiko** (F-1090, F-1097): Im SVG deckt eine durchscheinende
+  Farbe jede Überlappung doppelt, im Renderer verdoppeln deckungsgleiche Außenkanten die Kantenglättung. Formen als
+  ein Vieleck bauen (Gehrung statt überlappender Striche) und mit einem Rastervergleich aller Formen, durchscheinend
+  und an gebrochener Lage, festhalten.
+- **Abgetastete Kurven in der Darstellung sind Dateigröße aus dem Nichts** (F-1091): 60 KB Datei ergaben 75 MiB SVG.
+  Wo SVG ein Element hat (`<ellipse>`), es nehmen; Punkte runden; die Abtastung deckeln.
+- **Zwei Untergrenzen an zwei Stellen machen einen Mutanten grün** (F-1094, SP31): Die Stufe hält 4 px mal Faktor,
+  der Leser 4 px — eine von beiden genügt.
+

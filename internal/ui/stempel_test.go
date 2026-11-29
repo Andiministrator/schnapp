@@ -114,3 +114,20 @@ func TestTasteSStempel(t *testing.T) {
 		t.Error("keine Kacheln beim Werkzeug Stempel")
 	}
 }
+
+// F-1099: Die Leiste zeigt bei verschieden großen gewählten Stempeln „Mixed“, sonst die Größe.
+func TestStempelGroesseText(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	// Klein und oben links, damit beide im (kleinen) Bild des Laufs sichtbar sind und WaehleAlle sie erfasst.
+	l.e.s.D.Hinzufuegen(document.Stempel{Name: "check", Bereich: document.R(document.Pt(2, 2), document.Pt(20, 20))})
+	l.e.s.D.Hinzufuegen(document.Stempel{Name: "check", Bereich: document.R(document.Pt(22, 2), document.Pt(38, 18))})
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+	l.e.s.WaehleAlle()
+	if got := stempelGroesseText(l.e.s.Stempelgroesse()); got != "Mixed" {
+		t.Errorf("verschiedene Größen: %q", got)
+	}
+	if got := stempelGroesseText(47.6); got != "48 px" {
+		t.Errorf("47,6: %q", got)
+	}
+}

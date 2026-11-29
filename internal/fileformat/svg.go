@@ -428,7 +428,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.freihandDarstellung(o)
 			s.WriteString(`</g>`)
 		case document.Stempel:
-			// Stempel (ADR-0052 Punkt 4): Angaben am <g>, Darstellung ein Pfad je Teil (document.StempelTeile).
+			// Stempel (ADR-0052 Punkt 4): Angaben am <g>, Darstellung Plakette und ein Pfad je Farbe (stempelDarstellung).
 			b := o.Bereich
 			s.WriteString(`<g`)
 			s.attr("s:typ", "stempel")
