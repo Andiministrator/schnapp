@@ -47,6 +47,9 @@ type WerkzeugStil struct {
 	Freihand   bool                // Textmarker: freier Strich (ADR-0049 Punkt 5)
 	Lupenform  document.Lupenform  // Lupe: Form (ADR-0050 Punkt 9)
 	Blasenform document.Blasenform // Text und Sprechblase: Form der Blase (ADR-0051 Punkt 6)
+	// Stempel: Name des Zeichens und Kantenlänge (ADR-0052 Punkt 7); ob das Zeichen bekannt ist, prüft canvas.
+	Stempel        string
+	Stempelgroesse float64
 	// Gesetzt sind die Schlüssel, die beim Lesen gültig in der Datei standen (nil beim Schreiben: alle).
 	Gesetzt map[string]bool
 }
@@ -70,6 +73,8 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow"}
 	case ArtFreihand: // ADR-0049 Punkt 4
 		return []string{"color", "width", "line_style", "shadow_on", "shadow"}
+	case ArtStempel: // ADR-0052 Punkt 7
+		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}
 	}
 	return nil
 }
@@ -224,6 +229,19 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 		f, ok := document.LupenformAus(wert)
 		s.Lupenform = pick(ok, f, s.Lupenform)
 		return ok
+	case "stamp": // Name aus Kleinbuchstaben und Bindestrichen, höchstens 64 Zeichen
+		if wert == "" || len(wert) > 64 || strings.Trim(wert, "abcdefghijklmnopqrstuvwxyz-") != "" {
+			return false
+		}
+		s.Stempel = wert
+		return true
+	case "stamp_size":
+		g, err := strconv.ParseFloat(wert, 64)
+		if err != nil || !(g >= document.MinStempel) || g > document.MaxSchrift {
+			return false
+		}
+		s.Stempelgroesse = g
+		return true
 	case "corner_radius":
 		g, err := strconv.ParseFloat(wert, 64)
 		if err != nil || !(g >= 0) || g > document.MaxGroesse {
@@ -284,6 +302,10 @@ func FormatWerkzeugStile(stile []WerkzeugStil) (string, error) {
 				w = s.KopfEnde.Name()
 			case "corner_radius":
 				w = zahlText(s.Eckradius)
+			case "stamp":
+				w = s.Stempel
+			case "stamp_size":
+				w = zahlText(s.Stempelgroesse)
 			case "shape":
 				w = s.Lupenform.Name()
 				if s.Art == ArtText {

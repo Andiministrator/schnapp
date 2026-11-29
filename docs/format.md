@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 3**
+**Format version: 4**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -144,7 +144,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1`, `2` and `3` (version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `4` (version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -605,6 +605,26 @@ are not control points of a curve. The presentation is a `path` with the same nu
 `l` with the offsets. Example:
 `testdata/format/freehand`.
 
+### 8.10 `"stempel"` stamp (format version 4)
+
+A stamp is a named symbol in an area, optionally on a badge.
+
+| Attribute | Value |
+|---|---|
+| `s:zeichen` | REQUIRED. Name of the symbol, 1 to 64 bytes (`s:name` is the layer name, 8.5): `check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`, `heart`, `idea`, `flag`. Any other name is kept as written and drawn as `question`; it does not make the file damaged, so later versions may add symbols |
+| `s:bereich` | REQUIRED. Area as for the box (8.2), each side at least 4 pixels |
+| `s:farbe` | REQUIRED. Colour of the symbol |
+| `s:grund` | REQUIRED. Colour of the badge; alpha `00` means no badge |
+
+The symbol and the badge fill the area. With a badge, the badge is the ellipse inscribed in the area (for `warning` a
+triangle with its apex at the top) in `s:grund`, and the symbol stands on it at 60 % of the area's size around its
+centre (for `warning` at full size, inside the triangle); without a badge the symbol fills the area (for `warning`
+with the triangle as an outline). Informative: Schnapp's symbols are its own filled polygons on a 24 × 24 grid; the
+presentation is a `g` with one filled `path` per polygon, the badge first. Layer attributes (8.5) apply. The object
+type exists from format version 4 on: in a file with `s:format` below `"4"` it is an unknown object type (8.6), and the
+file is damaged; a writer emits `s:format="4"` if the document contains one (section 12). Example:
+`testdata/format/stamps`.
+
 ## 9. Redaction
 
 Redacting (blacking out or pixelating) is **not** an object. It overwrites pixels of the original, and the result is
@@ -635,7 +655,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 3 | highest value of `s:format` read and written by this version (`3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 4 | highest value of `s:format` read and written by this version (`4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -747,6 +767,8 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `shadow` | format version 2: a filled box with a soft black shadow at 40 % opacity down and to the right and an arrow with a sharp blue shadow 3 pixels to the right (light from the left, angle 180) |
 | `callout` | format version 2: two texts with `s:spitze`, one with a label (filled polygon) and one without (legs as a line) |
 | `callout-shapes` | format version 2: a white callout of shape `pill` and a yellow one of shape `ellipse` (`s:form`, 8.3) |
+| `callout-cloud` | format version 2: a white thought bubble (`s:form="cloud"`, 8.3) with three circles towards its tip, and one without label colour (only the circles' outlines) |
+| `stamps` | format version 4: a `check` on a green badge, a `warning` on a yellow triangle and a blue `star` without badge (8.10) |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

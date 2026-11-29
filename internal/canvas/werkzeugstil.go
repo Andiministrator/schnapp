@@ -10,12 +10,13 @@ import (
 	"math"
 
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/icons"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
 
 // stilWerkzeuge sind die Werkzeuge mit eigenem Stil, in der Reihenfolge von tools.ini.
 var stilWerkzeuge = []Werkzeug{WerkzeugPfeil, WerkzeugKasten, WerkzeugText, WerkzeugNummer, WerkzeugLupe, WerkzeugEllipse,
-	WerkzeugTextmarker, WerkzeugFreihand}
+	WerkzeugTextmarker, WerkzeugFreihand, WerkzeugStempel}
 
 // werkzeugAbschnitt ist der Abschnitt von w in tools.ini.
 func werkzeugAbschnitt(w Werkzeug) string {
@@ -36,6 +37,8 @@ func werkzeugAbschnitt(w Werkzeug) string {
 		return settings.ArtTextmarker
 	case WerkzeugFreihand:
 		return settings.ArtFreihand
+	case WerkzeugStempel:
+		return settings.ArtStempel
 	}
 	return ""
 }
@@ -143,6 +146,7 @@ func stilMal(st Stil, f float64) Stil {
 	st.Breite *= f
 	st.Schriftgrad *= f
 	st.Radius *= f
+	st.Stempelgroesse *= f
 	st.Eckradius *= f
 	st.Schatten.Laenge *= f
 	st.Schatten.Weich *= f
@@ -154,6 +158,7 @@ func stilMal(st Stil, f float64) Stil {
 func gerundet(st Stil) Stil {
 	r := func(v float64) float64 { return math.Round(v*1000) / 1000 }
 	st.Breite, st.Schriftgrad, st.Radius, st.Eckradius = r(st.Breite), r(st.Schriftgrad), r(st.Radius), r(st.Eckradius)
+	st.Stempelgroesse = r(st.Stempelgroesse)
 	st.Schatten.Laenge, st.Schatten.Weich = r(st.Schatten.Laenge), r(st.Schatten.Weich)
 	return st
 }
@@ -178,6 +183,7 @@ func (s *Sitzung) WerkzeugStile() []settings.WerkzeugStil {
 				Schatten: st.Schatten},
 			Strichart: st.Strichart, KopfEnde: st.KopfEnde, KopfAnfang: st.KopfAnfang.Art(), Eckradius: st.Eckradius,
 			Freihand: st.Freihand, Lupenform: st.Lupenform, Blasenform: st.Blasenform,
+			Stempel: st.Stempel, Stempelgroesse: st.Stempelgroesse,
 		})
 	}
 	return r
@@ -256,6 +262,14 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 		}
 		if gilt("shape") && textWerkzeug(w) && int(e.Blasenform) < len(document.Blasenformen) {
 			st.Blasenform = e.Blasenform
+		}
+		if w == WerkzeugStempel { // ADR-0052 Punkt 7: Zeichen und Kantenlänge
+			if _, bekannt := icons.StempelNach(e.Stempel); gilt("stamp") && bekannt {
+				st.Stempel = e.Stempel
+			}
+			if gilt("stamp_size") && e.Stempelgroesse >= document.MinStempel && e.Stempelgroesse <= document.MaxSchrift {
+				st.Stempelgroesse = begrenze(e.Stempelgroesse, document.MaxSchrift)
+			}
 		}
 		if gilt("start_head") {
 			st.KopfAnfang = document.AnfangMit(e.KopfAnfang)

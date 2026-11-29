@@ -1,0 +1,32 @@
+# Sichtprobe ADR-0052 (Karte #332): Stempel.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/stempel-332.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.
+# Erwartet:
+#  01 Taste S, Klick bei (300,300): ein weißer Haken auf grünem Kreis, 48 px, mittig auf dem Klick; Werkzeugleiste mit
+#     dem Stempelknopf hervorgehoben; rechts Abschnitt „Stempel“ mit zwölf Kacheln in zwei Reihen, Haken hervorgehoben,
+#     darunter „Größe − 48 px +“; Ebenenliste „Stempel „Haken““.
+#  02 Klick auf die Kachel „Warnung“ (1477,86): der gewählte Stempel wird ein schwarzes Ausrufezeichen auf gelbem
+#     Dreieck, das Farbpaar zeigt Schwarz/Gelb.
+#  03 Eckgriff rechts unten von (324,324) nach (380,360) gezogen: der Stempel wächst auf 104 px (Seitenverhältnis
+#     bleibt), die linke obere Ecke bleibt stehen.
+#  04 Klick auf „+“ (1512,152): noch 8 px größer, um die Mitte.
+#  05 Zweiter Stempel per Klick bei (800,700): wieder eine Warnung (das Werkzeug merkt das Zeichen), 56 px.
+# Kacheln (Leiste, Skala 1): erste Reihe y 86, Spalten x 1417, 1447, 1477, 1507, 1537, 1567; zweite Reihe y 116.
+warte 1500
+taste S
+warte 300
+klick 300 300
+warte 500
+foto 01-haken
+klick 1477 86
+warte 400
+foto 02-warnung
+ziehe 324 324 380 360 8
+warte 400
+foto 03-eckgriff
+klick 1512 152
+warte 400
+foto 04-plus
+klick 800 700
+warte 500
+foto 05-zweiter

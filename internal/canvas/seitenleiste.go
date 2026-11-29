@@ -35,6 +35,7 @@ type SeitenInhalt struct {
 	Freihand       bool // Kästchen „Freehand“ (Werkzeug Textmarker, auch mit gewähltem Textmarker, ADR-0049 Punkt 5)
 	Lupenform      bool // Form der Lupe wählbar (Werkzeug oder gewählte Lupe, ADR-0050 Punkt 9)
 	Blasenform     bool // Form der Sprechblase wählbar (Werkzeug Sprechblase oder gewählter Text mit Spitze, ADR-0051)
+	Stempel        bool // Zeichen und Größe des Stempels (Werkzeug Stempel oder gewählter Stempel, ADR-0052)
 	// Anzahl ist die Zahl der gewählten Objekte, wenn mehrere gewählt sind (sonst 0): Der Kopf nennt sie, und die
 	// Abschnitte sind die aller gewählten Arten (ADR-0039 Nachtrag 4 Punkt 4); Werkzeug ist das der Hauptauswahl.
 	Anzahl  int
@@ -68,6 +69,8 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 		return WerkzeugNummer, true
 	case document.Lupe:
 		return WerkzeugLupe, true
+	case document.Stempel:
+		return WerkzeugStempel, true
 	}
 	return WerkzeugAuswahl, false
 }
@@ -75,7 +78,8 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 // farbWerkzeug meldet, ob ein Werkzeug eine Beschriftungsfarbe verwendet.
 func farbWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugText || w == WerkzeugNummer || w == WerkzeugLupe ||
-		w == WerkzeugSprechblase || w == WerkzeugEllipse || w == WerkzeugTextmarker || w == WerkzeugFreihand
+		w == WerkzeugSprechblase || w == WerkzeugEllipse || w == WerkzeugTextmarker || w == WerkzeugFreihand ||
+		w == WerkzeugStempel
 }
 
 // textWerkzeug meldet, ob w Text setzt (Text, Sprechblase): Schrift, Größe, Stil und Ausrichtung gelten dafür.
@@ -100,6 +104,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 					// nach einem Strich, der sich selbst wählt (F-1039).
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
 				i.Blasenform = w == WerkzeugSprechblase
+				i.Stempel = w == WerkzeugStempel
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl
 					i.Anzahl = s.AnzahlGewaehlt()
 					for _, g := range s.gewaehlteObjekte() {
@@ -109,6 +114,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 							i.Pfeilform = i.Pfeilform || gw == WerkzeugPfeil
 							i.Lupenform = i.Lupenform || gw == WerkzeugLupe
 							i.Blasenform = i.Blasenform || gw == WerkzeugSprechblase
+							i.Stempel = i.Stempel || gw == WerkzeugStempel
 						}
 					}
 				}
@@ -119,7 +125,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	i := SeitenInhalt{Werkzeug: s.Werkzeug, Farbe: farbWerkzeug(s.Werkzeug),
 		Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,
 		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe,
-		Blasenform: s.Werkzeug == WerkzeugSprechblase}
+		Blasenform: s.Werkzeug == WerkzeugSprechblase, Stempel: s.Werkzeug == WerkzeugStempel}
 	switch s.Werkzeug {
 	case WerkzeugAuswahl:
 		i.Hinweis = SeitenHinweisNichts

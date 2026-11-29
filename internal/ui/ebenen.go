@@ -130,6 +130,8 @@ func (e *editor) ebenenName(z canvas.EbenenZeile) string {
 		return fmt.Sprintf(i18n.T("Text “%s”"), document.Zeichenbar(zeile))
 	case document.Nummer:
 		return fmt.Sprintf(i18n.T("Step %d"), v.Wert)
+	case document.Stempel:
+		return fmt.Sprintf(i18n.T("Stamp “%s”"), stempelName(v.Name))
 	}
 	return e.werkzeugName(z.Art)
 }

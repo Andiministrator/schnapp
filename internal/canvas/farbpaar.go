@@ -35,6 +35,9 @@ func standardPaar(w Werkzeug) farbpaar {
 	if w == WerkzeugTextmarker {
 		return farbpaar{vorn: TextmarkerGelb}
 	}
+	if w == WerkzeugStempel { // Standardfarben des Standardzeichens (ADR-0052 Punkt 7)
+		return stempelFarben[StandardStempel]
+	}
 	return farbpaar{vorn: rot}
 }
 
@@ -47,13 +50,14 @@ func StandardPaar(w Werkzeug) (vorn, fuellung color.NRGBA) {
 
 // fuellWerkzeug meldet, ob ein Werkzeug eine Füllung zeichnet (Kasten, Ellipse, Text).
 func fuellWerkzeug(w Werkzeug) bool {
-	return w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugText || w == WerkzeugSprechblase
+	return w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugText || w == WerkzeugSprechblase ||
+		w == WerkzeugStempel
 }
 
 // hatFuellung meldet, ob o eine Füllung hat (Kasten, Text).
 func hatFuellung(o document.Objekt) bool {
 	switch o.(type) {
-	case document.Kasten, document.Text:
+	case document.Kasten, document.Text, document.Stempel:
 		return true
 	}
 	return false
@@ -87,6 +91,11 @@ func objektFarbe(o document.Objekt, f Farbfeld) (color.NRGBA, bool) {
 		if f == FeldVordergrund {
 			return v.Farbe, true
 		}
+	case document.Stempel: // Zeichen und Plakette (ADR-0052 Punkt 7)
+		if f == FeldFuellung {
+			return v.Grund, true
+		}
+		return v.Farbe, true
 	case document.Lupe: // nur Vordergrund: Rahmen und Linie (ADR-0033 Punkt 8)
 		if f == FeldVordergrund {
 			return v.Strich.Farbe, true
@@ -132,6 +141,13 @@ func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt 
 			v.Farbe = c
 		}
 		return v
+	case document.Stempel:
+		if f == FeldFuellung {
+			v.Grund = c
+		} else {
+			v.Farbe = c
+		}
+		return v
 	case document.Lupe:
 		if f == FeldVordergrund {
 			v.Strich.Farbe = c
@@ -149,6 +165,9 @@ func Getauscht(o document.Objekt) document.Objekt {
 		return v
 	case document.Text:
 		v.Farbe, v.Hintergrund = v.Hintergrund, v.Farbe
+		return v
+	case document.Stempel:
+		v.Farbe, v.Grund = v.Grund, v.Farbe
 		return v
 	}
 	return o

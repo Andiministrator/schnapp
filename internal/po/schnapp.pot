@@ -1186,6 +1186,10 @@ msgid "Step %d"
 msgstr ""
 
 #: internal/ui/ebenen.go
+msgid "Stamp “%s”"
+msgstr ""
+
+#: internal/ui/ebenen.go
 msgid "Layer hidden. It stays in the working file; redact to remove content for good."
 msgstr ""
 
@@ -1424,6 +1428,10 @@ msgstr ""
 msgid "Step"
 msgstr ""
 
+#: internal/ui/editor.go internal/ui/stempel.go
+msgid "Stamp"
+msgstr ""
+
 #: internal/ui/editor.go
 msgid "Magnifier"
 msgstr ""
@@ -1500,6 +1508,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Click to place step number %d."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Click to place a stamp; drag to move it. Pick the symbol in the right bar; corners resize it."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2162,6 +2174,10 @@ msgstr ""
 
 #: internal/ui/hilfe.go
 msgid "Group / ungroup"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Undo / redo"
 msgstr ""
 
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
@@ -2872,7 +2888,7 @@ msgstr ""
 msgid "%s (missing)"
 msgstr ""
 
-#: internal/ui/schriftwahl.go
+#: internal/ui/schriftwahl.go internal/ui/stempel.go
 msgid "Size"
 msgstr ""
 
@@ -2993,6 +3009,66 @@ msgstr ""
 
 #: internal/ui/spitze.go
 msgid "Tail"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Check mark"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Cross"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Warning"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Information"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Question"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Exclamation mark"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Star"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Plus"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Minus"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Heart"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Idea"
+msgstr ""
+
+#: internal/ui/stempel.go
+msgctxt "stamp"
+msgid "Flag"
 msgstr ""
 
 #: internal/ui/strichart.go

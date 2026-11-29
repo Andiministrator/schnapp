@@ -46,6 +46,7 @@ const (
 	ArtEllipse     = "ellipse"     // ADR-0047 Punkte 4 und 5
 	ArtTextmarker  = "highlighter" // ADR-0048 Punkte 5 und 6
 	ArtFreihand    = "freehand"    // ADR-0049 Punkt 4
+	ArtStempel     = "stamp"       // ADR-0052 Punkt 7 (nur tools.ini, Schnellstile tragen keinen Stempel)
 )
 
 // MaxEigeneStile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).

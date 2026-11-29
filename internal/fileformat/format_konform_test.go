@@ -239,6 +239,17 @@ func beispiele() []beispiel {
 				Spitze: &document.Punkt{X: 56, Y: 44}, Blasenform: document.BlaseWolke})
 			return d
 		}, Metadaten{}, false},
+		{"stamps", func(t *testing.T) *document.Dokument { // Stempel, Formatversion 4 (ADR-0052)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d,
+				document.Stempel{Name: "check", Bereich: document.R(document.Pt(4, 4), document.Pt(24, 24)),
+					Farbe: color.NRGBA{255, 255, 255, 255}, Grund: color.NRGBA{46, 158, 68, 255}},
+				document.Stempel{Name: "warning", Bereich: document.R(document.Pt(36, 4), document.Pt(56, 24)),
+					Farbe: color.NRGBA{0, 0, 0, 255}, Grund: color.NRGBA{245, 197, 24, 255}},
+				document.Stempel{Name: "star", Bereich: document.R(document.Pt(20, 26), document.Pt(40, 46)),
+					Farbe: color.NRGBA{30, 60, 220, 255}})
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),
@@ -819,7 +830,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)
@@ -842,7 +853,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 			t.Errorf("docs/format.md beschreibt s:%s nicht", n)
 		}
 	}
-	for _, n := range []string{"pfeil", "kasten", "text", "nummer", "lupe", "freihand"} {
+	for _, n := range []string{"pfeil", "kasten", "text", "nummer", "lupe", "freihand", "stempel"} {
 		if !strings.Contains(spez, `"`+n+`"`) {
 			t.Errorf("docs/format.md nennt den Objekttyp %q nicht", n)
 		}

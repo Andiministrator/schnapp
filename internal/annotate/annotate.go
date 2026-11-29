@@ -21,6 +21,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/icons"
 )
 
 // Grenzen der Liste: MaxBytes für die JSON-Datei, MaxEintraege für die Zahl der Einträge (mehr Objekte nimmt ein
@@ -73,6 +74,7 @@ type Eintrag struct {
 	EndHead       *string  `json:"end_head,omitempty"`   // arrow: head at "to" (default triangle)
 	LineStyle     *string  `json:"line_style,omitempty"` // arrow, rect, ellipse: solid, dashed, dotted (ADR-0021 Nachtrag 25)
 	Points        []Punkt  `json:"points,omitempty"`     // freehand, highlight: Linienzug (ADR-0049 Punkt 7)
+	Stamp         *string  `json:"stamp,omitempty"`      // stamp: Name des Zeichens (ADR-0052 Punkt 8)
 	// Shadow: true, false oder {"angle", "distance", "softness", "color"} (ADR-0021 Nachtrag 26 Punkt 9).
 	Shadow json.RawMessage `json:"shadow,omitempty"`
 }
@@ -111,12 +113,13 @@ var (
 		"freehand":  {"points", "color", "width", "line_style", "shadow"},               // ADR-0049 Punkt 7
 		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "shadow"},
 		"step":      {"at", "color", "radius", "shadow"},
+		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"}, // ADR-0052 Punkt 8
 		"redact":    {"from", "to"},
 		"pixelate":  {"from", "to"},
 	}
 	pflicht = map[string][]string{
 		"arrow": {"from", "to"}, "rect": {"from", "to"}, "ellipse": {"from", "to"}, "freehand": {"points"},
-		"text": {"at", "text"}, "step": {"at"},
+		"text": {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
 		"redact": {"from", "to"}, "pixelate": {"from", "to"},
 	}
 )
@@ -187,7 +190,7 @@ func Lies(r io.Reader) ([]Eintrag, error) {
 		}
 		ok, bekannt := erlaubt[e.Type]
 		if !bekannt {
-			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, redact, pixelate)", e.Type)}
+			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, stamp, redact, pixelate)", e.Type)}
 		}
 		for k, v := range schluessel {
 			if k == "type" {
@@ -558,6 +561,37 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				return erg, f("no step number left (at most %d)", document.MaxNummer)
 			}
 			o = document.Nummer{Mitte: p, Wert: n, Radius: r, Farbe: c}
+		case "stamp": // ADR-0052 Punkt 8: at ist die Mitte, size die Kantenlänge
+			z, bekannt := icons.StempelNach(*e.Stamp)
+			if !bekannt {
+				var namen []string
+				for _, s := range icons.Stempel {
+					namen = append(namen, s.Name)
+				}
+				return erg, f(`"stamp" must be one of %s`, namenListe(namen))
+			}
+			p, err := punkt("at", e.At)
+			if err != nil {
+				return erg, err
+			}
+			vorn, grund := canvas.StempelFarben(z.Name)
+			c, err := farbe("color", e.Color, vorn, false)
+			if err != nil {
+				return erg, err
+			}
+			g, err := farbe("fill", e.Fill, grund, true)
+			if err != nil {
+				return erg, err
+			}
+			k, err := groesse("size", e.Size, st.Stempelgroesse)
+			if err != nil {
+				return erg, err
+			}
+			if k < document.MinStempel {
+				return erg, f(`"size" must be at least %d`, document.MinStempel)
+			}
+			h := document.Pt(k/2, k/2)
+			o = document.Stempel{Name: z.Name, Bereich: document.R(p.Minus(h), p.Plus(h)), Farbe: c, Grund: g}
 		case "redact", "pixelate":
 			for _, q := range []struct {
 				name string

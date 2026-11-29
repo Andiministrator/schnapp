@@ -1,0 +1,184 @@
+[
+  {
+    "name": "SP1 Plakette fehlt",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/render",
+    "alt": "\tif s.Grund.A > 0 {\n\t\tswitch z.Plakette {",
+    "neu": "\tif false {\n\t\tswitch z.Plakette {"
+  },
+  {
+    "name": "SP2 Zeichen auf der Plakette unverkleinert",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "const stempelZeichenAnteil = 0.6",
+    "neu": "const stempelZeichenAnteil = 1"
+  },
+  {
+    "name": "SP3 Teile nicht gleich gerichtet",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "\tif a >= 0 {\n\t\treturn v\n\t}",
+    "neu": "\tif true {\n\t\treturn v\n\t}"
+  },
+  {
+    "name": "SP4 Rand ohne Plakette fehlt",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "\t\tzeichen = append(append([]icons.Teil{}, z.Rand...), z.Zeichen...)",
+    "neu": "\t\tzeichen = z.Zeichen"
+  },
+  {
+    "name": "SP5 Mindestgröße ungeprüft",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "b.Breite() < MinStempel || b.Hoehe() < MinStempel ||",
+    "neu": "b.Breite() < 0 || b.Hoehe() < 0 ||"
+  },
+  {
+    "name": "SP6 Reichweite ohne Kantenglättung",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "\tcase Stempel: // der Bereich und 1 Pixel für die Kantenglättung (ADR-0052 Punkt 5)\n\t\treturn Rechteck{Min: g.Min.Minus(Pt(1, 1)), Max: g.Max.Plus(Pt(1, 1))}",
+    "neu": "\tcase Stempel: // der Bereich und 1 Pixel für die Kantenglättung (ADR-0052 Punkt 5)\n\t\treturn g"
+  },
+  {
+    "name": "SP7 Version 4 nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tif _, ok := o.(document.Stempel); ok {\n\t\t\treturn versionStempel",
+    "neu": "\t\tif _, ok := o.(document.Stempel); ok && false {\n\t\t\treturn versionStempel"
+  },
+  {
+    "name": "SP8 Stempel in alter Version angenommen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if l.a[\"typ\"] == \"stempel\" && version < versionStempel {",
+    "neu": "if l.a[\"typ\"] == \"stempel\" && version < 0 {"
+  },
+  {
+    "name": "SP9 Plakette im Export in der Zeichenfarbe",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tif t.Grund {\n\t\t\t\t\ts.farbeSVG(\"fill\", o.Grund)",
+    "neu": "\t\t\t\tif t.Grund {\n\t\t\t\t\ts.farbeSVG(\"fill\", o.Farbe)"
+  },
+  {
+    "name": "SP10 Renderer Farben vertauscht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tzs.fuelle(grund, nil, v.Grund)\n\t\t\tzs.fuelle(zeichen, nil, v.Farbe)",
+    "neu": "\t\t\tzs.fuelle(grund, nil, v.Farbe)\n\t\t\tzs.fuelle(zeichen, nil, v.Grund)"
+  },
+  {
+    "name": "SP11 Editor ohne Plakette",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tfor _, grund := range []bool{true, false} {\n\t\t\t\tfarbe := v.Farbe",
+    "neu": "\t\t\tfor _, grund := range []bool{false} {\n\t\t\t\tfarbe := v.Farbe"
+  },
+  {
+    "name": "SP12 Treffer verfehlt den Stempel",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn document.Rechteck{Min: b.Min.Minus(document.Pt(tol, tol)), Max: b.Max.Plus(document.Pt(tol, tol))}.Enthaelt(p)\n\tcase document.Nummer:",
+    "neu": "\t\treturn false && b.Enthaelt(p)\n\tcase document.Nummer:"
+  },
+  {
+    "name": "SP13 Eckgriff ohne Seitenverhältnis",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\tk := math.Max(math.Abs(d.X)/b.Breite(), math.Abs(d.Y)/b.Hoehe())",
+    "neu": "\tk := math.Abs(d.Y) / b.Hoehe()"
+  },
+  {
+    "name": "SP14 Eckgriff ohne Mindestgröße",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\tk = math.Max(k, document.MinStempel/math.Min(b.Breite(), b.Hoehe()))",
+    "neu": "\tk = math.Max(k, 0)"
+  },
+  {
+    "name": "SP15 Zeichenwahl ohne Farben",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tv.Name, v.Farbe, v.Grund = name, vorn, grund",
+    "neu": "\t\t\tv.Name = name"
+  },
+  {
+    "name": "SP16 Größenstufe nicht um die Mitte",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tv.Bereich = document.R(m.Minus(h), m.Plus(h))",
+    "neu": "\t\t\tv.Bereich = document.R(b.Min, b.Min.Plus(h.Mal(2)))\n\t\t\t_ = m"
+  },
+  {
+    "name": "SP17 Stempelgröße ohne Faktor",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tst.Radius *= f\n\tst.Stempelgroesse *= f",
+    "neu": "\tst.Radius *= f"
+  },
+  {
+    "name": "SP18 tools.ini-Zeichen ignoriert",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\t\tst.Stempel = e.Stempel",
+    "neu": "\t\t\t\t_ = e.Stempel"
+  },
+  {
+    "name": "SP19 Neuer Stempel nicht mittig",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn document.Stempel{Name: st.Stempel, Bereich: document.R(m.Minus(document.Pt(h, h)), m.Plus(document.Pt(h, h))),",
+    "neu": "\treturn document.Stempel{Name: st.Stempel, Bereich: document.R(m, m.Plus(document.Pt(2*h, 2*h))),"
+  },
+  {
+    "name": "SP20 annotate ohne Farben des Zeichens",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tvorn, grund := canvas.StempelFarben(z.Name)",
+    "neu": "\t\t\tvorn, grund := canvas.StandardPaar(canvas.WerkzeugPfeil)"
+  },
+  {
+    "name": "SP21 annotate ohne Mindestgröße",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif k < document.MinStempel {",
+    "neu": "\t\t\tif k < 0 {"
+  },
+  {
+    "name": "SP22 Leiste wählt kein Zeichen",
+    "datei": "internal/ui/stempel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.s.SetzeStempelzeichen(z.Name)",
+    "neu": "\t\t\t_ = z.Name"
+  },
+  {
+    "name": "SP23 Größenknöpfe ohne Wirkung",
+    "datei": "internal/ui/stempel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.s.StempelGroessenStufe(dir)",
+    "neu": "\t\t\t_ = dir"
+  },
+  {
+    "name": "SP24 Taste S fehlt",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\twz(\"S\", canvas.WerkzeugStempel),",
+    "neu": "\t\twz(\"Q\", canvas.WerkzeugStempel),"
+  },
+  {
+    "name": "SP25 Zeichenwahl ohne bekanntes Zeichen",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif _, ok := icons.StempelNach(name); !ok || s.Zieht() || s.gesperrt() {",
+    "neu": "\tif _, ok := icons.StempelNach(name); (!ok && false) || s.Zieht() || s.gesperrt() {"
+  },
+  {
+    "name": "SP26 Verschieben ohne Stempel",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase document.Stempel:\n\t\treturn v.Verschoben(d)",
+    "neu": "\tcase document.Stempel:\n\t\treturn v"
+  }
+]

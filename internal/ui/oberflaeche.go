@@ -389,6 +389,8 @@ func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 		return icons.Sprechblase
 	case canvas.WerkzeugNummer:
 		return icons.Nummer
+	case canvas.WerkzeugStempel:
+		return icons.StempelWerkzeug
 	case canvas.WerkzeugLupe:
 		return icons.LupeWerkzeug
 	case canvas.WerkzeugSchwaerzen:

@@ -1,0 +1,125 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package document
+
+// Stempel (ADR-0052): ein Zeichen aus dem eigenen Satz (icons.Stempel), mit oder ohne Plakette, im Bereich. Eine
+// Rechnung (StempelTeile) für Renderer, Editor, SVG-Export, Treffer und Budget.
+
+import (
+	"fmt"
+	"image/color"
+
+	"github.com/Andiministrator/schnapp/internal/icons"
+)
+
+// MinStempel ist die kleinste Seite eines Stempels in Pixeln des Originals.
+const MinStempel = 4
+
+// stempelZeichenAnteil ist die Größe des Zeichens auf einer runden Plakette, im Verhältnis zum Bereich.
+const stempelZeichenAnteil = 0.6
+
+// Stempel ist ein Stempelzeichen im Bereich; Grund mit A = 0 heißt „ohne Plakette“.
+type Stempel struct {
+	Ebene
+	ID      int
+	Name    string // Name des Zeichens (icons.Stempel); unbekannt: das Zeichen „question“, der Name bleibt
+	Bereich Rechteck
+	Farbe   color.NRGBA // das Zeichen
+	Grund   color.NRGBA // die Plakette
+}
+
+func (s Stempel) Kennung() int             { return s.ID }
+func (s Stempel) Grenzen() Rechteck        { return s.Bereich }
+func (s Stempel) mitKennung(id int) Objekt { s.ID = id; return s }
+func (s Stempel) mitEbene(e Ebene) Objekt  { s.Ebene = e; return s }
+
+// Verschoben liefert s um d verschoben.
+func (s Stempel) Verschoben(d Punkt) Stempel {
+	s.Bereich = Rechteck{Min: s.Bereich.Min.Plus(d), Max: s.Bereich.Max.Plus(d)}
+	return s
+}
+
+func (s Stempel) pruefe() error {
+	b := s.Bereich
+	if !endlich(b.Min.X, b.Min.Y, b.Max.X, b.Max.Y) || b.Breite() < MinStempel || b.Hoehe() < MinStempel ||
+		len(s.Name) == 0 || len(s.Name) > 64 {
+		return fmt.Errorf("document: Stempel mit ungültigen Werten")
+	}
+	return s.Ebene.pruefe()
+}
+
+// StempelTeil ist ein gefülltes Vieleck eines Stempels im Original: die Plakette (Grund) oder ein Teil des Zeichens.
+type StempelTeil struct {
+	Punkte []Punkt
+	Grund  bool // in der Farbe der Plakette, sonst in der des Zeichens
+}
+
+// StempelTeile liefert Plakette (falls Grund sichtbar) und Zeichen von s als Vielecke im Original, alle gegen den
+// Uhrzeigersinn gleich ausgerichtet (die Teile eines Zeichens überlappen; gleich ausgerichtet ergibt die Füllung
+// nach Nicht-Null ihre Vereinigung, ohne doppelte Deckung bei durchscheinender Farbe).
+func StempelTeile(s Stempel) []StempelTeil {
+	z, _ := icons.StempelNach(s.Name)
+	b := s.Bereich
+	sx, sy := b.Breite()/icons.Raster, b.Hoehe()/icons.Raster
+	abb := func(p icons.Punkt, anteil float64) Punkt {
+		// anteil < 1: um die Mitte des Rasters verkleinert
+		x := icons.Raster/2 + (p.X-icons.Raster/2)*anteil
+		y := icons.Raster/2 + (p.Y-icons.Raster/2)*anteil
+		return Pt(b.Min.X+x*sx, b.Min.Y+y*sy)
+	}
+	var teile []StempelTeil
+	anteil := 1.0
+	zeichen := z.Zeichen
+	if s.Grund.A > 0 {
+		switch z.Plakette {
+		case icons.PlaketteDreieck:
+			var pts []Punkt
+			for _, p := range icons.WarnDreieck {
+				pts = append(pts, abb(p, 1))
+			}
+			teile = append(teile, StempelTeil{Punkte: gleichGerichtet(pts), Grund: true})
+		default:
+			teile = append(teile, StempelTeil{Punkte: gleichGerichtet(EllipsenUmriss(b)), Grund: true})
+			anteil = stempelZeichenAnteil
+		}
+	} else {
+		zeichen = append(append([]icons.Teil{}, z.Rand...), z.Zeichen...)
+	}
+	for _, t := range zeichen {
+		pts := make([]Punkt, len(t.Punkte))
+		for i, p := range t.Punkte {
+			pts[i] = abb(p, anteil)
+		}
+		teile = append(teile, StempelTeil{Punkte: gleichGerichtet(pts)})
+	}
+	return teile
+}
+
+// gleichGerichtet dreht v so, dass seine Fläche (y nach unten) positiv ist.
+func gleichGerichtet(v []Punkt) []Punkt {
+	a := 0.0
+	for i, p := range v {
+		q := v[(i+1)%len(v)]
+		a += p.X*q.Y - q.X*p.Y
+	}
+	if a >= 0 {
+		return v
+	}
+	r := make([]Punkt, len(v))
+	for i, p := range v {
+		r[len(v)-1-i] = p
+	}
+	return r
+}
+
+// StempelPunkte ist die Zahl der Punkte aller Teile von s (Trockenlauf).
+func StempelPunkte(s Stempel) int {
+	n := 0
+	for _, t := range StempelTeile(s) {
+		n += len(t.Punkte)
+	}
+	return n
+}
+
+// Enthaelt meldet, ob p im Bereich von s liegt (Treffer: der ganze Bereich, auch ohne Plakette).
+func (s Stempel) Enthaelt(p Punkt) bool { return s.Bereich.Enthaelt(p) }

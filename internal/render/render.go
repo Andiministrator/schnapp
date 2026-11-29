@@ -775,6 +775,27 @@ func (z zeichner) objekt(o document.Objekt) error {
 			r := document.R(z.ansicht(st.Min), z.ansicht(st.Max))
 			z.fuelle([][]document.Punkt{rundesRechteck(r, 0)}, nil, v.Farbe)
 		}
+	case document.Stempel:
+		// Stempel (ADR-0052 Punkt 5): Plakette und Zeichen je sichtbarem Bereich und darauf beschnitten wie die
+		// Schritt-Nummer; die Punkte zählen im Trockenlauf wie bei der Ellipse.
+		teile := document.StempelTeile(v)
+		z.ellipsenKosten(document.StempelPunkte(v))
+		z.jeStueck(document.Reichweite(v), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
+			var grund, zeichen [][]document.Punkt
+			for _, t := range teile {
+				pts := make([]document.Punkt, len(t.Punkte))
+				for i, p := range t.Punkte {
+					pts[i] = abb(p)
+				}
+				if t.Grund {
+					grund = append(grund, pts)
+				} else {
+					zeichen = append(zeichen, pts)
+				}
+			}
+			zs.fuelle(grund, nil, v.Grund)
+			zs.fuelle(zeichen, nil, v.Farbe)
+		})
 	case document.Nummer:
 		// Je sichtbarem Bereich und auf ihn beschnitten wie der SVG-Export (F-745, ADR-0023 Nachtrag 15): der Kreis je
 		// Bereich, die Ziffern zeilenweise über die Abschnitte, jede einmal gerastert (F-750, ADR-0023 Nachtrag 16).

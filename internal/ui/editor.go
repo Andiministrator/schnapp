@@ -345,6 +345,7 @@ type editor struct {
 		ellipse                                      widget.Clickable // Werkzeug Ellipse (ADR-0047)
 		textmarker                                   widget.Clickable // Werkzeug Textmarker (ADR-0048)
 		freihand                                     widget.Clickable // Werkzeug Freihand (ADR-0049)
+		stempel                                      widget.Clickable // Werkzeug Stempel (ADR-0052)
 		fuellung, tausch                             widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
 		schwaerzen, verpixeln, zuschneiden, stauchen widget.Clickable
 		fussFarbe, fussZoom                          widget.Clickable
@@ -374,6 +375,7 @@ type editor struct {
 	strichart    strichartLeiste  // Klappfeld „Line style“ (ADR-0021 Nachtrag 25, strichart.go)
 	lupenform    lupenformLeiste  // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
 	blasenform   blasenformLeiste // Knöpfe „Shape“ der Sprechblase (ADR-0051 Punkt 6, blasenform.go)
+	stempelL     stempelLeiste    // Abschnitt „Stamp“ (ADR-0052 Punkt 7, stempel.go)
 	// schatten: gemerkte Schattenbilder je Objekt (ADR-0021 Nachtrag 26, schatten.go).
 	schatten      map[int]schattenBild
 	schattenBytes int
@@ -2121,6 +2123,42 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 		})
 	case document.Lupe:
 		e.zeichneLupe(gtx, v, an, vorschau)
+	case document.Stempel:
+		// Plakette und Zeichen aus denselben Teilen wie der Renderer (document.StempelTeile, ADR-0052 Punkt 2), je
+		// sichtbarem Bereich und darauf beschnitten wie die Schritt-Nummer.
+		teile := document.StempelTeile(v)
+		e.jeStueck(gtx, document.Reichweite(v), 0, an, vorschau, func(abb func(document.Punkt) f32.Point) {
+			for _, grund := range []bool{true, false} {
+				farbe := v.Farbe
+				if grund {
+					farbe = v.Grund
+				}
+				if farbe.A == 0 {
+					continue
+				}
+				var pfad clip.Path
+				pfad.Begin(gtx.Ops)
+				leer := true
+				for _, t := range teile {
+					if t.Grund != grund {
+						continue
+					}
+					for i, p := range t.Punkte {
+						if i == 0 {
+							pfad.MoveTo(abb(p))
+						} else {
+							pfad.LineTo(abb(p))
+						}
+					}
+					pfad.Close()
+					leer = false
+				}
+				spec := pfad.End()
+				if !leer {
+					paint.FillShape(gtx.Ops, farbe, clip.Outline{Path: spec}.Op())
+				}
+			}
+		})
 	case document.Text:
 		// Wie der Renderer (F-735): Liegt nur die Spitze in der Ansicht, nur das Dreieck, keine Zeile. Die Vorschau der
 		// Ebenenliste zeigt das Objekt ganz.
@@ -3033,6 +3071,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.strichart.alle()...)
 	alle = append(alle, e.lupenform.alle()...)
 	alle = append(alle, e.blasenform.alle()...)
+	alle = append(alle, e.stempelL.alle()...)
 	alle = append(alle, e.pfeilform.alle()...)
 	alle = append(alle, e.schnell.alle()...)
 	alle = append(alle, e.unten.alle()...) // Vorschauen der Leiste (ADR-0036)
@@ -3148,8 +3187,8 @@ func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(d
 	}
 }
 
-// werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, K, N, M, B,
-// P, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049).
+// werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, K, N, S, M,
+// B, P, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052).
 func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 	k := &e.knoepfe
 	return []werkzeugKnopf{
@@ -3162,6 +3201,7 @@ func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 		{&k.text, canvas.WerkzeugText, i18n.T("Text")},
 		{&k.sprechblase, canvas.WerkzeugSprechblase, i18n.T("Speech bubble")},
 		{&k.nummer, canvas.WerkzeugNummer, i18n.T("Step")},
+		{&k.stempel, canvas.WerkzeugStempel, i18n.T("Stamp")},
 		{&k.lupe, canvas.WerkzeugLupe, i18n.T("Magnifier")},
 		{&k.schwaerzen, canvas.WerkzeugSchwaerzen, i18n.T("Redact")},
 		{&k.verpixeln, canvas.WerkzeugVerpixeln, i18n.T("Pixelate")},
@@ -3198,6 +3238,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.blasenform.hinweis != "" { // Knopf der Blasenform (ADR-0051 Punkt 6)
 		return e.blasenform.hinweis
+	}
+	if e.stempelL.hinweis != "" { // Kachel eines Stempelzeichens (ADR-0052 Punkt 7)
+		return e.stempelL.hinweis
 	}
 	if e.unten.hinweis != "" { // Vorschau der Leiste mit Fokus oder Zeiger (ADR-0036)
 		return e.unten.hinweis
@@ -3243,6 +3286,11 @@ func (e *editor) hinweis() string {
 			return e.grenzText(a) // keine Nummer versprechen, die nicht kommt (F-154)
 		}
 		return fmt.Sprintf(i18n.T("Click to place step number %d."), e.s.D.NaechsteNummer())
+	case canvas.WerkzeugStempel:
+		if a := e.s.Voll(); a != canvas.AblehnungKeine {
+			return e.grenzText(a)
+		}
+		return i18n.T("Click to place a stamp; drag to move it. Pick the symbol in the right bar; corners resize it.")
 	case canvas.WerkzeugLupe:
 		return i18n.T("Drag over the part to magnify. The enlarged copy appears next to it; drag either frame to move it.")
 	case canvas.WerkzeugSchwaerzen:

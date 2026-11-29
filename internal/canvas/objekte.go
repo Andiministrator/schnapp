@@ -71,6 +71,9 @@ func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 			}
 		}
 		return false
+	case document.Stempel: // der ganze Bereich (ADR-0052 Punkt 6)
+		b := v.Bereich
+		return document.Rechteck{Min: b.Min.Minus(document.Pt(tol, tol)), Max: b.Max.Plus(document.Pt(tol, tol))}.Enthaelt(p)
 	case document.Nummer:
 		if p.Minus(v.Mitte).Laenge() <= v.Radius+tol {
 			return true
@@ -164,6 +167,8 @@ func Verschiebe(o document.Objekt, d document.Punkt) document.Objekt {
 	case document.Nummer:
 		v.Mitte = v.Mitte.Plus(d)
 		return v
+	case document.Stempel:
+		return v.Verschoben(d)
 	case document.Freihand: // ein neuer Zug, der alte gehört dem Rückgängig-Stand
 		return v.Verschoben(d)
 	case document.Lupe: // beide Rechtecke; einen Teil allein verschiebt zieheLupenTeil

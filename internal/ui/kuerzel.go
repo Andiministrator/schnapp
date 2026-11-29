@@ -191,7 +191,8 @@ func tastenTabelle() []taste {
 		wz("T", canvas.WerkzeugText),
 		wz("K", canvas.WerkzeugSprechblase), // K wie Kommentar-Blase; frei (ADR-0021 Nachtrag 13 Punkt 5)
 		wz("N", canvas.WerkzeugNummer),
-		wz("M", canvas.WerkzeugLupe), // M wie magnifier (ADR-0033 Punkt 8)
+		wz("S", canvas.WerkzeugStempel), // S wie stamp; allein frei, Strg+S bleibt Speichern (ADR-0052 Punkt 6)
+		wz("M", canvas.WerkzeugLupe),    // M wie magnifier (ADR-0033 Punkt 8)
 		wz("B", canvas.WerkzeugSchwaerzen),
 		wz("P", canvas.WerkzeugVerpixeln),
 		wz("C", canvas.WerkzeugZuschneiden), // ohne Strg; Strg+C bleibt Kopieren

@@ -201,8 +201,8 @@
     "name": "BF29 Leiste ohne Form beim Werkzeug",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tBlasenform: s.Werkzeug == WerkzeugSprechblase}",
-    "neu": "\t\tBlasenform: false}"
+    "alt": "\t\tBlasenform: s.Werkzeug == WerkzeugSprechblase, Stempel:",
+    "neu": "\t\tBlasenform: false, Stempel:"
   },
   {
     "name": "BF30 Leiste ohne Form bei gewählter Blase",

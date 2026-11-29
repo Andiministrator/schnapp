@@ -2358,3 +2358,63 @@ msgstr "Ellipse"
 msgctxt "callout shape"
 msgid "Thought (cloud)"
 msgstr "Gedanke (Wolke)"
+
+msgid "Stamp"
+msgstr "Stempel"
+
+msgid "Stamp “%s”"
+msgstr "Stempel „%s“"
+
+msgid "Click to place a stamp; drag to move it. Pick the symbol in the right bar; corners resize it."
+msgstr "Klicken setzt einen Stempel, Ziehen verschiebt ihn. Das Zeichen wählt die rechte Leiste, die Ecken ändern die Größe."
+
+msgid "Undo / redo"
+msgstr "Rückgängig / wiederholen"
+
+msgctxt "stamp"
+msgid "Check mark"
+msgstr "Haken"
+
+msgctxt "stamp"
+msgid "Cross"
+msgstr "Kreuz"
+
+msgctxt "stamp"
+msgid "Warning"
+msgstr "Warnung"
+
+msgctxt "stamp"
+msgid "Information"
+msgstr "Information"
+
+msgctxt "stamp"
+msgid "Question"
+msgstr "Frage"
+
+msgctxt "stamp"
+msgid "Exclamation mark"
+msgstr "Ausrufezeichen"
+
+msgctxt "stamp"
+msgid "Star"
+msgstr "Stern"
+
+msgctxt "stamp"
+msgid "Plus"
+msgstr "Plus"
+
+msgctxt "stamp"
+msgid "Minus"
+msgstr "Minus"
+
+msgctxt "stamp"
+msgid "Heart"
+msgstr "Herz"
+
+msgctxt "stamp"
+msgid "Idea"
+msgstr "Idee"
+
+msgctxt "stamp"
+msgid "Flag"
+msgstr "Fahne"

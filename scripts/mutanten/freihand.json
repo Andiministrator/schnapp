@@ -126,8 +126,8 @@
     "name": "FH18 Verschiebe ohne Freihand",
     "datei": "internal/canvas/objekte.go",
     "paket": "./internal/canvas",
-    "alt": "\t\treturn v.Verschoben(d)",
-    "neu": "\t\treturn v"
+    "alt": "\tcase document.Freihand: // ein neuer Zug, der alte gehört dem Rückgängig-Stand\n\t\treturn v.Verschoben(d)",
+    "neu": "\tcase document.Freihand: // ein neuer Zug, der alte gehört dem Rückgängig-Stand\n\t\treturn v"
   },
   {
     "name": "FH19 Breite ohne Freihand",

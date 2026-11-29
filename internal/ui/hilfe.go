@@ -107,6 +107,8 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktAusblenden: {aktSperren, func() string { return i18n.T("Hide / lock layer") }},
 	// Werkzeug Freihand (ADR-0049): noch eine Zeile, noch ein Paar.
 	aktGruppieren: {aktGruppierungAufheben, func() string { return i18n.T("Group / ungroup") }},
+	// Werkzeug Stempel (ADR-0052): noch eine Zeile, noch ein Paar.
+	aktRueckgaengig: {aktWiederholen, func() string { return i18n.T("Undo / redo") }},
 }
 
 // hilfePaarZweite sind die zweiten Handlungen der Paare.

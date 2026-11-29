@@ -32,6 +32,7 @@ const (
 	WerkzeugEllipse                     // Ziehen von Ecke zu Ecke, Umschalt = Kreis (ADR-0047)
 	WerkzeugTextmarker                  // Ziehen wie der Pfeil, multiplizierend, Umschalt = waagerecht (ADR-0048)
 	WerkzeugFreihand                    // freier Strich, beim Loslassen geglättet, Umschalt = gerade (ADR-0049)
+	WerkzeugStempel                     // Druck setzt einen Stempel, Ziehen verschiebt ihn (ADR-0052)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -110,13 +111,17 @@ type Stil struct {
 	Lupenform document.Lupenform
 	// Blasenform neuer Texte und Sprechblasen (ADR-0051 Punkt 6); wirkt nur mit Spitze.
 	Blasenform document.Blasenform
+	// Zeichen und Kantenlänge neuer Stempel (ADR-0052 Punkt 7).
+	Stempel        string
+	Stempelgroesse float64
 }
 
 // StandardStil ist die Voreinstellung (ADR-0021 Punkt 4, Strich seit Nachtrag 16).
 func StandardStil() Stil {
 	sch := document.StandardSchatten(1)
 	sch.An = false // aus, mit der Voreinstellung als Werten (ADR-0021 Nachtrag 26)
-	return Stil{Farbe: Beschriftungsfarben[0], Breite: 6, Eckradius: 0, Schriftgrad: 20, Radius: 14, Schatten: sch}
+	return Stil{Farbe: Beschriftungsfarben[0], Breite: 6, Eckradius: 0, Schriftgrad: 20, Radius: 14, Schatten: sch,
+		Stempel: StandardStempel, Stempelgroesse: StandardStempelgroesse}
 }
 
 // StilFuer ist die Voreinstellung für ein Bild der Größe g (ADR-0021 Nachtrag 7): Strich, Schriftgrad und
@@ -133,6 +138,7 @@ func StilMitFaktor(faktor int) Stil {
 	st.Breite *= f
 	st.Schriftgrad *= f
 	st.Radius *= f
+	st.Stempelgroesse *= f
 	st.Schatten.Laenge *= f
 	st.Schatten.Weich *= f
 	return st
@@ -376,6 +382,14 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 		s.zug = zugNeu
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugZuschneiden, WerkzeugStauchen:
 		s.zug, s.rahmen = zugNeu, false
+	case WerkzeugStempel: // wie die Nummer: sofort da, Ziehen verschiebt (ADR-0052 Punkt 6)
+		st := s.mitStilSchatten(neuerStempel(s.Stil, q)).(document.Stempel)
+		id, err := s.D.BeginneNeuenZug(st)
+		if err != nil {
+			return
+		}
+		st.ID = id
+		s.zug, s.neuID, s.startObj = zugNeu, id, st
 	case WerkzeugNummer:
 		n := document.Nummer{Mitte: q, Wert: s.D.NaechsteNummer(), Radius: s.Stil.Radius, Farbe: s.Stil.Farbe}
 		n = s.mitStilSchatten(n).(document.Nummer)
@@ -497,7 +511,7 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 		s.linien = append(l1, l2...)
 		t.ID = s.neuID
 		o = t
-	case WerkzeugNummer:
+	case WerkzeugNummer, WerkzeugStempel:
 		d, linien := s.rasteRechteck(s.startObj.Grenzen(), b.Minus(a), s.neuID)
 		s.linien = linien
 		o = Verschiebe(s.startObj, d)

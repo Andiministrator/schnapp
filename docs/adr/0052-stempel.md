@@ -27,16 +27,16 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
    Renderer, Editor, SVG-Export, Treffer und Budget.
 3. **Unbekannter Name** (Datei einer neueren Fassung): Der Leser behält den Namen und zeichnet das Zeichen
    `question`; die Datei ist nicht beschädigt. So kommen neue Zeichen ohne neue Formatversion dazu.
-4. **Format:** `s:typ="stempel"` mit `s:name`, `s:bereich`, `s:farbe`, `s:grund` (§8.10), **FormatVersion 4**
+4. **Format:** `s:typ="stempel"` mit `s:zeichen` (`s:name` ist schon der Name der Ebene), `s:bereich`, `s:farbe`, `s:grund` (§8.10), **FormatVersion 4**
    (`versionStempel`, nur mit einem Stempel; in Version 1 bis 3 ist ein Stempel beschädigt wie die Lupe in Version 1).
    Darstellung: `<g>` mit einem `<path>` je Vieleck.
 5. **Zeichnen an Nähten** wie die Schritt-Nummer: je sichtbarem Bereich und darauf beschnitten (`jeStueck`).
    Sichtbarkeit und Reichweite am Bereich (die Plakette füllt ihn bis an den Rand, Zeichen ohne Plakette fast). Der
    Trockenlauf zählt die Punkte und die gefüllte Fläche wie bei Kasten und Ellipse.
-6. **Werkzeug Stempel** (Taste S, Symbol `icons.StempelWerkzeug`, nach der Schritt-Nummer): Ein Klick setzt den
-   gewählten Stempel mit der Größe aus dem Stil (Voreinstellung 48 px mal Faktor) mittig auf den Zeiger, Ziehen zieht
-   ein Quadrat von der Druckstelle auf. Griffe an den vier Ecken halten das Seitenverhältnis (wie das Ziel der Lupe).
-   Treffer im Bereich.
+6. **Werkzeug Stempel** (Taste S, Symbol `icons.StempelWerkzeug`, nach der Schritt-Nummer): wie die Schritt-Nummer
+   — ein Druck setzt den gewählten Stempel mit der Größe aus dem Stil (Voreinstellung 48 px mal Faktor) mittig auf den
+   Zeiger, Ziehen bis zum Loslassen verschiebt ihn (mit Einrasten). Die Größe ändern die vier Eckgriffe, die das
+   Seitenverhältnis halten (wie das Ziel der Lupe), und das Feld „Size“ der Leiste. Treffer im Bereich.
 7. **Rechte Leiste:** Abschnitt „Stamp“ mit einem Raster aller Zeichen (Kacheln in der Art der Schnellstile); ein
    Klick wählt das Zeichen für folgende Stempel und ändert einen gewählten Stempel (ein Rückgängig-Schritt, mehrere
    gewählte in einem) und setzt das Farbpaar des Werkzeugs auf das Standardpaar des Zeichens. Farbe = Zeichen,

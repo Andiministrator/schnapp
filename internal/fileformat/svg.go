@@ -22,7 +22,7 @@ import (
 // 2 nur mit einer Lupe (ADR-0033 Punkt 5), einer Sprechblasen-Spitze (ADR-0021 Nachtrag 13 Punkt 7), einem Pfeil,
 // dessen Spitzen von der Voreinstellung abweichen (ADR-0021 Nachtrag 20), einem gemusterten Strich (ADR-0021
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
-const FormatVersion = 3
+const FormatVersion = 4
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -30,7 +30,8 @@ const FormatVersion = 3
 // Nachtrag 25); versionSchatten die erste mit s:schatten an jeder Ebene (ADR-0021 Nachtrag 26 Punkt 6); versionGruppe
 // die erste mit s:gruppe (ADR-0044 Punkt 6); versionEllipse die erste mit s:form am Kasten (ADR-0047 Punkt 6);
 // versionMischung die erste mit s:mischung an jeder Ebene (ADR-0048 Punkt 7). Alle sind Version 2. versionFreihand ist
-// die erste mit dem Objekttyp „freihand“ (ADR-0049 Punkt 6): Version 3.
+// die erste mit dem Objekttyp „freihand“ (ADR-0049 Punkt 6): Version 3. versionStempel ist die erste mit dem
+// Objekttyp „stempel“ (ADR-0052 Punkt 4): Version 4.
 const (
 	versionLupe        = 2
 	versionSpitze      = 2
@@ -41,11 +42,17 @@ const (
 	versionEllipse     = 2
 	versionMischung    = 2
 	versionFreihand    = 3
+	versionStempel     = 4
 )
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
-	for _, o := range objekte { // die höchste zuerst: ein neuer Objekttyp braucht Version 3 (ADR-0049 Punkt 6)
+	for _, o := range objekte { // die höchste zuerst: der Stempel braucht Version 4 (ADR-0052 Punkt 4)
+		if _, ok := o.(document.Stempel); ok {
+			return versionStempel
+		}
+	}
+	for _, o := range objekte { // ein neuer Objekttyp braucht Version 3 (ADR-0049 Punkt 6)
 		if _, ok := o.(document.Freihand); ok {
 			return versionFreihand
 		}
@@ -417,6 +424,36 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.strichart(o.Strich)
 			s.WriteString(`>`)
 			s.freihandDarstellung(o)
+			s.WriteString(`</g>`)
+		case document.Stempel:
+			// Stempel (ADR-0052 Punkt 4): Angaben am <g>, Darstellung ein Pfad je Teil (document.StempelTeile).
+			b := o.Bereich
+			s.WriteString(`<g`)
+			s.attr("s:typ", "stempel")
+			s.ebene(o.Ebenenwerte())
+			s.attr("s:zeichen", o.Name) // s:name ist der Name der Ebene (8.5)
+			s.attr("s:bereich", punkt(b.Min)+" "+punkt(b.Max))
+			s.attr("s:farbe", farbeHex(o.Farbe))
+			s.attr("s:grund", farbeHex(o.Grund))
+			s.WriteString(`>`)
+			for _, t := range document.StempelTeile(o) {
+				var pfad strings.Builder
+				for i, p := range t.Punkte {
+					if i == 0 {
+						pfad.WriteString("M" + punkt(p))
+					} else {
+						pfad.WriteString(" L" + punkt(p))
+					}
+				}
+				s.WriteString(`<path`)
+				s.attr("d", pfad.String()+" Z")
+				if t.Grund {
+					s.farbeSVG("fill", o.Grund)
+				} else {
+					s.farbeSVG("fill", o.Farbe)
+				}
+				s.WriteString(`/>`)
+			}
 			s.WriteString(`</g>`)
 		case document.Kasten:
 			b := o.Bereich
@@ -957,6 +994,9 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 		}
 		p.Strich.Art = l.strichart()
 		return p
+	case "stempel": // ADR-0052 Punkt 4; ein unbekannter Name bleibt und zeigt das Zeichen „question“ (Punkt 3)
+		return document.Stempel{Name: l.text("zeichen"), Bereich: l.bereich("bereich"), Farbe: l.farbe("farbe"),
+			Grund: l.farbe("grund")}
 	case "kasten":
 		k := document.Kasten{Bereich: l.bereich("bereich"), Strich: l.strichMitArt("strich"), Fuellung: l.farbe("fuellung"),
 			Eckradius: l.zahl("eckradius")}
@@ -1111,6 +1151,9 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 				}
 				if l.a["typ"] == "freihand" && version < versionFreihand {
 					return nil, fmt.Errorf("%w: Objekttyp \"freihand\" erst ab Formatversion %d", ErrBeschaedigt, versionFreihand)
+				}
+				if l.a["typ"] == "stempel" && version < versionStempel {
+					return nil, fmt.Errorf("%w: Objekttyp \"stempel\" erst ab Formatversion %d", ErrBeschaedigt, versionStempel)
 				}
 				if o := l.objekt(l.a["typ"]); o != nil {
 					in.objekte = append(in.objekte, o)

@@ -59,6 +59,8 @@ func Griffe(o document.Objekt) []Griff {
 		}
 	case document.Lupe:
 		return lupenGriffe(v)
+	case document.Stempel:
+		return stempelGriffe(v)
 	}
 	return nil
 }
@@ -128,6 +130,8 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 		return v
 	case document.Lupe:
 		return zieheLupenGriff(v, art, p, groesseImOriginal)
+	case document.Stempel:
+		return zieheStempelGriff(v, art, p)
 	}
 	return o
 }

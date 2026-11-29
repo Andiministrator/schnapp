@@ -93,6 +93,8 @@ func Reichweite(o Objekt) Rechteck {
 			return g.Vereint(r)
 		}
 		return g
+	case Stempel: // der Bereich und 1 Pixel für die Kantenglättung (ADR-0052 Punkt 5)
+		return Rechteck{Min: g.Min.Minus(Pt(1, 1)), Max: g.Max.Plus(Pt(1, 1))}
 	case Freihand: // Hülle um die halbe Breite (Grenzen) und 1 Pixel für die Kantenglättung (ADR-0049 Punkt 2)
 		return Rechteck{Min: g.Min.Minus(Pt(1, 1)), Max: g.Max.Plus(Pt(1, 1))}
 	case Pfeil:
