@@ -1091,6 +1091,15 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1175 | [V] | P3 | Sprint 14 | **PDF: Maske auch bei deckendem Bild gepackt und verworfen (Kritik f81ecde K-4).** | behoben aa31c3d (`istDeckend`, PD26) |
 | F-1176 | [V] | P3 | Sprint 14 | **`pdf.Seite` ungeprüft: halbe Angaben, negativer Rand, NaN (Kritik f81ecde K-5).** | behoben aa31c3d (`Seite.pruefe`, PD23–PD25) |
 | F-1177 | [D] | P3 | Sprint 14 | **Lupen-Hinweis und `docs/agents.md` kannten PDF nicht (Kritik f81ecde K-6).** | behoben aa31c3d |
+| F-1178 | [K] | P1 | Sprint 14 | **Drucken: KDE meldet einen gelungenen Druck als Print-Code 2, einen lpr-Fehler als Code 1; Schnapp zeigte Fehler bzw. nichts, dazu „file dialog“ (Kritik 3245c15 K-1).** | behoben 666bf46a (`ErrDruckUnbestaetigt`, `ErrDruckGescheitert`, `TestDruckenAntwortcodes`; Echtprobe auf echtem Drucker an #309) |
+| F-1179 | [K] | P2 | Sprint 14 | **Druckdialog sperrte die übrigen Dateidialoge nicht (nur einseitig) (Kritik 3245c15 K-2).** | behoben 666bf46a (`druckDialogOffen`, `TestDruckDialogSperrtDateidialoge`) |
+| F-1180 | [K] | P2 | Sprint 14 | **Schließen nach bestätigtem Druckdialog verlor den Druck still (Kritik 3245c15 K-3).** | behoben 666bf46a (`druckAbwarten`, `TestDruckAbwarten`) |
+| F-1181 | [V] | P2 | Sprint 14 | **Drucken: Budget, Abzug, Kontext, Titel, Sperren, Faktor und der echte Transport ungetestet; 12 Kritik-Mutanten überlebten (Kritik 3245c15 K-4).** | behoben 666bf46a (Tests, `TestDruckAufEigenemBus`, DR20–DR41) |
+| F-1182 | [K] | P3 | Sprint 14 | **Druckseite: breit definiertes Papier (Ledger) hochkant gedreht (Kritik 3245c15 K-5).** | behoben 666bf46a (`TestDruckSeiteGrenzen`, DR33) |
+| F-1183 | [K] | P3 | Sprint 14 | **Strg+P in der Texteingabe still, Menüeintrag nicht grau bei Zug/Laden/Speichern (Kritik 3245c15 K-6).** | behoben 666bf46a (ADR-0057 Nachtrag 1, `TestDruckenTexteingabeUndGrau`) |
+| F-1184 | [K] | P3 | Sprint 14 | **Orientation `reverse_landscape` mit Unterstrich nicht als quer erkannt (Kritik 3245c15 K-7).** | behoben 666bf46a (`TestDruckwahlUnterstrich`) |
+| F-1185 | [V] | P3 | Sprint 14 | **Druck-Meldungen: Dialog offen, innere Fehlertexte, Papier über MaxSeite (Kritik 3245c15 K-8).** | behoben 666bf46a |
+| F-1186 | [D] | P3 | Sprint 14 | **ADR-0057: „keine Datei auf der Platte“ gilt nur für Schnapp (KDE kopiert für lpr) (Kritik 3245c15 K-9).** | behoben 666bf46a |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
