@@ -266,14 +266,24 @@ func TestDruckAbwarten(t *testing.T) {
 		}
 		time.Sleep(time.Millisecond)
 	}
-	l.e.druckAbwarten(20 * time.Millisecond) // zu kurz: Hinweis auf der Fehlerausgabe
+	mitFrist := func(frist time.Duration) { // ein Mutant, der falsch wartet, scheitert statt zu hängen
+		t.Helper()
+		fertig := make(chan struct{})
+		go func() { l.e.druckAbwarten(frist); close(fertig) }()
+		select {
+		case <-fertig:
+		case <-time.After(frist + 5*time.Second):
+			t.Fatal("druckAbwarten hält die Frist nicht ein")
+		}
+	}
+	mitFrist(20 * time.Millisecond) // zu kurz: Hinweis auf der Fehlerausgabe
 	if !strings.Contains(aus.String(), "print job may be lost") {
 		t.Errorf("Fehlerausgabe %q", aus.String())
 	}
 	l.e.druck.laeuft = true // noch einmal, diesmal mit Erfolg innerhalb der Frist
 	aus.Reset()
 	close(tor)
-	l.e.druckAbwarten(5 * time.Second)
+	mitFrist(5 * time.Second)
 	if aus.Len() != 0 || l.e.druck.laeuft {
 		t.Errorf("Fehlerausgabe %q, läuft %v", aus.String(), l.e.druck.laeuft)
 	}

@@ -1680,3 +1680,14 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #414 bis #4
   (`meldungHaelt == haltFenster`), erreichen eine gemerkte Kopie nicht — beim Zurückholen die Bedingung neu prüfen.
 - **Jeder Weg, der ein Feld schließt, geht über den einen Helfer** (F-1163): ein direktes `b.bearbeite = ""` in einem
   Seitenzweig ließ die Rückfrage scharf, obwohl `feldSchliessen` genau dafür da war.
+- **Portal-Antwortcodes nicht nach der Spezifikation allein deuten** (F-1178, Kritik 3245c15 K-1): xdg-desktop-portal-kde
+  gibt bei `Print` auf einen Drucker den Exit-Code von `lpr` so zurück, dass Erfolg als Code 2 und ein `lpr`-Fehler als
+  Code 1 („abgebrochen“) ankommt. Vor dem Auswerten den Quelltext des Backends lesen; Echtprobe auf echtem Drucker.
+- **Bus-Tests mit eigenem `dbus-daemon` hören auf einem abstrakten Socket** (`unix:abstract=…`), nie auf `unix:dir=` unter
+  `t.TempDir()`: Im Mutantenbaum wird der Pfad zu lang („Socket name too long“), und alle Mutanten des Pakets landen in
+  FEHLER statt ROT.
+- **Jedes Warten im Test hat eine Frist** (`select` mit `time.After`, Schleife mit Ende): Ein Mutant, der das Signal nie
+  setzt, hängt sonst 10 Minuten bis zum Test-Timeout (HÄNGT zählt rot, kostet aber den Lauf).
+- **Testgoroutinen enden vor dem Zurücksetzen der Nähte**: Startet ein Test eine Goroutine, die eine Naht erst später
+  liest, und kehrt vorher zurück, ruft sie nach dem `Cleanup` die echte Funktion (hier: das echte Druck-Portal, Panic
+  „nil context“). Auf ihr Ende warten (`<-fertig`).

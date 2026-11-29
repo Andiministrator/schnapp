@@ -116,7 +116,9 @@ func (p *druckPortal) Print(sender dbus.Sender, parent, titel string, fd dbus.Un
 	p.mu.Lock()
 	p.titel = append(p.titel, titel)
 	p.inhalt = inhalt
-	_ = opt["token"].Store(&p.token)
+	if v, ok := opt["token"]; ok { // fehlt es (Mutant), sieht der Test Token 0 statt eines Absturzes der Attrappe
+		_ = v.Store(&p.token)
+	}
 	code := p.antwort
 	p.mu.Unlock()
 	pfad := RequestPfad(string(sender), opt["handle_token"].Value().(string))
