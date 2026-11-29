@@ -179,3 +179,30 @@ func TestLogoSWieMarke(t *testing.T) {
 		t.Errorf("Bögen: x von %v bis %v, erwartet 0 bis 76", minX, maxX)
 	}
 }
+
+// ADR-0052: Jeder Stempel hat einen eindeutigen Namen und Zeichen im Raster; ein unbekannter Name liefert „question“.
+func TestStempelImRaster(t *testing.T) {
+	namen := map[string]bool{}
+	for _, s := range Stempel {
+		if s.Name == "" || namen[s.Name] || len(s.Zeichen) == 0 {
+			t.Errorf("Stempel %q: Name leer oder doppelt oder ohne Zeichen", s.Name)
+		}
+		namen[s.Name] = true
+		for _, tl := range append(append([]Teil{}, s.Zeichen...), s.Rand...) {
+			for _, p := range tl.Punkte {
+				if p.X < 0 || p.Y < 0 || p.X > Raster || p.Y > Raster || len(tl.Punkte) < 3 {
+					t.Errorf("%s: Punkt %v außerhalb des Rasters", s.Name, p)
+				}
+			}
+		}
+	}
+	if len(Stempel) != 12 {
+		t.Errorf("%d Stempel, ADR-0052 nennt 12", len(Stempel))
+	}
+	if s, ok := StempelNach("unbekannt"); ok || s.Name != "question" {
+		t.Errorf("unbekannter Name: %q %v", s.Name, ok)
+	}
+	if s, ok := StempelNach("warning"); !ok || s.Plakette != PlaketteDreieck || len(s.Rand) == 0 {
+		t.Errorf("warning: %+v %v", s, ok)
+	}
+}
