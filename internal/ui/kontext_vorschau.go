@@ -28,6 +28,10 @@ import (
 // dateimanagerZeigen zeigt eine Datei im Dateimanager; Naht für Tests.
 var dateimanagerZeigen = portal.ZeigeImDateimanager
 
+// dateimanagerGrenze ist die Zahl der Dateien, die „Im Dateimanager zeigen“ höchstens auf einmal übergibt (F-889): Der
+// Dateimanager öffnet je Ordner ein Fenster oder einen Reiter, und eine Nachricht mit Tausenden Pfaden hilft niemandem.
+var dateimanagerGrenze = 100 // Variable: Tests setzen eine kleinere Grenze
+
 // dateimanagerFrist begrenzt den Busaufruf: Startet der Dateimanager per D-Bus-Aktivierung, antwortet er erst danach.
 const dateimanagerFrist = 10 * time.Second
 
@@ -285,10 +289,15 @@ func (e *editor) vorschauWirkung(a aktion) func(gtx layout.Context) {
 			switch a {
 			case aktVorschauZeigen:
 				var abs []string
-				for _, rel := range e.vorschauMarkiert() {
+				markiert := e.vorschauMarkiert()
+				for _, rel := range markiert[:min(len(markiert), dateimanagerGrenze)] {
 					abs = append(abs, e.absVon(rel))
 				}
 				e.dateimanagerStarten(abs...)
+				if len(markiert) > dateimanagerGrenze { // F-889: Obergrenze für ShowItems
+					e.meldeNebenbei(fmt.Sprintf(i18n.T("Showing the first %d of %d selected captures in the file manager."),
+						dateimanagerGrenze, len(markiert)), false)
+				}
 			case aktVorschauPapierkorb:
 				if !e.loeschRuht() {
 					e.papierkorbMarkiert(e.kontext.inLeiste)

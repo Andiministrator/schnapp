@@ -60,8 +60,8 @@
     "name": "HB8 InPapierkorb verschweigt das Verschobene bei Indexfehler (F-678)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif err != nil {\n\t\treturn v, fmt.Errorf(\"%w: %v\", ErrIndex, err)\n\t}\n\treturn v, nil",
-    "neu": "\tif err != nil {\n\t\treturn Verschoben{}, fmt.Errorf(\"%w: %v\", ErrIndex, err)\n\t}\n\treturn v, nil",
+    "alt": "\tif err := b.austragen(map[string]bool{rel: true}); err != nil {\n\t\treturn v, fmt.Errorf(\"%w: %v\", ErrIndex, err)",
+    "neu": "\tif err := b.austragen(map[string]bool{rel: true}); err != nil {\n\t\treturn Verschoben{}, fmt.Errorf(\"%w: %v\", ErrIndex, err)",
     "timeout": "3m"
   },
   {
@@ -108,8 +108,8 @@
     "name": "HB14 InPapierkorb schreibt den Index ohne Sperre",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "(F-686).\n\terr = b.unterSperre(func() error {",
-    "neu": "(F-686).\n\terr = func(f func() error) error { return f() }(func() error {",
+    "alt": "func (b *Bibliothek) austragen(weg map[string]bool) error {\n\treturn b.unterSperre(func() error {",
+    "neu": "func (b *Bibliothek) austragen(weg map[string]bool) error {\n\treturn func(f func() error) error { return f() }(func() error {",
     "timeout": "3m"
   },
   {

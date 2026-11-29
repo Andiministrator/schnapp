@@ -2335,6 +2335,10 @@ msgid "Show in file manager"
 msgstr ""
 
 #: internal/ui/kontext_vorschau.go
+msgid "Showing the first %d of %d selected captures in the file manager."
+msgstr ""
+
+#: internal/ui/kontext_vorschau.go
 msgid "No file manager available to show the file (org.freedesktop.FileManager1 missing)."
 msgstr ""
 
@@ -2410,6 +2414,10 @@ msgstr ""
 #: internal/ui/lupenform.go
 msgctxt "magnifier shape"
 msgid "Rectangle"
+msgstr ""
+
+#: internal/ui/markierung.go
+msgid "Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."
 msgstr ""
 
 #: internal/ui/markierung.go

@@ -169,11 +169,50 @@ func (b *Bibliothek) inPapierkorb(ein Eintrag, jetzt time.Time, frist time.Durat
 // andere Fehler heißt „nicht verschoben“. Der Aufrufer unterscheidet also mit errors.Is(err, ErrIndex).
 func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fehler error) {
 	defer errprefix.Defer("library", &fehler)
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	v, err := b.inPapierkorbEine(rel, jetzt)
+	if err != nil {
+		return Verschoben{}, err
+	}
+	if err := b.austragen(map[string]bool{rel: true}); err != nil {
+		return v, fmt.Errorf("%w: %v", ErrIndex, err)
+	}
+	return v, nil
+}
+
+// InPapierkorbMehrere legt die Aufnahmen rels wie InPapierkorb in den Papierkorb, führt den Index aber einmal für alle
+// nach statt je Aufnahme (F-889: Lesen und Schreiben des ganzen Index je Aufnahme machte das Wegwerfen vieler
+// quadratisch). fehler hat je Eintrag von rels den Fehler des Verschiebens (nil: verschoben). Ist mindestens eine
+// verschoben, der Index aber nicht nachgeführt, trägt indexFehler ErrIndex (Erfolg mit Warnung wie bei InPapierkorb,
+// F-678); sonst nil. Doppelte Pfade in rels zählen beim zweiten Mal als fehlend (os.ErrNotExist).
+func (b *Bibliothek) InPapierkorbMehrere(rels []string, jetzt time.Time) (fehler []error, indexFehler error) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	fehler = make([]error, len(rels))
+	weg := make(map[string]bool, len(rels))
+	for i, rel := range rels {
+		if _, err := b.inPapierkorbEine(rel, jetzt); err != nil {
+			fehler[i] = errprefix.Wrap("library", err)
+			continue
+		}
+		weg[rel] = true
+	}
+	if len(weg) == 0 {
+		return fehler, nil
+	}
+	if err := b.austragen(weg); err != nil {
+		return fehler, errprefix.Wrap("library", fmt.Errorf("%w: %v", ErrIndex, err))
+	}
+	return fehler, nil
+}
+
+// inPapierkorbEine prüft rel und verschiebt die Aufnahme samt .trashinfo in den Papierkorb, entfernt ihre Vorschau,
+// lässt den Index aber stehen. Läuft unter b.mu.
+func (b *Bibliothek) inPapierkorbEine(rel string, jetzt time.Time) (Verschoben, error) {
 	if !(Eintrag{Pfad: rel, Breite: 1, Hoehe: 1}).gueltig() {
 		return Verschoben{}, fmt.Errorf("%w: %q", ErrPfad, rel)
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
 	quelle := filepath.Join(b.Orte.Ablage, filepath.FromSlash(rel))
 	st, err := os.Lstat(quelle)
 	if err != nil {
@@ -191,24 +230,25 @@ func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fe
 		return Verschoben{}, err
 	}
 	_ = b.entferneVorschau(rel) // keine Kopie im Cache zurücklassen (F-51)
-	// Lesen-Ändern-Schreiben unter der Sperre des Index, gegen einen zweiten Prozess (F-686).
-	err = b.unterSperre(func() error {
+	return v, nil
+}
+
+// austragen streicht die Einträge der Pfade weg aus dem Index, in einem Lesen-Ändern-Schreiben unter der Sperre des
+// Index, gegen einen zweiten Prozess (F-686). Läuft unter b.mu.
+func (b *Bibliothek) austragen(weg map[string]bool) error {
+	return b.unterSperre(func() error {
 		g, err := b.lade()
 		if err != nil {
 			return err
 		}
 		var rest []Eintrag
 		for _, ein := range g.Eintraege {
-			if ein.Pfad != rel {
+			if !weg[ein.Pfad] {
 				rest = append(rest, ein)
 			}
 		}
 		return b.schreibeIndex(rest)
 	})
-	if err != nil {
-		return v, fmt.Errorf("%w: %v", ErrIndex, err)
-	}
-	return v, nil
 }
 
 // verschiebe legt die Datei quelle (Aufnahme rel) samt .trashinfo in den Papierkorb. Läuft unter b.mu.

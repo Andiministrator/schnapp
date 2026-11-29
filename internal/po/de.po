@@ -2430,3 +2430,9 @@ msgstr "Bereich aufziehen, der hell bleibt; der Rest des Bilds wird abgedunkelt.
 
 msgid "Duplicate / delete"
 msgstr "Doppeln / löschen"
+
+msgid "Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."
+msgstr "%d Aufnahmen in den Papierkorb legen? Zum Bestätigen innerhalb von 10 Sekunden noch einmal Entf drücken (oder noch einmal wählen)."
+
+msgid "Showing the first %d of %d selected captures in the file manager."
+msgstr "Der Dateimanager zeigt die ersten %d von %d markierten Aufnahmen."

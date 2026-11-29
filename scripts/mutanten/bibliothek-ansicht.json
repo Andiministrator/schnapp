@@ -164,8 +164,8 @@
     "name": "BA24 Papierkorb führt den Index nicht nach",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "if ein.Pfad != rel {",
-    "neu": "if true {"
+    "alt": "func (b *Bibliothek) austragen(weg map[string]bool) error {\n\treturn b.unterSperre(func() error {",
+    "neu": "func (b *Bibliothek) austragen(weg map[string]bool) error {\n\tweg = nil\n\treturn b.unterSperre(func() error {"
   },
   {
     "name": "BA25 Papierkorb lässt die Vorschau liegen",

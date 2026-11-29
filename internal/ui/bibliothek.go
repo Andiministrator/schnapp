@@ -96,6 +96,12 @@ type bibAnsicht struct {
 	// Papierkorb und Schlagworte schreiben die Bibliothek im Hintergrund; währenddessen ruht die Bedienung des Rasters.
 	arbeit       chan bibArbeit
 	arbeitLaeuft bool
+	// rueckfrage ist die gemerkte Menge einer Rückfrage des Papierkorbs vieler (papierkorbBestaetigt, F-889) und bis
+	// wann ein zweites Auslösen sie bestätigt; gilt für Leiste und Ansicht.
+	rueckfrage struct {
+		rels []string
+		bis  time.Time
+	}
 
 	sucheKnopf, zeitraumKnopf, agentenKnopf, zurueckKnopf widget.Clickable
 	flaeche                                               int // Zeigerziel des Rasters (Klick, Mausrad, Zeiger)

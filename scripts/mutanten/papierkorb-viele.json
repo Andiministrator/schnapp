@@ -1,0 +1,93 @@
+[
+  {
+    "name": "PV1 Index je Aufnahme",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\tweg[rel] = true\n\t}",
+    "neu": "\t\tweg[rel] = true\n\t\t_ = b.austragen(map[string]bool{rel: true})\n\t}"
+  },
+  {
+    "name": "PV2 Index-Schritt auch ohne Verschobenes",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif len(weg) == 0 {\n\t\treturn fehler, nil\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "PV3 Indexfehler verschluckt",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\treturn fehler, errprefix.Wrap(\"library\", fmt.Errorf(\"%w: %v\", ErrIndex, err))",
+    "neu": "\t\treturn fehler, nil"
+  },
+  {
+    "name": "PV4 Fehler je Aufnahme fehlt",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tfehler[i] = errprefix.Wrap(\"library\", err)\n",
+    "neu": "\t\t\t_ = i\n"
+  },
+  {
+    "name": "PV6 ErrIndex-Zweig der Oberfläche fehlt",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ta.index = errors.Is(idx, library.ErrIndex)",
+    "neu": "\t\ta.index = false && errors.Is(idx, library.ErrIndex)"
+  },
+  {
+    "name": "PV7 keine Rückfrage",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.papierkorbBestaetigt(rels) {\n\t\treturn\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "PV8 Rückfrage ohne Frist",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
+    "neu": "gleich := slices.Equal(r.rels, rels)"
+  },
+  {
+    "name": "PV9 Rückfrage ohne Mengenvergleich",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)",
+    "neu": "gleich := r.rels != nil && jetzt.Before(r.bis)"
+  },
+  {
+    "name": "PV10 Bestätigung gilt mehrfach",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tr.rels, r.bis = nil, time.Time{}\n\tif len(rels) < papierkorbRueckfrageAb",
+    "neu": "\tif len(rels) < papierkorbRueckfrageAb"
+  },
+  {
+    "name": "PV11 Rückfrage trotz Sperre",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif grund := e.papierkorbGesperrt(); grund != \"\" { // erst fragen",
+    "neu": "\tif grund := e.papierkorbGesperrt(); false && grund != \"\" { // erst fragen"
+  },
+  {
+    "name": "PV12 Schwelle mit kleiner-gleich",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "if len(rels) < papierkorbRueckfrageAb || gleich {",
+    "neu": "if len(rels) <= papierkorbRueckfrageAb || gleich {"
+  },
+  {
+    "name": "PV13 Dateimanager ohne Grenze",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "markiert[:min(len(markiert), dateimanagerGrenze)]",
+    "neu": "markiert"
+  },
+  {
+    "name": "PV14 Grenze ohne Meldung",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "if len(markiert) > dateimanagerGrenze { // F-889",
+    "neu": "if false { // F-889"
+  }
+]

@@ -15,6 +15,7 @@ import (
 	"image/color"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/event"
@@ -257,6 +258,9 @@ func (e *editor) papierkorbMehrere(rels []string, offen string, nachbarn []strin
 		e.papierkorbAnfrage(rels[0], offen != "", nachbarn)
 		return
 	}
+	if !e.papierkorbBestaetigt(rels) {
+		return
+	}
 	var rest []string
 	for _, rel := range rels {
 		if rel != offen {
@@ -275,6 +279,35 @@ func (e *editor) papierkorbMehrere(rels []string, offen string, nachbarn []strin
 		return
 	}
 	e.papierkorbArbeit(rest, offen != "")
+}
+
+// papierkorbRueckfrageAb ist die Zahl markierter Aufnahmen, ab der der Papierkorb eine Bestätigung verlangt (F-889,
+// ADR-0036 Zusatz Karte #373 Punkt 2): Strg+A und Entf in der ungefilterten Ansicht legten sonst die ganze Bibliothek
+// mit einem Tastendruck weg. Unter der Schwelle bleibt es beim einen Tastendruck — der Papierkorb ist rückholbar.
+var papierkorbRueckfrageAb = 20 // Variable: Tests setzen eine kleinere Schwelle
+
+// papierkorbBestaetigtFrist ist die Zeit, in der das zweite Auslösen die Rückfrage bestätigt.
+const papierkorbBestaetigtFrist = 10 * time.Second
+
+// papierkorbBestaetigt meldet, ob der Papierkorb für rels jetzt laufen darf. Ab papierkorbRueckfrageAb Aufnahmen
+// verlangt er ein zweites Auslösen mit derselben Menge innerhalb der Frist (Entf, Kontextmenü, ✕ — gleich welcher
+// Weg); das erste Auslösen merkt die Menge und fragt in der Fußzeile. Jeder andere Aufruf vergisst die Rückfrage.
+func (e *editor) papierkorbBestaetigt(rels []string) bool {
+	r := &e.bibl.rueckfrage
+	jetzt := leisteUhr()
+	gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
+	r.rels, r.bis = nil, time.Time{}
+	if len(rels) < papierkorbRueckfrageAb || gleich {
+		return true
+	}
+	if grund := e.papierkorbGesperrt(); grund != "" { // erst fragen, wenn es danach auch geht
+		e.meldeNebenbei(grund, false)
+		return false
+	}
+	r.rels, r.bis = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtFrist)
+	e.melde(fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
+		len(rels)), false)
+	return false
 }
 
 // papierkorbGesperrt sagt, warum der Papierkorb gerade nicht geht (leer: er geht), mit den Texten von
@@ -306,22 +339,22 @@ func (e *editor) papierkorbArbeit(rels []string, offenBleibt bool) {
 	b, jetzt := e.bib.Bibliothek, leisteUhr()
 	rels = append([]string(nil), rels...)
 	e.bibArbeitenMit(bibArbeit{papierkorb: true, rels: rels, offenBleibt: offenBleibt}, func(a *bibArbeit) {
-		for _, rel := range rels {
-			_, err := b.InPapierkorb(rel, jetzt)
+		// Ein Index-Schritt für alle (F-889); ErrIndex: verschoben, nur der Index ist nicht nachgeführt (F-678).
+		fehler, idx := papierkorbMehrereFn(b, rels, jetzt)
+		a.index = errors.Is(idx, library.ErrIndex)
+		for _, err := range fehler {
 			switch {
 			case err == nil:
 				a.anzahl++
-			case errors.Is(err, library.ErrIndex): // verschoben, nur der Index ist nicht nachgeführt (F-678)
-				a.anzahl++
-				a.index = true
-			default:
-				if a.err == nil {
-					a.err = err
-				}
+			case a.err == nil:
+				a.err = err
 			}
 		}
 	})
 }
+
+// papierkorbMehrereFn ist library.Bibliothek.InPapierkorbMehrere; Tests ersetzen es (F-899: Zweig ErrIndex).
+var papierkorbMehrereFn = (*library.Bibliothek).InPapierkorbMehrere
 
 // papierkorbMehrereFertig meldet das Ende einer Arbeit mit mehreren Aufnahmen (bibliothekArbeitFertig).
 func (e *editor) papierkorbMehrereFertig(r bibArbeit) {

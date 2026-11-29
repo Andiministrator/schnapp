@@ -453,7 +453,8 @@ Mehrfachmarkierung erweitert dieselbe Liste des Kontextmenüs.
 6. **Kontextmenü mit mehreren:** „Show N captures in file manager“ (ein Aufruf `ShowItems` mit allen) · „Move N captures
    to trash“. Öffnen und Schlagworte entfallen bei mehreren.
 7. **Papierkorb mehrerer:** eine Arbeit im Hintergrund (`bibArbeiten`), die Aufnahmen nacheinander über
-   `library.InPapierkorb` (je Aufnahme unter der Index-Sperre); die Meldung nennt, wie viele gingen und warum eine nicht.
+   `library.InPapierkorb` (je Aufnahme unter der Index-Sperre; *seit Zusatz Karte #373 ein Index-Schritt für alle über
+   `InPapierkorbMehrere`, Rückfrage ab 20*); die Meldung nennt, wie viele gingen und warum eine nicht.
    Ist die offene Aufnahme markiert, wechselt der Editor zuerst zur nächsten **nicht markierten** Nachbarin (Weg des
    Zusatzes zu Karte #347) und legt danach die offene und die übrigen markierten in den Papierkorb. Gibt es keine nicht
    markierte, bleibt die offene, die übrigen gehen, und die Meldung sagt es. Scheitert der Wechsel, geht keine.
@@ -472,3 +473,33 @@ Mehrfachmarkierung erweitert dieselbe Liste des Kontextmenüs.
 Tests `internal/libview/markierung_test.go`, `internal/ui/markierung_test.go`, `internal/portal/dateimanager_test.go`;
 Mutanten `scripts/mutanten/markierung.json` (MK1–MK61, MK31 ff. nach der Kritik); Sichtprobe `scripts/drehbuecher/markierung-361.txt`
 (Probe-Bibliothek, legt nichts in den Papierkorb).
+
+## Zusatz (29.11.2026, Karte #373, Teil a: Papierkorb vieler; Claude Opus 5.5)
+Grundlage: F-889 (Kritik #361 K-3) und F-899. Entscheidung zur Rückfrage: Claude im Auftrag Andis („arbeite
+selbstständig“).
+
+1. **Ein Index-Schritt für alle (F-889).** `library.InPapierkorbMehrere` verschiebt jede Aufnahme wie `InPapierkorb`
+   (gleiche Prüfungen, `.trashinfo`, Vorschau entfernt) und streicht danach alle verschobenen in **einem**
+   Lesen-Ändern-Schreiben unter der Index-Sperre (`austragen`). Vorher las und schrieb jede Aufnahme den ganzen Index:
+   n Aufnahmen bei m Einträgen kosteten n·m, jetzt n + m. Fehler stehen je Aufnahme; ist mindestens eine verschoben, der
+   Index aber nicht nachgeführt, kommt `ErrIndex` (Erfolg mit Warnung wie F-678, die Oberfläche fordert den Abgleich an).
+   Punkt 7 von Teil 1 gilt damit ohne „je Aufnahme unter der Index-Sperre“. Einen Fortschritt in der Fußzeile gibt es
+   nicht: Ohne Index-Schritt je Aufnahme bleibt je Datei ein Umbenennen, das Ganze dauert auch bei Tausenden kaum länger
+   als das Neulesen danach.
+2. **Rückfrage ab 20 Aufnahmen.** Ab `papierkorbRueckfrageAb` = 20 markierten Aufnahmen legt das erste Auslösen (Entf,
+   Kontextmenü) nichts weg, sondern fragt in der Fußzeile; dieselbe Menge innerhalb von 10 s noch einmal ausgelöst
+   bestätigt (`papierkorbBestaetigt`). Eine andere Menge, eine abgelaufene Frist oder jedes weitere Auslösen fragt neu,
+   eine Bestätigung gilt einmal. Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
+   gefragt, sondern die Sperre gemeldet. Warum kein Dialog: Der Papierkorb ist rückholbar, ein modaler Dialog wäre für
+   eine rückholbare Handlung zu schwer; die Schwelle fängt das versehentliche Strg+A, Entf über der ganzen Bibliothek ab,
+   unter ihr bleibt es beim einen Tastendruck. Die Zahl 20 liegt über dem, was man in der Leiste oder einem Monat
+   der Ansicht von Hand markiert, und weit unter einer ganzen Bibliothek.
+3. **„Im Dateimanager zeigen“ höchstens 100 Dateien** (`dateimanagerGrenze`): Der Dateimanager öffnet je Ordner ein
+   Fenster oder einen Reiter; mehr übergibt der Editor nicht und sagt in der Fußzeile, wie viele er zeigt.
+4. **F-899:** Der Papierkorb mehrerer ruft die Bibliothek über die Naht `papierkorbMehrereFn`; ein Test fährt den Zweig
+   `ErrIndex` (alle zählen als verschoben, Abgleich angefordert).
+5. **Offen (Teil b und c der Karte #373):** Exportieren mehrerer in einen Ordner, Kopieren mehrerer (gerenderte Exporte,
+   ADR zuerst), Schlagworte für mehrere.
+
+Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
+`scripts/mutanten/papierkorb-viele.json` (PV1–PV14 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.
