@@ -299,7 +299,6 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		s.zug = zugAnsicht
 		return
 	}
-	o := s.sichtbareObjekte() // Verborgenes ist nicht zu greifen (ADR-0023 Punkt 7)
 	q := s.original(p)
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {
 		if art, ok := GriffTreffer(sel, q, s.toleranz()); ok && s.D.BeginneZug(sel.Kennung()) == nil {
@@ -323,7 +322,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		}
 		return
 	}
-	if id, ok := Treffer(o, q, s.toleranz()); ok {
+	if id, ok := s.treffer(q); ok { // Verborgenes ist nicht zu greifen (ADR-0023 Punkt 7)
 		if s.Umschalt { // Umschalt+Klick nimmt hinzu oder heraus (ADR-0039 Punkt 2), mit seiner Gruppe (ADR-0044)
 			s.schalteGruppe(id)
 			return

@@ -2237,10 +2237,6 @@ msgid "Lock layer"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Copy"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Paste"
 msgstr ""
 
@@ -2258,6 +2254,10 @@ msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Whole image"
+msgstr ""
+
+#: internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Copy"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go

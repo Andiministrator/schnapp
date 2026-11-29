@@ -82,10 +82,51 @@ func TestSpotlightVerborgenerBereich(t *testing.T) {
 	if offen, objekt := s.KontextBei(f(70, 80)); !offen || !objekt || s.Auswahl != sp {
 		t.Errorf("KontextBei: offen %v, Objekt %v, Auswahl %d (Soll %d)", offen, objekt, s.Auswahl, sp)
 	}
+	if !s.VerborgenesSpotlight() {
+		t.Error("VerborgenesSpotlight nach dem Rechtsklick falsch")
+	}
 	s.waehleNur(0)
-	// Linksklick: freie Fläche bleibt frei (Auswahlrahmen).
+	// K-3: Die obere und linke Kante des sichtbaren Bilds gehören dazu (halboffen), die rechte nicht.
+	for _, fall := range []struct {
+		q    document.Punkt
+		soll bool
+	}{{document.Pt(0, 80), true}, {document.Pt(70, 0), true}, {document.Pt(89.5, 80), true}, {document.Pt(90, 80), false}} {
+		if id, ok := s.trefferKontext(fall.q); ok != fall.soll || ok && id != sp {
+			t.Errorf("Kante %v: %d %v, Soll %v", fall.q, id, ok, fall.soll)
+		}
+	}
+	// Linksklick, Zeiger und Doppelklick: freie Fläche bleibt frei (Auswahlrahmen, K-4).
 	if id, ok := s.treffer(document.Pt(70, 80)); ok {
 		t.Errorf("Linksklick frei trifft %d", id)
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	klick(s, f(70, 80), false)
+	if s.Auswahl != 0 {
+		t.Errorf("Linksklick frei wählt %d", s.Auswahl)
+	}
+	frei := f(70, 80)
+	if z := s.Zeiger(&frei); z != ZeigerStandard {
+		t.Errorf("Zeiger über freier Fläche %v", z)
+	}
+	s.Druecken(f(70, 80), TastePrimaer)
+	s.Ziehen(f(75, 85))
+	if s.zug != zugRahmen {
+		t.Errorf("Ziehen auf freier Fläche: Zug %v, Soll Auswahlrahmen", s.zug)
+	}
+	s.Loslassen(f(80, 90))
+	s.waehleNur(0)
+	s.SetzeWerkzeug(WerkzeugText) // Klick auf freie Fläche legt einen neuen Text an, wählt nicht das Spotlight
+	klick(s, f(70, 80), false)
+	if s.Auswahl == sp {
+		t.Error("Textwerkzeug greift das verborgene Spotlight")
+	}
+	s.TextAbbrechen()
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.waehleNur(0)
+	klick(s, f(70, 80), false)
+	klick(s, f(70, 80), false) // Doppelklick
+	if s.Auswahl == sp {
+		t.Error("Doppelklick greift das verborgene Spotlight")
 	}
 	// Sichtbarer heller Bereich: kein Griff über die ganze Fläche, nicht verborgen.
 	sicht, _ := s.D.Hinzufuegen(spotlight(document.R(document.Pt(60, 10), document.Pt(80, 30))))
@@ -97,6 +138,17 @@ func TestSpotlightVerborgenerBereich(t *testing.T) {
 	}
 	if n := s.VerborgeneObjekte(); n != vorher+1 {
 		t.Errorf("verborgen mit sichtbarem Spotlight %d, Soll %d", n, vorher+1)
+	}
+	if s.waehleNur(sicht); s.VerborgenesSpotlight() {
+		t.Error("sichtbares Spotlight gilt als verborgen")
+	}
+	if s.waehleNur(k); s.VerborgenesSpotlight() {
+		t.Error("Kasten gilt als verborgenes Spotlight")
+	}
+	versteckt, _ := s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(150, 20), document.Pt(190, 80)),
+		Fuellung: SpotlightDunkel})
+	if s.waehleNur(versteckt); s.VerborgenesSpotlight() {
+		t.Error("verborgener Kasten gilt als verborgenes Spotlight")
 	}
 }
 
@@ -134,6 +186,8 @@ func TestSpotlightRandKeine(t *testing.T) {
 	if k := mustKasten(t, s, ia); k.Strich.Farbe.A != 0 || k.Strich.Farbe.R != 200 || k.Fuellung != SpotlightDunkel {
 		t.Errorf("Rand %+v, Füllung %+v", k.Strich, k.Fuellung)
 	}
+	// Das Werkzeug merkt es auch bei mehreren (unten geprüft): vorher wieder deckend stellen.
+	s.aendereStil(WerkzeugSpotlight, func(st *Stil) { st.Farbe.A = 255 })
 	// Mehrere: nur wenn alle Träger der Farbe Spotlights sind.
 	s.setzeAuswahl(ib, []int{ia, p})
 	s.SetzeFeld(FeldVordergrund)
@@ -148,6 +202,32 @@ func TestSpotlightRandKeine(t *testing.T) {
 	if k := mustKasten(t, s, ib); k.Strich.Farbe.A != 0 {
 		t.Errorf("zweites Spotlight %+v", k.Strich)
 	}
+	if st := s.stilVon(WerkzeugSpotlight); st.Farbe.A != 0 { // das Werkzeug merkt „Keine“ (tools.ini, K-5)
+		t.Errorf("Werkzeugstil %+v", st.Farbe)
+	}
+	// Sperre: während des Speicherns und im Zug wirkt „Keine“ nicht.
+	b2 := mustKasten(t, s, ib)
+	b2.Strich.Farbe.A = 255
+	if err := s.D.Ersetzen(b2); err != nil {
+		t.Fatal(err)
+	}
+	s.waehleNur(ib)
+	s.SetzeFeld(FeldVordergrund)
+	if _, err := s.SpeichernJetzt(); err != nil {
+		t.Fatal(err)
+	}
+	if s.KeineFarbe() || mustKasten(t, s, ib).Strich.Farbe.A == 0 {
+		t.Error("„Keine“ während des Speicherns")
+	}
+	s.SpeichernEnde(false, nil)
+	s.setzeAuswahl(ib, []int{ia})
+	s.SetzeFeld(FeldVordergrund)
+	s.Druecken(f(135, 75), TastePrimaer)
+	s.Ziehen(f(140, 80))
+	if !s.Zieht() || s.KeineFarbe() {
+		t.Error("„Keine“ im Zug")
+	}
+	s.Loslassen(f(140, 80))
 	// Ohne Objekt: das Werkzeug Spotlight.
 	s.SetzeWerkzeug(WerkzeugSpotlight)
 	s.SetzeFeld(FeldVordergrund)

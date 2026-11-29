@@ -103,5 +103,95 @@
     "paket": "./internal/ui",
     "alt": "\t\te.s.KeineFarbe() // Füllung",
     "neu": "\t\te.s.KeineFuellung() // Füllung"
+  },
+  {
+    "name": "SG16 Linksklick greift verborgene Spotlights (Kritik M1)",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif id, ok := s.treffer(q); ok { // Verborgenes ist nicht zu greifen",
+    "neu": "\tif id, ok := s.trefferKontext(q); ok { // Verborgenes ist nicht zu greifen"
+  },
+  {
+    "name": "SG17 Doppelklick greift verborgene Spotlights (Kritik M2)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif id, ok := s.treffer(s.original(p)); ok {",
+    "neu": "\t\tif id, ok := s.trefferKontext(s.original(p)); ok {",
+    "aequivalent": true,
+    "grund": "Der Zweig handelt nur bei einem Text; trefferKontext liefert erst jedes andere Objekt (erste Runde) und ein verborgenes Spotlight nur, wo sonst nichts liegt — das ist nie ein Text, der Weg danach ist derselbe wie ohne Treffer."
+  },
+  {
+    "name": "SG18 Textwerkzeug greift verborgene Spotlights (Kritik M3)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif id, ok := s.treffer(q); ok {",
+    "neu": "\t\tif id, ok := s.trefferKontext(q); ok {",
+    "aequivalent": true,
+    "grund": "Der Zweig handelt nur bei einem Text; trefferKontext liefert erst jedes andere Objekt (erste Runde) und ein verborgenes Spotlight nur, wo sonst nichts liegt — das ist nie ein Text, der Weg danach ist derselbe wie ohne Treffer."
+  },
+  {
+    "name": "SG19 Zeiger über verborgenem Spotlight (Kritik M4)",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif _, ok := s.treffer(q); ok {",
+    "neu": "\tif _, ok := s.trefferKontext(q); ok {"
+  },
+  {
+    "name": "SG20 Werkzeug merkt Keine bei mehreren nicht (Kritik M5)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.aendereStil(w, func(st *Stil) { st.Farbe.A = 0 })",
+    "neu": "\t\t\t_ = w"
+  },
+  {
+    "name": "SG21 Keine ohne Sperre (Kritik M6)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Zieht() || s.gesperrt() || !s.KeineMoeglich() {",
+    "neu": "\tif !s.KeineMoeglich() {"
+  },
+  {
+    "name": "SG22 hsvGemerkt bleibt (Kritik M7)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft\n\t\ts.hsvGemerkt = false\n",
+    "neu": "\tif s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft\n",
+    "aequivalent": true,
+    "grund": "FarbeHSV vergleicht hsv.Farbe(c.A) mit der Farbe; nach „Keine“ (Deckkraft 0, Farbton bleibt) passt der gemerkte Farbton weiter, das Zurücksetzen ändert nichts Sichtbares (Kritik #411 K-5, wie K219-6)."
+  },
+  {
+    "name": "SG23 Hinweis No border fehlt (Kritik M8)",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.s.AktivesFeld() == canvas.FeldVordergrund {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "SG24 Objektmenü ohne Bild-Einträge",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\tif s.VerborgenesSpotlight() { // ADR-0053",
+    "neu": "\tif false { // ADR-0053"
+  },
+  {
+    "name": "SG25 VerborgenesSpotlight ohne Sichtbarkeit",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn ok && ist && k.Aussen && !s.D.SpotlightBereichSichtbar(k)",
+    "neu": "\treturn ok && ist && k.Aussen"
+  },
+  {
+    "name": "SG26 VerborgenesSpotlight für jeden Kasten",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn ok && ist && k.Aussen && !s.D.SpotlightBereichSichtbar(k)",
+    "neu": "\treturn ok && ist && !s.D.SpotlightBereichSichtbar(k)"
+  },
+  {
+    "name": "SG27 Kante geschlossen statt halboffen",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "Max: q.Plus(document.Pt(randEps, randEps))})",
+    "neu": "Max: q})"
   }
 ]

@@ -44,11 +44,25 @@ func (s *Sitzung) treffer(q document.Punkt) (int, bool) {
 // erreichbar (Löschen, Ausblenden), ohne dem Linksklick den Auswahlrahmen auf freier Fläche zu nehmen (ADR-0053
 // Nachtrag 4 Punkt 2, F-1110 a).
 func (s *Sitzung) trefferKontext(q document.Punkt) (int, bool) {
-	imBild := s.D.Sichtbar(document.Rechteck{Min: q, Max: q})
+	// Halboffen wie die Pixel: Ein Punkt auf der oberen oder linken Kante eines sichtbaren Bereichs gehört dazu, einer
+	// auf der unteren oder rechten nicht (Sichtbar verlangt bei einem Rechteck der Breite 0 einen Punkt echt innen, K-3).
+	imBild := s.D.Sichtbar(document.Rechteck{Min: q, Max: q.Plus(document.Pt(randEps, randEps))})
 	return trefferMit(s.sichtbareObjekte(), q, s.toleranz(), func(k document.Kasten) bool {
 		return imBild && !s.D.SpotlightBereichSichtbar(k)
 	})
 }
+
+// VerborgenesSpotlight meldet, ob die Hauptauswahl ein Spotlight ist, dessen heller Bereich ganz im Verborgenen liegt
+// (ADR-0053 Nachtrag 4 Punkt 2). Der Rechtsklick greift es überall auf freier Fläche; sein Kontextmenü trägt dann auch
+// die Einträge des Bilds, sonst wären „Ganzes Bild“, Einfügen und Export per Rechtsklick nicht mehr erreichbar (K-1).
+func (s *Sitzung) VerborgenesSpotlight() bool {
+	o, ok := s.D.Objekt(s.Auswahl)
+	k, ist := o.(document.Kasten)
+	return ok && ist && k.Aussen && !s.D.SpotlightBereichSichtbar(k)
+}
+
+// randEps macht aus einem Punkt ein Rechteck, das Sichtbar halboffen prüft (trefferKontext).
+const randEps = 1e-6
 
 func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 	switch v := o.(type) {

@@ -9,6 +9,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"slices"
 	"testing"
 
 	"gioui.org/io/pointer"
@@ -192,6 +193,11 @@ func TestFarbpaarKeineAmSpotlightRand(t *testing.T) {
 	if k.paarRahmen[paarKeine].Empty() {
 		t.Fatal("„keine“ fehlt beim Rand des Spotlights")
 	}
+	l.maus(pointer.Move, mittenPunkt(k.paarRahmen[paarKeine]), 0)
+	l.setle()
+	if k.ff.hinweis != "No border" {
+		t.Errorf("Hinweis %q, Soll „No border“", k.ff.hinweis)
+	}
 	l.klick(mittenPunkt(k.paarRahmen[paarKeine]))
 	o, _ := l.e.s.D.Objekt(id)
 	if sp := o.(document.Kasten); sp.Strich.Farbe.A != 0 || sp.Fuellung != canvas.SpotlightDunkel {
@@ -199,5 +205,52 @@ func TestFarbpaarKeineAmSpotlightRand(t *testing.T) {
 	}
 	if l.e.s.AktivesFeld() != canvas.FeldVordergrund {
 		t.Errorf("nach „keine“: Feld %v, Soll Farbe", l.e.s.AktivesFeld())
+	}
+}
+
+// ADR-0053 Nachtrag 4 Punkt 2 (Kritik K-1): Das Kontextmenü eines Spotlights mit verborgenem hellem Bereich trägt nach
+// den Einträgen des Objekts auch die des Bilds (Einfügen, Export, Einpassen, „Ganzes Bild“); ein sichtbares nicht.
+func TestKontextVerborgenesSpotlightMitBild(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	g := l.e.s.D.Groesse()
+	if err := l.e.s.D.SetzeZuschnitt(image.Rect(0, 0, g.X/2, g.Y)); err != nil {
+		t.Fatal(err)
+	}
+	r := document.R(document.Pt(float64(g.X)*0.7, 2), document.Pt(float64(g.X)*0.9, float64(g.Y)-2))
+	id, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: r, Aussen: true, Fuellung: canvas.SpotlightDunkel})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.e.s.Auswahl = id
+	l.e.kontext.objekt = true
+	akt := func() []aktion {
+		var a []aktion
+		for _, en := range l.e.kontextEintraege() {
+			a = append(a, en.akt)
+		}
+		return a
+	}
+	got := akt()
+	for _, a := range []aktion{aktLoeschen, aktEinfuegen, aktExport, aktEinpassen, aktGanzesBild} {
+		if !slices.Contains(got, a) {
+			t.Errorf("Eintrag %v fehlt: %v", a, got)
+		}
+	}
+	if slices.Index(got, aktEinfuegen) < slices.Index(got, aktLoeschen) {
+		t.Errorf("Bild-Einträge vor denen des Objekts: %v", got)
+	}
+	if n := len(l.e.kontextEintraege()); n > len(l.e.menue.eintraege) {
+		t.Errorf("%d Einträge, %d Plätze", n, len(l.e.menue.eintraege))
+	}
+	sp := r
+	sp.Min.X, sp.Max.X = 2, float64(g.X)/4 // jetzt sichtbar
+	o, _ := l.e.s.D.Objekt(id)
+	k := o.(document.Kasten)
+	k.Bereich = sp
+	if err := l.e.s.D.Ersetzen(k); err != nil {
+		t.Fatal(err)
+	}
+	if got := akt(); slices.Contains(got, aktGanzesBild) {
+		t.Errorf("sichtbares Spotlight mit Bild-Einträgen: %v", got)
 	}
 }

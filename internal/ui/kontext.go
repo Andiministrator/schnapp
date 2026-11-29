@@ -96,6 +96,23 @@ func ebenenSchalterTexte(s *canvas.Sitzung, eb document.Ebene) (aus, sperr strin
 	return aus, sperr
 }
 
+// bildEintraege sind die Einträge des Kontextmenüs, die dem Bild gelten (ohne Kopieren: das kopiert mit Auswahl die
+// Objekte).
+func (e *editor) bildEintraege() []menueEintrag {
+	s := e.s
+	en := []menueEintrag{
+		{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !e.einf.laeuft},
+		{akt: aktExport, text: i18n.T("Export…"), an: !e.exportOffen},
+		{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau()},
+		{akt: aktEinpassen, text: i18n.T("Fit"), an: true, gruppe: true},
+		{akt: aktEins, text: "1:1", an: true},
+	}
+	if s.KannGanzesBild() {
+		en = append(en, menueEintrag{akt: aktGanzesBild, text: i18n.T("Whole image"), an: true, gruppe: true})
+	}
+	return en
+}
+
 // kontextEintraege sind die Einträge der Liste (ADR-0038 Punkt 2), je nachdem, ob sie einem Objekt gilt.
 func (e *editor) kontextEintraege() []menueEintrag {
 	if e.kontext.vorschau != "" {
@@ -103,18 +120,7 @@ func (e *editor) kontextEintraege() []menueEintrag {
 	}
 	s := e.s
 	if !e.kontext.objekt || s.Auswahl == 0 {
-		en := []menueEintrag{
-			{akt: aktKopieren, text: i18n.T("Copy"), an: true},
-			{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !e.einf.laeuft},
-			{akt: aktExport, text: i18n.T("Export…"), an: !e.exportOffen},
-			{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau()},
-			{akt: aktEinpassen, text: i18n.T("Fit"), an: true, gruppe: true},
-			{akt: aktEins, text: "1:1", an: true},
-		}
-		if s.KannGanzesBild() {
-			en = append(en, menueEintrag{akt: aktGanzesBild, text: i18n.T("Whole image"), an: true, gruppe: true})
-		}
-		return en
+		return append([]menueEintrag{{akt: aktKopieren, text: i18n.T("Copy"), an: true}}, e.bildEintraege()...)
 	}
 	eb, _ := s.GewaehlteEbene()
 	an := s.KannEbene()
@@ -146,6 +152,11 @@ func (e *editor) kontextEintraege() []menueEintrag {
 		erklaerung: grau, gruppe: true})
 	if s.KannTauschen() {
 		en = append(en, menueEintrag{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: true})
+	}
+	if s.VerborgenesSpotlight() { // ADR-0053 Nachtrag 4 Punkt 2 (K-1): auch das Bild bleibt per Rechtsklick erreichbar
+		bild := e.bildEintraege()
+		bild[0].gruppe = true
+		en = append(en, bild...)
 	}
 	return en
 }

@@ -108,14 +108,21 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
 1. **Spotlights zuletzt im Treffer (ersetzt Punkt 5 in einem Fall).** `canvas.Treffer` prüft erst alle übrigen
    Objekte von oben nach unten, dann die Spotlights. Ein Klick in den hellen Bereich trifft also zuerst, was dort liegt,
    auch unter dem Spotlight in der Ebenenfolge („erst beschriften, dann hervorheben“); das Spotlight nur, wo sonst nichts
-   liegt, sowie über seinen Rand und die Ebenenliste. Nicht einstellbar: Eine Einstellung verschöbe die Frage nur, und
+   liegt, auch am Rand erst nach den übrigen Objekten (liegt das Spotlight ganz über einem gefüllten Objekt, ist es
+   per Linksklick nur über Ebenenliste, Strg+A oder den Auswahlrahmen zu wählen), sonst über die Ebenenliste. Nicht
+   einstellbar: Eine Einstellung verschöbe die Frage nur, und
    die Ebenenliste erreicht jedes Objekt. Rechtsklick, Doppelklick, Zeigerform und Texteingabe nehmen denselben Treffer.
 2. **Verborgener heller Bereich.** Liegt der helle Bereich ganz im Verborgenen (`Dokument.SpotlightBereichSichtbar`
    falsch: außerhalb des Zuschnitts oder in Streifen), dunkelt das Spotlight weiter ab (Punkt 4), zählt aber zu den
    verborgenen Beschriftungen (`Sitzung.VerborgeneObjekte`, Meldung nach Zuschneiden und Stauchen). Greifbar bleibt es
    über den **Rechtsklick**: Er trifft es an jedem Punkt im sichtbaren Bild, an dem sonst nichts liegt
    (`Sitzung.trefferKontext`), das Kontextmenü bietet Löschen, Ausblenden, Sperren. Der Linksklick bleibt beim Treffer
-   aus Teil 1; sonst nähme ein verborgenes Spotlight auf freier Fläche den Auswahlrahmen weg.
+   aus Teil 1; sonst nähme ein verborgenes Spotlight auf freier Fläche den Auswahlrahmen weg. Weil der Rechtsklick
+   damit das Bild-Menü verdrängt, trägt das Kontextmenü eines so gewählten Spotlights nach seinen eigenen Einträgen
+   auch die des Bilds (Einfügen, Export, Text aus Bild, Einpassen, 1:1, „Ganzes Bild“; `Sitzung.VerborgenesSpotlight`,
+   Kritik K-1). „Im sichtbaren Bild“ ist halboffen wie die Pixel: Die obere und linke Kante eines sichtbaren Bereichs
+   zählen dazu, die untere und rechte nicht (K-3). Ein gewähltes Spotlight bleibt nach Zuschneiden oder Stauchen
+   gewählt, auch wenn sein Bereich dabei verschwindet: Entf und die Leiste wirken weiter auf es.
 3. **Rand auf „Keine“.** Ist die Farbe (Feld Vordergrund) das Ziel und gilt sie nur Spotlights — das gewählte Objekt,
    bei mehreren alle Träger der Farbe, ohne Objekt das Werkzeug —, steht „Keine“ vorn in den Farbfeldern wie bei der
    Füllung (`Sitzung.KeineMoeglich`, `KeineFarbe`; Hinweis „No border“). Ein Klick setzt die Deckkraft des Rands auf 0,
