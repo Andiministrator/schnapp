@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -689,4 +690,24 @@ func TestBibliothekPapierkorbIndexfehlerIstErfolg(t *testing.T) {
 		t.Errorf("Meldung %+v", l.e.meldung)
 	}
 	l.bibRuhig()
+}
+
+// F-1153: Schlagworte einzeln geschrieben, nur der Index nicht (library.ErrIndex): Erfolg melden und beim nächsten
+// Lesen abgleichen, wie der Mehrfachweg. Mutanten SI1, SI2 in scripts/mutanten/bibliothek-ansicht.json.
+func TestBibliothekSchlagworteIndexfehlerIstErfolg(t *testing.T) {
+	l := bibLauf(t, 3)
+	l.bibRuhig()
+	var abgleiche atomic.Int32
+	alt := gleicheAb
+	gleicheAb = func(*library.Bibliothek) { abgleiche.Add(1) }
+	t.Cleanup(func() { gleicheAb = alt })
+	l.e.unten.abgleich, l.e.bibl.abgleich = false, false
+	l.e.bibliothekArbeitFertig(bibArbeit{rel: l.rel(0), err: fmt.Errorf("library: %w", library.ErrIndex)})
+	if l.e.meldung.Fehler || l.e.meldung.Text != "Keywords saved." {
+		t.Errorf("Meldung %+v", l.e.meldung)
+	}
+	l.bibRuhig()
+	if abgleiche.Load() == 0 {
+		t.Error("kein Abgleich nach dem Indexfehler")
+	}
 }

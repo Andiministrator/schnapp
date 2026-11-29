@@ -364,5 +364,19 @@
     "paket": "./internal/ui",
     "alt": "\t_ = e.bibliothekAbholen()\n",
     "neu": "\n"
+  },
+  {
+    "name": "SI1 Schlagworte einzeln: ErrIndex als Fehler (F-1153)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(r.err, library.ErrIndex):\n\t\t// Schlagworte geschrieben",
+    "neu": "\tcase false:\n\t\t// Schlagworte geschrieben"
+  },
+  {
+    "name": "SI2 Schlagworte einzeln: ErrIndex ohne Abgleich (F-1153)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.melde(i18n.T(\"Keywords saved.\"), false)\n\t\te.abgleichAnfordern()\n",
+    "neu": "\t\te.melde(i18n.T(\"Keywords saved.\"), false)\n"
   }
 ]
