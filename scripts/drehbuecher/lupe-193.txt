@@ -5,7 +5,8 @@
 # Erwartet:
 #  01 Werkzeug Lupe (Taste M): Quelle (480,320)–(540,380) über grünem Grund, Ecke des weißen und des schwarzen
 #     Balkens; Ziel rechts daneben im Abstand 16, doppelt so groß, scharfe Pixelkanten; rote Rahmen eckig, Linie
-#     zwischen den Rahmen; Leiste „AUSWAHL: LUPE“ mit Strichstärke, „Vergrößerung 2×“, Ebene „Lupe“ mit Vorschau.
+#     zwischen den Rahmen; Leiste „AUSWAHL: LUPE“ mit Strichstärke, Strichart, „Form“ (drei Knöpfe, Rechteck hervorgehoben, ADR-0050),
+#     „Vergrößerung 2×“ („+“ bei (1512,313)), Ebene „Lupe“ mit Vorschau.
 #  02 nach „+“: Vergrößerung 3×, Ziel wächst von links oben.
 #  03 Schwärzen (B) über einen Teil der Quelle: dieselbe Stelle im Ziel sofort schwarz.
 #  04 Auswählen (V), Ziel ins Blau gezogen: nur das Ziel bewegt sich, die Linie folgt.

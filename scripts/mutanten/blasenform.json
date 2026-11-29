@@ -250,15 +250,15 @@
     "name": "BF36 Körper gilt immer als sichtbar",
     "datei": "internal/document/blasenform.go",
     "paket": "./internal/document",
-    "alt": "\t\tif vieleckSchneidet(u, st.Quelle) {",
-    "neu": "\t\tif vieleckSchneidet(u, st.Quelle) || true {"
+    "alt": "\t\t\tif lo < float64(y.b) && hi > float64(y.a) {",
+    "neu": "\t\t\tif lo < float64(y.b) || hi > float64(y.a) || true {"
   },
   {
-    "name": "BF37 Kanten durchs Innere nicht geprüft",
+    "name": "BF37 Kantenschnitt am Streifenrand fehlt",
     "datei": "internal/document/blasenform.go",
     "paket": "./internal/document",
-    "alt": "\t\tif ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {",
-    "neu": "\t\tif false && ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {"
+    "alt": "\t\t\tif (p.X-x)*(q.X-x) < 0 {",
+    "neu": "\t\t\tif false {"
   },
   {
     "name": "BF38 Merker liefert nichts",
@@ -301,5 +301,19 @@
     "paket": "./internal/canvas",
     "alt": "\t\tt.Blasenform = document.BlaseEckig // ohne Spitze keine Form",
     "neu": "\t\t// ohne Spitze keine Form"
+  },
+  {
+    "name": "BF44 Sichtaufwand nicht gezählt",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tz.ellipsenKosten(z.d.BlasenSichtAufwand(v)) // die Sichtbarkeit des Körpers je Abschnitt (F-1075)\n",
+    "neu": ""
+  },
+  {
+    "name": "BF45 Sichtaufwand ohne Abschnitte",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/render",
+    "alt": "\treturn len(t.geometrie().umriss) * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))",
+    "neu": "\t_ = k\n\treturn len(t.geometrie().umriss)"
   }
 ]

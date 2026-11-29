@@ -17,7 +17,7 @@ type Blasenform uint8
 const (
 	BlaseEckig      Blasenform = iota // Rechteck des Schilds (Nullwert, wie bisher)
 	BlaseAbgerundet                   // Ecken mit BlasenRundung Schriftgraden
-	BlasePille                        // Radius die halbe Höhe
+	BlasePille                        // Radius die halbe kürzere Seite (meist die halbe Höhe)
 	BlaseEllipse                      // Ellipse um die Tinte
 )
 
@@ -208,7 +208,7 @@ type blasenGeometrie struct {
 }
 
 // blasenMerker hält die zuletzt gerechneten Geometrien runder Blasen (F-1070, Klasse F-1023): Spitzendreieck,
-// Sprechblase, Enthaelt und die Sichtbarkeit fragen je Bild mehrfach nach, und ein Ellipsen-Körper hat bis zu 4096
+// Sprechblase, Enthaelt und die Sichtbarkeit fragen je Bild mehrfach nach, und ein Ellipsen-Körper hat bis zu 512
 // Punkte. Der Schlüssel bestimmt das Ergebnis ganz, also braucht der Merker keine Benachrichtigung; über
 // blasenMerkerGrenze Einträgen fängt er neu an. Die Sperre schützt Aufrufe aus mehreren Goroutinen.
 var blasenMerker = struct {
@@ -269,57 +269,64 @@ func (t Text) ImKoerper(p Punkt, tol float64) bool {
 	return imVieleck(u, p) || abstandZumUmriss(u, p) <= tol
 }
 
-// koerperSichtbar meldet, ob der Körper der runden Blase t einen sichtbaren Bereich schneidet (F-1069): Die Ecken des
-// Körperrahmens liegen außerhalb des Körpers und zählen nicht.
+// koerperSichtbar meldet, ob der Körper der runden Blase t einen sichtbaren Bereich mit positiver Fläche schneidet
+// (F-1069): Die Ecken des Körperrahmens liegen außerhalb des Körpers und zählen nicht. Je senkrechtem sichtbaren
+// Abschnitt rechnet sie einmal die Ausdehnung des (konvexen) Körpers in y und hält sie gegen die waagerechten
+// Abschnitte: Abschnitte · Punkte statt Stücke · Punkte (F-1075, Verify V-1).
 func (d *Dokument) koerperSichtbar(t Text) bool {
 	u := t.geometrie().umriss
-	for _, st := range d.Stuecke(t.Grenzen()) {
-		if vieleckSchneidet(u, st.Quelle) {
-			return true
+	k := t.Grenzen()
+	ys := d.abbY.abschnitte(k.Min.Y, k.Max.Y)
+	if len(ys) == 0 {
+		return false
+	}
+	for _, x := range d.abbX.abschnitte(k.Min.X, k.Max.X) {
+		lo, hi, ok := ausdehnungInStreifen(u, float64(x.a), float64(x.b))
+		if !ok {
+			continue
+		}
+		for _, y := range ys { // höchstens so viele wie Nähte plus eins, sortiert
+			if lo < float64(y.b) && hi > float64(y.a) {
+				return true
+			}
 		}
 	}
 	return false
 }
 
-// vieleckSchneidet meldet, ob das konvexe Vieleck v das Rechteck r mit positiver Fläche schneidet: eine Ecke von v im
-// Inneren von r, eine Ecke von r im Inneren von v, oder eine Kante von v kreuzt das Innere von r.
-func vieleckSchneidet(v []Punkt, r Rechteck) bool {
-	innen := func(p Punkt) bool { return p.X > r.Min.X && p.X < r.Max.X && p.Y > r.Min.Y && p.Y < r.Max.Y }
+// ausdehnungInStreifen liefert die Ausdehnung des konvexen Vielecks v in y innerhalb des senkrechten Streifens
+// a < x < b; ok ist false, wenn v den Streifen nicht mit positiver Breite schneidet (nur berührt oder verfehlt).
+func ausdehnungInStreifen(v []Punkt, a, b float64) (lo, hi float64, ok bool) {
+	xmin, xmax := math.Inf(1), math.Inf(-1)
 	for _, p := range v {
-		if innen(p) {
-			return true
-		}
+		xmin, xmax = math.Min(xmin, p.X), math.Max(xmax, p.X)
 	}
-	m := r.Min.Plus(r.Max).Mal(0.5)
-	for _, p := range []Punkt{r.Min, Pt(r.Max.X, r.Min.Y), r.Max, Pt(r.Min.X, r.Max.Y), m} {
-		if imVieleck(v, p) && innen(p.Plus(m.Minus(p).Mal(1e-9))) {
-			return true
-		}
+	l, r := math.Max(a, xmin), math.Min(b, xmax)
+	if !(r > l) {
+		return 0, 0, false
 	}
-	// Kante durch das Innere: die Strecke gegen r beschneiden (Liang–Barsky).
-	for i, a := range v {
-		b := v[(i+1)%len(v)]
-		t0, t1 := 0.0, 1.0
-		d := b.Minus(a)
-		ok := true
-		for _, q := range [][2]float64{{-d.X, a.X - r.Min.X}, {d.X, r.Max.X - a.X}, {-d.Y, a.Y - r.Min.Y}, {d.Y, r.Max.Y - a.Y}} {
-			if q[0] == 0 {
-				if q[1] <= 0 {
-					ok = false
-					break
-				}
-				continue
-			}
-			t := q[1] / q[0]
-			if q[0] < 0 {
-				t0 = math.Max(t0, t)
-			} else {
-				t1 = math.Min(t1, t)
+	lo, hi = math.Inf(1), math.Inf(-1)
+	nimm := func(y float64) { lo, hi = math.Min(lo, y), math.Max(hi, y) }
+	for i, p := range v {
+		if p.X >= l && p.X <= r {
+			nimm(p.Y)
+		}
+		q := v[(i+1)%len(v)]
+		for _, x := range []float64{l, r} { // Schnitt der Kante mit den Rändern des Streifens
+			if (p.X-x)*(q.X-x) < 0 {
+				nimm(p.Y + (q.Y-p.Y)*(x-p.X)/(q.X-p.X))
 			}
 		}
-		if ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {
-			return true
-		}
 	}
-	return false
+	return lo, hi, hi > lo
+}
+
+// BlasenSichtAufwand ist die Zahl der Schritte, die die Sichtbarkeitsprüfung des Körpers von t kostet (Punkte mal
+// senkrechte Abschnitte im Körperrahmen); 0 für eckige Blasen. Der Trockenlauf zählt sie (F-1075).
+func (d *Dokument) BlasenSichtAufwand(t Text) int {
+	if !t.rundeForm() || t.Hintergrund.A == 0 {
+		return 0
+	}
+	k := t.Grenzen()
+	return len(t.geometrie().umriss) * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))
 }

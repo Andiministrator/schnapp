@@ -168,10 +168,15 @@ func TestBlasenSichtbarKoerperUndMerker(t *testing.T) {
 	if schrift, _ := d.TextSichtbar(tx); !schrift {
 		t.Error("schmaler Streifen durch den Körper gilt als unsichtbar")
 	}
-	// Ein Balken quer durch ein hohes Rechteck: weder Ecken noch Mitte des einen liegen im anderen, nur Kanten kreuzen.
-	if !vieleckSchneidet([]Punkt{Pt(0, 4.5), Pt(10, 4.5), Pt(10, 5.5), Pt(0, 5.5)}, R(Pt(4, 0), Pt(6, 20))) ||
-		vieleckSchneidet([]Punkt{Pt(0, 0), Pt(3, 0), Pt(0, 3)}, R(Pt(4, 4), Pt(6, 6))) {
-		t.Error("vieleckSchneidet")
+	// Ausdehnung im Streifen: Balken quer durch; Dreieck, das den Streifen nur an einer Ecke berührt (V-2: keine Fläche).
+	if lo, hi, ok := ausdehnungInStreifen([]Punkt{Pt(0, 4.5), Pt(10, 4.5), Pt(10, 5.5), Pt(0, 5.5)}, 4, 6); !ok || lo != 4.5 || hi != 5.5 {
+		t.Errorf("Balken: %v %v %v", lo, hi, ok)
+	}
+	if _, _, ok := ausdehnungInStreifen([]Punkt{Pt(0, 0), Pt(3, 0), Pt(0, 3)}, 3, 5); ok {
+		t.Error("Berührung an einer Ecke gilt als Schnitt")
+	}
+	if lo, hi, ok := ausdehnungInStreifen([]Punkt{Pt(0, 0), Pt(10, 0), Pt(0, 10)}, 4, 6); !ok || lo != 0 || hi != 6 {
+		t.Errorf("schräge Kante: %v %v %v", lo, hi, ok)
 	}
 	// Merker: zweimal dieselbe Geometrie; Ellipse höchstens 4 · blasenViertelMax Punkte, auch riesig.
 	if a, b := Sprechblase(tx), Sprechblase(tx); &a[0] != &b[0] {

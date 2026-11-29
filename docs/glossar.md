@@ -32,7 +32,7 @@
 | **Schritt-Nummer** | Nummerierter Kreis, der beim Setzen selbst hochzählt. |
 | **Stempel** | Fertiges Symbol aus einer durchsuchbaren Sammlung (Icon-Sets oder eigene). |
 | **Schnellstil** | Gespeicherter Satz aus Farbe, Strichstärke, Schrift und, bei eigenen, Schatten für ein Werkzeug. Eingebaute stehen fest im Programm, eigene (höchstens 16 je Art) in `styles.ini` (ADR-0037). |
-| **Sprechblase** | Text mit Spitze (`document.Text.Spitze`), kein eigenes Objekt; Werkzeug K. Ohne Füllung zwei Schenkel statt Fläche (ADR-0021 Nachtrag 13). |
+| **Sprechblase** | Text mit Spitze (`document.Text.Spitze`), kein eigenes Objekt; Werkzeug K. Ohne Füllung zwei Schenkel statt Fläche (ADR-0021 Nachtrag 13). Form des Körpers (Oberfläche „Shape“): eckig (Voreinstellung), abgerundet, Pille, Ellipse (`document.Text.Blasenform`, nur mit Spitze, Format `s:form`, ADR-0051). |
 | **Spitze (Sprechblase)** | Punkt im Original, auf den die Sprechblase zeigt; nicht die Pfeilspitze. |
 | **Pfeil-Stil, Pfeilspitze (Kopf), Linie** | Pfeil-Stil heißt die Wahl der Spitze je Ende eines Pfeils (Anfang bei A, Ende bei B): gefülltes Dreieck, schlank, eingekerbt, offen, halb, Punkt, Raute, Quadrat, Querstrich oder keine; in Datei und Agenten-Schnittstelle `triangle`, `narrow`, `notched`, `open`, `half`, `dot`, `diamond`, `square`, `bar`, `none`. Keine an beiden Enden ist die **Linie**; sie bleibt das Objekt Pfeil (ADR-0021 Nachträge 19 und 20). |
 | **Übernahme** | Eine Datei außerhalb der Ablage wird mit ihrer ersten Änderung als Aufnahme in die Bibliothek kopiert (der Editor speichert sofort, `uebernahmePruefen`); ohne Änderung kommt nichts hinein. Gleiche Inhalte führt `imports.jsonl` beim Öffnen über die SHA-256-Summe zur vorhandenen Aufnahme (ADR-0016 Nachträge 10 und 11). |
@@ -54,7 +54,7 @@
 | **schnapp-ocr** | Eigenes Hilfsprogramm (Modul `ocr/`): tesseract als WebAssembly mit eingebautem Deutsch und Englisch, springt ein, wenn kein `tesseract` installiert ist; langsamer, eine Sprache je Lauf (ADR-0035 Nachtrag 1). |
 | **Bereichsmodus** | Einmaliger Zustand nach Strg+Umschalt+T: Ziehen wählt den Bereich der Texterkennung, das Werkzeug bleibt. |
 | **Spotlight** | Alles außer einem Bereich abdunkeln. |
-| **Lupe (Beschriftung)** | Vergrößerter Ausschnitt, neben die Stelle gesetzt. |
+| **Lupe (Beschriftung)** | Vergrößerter Ausschnitt, neben die Stelle gesetzt. Englisch „Magnifier“; Form von Quelle und Ziel (Oberfläche „Shape“): Rechteck (Voreinstellung), abgerundet, Ellipse (`document.Lupe.Form`, Format `s:form`, ADR-0050). |
 | **Blatt** | Mehrere Bilder auf einer Fläche (Vorher-nachher, Schritt-für-Schritt). |
 | **Zeichenpakete** | Die aus einem Schwesterprojekt übernommenen Go-Pakete `svg`, `raster`, `geo` (ADR-0012). |
 | **Wechsel** | Öffnen einer anderen Aufnahme im selben Editorfenster (Leiste der letzten Aufnahmen oder volle Ansicht der Bibliothek): erst wird die offene gespeichert wie mit Strg+S, dann die neue geladen; solange ruht das Bearbeiten. Kein Wechsel bei offenem Export, laufender Texteingabe, Zug, Arbeit der Ansicht oder laufendem Kopieren. ADR-0036, `internal/ui/wechsel.go`. Der Verlauf der verlassenen Aufnahme bleibt im Fenster gemerkt (→ Fortsetzen). |

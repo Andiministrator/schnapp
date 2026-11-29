@@ -676,6 +676,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 		// Runde Blase: die Punkte des Körpers zählen wie die einer Ellipse (F-1070, Klasse F-1023); gerechnet wird er einmal
 		// je Blase (document merkt ihn).
 		z.ellipsenKosten(document.BlasenPunkte(v))
+		z.ellipsenKosten(z.d.BlasenSichtAufwand(v)) // die Sichtbarkeit des Körpers je Abschnitt (F-1075)
 		// Nur die Spitze sichtbar (Schild weggeschnitten oder ganz im Streifen): nur das Dreieck, keine Zeile (F-735).
 		nurSpitze := z.d.NurSpitzeSichtbar(v)
 		if sa, sp, sb, ok := v.Spitzendreieck(); ok {

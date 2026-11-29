@@ -75,3 +75,56 @@ func TestBlasenformAufwandZaehltPunkte(t *testing.T) {
 		t.Errorf("Aufwand der Ellipsen-Blase nur %.0f höher (%d Punkte)", diff, document.BlasenPunkte(tx))
 	}
 }
+
+// F-1075 (Verify V-1): Viele Ellipsen-Blasen, das Bild in der leeren Ecke des Körperrahmens, dazu 40 Nähte je Achse:
+// Die Sichtbarkeit des Körpers kostet Abschnitte · Punkte statt Stücke · Punkte, und der Trockenlauf zählt sie.
+func TestBlasenformSichtbarkeitVieleNaehte(t *testing.T) {
+	d := weissesDokument(t, 300, 300)
+	var st []document.Streifen
+	for i := range 40 {
+		v := 20 + 6*i
+		st = append(st, document.Streifen{Von: v, Bis: v + 2}, document.Streifen{Zeilen: true, Von: v, Bis: v + 2})
+	}
+	if err := d.SetzeStreifen(st); err != nil {
+		t.Fatal(err)
+	}
+	sp := document.Pt(150, 150)
+	vorlage := document.Text{Inhalt: "Hallo", Schriftgrad: 2000, Hintergrund: color.NRGBA{R: 255, A: 255}, Spitze: &sp,
+		Blasenform: document.BlaseEllipse}
+	// Die rechte untere Ecke des Körperrahmens auf die rechte untere Ecke des Bilds legen: Das Bild liegt dann in der
+	// leeren Ecke des Rahmens, außerhalb der Ellipse.
+	g := vorlage.Grenzen()
+	vorlage.Ort = document.Pt(300-g.Max.X, 300-g.Max.Y)
+	for range 300 {
+		hinzu(t, d, vorlage)
+	}
+	o := d.Objekte()[0].(document.Text)
+	if schrift, _ := d.TextSichtbar(o); schrift {
+		t.Fatalf("Voraussetzung: Körper %v nicht im Bild 300×300", o.Grenzen())
+	}
+	if d.BlasenSichtAufwand(o) < document.BlasenPunkte(o)*40 {
+		t.Errorf("Sichtaufwand %d bei %d Punkten und 41 Abschnitten", d.BlasenSichtAufwand(o), document.BlasenPunkte(o))
+	}
+	// Der Trockenlauf zählt die Sichtprüfung (Punkte mal Abschnitte) zusätzlich zu den Punkten; Vergleich mit dem
+	// Dokument ohne Blase.
+	ohne := weissesDokument(t, 300, 300)
+	if err := ohne.SetzeStreifen(st); err != nil {
+		t.Fatal(err)
+	}
+	hinzu(t, ohne, vorlage)
+	mit := weissesDokument(t, 300, 300)
+	if err := mit.SetzeStreifen(st); err != nil {
+		t.Fatal(err)
+	}
+	// mit: dieselben Nähte ohne Blase (die eckige trüge Glyphenkosten, die die runde hier nicht hat).
+	if diff, soll := Aufwand(ohne)-Aufwand(mit), musterGewicht*float64(d.BlasenSichtAufwand(o)); diff < soll {
+		t.Errorf("Aufwand der runden Blase nur %.3g höher, Soll mindestens %.3g", diff, soll)
+	}
+	t0 := time.Now()
+	for _, x := range d.Objekte() {
+		d.TextSichtbar(x.(document.Text))
+	}
+	if dt := time.Since(t0); ellipseZeitPruefen && dt > 500*time.Millisecond {
+		t.Errorf("300 × TextSichtbar mit 40 Nähten je Achse: %v", dt)
+	}
+}

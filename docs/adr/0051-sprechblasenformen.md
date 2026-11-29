@@ -24,7 +24,7 @@ einschließen, und die Spitze muss auf einem gekrümmten Rand sitzen.
    Schild (Tinte plus `TextInnenabstand`) bleibt der Ausgangspunkt, der Text steht unverändert am `Ort`:
    - **abgerundet:** derselbe Rahmen, Eckradius 0,75 Schriftgrad (`BlasenRundung`, höchstens die halbe kürzere Seite).
      Die Ecke schneidet so nicht in die Tinte, die um den Innenabstand (0,25 Grad) eingerückt ist.
-   - **Pille:** gleiche Höhe, Radius die halbe Höhe; so viel breiter, dass die Ecken der Tinte (Schild ohne
+   - **Pille:** gleiche Höhe, Radius die halbe kürzere Seite (meist die halbe Höhe); so viel breiter, dass die Ecken der Tinte (Schild ohne
      Innenabstand) mit 0,1 Grad Luft (`pillenRand`) im Halbkreis liegen. Bei einer Zeile ist das kaum breiter als das Schild.
    - **Ellipse:** die Ellipse durch die um √2 vergrößerten Ecken der Tinte, um den Innenabstand geweitet.
 3. **Umriss und Spitze generisch:** Der Körper ist ein Vieleck (`Blasenkoerper`: abgerundet und Pille aus
@@ -51,7 +51,7 @@ einschließen, und die Spitze muss auf einem gekrümmten Rand sitzen.
 - `document` (Form, Körper, generische Spitze), `render`, `ui`, `fileformat` (Attribut, Pfad aus vielen Punkten),
   `canvas`, `settings`, Übersetzungen.
 - Eine Sprechblase mit runder Form ist größer als ihr Schild; Umschalten der Spitze ändert dann die Größe des Rahmens.
-- Der SVG-Pfad einer runden Blase trägt die abgetasteten Punkte, keine Bögen (geändert durch Nachtrag 1 Punkt 3).
+- Der SVG-Pfad einer runden Blase trägt die abgetasteten Punkte, keine Bögen (Punktzahl begrenzt durch Nachtrag 1 Punkt 3).
 
 ## Nachtrag 1 (29.11.2026): Kritik #321 (F-1069 bis F-1074)
 **Status:** Akzeptiert (Claude Opus 5.5, im Auftrag Andis: „beseitige die findings“). Grundlage: Kritik zu e43b00f
@@ -74,3 +74,14 @@ einschließen, und die Spitze muss auf einem gekrümmten Rand sitzen.
    Sprechblase und das Einschalten der Spitze nehmen sie aus dem Stil des Werkzeugs Sprechblase, das Ausschalten setzt
    sie auf eckig zurück. Der Schreiber schreibt `s:form` nur mit `s:spitze`, der Leser liest es nur dort; ein Text ohne
    Spitze hebt die Datei also nicht mehr auf Version 2.
+
+## Nachtrag 2 (29.11.2026): Verify der Nacharbeit (F-1075 bis F-1077)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify zu c7139c6 (Fable, V-1 bis V-3). Ändert Nachtrag 1 Punkt 1.
+
+1. **Sichtbarkeit je Abschnitt (F-1075, [S]).** `koerperSichtbar` prüfte das Vieleck gegen jedes sichtbare Stück
+   (Stücke · Punkte, bei vielen Nähten Sekunden je Blase, ungezählt). Jetzt rechnet es je senkrechtem sichtbaren
+   Abschnitt einmal die Ausdehnung des konvexen Körpers in y (`ausdehnungInStreifen`) und hält sie gegen die
+   waagerechten Abschnitte; der Trockenlauf zählt Punkte · Abschnitte (`BlasenSichtAufwand`).
+2. **Nur echte Fläche (F-1076).** Ein Abschnitt, den der Körper nur berührt (Ecke auf dem Rand, Streifen der Breite 0),
+   gilt nicht als sichtbar; `vieleckSchneidet` entfällt.
+3. Kommentare zu Radius der Pille und Punktzahl berichtigt (F-1077).

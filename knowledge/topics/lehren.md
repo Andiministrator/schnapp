@@ -1524,3 +1524,28 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
   Drehbücher mit festen Koordinaten nachziehen (`grep -n "klick 62 15\|klick 26 " scripts/drehbuecher/*.txt`).
 - **Normative Aufzählungen mitpflegen** (F-1022, F-1025): Ein neues Attribut, das die Version hebt, gehört in jede
   Aufzählung von format.md, nicht nur in seinen Abschnitt.
+
+## Formen von Lupe und Sprechblase (29.11.2026, Sprint 14, ADR-0050/0051, F-1065 bis F-1077)
+
+- **Eine Hülle ist nicht der Körper** (F-1069): Wer bei einer runden Form `Grenzen` auf den Körperrahmen setzt, erbt
+  für jede Sichtbarkeitsprüfung die leeren Ecken des Rahmens. Ein Zuschnitt, der nur eine Ecke übrig ließ, brachte den
+  Text im Klartext in den SVG-Export, obwohl nichts zu sehen war. Sichtbarkeit (`TextSichtbar`) und Treffer
+  (`ImKoerper`) prüfen am Körper selbst; jede neue Form gehört in einen Leck-Test wie
+  `TestBlasenformEckeDesRahmensVerraetNichts`.
+- **Die Behebung eines Budget-Befunds ist selbst ein Budget-Kandidat** (F-1075): Die Körperprüfung für F-1069 lief
+  Stücke · Punkte und ungezählt — bei 60 Nähten je Achse 15 s. Jede neue Schleife über Stücke oder Punkte braucht eine
+  Aufwandsklasse (je Achse statt je Stück) und eine Zählung im Trockenlauf, dazu einen Test mit vielen Nähten.
+- **Eine neue Eigenschaft gehört in jeden Schlüssel eines Merkers** (F-1065): Das beschnittene Zielbild der Lupe wurde
+  bei gleicher Quelle und gleichem Ziel zwischen eckiger und elliptischer Lupe geteilt. Wer eine Eigenschaft einführt,
+  die ein Ergebnis ändert, sucht alle Merker und `<use>`-Wiederverwendungen.
+- **Ein Abschnitt in der Leiste verschiebt fremde Drehbücher** (F-1067, F-1072): „Shape“ schob die Farbe um 36 px und
+  klappte die Ebenen ein; ältere Schritte waren schon seit #369 verrutscht. Nach jedem neuen Leistenabschnitt alle
+  Drehbücher mit Leistenkoordinaten im virtuellen KWin nachfahren (`grep -ln "klick 1[34]" scripts/drehbuecher/*.txt`),
+  nicht nur umrechnen; Schritte, die einen Abschnitt brauchen, klappen ihn selbst auf.
+- **Sollwerte nicht aus Konstanten des Codes ableiten** (F-1066, BF40): Ein Test, der `4*blasenViertelMax` als
+  Obergrenze nimmt, sieht eine geänderte Konstante nie. Sollwerte als Zahlen hinschreiben.
+- **Ein Wert gehört dahin, wo er wirkt** (F-1074): Eine Form, die nur mit der Spitze Bedeutung hat, gehört auch nur mit
+  der Spitze ans Objekt, in die Datei und in die Version; sonst hebt ein Text ohne Spitze die Datei auf Format 2.
+- **Aussagen über Rundungen nennen Radius und Abtastung** (F-1073): „Sehne ≤ 0,02 px“ galt nur für die Ellipse, nicht
+  für `RundesRechteck` (13 Punkte je Ecke).
+
