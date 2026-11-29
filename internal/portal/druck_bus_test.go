@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -19,7 +20,8 @@ import (
 )
 
 // eigenerBus startet einen leeren Sitzungsbus nur für diesen Test (nie den der Sitzung) und richtet
-// DBUS_SESSION_BUS_ADDRESS darauf (wie internal/notify, F-1052). Ohne dbus-daemon wird der Test übersprungen; die CI
+// DBUS_SESSION_BUS_ADDRESS darauf (wie internal/capture, F-1137): abstrakter Socket, weil ein Pfad unter einem tiefen
+// Testordner (Mutantenbaum) zu lang für einen Unix-Socket wird. Ohne dbus-daemon wird der Test übersprungen; die CI
 // installiert ihn.
 func eigenerBus(t *testing.T) {
 	t.Helper()
@@ -33,7 +35,7 @@ func eigenerBus(t *testing.T) {
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
   <type>session</type>
-  <listen>unix:dir=`+ordner+`</listen>
+  <listen>unix:abstract=schnapp-druck-`+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
   <auth>EXTERNAL</auth>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>

@@ -259,7 +259,11 @@ func TestDruckAbwarten(t *testing.T) {
 	druckSenden = func(context.Context, string, int, uint32) error { <-tor; gesendet <- struct{}{}; return nil }
 	t.Cleanup(func() { druckVorbereiten, druckSenden = altV, altS })
 	l.e.druckStarten()
-	for l.e.druckDialogOffen() {
+	frist := time.Now().Add(5 * time.Second)
+	for l.e.druckDialogOffen() { // mit Frist: ein Mutant, der die Phase nie beendet, scheitert statt zu hängen
+		if time.Now().After(frist) {
+			t.Fatal("Druckdialog endet nicht")
+		}
 		time.Sleep(time.Millisecond)
 	}
 	l.e.druckAbwarten(20 * time.Millisecond) // zu kurz: Hinweis auf der Fehlerausgabe
@@ -273,7 +277,11 @@ func TestDruckAbwarten(t *testing.T) {
 	if aus.Len() != 0 || l.e.druck.laeuft {
 		t.Errorf("Fehlerausgabe %q, läuft %v", aus.String(), l.e.druck.laeuft)
 	}
-	<-gesendet
+	select {
+	case <-gesendet:
+	case <-time.After(5 * time.Second):
+		t.Fatal("nicht gesendet")
+	}
 	// Offener Dialog: kein Warten.
 	block := make(chan struct{})
 	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) {
@@ -287,7 +295,11 @@ func TestDruckAbwarten(t *testing.T) {
 		t.Error("Zerstören wartete auf den offenen Dialog")
 	}
 	close(block)
-	<-l.e.druck.fertig // die Goroutine endet, bevor die Nähte zurückgesetzt werden
+	select { // die Goroutine endet, bevor die Nähte zurückgesetzt werden
+	case <-l.e.druck.fertig:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Druck-Goroutine endet nicht")
+	}
 }
 
 // Kritik 3245c15 K-4: Budget, Abzug (Stand bei Strg+P), Kontext des Fensters, Titel ohne Aufnahme, Faktor des Originals.
@@ -346,8 +358,13 @@ func TestDruckenRandfaelle(t *testing.T) {
 	}
 	l.e.druckStarten()
 	abbruch()
-	if err := <-beendet; !errors.Is(err, context.Canceled) {
-		t.Errorf("Kontext: %v", err)
+	select {
+	case err := <-beendet:
+		if !errors.Is(err, context.Canceled) {
+			t.Errorf("Kontext: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Schließen des Fensters beendet den Dialog nicht")
 	}
 	<-l.e.druck.fertig
 	druckVorbereiten = altV
