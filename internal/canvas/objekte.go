@@ -26,8 +26,13 @@ func trefferMit(objekte []document.Objekt, p document.Punkt, toleranz float64, g
 		}
 	}
 	for i := len(objekte) - 1; i >= 0; i-- {
-		k, ok := objekte[i].(document.Kasten)
-		if ok && k.Aussen && (trifft(k, p, toleranz) || greifbar != nil && greifbar(k)) {
+		if k, ok := objekte[i].(document.Kasten); ok && k.Aussen && trifft(k, p, toleranz) {
+			return k.Kennung(), true
+		}
+	}
+	// Dritte Runde: ein verborgenes Spotlight erst, wenn auch kein Spotlight getroffen ist (Verify #411 V-2).
+	for i := len(objekte) - 1; greifbar != nil && i >= 0; i-- {
+		if k, ok := objekte[i].(document.Kasten); ok && k.Aussen && greifbar(k) {
 			return k.Kennung(), true
 		}
 	}

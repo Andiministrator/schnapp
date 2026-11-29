@@ -2460,3 +2460,6 @@ msgstr "KWin bietet hier keinen Farbwähler an. Er braucht KDE Plasma unter Wayl
 
 msgid "Another program is picking a color right now. Try again when it is done."
 msgstr "Ein anderes Programm wählt gerade eine Farbe. Danach noch einmal versuchen."
+
+msgid "Nothing was moved to the trash."
+msgstr "Nichts wurde in den Papierkorb gelegt."

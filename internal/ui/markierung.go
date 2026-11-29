@@ -289,14 +289,24 @@ var papierkorbRueckfrageAb = 20 // Variable: Tests setzen eine kleinere Schwelle
 // papierkorbBestaetigtFrist ist die Zeit, in der das zweite Auslösen die Rückfrage bestätigt.
 const papierkorbBestaetigtFrist = 10 * time.Second
 
+// papierkorbBestaetigtSperre ist die Zeit ab der Rückfrage, in der ein erneutes Auslösen nicht bestätigt (Kritik #373a
+// K-1): Eine gehaltene Entf-Taste wiederholt sich nach einigen hundert Millisekunden, ein Doppeltipp aus Gewohnheit ist
+// ebenso schnell — beides bestätigte sonst, bevor die Frage zu lesen war. Wie die Sperre der Knöpfe in ui.Bestaetige.
+const papierkorbBestaetigtSperre = 800 * time.Millisecond
+
 // papierkorbBestaetigt meldet, ob der Papierkorb für rels jetzt laufen darf. Ab papierkorbRueckfrageAb Aufnahmen
-// verlangt er ein zweites Auslösen mit derselben Menge innerhalb der Frist (Entf, Kontextmenü, ✕ — gleich welcher
-// Weg); das erste Auslösen merkt die Menge und fragt in der Fußzeile. Jeder andere Aufruf vergisst die Rückfrage.
+// verlangt er ein zweites Auslösen mit derselben Menge nach der Sperre und innerhalb der Frist (Entf oder Kontextmenü;
+// das ✕ gilt immer nur seiner Vorschau und kommt hier nicht an). Das erste Auslösen merkt die Menge und fragt in der
+// Fußzeile, haltend (haltRueckfrage); ein Auslösen in der Sperre wird überhört. Jeder andere Aufruf vergisst die
+// Rückfrage, eine Bestätigung gilt einmal.
 func (e *editor) papierkorbBestaetigt(rels []string) bool {
 	r := &e.bibl.rueckfrage
 	jetzt := leisteUhr()
 	gleich := slices.Equal(r.rels, rels) && jetzt.Before(r.bis)
-	r.rels, r.bis = nil, time.Time{}
+	if gleich && jetzt.Before(r.ab) {
+		return false // Tastenwiederholung oder Doppeltipp: weder bestätigen noch neu fragen
+	}
+	e.rueckfrageVergessen()
 	if len(rels) < papierkorbRueckfrageAb || gleich {
 		return true
 	}
@@ -304,10 +314,37 @@ func (e *editor) papierkorbBestaetigt(rels []string) bool {
 		e.meldeNebenbei(grund, false)
 		return false
 	}
-	r.rels, r.bis = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtFrist)
-	e.melde(fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
+	r.rels, r.ab, r.bis = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist)
+	e.meldeHaltend(haltRueckfrage, fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
 		len(rels)), false)
 	return false
+}
+
+// rueckfrageVergessen hebt eine offene Rückfrage auf; steht ihre Meldung noch, hält sie nicht mehr.
+func (e *editor) rueckfrageVergessen() {
+	r := &e.bibl.rueckfrage
+	r.rels, r.ab, r.bis = nil, time.Time{}, time.Time{}
+	if e.meldungHaelt == haltRueckfrage {
+		e.meldungHaelt = keinHalt
+	}
+}
+
+// rueckfrageAblauf räumt eine abgelaufene Rückfrage ab (die Fußzeile sagt dann, dass nichts weggelegt wurde) und
+// plant sonst ein Bild zum Ablauf der Frist (Kritik #373a K-2). Läuft in jedem Bild mit Leiste oder Ansicht.
+func (e *editor) rueckfrageAblauf(gtx layout.Context) {
+	r := &e.bibl.rueckfrage
+	if r.rels == nil {
+		return
+	}
+	if leisteUhr().Before(r.bis) {
+		gtx.Execute(op.InvalidateCmd{At: r.bis})
+		return
+	}
+	zeigt := e.meldungHaelt == haltRueckfrage
+	e.rueckfrageVergessen()
+	if zeigt {
+		e.melde(i18n.T("Nothing was moved to the trash."), false)
+	}
 }
 
 // papierkorbGesperrt sagt, warum der Papierkorb gerade nicht geht (leer: er geht), mit den Texten von
@@ -324,8 +361,8 @@ func (e *editor) papierkorbGesperrt() string {
 	return ""
 }
 
-// papierkorbArbeit verschiebt rels im Hintergrund nacheinander in den Papierkorb (library.InPapierkorb, je Aufnahme
-// unter der Index-Sperre). offenBleibt: Die offene Aufnahme war markiert und bleibt, die Meldung sagt es. Ohne rels
+// papierkorbArbeit verschiebt rels im Hintergrund in den Papierkorb (library.InPapierkorbMehrere: je Aufnahme
+// verschieben, dann ein Index-Schritt für alle unter der Index-Sperre, F-889). offenBleibt: Die offene Aufnahme war markiert und bleibt, die Meldung sagt es. Ohne rels
 // tut sie nichts: Beide Aufrufer geben mindestens eine (papierkorbMehrere mit zwei oder mehr markierten ohne die offene,
 // wechselAbholen nur mit mitnehmen), eine eigene Meldung für „nur die offene“ gibt es daher nicht (F-893).
 func (e *editor) papierkorbArbeit(rels []string, offenBleibt bool) {

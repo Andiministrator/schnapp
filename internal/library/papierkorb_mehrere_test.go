@@ -7,6 +7,7 @@ import (
 	"os"
 	"syscall"
 	"testing"
+	"time"
 
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 )
@@ -78,4 +79,35 @@ func TestInPapierkorbMehrereEinIndexSchritt(t *testing.T) {
 	if fehler[0] == nil || idx != nil || sperren != 0 {
 		t.Errorf("nichts verschoben: %v, %v, %d Sperren", fehler[0], idx, sperren)
 	}
+}
+
+// Messung zu F-889 (Kritik #373a K-3): Wie lange braucht InPapierkorbMehrere für 2000 Aufnahmen, und wie lange wartet
+// ein paralleles Suchen auf b.mu? Läuft nur mit SCHNAPP_MESSUNG=1 (dauert, ohne Prüfung; ohne -race laufen lassen).
+func TestInPapierkorbMehrereZeit(t *testing.T) {
+	if os.Getenv("SCHNAPP_MESSUNG") == "" {
+		t.Skip("Messung: SCHNAPP_MESSUNG=1 setzen")
+	}
+	b, _ := neueBibliothek(t)
+	t0 := zeit("2026-05-01T00:00:00Z")
+	var rels []string
+	for i := range 2000 {
+		rels = append(rels, ablegen(t, b, fileformat.Metadaten{Erstellt: t0.Add(time.Duration(i) * time.Minute)}).Pfad)
+	}
+	start := time.Now()
+	fertig := make(chan time.Duration, 1)
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		s := time.Now()
+		_, _ = b.Suchen(Anfrage{})
+		fertig <- time.Since(s)
+	}()
+	fehler, idx := b.InPapierkorbMehrere(rels, zeit("2026-11-19T12:00:00Z"))
+	dauer := time.Since(start)
+	n := 0
+	for _, f := range fehler {
+		if f == nil {
+			n++
+		}
+	}
+	t.Logf("2000 Aufnahmen: %d verschoben in %v (Index %v); paralleles Suchen wartete %v", n, dauer, idx, <-fertig)
 }

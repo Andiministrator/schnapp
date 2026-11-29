@@ -10,8 +10,8 @@
     "name": "SG2 zweite Runde ohne greifbar",
     "datei": "internal/canvas/objekte.go",
     "paket": "./internal/canvas",
-    "alt": "(trifft(k, p, toleranz) || greifbar != nil && greifbar(k))",
-    "neu": "trifft(k, p, toleranz)"
+    "alt": "\tfor i := len(objekte) - 1; greifbar != nil && i >= 0; i-- {",
+    "neu": "\tfor i := len(objekte) - 1; false && greifbar != nil && i >= 0; i-- {"
   },
   {
     "name": "SG3 greifbar auch außerhalb des Bilds",
@@ -151,15 +151,6 @@
     "neu": "\tif !s.KeineMoeglich() {"
   },
   {
-    "name": "SG22 hsvGemerkt bleibt (Kritik M7)",
-    "datei": "internal/canvas/farbpaar.go",
-    "paket": "./internal/canvas",
-    "alt": "\tif s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft\n\t\ts.hsvGemerkt = false\n",
-    "neu": "\tif s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft\n",
-    "aequivalent": true,
-    "grund": "FarbeHSV vergleicht hsv.Farbe(c.A) mit der Farbe; nach „Keine“ (Deckkraft 0, Farbton bleibt) passt der gemerkte Farbton weiter, das Zurücksetzen ändert nichts Sichtbares (Kritik #411 K-5, wie K219-6)."
-  },
-  {
     "name": "SG23 Hinweis No border fehlt (Kritik M8)",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
@@ -193,5 +184,19 @@
     "paket": "./internal/canvas",
     "alt": "Max: q.Plus(document.Pt(randEps, randEps))})",
     "neu": "Max: q})"
+  },
+  {
+    "name": "SG28 verborgenes Spotlight in der zweiten Runde (Verify V-2)",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "if k, ok := objekte[i].(document.Kasten); ok && k.Aussen && trifft(k, p, toleranz) {",
+    "neu": "if k, ok := objekte[i].(document.Kasten); ok && k.Aussen && (trifft(k, p, toleranz) || greifbar != nil && greifbar(k)) {"
+  },
+  {
+    "name": "SG29 Copy image fehlt (Verify V-3)",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "bild := append([]menueEintrag{{akt: aktBildKopieren, text: i18n.T(\"Copy image\"), an: true, gruppe: true}},\n\t\t\te.bildEintraege()...)",
+    "neu": "bild := e.bildEintraege()"
   }
 ]

@@ -2324,6 +2324,10 @@ msgstr ""
 msgid "Swap colors"
 msgstr ""
 
+#: internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Copy image"
+msgstr ""
+
 #: internal/ui/kontext.go
 msgid "This object has no quick styles."
 msgstr ""
@@ -2449,6 +2453,10 @@ msgid "Move %d captures to the trash? Press Delete again (or choose it again) wi
 msgstr ""
 
 #: internal/ui/markierung.go
+msgid "Nothing was moved to the trash."
+msgstr ""
+
+#: internal/ui/markierung.go
 msgid "Moved %d capture to the trash. It can be restored from there."
 msgid_plural "Moved %d captures to the trash. They can be restored from there."
 msgstr[0] ""
@@ -2552,10 +2560,6 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Save As…"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Copy image"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

@@ -95,12 +95,22 @@ func TestPapierkorbRueckfrageNurGleicheMenge(t *testing.T) {
 		}
 		return r
 	}
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	altUhr := leisteUhr
+	leisteUhr = func() time.Time { return jetzt }
+	t.Cleanup(func() { leisteUhr = altUhr })
+	weiter := func() { jetzt = jetzt.Add(papierkorbBestaetigtSperre) }
 	if l.e.papierkorbBestaetigt([]string{rel(2), rel(3)}) {
 		t.Fatal("ohne Rückfrage")
 	}
+	weiter()
 	if l.e.papierkorbBestaetigt([]string{rel(0), rel(3)}) {
 		t.Error("andere Menge bestätigt")
 	}
+	if l.e.papierkorbBestaetigt([]string{rel(0), rel(3)}) {
+		t.Error("in der Sperre bestätigt (Tastenwiederholung, Kritik #373a K-1)")
+	}
+	weiter()
 	if !l.e.papierkorbBestaetigt([]string{rel(0), rel(3)}) {
 		t.Error("gleiche Menge nicht bestätigt")
 	}
@@ -140,4 +150,62 @@ func TestDateimanagerGrenze(t *testing.T) {
 	if !strings.Contains(l.e.meldung.Text, "first 2 of 3") {
 		t.Errorf("Meldung %q", l.e.meldung.Text)
 	}
+}
+
+// Kritik #373a K-1, K-2: Entf gehalten (Wiederholung ohne Pause) bestätigt nicht; die Rückfrage hält gegen späte
+// Meldungen und wird nach der Frist abgeräumt.
+func TestPapierkorbRueckfrageSperreUndAblauf(t *testing.T) {
+	mitSchwelle(t, 2)
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 4)
+	k := &l.e.unten
+	jetzt := time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC)
+	altUhr := leisteUhr
+	leisteUhr = func() time.Time { return jetzt }
+	t.Cleanup(func() { leisteUhr = altUhr })
+	l.klickMit(l.kachel(2), key.ModShortcut)
+	l.klickMit(l.kachel(3), key.ModShortcut)
+	l.fokusiere(&k.knoepfe[3])
+	for range 5 { // gehaltene Taste
+		l.taste(key.NameDeleteForward, 0)
+		jetzt = jetzt.Add(100 * time.Millisecond)
+	}
+	l.ruhig()
+	nochDa(t, l.pfade...)
+	frage := l.e.meldung.Text
+	if !strings.Contains(frage, "Move 2 captures") {
+		t.Fatalf("Rückfrage %q", frage)
+	}
+	l.e.meldeNebenbei("späte Antwort", false)
+	if l.e.meldung.Text != frage {
+		t.Errorf("Rückfrage verdrängt: %q", l.e.meldung.Text)
+	}
+	jetzt = jetzt.Add(papierkorbBestaetigtFrist)
+	l.setle()
+	if !strings.Contains(l.e.meldung.Text, "Nothing was moved") || l.e.bibl.rueckfrage.rels != nil {
+		t.Errorf("nach der Frist: %q, Rückfrage %v", l.e.meldung.Text, l.e.bibl.rueckfrage.rels)
+	}
+	l.taste(key.NameDeleteForward, 0) // fragt neu
+	l.ruhig()
+	nochDa(t, l.pfade...)
+}
+
+// Kritik #373a K-5: Läuft ein Aufruf des Dateimanagers schon, startet keiner und die Grenz-Meldung bleibt aus.
+func TestDateimanagerGrenzeNurBeiStart(t *testing.T) {
+	alt := dateimanagerGrenze
+	dateimanagerGrenze = 2
+	t.Cleanup(func() { dateimanagerGrenze = alt })
+	mitDateimanager(t, nil)
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 4)
+	for _, i := range []int{0, 2, 3} {
+		l.klickMit(l.kachel(i), key.ModShortcut)
+	}
+	l.rechtsklick(l.kachel(2))
+	// Der Eintrag ist grau, solange ein Aufruf läuft; die Handlung selbst prüft es noch einmal (der Aufruf kann zwischen
+	// Zeichnen und Klick beginnen).
+	l.e.dateimanager.laeuft = true
+	l.e.vorschauWirkung(aktVorschauZeigen)(l.gtx())
+	if strings.Contains(l.e.meldung.Text, "first 2") {
+		t.Errorf("Meldung ohne Start: %q", l.e.meldung.Text)
+	}
+	l.e.dateimanager.laeuft = false
 }

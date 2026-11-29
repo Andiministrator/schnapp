@@ -293,8 +293,7 @@ func (e *editor) vorschauWirkung(a aktion) func(gtx layout.Context) {
 				for _, rel := range markiert[:min(len(markiert), dateimanagerGrenze)] {
 					abs = append(abs, e.absVon(rel))
 				}
-				e.dateimanagerStarten(abs...)
-				if len(markiert) > dateimanagerGrenze { // F-889: Obergrenze für ShowItems
+				if e.dateimanagerStarten(abs...) && len(markiert) > dateimanagerGrenze { // F-889: Obergrenze für ShowItems
 					e.meldeNebenbei(fmt.Sprintf(i18n.T("Showing the first %d of %d selected captures in the file manager."),
 						dateimanagerGrenze, len(markiert)), false)
 				}
@@ -351,11 +350,11 @@ func (e *editor) vorschauMarkiert() []string {
 }
 
 // dateimanagerStarten zeigt die Dateien abs im Dateimanager, in einer Goroutine (der Busaufruf wartet, bis der
-// Dateimanager antwortet). Ein zweiter Aufruf während eines laufenden tut nichts.
-func (e *editor) dateimanagerStarten(abs ...string) {
+// Dateimanager antwortet). Ein zweiter Aufruf während eines laufenden tut nichts. Liefert, ob er gestartet ist.
+func (e *editor) dateimanagerStarten(abs ...string) bool {
 	d := &e.dateimanager
 	if len(abs) == 0 || abs[0] == "" || d.laeuft {
-		return
+		return false
 	}
 	if d.antwort == nil {
 		d.antwort = make(chan error, 1)
@@ -370,6 +369,7 @@ func (e *editor) dateimanagerStarten(abs ...string) {
 			wecker.Anfordern() // erst nach dem Ablegen der Antwort (F-231)
 		}
 	}()
+	return true
 }
 
 // dateimanagerAbholen nimmt die Antwort an; ein Fehler steht in der Fußzeile. Rückgabe: ob eine kam.

@@ -450,7 +450,8 @@ Mehrfachmarkierung erweitert dieselbe Liste des Kontextmenüs.
 5. **Wofür die Markierung gilt:** Entf, Umschalt+F10 und das Kontextmenü gelten der Markierung, wenn die Vorschau mit Fokus
    bzw. unter dem Rechtsklick markiert ist; sonst nur dieser einen. Ein Rechtsklick auf eine nicht markierte Vorschau hebt
    die Markierung auf (wie Dolphin). Das ✕ gilt immer nur seiner Vorschau.
-6. **Kontextmenü mit mehreren:** „Show N captures in file manager“ (ein Aufruf `ShowItems` mit allen) · „Move N captures
+6. **Kontextmenü mit mehreren:** „Show N captures in file manager“ (ein Aufruf `ShowItems` mit allen; *seit Zusatz
+   Karte #373 höchstens 100*) · „Move N captures
    to trash“. Öffnen und Schlagworte entfallen bei mehreren.
 7. **Papierkorb mehrerer:** eine Arbeit im Hintergrund (`bibArbeiten`), die Aufnahmen nacheinander über
    `library.InPapierkorb` (je Aufnahme unter der Index-Sperre; *seit Zusatz Karte #373 ein Index-Schritt für alle über
@@ -484,18 +485,25 @@ selbstständig“).
    n Aufnahmen bei m Einträgen kosteten n·m, jetzt n + m. Fehler stehen je Aufnahme; ist mindestens eine verschoben, der
    Index aber nicht nachgeführt, kommt `ErrIndex` (Erfolg mit Warnung wie F-678, die Oberfläche fordert den Abgleich an).
    Punkt 7 von Teil 1 gilt damit ohne „je Aufnahme unter der Index-Sperre“. Einen Fortschritt in der Fußzeile gibt es
-   nicht: Ohne Index-Schritt je Aufnahme bleibt je Datei ein Umbenennen, das Ganze dauert auch bei Tausenden kaum länger
-   als das Neulesen danach.
+   nicht. Gemessen (`TestInPapierkorbMehrereZeit`, SCHNAPP_MESSUNG=1, 29.11.2026, NVMe): 2000 Aufnahmen in 1,2 s; so
+   lange wartet ein paralleles Suchen auf die Sperre der Bibliothek (`b.mu`), die die ganze Arbeit hält. Je Datei
+   bleiben Umbenennen und ein `fsync` der `.trashinfo`. Bei so kurzer Dauer gibt es keine Freigabe in Blöcken; endet
+   der Prozess mitten darin, stehen schon verschobene noch im Index, bis `Abgleich` sie streicht (kein Datenverlust).
 2. **Rückfrage ab 20 Aufnahmen.** Ab `papierkorbRueckfrageAb` = 20 markierten Aufnahmen legt das erste Auslösen (Entf,
    Kontextmenü) nichts weg, sondern fragt in der Fußzeile; dieselbe Menge innerhalb von 10 s noch einmal ausgelöst
    bestätigt (`papierkorbBestaetigt`). Eine andere Menge, eine abgelaufene Frist oder jedes weitere Auslösen fragt neu,
-   eine Bestätigung gilt einmal. Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
+   eine Bestätigung gilt einmal. **Nach der Kritik:** Bestätigt wird erst 800 ms nach der Rückfrage
+   (`papierkorbBestaetigtSperre`); früher wird ein Auslösen derselben Menge überhört — eine gehaltene Entf-Taste
+   wiederholt sich, ein Doppeltipp ist ebenso schnell. Die Rückfrage hält in der Fußzeile (`haltRueckfrage`, späte
+   Meldungen verdrängen sie nicht); läuft die Frist ab, räumt das nächste Bild sie ab („Nothing was moved to the
+   trash.“, `rueckfrageAblauf`). Das ✕ gilt immer nur seiner Vorschau und fragt nie. Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
    gefragt, sondern die Sperre gemeldet. Warum kein Dialog: Der Papierkorb ist rückholbar, ein modaler Dialog wäre für
    eine rückholbare Handlung zu schwer; die Schwelle fängt das versehentliche Strg+A, Entf über der ganzen Bibliothek ab,
    unter ihr bleibt es beim einen Tastendruck. Die Zahl 20 liegt über dem, was man in der Leiste oder einem Monat
    der Ansicht von Hand markiert, und weit unter einer ganzen Bibliothek.
 3. **„Im Dateimanager zeigen“ höchstens 100 Dateien** (`dateimanagerGrenze`): Der Dateimanager öffnet je Ordner ein
-   Fenster oder einen Reiter; mehr übergibt der Editor nicht und sagt in der Fußzeile, wie viele er zeigt.
+   Fenster oder einen Reiter; mehr übergibt der Editor nicht und sagt in der Fußzeile, wie viele er zeigt — nur, wenn
+   der Aufruf wirklich startet (nicht, während ein früherer läuft).
 4. **F-899:** Der Papierkorb mehrerer ruft die Bibliothek über die Naht `papierkorbMehrereFn`; ein Test fährt den Zweig
    `ErrIndex` (alle zählen als verschoben, Abgleich angefordert).
 5. **Offen (Teil b und c der Karte #373):** Exportieren mehrerer in einen Ordner, Kopieren mehrerer (gerenderte Exporte,

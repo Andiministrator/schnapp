@@ -143,8 +143,8 @@
     "name": "MK21 Dateimanager nur mit der ersten",
     "datei": "internal/ui/kontext_vorschau.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\te.dateimanagerStarten(abs...)",
-    "neu": "\t\t\t\te.dateimanagerStarten(abs[0])"
+    "alt": "if e.dateimanagerStarten(abs...) && len(markiert)",
+    "neu": "if e.dateimanagerStarten(abs[0]) && len(markiert)"
   },
   {
     "name": "MK22 Ansicht: Strg-Druck öffnet als Doppelklick",

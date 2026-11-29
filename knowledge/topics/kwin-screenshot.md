@@ -117,3 +117,9 @@ memfd-Weg** (ScreenShot3), bis ein Plasma-Release ihn mitbringt (F-56).
 
 Einfachster Weg: `.desktop`-Aktion (z. B. „Bereich aufnehmen“), die der Nutzer in den Systemeinstellungen an eine Taste
 bindet; Schnapp wird mit Argument gestartet. Später xdg-desktop-portal `GlobalShortcuts`. Nicht weiter recherchiert.
+
+## Farbwähler (ADR-0054, 29.11.2026)
+
+Für eine Farbe vom ganzen Bildschirm liefert KWin `org.kde.kwin.ColorPicker.pick` auf `/ColorPicker` die Antwort `(u)`
+mit 0xAARRGGBB. Eine Berechtigung braucht der Aufruf nicht. Der Effekt verlangt OpenGL-Compositing; der virtuelle KWin
+hat ihn. Quelle: `../sources/kwin-colorpicker.md`.

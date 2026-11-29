@@ -119,8 +119,9 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    (`Sitzung.trefferKontext`), das Kontextmenü bietet Löschen, Ausblenden, Sperren. Der Linksklick bleibt beim Treffer
    aus Teil 1; sonst nähme ein verborgenes Spotlight auf freier Fläche den Auswahlrahmen weg. Weil der Rechtsklick
    damit das Bild-Menü verdrängt, trägt das Kontextmenü eines so gewählten Spotlights nach seinen eigenen Einträgen
-   auch die des Bilds (Einfügen, Export, Text aus Bild, Einpassen, 1:1, „Ganzes Bild“; `Sitzung.VerborgenesSpotlight`,
-   Kritik K-1). „Im sichtbaren Bild“ ist halboffen wie die Pixel: Die obere und linke Kante eines sichtbaren Bereichs
+   auch die des Bilds („Copy image“, Einfügen, Export, Text aus Bild, Einpassen, 1:1, „Ganzes Bild“;
+   `Sitzung.VerborgenesSpotlight`, Kritik K-1; „Copy“ kopiert dort das Spotlight, Verify V-3). Ein verborgenes
+   Spotlight kommt erst in einer dritten Runde, nach jedem getroffenen Spotlight (Verify V-2). „Im sichtbaren Bild“ ist halboffen wie die Pixel: Die obere und linke Kante eines sichtbaren Bereichs
    zählen dazu, die untere und rechte nicht (K-3). Ein gewähltes Spotlight bleibt nach Zuschneiden oder Stauchen
    gewählt, auch wenn sein Bereich dabei verschwindet: Entf und die Leiste wirken weiter auf es.
 3. **Rand auf „Keine“.** Ist die Farbe (Feld Vordergrund) das Ziel und gilt sie nur Spotlights — das gewählte Objekt,

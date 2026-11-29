@@ -154,8 +154,9 @@ func (e *editor) kontextEintraege() []menueEintrag {
 		en = append(en, menueEintrag{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: true})
 	}
 	if s.VerborgenesSpotlight() { // ADR-0053 Nachtrag 4 Punkt 2 (K-1): auch das Bild bleibt per Rechtsklick erreichbar
-		bild := e.bildEintraege()
-		bild[0].gruppe = true
+		// „Copy“ kopiert hier das Spotlight; das Bild gibt es als „Copy image“ (Verify #411 V-3).
+		bild := append([]menueEintrag{{akt: aktBildKopieren, text: i18n.T("Copy image"), an: true, gruppe: true}},
+			e.bildEintraege()...)
 		en = append(en, bild...)
 	}
 	return en

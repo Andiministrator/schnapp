@@ -99,8 +99,8 @@ type bibAnsicht struct {
 	// rueckfrage ist die gemerkte Menge einer Rückfrage des Papierkorbs vieler (papierkorbBestaetigt, F-889) und bis
 	// wann ein zweites Auslösen sie bestätigt; gilt für Leiste und Ansicht.
 	rueckfrage struct {
-		rels []string
-		bis  time.Time
+		rels    []string
+		ab, bis time.Time // Bestätigung gilt ab ab (Sperre gegen Tastenwiederholung) bis bis
 	}
 
 	sucheKnopf, zeitraumKnopf, agentenKnopf, zurueckKnopf widget.Clickable
@@ -559,6 +559,7 @@ func (e *editor) loeschRuheWecken(gtx layout.Context) {
 	if e.loeschRuht() {
 		gtx.Execute(op.InvalidateCmd{At: e.bibl.loeschRuheBis})
 	}
+	e.rueckfrageAblauf(gtx) // Frist der Rückfrage des Papierkorbs vieler (Kritik #373a K-2)
 }
 
 // loeschRahmen ist das ✕ oben rechts in der Vorschau br.

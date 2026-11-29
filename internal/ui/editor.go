@@ -1495,10 +1495,11 @@ func (e *editor) melde(text string, fehler bool) {
 type haltArt int
 
 const (
-	keinHalt      haltArt = iota
-	haltVerwerfen         // Speichern gescheitert: die nächste Anfrage verwirft
-	haltHinweis           // Hinweis beim Speichern: die nächste Anfrage schließt
-	haltFenster           // nur das Fenster hält die Kopie: die nächste Anfrage verwirft sie (F-295)
+	keinHalt       haltArt = iota
+	haltVerwerfen          // Speichern gescheitert: die nächste Anfrage verwirft
+	haltHinweis            // Hinweis beim Speichern: die nächste Anfrage schließt
+	haltFenster            // nur das Fenster hält die Kopie: die nächste Anfrage verwirft sie (F-295)
+	haltRueckfrage         // Rückfrage des Papierkorbs vieler (papierkorbBestaetigt); sagt nichts übers Schließen
 )
 
 // meldeHaltend zeigt eine Meldung, die sagt, was die nächste Schließen-Anfrage tut (F-356): Späte Antworten (Kopieren,

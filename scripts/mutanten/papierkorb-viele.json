@@ -59,7 +59,7 @@
     "name": "PV10 Bestätigung gilt mehrfach",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\tr.rels, r.bis = nil, time.Time{}\n\tif len(rels) < papierkorbRueckfrageAb",
+    "alt": "\te.rueckfrageVergessen()\n\tif len(rels) < papierkorbRueckfrageAb",
     "neu": "\tif len(rels) < papierkorbRueckfrageAb"
   },
   {
@@ -87,7 +87,42 @@
     "name": "PV14 Grenze ohne Meldung",
     "datei": "internal/ui/kontext_vorschau.go",
     "paket": "./internal/ui",
-    "alt": "if len(markiert) > dateimanagerGrenze { // F-889",
-    "neu": "if false { // F-889"
+    "alt": "&& len(markiert) > dateimanagerGrenze { // F-889",
+    "neu": "&& false { // F-889"
+  },
+  {
+    "name": "PV15 Rückfrage ohne Sperre (Kritik K-1)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif gleich && jetzt.Before(r.ab) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "PV16 Rückfrage nicht haltend (Kritik K-2)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\te.meldeHaltend(haltRueckfrage, fmt.Sprintf(",
+    "neu": "\te.meldeHaltend(keinHalt, fmt.Sprintf("
+  },
+  {
+    "name": "PV17 Ablauf nie geprüft (Kritik K-2)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\te.rueckfrageAblauf(gtx) //",
+    "neu": "\t_ = gtx //"
+  },
+  {
+    "name": "PV18 Ablauf ohne Meldung (Kritik K-2)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.melde(i18n.T(\"Nothing was moved to the trash.\"), false)",
+    "neu": ""
+  },
+  {
+    "name": "PV19 Grenz-Meldung ohne Start (Kritik K-5)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "if e.dateimanagerStarten(abs...) && len(markiert) > dateimanagerGrenze {",
+    "neu": "if _ = e.dateimanagerStarten(abs...); len(markiert) > dateimanagerGrenze {"
   }
 ]

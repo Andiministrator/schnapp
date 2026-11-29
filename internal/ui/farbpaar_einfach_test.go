@@ -231,7 +231,7 @@ func TestKontextVerborgenesSpotlightMitBild(t *testing.T) {
 		return a
 	}
 	got := akt()
-	for _, a := range []aktion{aktLoeschen, aktEinfuegen, aktExport, aktEinpassen, aktGanzesBild} {
+	for _, a := range []aktion{aktLoeschen, aktBildKopieren, aktEinfuegen, aktExport, aktEinpassen, aktGanzesBild} {
 		if !slices.Contains(got, a) {
 			t.Errorf("Eintrag %v fehlt: %v", a, got)
 		}

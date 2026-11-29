@@ -392,8 +392,8 @@ func (s *Sitzung) KeineFarbe() bool {
 	if s.AktivesFeld() == FeldFuellung {
 		return s.KeineFuellung()
 	}
-	if s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft
-		s.hsvGemerkt = false
+	if s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft; der gemerkte Farbton bleibt
+		// wie beim einzelnen (Verify #411 V-1)
 		s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
 			c, ok := objektFarbe(o, FeldVordergrund)
 			c.A = 0

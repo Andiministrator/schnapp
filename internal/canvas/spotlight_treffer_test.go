@@ -139,6 +139,15 @@ func TestSpotlightVerborgenerBereich(t *testing.T) {
 	if n := s.VerborgeneObjekte(); n != vorher+1 {
 		t.Errorf("verborgen mit sichtbarem Spotlight %d, Soll %d", n, vorher+1)
 	}
+	// Verify V-2: Ein verborgenes Spotlight über einem sichtbaren greift der Rechtsklick nicht dort, wo er das
+	// sichtbare trifft.
+	oben, _ := s.D.Hinzufuegen(spotlight(document.R(document.Pt(150, 20), document.Pt(190, 80))))
+	if id, _ := s.trefferKontext(document.Pt(70, 20)); id != sicht {
+		t.Errorf("heller Bereich unter verborgenem Spotlight %d, Soll %d", id, sicht)
+	}
+	if id, _ := s.trefferKontext(document.Pt(70, 80)); id != oben {
+		t.Errorf("freie Fläche %d, Soll das oberste verborgene %d", id, oben)
+	}
 	if s.waehleNur(sicht); s.VerborgenesSpotlight() {
 		t.Error("sichtbares Spotlight gilt als verborgen")
 	}
