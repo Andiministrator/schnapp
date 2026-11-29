@@ -893,8 +893,8 @@
     "name": "N9 F-757 Schlagworte-Weg bestätigt den Stand nicht",
     "datei": "cmd/schnapp/editor.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tunveraendert()\n\t\treturn aendere()",
-    "neu": "\t\treturn aendere()"
+    "alt": "\t\tunveraendert()\n\t\terr := aendere()",
+    "neu": "\t\terr := aendere()"
   },
   {
     "name": "N10 Öffnen wartet nicht auf UmDatei (F-757, F-769)",
@@ -972,5 +972,40 @@
     "paket": "./cmd/schnapp",
     "alt": "\tladeVersuche = 3\n",
     "neu": "\tladeVersuche = 2\n"
+  },
+  {
+    "name": "N16 F-1151 UmDatei zieht bei gekennzeichnetem Fehler nicht nach",
+    "datei": "internal/rescue/nachziehen.go",
+    "paket": "./internal/rescue",
+    "alt": "\tif fehlerAendere != nil && !errors.As(fehlerAendere, &ns) {\n",
+    "neu": "\t_ = ns\n\tif fehlerAendere != nil {\n"
+  },
+  {
+    "name": "N17 F-1151 UmDatei verschluckt den Fehler von aendere",
+    "datei": "internal/rescue/nachziehen.go",
+    "paket": "./internal/rescue",
+    "alt": "\t_ = Schreibe(ort, *kp)\n\treturn fehlerAendere\n",
+    "neu": "\t_ = Schreibe(ort, *kp)\n\treturn nil\n"
+  },
+  {
+    "name": "N18 Kritik #415 K-1 UmDatei zieht bei jedem Fehler nach",
+    "datei": "internal/rescue/nachziehen.go",
+    "paket": "./internal/rescue",
+    "alt": "\tif fehlerAendere != nil && !errors.As(fehlerAendere, &ns) {\n\t\treturn fehlerAendere\n\t}\n",
+    "neu": "\t_ = ns\n"
+  },
+  {
+    "name": "N19 F-1151 Schlagworte-Weg kennzeichnet ErrIndex nicht",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\treturn rescue.NachSchreiben(err)\n",
+    "neu": "\t\t\treturn err\n"
+  },
+  {
+    "name": "N20 Kritik #415 K-2 Fehler verschluckt, wenn die Datei weg ist",
+    "datei": "internal/rescue/nachziehen.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\treturn fehlerAendere // die Datei ist weg",
+    "neu": "\t\treturn nil // die Datei ist weg"
   }
 ]

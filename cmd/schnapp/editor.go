@@ -119,7 +119,11 @@ func rettungUmDatei(pfad string, aendere func() error) error {
 	return rescue.UmDatei(ort, pfad, func(unveraendert func() bool) error {
 		// Unmittelbar vor dem Lesen durch aendere: Nur ein unveränderter Stand zieht die Kopie nach (F-757).
 		unveraendert()
-		return aendere()
+		err := aendere()
+		if errors.Is(err, library.ErrIndex) { // Datei geschrieben, nur der Index nicht: Kopie nachziehen (F-1151)
+			return rescue.NachSchreiben(err)
+		}
+		return err
 	})
 }
 

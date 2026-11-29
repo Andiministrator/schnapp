@@ -62,7 +62,8 @@ func WarteUmDatei(ort, pfad string, frist time.Duration) {
 // hält UmDatei selbst die Sperre, damit kein Fenster die Kopie dazwischen anwendet oder beiseitelegt, und davor schon die
 // Marke <SHA>.um, auf die ein öffnendes Fenster mit WarteUmDatei wartet (F-757, F-770). Eine Kopie, die nicht zum Stand vor aendere
 // passte, eine unlesbare Kopie und ein Fehler beim Schreiben der neuen Kennung lassen die Kopie unverändert. Scheitert
-// aendere, bleibt die Kopie ebenfalls unberührt.
+// aendere, bleibt die Kopie ebenfalls unberührt; nur ein mit NachSchreiben gekennzeichneter Fehler (Datei selbst
+// geschrieben, danach gescheitert, library.ErrIndex) zieht nach bestätigtem Stand trotzdem nach (F-1151).
 func UmDatei(ort, pfad string, aendere func(unveraendert func() bool) error) (fehler error) {
 	defer errprefix.Defer("rescue", &fehler)
 	// Die Marke kommt vor der Sperre (F-770): Wer die Sperre belegt sieht, sieht auch die Marke und wartet. Sie wird nach
@@ -89,18 +90,40 @@ func UmDatei(ort, pfad string, aendere func(unveraendert func() bool) error) (fe
 		bestaetigt = passte && err == nil && st.Mode().IsRegular() && st.Size() == vorher.Groesse && st.ModTime().Equal(vorher.Zeit)
 		return bestaetigt
 	}
-	if err := aendere(unveraendert); err != nil {
-		return err
-	}
+	fehlerAendere := aendere(unveraendert)
 	if !passte || !bestaetigt {
-		return nil
+		return fehlerAendere
+	}
+	// Ein Fehler zieht nur nach, wenn der Aufrufer ihn mit NachSchreiben als „Datei selbst geschrieben, danach
+	// gescheitert“ kennzeichnet (library.ErrIndex, F-1151). Jeder andere Fehler kann heißen, dass ein fremder Schreiber
+	// die Datei ersetzt hat (library.ErrGeaendert): Dann bliebe die Kopie an dessen Stand gebunden und würfe beim
+	// Anwenden seine Beschriftungen weg (Kritik #415 K-1).
+	var ns *nachSchreiben
+	if fehlerAendere != nil && !errors.As(fehlerAendere, &ns) {
+		return fehlerAendere
 	}
 	nachher, err := KennungVon(pfad)
 	if err != nil {
-		return nil // die Datei ist weg oder unlesbar: die Kopie bleibt mit der alten Kennung liegen
+		return fehlerAendere // die Datei ist weg oder unlesbar: die Kopie bleibt mit der alten Kennung liegen
 	}
 	kp.Datei = nachher
 	// Gelingt das Schreiben nicht, ist die Änderung von aendere trotzdem geschehen: kein Fehler, die alte Kopie bleibt.
 	_ = Schreibe(ort, *kp)
-	return nil
+	return fehlerAendere
+}
+
+// nachSchreiben kennzeichnet einen Fehler von aendere, der erst nach dem eigenen Schreiben der Datei kam.
+type nachSchreiben struct{ err error }
+
+func (n *nachSchreiben) Error() string { return n.err.Error() }
+func (n *nachSchreiben) Unwrap() error { return n.err }
+
+// NachSchreiben kennzeichnet err als Fehler nach dem eigenen, vollständigen Schreiben der Datei (Schlagworte geschrieben,
+// Index nicht nachgeführt): UmDatei zieht die Kopie dann trotzdem nach und reicht err weiter (F-1151). errors.Is und
+// errors.As sehen durch die Kennzeichnung hindurch. nil bleibt nil.
+func NachSchreiben(err error) error {
+	if err == nil {
+		return nil
+	}
+	return &nachSchreiben{err: err}
 }
