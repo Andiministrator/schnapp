@@ -459,5 +459,12 @@
     "paket": "./internal/library",
     "alt": "\t\t\t\tweg = append(weg, e.Pfad)\n\t\t\t\tdelete(b.veraltet, e.Pfad)\n",
     "neu": "\t\t\t\tweg = append(weg, e.Pfad)\n"
+  },
+  {
+    "name": "AV22 Kandidat ohne Datei unter der Sperre (Prüfung 8e52cca P418-1)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "} else if !k.gemerkt && err == nil {",
+    "neu": "} else if !k.gemerkt {"
   }
 ]

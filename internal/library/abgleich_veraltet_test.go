@@ -17,7 +17,7 @@ import (
 
 // F-1154: Schlagworte geschrieben, Index gescheitert (ErrIndex) — die Indexzeile trägt die alten Schlagworte. Abgleich
 // erkennt die Zeile an einem Merker des Prozesses (merkeVeraltet) oder daran, dass die Datei jünger als der Index ist,
-// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV21 in scripts/mutanten/bibliothek-haertung.json.
+// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV22 in scripts/mutanten/bibliothek-haertung.json.
 
 // veralteteZeile legt eine Aufnahme an, schreibt Schlagworte und stellt danach den alten Index wieder her (mit ersetze
 // darin), Änderungszeit des Index um versatz gegen jetzt verschoben. Liefert den relativen Pfad.
@@ -639,5 +639,51 @@ func TestAbgleichStreichtMerkerBeiFehlenderDatei(t *testing.T) {
 	b.mu.Unlock()
 	if n != 0 {
 		t.Errorf("Merker bleibt nach dem Streichen der Zeile: %d", n)
+	}
+}
+
+// Prüfung 8e52cca P418-1: Verschwindet ein Zeit-Kandidat zwischen Lesen und Sperre, stürzt Abgleich nicht ab; die
+// übrigen werden erneuert.
+func TestAbgleichKandidatVerschwindetVorDerSperre(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	var rels []string
+	for i := range 3 { // eine bleibt sicher, sonst gilt die Ablage nie als leer
+		e, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z").Add(time.Duration(i) * time.Minute)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rels = append(rels, e.Pfad)
+	}
+	alterIndex, err := os.ReadFile(b.Orte.Index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rels[:2] {
+		if _, err := b.SetzeSchlagworte(r, []string{"neu"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(b.Orte.Index, alterIndex, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	vorher := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(b.Orte.Index, vorher, vorher); err != nil {
+		t.Fatal(err)
+	}
+	pfadA := filepath.Join(b.Orte.Ablage, filepath.FromSlash(rels[0]))
+	alt := ohneIndexzeileFn
+	ohneIndexzeileFn = func(b *Bibliothek, bekannt map[string]bool) []kandidat {
+		if err := os.Remove(pfadA); err != nil {
+			t.Fatal(err)
+		}
+		return alt(b, bekannt)
+	}
+	t.Cleanup(func() { ohneIndexzeileFn = alt })
+	if _, err := b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	if z := zeile(t, b, rels[1]); len(z.Schlagworte) != 1 {
+		t.Errorf("B nicht erneuert: %+v", z)
 	}
 }
