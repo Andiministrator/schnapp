@@ -115,3 +115,28 @@ func TestLupenformExport(t *testing.T) {
 		t.Errorf("ids der clipPath fehlen: %.3000s", buf.String())
 	}
 }
+
+// Kritik #322 K-1: Zwei Lupen mit gleicher Quelle und gleichem Ziel, aber anderer Form, teilen kein beschnittenes
+// Zielbild (Vergrößerung < 1); ein abgerundeter gemusterter Rahmen steht in Stücken.
+func TestLupenformExportZielbildJeForm(t *testing.T) {
+	d := beispielDok(t, 64, 48)
+	q, z := document.R(document.Pt(2, 2), document.Pt(42, 32)), document.R(document.Pt(44, 30), document.Pt(60, 42))
+	fuege(t, d, document.Lupe{Quelle: q, Ziel: z, Form: document.LupeEllipse, Strich: beispielRot},
+		document.Lupe{Quelle: q, Ziel: z, Strich: beispielRot},
+		document.Lupe{Quelle: q, Ziel: z, Form: document.LupeAbgerundet,
+			Strich: document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 1, Art: document.StrichGestrichelt}})
+	var buf bytes.Buffer
+	if err := ExportiereSVG(&buf, d); err != nil {
+		t.Fatal(err)
+	}
+	svg := buf.String()
+	if n := strings.Count(svg, `id="lupenbild-`); n != 3 {
+		t.Errorf("%d eingebettete Lupenbilder, erwartet 3 (je Form eines)", n)
+	}
+	if strings.Contains(svg, `rx="2.4000000000000004" fill="none"`) || strings.Contains(svg, `rx="2.4" fill="none"`) {
+		t.Error("gemusterter abgerundeter Rahmen als ganzes <rect>")
+	}
+	if n := LupenExportPixel(d); n != 3*16*12 {
+		t.Errorf("LupenExportPixel %d", n)
+	}
+}

@@ -33,7 +33,7 @@ func (s *schreiber) lupe(d *document.Dokument, o document.Lupe) {
 	s.WriteString(`>`)
 	strichDa := o.Strich.Breite > 0 && o.Strich.Farbe.A > 0
 	rahmen := func(r document.Rechteck) { // gemustert auch Punkte (ADR-0021 Nachtrag 25); in der Arbeitsdatei voll (F-841)
-		if o.Form != document.LupeRechteck {
+		if !o.RahmenEckig(r) {
 			s.lupenFormRahmen(o.Rahmen(r))
 			return
 		}
@@ -160,6 +160,9 @@ type lupenSchluessel struct {
 	zielbild bool
 	rect     image.Rectangle
 	qa, ziel document.Rechteck
+	// form: Das Zielbild ist auf die Form der Lupe beschnitten (ADR-0050 Punkt 4); Lupen verschiedener Form teilen es
+	// nicht (Kritik #322 K-1). Der Ansichtsausschnitt hängt nicht von der Form ab, dort bleibt sie 0.
+	form document.Lupenform
 }
 
 // planeLupenBild entscheidet, was der Export für das Ziel von o einbettet (ADR-0033 Punkt 6, Nachtrag 2 Punkte 1 und 3):
@@ -180,7 +183,7 @@ func planeLupenBild(d *document.Dokument, o document.Lupe) (lupenEinbettung, boo
 	zr := image.Rect(int(math.Floor(z.Min.X)), int(math.Floor(z.Min.Y)), int(math.Ceil(z.Max.X)), int(math.Ceil(z.Max.Y))).
 		Intersect(d.Zuschnitt())
 	if flaeche(zr) < flaeche(px) {
-		e = lupenEinbettung{box: z, rect: zr, schluessel: lupenSchluessel{zielbild: true, rect: zr, qa: qa, ziel: z}}
+		e = lupenEinbettung{box: z, rect: zr, schluessel: lupenSchluessel{zielbild: true, rect: zr, qa: qa, ziel: z, form: o.Form}}
 	}
 	if e.rect.Empty() {
 		return lupenEinbettung{}, false

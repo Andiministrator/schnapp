@@ -151,3 +151,61 @@ func TestLupeAbtastenForm(t *testing.T) {
 		}
 	}
 }
+
+// Kleinstlupe (Kritik #322 K-2, K-4): unter 2,5 px kürzerer Seite fällt die Rundung weg — Rahmen eckig, Enthält wie
+// beim Rechteck.
+func TestLupeAbgerundetKlein(t *testing.T) {
+	l := Lupe{Quelle: R(Pt(1.3, 1.7), Pt(3.4, 3.6)), Ziel: R(Pt(10, 10), Pt(30, 30)), Form: LupeAbgerundet}
+	if !l.RahmenEckig(l.Quelle) || l.RahmenEckig(l.Ziel) {
+		t.Errorf("eckig: Quelle %v, Ziel %v", l.RahmenEckig(l.Quelle), l.RahmenEckig(l.Ziel))
+	}
+	if !formEnthaelt(LupeAbgerundet, l.Quelle, Pt(1.31, 1.71)) {
+		t.Error("Ecke der Kleinstlupe nicht enthalten")
+	}
+	for _, f := range []Lupenform{LupeRechteck, LupeEllipse} {
+		l.Form = f
+		if l.RahmenEckig(l.Ziel) != (f == LupeRechteck) {
+			t.Errorf("%v: eckig %v", f, l.RahmenEckig(l.Ziel))
+		}
+	}
+}
+
+// Die Enden der Linie liegen auf dem Rand der Form (Kritik #322 K-4): Zufallslupen mit Bruchteilen, ungleicher
+// Vergrößerung und Kleinstlupen; knapp innen ist enthalten, knapp außen nicht.
+func TestLupeLinieAufDemRand(t *testing.T) {
+	zufall := uint64(322)
+	z := func(a, b float64) float64 {
+		zufall = zufall*6364136223846793005 + 1442695040888963407
+		return a + (b-a)*float64(zufall>>11)/float64(1<<53)
+	}
+	rechteck := func() Rechteck {
+		x, y := z(0, 400), z(0, 400)
+		if z(0, 1) < 0.2 {
+			return R(Pt(x, y), Pt(x+z(0.3, 3.3), y+z(0.3, 3.3)))
+		}
+		return R(Pt(x, y), Pt(x+z(4, 120), y+z(4, 120)))
+	}
+	geprueft := 0
+	for i := 0; i < 20000; i++ {
+		l := Lupe{Quelle: rechteck(), Ziel: rechteck(), Form: Lupenformen[i%3]}
+		a, b, ok := l.Linie()
+		if !ok {
+			continue
+		}
+		geprueft++
+		d := b.Minus(a)
+		n := math.Hypot(d.X, d.Y)
+		e := d.Mal(1e-6 / n)
+		for _, f := range []struct {
+			r      Rechteck
+			p, aus Punkt
+		}{{l.Quelle, a, e}, {l.Ziel, b, e.Mal(-1)}} {
+			if formEnthaelt(l.Form, f.r, f.p.Plus(f.aus)) || !formEnthaelt(l.Form, f.r, f.p.Minus(f.aus)) {
+				t.Fatalf("%v %v: Ende %v nicht auf dem Rand von %v", l.Form, i, f.p, f.r)
+			}
+		}
+	}
+	if geprueft < 10000 {
+		t.Errorf("nur %d Linien", geprueft)
+	}
+}

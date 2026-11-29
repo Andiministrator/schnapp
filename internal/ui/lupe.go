@@ -163,7 +163,7 @@ func (e *editor) zeichneLupe(gtx layout.Context, l document.Lupe, an func(docume
 // Weg des Kastens derselben Form ohne Füllung (ADR-0050 Punkt 3, wie der Renderer).
 func (e *editor) lupenFormRahmen(gtx layout.Context, l document.Lupe, r document.Rechteck, an func(document.Punkt) f32.Point,
 	vorschau bool) {
-	if l.Form == document.LupeRechteck {
+	if l.RahmenEckig(r) {
 		e.lupenRahmen(gtx, r, l.Strich, an)
 		return
 	}

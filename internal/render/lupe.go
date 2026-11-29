@@ -39,7 +39,7 @@ func (z zeichner) lupe(v document.Lupe) {
 // lupenRahmen zeichnet den Rahmen um r (Quelle oder Ziel) in der Form der Lupe: eckig wie bisher, sonst als Kasten
 // derselben Form ohne Füllung (ADR-0050 Punkt 3) — gleiche Teile, gleiche Kosten, gleiches Abschneiden an Nähten.
 func (z zeichner) lupenRahmen(v document.Lupe, r document.Rechteck) {
-	if v.Form == document.LupeRechteck {
+	if v.RahmenEckig(r) {
 		z.eckigerRahmen(r, v.Strich)
 		return
 	}

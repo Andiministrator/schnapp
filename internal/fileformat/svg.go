@@ -945,8 +945,9 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 			Farbe: l.farbe("farbe")}
 	case "lupe":
 		lu := document.Lupe{Quelle: l.bereich("quelle"), Ziel: l.bereich("ziel"), Strich: l.strichMitArt("strich")}
-		// s:form ab Version 2 (die Lupe selbst gibt es erst dort); fehlend oder unbekannt: Rechteck (ADR-0050 Punkt 8).
-		if f, ok := document.LupenformAus(l.a["form"]); ok && l.version >= versionLupe {
+		// s:form: fehlend oder unbekannt heißt Rechteck (ADR-0050 Punkt 8). Eine Lupe in Version 1 ist ohnehin beschädigt,
+		// eine Prüfung der Version entfällt hier.
+		if f, ok := document.LupenformAus(l.a["form"]); ok {
 			lu.Form = f
 		}
 		return lu

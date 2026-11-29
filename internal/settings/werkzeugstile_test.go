@@ -110,3 +110,15 @@ func TestWerkzeugStileKeineDatei(t *testing.T) {
 		t.Errorf("fehlende Datei: %v, %q", st, warn)
 	}
 }
+
+// ADR-0050 Punkt 9: ein ungültiger Wert für shape fällt mit Warnung weg; shape gilt nur bei der Lupe.
+func TestWerkzeugStileShape(t *testing.T) {
+	stile, warn := ParseWerkzeugStile("t", "[magnifier]\nshape = circle\n[arrow]\nshape = ellipse\n")
+	if len(warn) != 2 || len(stile) != 2 || stile[0].Lupenform != document.LupeRechteck || stile[0].Gesetzt["shape"] {
+		t.Errorf("Stile %+v, Warnungen %q", stile, warn)
+	}
+	stile, warn = ParseWerkzeugStile("t", "[magnifier]\nshape = rounded\n")
+	if len(warn) != 0 || stile[0].Lupenform != document.LupeAbgerundet {
+		t.Errorf("rounded: %+v %q", stile, warn)
+	}
+}

@@ -50,6 +50,13 @@ func lupenEckradius(r Rechteck) float64 {
 	return WirksamerEckradius(LupenRundung*math.Min(r.Breite(), r.Hoehe()), r.Breite(), r.Hoehe())
 }
 
+// RahmenEckig meldet, ob der Rahmen um r eckig gezeichnet wird: beim Rechteck und bei einer abgerundeten Form, deren
+// Radius unter einem halben Pixel wegfällt (WirksamerEckradius, Kritik #322 K-2). Renderer, Editor und SVG-Export
+// nehmen dann den eckigen Weg der Lupe, nicht den des Kastens, der im Editor auf ganze Pixel rundet.
+func (l Lupe) RahmenEckig(r Rechteck) bool {
+	return l.Form == LupeRechteck || l.Form == LupeAbgerundet && lupenEckradius(r) == 0
+}
+
 // Rahmen ist der Rahmen um r (Quelle oder Ziel) als Kasten derselben Form ohne Füllung (ADR-0050 Punkt 3): Renderer,
 // Editor und SVG-Export zeichnen ihn über den Weg des Kastens.
 func (l Lupe) Rahmen(r Rechteck) Kasten {

@@ -132,3 +132,14 @@ func TestLupenformMehrere(t *testing.T) {
 		t.Error("nicht ein Schritt")
 	}
 }
+
+// shape gilt nur für die Lupe: ein Eintrag eines anderen Werkzeugs gibt seine Form nicht weiter (Kritik #322 K-4).
+func TestLupenformNurBeiDerLupe(t *testing.T) {
+	s, _, _ := sitzung(t)
+	s.SetzeWerkzeugStile([]settings.WerkzeugStil{{Stil: settings.Stil{Art: settings.ArtPfeil}, Lupenform: document.LupeEllipse}})
+	for _, w := range s.WerkzeugStile() {
+		if w.Art == settings.ArtPfeil && w.Lupenform != document.LupeRechteck {
+			t.Errorf("Pfeil trägt die Form %v", w.Lupenform)
+		}
+	}
+}

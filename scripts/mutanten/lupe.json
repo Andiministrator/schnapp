@@ -318,8 +318,8 @@
     "name": "QS2-6 Schlüssel des Zielbilds ohne Quelle (QS-2)",
     "datei": "internal/fileformat/lupe.go",
     "paket": "./internal/fileformat",
-    "alt": "lupenSchluessel{zielbild: true, rect: zr, qa: qa, ziel: z}",
-    "neu": "lupenSchluessel{zielbild: true, rect: zr, ziel: z}"
+    "alt": "lupenSchluessel{zielbild: true, rect: zr, qa: qa, ziel: z, form: o.Form}",
+    "neu": "lupenSchluessel{zielbild: true, rect: zr, ziel: z, form: o.Form}"
   },
   {
     "name": "QS2-7 Schlüssel des Ansichtsausschnitts ohne Grenzen (QS-2)",

@@ -82,7 +82,7 @@
     "name": "LF12 Renderer-Rahmen immer eckig",
     "datei": "internal/render/lupe.go",
     "paket": "./internal/render",
-    "alt": "\tif v.Form == document.LupeRechteck {\n\t\tz.eckigerRahmen(r, v.Strich)",
+    "alt": "\tif v.RahmenEckig(r) {\n\t\tz.eckigerRahmen(r, v.Strich)",
     "neu": "\tif true {\n\t\tz.eckigerRahmen(r, v.Strich)"
   },
   {
@@ -110,7 +110,7 @@
     "name": "LF16 Export-Rahmen immer eckig",
     "datei": "internal/fileformat/lupe.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tif o.Form != document.LupeRechteck {\n\t\t\ts.lupenFormRahmen(o.Rahmen(r))",
+    "alt": "\t\tif !o.RahmenEckig(r) {\n\t\t\ts.lupenFormRahmen(o.Rahmen(r))",
     "neu": "\t\tif false {\n\t\t\ts.lupenFormRahmen(o.Rahmen(r))"
   },
   {
@@ -180,7 +180,7 @@
     "name": "LF26 Editor-Rahmen immer eckig",
     "datei": "internal/ui/lupe.go",
     "paket": "./internal/ui",
-    "alt": "\tif l.Form == document.LupeRechteck {\n\t\te.lupenRahmen(gtx, r, l.Strich, an)",
+    "alt": "\tif l.RahmenEckig(r) {\n\t\te.lupenRahmen(gtx, r, l.Strich, an)",
     "neu": "\tif true {\n\t\te.lupenRahmen(gtx, r, l.Strich, an)"
   },
   {
@@ -189,5 +189,40 @@
     "paket": "./internal/ui",
     "alt": "\t\ty = e.zeichneLupenform(gtx, x, y, breite, spalte)\n",
     "neu": ""
+  },
+  {
+    "name": "LF28 Zielbild-Schlüssel ohne Form",
+    "datei": "internal/fileformat/lupe.go",
+    "paket": "./internal/fileformat",
+    "alt": "ziel: z, form: o.Form}}",
+    "neu": "ziel: z}}"
+  },
+  {
+    "name": "LF29 Kleinstlupe abgerundet nicht eckig",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "return l.Form == LupeRechteck || l.Form == LupeAbgerundet && lupenEckradius(r) == 0",
+    "neu": "return l.Form == LupeRechteck"
+  },
+  {
+    "name": "LF30 Ecke nie erkannt",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "if rad == 0 || px <= hb-rad || py <= hh-rad {",
+    "neu": "if rad == 0 || px <= hb-rad && py <= hh-rad {"
+  },
+  {
+    "name": "LF31 shape auch bei anderen Werkzeugen",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "if gilt(\"shape\") && w == WerkzeugLupe && ",
+    "neu": "if gilt(\"shape\") && "
+  },
+  {
+    "name": "LF32 ungültiger shape gilt",
+    "datei": "internal/settings/werkzeugstile.go",
+    "paket": "./internal/settings",
+    "alt": "\t\ts.Lupenform = pick(ok, f, s.Lupenform)\n\t\treturn ok",
+    "neu": "\t\ts.Lupenform = pick(ok, f, s.Lupenform)\n\t\treturn true"
   }
 ]
