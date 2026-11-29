@@ -78,12 +78,32 @@ func TestDrucke(t *testing.T) {
 		a.letzteOpt["token"].Value() != uint32(42) {
 		t.Errorf("Ablauf %v, Argumente %v, Optionen %v", a.ablauf, a.druckArgs, a.letzteOpt)
 	}
+	// Kritik 3245c15 K-1: Code 1 ist nach bestätigtem Dialog ein Fehler (KDE: lpr scheiterte), Code 2 ein übergebener,
+	// nicht bestätigter Druck (KDE meldet so auch Erfolg).
 	a.antwort = &Antwort{Code: 1}
-	if err := d.Drucke(context.Background(), "x", 9, 1); !errors.Is(err, ErrAbgebrochen) {
-		t.Errorf("Abbruch: %v", err)
+	if err := d.Drucke(context.Background(), "x", 9, 1); !errors.Is(err, ErrDruckGescheitert) || errors.Is(err, ErrAbgebrochen) {
+		t.Errorf("Code 1: %v", err)
+	}
+	a.antwort = &Antwort{Code: 2}
+	if err := d.Drucke(context.Background(), "x", 9, 1); !errors.Is(err, ErrDruckUnbestaetigt) || strings.Count(err.Error(), "portal:") != 1 {
+		t.Errorf("Code 2: %v", err)
+	}
+	if a.letzteOpt["modal"].Value() != true {
+		t.Errorf("Print ohne modal: %v", a.letzteOpt)
 	}
 	a.antwort, a.fehler = nil, errKeinPortal(errors.New("kein Dienst"))
 	if err := d.Drucke(context.Background(), "x", 9, 1); !errors.Is(err, ErrKeinPortal) {
 		t.Errorf("kein Portal: %v", err)
+	}
+}
+
+// Kritik 3245c15 K-7: reverse_landscape mit Unterstrich gilt ebenfalls als quer.
+func TestDruckwahlUnterstrich(t *testing.T) {
+	for o, quer := range map[string]bool{"reverse_landscape": true, "reverse-landscape": true, "landscape": true, "portrait": false, "reverse_portrait": false} {
+		w, err := druckwahlAus(map[string]dbus.Variant{"token": dbus.MakeVariant(uint32(1)),
+			"page-setup": dbus.MakeVariant(map[string]dbus.Variant{"Orientation": dbus.MakeVariant(o)})})
+		if err != nil || w.Quer != quer {
+			t.Errorf("%s: quer %v, %v", o, w.Quer, err)
+		}
 	}
 }

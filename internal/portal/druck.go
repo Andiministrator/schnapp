@@ -4,6 +4,7 @@ package portal
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/godbus/dbus/v5"
@@ -15,6 +16,16 @@ import (
 // Einstellungen, Seite und ein Token; Print druckt die Datei hinter einem Deskriptor (PDF) mit diesem Token.
 
 const druckSchnittstelle = "org.freedesktop.portal.Print"
+
+var (
+	// ErrDruckUnbestaetigt: Print endete mit Code 2. xdg-desktop-portal-kde meldet so auch einen gelungenen Druck auf
+	// einen Drucker (print.cpp: Exit 0 von lpr wird zu OtherError); der Auftrag ist übergeben, bestätigt ist er nicht
+	// (ADR-0057 Nachtrag 1, Kritik 3245c15 K-1).
+	ErrDruckUnbestaetigt = errors.New("portal: Druck übergeben, nicht bestätigt")
+	// ErrDruckGescheitert: Print endete mit Code 1. Nach bestätigtem Dialog ist das kein Abbruch durch den Nutzer;
+	// KDE meldet so einen Fehler von lpr.
+	ErrDruckGescheitert = errors.New("portal: Druck gescheitert")
+)
 
 // Druckwahl ist die Antwort von PreparePrint: die Seite (Papier und Ränder in mm, quer) und das Token für Print.
 // Einstellungen und Seite gehen unverändert weiter, falls sie gebraucht werden.
@@ -79,7 +90,7 @@ func druckwahlAus(erg map[string]dbus.Variant) (Druckwahl, error) {
 	}
 	var o string
 	if v, ok := seite["Orientation"]; ok && v.Store(&o) == nil {
-		w.Quer = o == "landscape" || o == "reverse-landscape"
+		w.Quer = o == "landscape" || o == "reverse-landscape" || o == "reverse_landscape" // beide Schreibweisen (K-7)
 	}
 	return w, nil
 }
@@ -98,7 +109,16 @@ func (d *Dialog) Drucke(ctx context.Context, titel string, fd int, token uint32)
 	if err != nil {
 		return err
 	}
-	return antwortCode(r)
+	if r.Err != nil {
+		return r.Err
+	}
+	switch r.Code {
+	case antwortOK:
+		return nil
+	case antwortAbgebrochen:
+		return ErrDruckGescheitert
+	}
+	return fmt.Errorf("%w (Antwort %d)", ErrDruckUnbestaetigt, r.Code)
 }
 
 // antwortCode übersetzt den Code von Request.Response: 0 gut, 1 abgebrochen, sonst Fehler.

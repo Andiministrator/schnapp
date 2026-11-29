@@ -24,8 +24,8 @@
     "name": "DR4 Seite nicht gedreht",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tif quer != (b > h) {\n\t\tb, h = h, b",
-    "neu": "\tif false && quer != (b > h) {\n\t\tb, h = h, b"
+    "alt": "\tif quer && b < h {\n\t\tb, h = h, b",
+    "neu": "\tif false && quer && b < h {\n\t\tb, h = h, b"
   },
   {
     "name": "DR5 ohne Papier kein A4",
@@ -52,8 +52,8 @@
     "name": "DR8 kein Portal als allgemeiner Fehler",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase errors.Is(err, portal.ErrKeinPortal):\n\t\tdiagnoseEditor(\"Drucken: %v\", err)",
-    "neu": "\tcase false:\n\t\tdiagnoseEditor(\"Drucken: %v\", err)"
+    "alt": "\tcase errors.Is(err, portal.ErrKeinPortal):\n\t\te.meldeNebenbei(i18n.T(\"No print dialog",
+    "neu": "\tcase false:\n\t\te.meldeNebenbei(i18n.T(\"No print dialog"
   },
   {
     "name": "DR9 anderer Dialog sperrt nicht",
@@ -126,10 +126,164 @@
     "neu": ""
   },
   {
-    "name": "DR19 Abbruch beim Druck kein Fehler",
+    "name": "DR19 Abbruch im Druckdialog kein Fehler",
     "datei": "internal/portal/druck.go",
     "paket": "./internal/portal",
-    "alt": "\tcase antwortAbgebrochen:\n\t\treturn ErrAbgebrochen",
-    "neu": "\tcase antwortAbgebrochen:\n\t\treturn nil"
+    "alt": "\tcase antwortAbgebrochen:\n\t\treturn ErrAbgebrochen\n\t}\n\treturn fmt.Errorf(\"%w (Antwort %d)\", ErrAntwort, r.Code)",
+    "neu": "\tcase antwortAbgebrochen:\n\t\treturn nil\n\t}\n\treturn fmt.Errorf(\"%w (Antwort %d)\", ErrAntwort, r.Code)"
+  },
+  {
+    "name": "DR20 Code 2 als Fehler (Kritik K-1)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrDruckUnbestaetigt): // KDE",
+    "neu": "\tcase false: // KDE"
+  },
+  {
+    "name": "DR21 Code 1 still (Kritik K-1)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrDruckGescheitert):\n\t\te.meldeNebenbei(",
+    "neu": "\tcase errors.Is(err, portal.ErrDruckGescheitert):\n\t\treturn\n\t\te.meldeNebenbei("
+  },
+  {
+    "name": "DR22 Antwort ohne Ergebnis als Dateidialog (Kritik K-1)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrAntwort):\n",
+    "neu": "\tcase false:\n"
+  },
+  {
+    "name": "DR23 Dialogphase endet nie (Kritik K-2)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tdialog.Store(false)\n",
+    "neu": ""
+  },
+  {
+    "name": "DR24 Export ignoriert Druckdialog (Kritik K-2)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: !e.exportOffen && !e.unter.offen && !e.druckDialogOffen(), gruppe: true},",
+    "neu": "an: !e.exportOffen && !e.unter.offen, gruppe: true},"
+  },
+  {
+    "name": "DR25 Zerstören wartet nicht auf den Druck (Kritik K-3)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase <-e.druck.fertig:\n",
+    "neu": "\tcase <-time.After(0):\n"
+  },
+  {
+    "name": "DR26 Zerstören wartet auch bei offenem Dialog (Kritik K-3)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.druck.laeuft || e.druck.fertig == nil || e.druckDialogOffen() {",
+    "neu": "\tif !e.druck.laeuft || e.druck.fertig == nil {"
+  },
+  {
+    "name": "DR27 Budget nicht geprüft (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err := druckPruefe(e.s.D); err != nil && !e.ohneGrenze {",
+    "neu": "\tif err := druckPruefe(e.s.D); false && err != nil && !e.ohneGrenze {"
+  },
+  {
+    "name": "DR28 lebendes Dokument statt Abzug (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\td, err := e.s.D.Abzug()\n",
+    "neu": "\td, err := e.s.D, error(nil)\n"
+  },
+  {
+    "name": "DR29 Kontext des Fensters ignoriert (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tctx, ch, wecker := e.exportCtx, e.druck.antwort, e.wecker",
+    "neu": "\tctx, ch, wecker := context.Background(), e.druck.antwort, e.wecker"
+  },
+  {
+    "name": "DR30 Titel ohne Aufnahme leer (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ttitel = \"Schnapp\"\n",
+    "neu": ""
+  },
+  {
+    "name": "DR31 Abbruch durch Schließen gemeldet (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, portal.ErrKeinPortal):",
+    "neu": "\tcase errors.Is(err, portal.ErrAbgebrochen):\n\tcase errors.Is(err, portal.ErrKeinPortal):"
+  },
+  {
+    "name": "DR32 Faktor aus der Ansicht (Kritik K-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "float64(document.KantenFaktor(d.OriginalGroesse())))",
+    "neu": "float64(d.KantenFaktor()))"
+  },
+  {
+    "name": "DR33 Ledger gedreht (Kritik K-5)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif quer && b < h {",
+    "neu": "\tif quer != (b > h) {"
+  },
+  {
+    "name": "DR34 Papier nicht begrenzt (Kritik K-8)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tb, h = min(b, pdf.MaxSeite), min(h, pdf.MaxSeite)\n",
+    "neu": ""
+  },
+  {
+    "name": "DR35 Strg+P in der Texteingabe druckt (Kritik K-6)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.s.KopierenErlaubt() { // wie Export: per Taste nicht in der Texteingabe",
+    "neu": "\t\t\tif true { // wie Export: per Taste nicht in der Texteingabe"
+  },
+  {
+    "name": "DR36 Laden macht nicht grau (Kritik K-6)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "DR37 Print Code 1 als Abbruch (Kritik K-1)",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\tcase antwortAbgebrochen:\n\t\treturn ErrDruckGescheitert",
+    "neu": "\tcase antwortAbgebrochen:\n\t\treturn ErrAbgebrochen"
+  },
+  {
+    "name": "DR38 Print Code 2 allgemein (Kritik K-1)",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\treturn fmt.Errorf(\"%w (Antwort %d)\", ErrDruckUnbestaetigt, r.Code)",
+    "neu": "\treturn fmt.Errorf(\"%w (Antwort %d)\", ErrAntwort, r.Code)"
+  },
+  {
+    "name": "DR39 Unterstrich nicht quer (Kritik K-7)",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": " || o == \"reverse_landscape\"",
+    "neu": ""
+  },
+  {
+    "name": "DR40 Print ohne modal (Kritik K-4)",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\"modal\":        dbus.MakeVariant(true),\n\t\t\t\"token\":",
+    "neu": "\t\t\t\"token\":"
+  },
+  {
+    "name": "DR41 RufeDruck ohne Elternfenster (Kritik K-4, E8)",
+    "datei": "internal/portal/dbus.go",
+    "paket": "./internal/portal",
+    "alt": "CallWithContext(ctx, druckSchnittstelle+\".\"+methode, 0, append([]any{\"\"}, args...)...)",
+    "neu": "CallWithContext(ctx, druckSchnittstelle+\".\"+methode, 0, args...)"
   }
 ]

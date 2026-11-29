@@ -194,15 +194,15 @@
     "name": "SU23 Export-Dialog neben Speichern unter",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt {",
-    "neu": "\tif e.exportOffen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt {"
+    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während",
+    "neu": "\tif e.exportOffen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während"
   },
   {
     "name": "SU24 Öffnen-Dialog neben Speichern unter",
     "datei": "internal/ui/oeffnen.go",
     "paket": "./internal/ui",
-    "alt": "e.oeffnenOffen || e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht()",
-    "neu": "e.oeffnenOffen || e.exportOffen || e.mexp.dialog || e.s.Zieht()"
+    "alt": "e.oeffnenOffen || e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht()",
+    "neu": "e.oeffnenOffen || e.exportOffen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht()"
   },
   {
     "name": "SU25 Speichern unter neben Export-Dialog",

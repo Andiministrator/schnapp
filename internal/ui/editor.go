@@ -724,6 +724,7 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Ebenso der Export mehrerer: er schreibt nur außerhalb der Ablage, sein Warten kommt nach dem Notspeichern
 	// (ADR-0055 Punkt 5, Kritik 7eb99f1 K-3).
 	e.exportMehrereAbwarten(exportMehrereFrist)
+	e.druckAbwarten(druckFrist) // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }
 
@@ -1309,7 +1310,7 @@ type exportErgebnis struct {
 // Antwort kommt erst nach der Wahl des Nutzers; sie weckt das Fenster, geschrieben wird in der Ereignisschleife
 // (exportAbholen), wie bei der Signalwache (F-77). Nur ein Dialog zugleich.
 func (e *editor) exportStarten() {
-	if e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt { // während des Ladens einer anderen Aufnahme nicht (F-652)
+	if e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während des Ladens einer anderen Aufnahme nicht (F-652)
 		return
 	}
 	e.exportOffen = true

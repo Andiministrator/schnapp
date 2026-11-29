@@ -42,6 +42,34 @@ Vorschau im Editor ist nicht Teil dieser Entscheidung.
    Dateidialogen); `internal/ui/drucken.go` mit Nähten `druckVorbereiten`/`druckSenden`. Den echten Dialog prüft nur
    Andi (Echtprobe am Sprintende, Karte #309); im virtuellen KWin gibt es kein Portal.
 
+## Nachtrag 1 (29.11.2026): nach der Kritik (Fable, Commit 3245c15, F-1178 bis F-1186)
+- **Antwort von Print (K-1):** xdg-desktop-portal-kde (`src/print.cpp`) gibt nach dem Druck auf einen Drucker den
+  Exit-Code von `lpr` so zurück, dass ein Erfolg (0) als Code 2 („anderer Fehler“) ankommt und ein Fehler von `lpr`
+  (1) als Code 1. Schnapp wertet Print deshalb eigens aus: 0 „Sent to the printer.“; 2 Hinweis „Handed over to the
+  printer; the desktop did not confirm it …“ (kein Fehler, `portal.ErrDruckUnbestaetigt`); 1 nach bestätigtem Dialog
+  Fehler „the desktop reported that the print job failed“ (`ErrDruckGescheitert`), nicht Abbruch. Ein Code ≠ 0 von
+  PreparePrint heißt „the print dialog ended without a result“ (vorher stand dort „file dialog“). Bei der Echtprobe
+  auf einen echten Drucker drucken, nicht in eine Datei.
+- **Sperre in beide Richtungen (K-2):** Solange der Druckdialog offen ist (`druckDialogOffen`, die Goroutine setzt
+  die Phase nach der Antwort zurück), öffnen Export, Speichern unter, Öffnen und Export mehrerer keinen Dialog, ihre
+  Einträge sind grau; Rendern und Senden danach sperren nichts.
+- **Schließen (K-3):** Ist der Dialog bestätigt, wartet `zerstoert` nach dem Notspeichern höchstens 10 s auf das
+  Senden (`druckAbwarten`); was nicht mehr hinausgeht oder scheitert, steht auf der Fehlerausgabe. Ein offener Dialog
+  endet mit dem Kontext des Fensters.
+- **Seite (K-5, K-8):** Getauscht wird nur bei quer gewählt und hochkant gemeldet (KDE meldet die Papiergröße
+  ungedreht); breit definiertes Papier (Ledger) bleibt. Längen über 14 400 pt werden vor der Prüfung des Rands
+  begrenzt; eine unbrauchbare Seite meldet „the page from the print dialog cannot be used“ ohne inneren Text.
+- **Bedienung (K-6):** Strg+P wirkt in der Texteingabe nicht (wie Strg+Umschalt+E); per Menü bestätigt `fuehreAus` den
+  Text zuvor (Punkt 2 gilt damit für den Menüweg). Der Eintrag ist während eines Zugs, Ladens oder Speicherns grau mit
+  Erklärung („Finish the current action first.“), bei offenem Druckdialog „The print dialog is open.“
+- **Orientation (K-7):** `reverse_landscape` mit Unterstrich gilt ebenfalls als quer.
+- **Keine Datei auf der Platte (K-9):** gilt für Schnapp; KDE kopiert den Inhalt des Deskriptors für `lpr` in eine
+  eigene temporäre Datei. Den Namen des Druckauftrags bestimmt KDE, der Titel dient dem Dialog.
+- **Tests (K-4):** Budget, Abzug (Änderung während des offenen Dialogs gehört nicht in den Druck), Kontext des
+  Fensters, Titel ohne Aufnahme, Faktor des Originals, Antwortcodes, Sperren, Zerstören; dazu ein Bus-Test des echten
+  Transports gegen eine Portal-Attrappe auf eigenem `dbus-daemon` (`TestDruckAufEigenemBus`: Signaturen, Deskriptor mit
+  Inhalt, Token); Mutanten DR20–DR41.
+
 ## Erwogene Alternativen
 - **Eigener Druckdialog mit CUPS/IPP**: verworfen, Wayland-fremd, Flatpak-feindlich, viel Arbeit.
 - **Datei unter `tmp` statt memfd**: verworfen, eine Kopie des Bilds auf der Platte, die jemand aufräumen muss.

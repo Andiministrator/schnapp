@@ -2593,9 +2593,6 @@ msgstr "Drucken…"
 msgid "Could not print: %v"
 msgstr "Drucken nicht möglich: %v"
 
-msgid "Could not print: finish the current action first."
-msgstr "Drucken nicht möglich: Bitte zuerst die laufende Aktion beenden."
-
 msgid "Could not print: the image has too many or too large annotations. Remove some first."
 msgstr "Drucken nicht möglich: Das Bild hat zu viele oder zu große Beschriftungen. Bitte zuerst einige entfernen."
 
@@ -2607,3 +2604,24 @@ msgstr "Der Druck wird noch vorbereitet. Bitte einen Moment warten."
 
 msgid "Sent to the printer."
 msgstr "An den Drucker gesendet."
+
+msgid "Could not print: the desktop reported that the print job failed."
+msgstr "Drucken nicht möglich: Der Desktop meldet, dass der Druckauftrag gescheitert ist."
+
+msgid "Could not print: the page from the print dialog cannot be used."
+msgstr "Drucken nicht möglich: Die Seite aus dem Druckdialog lässt sich nicht verwenden."
+
+msgid "Could not print: the print dialog ended without a result."
+msgstr "Drucken nicht möglich: Der Druckdialog endete ohne Ergebnis."
+
+msgid "Finish the current action first."
+msgstr "Bitte zuerst die laufende Aktion beenden."
+
+msgid "Handed over to the printer; the desktop did not confirm it. If nothing comes out, check the print queue."
+msgstr "An den Drucker übergeben; der Desktop hat es nicht bestätigt. Kommt nichts heraus, bitte die Druckerwarteschlange prüfen."
+
+msgid "Printing was not finished when the window closed; the print job may be lost."
+msgstr "Der Druck war beim Schließen des Fensters nicht fertig; der Druckauftrag ist womöglich verloren."
+
+msgid "The print dialog is open."
+msgstr "Der Druckdialog ist offen."

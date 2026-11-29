@@ -129,8 +129,8 @@
     "name": "EM19 anderer Dialog sperrt nicht (Kritik K-5)",
     "datei": "internal/ui/export_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.exportOffen || e.oeffnenOffen || e.unter.offen {",
-    "neu": "\tif false && (e.exportOffen || e.oeffnenOffen || e.unter.offen) {"
+    "alt": "\tif e.exportOffen || e.oeffnenOffen || e.unter.offen || e.druckDialogOffen() {",
+    "neu": "\tif false && (e.exportOffen || e.oeffnenOffen || e.unter.offen || e.druckDialogOffen()) {"
   },
   {
     "name": "EM20 Exported 0 nach Esc (Kritik K-8)",
@@ -157,14 +157,14 @@
     "name": "EM23 Zerstören wartet nicht auf den Export (Kritik K-4)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.exportMehrereAbwarten(exportMehrereFrist)\n\treturn errors.Join",
-    "neu": "\treturn errors.Join"
+    "alt": "\te.exportMehrereAbwarten(exportMehrereFrist)\n",
+    "neu": ""
   },
   {
     "name": "EM24 Ordnerdialog sperrt Export nicht (Kritik K-5)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht()",
-    "neu": "\tif e.exportOffen || e.unter.offen || e.s.Zieht()"
+    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt {",
+    "neu": "\tif e.exportOffen || e.unter.offen || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt {"
   }
 ]

@@ -86,7 +86,7 @@ func (e *editor) exportMehrereGrau() string {
 	if e.mexp.dialog || e.mexp.laeuft {
 		return i18n.T("An export is still running. Please wait a moment, then try again.")
 	}
-	if e.exportOffen || e.oeffnenOffen || e.unter.offen { // ein Dateidialog zugleich (Kritik 7eb99f1 K-5)
+	if e.exportOffen || e.oeffnenOffen || e.unter.offen || e.druckDialogOffen() { // ein Dateidialog zugleich (Kritik 7eb99f1 K-5, 3245c15 K-2)
 		return i18n.T("Another file dialog is open. Close it first.")
 	}
 	if e.bib == nil || e.bib.Bibliothek == nil {

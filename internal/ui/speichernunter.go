@@ -73,7 +73,7 @@ const arbeitsdateiEndung = ".png"
 // speichernUnterStarten öffnet den Dialog; nur einer zugleich, nicht neben einem anderen Dialog, einem laufenden
 // Schreiben, einem Zug oder dem Laden einer anderen Aufnahme (ADR-0046 Punkt 6).
 func (e *editor) speichernUnterStarten() {
-	if e.unter.offen || e.unter.laeuft || e.exportOffen || e.oeffnenOffen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt {
+	if e.unter.offen || e.unter.laeuft || e.exportOffen || e.oeffnenOffen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt {
 		return
 	}
 	e.unter.offen = true

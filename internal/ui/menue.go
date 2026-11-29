@@ -297,7 +297,7 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) { e.neuAusZwischenablage() }
 	case aktDrucken:
 		return func(layout.Context) {
-			if e.s.KopierenErlaubt() { // wie Export: nicht während des Speicherns oder in einem Zug
+			if e.s.KopierenErlaubt() { // wie Export: per Taste nicht in der Texteingabe (per Menü hat fuehreAus sie bestätigt)
 				e.druckStarten()
 			}
 		}

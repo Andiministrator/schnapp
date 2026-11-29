@@ -1216,6 +1216,10 @@ msgid "Shape"
 msgstr ""
 
 #: internal/ui/drucken.go
+msgid "The print dialog is open."
+msgstr ""
+
+#: internal/ui/drucken.go
 msgid "Printing is still being prepared. Please wait a moment."
 msgstr ""
 
@@ -1224,7 +1228,7 @@ msgid "Another file dialog is open. Close it first."
 msgstr ""
 
 #: internal/ui/drucken.go
-msgid "Could not print: finish the current action first."
+msgid "Finish the current action first."
 msgstr ""
 
 #: internal/ui/drucken.go
@@ -1241,6 +1245,26 @@ msgstr ""
 
 #: internal/ui/drucken.go
 msgid "No print dialog available (desktop portal missing)."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Handed over to the printer; the desktop did not confirm it. If nothing comes out, check the print queue."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: the desktop reported that the print job failed."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: the print dialog ended without a result."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: the page from the print dialog cannot be used."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Printing was not finished when the window closed; the print job may be lost."
 msgstr ""
 
 #: internal/ui/ebenen.go

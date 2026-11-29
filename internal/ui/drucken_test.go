@@ -6,16 +6,21 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"image"
+	"image/color"
 	"io"
 	"os"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
 
 	"gioui.org/io/key"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/pdf"
 	"github.com/Andiministrator/schnapp/internal/portal"
 )
@@ -163,4 +168,241 @@ func TestDruckSeite(t *testing.T) {
 	if got := druckSeite(portal.Druckwahl{BreiteMM: 210, HoeheMM: 297}, false, 2); got.DPI != 192 {
 		t.Errorf("Faktor 2: DPI %v", got.DPI)
 	}
+}
+
+// Kritik 3245c15 K-1: Code 2 von Print (KDE meldet so auch Erfolg) ist ein Hinweis, Code 1 ein Fehler; der Text nennt
+// den Druckdialog, nicht den Dateidialog.
+func TestDruckenAntwortcodes(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	for _, f := range []struct {
+		vor, senden error
+		text        string
+		fehler      bool
+	}{
+		{nil, fmt.Errorf("portal: %w (Antwort 2)", portal.ErrDruckUnbestaetigt), "did not confirm", false},
+		{nil, portal.ErrDruckGescheitert, "print job failed", true},
+		{fmt.Errorf("portal: %w (Antwort 2)", portal.ErrAntwort), nil, "print dialog ended without a result", true},
+		{context.Canceled, nil, "vorher", false},
+	} {
+		a.errVor, a.errSenden = f.vor, f.senden
+		l.e.melde("vorher", false)
+		druckeUndWarte(t, l)
+		if !strings.Contains(l.e.meldung.Text, f.text) || l.e.meldung.Fehler != f.fehler || strings.Contains(l.e.meldung.Text, "file dialog") {
+			t.Errorf("%v/%v: %+v", f.vor, f.senden, l.e.meldung)
+		}
+	}
+}
+
+// Kritik 3245c15 K-2: Solange der Druckdialog offen ist, öffnen Export, Speichern unter, Öffnen und Export mehrerer
+// keinen zweiten Dialog, und ihre Menüeinträge sind grau; danach gehen sie wieder.
+func TestDruckDialogSperrtDateidialoge(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	tor := make(chan struct{})
+	altV, altS := druckVorbereiten, druckSenden
+	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) {
+		<-tor
+		return portal.Druckwahl{}, portal.ErrAbgebrochen
+	}
+	druckSenden = func(context.Context, string, int, uint32) error { return nil }
+	var andere atomic.Int32
+	attrappe := func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		andere.Add(1)
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
+	altE, altU, altO, altM := exportDialog, unterDialog, oeffnenDialog, mehrExportDialog
+	exportDialog, unterDialog, oeffnenDialog, mehrExportDialog = attrappe, attrappe, attrappe, attrappe
+	t.Cleanup(func() {
+		druckVorbereiten, druckSenden = altV, altS
+		exportDialog, unterDialog, oeffnenDialog, mehrExportDialog = altE, altU, altO, altM
+	})
+	l.e.druckStarten()
+	if !l.e.druckDialogOffen() || !strings.Contains(l.e.druckGrau(), "print dialog is open") {
+		t.Fatalf("Dialog offen %v, Grund %q", l.e.druckDialogOffen(), l.e.druckGrau())
+	}
+	l.e.exportStarten()
+	l.e.speichernUnterStarten()
+	l.e.oeffnenStarten()
+	if l.e.exportOffen || l.e.unter.offen || l.e.oeffnenOffen || l.e.exportMehrereGrau() == "" {
+		t.Errorf("zweiter Dialog: Export %v, Speichern unter %v, Öffnen %v, mehrere %q", l.e.exportOffen, l.e.unter.offen,
+			l.e.oeffnenOffen, l.e.exportMehrereGrau())
+	}
+	for _, en := range l.e.menueEintraegeVon(menueDatei) {
+		if (en.akt == aktExport || en.akt == aktSpeichernUnter || en.akt == aktOeffnen) && en.an {
+			t.Errorf("%s bei offenem Druckdialog an", en.text)
+		}
+	}
+	close(tor)
+	ende := time.Now().Add(5 * time.Second)
+	for l.e.druck.laeuft && time.Now().Before(ende) {
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	if l.e.druckDialogOffen() || andere.Load() != 0 {
+		t.Errorf("danach: Dialog %v, weitere Dialoge %d", l.e.druckDialogOffen(), andere.Load())
+	}
+}
+
+// Kritik 3245c15 K-3: Ist der Dialog bestätigt, wartet das Zerstören auf das Senden; ein zu langsamer Druck steht auf
+// der Fehlerausgabe. Ein offener Dialog hält das Zerstören nicht auf.
+func TestDruckAbwarten(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	altAus := fehlerAusgabe
+	var aus strings.Builder
+	fehlerAusgabe = &aus
+	t.Cleanup(func() { fehlerAusgabe = altAus })
+	tor := make(chan struct{})
+	gesendet := make(chan struct{}, 1)
+	altV, altS := druckVorbereiten, druckSenden
+	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) { return portal.Druckwahl{Token: 1}, nil }
+	druckSenden = func(context.Context, string, int, uint32) error { <-tor; gesendet <- struct{}{}; return nil }
+	t.Cleanup(func() { druckVorbereiten, druckSenden = altV, altS })
+	l.e.druckStarten()
+	for l.e.druckDialogOffen() {
+		time.Sleep(time.Millisecond)
+	}
+	l.e.druckAbwarten(20 * time.Millisecond) // zu kurz: Hinweis auf der Fehlerausgabe
+	if !strings.Contains(aus.String(), "print job may be lost") {
+		t.Errorf("Fehlerausgabe %q", aus.String())
+	}
+	l.e.druck.laeuft = true // noch einmal, diesmal mit Erfolg innerhalb der Frist
+	aus.Reset()
+	close(tor)
+	l.e.druckAbwarten(5 * time.Second)
+	if aus.Len() != 0 || l.e.druck.laeuft {
+		t.Errorf("Fehlerausgabe %q, läuft %v", aus.String(), l.e.druck.laeuft)
+	}
+	<-gesendet
+	// Offener Dialog: kein Warten.
+	block := make(chan struct{})
+	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) {
+		<-block
+		return portal.Druckwahl{}, portal.ErrAbgebrochen
+	}
+	l.e.druckStarten()
+	start := time.Now()
+	l.e.druckAbwarten(5 * time.Second)
+	if time.Since(start) > time.Second {
+		t.Error("Zerstören wartete auf den offenen Dialog")
+	}
+	close(block)
+	<-l.e.druck.fertig // die Goroutine endet, bevor die Nähte zurückgesetzt werden
+}
+
+// Kritik 3245c15 K-4: Budget, Abzug (Stand bei Strg+P), Kontext des Fensters, Titel ohne Aufnahme, Faktor des Originals.
+func TestDruckenRandfaelle(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	// Budget: über der Grenze wird nicht gedruckt.
+	altP := druckPruefe
+	druckPruefe = func(*document.Dokument) error { return errors.New("render: zu teuer") }
+	druckeUndWarte(t, l)
+	druckPruefe = altP
+	if len(a.titel) != 0 || !strings.Contains(l.e.meldung.Text, "too many or too large") {
+		t.Errorf("Budget: Dialoge %d, Meldung %q", len(a.titel), l.e.meldung.Text)
+	}
+	// Titel ohne Aufnahme.
+	l.e.titel = ""
+	druckeUndWarte(t, l)
+	if len(a.titel) != 1 || a.titel[0] != "Schnapp" {
+		t.Errorf("Titel %v", a.titel)
+	}
+	erst := a.gesendet
+	// Abzug: eine Änderung während des offenen Dialogs gehört nicht in den Druck.
+	tor := make(chan struct{})
+	altV := druckVorbereiten
+	druckVorbereiten = func(ctx context.Context, titel string, quer bool) (portal.Druckwahl, error) {
+		<-tor
+		return altV(ctx, titel, quer)
+	}
+	l.taste("P", key.ModShortcut)
+	gr := l.e.s.D.Groesse()
+	id, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X), float64(gr.Y))),
+		Fuellung: color.NRGBA{R: 255, A: 255}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	close(tor)
+	ende := time.Now().Add(5 * time.Second)
+	for l.e.druck.laeuft && time.Now().Before(ende) {
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	druckVorbereiten = altV
+	if !bytes.Equal(a.gesendet, erst) {
+		t.Error("Druck trägt eine Änderung nach Strg+P (kein Abzug)")
+	}
+	_ = id
+	// Kontext: Schließen des Fensters beendet den offenen Dialog.
+	ctx, abbruch := context.WithCancel(context.Background())
+	l.e.exportCtx = ctx
+	beendet := make(chan error, 1)
+	druckVorbereiten = func(c context.Context, _ string, _ bool) (portal.Druckwahl, error) {
+		<-c.Done()
+		beendet <- c.Err()
+		return portal.Druckwahl{}, c.Err()
+	}
+	l.e.druckStarten()
+	abbruch()
+	if err := <-beendet; !errors.Is(err, context.Canceled) {
+		t.Errorf("Kontext: %v", err)
+	}
+	<-l.e.druck.fertig
+	druckVorbereiten = altV
+}
+
+// Kritik 3245c15 K-4/K-5/K-8: Faktor aus dem Original, Ledger bleibt breit, riesiges Papier wird begrenzt.
+func TestDruckSeiteGrenzen(t *testing.T) {
+	if got := druckSeite(portal.Druckwahl{BreiteMM: 431.8, HoeheMM: 279.4}, false, 1); got.Breite < got.Hoehe {
+		t.Errorf("Ledger hochkant gedreht: %+v", got)
+	}
+	got := druckSeite(portal.Druckwahl{BreiteMM: 1e4, HoeheMM: 1e4, RandMM: 3000}, false, 1)
+	if got.Breite != pdf.MaxSeite || got.Rand != 0 {
+		t.Errorf("riesiges Papier: %+v", got)
+	}
+	if err := pdf.SchreibeBild(io.Discard, image.NewNRGBA(image.Rect(0, 0, 4, 4)), got); err != nil {
+		t.Errorf("Seite unbrauchbar: %v", err)
+	}
+	bild := image.NewNRGBA(image.Rect(0, 0, 3840, 2160))
+	d, err := document.Neu(bild)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeZuschnitt(image.Rect(0, 0, 3840, 255)); err != nil {
+		t.Fatal(err)
+	}
+	a := &druckAttrappe{wahl: portal.Druckwahl{BreiteMM: 5000, HoeheMM: 5000, Token: 1}}
+	mitDruckAttrappe(t, a)
+	if err := druckeDokument(context.Background(), d, "x", new(atomic.Bool)); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(a.gesendet, []byte("q 1440 0 0 95.625 ")) { // 3840 px bei 192 dpi
+		t.Errorf("Faktor: %q", a.gesendet[:min(len(a.gesendet), 400)])
+	}
+}
+
+// Kritik 3245c15 K-6: Strg+P in der Texteingabe tut nichts (wie Strg+Umschalt+E); der Menüeintrag ist während eines
+// Zugs oder Ladens grau mit Erklärung.
+func TestDruckenTexteingabeUndGrau(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugText)
+	l.e.s.Druecken(l.e.s.Abb.ZuFenster(document.Pt(10, 10)), canvas.TastePrimaer)
+	l.e.s.Loslassen(l.e.s.Abb.ZuFenster(document.Pt(10, 10)))
+	if !l.e.s.TextLaeuft() {
+		t.Fatal("keine Texteingabe")
+	}
+	l.taste("P", key.ModShortcut)
+	if l.e.druck.laeuft || len(a.titel) != 0 {
+		t.Error("Strg+P in der Texteingabe druckt")
+	}
+	l.e.s.Esc()
+	l.e.wechsel.laedt = true
+	if grund := l.e.druckGrau(); !strings.Contains(grund, "current action") {
+		t.Errorf("Laden: %q", grund)
+	}
+	l.e.wechsel.laedt = false
 }
