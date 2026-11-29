@@ -1918,6 +1918,10 @@ msgid "No fill"
 msgstr ""
 
 #: internal/ui/farbfelder.go
+msgid "No border"
+msgstr ""
+
+#: internal/ui/farbfelder.go
 msgid "Color swatch %s. Right-click or Del removes it."
 msgstr ""
 

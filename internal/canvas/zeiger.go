@@ -87,7 +87,7 @@ func (s *Sitzung) Zeiger(p *document.Punkt) ZeigerArt {
 	if s.Werkzeug != WerkzeugAuswahl {
 		return s.werkzeugZeiger()
 	}
-	if _, ok := Treffer(s.sichtbareObjekte(), q, s.toleranz()); ok {
+	if _, ok := s.treffer(q); ok {
 		return ZeigerVerschieben
 	}
 	return ZeigerStandard

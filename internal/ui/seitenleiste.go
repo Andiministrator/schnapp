@@ -171,8 +171,8 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	if k.paar[paarTausch].Clicked(gtx) && an() {
 		e.s.TauscheFarben()
 	}
-	if k.paar[paarKeine].Clicked(gtx) && an() && e.s.SetzeFeld(canvas.FeldFuellung) {
-		e.s.KeineFuellung()
+	if k.paar[paarKeine].Clicked(gtx) && an() {
+		e.s.KeineFarbe() // Füllung oder Rand eines Spotlights (ADR-0053 Nachtrag 4 Punkt 3)
 	}
 	if k.farbeKopf.Clicked(gtx) {
 		if e.ebenen.vorrang && !k.farbeZu { // bei Platzmangel eingeklappt: Farbe öffnen, Ebenen wieder einklappen

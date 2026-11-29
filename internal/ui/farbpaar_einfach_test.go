@@ -174,3 +174,30 @@ func TestFarbReiterHervorgehoben(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0053 Nachtrag 4 Punkt 3 (F-1110 c): Beim Feld Farbe eines Spotlights (Rand) steht „Keine“ vorn in den
+// Farbfeldern; ein Klick macht den Rand durchsichtig, das Feld bleibt die Farbe, die Abdunklung bleibt.
+func TestFarbpaarKeineAmSpotlightRand(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	id, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(2, 2), document.Pt(30, 20)), Aussen: true,
+		Fuellung: canvas.SpotlightDunkel, Strich: document.Strich{Farbe: color.NRGBA{R: 200, A: 255}, Breite: 2}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.e.s.Auswahl = id
+	l.setle()
+	k := &l.e.seite
+	l.klick(mittenPunkt(k.paarRahmen[paarVorn]))
+	l.setle()
+	if k.paarRahmen[paarKeine].Empty() {
+		t.Fatal("„keine“ fehlt beim Rand des Spotlights")
+	}
+	l.klick(mittenPunkt(k.paarRahmen[paarKeine]))
+	o, _ := l.e.s.D.Objekt(id)
+	if sp := o.(document.Kasten); sp.Strich.Farbe.A != 0 || sp.Fuellung != canvas.SpotlightDunkel {
+		t.Errorf("nach „keine“: Rand %v, Füllung %v", sp.Strich.Farbe, sp.Fuellung)
+	}
+	if l.e.s.AktivesFeld() != canvas.FeldVordergrund {
+		t.Errorf("nach „keine“: Feld %v, Soll Farbe", l.e.s.AktivesFeld())
+	}
+}

@@ -10,14 +10,44 @@ import (
 )
 
 // Treffer liefert die Kennung des obersten Objekts, das den Originalpunkt p trifft; toleranz ist in Pixeln des
-// Originals (Fenster-Toleranz durch Zoom). Oben liegt, was zuletzt eingefügt wurde.
+// Originals (Fenster-Toleranz durch Zoom). Oben liegt, was zuletzt eingefügt wurde. Spotlights kommen erst nach allen
+// übrigen Objekten an die Reihe (ADR-0053 Nachtrag 4): Ein Klick in ihren hellen Bereich trifft zuerst, was dort
+// sonst liegt, auch unter dem Spotlight.
 func Treffer(objekte []document.Objekt, p document.Punkt, toleranz float64) (int, bool) {
+	return trefferMit(objekte, p, toleranz, nil)
+}
+
+// trefferMit ist Treffer; greifbar meldet zusätzlich Spotlights, die überall greifbar sind (ihr heller Bereich liegt
+// im Verborgenen, ADR-0053 Nachtrag 4 Punkt 2). nil: keines.
+func trefferMit(objekte []document.Objekt, p document.Punkt, toleranz float64, greifbar func(document.Kasten) bool) (int, bool) {
 	for i := len(objekte) - 1; i >= 0; i-- {
-		if trifft(objekte[i], p, toleranz) {
+		if !istSpotlight(objekte[i]) && trifft(objekte[i], p, toleranz) {
 			return objekte[i].Kennung(), true
 		}
 	}
+	for i := len(objekte) - 1; i >= 0; i-- {
+		k, ok := objekte[i].(document.Kasten)
+		if ok && k.Aussen && (trifft(k, p, toleranz) || greifbar != nil && greifbar(k)) {
+			return k.Kennung(), true
+		}
+	}
 	return 0, false
+}
+
+// treffer ist Treffer über die greifbaren Objekte der Sitzung (sichtbareObjekte) am Originalpunkt q.
+func (s *Sitzung) treffer(q document.Punkt) (int, bool) {
+	return Treffer(s.sichtbareObjekte(), q, s.toleranz())
+}
+
+// trefferKontext ist treffer für den Rechtsklick: Ein Spotlight, dessen heller Bereich ganz im Verborgenen liegt,
+// trifft zusätzlich jeder Punkt im sichtbaren Bild, an dem sonst nichts liegt — so bleibt es auf der Leinwand
+// erreichbar (Löschen, Ausblenden), ohne dem Linksklick den Auswahlrahmen auf freier Fläche zu nehmen (ADR-0053
+// Nachtrag 4 Punkt 2, F-1110 a).
+func (s *Sitzung) trefferKontext(q document.Punkt) (int, bool) {
+	imBild := s.D.Sichtbar(document.Rechteck{Min: q, Max: q})
+	return trefferMit(s.sichtbareObjekte(), q, s.toleranz(), func(k document.Kasten) bool {
+		return imBild && !s.D.SpotlightBereichSichtbar(k)
+	})
 }
 
 func trifft(o document.Objekt, p document.Punkt, tol float64) bool {

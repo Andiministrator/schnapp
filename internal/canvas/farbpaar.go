@@ -345,6 +345,70 @@ func (s *Sitzung) KeineFuellung() bool {
 	return true
 }
 
+// KeineMoeglich meldet, ob „Keine“ für das aktive Feld bereitsteht: bei der Füllung, und beim Feld Farbe eines
+// Spotlights — sein Rand ist wahlfrei, ohne Rand ist die Voreinstellung (ADR-0053 Nachtrag 4 Punkt 3, F-1110 c).
+func (s *Sitzung) KeineMoeglich() bool {
+	switch s.AktivesFeld() {
+	case FeldFuellung:
+		return s.Fuellbar()
+	case FeldVordergrund:
+		return s.randWahlfrei()
+	}
+	return false
+}
+
+// randWahlfrei meldet, ob die Farbe (Feld Vordergrund) nur Spotlights gilt: bei mehreren gewählten alle Träger der
+// Farbe, sonst das Objekt der Farbwahl, ohne Objekt das Werkzeug.
+func (s *Sitzung) randWahlfrei() bool {
+	if s.stilMehrere() {
+		n := 0
+		for _, id := range s.Gewaehlt() {
+			o, ok := s.D.Objekt(id)
+			if !ok {
+				continue
+			}
+			if _, traegt := objektFarbe(o, FeldVordergrund); !traegt {
+				continue
+			}
+			if !istSpotlight(o) {
+				return false
+			}
+			n++
+		}
+		return n > 0
+	}
+	if o, ok := s.farbObjekt(); ok {
+		return istSpotlight(o)
+	}
+	return s.Werkzeug == WerkzeugSpotlight
+}
+
+// KeineFarbe setzt das aktive Feld auf „keine“ (Deckkraft 0, Farbton bleibt), wenn KeineMoeglich. Liefert, ob es
+// jetzt keine ist.
+func (s *Sitzung) KeineFarbe() bool {
+	if s.Zieht() || s.gesperrt() || !s.KeineMoeglich() {
+		return false
+	}
+	if s.AktivesFeld() == FeldFuellung {
+		return s.KeineFuellung()
+	}
+	if s.stilMehrere() { // nur Spotlights (randWahlfrei), je Objekt nur die Deckkraft
+		s.hsvGemerkt = false
+		s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
+			c, ok := objektFarbe(o, FeldVordergrund)
+			c.A = 0
+			return UmgefaerbtIn(o, FeldVordergrund, c), ok
+		}, func(w Werkzeug) {
+			s.aendereStil(w, func(st *Stil) { st.Farbe.A = 0 })
+		})
+		return true
+	}
+	c := s.Farbe(FeldVordergrund)
+	c.A = 0
+	s.SetzeFarbe(c)
+	return true
+}
+
 // KannTauschen meldet, ob Farben tauschen wirkt (Knopf, Menü): nur mit Füllung und wenn Bearbeiten nicht ruht.
 func (s *Sitzung) KannTauschen() bool { return !s.Zieht() && !s.gesperrt() && s.Fuellbar() }
 

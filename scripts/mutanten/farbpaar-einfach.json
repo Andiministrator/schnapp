@@ -14,20 +14,11 @@
     "neu": "\tif true {\n\t\te.paarFeld(gtx, &k.fuellung"
   },
   {
-    "name": "F359-3 keine ohne Feldwechsel",
-    "datei": "internal/ui/seitenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\tif k.paar[paarKeine].Clicked(gtx) && an() && e.s.SetzeFeld(canvas.FeldFuellung) {",
-    "neu": "\tif k.paar[paarKeine].Clicked(gtx) && an() {",
-    "aequivalent": true,
-    "grund": "Seit Karte #369 steht „Keine“ nur, solange die Füllung das Ziel ist (keineZeigen); SetzeFeld(FeldFuellung) ändert dann nichts, die Wache bleibt als Schutz gegen ein gezeichnetes Feld aus einem älteren Bild."
-  },
-  {
     "name": "F359-4 Keine fehlt in den Farbfeldern",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\treturn e.s.Fuellbar() && e.s.AktivesFeld() == canvas.FeldFuellung",
-    "neu": "\treturn false"
+    "alt": "func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() }",
+    "neu": "func (e *editor) keineZeigen() bool { return false }"
   },
   {
     "name": "F359-5 Reiter Füllung heißt Farbe",

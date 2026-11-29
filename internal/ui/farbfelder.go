@@ -173,8 +173,9 @@ func (e *editor) zeichneFarbfelder(gtx layout.Context, x, y, breite int) int {
 		return image.Rect(px, py, px+q, py+q)
 	}
 	aktuell := e.s.AktuelleFarbe()
-	// „Keine“ vorn, solange die Füllung das Ziel ist (ADR-0031 Nachtrag 13; vorher in der Zeile des Farbpaars): weiß mit
-	// rotem Schrägstrich wie Inkscape/Photoshop, ein Klick macht die Füllung durchsichtig.
+	// „Keine“ vorn, solange die Füllung das Ziel ist (ADR-0031 Nachtrag 13; vorher in der Zeile des Farbpaars) oder der
+	// Rand eines Spotlights (ADR-0053 Nachtrag 4): weiß mit rotem Schrägstrich wie Inkscape/Photoshop, ein Klick macht
+	// das Feld durchsichtig.
 	vorn := 0
 	if e.keineZeigen() {
 		k := &e.seite
@@ -185,6 +186,9 @@ func (e *editor) zeichneFarbfelder(gtx layout.Context, x, y, breite int) int {
 		e.knopfAn(gtx, c, rk)
 		if c.Hovered() || gtx.Focused(c) {
 			f.hinweis = i18n.T("No fill")
+			if e.s.AktivesFeld() == canvas.FeldVordergrund {
+				f.hinweis = i18n.T("No border")
+			}
 		}
 		vorn = 1
 	}
@@ -223,10 +227,9 @@ func (e *editor) farbfelderHoehe(gtx layout.Context, breite int) int {
 	return gtx.Dp(farbfelderAbstandDp) + reihen*(q+abst) - abst
 }
 
-// keineZeigen meldet, ob vorn in den Farbfeldern „Keine“ steht: wenn die Füllung das Ziel des Farbwählers ist.
-func (e *editor) keineZeigen() bool {
-	return e.s.Fuellbar() && e.s.AktivesFeld() == canvas.FeldFuellung
-}
+// keineZeigen meldet, ob vorn in den Farbfeldern „Keine“ steht: wenn die Füllung das Ziel des Farbwählers ist oder
+// der Rand eines Spotlights (canvas.Sitzung.KeineMoeglich, ADR-0053 Nachtrag 4 Punkt 3).
+func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() }
 
 // farbfeldPlusText ist der Hinweis zu „+“.
 func (e *editor) farbfeldPlusText() string {

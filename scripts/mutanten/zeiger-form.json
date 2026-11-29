@@ -31,8 +31,8 @@
     "name": "ZF5 Objekte ohne Verschieben-Zeiger",
     "datei": "internal/canvas/zeiger.go",
     "paket": "./internal/canvas",
-    "alt": "\tif _, ok := Treffer(s.sichtbareObjekte(), q, s.toleranz()); ok {\n\t\treturn ZeigerVerschieben",
-    "neu": "\tif _, ok := Treffer(s.sichtbareObjekte(), q, s.toleranz()); ok {\n\t\treturn ZeigerStandard"
+    "alt": "\tif _, ok := s.treffer(q); ok {\n\t\treturn ZeigerVerschieben",
+    "neu": "\tif _, ok := s.treffer(q); ok {\n\t\treturn ZeigerStandard"
   },
   {
     "name": "ZF6 gesperrte Auswahl zeigt Griffe",

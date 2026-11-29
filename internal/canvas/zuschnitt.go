@@ -41,10 +41,18 @@ func (s *Sitzung) NimmAnsichtMeldung() AnsichtMeldung {
 }
 
 // VerborgeneObjekte zählt die Beschriftungen, die ganz im Verborgenen liegen (außerhalb des Zuschnitts oder ganz in
-// einem Streifen, document.Dokument.Sichtbar). Sie bleiben im Dokument, werden aber nirgends gezeichnet.
+// einem Streifen, document.Dokument.Sichtbar). Sie bleiben im Dokument, werden aber nirgends gezeichnet. Ein
+// Spotlight zählt mit, wenn sein heller Bereich ganz im Verborgenen liegt: Es dunkelt weiter ab, aber was es
+// hervorhebt, ist weg (ADR-0053 Nachtrag 4 Punkt 2, F-1110 a).
 func (s *Sitzung) VerborgeneObjekte() int {
 	n := 0
 	for _, o := range s.D.Objekte() {
+		if k, ok := o.(document.Kasten); ok && k.Aussen {
+			if !s.D.SpotlightBereichSichtbar(k) {
+				n++
+			}
+			continue
+		}
 		if !s.D.ObjektSichtbar(o) {
 			n++
 		}

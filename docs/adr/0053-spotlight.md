@@ -35,7 +35,8 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    Zuschnitts liegt. `Grenzen` bleibt der Bereich (Auswahlrahmen, Griffe, Einrasten). Der Trockenlauf zählt die Füllung
    über ihre Fläche wie jede Füllung, die Punkte des Umrisses wie bei der Ellipse.
 5. **Treffer im hellen Bereich.** Ein Klick im Umriss (oder auf dem Rand) wählt das Spotlight; ein Klick in die dunkle
-   Fläche wählt es nicht — sonst läge es über allem, was darunter gezeichnet ist.
+   Fläche wählt es nicht — sonst läge es über allem, was darunter gezeichnet ist. *Seit Nachtrag 4 kommen Spotlights
+   im Treffer nach allen übrigen Objekten.*
 6. **Mehrere Spotlights wirken jedes für sich:** Jedes dunkelt außerhalb seines Bereichs ab, zwei überlappen sich zu
    doppeltem Abdunkeln, und der helle Bereich des einen liegt im Dunkel des anderen. Mehrere helle Bereiche in einem
    Spotlight sind eine spätere Erweiterung (eigene Karte, wenn gewünscht). Was über dem Spotlight liegt (Pfeile, Text),
@@ -76,8 +77,8 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    der Export nur den äußeren Ring, ohne Loch und Rand.
 4. **`--annotate` (F-1108, F-1109):** `color` darf `none` sein, `width` ohne `color` ist ein Fehler, der Bereich braucht
    Breite und Höhe; ein Griff zieht ein Spotlight nicht flach.
-5. **Offen (F-1110, Karte #411):** verborgener Bereich nicht greifbar, heller Bereich fängt Klicks, Rand nicht auf
-   „Keine“ zurückstellbar.
+5. **F-1110 (Karte #411):** verborgener Bereich nicht greifbar, heller Bereich fängt Klicks, Rand nicht auf
+   „Keine“ zurückstellbar — entschieden und umgesetzt in Nachtrag 4.
 
 ## Nachtrag 2 (29.11.2026): Verify der Nacharbeit (F-1111 bis F-1115)
 **Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify zu 3cd40e4 (Fable, V-1 bis V-5).
@@ -100,3 +101,23 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    selbst (Ecken des Stücks im Umriss, Punkte des Umrisses im Stück, Kanten quer hindurch), mit Rand an der Hülle samt
    halbem Strich.
 
+
+## Nachtrag 4 (29.11.2026): Treffer, verborgener Bereich, Rand „Keine“ (F-1110, Karte #411)
+**Status:** Akzeptiert (Claude Opus 5.5; Teil 1 im Auftrag Andis: „keine ahnung - einstellbar? entscheide du das“).
+
+1. **Spotlights zuletzt im Treffer (ersetzt Punkt 5 in einem Fall).** `canvas.Treffer` prüft erst alle übrigen
+   Objekte von oben nach unten, dann die Spotlights. Ein Klick in den hellen Bereich trifft also zuerst, was dort liegt,
+   auch unter dem Spotlight in der Ebenenfolge („erst beschriften, dann hervorheben“); das Spotlight nur, wo sonst nichts
+   liegt, sowie über seinen Rand und die Ebenenliste. Nicht einstellbar: Eine Einstellung verschöbe die Frage nur, und
+   die Ebenenliste erreicht jedes Objekt. Rechtsklick, Doppelklick, Zeigerform und Texteingabe nehmen denselben Treffer.
+2. **Verborgener heller Bereich.** Liegt der helle Bereich ganz im Verborgenen (`Dokument.SpotlightBereichSichtbar`
+   falsch: außerhalb des Zuschnitts oder in Streifen), dunkelt das Spotlight weiter ab (Punkt 4), zählt aber zu den
+   verborgenen Beschriftungen (`Sitzung.VerborgeneObjekte`, Meldung nach Zuschneiden und Stauchen). Greifbar bleibt es
+   über den **Rechtsklick**: Er trifft es an jedem Punkt im sichtbaren Bild, an dem sonst nichts liegt
+   (`Sitzung.trefferKontext`), das Kontextmenü bietet Löschen, Ausblenden, Sperren. Der Linksklick bleibt beim Treffer
+   aus Teil 1; sonst nähme ein verborgenes Spotlight auf freier Fläche den Auswahlrahmen weg.
+3. **Rand auf „Keine“.** Ist die Farbe (Feld Vordergrund) das Ziel und gilt sie nur Spotlights — das gewählte Objekt,
+   bei mehreren alle Träger der Farbe, ohne Objekt das Werkzeug —, steht „Keine“ vorn in den Farbfeldern wie bei der
+   Füllung (`Sitzung.KeineMoeglich`, `KeineFarbe`; Hinweis „No border“). Ein Klick setzt die Deckkraft des Rands auf 0,
+   das Feld bleibt die Farbe. Andere Objekte behalten „Keine“ nur bei der Füllung: Ein Pfeil ohne Farbe wäre
+   unsichtbar.

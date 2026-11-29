@@ -25,7 +25,7 @@ func (s *Sitzung) KontextBei(p document.Punkt) (offen, objekt bool) {
 	if ohneGriffe(s.Werkzeug) {
 		return true, false // die Auswahl bleibt, wie bei KontextAnker (K-7)
 	}
-	if id, ok := Treffer(s.sichtbareObjekte(), s.original(p), s.toleranz()); ok {
+	if id, ok := s.trefferKontext(s.original(p)); ok {
 		// Ein schon gewähltes wird Hauptauswahl, die übrigen bleiben gewählt (ADR-0039 Punkt 3, F-898); ein anderes
 		// steht danach allein, auch wenn es früher Hauptauswahl war (F-895).
 		s.waehleHaupt(id)

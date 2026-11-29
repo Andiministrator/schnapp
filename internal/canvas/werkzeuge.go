@@ -365,7 +365,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 	s.neuArt, s.neuID, s.freiRoh = s.Werkzeug, 0, nil
 	// Klick auf einen vorhandenen Text bearbeitet ihn auch bei vollem Dokument (kein neues Objekt nötig).
 	if s.Werkzeug == WerkzeugText || s.Werkzeug == WerkzeugSprechblase {
-		if id, ok := Treffer(s.sichtbareObjekte(), q, s.toleranz()); ok {
+		if id, ok := s.treffer(q); ok {
 			if o, _ := s.D.Objekt(id); isText(o) {
 				s.waehleNur(id)
 				s.TextBearbeiten() // bei verborgener Schrift nur Auswahl und Meldung (F-740)
@@ -994,7 +994,7 @@ func (s *Sitzung) Doppelklick(p document.Punkt) {
 		return
 	}
 	if s.Werkzeug == WerkzeugAuswahl && s.zug == keinZug && !s.D.ZugLaeuft() {
-		if id, ok := Treffer(s.sichtbareObjekte(), s.original(p), s.toleranz()); ok {
+		if id, ok := s.treffer(s.original(p)); ok {
 			if o, _ := s.D.Objekt(id); isText(o) {
 				s.waehleNur(id)
 				s.TextBearbeiten()

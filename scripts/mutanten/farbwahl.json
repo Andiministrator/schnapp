@@ -297,8 +297,8 @@
     "name": "K219-6 Keine landet in den zuletzt benutzten",
     "datei": "internal/canvas/farbpaar.go",
     "paket": "./internal/canvas",
-    "alt": "\tc.A = 0\n\ts.SetzeFarbe(c)",
-    "neu": "\tc.A = 0\n\ts.setzeEigeneFarbe(c)",
+    "alt": "\tc := s.Farbe(FeldFuellung)\n\tc.A = 0\n\ts.SetzeFarbe(c)",
+    "neu": "\tc := s.Farbe(FeldFuellung)\n\tc.A = 0\n\ts.setzeEigeneFarbe(c)",
     "aequivalent": true,
     "grund": "Seit B-3 nimmt merkeZuletzt keine ganz durchsichtige Farbe auf; KeineFuellung prüft Zug und Sperre selbst. Der Rest von setzeEigeneFarbe (hsvGemerkt = false) ändert nur, ob der gemerkte Farbton gilt, und der passt zur Farbe mit Deckkraft 0 weiter. Bewacht wird B-3 von K219-10."
   },
