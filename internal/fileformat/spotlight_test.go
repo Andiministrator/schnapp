@@ -191,3 +191,26 @@ func TestSpotlightKritik330(t *testing.T) {
 		t.Errorf("Export verrät den verborgenen Bereich: %s", e)
 	}
 }
+
+// F-1111 (Verify #330 V-1): Ein unsichtbarer Rand (Farbe „keine“, Breite aus dem Stil) zählt nicht zur Sichtbarkeit:
+// Liegt der helle Bereich knapp außerhalb des Zuschnitts, schreibt der Export kein Loch.
+func TestSpotlightKnappVerborgen(t *testing.T) {
+	for _, k := range []document.Kasten{
+		{Bereich: document.R(document.Pt(110, 20), document.Pt(190, 110)), Strich: document.Strich{Breite: 32}},
+		{Bereich: document.R(document.Pt(100.5, 20), document.Pt(190, 110))},
+	} {
+		d := beispielDok(t, 200, 120)
+		k.Aussen, k.Fuellung = true, color.NRGBA{A: 128}
+		fuege(t, d, k)
+		if err := d.SetzeZuschnitt(image.Rect(0, 0, 100, 120)); err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := ExportiereSVG(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		if e := buf.String(); !strings.Contains(e, `d="M0,0 H200 V120 H0 Z"`) {
+			t.Errorf("%v: Export verrät den Bereich: %s", k.Bereich, e)
+		}
+	}
+}

@@ -454,8 +454,8 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			if e.Type == "spotlight" && ((*e.From)[0] == (*e.To)[0] || (*e.From)[1] == (*e.To)[1]) {
 				return erg, f(`a spotlight needs an area: "from" and "to" must differ in x and in y`) // F-1109
 			}
-			if e.Type == "spotlight" && e.Width != nil && e.Color == nil {
-				return erg, f(`"width" draws an outline only with "color"`) // F-1108
+			if e.Type == "spotlight" && (e.Width != nil || e.LineStyle != nil) && e.Color == nil {
+				return erg, f(`"width" and "line_style" draw an outline only with "color"`) // F-1108, F-1115
 			}
 			c, err := farbe("color", e.Color, vorn, e.Type == "spotlight") // Rand des Spotlights darf „none“ sein (F-1108)
 			if err != nil {

@@ -58,7 +58,8 @@ func TestSpotlightKritik330(t *testing.T) {
 		t.Fatalf("color none: %v", err)
 	}
 	for _, tc := range []struct{ eintrag, teil string }{
-		{`{"type":"spotlight","from":[1,1],"to":[5,5],"width":3}`, `"width" draws an outline only with "color"`},
+		{`{"type":"spotlight","from":[1,1],"to":[5,5],"width":3}`, `"width" and "line_style" draw an outline only with "color"`},
+		{`{"type":"spotlight","from":[1,1],"to":[5,5],"line_style":"dashed"}`, `only with "color"`},
 		{`{"type":"spotlight","from":[10,10],"to":[10,40]}`, `needs an area`},
 		{`{"type":"spotlight","from":[1,1],"to":[5,5],"shadow":true}`, `shadow`},
 	} {

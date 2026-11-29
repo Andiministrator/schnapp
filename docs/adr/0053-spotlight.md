@@ -78,3 +78,14 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
    Breite und Höhe; ein Griff zieht ein Spotlight nicht flach.
 5. **Offen (F-1110, Karte #411):** verborgener Bereich nicht greifbar, heller Bereich fängt Klicks, Rand nicht auf
    „Keine“ zurückstellbar.
+
+## Nachtrag 2 (29.11.2026): Verify der Nacharbeit (F-1111 bis F-1115)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify zu 3cd40e4 (Fable, V-1 bis V-5).
+
+1. **Verborgener Bereich (F-1111):** Die Reserve um den Bereich zählt nur bei sichtbarem Rand; ein unsichtbarer Rand
+   (Voreinstellung) verriet sonst einen knapp verborgenen Bereich.
+2. **Doku (F-1115):** Ein `s:schatten` am Spotlight bleibt erhalten und wird nicht gezeichnet; `line_style` ohne `color`
+   ist in `--annotate` ein Fehler wie `width`.
+3. **Offen (F-1112 bis F-1114, Karte #412):** Schatten-Schalter der Mehrfachauswahl und Reiter „Shadow“ des
+   Farbwählers behandeln Spotlights als Träger; ein Griff springt auf der Gegenkante zurück.
+

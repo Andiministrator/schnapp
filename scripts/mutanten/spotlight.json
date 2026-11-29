@@ -248,7 +248,7 @@
     "name": "SL37 annotate: width ohne color (F-1108)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\t\tif e.Type == \"spotlight\" && e.Width != nil && e.Color == nil {",
+    "alt": "\t\t\tif e.Type == \"spotlight\" && (e.Width != nil || e.LineStyle != nil) && e.Color == nil {",
     "neu": "\t\t\tif false {"
   },
   {
@@ -264,5 +264,12 @@
     "paket": "./internal/canvas",
     "alt": "v.Aussen && (b.Breite() == 0 || b.Hoehe() == 0) {",
     "neu": "false && (b.Breite() == 0 || b.Hoehe() == 0) {"
+  },
+  {
+    "name": "SL40 unsichtbarer Rand zählt zur Sichtbarkeit (F-1111)",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif o.Strich.Breite > 0 && o.Strich.Farbe.A > 0 {\n\t\thw = o.Strich.Breite/2 + 1",
+    "neu": "\tif o.Strich.Breite > 0 {\n\t\thw = o.Strich.Breite/2 + 1"
   }
 ]
