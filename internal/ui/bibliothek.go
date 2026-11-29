@@ -360,8 +360,8 @@ func (e *editor) bibliothekArbeitFertig(r bibArbeit) {
 		e.melde(i18n.T("Moved to the trash. It can be restored from there."), false)
 	case errors.Is(r.err, library.ErrIndex):
 		// Schlagworte geschrieben, nur der Index nicht (wie der Mehrfachweg und der Papierkorb, F-678; die Rettungskopie
-		// ist nachgezogen, F-1151): Erfolg melden und abgleichen (F-1153). Der Abgleich frischt eine vorhandene, veraltete
-		// Indexzeile nicht auf; Raster und Suche zeigen die alten Schlagworte bis zum Neuaufbau (F-1154).
+		// ist nachgezogen, F-1151): Erfolg melden und abgleichen (F-1153); der Abgleich erneuert die veraltete Indexzeile
+		// aus der jüngeren Datei (F-1154).
 		e.melde(i18n.T("Keywords saved."), false)
 		e.abgleichAnfordern()
 	case r.err != nil:

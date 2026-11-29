@@ -1035,11 +1035,11 @@ msgid "Could not move the capture to the trash: %v"
 msgstr ""
 
 #: internal/ui/bibliothek.go
-msgid "Could not save the keywords: %v"
+msgid "Keywords saved."
 msgstr ""
 
 #: internal/ui/bibliothek.go
-msgid "Keywords saved."
+msgid "Could not save the keywords: %v"
 msgstr ""
 
 #: internal/ui/bibliothek.go

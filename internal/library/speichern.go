@@ -170,6 +170,7 @@ func (b *Bibliothek) Speichern(rel string, erwartet Stand, d *document.Dokument,
 		Quelle: m.Quelle, Bearbeitet: true}
 	folge := restFehler
 	if err := b.ersetzeImIndex(neu); err != nil {
+		b.merkeVeraltet(rel) // Abgleich holt die Zeile nach (F-1154)
 		folge = errors.Join(folge, fmt.Errorf("%w: %v", ErrIndex, err))
 	}
 	saveprogress.Marke("index")
@@ -183,7 +184,11 @@ func (b *Bibliothek) Speichern(rel string, erwartet Stand, d *document.Dokument,
 // ersetzeImIndex setzt den Eintrag mit demselben Pfad (oder hängt ihn an) und schreibt den Index, unter der Sperre des
 // Index (F-686). Läuft unter b.mu.
 func (b *Bibliothek) ersetzeImIndex(neu Eintrag) error {
-	return b.unterSperre(func() error { return b.ersetzeImIndexGesperrt(neu) })
+	err := b.unterSperre(func() error { return b.ersetzeImIndexGesperrt(neu) })
+	if err == nil {
+		delete(b.veraltet, neu.Pfad) // die Zeile stimmt wieder (F-1154)
+	}
+	return err
 }
 
 func (b *Bibliothek) ersetzeImIndexGesperrt(neu Eintrag) error {

@@ -59,6 +59,9 @@ type Bibliothek struct {
 	Jetzt func() time.Time
 
 	mu sync.Mutex
+	// veraltet sind Pfade, deren Indexzeile nach dem Schreiben der Datei nicht nachgeführt wurde (ErrIndex beim Ersetzen,
+	// F-1154). Abgleich liest sie unabhängig von der Änderungszeit, bis ihre Zeile stimmt. Unter mu.
+	veraltet map[string]bool
 }
 
 // Neu legt eine Bibliothek an den gegebenen Orten an. Es wird nichts auf der Platte angelegt.
@@ -502,32 +505,41 @@ func (b *Bibliothek) neuaufbau() (NeuaufbauErgebnis, []heilAuftrag, error) {
 // Dateien. Gelesen werden nur snAP und IHDR (fileformat.LeseMetadaten), die Pixel bleiben undekodiert: Der
 // Neuaufbau über viele Aufnahmen bleibt schnell und braucht keinen Speicher für Bilder.
 func (b *Bibliothek) liesEintrag(pfad, rel string) (Eintrag, bool) {
+	e, _, ok := b.liesEintragMit(pfad, rel)
+	return e, ok
+}
+
+// liesEintragMit wie liesEintrag; ausDatei meldet, ob Erstellt aus den Metadaten der Datei stammt (sonst aus ihrer
+// Änderungszeit).
+func (b *Bibliothek) liesEintragMit(pfad, rel string) (_ Eintrag, ausDatei, ok bool) {
 	f, err := os.Open(pfad)
 	if err != nil {
-		return Eintrag{}, false
+		return Eintrag{}, false, false
 	}
 	defer f.Close()
 	g, err := fileformat.LeseMetadaten(f)
 	if err != nil || g.Fremd {
-		return Eintrag{}, false
+		return Eintrag{}, false, false
 	}
 	erstellt := g.Meta.Erstellt.UTC()
 	if g.Meta.Erstellt.IsZero() {
 		st, err := f.Stat()
 		if err != nil {
-			return Eintrag{}, false
+			return Eintrag{}, false, false
 		}
 		erstellt = st.ModTime().UTC().Truncate(time.Second)
 	}
 	e := Eintrag{Pfad: rel, Erstellt: erstellt, Breite: g.Breite, Hoehe: g.Hoehe, Schlagworte: bereinige(g.Meta.Schlagworte),
 		Quelle: g.Meta.Quelle, Bearbeitet: g.Meta.Bearbeitet}
-	return e, e.gueltig()
+	return e, !g.Meta.Erstellt.IsZero(), e.gueltig()
 }
 
 // Abgleich lässt Index-Einträge fallen, deren Datei fehlt (etwa nach Verschieben im Dateimanager), und
 // auch kaputte Zeilen; die Vorschauen der fehlenden fallen mit. Arbeitsdateien der Ablage ohne Indexzeile ergänzt er
 // (F-700, ohneIndexzeile), ihre fehlenden Vorschaubilder heilt er nach der Freigabe der Sperre. Geschrieben wird nur bei
-// einer Änderung, sortiert wie der Neuaufbau. Rückgabe: Zahl der entfernten Einträge.
+// einer Änderung, sortiert wie der Neuaufbau. Zeilen von Dateien, die nach dem letzten Schreiben des Index geändert
+// wurden, liest er aus den Metadaten neu und ersetzt sie bei Abweichung (F-1154: Schlagworte geschrieben, Index
+// gescheitert). Rückgabe: Zahl der entfernten Einträge.
 //
 // Fehlt die Ablage oder enthält sie keine einzige Aufnahme (keine PNG-Datei), während Einträge des Index fehlen, ist
 // das fast sicher ein nicht eingehängtes Laufwerk, ein leerer Einhängepunkt oder ein umbenannter Ordner, nicht „alles
@@ -547,23 +559,70 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 	if err != nil {
 		return 0, err
 	}
-	if _, err := os.Lstat(b.Orte.Index); errors.Is(err, fs.ErrNotExist) {
+	idx, err := os.Lstat(b.Orte.Index)
+	if errors.Is(err, fs.ErrNotExist) {
 		return 0, b.neuaufbauOhneIndex()
 	}
+	b.mu.Lock()
+	gemerkt := make(map[string]bool, len(b.veraltet))
+	for p := range b.veraltet {
+		gemerkt[p] = true
+	}
+	b.mu.Unlock()
 	fehlt := map[string]bool{}
 	bekannt := make(map[string]bool, len(g.Eintraege))
 	doppelt := false // Doppelzeilen aus der Zeit vor F-755 (F-773)
+	var jung []jungeDatei
+	pruef := veraltetPruefung{b: b}
 	for _, e := range g.Eintraege {
 		if bekannt[e.Pfad] {
 			doppelt = true
 		}
 		bekannt[e.Pfad] = true
-		if b.fehltInAblage(e.Pfad) { // andere Fehler (Rechte): im Zweifel behalten
+		pfad := filepath.Join(b.Orte.Ablage, filepath.FromSlash(e.Pfad))
+		fi, err := lstatAblage(pfad)
+		if errors.Is(err, fs.ErrNotExist) { // andere Fehler (Rechte): im Zweifel behalten
 			fehlt[e.Pfad] = true
+			continue
+		}
+		if err != nil || !fi.Mode().IsRegular() { // kein Verweis, keine FIFO: nicht öffnen
+			continue
+		}
+		// Eine veraltete Zeile (Schlagworte geschrieben, Index gescheitert, F-1154) erkennt Abgleich an zwei Merkmalen: der
+		// Pfad ist in diesem Prozess gemerkt (merkeVeraltet), oder die Datei ist jünger als die Indexdatei (ein anderer
+		// Prozess). Nur dann werden ihre Metadaten neu gelesen.
+		switch {
+		case gemerkt[e.Pfad]:
+			pruef.pruefe(e, pfad, fi, true)
+		case idx != nil && fi.ModTime().After(idx.ModTime()):
+			jung = append(jung, jungeDatei{e: e, pfad: pfad, fi: fi})
 		}
 	}
+	// Nach Änderungszeit höchstens veraltetGrenze, die ältesten zuerst; die Wasserlinie des Index bleibt knapp unter der
+	// ersten ungelesenen, damit der nächste Lauf sie wieder sieht (Kritik #417 K417-1, K417-3).
+	sort.Slice(jung, func(i, j int) bool {
+		ti, tj := jung[i].fi.ModTime(), jung[j].fi.ModTime()
+		if !ti.Equal(tj) {
+			return ti.Before(tj)
+		}
+		return jung[i].e.Pfad < jung[j].e.Pfad
+	})
+	for i, j := range jung {
+		// An der Grenze weiter, solange die Zeit gleich bleibt: Die Linie liegt unter der ersten ungelesenen, gleich alte
+		// gelesene sähe der nächste Lauf sonst wieder zuerst und käme nie weiter (Verify #417 V-3).
+		if i >= veraltetGrenze && !j.fi.ModTime().Equal(jung[i-1].fi.ModTime()) {
+			pruef.wasser(j.fi.ModTime())
+			break
+		}
+		pruef.pruefe(j.e, j.pfad, j.fi, false)
+	}
+	veraltet := pruef.kandidaten
 	neu := ohneIndexzeileFn(b, bekannt)
-	if len(fehlt) == 0 && g.Defekt == 0 && len(neu) == 0 && !doppelt {
+	if len(fehlt) == 0 && g.Defekt == 0 && len(neu) == 0 && !doppelt && len(veraltet) == 0 {
+		if !pruef.juengste.IsZero() {
+			// Jüngere, aber stimmende Dateien nicht bei jedem Lauf neu lesen (Kritik #417 K417-3).
+			b.stempleIndex(idx, pruef.juengste)
+		}
 		return 0, nil
 	}
 	if len(fehlt) > 0 && b.ablageOhneAufnahme() {
@@ -580,6 +639,7 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 		}
 		var behalten []Eintrag
 		var weg []string
+		erneuert := 0
 		drin := make(map[string]bool, len(g.Eintraege))
 		letzte := make(map[string]int, len(g.Eintraege)) // je Pfad nur die letzte Zeile behalten (F-773)
 		for i, e := range g.Eintraege {
@@ -591,9 +651,20 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 			}
 			if fehlt[e.Pfad] && b.fehltInAblage(e.Pfad) {
 				weg = append(weg, e.Pfad)
+				delete(b.veraltet, e.Pfad)
 				continue
 			}
 			drin[e.Pfad] = true
+			// Veraltete Zeile nur ersetzen, wenn die Datei seit dem Lesen unverändert ist (wie beim Ergänzen, F-691).
+			if k, ok := veraltet[e.Pfad]; ok {
+				if fi, err := os.Lstat(k.pfad); err == nil && fi.Mode().IsRegular() && standAus(fi) == k.stand {
+					e = k.eintrag
+					erneuert++
+					delete(b.veraltet, e.Pfad)
+				} else if !k.gemerkt {
+					pruef.wasser(k.zeit) // inzwischen geändert: der nächste Abgleich soll sie wieder als jünger sehen
+				}
+			}
 			behalten = append(behalten, e)
 		}
 		// Ergänzen nur, was noch keine Zeile hat und seit dem Lesen unverändert ist; eine inzwischen geänderte Datei
@@ -616,7 +687,7 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 		// reicht nicht: Fallen gleich viele Doppelzeilen weg, wie Aufnahmen dazukommen, bliebe der Index sonst stehen
 		// (Verify Sprint 13 V-1, F-781).
 		doppelt := len(letzte) != len(g.Eintraege)
-		if len(weg) == 0 && g.Defekt == 0 && !doppelt && len(behalten) == len(g.Eintraege) {
+		if len(weg) == 0 && g.Defekt == 0 && !doppelt && len(behalten) == len(g.Eintraege) && erneuert == 0 {
 			return nil
 		}
 		for _, p := range weg {
@@ -625,6 +696,13 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 		sortiere(behalten)
 		if err := b.schreibeIndex(behalten); err != nil {
 			return err
+		}
+		if !pruef.linie.IsZero() {
+			// Ungelesene oder nicht erneuerte jüngere Dateien bleiben jünger als der Index (Kritik #417 K417-1/K417-3).
+			_ = os.Chtimes(b.Orte.Index, pruef.linie, pruef.linie)
+		} else if z := pruef.juengste; !z.IsZero() {
+			// Nicht „jetzt“: Was nach dem Lesen geändert wurde, bleibt jünger als der Index (Verify #417 V-1).
+			_ = os.Chtimes(b.Orte.Index, z, z)
 		}
 		entfernt, heilen = len(weg), dazu
 		return nil
@@ -640,7 +718,9 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 type kandidat struct {
 	pfad    string // voller Pfad
 	eintrag Eintrag
-	stand   Stand // Stand beim Lesen der Metadaten
+	stand   Stand     // Stand beim Lesen der Metadaten
+	zeit    time.Time // Änderungszeit beim Lesen (nur veraltete Zeilen, F-1154)
+	gemerkt bool      // aus dem Merker des Prozesses (der bleibt ohnehin)
 }
 
 // ohneIndexzeileFn ist ohneIndexzeile; Tests ersetzen es, um eine Änderung zwischen Lesen und Sperre nachzubauen.
@@ -924,6 +1004,7 @@ func (b *Bibliothek) aendereSchlagworte(pfad string, aendere func([]string) ([]s
 		neu.Erstellt = st.ModTime().UTC().Truncate(time.Second)
 	}
 	if err := b.ersetzeImIndex(neu); err != nil {
+		b.merkeVeraltet(pfad)
 		return neu, true, fmt.Errorf("%w: %v", ErrIndex, err)
 	}
 	return neu, true, nil
@@ -996,4 +1077,99 @@ func (b *Bibliothek) heileVorschau(pfad, rel string, stand Stand) {
 		// einen alten Stand (etwa vor einer Schwärzung) oder wäre eine Waise.
 		_ = b.entferneVorschau(rel)
 	}
+}
+
+// gleicherEintrag vergleicht zwei Indexzeilen inhaltlich (Schlagworte der Reihe nach).
+func gleicherEintrag(a, b Eintrag) bool {
+	if a.Pfad != b.Pfad || !a.Erstellt.Equal(b.Erstellt) || a.Breite != b.Breite || a.Hoehe != b.Hoehe ||
+		a.Quelle != b.Quelle || a.Bearbeitet != b.Bearbeitet || len(a.Schlagworte) != len(b.Schlagworte) {
+		return false
+	}
+	for i := range a.Schlagworte {
+		if a.Schlagworte[i] != b.Schlagworte[i] {
+			return false
+		}
+	}
+	return true
+}
+
+// veraltetGrenze begrenzt, wie viele Dateien ein Abgleich allein wegen ihrer Änderungszeit neu liest (Kritik #417
+// K417-3: Ablage auf einem Dateisystem mit vorgehender Uhr, Zurückspielen ohne Zeiten).
+var veraltetGrenze = 500 // Variable für Tests
+
+// merkeVeraltet merkt rel als Pfad mit veralteter Indexzeile (unter b.mu, F-1154).
+func (b *Bibliothek) merkeVeraltet(rel string) {
+	if b.veraltet == nil {
+		b.veraltet = map[string]bool{}
+	}
+	b.veraltet[rel] = true
+}
+
+// stempleIndex setzt die Änderungszeit der Indexdatei auf z (die jüngste nach Zeit gelesene Datei; Dateien nach der
+// Grenze sind jünger, die Linie liegt also nie darunter; nie
+// „jetzt“: was danach geändert wird, bleibt jünger, Verify #417 V-1/V-2), wenn sie seit vorher nicht geschrieben wurde: Dateien,
+// die jünger waren und deren Zeile stimmt, liest der nächste Abgleich dann nicht wieder (Kritik #417 K417-3).
+func (b *Bibliothek) stempleIndex(vorher os.FileInfo, z time.Time) {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	_ = b.unterSperre(func() error {
+		fi, err := os.Lstat(b.Orte.Index)
+		if err != nil || !fi.Mode().IsRegular() || standAus(fi) != standAus(vorher) {
+			return nil
+		}
+		if !z.After(fi.ModTime()) {
+			return nil
+		}
+		return os.Chtimes(b.Orte.Index, z, z)
+	})
+}
+
+// jungeDatei ist eine Aufnahme, die jünger als die Indexdatei ist (Abgleich, F-1154).
+type jungeDatei struct {
+	e    Eintrag
+	pfad string
+	fi   os.FileInfo
+}
+
+// veraltetPruefung sammelt beim Abgleich die Zeilen, deren Datei andere Metadaten trägt, und die Wasserlinie: knapp
+// unter der ältesten jüngeren Datei, die nicht gelesen oder nicht erneuert wurde (Nullwert: keine).
+type veraltetPruefung struct {
+	b          *Bibliothek
+	kandidaten map[string]kandidat
+	linie      time.Time
+	juengste   time.Time // jüngste Änderungszeit der nach Zeit gelesenen Dateien
+}
+
+// wasser senkt die Linie knapp unter t.
+func (p *veraltetPruefung) wasser(t time.Time) {
+	t = t.Add(-time.Nanosecond)
+	if p.linie.IsZero() || t.Before(p.linie) {
+		p.linie = t
+	}
+}
+
+// pruefe liest die Metadaten der Datei und merkt eine abweichende Zeile vor; gemerkt: der Pfad steht im Merker.
+func (p *veraltetPruefung) pruefe(e Eintrag, pfad string, fi os.FileInfo, gemerkt bool) {
+	if !gemerkt && fi.ModTime().After(p.juengste) {
+		p.juengste = fi.ModTime()
+	}
+	neuE, ausDatei, ok := p.b.liesEintragMit(pfad, e.Pfad)
+	if !ok {
+		return
+	}
+	if !ausDatei { // ohne Angabe in der Datei stammt Erstellt aus der Änderungszeit, die das Schreiben verschiebt
+		neuE.Erstellt = e.Erstellt
+	}
+	if gleicherEintrag(neuE, e) {
+		if gemerkt {
+			p.b.mu.Lock()
+			delete(p.b.veraltet, e.Pfad) // Zeile stimmt (etwa von einem anderen Schreiber nachgeführt)
+			p.b.mu.Unlock()
+		}
+		return
+	}
+	if p.kandidaten == nil {
+		p.kandidaten = map[string]kandidat{}
+	}
+	p.kandidaten[e.Pfad] = kandidat{pfad: pfad, eintrag: neuE, stand: standAus(fi), zeit: fi.ModTime(), gemerkt: gemerkt}
 }

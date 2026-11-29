@@ -92,8 +92,8 @@
     "name": "HB12 ersetzeImIndex ohne Sperre",
     "datei": "internal/library/speichern.go",
     "paket": "./internal/library",
-    "alt": "return b.unterSperre(func() error { return b.ersetzeImIndexGesperrt(neu) })",
-    "neu": "return b.ersetzeImIndexGesperrt(neu)",
+    "alt": "err := b.unterSperre(func() error { return b.ersetzeImIndexGesperrt(neu) })",
+    "neu": "err := b.ersetzeImIndexGesperrt(neu)",
     "timeout": "3m"
   },
   {
@@ -164,8 +164,8 @@
     "name": "HB21 Abgleich prüft die Dateien unter b.mu (F-690)",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "\t\tif b.fehltInAblage(e.Pfad) { // andere Fehler",
-    "neu": "\t\tb.mu.Lock()\n\t\tweg := b.fehltInAblage(e.Pfad)\n\t\tb.mu.Unlock()\n\t\tif weg { // andere Fehler",
+    "alt": "\t\tfi, err := lstatAblage(pfad)\n",
+    "neu": "\t\tb.mu.Lock()\n\t\tfi, err := lstatAblage(pfad)\n\t\tb.mu.Unlock()\n",
     "timeout": "3m"
   },
   {
@@ -284,8 +284,8 @@
     "name": "HB36 Abgleich steigt bei Doppelzeilen früh aus (F-773)",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "len(neu) == 0 && !doppelt {",
-    "neu": "len(neu) == 0 && (!doppelt || true) {",
+    "alt": "len(neu) == 0 && !doppelt && len(veraltet) == 0 {",
+    "neu": "len(neu) == 0 && (!doppelt || true) && len(veraltet) == 0 {",
     "timeout": "3m"
   },
   {
@@ -308,8 +308,128 @@
     "name": "HB39 Abgleich steigt bei gleicher Zeilenzahl trotz Doppelzeile aus (F-781)",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "if len(weg) == 0 && g.Defekt == 0 && !doppelt && len(behalten) == len(g.Eintraege) {",
-    "neu": "if len(weg) == 0 && g.Defekt == 0 && !doppelt && len(behalten) == len(g.Eintraege) || len(weg) == 0 && g.Defekt == 0 && len(behalten) == len(g.Eintraege) {",
+    "alt": "if len(weg) == 0 && g.Defekt == 0 && !doppelt && len(behalten) == len(g.Eintraege) && erneuert == 0 {",
+    "neu": "if len(weg) == 0 && g.Defekt == 0 && (!doppelt || true) && len(behalten) == len(g.Eintraege) && erneuert == 0 {",
     "timeout": "3m"
+  },
+  {
+    "name": "AV1 Abgleich liest jede Datei neu (F-1154)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "case idx != nil && fi.ModTime().After(idx.ModTime()):",
+    "neu": "case idx != nil:"
+  },
+  {
+    "name": "AV2 Erstellt ohne Angabe aus der Datei (Kritik #417 K417-2)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tif !ausDatei { // ohne Angabe",
+    "neu": "\tif !ausDatei && false { // ohne Angabe"
+  },
+  {
+    "name": "AV3 Abgleich ersetzt ohne Standprüfung (F-1154)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "fi.Mode().IsRegular() && standAus(fi) == k.stand {\n\t\t\t\t\te = k.eintrag",
+    "neu": "fi.Mode().IsRegular() {\n\t\t\t\t\te = k.eintrag"
+  },
+  {
+    "name": "AV4 Abgleich schreibt erneuerte Zeilen nicht (F-1154)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": " && len(behalten) == len(g.Eintraege) && erneuert == 0 {",
+    "neu": " && len(behalten) == len(g.Eintraege) && erneuert >= 0 {"
+  },
+  {
+    "name": "AV5 Schlagworte merken ErrIndex nicht (Kritik #417 K417-1)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\tb.merkeVeraltet(pfad)\n",
+    "neu": ""
+  },
+  {
+    "name": "AV6 Erstellt der Zeile immer behalten (Kritik #417 K417-2)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tif !ausDatei { // ohne Angabe",
+    "neu": "\tif !ausDatei || true { // ohne Angabe"
+  },
+  {
+    "name": "AV7 kein Stempel bei stimmenden jüngeren Dateien (Kritik #417 K417-3)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tb.stempleIndex(idx, pruef.juengste)\n",
+    "neu": "\t\t\t_ = idx\n"
+  },
+  {
+    "name": "AV8 Abgleich öffnet Nicht-Reguläres (Kritik #417 K417-4)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "if err != nil || !fi.Mode().IsRegular() { // kein Verweis",
+    "neu": "if err != nil { // kein Verweis",
+    "timeout": "3m"
+  },
+  {
+    "name": "AV9 Speichern merkt ErrIndex nicht (F-1154)",
+    "datei": "internal/library/speichern.go",
+    "paket": "./internal/library",
+    "alt": "\t\tb.merkeVeraltet(rel) // Abgleich",
+    "neu": "\t\t_ = rel // Abgleich"
+  },
+  {
+    "name": "AV10 gelungenes Ersetzen streicht den Merker nicht (F-1154)",
+    "datei": "internal/library/speichern.go",
+    "paket": "./internal/library",
+    "alt": "\t\tdelete(b.veraltet, neu.Pfad) // die Zeile stimmt wieder",
+    "neu": "\t\t_ = neu // die Zeile stimmt wieder"
+  },
+  {
+    "name": "AV11 Abgleich streicht den Merker nach dem Erneuern nicht (F-1154)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\t\terneuert++\n\t\t\t\t\tdelete(b.veraltet, e.Pfad)\n",
+    "neu": "\t\t\t\t\terneuert++\n"
+  },
+  {
+    "name": "AV12 Wasserlinie nach dem Schreiben fehlt (Kritik #417 K417-1/3)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t_ = os.Chtimes(b.Orte.Index, pruef.linie, pruef.linie)\n",
+    "neu": "\t\t\t_ = pruef.linie\n"
+  },
+  {
+    "name": "AV13 Grenze je Lauf fehlt (Kritik #417 K417-3)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "if i >= veraltetGrenze && ",
+    "neu": "if i < 0 && "
+  },
+  {
+    "name": "AV14 gleicherEintrag ohne Schlagwort-Vergleich (Kritik #417 K417-4)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif a.Schlagworte[i] != b.Schlagworte[i] {\n",
+    "neu": "\t\tif a.Schlagworte[i] != b.Schlagworte[i] && false {\n"
+  },
+  {
+    "name": "AV15 gleicherEintrag ohne Quelle/Bearbeitet (Kritik #417 K417-4)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\ta.Quelle != b.Quelle || a.Bearbeitet != b.Bearbeitet || ",
+    "neu": "\t\t"
+  },
+  {
+    "name": "AV16 Grenze bricht bei gleicher Zeit ab (Verify #417 V-3)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "if i >= veraltetGrenze && !j.fi.ModTime().Equal(jung[i-1].fi.ModTime()) {",
+    "neu": "if i >= veraltetGrenze {"
+  },
+  {
+    "name": "AV17 Index nach dem Schreiben auf jetzt statt auf die jüngste gelesene (Verify #417 V-1)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t} else if z := pruef.juengste; !z.IsZero() {",
+    "neu": "\t\t} else if z := pruef.juengste; false && !z.IsZero() {"
   }
 ]
