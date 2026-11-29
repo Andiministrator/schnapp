@@ -283,8 +283,8 @@
     "name": "UB41 Schenkel ohne Linienbreite",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "Width: float32(v.SchenkelBreite())",
-    "neu": "Width: 0.01"
+    "alt": "pfad.LineTo(abb(sb))\n\t\t\t\t\tpaint.FillShape(gtx.Ops, v.Farbe, clip.Stroke{Path: pfad.End(), Width: float32(v.SchenkelBreite())}",
+    "neu": "pfad.LineTo(abb(sb))\n\t\t\t\t\tpaint.FillShape(gtx.Ops, v.Farbe, clip.Stroke{Path: pfad.End(), Width: 0.01}"
   },
   {
     "name": "UB42 Symbol der Sprechblase ist das des Texts",
@@ -346,7 +346,7 @@
     "name": "UB60 Standard-Spitze versucht keine andere Ecke (F-634)",
     "datei": "internal/canvas/sprechblase.go",
     "paket": "./internal/canvas",
-    "alt": "if _, _, _, ok := t.Spitzendreieck(); ok {\n\t\t\treturn p",
+    "alt": "if t.SpitzeGezeichnet() { // Dreieck oder Kreise der Gedankenblase (ADR-0051 Nachtrag 3)\n\t\t\treturn p",
     "neu": "if false {\n\t\t\treturn p"
   },
   {

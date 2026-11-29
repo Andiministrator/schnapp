@@ -2180,6 +2180,27 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 			a, b := an(g.Min), an(g.Max)
 			paint.FillShape(gtx.Ops, v.Hintergrund, clip.Rect(image.Rect(int(a.X), int(a.Y), int(b.X), int(b.Y))).Op())
 		}
+		// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze wie im Renderer, aus denselben Umrissen.
+		kreise, umrisse := v.Gedankenkreise()
+		for i, umriss := range umrisse {
+			e.jeStueck(gtx, kreise[i].Rahmen(), v.SchenkelBreite()/2+1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
+				var pfad clip.Path
+				pfad.Begin(gtx.Ops)
+				for j, p := range umriss {
+					if j == 0 {
+						pfad.MoveTo(abb(p))
+					} else {
+						pfad.LineTo(abb(p))
+					}
+				}
+				pfad.Close()
+				if v.Hintergrund.A > 0 {
+					paint.FillShape(gtx.Ops, v.Hintergrund, clip.Outline{Path: pfad.End()}.Op())
+				} else {
+					paint.FillShape(gtx.Ops, v.Farbe, clip.Stroke{Path: pfad.End(), Width: float32(v.SchenkelBreite())}.Op())
+				}
+			})
+		}
 		if nurSpitze {
 			return
 		}

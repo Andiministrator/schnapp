@@ -38,6 +38,26 @@ func TestTrefferNummerZiffernAusserhalbKreis(t *testing.T) {
 	}
 }
 
+// ADR-0051 Nachtrag 3: Die Kreise der Spitze einer Gedankenblase treffen, die Lücke zwischen ihnen nicht.
+func TestTrefferGedankenkreise(t *testing.T) {
+	sp := document.Pt(400, 300)
+	tx := document.Text{ID: 1, Ort: document.Pt(10, 10), Inhalt: "Hallo", Schriftgrad: 20, Spitze: &sp,
+		Blasenform: document.BlaseWolke}
+	kreise, _ := tx.Gedankenkreise()
+	if len(kreise) != 3 {
+		t.Fatalf("%d Kreise", len(kreise))
+	}
+	for _, k := range kreise {
+		if _, ok := Treffer([]document.Objekt{tx}, k.Mitte.Plus(document.Pt(k.Radius*0.9, 0)), 0); !ok {
+			t.Errorf("Kreis %v trifft nicht", k)
+		}
+	}
+	luecke := kreise[0].Mitte.Plus(kreise[1].Mitte).Mal(0.5)
+	if _, ok := Treffer([]document.Objekt{tx}, luecke, 0); ok {
+		t.Error("Lücke zwischen den Kreisen trifft")
+	}
+}
+
 // F-1071 (Kritik #321 K-3): Bei einer runden Blase trifft die leere Ecke des Körperrahmens nicht, der Körper, das
 // Dreieck und die Spitze treffen; die eckige trifft wie bisher im ganzen Rahmen.
 func TestTrefferRundeBlase(t *testing.T) {

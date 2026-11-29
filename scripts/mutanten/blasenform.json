@@ -131,8 +131,8 @@
     "name": "BF19 Export füllt ohne Dreieck das Rechteck",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig {",
-    "neu": "} else if false {"
+    "alt": "} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig &&",
+    "neu": "} else if false &&"
   },
   {
     "name": "BF20 Schreiber ohne s:form am Text",
@@ -313,7 +313,7 @@
     "name": "BF45 Sichtaufwand ohne Abschnitte",
     "datei": "internal/document/blasenform.go",
     "paket": "./internal/render",
-    "alt": "\treturn len(t.geometrie().umriss) * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))",
-    "neu": "\t_ = k\n\treturn len(t.geometrie().umriss)"
+    "alt": "\treturn n * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))",
+    "neu": "\t_ = k\n\treturn n"
   }
 ]

@@ -21,7 +21,8 @@ import (
 // Körper) und ohne Füllung (Schenkel); höchstens 0,5 % der gefärbten Pixel grob verschieden.
 func TestEditorZeichnetBlasenformWieRenderer(t *testing.T) {
 	i18n.Setze(nil)
-	for _, form := range []document.Blasenform{document.BlaseAbgerundet, document.BlasePille, document.BlaseEllipse} {
+	for _, form := range []document.Blasenform{document.BlaseAbgerundet, document.BlasePille, document.BlaseEllipse,
+		document.BlaseWolke} { // Wolke: Körper und Kreise der Spitze, ohne Füllung deren Umrisse (ADR-0051 Nachtrag 3)
 		bild := image.NewNRGBA(image.Rect(0, 0, 320, 200))
 		draw.Draw(bild, bild.Bounds(), image.NewUniform(color.NRGBA{255, 255, 255, 255}), image.Point{}, draw.Src)
 		d, err := document.Neu(bild)
@@ -109,7 +110,18 @@ func TestBlasenformLeiste(t *testing.T) {
 	if got := l.e.hinweis(); got != "Shape: Pill" {
 		t.Errorf("Statuszeile %q", got)
 	}
-	if len(l.e.blasenform.alle()) != 4 {
+	if len(l.e.blasenform.alle()) != len(document.Blasenformen) {
 		t.Error("Knöpfe fehlen in der Fokusfahrt")
+	}
+	// Fünfter Knopf: Gedankenblase (ADR-0051 Nachtrag 3).
+	r = l.e.blasenform.rahmen[4]
+	l.klick(r.Min.Add(r.Max).Div(2))
+	o, _ = l.e.s.D.Objekt(id)
+	if o.(document.Text).Blasenform != document.BlaseWolke {
+		t.Errorf("Klick auf Wolke: %v", o.(document.Text).Blasenform)
+	}
+	l.setle()
+	if got := l.e.hinweis(); got != "Shape: Thought (cloud)" {
+		t.Errorf("Statuszeile %q", got)
 	}
 }

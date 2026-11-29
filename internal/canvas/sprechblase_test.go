@@ -4,6 +4,7 @@ package canvas
 
 import (
 	"image"
+	"image/color"
 	"math"
 	"testing"
 
@@ -518,5 +519,53 @@ func TestSprechblaseEigenerStilWirkt(t *testing.T) {
 	}
 	if i := s.PassenderSchnellstil(SchnellSprechblase); i < 0 || s.Schnellstile(SchnellSprechblase)[i].Kennung != "white-on-blue" {
 		t.Errorf("passender Stil nach dem Anwenden: %d", i)
+	}
+}
+
+// ADR-0051 Nachtrag 3: Auch die Gedankenblase in der Bildecke bekommt eine Spitze mit Kreisen (nächste Ecke).
+func TestGedankenblaseStandardSpitzeEcke(t *testing.T) {
+	for _, ort := range []document.Punkt{f(2, 280), f(30, 270), f(2, 150), f(200, 290), f(390, 290), f(2, 5)} {
+		s := blasenSitzung(t)
+		s.SetzeWerkzeug(WerkzeugSprechblase)
+		s.Stil.Blasenform = document.BlaseWolke
+		s.Druecken(ort, TastePrimaer)
+		s.Loslassen(ort)
+		tx := bestaetigeBlase(t, s, "Hallo")
+		if tx.Blasenform != document.BlaseWolke || !tx.SpitzeGezeichnet() {
+			t.Errorf("Klick %v: Form %v, Spitze %v ohne Kreise, Rahmen %v", ort, tx.Blasenform, *tx.Spitze, tx.Grenzen())
+		}
+	}
+}
+
+// Der Schalter „Spitze“ an einem fertigen Text in der Bildecke: Die Wolke reicht über alle vier Ecken-Kandidaten, eine
+// Seitenmitte trägt die Kreise (ADR-0051 Nachtrag 3 Punkt 7).
+func TestGedankenblaseSchalterInDerEcke(t *testing.T) {
+	s := blasenSitzung(t)
+	s.SetzeWerkzeug(WerkzeugSprechblase)
+	s.Stil.Blasenform = document.BlaseWolke
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	id, err := s.D.Hinzufuegen(document.Text{Ort: s.D.ZuOriginal(f(2, 280)), Inhalt: "Hallo", Schriftgrad: 14,
+		Farbe: color.NRGBA{A: 255}, Hintergrund: color.NRGBA{R: 255, G: 255, B: 255, A: 255}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.Auswahl = id
+	if !s.SchalteSpitze() {
+		t.Fatal("Schalter wirkt nicht")
+	}
+	o, _ := s.D.Objekt(id)
+	if tx := o.(document.Text); tx.Blasenform != document.BlaseWolke || !tx.SpitzeGezeichnet() {
+		t.Errorf("Form %v, Spitze %v ohne Kreise, Rahmen %v", tx.Blasenform, *tx.Spitze, tx.Grenzen())
+	}
+	// Überall im Bild, auch dicht an jedem Rand und in jeder Ecke, findet die Standard-Spitze Platz für Kreise.
+	for y := 0.0; y <= 290; y += 10 {
+		for x := 0.0; x <= 390; x += 10 {
+			tx := document.Text{Ort: document.Pt(x, y), Inhalt: "Hallo", Schriftgrad: 14, Blasenform: document.BlaseWolke}
+			sp := s.StandardSpitze(tx)
+			tx.Spitze = &sp
+			if !tx.SpitzeGezeichnet() {
+				t.Fatalf("Ort %v: Spitze %v ohne Kreise, Rahmen %v", tx.Ort, sp, tx.Grenzen())
+			}
+		}
 	}
 }

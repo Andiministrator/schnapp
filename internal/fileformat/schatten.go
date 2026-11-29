@@ -71,6 +71,14 @@ func (s *schreiber) schattenFilter(o document.Objekt) {
 				g = document.R(a, sp).Vereint(document.R(sp, b))
 				g = document.Rechteck{Min: g.Min.Minus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite())),
 					Max: g.Max.Plus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite()))}
+			} else if kreise, _ := v.Gedankenkreise(); len(kreise) > 0 {
+				// Gedankenblase: nur die Kreise der Spitze (ADR-0051 Nachtrag 3).
+				g = kreise[0].Rahmen()
+				for _, k := range kreise[1:] {
+					g = g.Vereint(k.Rahmen())
+				}
+				g = document.Rechteck{Min: g.Min.Minus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite())),
+					Max: g.Max.Plus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite()))}
 			}
 		}
 	}

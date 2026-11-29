@@ -2,7 +2,7 @@
 
 package document
 
-// Formen der Sprechblase (ADR-0051): eckig (wie bisher), abgerundet, Pille, Ellipse. Der Körper schließt den Text ein
+// Formen der Sprechblase (ADR-0051): eckig (wie bisher), abgerundet, Pille, Ellipse, Wolke (Nachtrag 3, wolke.go). Der Körper schließt den Text ein
 // (koerperRahmen), sein Umriss ist ein Vieleck (Blasenkoerper), die Spitze sitzt generisch auf diesem Umriss
 // (spitzeAufUmriss). Die eckige Form rechnet unverändert in sprechblase.go.
 
@@ -19,13 +19,14 @@ const (
 	BlaseAbgerundet                   // Ecken mit BlasenRundung Schriftgraden
 	BlasePille                        // Radius die halbe kürzere Seite (meist die halbe Höhe)
 	BlaseEllipse                      // Ellipse um die Tinte
+	BlaseWolke                        // Gedankenblase: Wolke aus Bögen, Kreise als Spitze (ADR-0051 Nachtrag 3)
 )
 
 // Blasenformen ist die Reihenfolge der Bedienung.
-var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse}
+var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse, BlaseWolke}
 
 // blasenformNamen sind die Namen in Datei und tools.ini.
-var blasenformNamen = [...]string{"rectangle", "rounded", "pill", "ellipse"}
+var blasenformNamen = [...]string{"rectangle", "rounded", "pill", "ellipse", "cloud"}
 
 // Name ist der Name der Form; eine unbekannte heißt „rectangle“.
 func (f Blasenform) Name() string {
@@ -73,6 +74,8 @@ func koerperRahmen(f Blasenform, g Rechteck, grad float64) Rechteck {
 	case BlaseEllipse:
 		p, q := math.Max(0, hb-d), math.Max(0, hh-d)
 		hb, hh = math.Sqrt2*p+d, math.Sqrt2*q+d
+	case BlaseWolke: // Rahmen der gerechneten Wolke (gemerkt)
+		return wolkeVon(g, grad).rahmen
 	}
 	return Rechteck{Min: m.Minus(Pt(hb, hh)), Max: m.Plus(Pt(hb, hh))}
 }
@@ -205,6 +208,10 @@ type blasenGeometrie struct {
 	umriss, blase  []Punkt
 	basis1, basis2 Punkt
 	ok             bool
+	// Nur Wolke: konvexe Teile des Körpers (Sichtbarkeit) und die Kreise der Spitze mit ihren Umrissen.
+	teile        [][]Punkt
+	kreise       []Kreis
+	kreisUmrisse [][]Punkt
 }
 
 // blasenMerker hält die zuletzt gerechneten Geometrien runder Blasen (F-1070, Klasse F-1023): Spitzendreieck,
@@ -235,11 +242,24 @@ func (t Text) geometrie() *blasenGeometrie {
 		return g
 	}
 	blasenMerker.mu.Unlock()
-	g := &blasenGeometrie{umriss: koerperUmriss(t.Blasenform, k, t.Schriftgrad)}
-	m := Pt((k.Min.X+k.Max.X)/2, (k.Min.Y+k.Max.Y)/2)
-	g.basis1, g.basis2, g.blase, g.ok = spitzeAufUmriss(g.umriss, m, *t.Spitze, t.Schriftgrad)
-	if !g.ok {
-		g.blase = g.umriss
+	var g *blasenGeometrie
+	if t.Blasenform == BlaseWolke {
+		// Gedankenblase (ADR-0051 Nachtrag 3): kein Dreieck, Kreise zwischen Körper und Spitze.
+		sch := t.schild()
+		w := wolkeVon(sch, t.Schriftgrad)
+		g = &blasenGeometrie{umriss: w.umriss, blase: w.umriss, teile: w.teile}
+		m := Pt((sch.Min.X+sch.Max.X)/2, (sch.Min.Y+sch.Max.Y)/2)
+		g.kreise = gedankenKreise(w.umriss, m, *t.Spitze, t.Schriftgrad)
+		for _, kr := range g.kreise {
+			g.kreisUmrisse = append(g.kreisUmrisse, KreisUmriss(kr))
+		}
+	} else {
+		g = &blasenGeometrie{umriss: koerperUmriss(t.Blasenform, k, t.Schriftgrad)}
+		m := Pt((k.Min.X+k.Max.X)/2, (k.Min.Y+k.Max.Y)/2)
+		g.basis1, g.basis2, g.blase, g.ok = spitzeAufUmriss(g.umriss, m, *t.Spitze, t.Schriftgrad)
+		if !g.ok {
+			g.blase = g.umriss
+		}
 	}
 	blasenMerker.mu.Lock()
 	if blasenMerker.m == nil || len(blasenMerker.m) >= blasenMerkerGrenze {
@@ -250,13 +270,18 @@ func (t Text) geometrie() *blasenGeometrie {
 	return g
 }
 
-// BlasenPunkte ist die Zahl der Punkte des Körpers einer runden Blase (0 sonst): Renderer zählen sie im Trockenlauf wie
-// die Punkte einer Ellipse (F-1070).
+// BlasenPunkte ist die Zahl der Punkte des Körpers einer runden Blase (0 sonst), bei der Wolke samt den Kreisen der
+// Spitze: Renderer zählen sie im Trockenlauf wie die Punkte einer Ellipse (F-1070).
 func BlasenPunkte(t Text) int {
 	if !t.rundeForm() {
 		return 0
 	}
-	return len(t.geometrie().umriss)
+	g := t.geometrie()
+	n := len(g.umriss)
+	for _, u := range g.kreisUmrisse {
+		n += len(u)
+	}
+	return n
 }
 
 // ImKoerper meldet, ob p im Körper der runden Blase t liegt oder höchstens tol von seinem Umriss entfernt (Treffer,
@@ -273,21 +298,30 @@ func (t Text) ImKoerper(p Punkt, tol float64) bool {
 // (F-1069): Die Ecken des Körperrahmens liegen außerhalb des Körpers und zählen nicht. Je senkrechtem sichtbaren
 // Abschnitt rechnet sie einmal die Ausdehnung des (konvexen) Körpers in y und hält sie gegen die waagerechten
 // Abschnitte: Abschnitte · Punkte statt Stücke · Punkte (F-1075, Verify V-1).
+//
+// Die Wolke ist nicht konvex: Sie prüft ihre konvexen Teile (Vieleck der Bogenmitten, je Bogen ein Fächer und je Fuge
+// ein Dreieck, ADR-0051 Nachtrag 3 Punkt 2), deren Vereinigung genau ihre Fläche ist.
 func (d *Dokument) koerperSichtbar(t Text) bool {
-	u := t.geometrie().umriss
+	g := t.geometrie()
+	teile := g.teile
+	if teile == nil {
+		teile = [][]Punkt{g.umriss}
+	}
 	k := t.Grenzen()
 	ys := d.abbY.abschnitte(k.Min.Y, k.Max.Y)
 	if len(ys) == 0 {
 		return false
 	}
 	for _, x := range d.abbX.abschnitte(k.Min.X, k.Max.X) {
-		lo, hi, ok := ausdehnungInStreifen(u, float64(x.a), float64(x.b))
-		if !ok {
-			continue
-		}
-		for _, y := range ys { // höchstens so viele wie Nähte plus eins, sortiert
-			if lo < float64(y.b) && hi > float64(y.a) {
-				return true
+		for _, u := range teile {
+			lo, hi, ok := ausdehnungInStreifen(u, float64(x.a), float64(x.b))
+			if !ok {
+				continue
+			}
+			for _, y := range ys { // höchstens so viele wie Nähte plus eins, sortiert
+				if lo < float64(y.b) && hi > float64(y.a) {
+					return true
+				}
 			}
 		}
 	}
@@ -328,5 +362,13 @@ func (d *Dokument) BlasenSichtAufwand(t Text) int {
 		return 0
 	}
 	k := t.Grenzen()
-	return len(t.geometrie().umriss) * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))
+	g := t.geometrie()
+	n := len(g.umriss)
+	if g.teile != nil {
+		n = 0
+		for _, u := range g.teile {
+			n += len(u)
+		}
+	}
+	return n * max(1, len(d.abbX.abschnitte(k.Min.X, k.Max.X)))
 }

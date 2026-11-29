@@ -85,3 +85,43 @@ einschließen, und die Spitze muss auf einem gekrümmten Rand sitzen.
 2. **Nur echte Fläche (F-1076).** Ein Abschnitt, den der Körper nur berührt (Ecke auf dem Rand, Streifen der Breite 0),
    gilt nicht als sichtbar; `vieleckSchneidet` entfällt.
 3. Kommentare zu Radius der Pille und Punktzahl berichtigt (F-1077).
+
+## Nachtrag 3 (29.11.2026): Gedankenblase (Karte #408)
+**Status:** Akzeptiert (Claude Opus 5.5, im Auftrag Andis: „arbeite selbstständig und ziehe auch selbstständig karten
+usw.“). Grundlage: Punkt 7 und der Wunsch vom 25.11.2026 („Gedankenblase (Wolke mit Kreisen als Spitze)“). Ändert
+Punkt 1, 5, 6 und 7.
+
+1. **Fünfte Form `BlaseWolke`** (Name `cloud`, in der Oberfläche „Thought (cloud)“ / „Gedanke (Wolke)“), wie die
+   anderen nur mit Spitze, `s:form="cloud"` (§8.3, Version 2), `tools.ini` `[text] shape = cloud`, fünfter Knopf im
+   Abschnitt „Shape“ (Symbol: kleine Wolke mit einem Kreis, aus derselben Rechnung).
+2. **Körper** (`internal/document/wolke.go`, `rechneWolke`): Kreisbögen, deren Mitten auf einer Ellipse um die Tinte
+   liegen (Ausgang wie `ellipse`; Halbachsen nicht flacher als 0,3 und nicht schmaler als 0,8 zueinander, sonst
+   ergäben eine lange Zeile bzw. ein einzelnes Zeichen eine Wurst bzw. einen Turm). Je Viertel gleich viele Mitten,
+   eine auf jedem Scheitel, gleich weit entlang des Bogens, etwa 2,2 Schriftgrade auseinander (2 bis 12 je Viertel,
+   also höchstens 48 Bögen; ein größerer Körper bekommt größere Bögen). Radius 0,55 · größter Abstand benachbarter
+   Mitten; jeder Bogen läuft zwischen den äußeren Schnittpunkten mit seinen Nachbarn (Fugen), höchstens 16 Schritte.
+   Die Ellipse wächst in Schritten von 8 %, bis das Vieleck der Mitten die Tinte enthält; die Wolke enthält dieses
+   Vieleck. `Grenzen` ist der Rahmen des Umrisses; Umriss und Teile sind je (Schild, Grad) gemerkt (`wolkenMerker`).
+3. **Spitze als Kreise** (`gedankenKreise`): kein Dreieck (`Spitzendreieck` meldet keins). Auf der Strecke vom letzten
+   Austritt des Strahls Mitte → Spitze aus dem Umriss bis zur Spitze liegen drei Kreise (Radien 0,45 / 0,3 / 0,18
+   Schriftgrad, ab 2,5 Grad Weg mitwachsend bis aufs Doppelte), der letzte mit der Mitte auf der Spitze, in gleichen
+   Lücken ≥ 0,15 Grad, jeder mindestens 0,075 Grad vom ganzen Umriss entfernt; passen drei nicht, zwei, dann einer, sonst
+   keiner (Spitze im Körper oder zu nah). Mit Füllung sind Körper und Kreise gefüllt, ohne Füllung nur die Kreise als
+   Umriss in der Schriftfarbe mit der Breite der Schenkel (statt der Schenkel). `Text.Gedankenkreise` liefert Kreise
+   und abgetastete Umrisse (höchstens 16 Schritte je Viertel) für Renderer und Editor; der SVG-Export schreibt
+   `<circle>`.
+4. **Alle Stellen, die bisher am Dreieck hingen, kennen die Kreise:** `Huelle` umfasst sie (Auswahl, Reichweite,
+   Ebenen-Zwischenbild, Schattenfilter), `TextSichtbar` meldet sie wie das Dreieck (`dreieck`), Treffer über
+   `ImGedankenkreis`, `StandardSpitze` über `SpitzeGezeichnet`, `BlasenPunkte` zählt ihre Punkte im Trockenlauf.
+   Sind nur die Kreise sichtbar, schreibt der Export weder Text noch Körper und der Schattenfilter umfasst nur die
+   Kreise (Klasse F-728, F-842).
+5. **Sichtbarkeit des Körpers:** Die Wolke ist nicht konvex; `koerperSichtbar` prüft ihre konvexen Teile (Vieleck der
+   Mitten, je Fuge ein Dreieck, je Bogen ein Fächer von seiner Mitte, über 180° in zwei Hälften), deren Vereinigung
+   genau ihre Fläche ist; `BlasenSichtAufwand` zählt deren Punkte.
+6. `--annotate` und MCP kennen die Formen weiterhin nicht (Punkt 8).
+7. **Standard-Spitze nach dem Inhalt.** Ein Klick ohne Zug setzt die Standard-Spitze für den noch leeren Text; die
+   Wolke wächst mit dem Inhalt weit über sie hinaus. Wird sie beim Bestätigen der neuen Blase nicht mehr gezeichnet
+   (kein Dreieck, keine Kreise), rechnet `TextBestaetigen` sie für den fertigen Text neu (`spitzeStandard`; gilt für
+   alle Formen). `StandardSpitze` rechnet nach der Form (der Stil setzt sie vorher, in `beendeBlase` und
+   `SchalteSpitze` war die Reihenfolge umgekehrt); mit der Form gerechnet finden die vier Ecken überall im Bild
+   Platz für die Kreise (gemessen für Texte bis drei Zeilen und Grad 10 bis 30 auf 400 × 300).

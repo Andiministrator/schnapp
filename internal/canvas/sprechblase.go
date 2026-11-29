@@ -35,7 +35,8 @@ func (s *Sitzung) neueBlase(spitze, ort document.Punkt) document.Text {
 // StandardSpitze ist die Spitze, die ein Klick (und der Schalter „Spitze“) für t setzt: SpitzeVersatz Schriftgrade
 // links und unter der linken unteren Ecke des Schilds, auf das sichtbare Bild begrenzt (Original). Ergibt das nach dem
 // Begrenzen kein Dreieck (das Schild sitzt in der Bildecke), kommt die nächste Ecke an die Reihe: rechts unten, links
-// oben, rechts oben (F-634); geht keine, bleibt es bei der ersten.
+// oben, rechts oben (F-634); geht keine, bleibt es bei der ersten. Gerechnet wird nach der Form von t (Rahmen des
+// Körpers, bei der Gedankenblase Kreise statt Dreieck, ADR-0051 Nachtrag 3).
 func (s *Sitzung) StandardSpitze(t document.Text) document.Punkt {
 	g := t.Grenzen()
 	v := SpitzeVersatz * t.Schriftgrad
@@ -50,7 +51,7 @@ func (s *Sitzung) StandardSpitze(t document.Text) document.Punkt {
 			erste = p
 		}
 		t.Spitze = &p
-		if _, _, _, ok := t.Spitzendreieck(); ok {
+		if t.SpitzeGezeichnet() { // Dreieck oder Kreise der Gedankenblase (ADR-0051 Nachtrag 3)
 			return p
 		}
 	}
@@ -60,13 +61,14 @@ func (s *Sitzung) StandardSpitze(t document.Text) document.Punkt {
 // beendeBlase beendet das Aufziehen einer Sprechblase: Der Text (bei einem Klick ohne Zug erst jetzt, an der
 // Klickstelle mit der Standard-Spitze) bleibt im Zug des Dokuments, und die Texteingabe beginnt.
 func (s *Sitzung) beendeBlase() {
+	s.spitzeStandard = s.neuID == 0
 	if s.neuID == 0 {
 		t := document.Text{Ort: s.original(s.start), Schriftgrad: s.Stil.Schriftgrad, Farbe: s.Stil.Farbe,
 			Hintergrund: s.Stil.Fuellung}
 		s.Stil.aufText(&t)
+		t.Blasenform = s.Stil.Blasenform // ADR-0051 Nachtrag 1; vor der Standard-Spitze, die nach der Form rechnet
 		sp := s.StandardSpitze(t)
 		t.Spitze = &sp
-		t.Blasenform = s.Stil.Blasenform // ADR-0051 Nachtrag 1
 		id, err := s.D.BeginneNeuenZug(s.mitStilSchatten(t))
 		if err != nil {
 			return
@@ -108,10 +110,11 @@ func (s *Sitzung) SchalteSpitze() bool {
 		return false
 	}
 	if t.Spitze == nil {
+		// Die Form der Blase kommt aus dem Stil des Werkzeugs (ADR-0051 Nachtrag 1, F-1074), vor der Standard-Spitze,
+		// die nach der Form rechnet (Körper und Kreise der Gedankenblase sind größer als das Schild).
+		t.Blasenform = s.stilVon(WerkzeugSprechblase).Blasenform
 		p := s.StandardSpitze(t)
 		t.Spitze = &p
-		// Die Form der Blase kommt aus dem Stil des Werkzeugs (ADR-0051 Nachtrag 1, F-1074).
-		t.Blasenform = s.stilVon(WerkzeugSprechblase).Blasenform
 	} else {
 		t.Spitze = nil
 		t.Blasenform = document.BlaseEckig // ohne Spitze keine Form: die Datei bleibt bei Version 1

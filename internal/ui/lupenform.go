@@ -5,7 +5,9 @@ package ui
 import (
 	"image"
 	"image/color"
+	"math"
 
+	"gioui.org/f32"
 	"gioui.org/layout"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
@@ -90,6 +92,7 @@ const (
 	symbolAbgerundet
 	symbolPille
 	symbolEllipse
+	symbolWolke // Gedankenblase (ADR-0051 Nachtrag 3): kleine Wolke mit einem Kreis links unten
 )
 
 // lupenSymbol ist das Symbol der Lupenform f.
@@ -116,6 +119,10 @@ func zeichneFormSymbol(gtx layout.Context, f formSymbol, r image.Rectangle, farb
 		x := r.Min.X + (r.Dx()-b)/2
 		r = image.Rect(x, r.Min.Y, x+b, r.Max.Y)
 	}
+	if f == symbolWolke {
+		zeichneWolkenSymbol(gtx, r, farbe, w)
+		return
+	}
 	var pfad clip.PathSpec
 	switch f {
 	case symbolEllipse:
@@ -129,4 +136,31 @@ func zeichneFormSymbol(gtx layout.Context, f formSymbol, r image.Rectangle, farb
 		pfad = clip.Rect(r).Path()
 	}
 	paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: pfad, Width: w}.Op())
+}
+
+// zeichneWolkenSymbol zeichnet die Wolke der Gedankenblase (dieselbe Rechnung wie das Dokument, document.WolkenUmriss)
+// in den oberen rechten Teil von r und einen kleinen Kreis links unten.
+func zeichneWolkenSymbol(gtx layout.Context, r image.Rectangle, farbe color.NRGBA, w float32) {
+	u, rahmen := document.WolkenUmriss(document.R(document.Pt(0, 0), document.Pt(30, 14)), 14)
+	ziel := image.Rect(r.Min.X+r.Dx()/6, r.Min.Y, r.Max.X, r.Max.Y-r.Dy()/6)
+	sx := float64(ziel.Dx()) / rahmen.Breite()
+	sy := float64(ziel.Dy()) / rahmen.Hoehe()
+	sk := math.Min(sx, sy)
+	ox := float64(ziel.Min.X) + (float64(ziel.Dx())-rahmen.Breite()*sk)/2
+	oy := float64(ziel.Min.Y) + (float64(ziel.Dy())-rahmen.Hoehe()*sk)/2
+	var pfad clip.Path
+	pfad.Begin(gtx.Ops)
+	for i, p := range u {
+		q := f32.Pt(float32(ox+(p.X-rahmen.Min.X)*sk), float32(oy+(p.Y-rahmen.Min.Y)*sk))
+		if i == 0 {
+			pfad.MoveTo(q)
+		} else {
+			pfad.LineTo(q)
+		}
+	}
+	pfad.Close()
+	paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: pfad.End(), Width: w}.Op())
+	k := max(2, r.Dy()/7)
+	kr := image.Rect(r.Min.X, r.Max.Y-2*k, r.Min.X+2*k, r.Max.Y)
+	paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: clip.Ellipse(kr).Path(gtx.Ops), Width: w}.Op())
 }

@@ -714,6 +714,22 @@ func (z zeichner) objekt(o document.Objekt) error {
 			r := document.R(z.ansicht(g.Min), z.ansicht(g.Max))
 			z.fuelle([][]document.Punkt{rundesRechteck(r, 0)}, nil, v.Hintergrund)
 		}
+		// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze statt des Dreiecks, gefüllt in der Füllfarbe, ohne
+		// Füllung umrandet in der Schriftfarbe mit der Breite der Schenkel; je Bereich wie das Dreieck.
+		_, kreise := v.Gedankenkreise()
+		for _, umriss := range kreise {
+			z.jeStueck(huelleVon(umriss, v.SchenkelBreite()/2+1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
+				pts := make([]document.Punkt, len(umriss))
+				for i, p := range umriss {
+					pts[i] = abb(p)
+				}
+				if v.Hintergrund.A > 0 {
+					zs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)
+				} else {
+					zs.strich(pts, true, document.Strich{Farbe: v.Farbe, Breite: v.SchenkelBreite()})
+				}
+			})
+		}
 		if nurSpitze {
 			return nil
 		}

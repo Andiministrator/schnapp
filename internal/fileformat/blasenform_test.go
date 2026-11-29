@@ -49,7 +49,7 @@ func TestBlasenformRundlauf(t *testing.T) {
 	}
 	png, svg := beispielSVG(t, "callout-shapes")
 	for _, f := range []struct{ alt, neu string }{
-		{`s:form="pill"`, `s:form="cloud"`},
+		{`s:form="pill"`, `s:form="thought"`},
 		{`s:format="2"`, `s:format="1"`}, // in Version 1 ignoriert (die Spitze ebenso)
 	} {
 		g, err := LeseArbeitsdatei(bytes.NewReader(pngMitSVG(t, png, strings.Replace(svg, f.alt, f.neu, 1))))

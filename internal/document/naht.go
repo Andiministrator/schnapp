@@ -121,7 +121,8 @@ func textReichweite(v Text, g Rechteck) Rechteck {
 
 // TextSichtbar trennt für einen Text, was davon in die Ansicht reicht (F-692, ADR-0021 Nachtrag 14): schrift meldet, ob
 // Glyphen oder Schild sichtbar sind (Reichweite ohne Spitze), dreieck, ob das Dreieck einer Sprechblase sichtbar ist
-// (Spitzendreieck samt halber Schenkelbreite und 1 Pixel). Ohne Spitze oder ohne Dreieck ist dreieck false. Der
+// (Spitzendreieck samt halber Schenkelbreite und 1 Pixel; bei der Gedankenblase einer ihrer Kreise). Ohne Spitze oder
+// ohne Dreieck bzw. Kreise ist dreieck false. Der
 // SVG-Export schreibt den Text nur bei schrift, das Dreieck allein ohne Text, und lässt das Objekt bei keinem von
 // beiden weg: Ein Text, dessen Glyphen und Schild nirgends sichtbar sind, steht nicht im Klartext in der Datei (F-181).
 // Reichweite (Huelle samt Spitze) bleibt für Treffer, Auswahl und Ebenen-Zwischenbild.
@@ -134,10 +135,19 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 	} else {
 		schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))
 	}
+	rand := t.SchenkelBreite()/2 + 1
 	if a, sp, b, ok := t.Spitzendreieck(); ok {
-		rand := t.SchenkelBreite()/2 + 1
 		r := Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b})
 		dreieck = d.Sichtbar(Rechteck{Min: r.Min.Minus(Pt(rand, rand)), Max: r.Max.Plus(Pt(rand, rand))})
+	} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {
+		// Gedankenblase: die Kreise der Spitze gelten wie das Dreieck (ADR-0051 Nachtrag 3).
+		for _, k := range kreise {
+			r := k.Rahmen()
+			if d.Sichtbar(Rechteck{Min: r.Min.Minus(Pt(rand, rand)), Max: r.Max.Plus(Pt(rand, rand))}) {
+				dreieck = true
+				break
+			}
+		}
 	}
 	return schrift, dreieck
 }

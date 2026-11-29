@@ -514,8 +514,10 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 					s.attr("stroke-linejoin", "round")
 				}
 				s.WriteString(`/>`)
-			} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig {
-				// Runde Blase ohne Dreieck (Spitze zu nah): der Körper (ADR-0051 Punkt 4).
+			} else if o.Hintergrund.A > 0 && o.Spitze != nil && o.Blasenform != document.BlaseEckig &&
+				!(s.ohneText != nil && s.ohneText(o)) {
+				// Runde Blase ohne Dreieck (Spitze zu nah) und Gedankenblase: der Körper (ADR-0051 Punkt 4). Sind nur die
+				// Kreise der Gedankenblase sichtbar, bleibt er draußen wie das Schild bei F-728.
 				var pfad strings.Builder
 				for i, p := range document.Blasenkoerper(o) {
 					if i == 0 {
@@ -536,6 +538,22 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.attr("width", zahl(g.Breite()))
 				s.attr("height", zahl(g.Hoehe()))
 				s.farbeSVG("fill", o.Hintergrund)
+				s.WriteString(`/>`)
+			}
+			// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze, gefüllt oder in der Schriftfarbe umrandet.
+			kreise, _ := o.Gedankenkreise()
+			for _, k := range kreise {
+				s.WriteString(`<circle`)
+				s.attr("cx", zahl(k.Mitte.X))
+				s.attr("cy", zahl(k.Mitte.Y))
+				s.attr("r", zahl(k.Radius))
+				if o.Hintergrund.A > 0 {
+					s.farbeSVG("fill", o.Hintergrund)
+				} else {
+					s.attr("fill", "none")
+					s.farbeSVG("stroke", o.Farbe)
+					s.attr("stroke-width", zahl(o.SchenkelBreite()))
+				}
 				s.WriteString(`/>`)
 			}
 			if s.ohneText != nil && s.ohneText(o) {

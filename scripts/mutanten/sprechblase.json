@@ -59,8 +59,8 @@
     "name": "S9 Hülle ohne Spitze",
     "datei": "internal/document/sprechblase.go",
     "paket": "./internal/document",
-    "alt": "return g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})",
-    "neu": "return g"
+    "alt": "g = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})",
+    "neu": "g = g.Vereint(g)"
   },
   {
     "name": "S10 Treffer nur im Schild",
@@ -103,22 +103,22 @@
     "name": "S15 Blase ohne Füllung gezeichnet",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)",
-    "neu": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle(nil, nil, v.Hintergrund)"
+    "alt": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)\n\t\t\t\t} else {\n\t\t\t\t\tzs.strich(pts, false",
+    "neu": "if v.Hintergrund.A > 0 {\n\t\t\t\t\tzs.fuelle(nil, nil, v.Hintergrund)\n\t\t\t\t} else {\n\t\t\t\t\tzs.strich(pts, false"
   },
   {
     "name": "S16 Schenkel ohne Breite",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "Breite: v.SchenkelBreite()})",
-    "neu": "Breite: 0})"
+    "alt": "zs.strich(pts, false, document.Strich{Farbe: v.Farbe, Breite: v.SchenkelBreite()})",
+    "neu": "zs.strich(pts, false, document.Strich{Farbe: v.Farbe, Breite: 0})"
   },
   {
     "name": "S17 Schenkel in der Füllfarbe statt der Schriftfarbe",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "document.Strich{Farbe: v.Farbe, Breite: v.SchenkelBreite()})",
-    "neu": "document.Strich{Farbe: v.Hintergrund, Breite: v.SchenkelBreite()})"
+    "alt": "zs.strich(pts, false, document.Strich{Farbe: v.Farbe, Breite: v.SchenkelBreite()})",
+    "neu": "zs.strich(pts, false, document.Strich{Farbe: v.Hintergrund, Breite: v.SchenkelBreite()})"
   },
   {
     "name": "S18 Spitze schreibt Version 1",
@@ -145,8 +145,8 @@
     "name": "S21 Schenkel im SVG gefüllt",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "s.attr(\"fill\", \"none\")\n\t\t\t\t\ts.farbeSVG(\"stroke\", o.Farbe)",
-    "neu": "s.attr(\"fill\", \"#000000\")\n\t\t\t\t\ts.farbeSVG(\"stroke\", o.Farbe)"
+    "alt": "s.attr(\"fill\", \"none\")\n\t\t\t\t\ts.farbeSVG(\"stroke\", o.Farbe)\n\t\t\t\t\ts.attr(\"stroke-width\", zahl(o.SchenkelBreite()))\n\t\t\t\t\ts.attr(\"stroke-linecap\"",
+    "neu": "s.attr(\"fill\", \"#000000\")\n\t\t\t\t\ts.farbeSVG(\"stroke\", o.Farbe)\n\t\t\t\t\ts.attr(\"stroke-width\", zahl(o.SchenkelBreite()))\n\t\t\t\t\ts.attr(\"stroke-linecap\""
   },
   {
     "name": "S22 Blasenpfad ohne spitze Ecken",

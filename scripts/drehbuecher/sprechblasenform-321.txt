@@ -3,12 +3,12 @@
 # Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1 (Original = Bildschirm − (76,100)).
 # Erwartet:
 #  01 Taste K, Aufziehen von (400,700) nach (560,520), zweizeiliger Text: eckige Blase wie bisher; Leiste mit Zeile
-#     „Form“ und vier Knöpfen unter „Spitze“, „eckig“ hervorgehoben.
+#     „Form“ und fünf Knöpfen unter „Spitze“, „eckig“ hervorgehoben.
 #  02 bis 04 Klick auf „abgerundet“, „Pille“, „Ellipse“: der Körper nimmt die Form an, der Text bleibt ganz darin und
 #     an seinem Platz, die Spitze sitzt auf dem Umriss; Pille und Ellipse sind etwas größer als das Schild.
 #  05 Spitze nah an den Körper gezogen: kein Dreieck, nur der Körper in der Form.
 #  06 Rückgängig: wieder mit Spitze.
-# Knöpfe der Form (Leiste, Skala 1): eckig (1425,400), abgerundet (1470,400), Pille (1516,400), Ellipse (1562,400).
+# Knöpfe der Form (Leiste, Skala 1, seit #408 fünf): eckig (1420,400), abgerundet (1456,400), Pille (1492,400), Ellipse (1528,400), Wolke (1564,400).
 warte 1500
 taste K
 warte 300
@@ -20,13 +20,13 @@ schreibe zweite Zeile
 taste Return
 warte 500
 foto 01-eckig
-klick 1470 400
+klick 1456 400
 warte 400
 foto 02-abgerundet
-klick 1516 400
+klick 1492 400
 warte 400
 foto 03-pille
-klick 1562 400
+klick 1528 400
 warte 400
 foto 04-ellipse
 ziehe 400 700 612 545 8

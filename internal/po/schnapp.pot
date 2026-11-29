@@ -1161,6 +1161,11 @@ msgstr ""
 
 #: internal/ui/blasenform.go
 msgctxt "callout shape"
+msgid "Thought (cloud)"
+msgstr ""
+
+#: internal/ui/blasenform.go
+msgctxt "callout shape"
 msgid "Rectangle"
 msgstr ""
 

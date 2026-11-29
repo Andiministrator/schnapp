@@ -2354,3 +2354,7 @@ msgstr "Pille"
 msgctxt "callout shape"
 msgid "Ellipse"
 msgstr "Ellipse"
+
+msgctxt "callout shape"
+msgid "Thought (cloud)"
+msgstr "Gedanke (Wolke)"

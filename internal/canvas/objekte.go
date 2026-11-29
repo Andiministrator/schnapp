@@ -82,8 +82,9 @@ func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 		return false
 	case document.Text:
 		if v.Spitze != nil && v.Blasenform != document.BlaseEckig {
-			// Runde Blase (F-1071): der Körper statt seines Rahmens, dessen Ecken leer sind; Dreieck und Spitze wie unten.
-			return v.ImKoerper(p, tol) || v.Enthaelt(p) || p.Minus(*v.Spitze).Laenge() <= tol
+			// Runde Blase (F-1071): der Körper statt seines Rahmens, dessen Ecken leer sind; Dreieck und Spitze wie unten,
+			// bei der Gedankenblase die Kreise der Spitze (ADR-0051 Nachtrag 3).
+			return v.ImKoerper(p, tol) || v.Enthaelt(p) || p.Minus(*v.Spitze).Laenge() <= tol || v.ImGedankenkreis(p, tol)
 		}
 		g := v.Grenzen()
 		if (document.Rechteck{Min: g.Min.Minus(document.Pt(tol, tol)), Max: g.Max.Plus(document.Pt(tol, tol))}).Enthaelt(p) {

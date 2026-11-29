@@ -1,0 +1,46 @@
+# Sichtprobe ADR-0051 Nachtrag 3 (Karte #408): Gedankenblase — Wolke mit Kreisen als Spitze.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/gedankenblase-408.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1 (Original = Bildschirm − (76,100)).
+# Erwartet:
+#  01 Taste K, Aufziehen von (400,700) nach (560,520), zweizeiliger Text: eckige Blase; Leiste mit Zeile „Form“ und
+#     fünf Knöpfen unter „Spitze“, der fünfte zeigt eine kleine Wolke mit Kreis.
+#  02 Klick auf den fünften Knopf: der Körper wird eine Wolke aus Bögen, der Text bleibt ganz darin und an seinem
+#     Platz; statt des Dreiecks drei kleiner werdende Kreise zur Spitze, der kleinste mit der Mitte auf der Spitze;
+#     Statuszeile „Form: Gedanke (Wolke)“ bzw. „Shape: Thought (cloud)“, solange der Zeiger auf dem Knopf liegt.
+#  03 Spitze weiter weg gezogen: die Kreise wachsen mit (höchstens aufs Doppelte) und verteilen sich gleichmäßig.
+#  04 Spitze nah an den Körper gezogen: kleinere Kreise dicht an der Wolke.
+#  05 Rückgängig: wieder mit Kreisen wie in 03.
+#  06 Neue Gedankenblase per Klick ohne Zug (Taste K, Klick, Text, Enter): Die Spitze sitzt links unter der Wolke
+#     mit Kreisen, obwohl die Wolke mit dem Text über die Stelle der Spitze des leeren Texts gewachsen ist.
+# Knöpfe der Form (Leiste, Skala 1), aus Foto 01 abgelesen: fünfter Knopf (Wolke) bei (1566,400).
+warte 1500
+taste K
+warte 300
+ziehe 400 700 560 520 10
+warte 300
+schreibe Hallo Welt
+taste Umschalt+Return
+schreibe zweite Zeile
+taste Return
+warte 500
+foto 01-eckig
+klick 1566 400
+warte 400
+foto 02-wolke
+ziehe 400 700 250 820 10
+warte 400
+foto 03-spitze-weit
+ziehe 250 820 470 640 10
+warte 400
+foto 04-spitze-nah
+taste Strg+Z
+warte 400
+foto 05-rueckgaengig
+taste K
+warte 300
+klick 900 300
+warte 300
+schreibe Gedanke
+taste Return
+warte 500
+foto 06-klick-ohne-zug

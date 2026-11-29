@@ -16,11 +16,11 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 )
 
-// blasenformLeiste ist der Abschnitt „Shape“ der Sprechblase (ADR-0051 Punkt 6): vier Knöpfe mit dem Umriss der Form
-// (eckig, abgerundet, Pille, Ellipse) unter dem Schalter „Spitze“.
+// blasenformLeiste ist der Abschnitt „Shape“ der Sprechblase (ADR-0051 Punkt 6, Nachtrag 3): fünf Knöpfe mit dem
+// Umriss der Form (eckig, abgerundet, Pille, Ellipse, Wolke) unter dem Schalter „Spitze“.
 type blasenformLeiste struct {
-	knoepfe [4]widget.Clickable
-	rahmen  [4]image.Rectangle // Lage beim letzten Zeichnen (Inhaltskoordinaten der Leiste), leer: nicht gezeigt
+	knoepfe [5]widget.Clickable
+	rahmen  [5]image.Rectangle // Lage beim letzten Zeichnen (Inhaltskoordinaten der Leiste), leer: nicht gezeigt
 	hinweis string             // Text für die Statuszeile, wenn ein Knopf unter dem Zeiger liegt oder den Fokus hat
 }
 
@@ -29,7 +29,7 @@ func (k *blasenformLeiste) alle() []*widget.Clickable {
 	if k.rahmen[0].Empty() {
 		return nil
 	}
-	return []*widget.Clickable{&k.knoepfe[0], &k.knoepfe[1], &k.knoepfe[2], &k.knoepfe[3]}
+	return []*widget.Clickable{&k.knoepfe[0], &k.knoepfe[1], &k.knoepfe[2], &k.knoepfe[3], &k.knoepfe[4]}
 }
 
 // blasenformName ist der Name einer Form für die Statuszeile.
@@ -41,6 +41,8 @@ func blasenformName(f document.Blasenform) string {
 		return i18n.TK("callout shape", "Pill")
 	case document.BlaseEllipse:
 		return i18n.TK("callout shape", "Ellipse")
+	case document.BlaseWolke:
+		return i18n.TK("callout shape", "Thought (cloud)")
 	}
 	return i18n.TK("callout shape", "Rectangle")
 }
@@ -54,6 +56,8 @@ func blasenSymbol(f document.Blasenform) formSymbol {
 		return symbolPille
 	case document.BlaseEllipse:
 		return symbolEllipse
+	case document.BlaseWolke:
+		return symbolWolke
 	}
 	return symbolRechteck
 }

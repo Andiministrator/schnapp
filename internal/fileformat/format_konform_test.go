@@ -231,6 +231,14 @@ func beispiele() []beispiel {
 				Hintergrund: color.NRGBA{255, 230, 40, 255}, Spitze: &document.Punkt{X: 20, Y: 44}, Blasenform: document.BlaseEllipse})
 			return d
 		}, Metadaten{}, false},
+		{"callout-cloud", func(t *testing.T) *document.Dokument { // Gedankenblasen, Formatversion 2 (ADR-0051 Nachtrag 3)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Text{Ort: document.Pt(30, 6), Inhalt: "Hmm", Schriftgrad: 8, Farbe: color.NRGBA{0, 0, 0, 255},
+				Hintergrund: color.NRGBA{255, 255, 255, 255}, Spitze: &document.Punkt{X: 12, Y: 26}, Blasenform: document.BlaseWolke})
+			fuege(t, d, document.Text{Ort: document.Pt(8, 34), Inhalt: "Idea", Schriftgrad: 7, Farbe: color.NRGBA{0, 0, 255, 255},
+				Spitze: &document.Punkt{X: 56, Y: 44}, Blasenform: document.BlaseWolke})
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),

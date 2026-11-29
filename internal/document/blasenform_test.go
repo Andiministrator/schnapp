@@ -17,7 +17,7 @@ func TestBlasenformNamen(t *testing.T) {
 			t.Errorf("%v: %q liest sich als %v %v", f, f.Name(), g, ok)
 		}
 	}
-	if f, ok := BlasenformAus("cloud"); ok || f != BlaseEckig || Blasenform(9).Name() != "rectangle" {
+	if f, ok := BlasenformAus("thought"); ok || f != BlaseEckig || Blasenform(9).Name() != "rectangle" {
 		t.Error("unbekannte Form")
 	}
 	tx := Text{Ort: Pt(10, 10), Inhalt: "Hallo", Schriftgrad: 20, Blasenform: Blasenform(len(Blasenformen))}

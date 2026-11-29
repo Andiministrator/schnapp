@@ -124,13 +124,19 @@ func Sprechblase(t Text) []Punkt {
 func (t Text) SchenkelBreite() float64 { return math.Max(1, StrichDicke*t.Schriftgrad) }
 
 // Huelle ist das Schild samt Spitze (ADR-0021 Nachtrag 13 Punkt 4): für Auswahlrahmen, Budget und Ebenen-Zwischenbild.
-// Die Spitze zählt auch dann, wenn das Dreieck entfällt. Ohne Spitze ist es Grenzen.
+// Die Spitze zählt auch dann, wenn das Dreieck entfällt, bei der Gedankenblase auch die Kreise der Spitze (sie reichen
+// über die Spitze hinaus, ADR-0051 Nachtrag 3). Ohne Spitze ist es Grenzen.
 func (t Text) Huelle() Rechteck {
 	g := t.Grenzen()
 	if t.Spitze == nil {
 		return g
 	}
-	return g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})
+	g = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})
+	if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {
+		r, _ := gedankenRahmen(kreise)
+		g = g.Vereint(r)
+	}
+	return g
 }
 
 // Enthaelt meldet, ob p in der Blase liegt: im Vieleck von Sprechblase, Rand eingeschlossen (Treffer, Punkt 4). Ohne

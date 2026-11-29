@@ -334,7 +334,7 @@ outline is laid out per quarter from vertex to vertex with half a dash, or a dot
 | `s:stil` | OPTIONAL. Words separated by spaces from `bold`, `italic`, `underline`, `strike`; unknown words are ignored. Missing: none |
 | `s:ausrichtung` | OPTIONAL. Alignment of each line: `left`, `center` or `right`. Missing or any other value: `left` |
 | `s:spitze` | OPTIONAL, format version 2 and later. Point (5.2): the tip of a speech bubble, in original pixels, which makes the text a callout (below). Missing: a plain text. In a file with `s:format="1"` the attribute is unknown content (section 11, rule 3) and is ignored, whatever it holds |
-| `s:form` | OPTIONAL, format version 2 and later. Shape of a callout's body: `rounded`, `pill` or `ellipse` (below). Missing or any other value: the rectangle of the label. It only applies to a text with `s:spitze` and is ignored without it; writers emit it only with `s:spitze` and one of the three values. In a version-1 file it is ignored |
+| `s:form` | OPTIONAL, format version 2 and later. Shape of a callout's body: `rounded`, `pill`, `ellipse` or `cloud` (below). Missing or any other value: the rectangle of the label. It only applies to a text with `s:spitze` and is ignored without it; writers emit it only with `s:spitze` and one of the four values. In a version-1 file it is ignored |
 
 `s:inhalt` is the text as typed. Line feed (U+000A) separates lines. The value MUST be valid UTF-8 with at most
 `max_text_chars` characters (Unicode scalar values) and MUST NOT contain control characters below U+0020 other than
@@ -394,6 +394,23 @@ closer to its outline than `0.25 x grad`; then the body alone is filled. Without
 writers emit it only together with `s:spitze`, and a reader ignores it on a text without tip. Informative: the
 presentation shows the outline as a polygon; Schnapp samples an elliptic body with at most 128 steps per quarter and
 rounded corners with 13 points each, so very large bubbles have slightly coarser arcs. Example: `testdata/format/callout-shapes`.
+
+**Thought bubble (`cloud`).** The body is a cloud and the tip is not a triangle but a trail of one to three circles
+that get smaller towards the tip; the last circle is centred on the tip. The circles lie on the line from the point
+where the ray from the body's centre to the tip last leaves the body, with equal gaps of at least `0.15 x grad`
+between body and circles and between the circles, and keep at least half that gap from the whole outline; if three do not fit,
+the larger ones (nearest the body) are dropped, and if the tip lies inside the body or not even one fits, there are no
+circles and the body alone is drawn. With a label colour the body and the circles are filled with it; with alpha `00`
+only the circles are drawn, as outlines in the text colour `max(1, 0.06 x grad)` wide. Example:
+`testdata/format/callout-cloud`.
+
+Informative: Schnapp builds the cloud from arcs whose centres lie on an ellipse around the ink (as for `ellipse`, with
+the half axes kept between 0.3 and 1/0.8 of each other and grown in steps of 8 % until the polygon of the arc
+centres contains the ink), one centre on each vertex and the same number per quarter spaced evenly along the ellipse,
+about `2.2 x grad` apart (2 to 12 per quarter); each arc has 0.55 times the largest spacing as radius and runs between
+the outer intersections with its neighbours. The circles of the tip have radii `0.45`, `0.3` and `0.18 x grad`, grown
+up to twice that when the tip is far away (from `2.5 x grad`). The presentation shows the body as one polygon and the
+circles as `circle` elements; readers ignore the presentation, so another writer may draw the cloud differently.
 
 ### 8.4 `"nummer"` step number
 

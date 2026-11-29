@@ -392,7 +392,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 		if err != nil {
 			return
 		}
-		s.zug, s.textID, s.textNeu = zugText, id, true
+		s.zug, s.textID, s.textNeu, s.spitzeStandard = zugText, id, true, false
 		s.waehleNur(id)
 	}
 }
@@ -810,7 +810,7 @@ func (s *Sitzung) TextBearbeiten() bool {
 	if s.D.BeginneZug(s.Auswahl) != nil {
 		return false
 	}
-	s.zug, s.textID, s.textNeu = zugText, s.Auswahl, false
+	s.zug, s.textID, s.textNeu, s.spitzeStandard = zugText, s.Auswahl, false, false
 	return true
 }
 
@@ -873,6 +873,14 @@ func (s *Sitzung) TextBestaetigen() bool {
 	vor := s.D.Stand()
 	defer s.merkeAenderung(vor)
 	if strings.TrimSpace(t.Inhalt) != "" {
+		if s.textNeu && s.spitzeStandard && t.Spitze != nil && !t.SpitzeGezeichnet() {
+			// Die Standard-Spitze galt dem leeren Text; der Körper (vor allem die Wolke der Gedankenblase) ist mit dem
+			// Inhalt über sie gewachsen: für den fertigen Text neu rechnen (ADR-0051 Nachtrag 3 Punkt 7).
+			sp := s.StandardSpitze(t)
+			t.Spitze = &sp
+			_ = s.D.ZugSetze(t)
+		}
+		s.spitzeStandard = false
 		if s.D.BeendeZug() == nil {
 			s.waehleHaupt(s.textID) // Text der Hauptauswahl: die weiteren bleiben gewählt
 		}

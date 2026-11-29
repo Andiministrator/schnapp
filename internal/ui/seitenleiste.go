@@ -255,7 +255,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
 	e.strichart.rahm, e.strichart.hinweis = image.Rectangle{}, ""
 	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
-	e.blasenform.rahmen, e.blasenform.hinweis = [4]image.Rectangle{}, ""
+	e.blasenform.rahmen, e.blasenform.hinweis = [5]image.Rectangle{}, ""
 	e.schnell.gezeigt, e.schnell.hinweis = false, ""
 	k.farbRahmen, k.kantRahmen, k.strRahmen = [farbPlaetze]image.Rectangle{}, [3]image.Rectangle{}, [2]image.Rectangle{}
 	k.strRegler = image.Rectangle{}

@@ -129,7 +129,10 @@ func TestWerkzeugStileShapeText(t *testing.T) {
 	if len(warn) != 0 || stile[0].Blasenform != document.BlasePille || stile[0].Lupenform != document.LupeRechteck {
 		t.Errorf("%+v %q", stile, warn)
 	}
-	if _, warn := ParseWerkzeugStile("t", "[text]\nshape = cloud\n"); len(warn) != 1 {
+	if stile, warn := ParseWerkzeugStile("t", "[text]\nshape = cloud\n"); len(warn) != 0 || stile[0].Blasenform != document.BlaseWolke {
+		t.Errorf("cloud: %+v %q", stile, warn)
+	}
+	if _, warn := ParseWerkzeugStile("t", "[text]\nshape = thought\n"); len(warn) != 1 {
 		t.Errorf("ungültig ohne Warnung: %q", warn)
 	}
 	text, err := FormatWerkzeugStile([]WerkzeugStil{{Stil: Stil{Art: ArtText}, Blasenform: document.BlaseEllipse}})

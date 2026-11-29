@@ -1,0 +1,170 @@
+[
+  {
+    "name": "WK1 Ellipse wächst nicht",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif drin {\n\t\t\tbreak\n\t\t}",
+    "neu": "\t\tif drin || true {\n\t\t\tbreak\n\t\t}"
+  },
+  {
+    "name": "WK2 Bogenradius unter halber Sehne",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "rho := wolkeRadius * cmax",
+    "neu": "rho := 0.45 * cmax"
+  },
+  {
+    "name": "WK3 Fächer über 180° nicht geteilt",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "if spann > math.Pi*0.999 {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WK4 Fugendreiecke fehlen",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "\t\tw.teile = append(w.teile, []Punkt{ci, bis, mitten[(i+1)%n]})\n",
+    "neu": "\t\t// fehlt\n"
+  },
+  {
+    "name": "WK5 Bogen innen statt außen",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "if winkelMod(aussen-w0) > spann {",
+    "neu": "if winkelMod(aussen-w0) <= spann {"
+  },
+  {
+    "name": "WK6 flache Wolke nicht begrenzt",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "a0, b0 = math.Max(a0, wolkeSchmal*b0), math.Max(b0, wolkeFlach*a0)",
+    "neu": "a0, b0 = math.Max(a0, wolkeSchmal*b0), b0"
+  },
+  {
+    "name": "WK7 schmale Wolke nicht begrenzt",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "a0, b0 = math.Max(a0, wolkeSchmal*b0), math.Max(b0, wolkeFlach*a0)",
+    "neu": "a0, b0 = a0, math.Max(b0, wolkeFlach*a0)"
+  },
+  {
+    "name": "WK8 Kreise ohne Abstand zum Umriss",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "if imVieleck(u, mitte) || abstandZumUmriss(u, mitte) < r+luft/2 {",
+    "neu": "if imVieleck(u, mitte) {"
+  },
+  {
+    "name": "WK9 nur drei Kreise oder keiner",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "for k := 3; k >= 1; k-- {",
+    "neu": "for k := 3; k >= 3; k-- {"
+  },
+  {
+    "name": "WK10 Radien wachsen nicht mit",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "f := math.Min(math.Max(l/(2.5*grad), 1), 2)",
+    "neu": "f := 1.0"
+  },
+  {
+    "name": "WK11 Hülle ohne Kreise",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\tif kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {\n\t\tr, _ := gedankenRahmen(kreise)",
+    "neu": "\tif kreise, _ := t.Gedankenkreise(); len(kreise) > 99 {\n\t\tr, _ := gedankenRahmen(kreise)"
+  },
+  {
+    "name": "WK12 Sichtbarkeit ohne Kreise",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {\n\t\t// Gedankenblase: die Kreise",
+    "neu": "\t} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 99 {\n\t\t// Gedankenblase: die Kreise"
+  },
+  {
+    "name": "WK13 Sichtbarkeit am Umriss statt an den Teilen",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tteile := g.teile\n\tif teile == nil {",
+    "neu": "\tteile := [][]Punkt{g.umriss}\n\tif teile == nil {"
+  },
+  {
+    "name": "WK14 Aufwand ohne Teile",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tif g.teile != nil {\n\t\tn = 0",
+    "neu": "\tif false {\n\t\tn = 0"
+  },
+  {
+    "name": "WK15 BlasenPunkte ohne Kreise",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tfor _, u := range g.kreisUmrisse {\n\t\tn += len(u)\n\t}",
+    "neu": "\t_ = g.kreisUmrisse"
+  },
+  {
+    "name": "WK16 Renderer ohne Kreise",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfor _, umriss := range kreise {\n\t\t\tz.jeStueck(huelleVon(umriss",
+    "neu": "\t\tfor _, umriss := range kreise[:0] {\n\t\t\tz.jeStueck(huelleVon(umriss"
+  },
+  {
+    "name": "WK17 Editor ohne Kreise",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfor i, umriss := range umrisse {",
+    "neu": "\t\tfor i, umriss := range umrisse[:0] {"
+  },
+  {
+    "name": "WK18 Export schreibt den Körper auch bei nur sichtbaren Kreisen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\t!(s.ohneText != nil && s.ohneText(o)) {",
+    "neu": "\t\t\t\ttrue {"
+  },
+  {
+    "name": "WK19 Export ohne Kreise",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tfor _, k := range kreise {\n\t\t\t\ts.WriteString(`<circle`)",
+    "neu": "\t\t\tfor _, k := range kreise[:0] {\n\t\t\t\ts.WriteString(`<circle`)"
+  },
+  {
+    "name": "WK20 Schattenfilter über die ganze Wolke",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t} else if kreise, _ := v.Gedankenkreise(); len(kreise) > 0 {",
+    "neu": "\t\t\t} else if kreise, _ := v.Gedankenkreise(); len(kreise) > 99 {"
+  },
+  {
+    "name": "WK21 Treffer ohne Kreise",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": " || v.ImGedankenkreis(p, tol)",
+    "neu": ""
+  },
+  {
+    "name": "WK23 Standard-Spitze beim Bestätigen nicht neu",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.textNeu && s.spitzeStandard && t.Spitze != nil && !t.SpitzeGezeichnet() {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WK24 Name cloud",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/fileformat",
+    "alt": "\"ellipse\", \"cloud\"}",
+    "neu": "\"ellipse\", \"wolke\"}"
+  },
+  {
+    "name": "WK25 Leiste ohne fünften Knopf",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/ui",
+    "alt": "var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse, BlaseWolke}",
+    "neu": "var Blasenformen = []Blasenform{BlaseEckig, BlaseAbgerundet, BlasePille, BlaseEllipse}"
+  }
+]
