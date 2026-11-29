@@ -264,5 +264,26 @@
     "paket": "./internal/document",
     "alt": "if math.IsNaN(pt.X+pt.Y) || math.IsInf(pt.X+pt.Y, 0) {",
     "neu": "if !endlich(pt.X, pt.Y) {"
+  },
+  {
+    "name": "WK40 Dreieck-Rand zu weit (F-1089)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "if abstandStreckeRechteck(st[0], st[1], r) < rand {",
+    "neu": "if abstandStreckeRechteck(st[0], st[1], r) < rand+3 {"
+  },
+  {
+    "name": "WK41 gefüllte Spitze mit Schenkelrand (F-1088)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif gefuellt {\n\t\trand = 1\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "WK42 Spitze ohne Rand (F-1088)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/render",
+    "alt": "\tif gefuellt {\n\t\trand = 1\n\t}\n",
+    "neu": "\trand = 0\n"
   }
 ]

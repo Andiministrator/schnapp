@@ -156,3 +156,6 @@ und Nachtrag 1 (Sichtbarkeit der Spitze).
 2. **Nie strenger als das Gezeichnete:** `TestSpitzeSichtbarWennGezeichnet` (render) prüft für zufällige Zuschnitte
    und Streifen, dass alles, was der Renderer von der Blase zeichnet, als sichtbar gemeldet wird.
 3. **Entartung nur bei NaN/Inf (F-1086):** Eine gesunde Wolke nahe `MaxKoordinate` bleibt eine Wolke.
+4. **Rand nach dem Gezeichneten (F-1088, Verify 2):** Ohne Füllung gilt halbe Schenkelbreite plus 1 px, mit Füllung
+   (kein Strich) nur 1 px Kantenglättung. Gemessen über alle Formen, mit und ohne Schatten, Grad 20 und 150: nichts
+   Gezeichnetes bleibt ungemeldet, gemeldet ohne Pixel höchstens 1 px neben der Spitze.

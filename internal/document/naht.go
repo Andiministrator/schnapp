@@ -139,8 +139,13 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 	// Spitze am Gezeichneten selbst (um den Rand geweitet), nicht an ihrem Rechteck: dessen leere Ecken brächten
 	// Dreieck oder Kreise in den Export, obwohl nichts von ihnen zu sehen ist (F-1083, F-1085). Ohne Füllung zählt
 	// nur der Strich: die Schenkel bzw. der Ring der Kreise (F-1084).
-	rand := t.SchenkelBreite()/2 + 1
+	// Rand: ohne Füllung die halbe Schenkelbreite plus 1 px Kantenglättung, mit Füllung (kein Strich) nur die
+	// Kantenglättung (F-1088).
 	gefuellt := t.Hintergrund.A > 0
+	rand := t.SchenkelBreite()/2 + 1
+	if gefuellt {
+		rand = 1
+	}
 	if a, sp, b, ok := t.Spitzendreieck(); ok {
 		dreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)
 	} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {

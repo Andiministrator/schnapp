@@ -27,6 +27,13 @@ func TestSpitzeSichtbarWennGezeichnet(t *testing.T) {
 			Blasenform: document.BlaseWolke},
 		{Ort: document.Pt(40, 30), Inhalt: "GEHEIM", Schriftgrad: 20, Farbe: rot, Spitze: &sp,
 			Blasenform: document.BlaseWolke},
+		// F-1089: runde Form mit Dreieck, großer Grad (breite Schenkel), Schatten.
+		{Ort: document.Pt(40, 30), Inhalt: "GEHEIM", Schriftgrad: 20, Farbe: rot, Hintergrund: rot, Spitze: &sp,
+			Blasenform: document.BlaseEllipse},
+		{Ort: document.Pt(10, 10), Inhalt: "G", Schriftgrad: 100, Farbe: rot, Spitze: &sp},
+		{Ort: document.Pt(10, 10), Inhalt: "G", Schriftgrad: 100, Farbe: rot, Hintergrund: rot, Spitze: &sp,
+			Ebene: document.Ebene{Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 6, Weich: 8,
+				Farbe: color.NRGBA{A: 255}}}},
 	}
 	gezeichnet := 0
 	for i, tx := range faelle {
@@ -71,7 +78,7 @@ func TestSpitzeSichtbarWennGezeichnet(t *testing.T) {
 			}
 		}
 	}
-	if gezeichnet < 40 {
+	if gezeichnet < 60 {
 		t.Fatalf("nur %d Läufe mit gezeichneter Blase (Aufbau prüfen)", gezeichnet)
 	}
 }

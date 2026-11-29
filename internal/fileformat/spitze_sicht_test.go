@@ -191,3 +191,39 @@ func TestDreieckEckeVerraetNichts(t *testing.T) {
 		}
 	}
 }
+
+// F-1088, F-1089 (Verify 2 #408 W-1, W-2): Der Rand der Sichtprüfung an der Spitze ist genau so weit wie das
+// Gezeichnete. Ein 1×1-Zuschnitt 3 px neben einem Schenkel (ohne Füllung, Grad 20: Rand 1,6 px) bzw. 3 px neben dem
+// gefüllten Dreieck (Grad 150: ohne Strich nur 1 px Rand) zeigt nichts und bringt kein Dreieck in den Export.
+func TestSpitzeRandGenau(t *testing.T) {
+	for _, fall := range []struct {
+		grad  float64
+		fuell uint8
+	}{{20, 0}, {150, 255}} {
+		d := beispielDok(t, 1400, 1100)
+		sp := document.Punkt{X: 1300, Y: 1000}
+		tx := document.Text{Ort: document.Pt(30, 20), Inhalt: "G", Schriftgrad: fall.grad, Farbe: color.NRGBA{A: 255},
+			Hintergrund: color.NRGBA{R: 255, A: fall.fuell}, Spitze: &sp}
+		fuege(t, d, tx)
+		a, s2, _, ok := tx.Spitzendreieck()
+		if !ok {
+			t.Fatal("kein Dreieck")
+		}
+		// Punkt auf dem Schenkel a–Spitze nahe der Spitze, 3,5 px quer nach außen versetzt (weg vom anderen Schenkel).
+		e := s2.Minus(a).Mal(1 / s2.Minus(a).Laenge())
+		n := document.Pt(e.Y, -e.X)
+		_, _, b, _ := tx.Spitzendreieck()
+		if n.X*(b.X-a.X)+n.Y*(b.Y-a.Y) > 0 {
+			n = n.Mal(-1)
+		}
+		p := s2.Minus(e.Mal(40)).Plus(n.Mal(3.5))
+		x, y := int(math.Floor(p.X)), int(math.Floor(p.Y))
+		if err := d.SetzeZuschnitt(image.Rect(x, y, x+1, y+1)); err != nil {
+			t.Fatal(err)
+		}
+		if o := objekteDefs(t, d); strings.Contains(o, "<path") {
+			t.Errorf("Grad %.0f Füllung %d: Zuschnitt %d,%d neben der Spitze zeigt das Dreieck: %.400s", fall.grad,
+				fall.fuell, x, y, o)
+		}
+	}
+}
