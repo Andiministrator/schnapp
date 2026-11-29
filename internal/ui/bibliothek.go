@@ -85,6 +85,10 @@ type bibAnsicht struct {
 	// Schlagworte bearbeiten (F2): Pfad der Aufnahme relativ zur Ablage (leer: keine Bearbeitung) und die Eingabe.
 	bearbeite string
 	worte     string
+	// mehrere: das Feld gilt diesen markierten Aufnahmen (ADR-0036 Zusatz Karte #373 Teil c; nil: nur bearbeite);
+	// mehrereOffen: die offene Aufnahme war markiert und ist ausgenommen.
+	mehrere      []string
+	mehrereOffen bool
 
 	// Index im Hintergrund: höchstens ein Lesen zugleich; nochmal heißt, das laufende ist veraltet (Suche, Zeitraum oder
 	// Schalter haben sich geändert) und wird verworfen, ein neues folgt.
@@ -145,6 +149,8 @@ type bibArbeit struct {
 	anzahl      int
 	index       bool
 	offenBleibt bool
+	// worteMehrere: Schlagworte für die markierten rels (Karte #373 Teil c), offenBleibt dann: die offene war ausgenommen.
+	worteMehrere bool
 }
 
 // bibliothekStart legt den Zustand an (mit der Leiste, nur mit Bibliothek).
@@ -336,6 +342,8 @@ func (e *editor) bibliothekAbholen() bool {
 // bibliothekArbeitFertig meldet das Ende von Papierkorb bzw. Schlagworten und liest Ansicht und Leiste neu.
 func (e *editor) bibliothekArbeitFertig(r bibArbeit) {
 	switch {
+	case r.worteMehrere:
+		e.schlagworteMehrereFertig(r)
 	case len(r.rels) > 0:
 		e.papierkorbMehrereFertig(r)
 	case r.papierkorb && errors.Is(r.err, library.ErrIndex):
@@ -591,12 +599,16 @@ func (e *editor) bibSchlagworteBeginnen() {
 	if i < 0 || i >= len(b.r.Eintraege()) || !e.bibliothekFrei() {
 		return
 	}
+	es := b.r.Eintraege()[i]
+	if rels := mehrereMarkiert(b.r.Markierung(), b.r.Eintraege(), es.Pfad); rels != nil {
+		e.bibSchlagworteMehrereBeginnen(i, rels) // markiert: für alle markierten (Karte #373 Teil c)
+		return
+	}
 	if e.bibIstOffen(i) {
 		e.melde(i18n.T("The keywords of the open capture cannot be changed here. Open another one first."), false)
 		return
 	}
-	es := b.r.Eintraege()[i]
-	b.ziel, b.bearbeite, b.worte = bibZielRaster, es.Pfad, libview.SchlagwortText(es.Schlagworte)
+	b.ziel, b.bearbeite, b.worte, b.mehrere = bibZielRaster, es.Pfad, libview.SchlagwortText(es.Schlagworte), nil
 }
 
 // bibSchlagworteUebernehmen schreibt die Schlagworte des offenen Felds (Enter) im Hintergrund.
@@ -610,6 +622,10 @@ func (e *editor) bibSchlagworteUebernehmen() {
 		// Speichern, Wechsel oder eine andere Arbeit läuft: das Feld bleibt offen mit der Eingabe, statt sie still zu
 		// verwerfen (F-678 Punkt 1); Enter danach übernimmt.
 		e.melde(i18n.T("Please wait a moment, then press Enter again."), false)
+		return
+	}
+	if b.mehrere != nil {
+		e.bibSchlagworteMehrereUebernehmen()
 		return
 	}
 	b.bearbeite = ""
@@ -943,7 +959,7 @@ func (e *editor) bibliothekTaste(gtx layout.Context, k key.Event) {
 		case enter:
 			e.bibSchlagworteUebernehmen()
 		case k.Name == key.NameEscape:
-			b.bearbeite = ""
+			b.bearbeite, b.mehrere = "", nil
 		case k.Name == key.NameDeleteBackward:
 			b.worte = libview.Zurueck(b.worte)
 		}
@@ -1320,6 +1336,9 @@ func (e *editor) bibliothekHinweis() string {
 	b := &e.bibl
 	es := b.r.Eintraege()
 	switch {
+	case b.bearbeite != "" && b.mehrere != nil:
+		return fmt.Sprintf(i18n.T("Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."),
+			len(b.mehrere))
 	case b.bearbeite != "":
 		return i18n.T("Keywords, separated by commas. Enter saves, Esc cancels.")
 	case b.ziel == bibZielSuche:

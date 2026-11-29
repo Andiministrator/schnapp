@@ -506,8 +506,17 @@ selbstständig“).
    der Aufruf wirklich startet (nicht, während ein früherer läuft).
 4. **F-899:** Der Papierkorb mehrerer ruft die Bibliothek über die Naht `papierkorbMehrereFn`; ein Test fährt den Zweig
    `ErrIndex` (alle zählen als verschoben, Abgleich angefordert).
-5. **Offen (Teil b und c der Karte #373):** Exportieren mehrerer in einen Ordner, Kopieren mehrerer (gerenderte Exporte,
-   ADR zuerst), Schlagworte für mehrere.
+5. **Offen (Teil b der Karte #373):** Exportieren mehrerer in einen Ordner, Kopieren mehrerer (gerenderte Exporte,
+   ADR zuerst).
+6. **Schlagworte für mehrere (Teil c, 29.11.2026).** In der vollen Ansicht öffnen F2 an einer markierten Vorschau und
+   „Edit keywords of N captures“ im Kontextmenü der Markierung ein leeres Feld unter der Vorschau mit Fokus. Die
+   Eingabe gilt allen markierten: „wort“ fügt es hinten an, wo es fehlt, „-wort“ (auch „−wort“) entfernt es, verglichen
+   wie die Suche (`strings.EqualFold`; `libview.AendereSchlagworte`). Eine Aufnahme ohne Änderung wird nicht neu
+   geschrieben. Die offene Aufnahme ist ausgenommen wie beim einzelnen F2 (ihre Datei schreibt der Editor), die
+   Meldung sagt es; ist sie die einzige, öffnet sich kein Feld. Geschrieben wird in einer Arbeit im Hintergrund je
+   Aufnahme über `SetzeSchlagworte` (mit `UmDatei`, F-703); die Meldung nennt die Zahl, bei Fehlern „N of M“. In der
+   Leiste gibt es keine Schlagworte (wie beim einzelnen). Tests `internal/ui/schlagworte_mehrere_test.go`,
+   `internal/libview/schlagworte_mehrere_test.go`, Mutanten `scripts/mutanten/schlagworte-mehrere.json`.
 
 Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
 `scripts/mutanten/papierkorb-viele.json` (PV1–PV14 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.

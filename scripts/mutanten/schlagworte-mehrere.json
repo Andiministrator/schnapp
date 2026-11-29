@@ -1,0 +1,72 @@
+[
+  {
+    "name": "SM1 Entfernen wirkt nicht",
+    "datei": "internal/libview/ansicht.go",
+    "paket": "./internal/libview",
+    "alt": "\t\tif weg = strings.TrimSpace(weg); ok {",
+    "neu": "\t\tif weg = strings.TrimSpace(weg); false && ok {"
+  },
+  {
+    "name": "SM2 Doppeltes wird angehängt",
+    "datei": "internal/libview/ansicht.go",
+    "paket": "./internal/libview",
+    "alt": "\t\tif !slices.ContainsFunc(neu, func(a string) bool { return strings.EqualFold(a, w) }) {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "SM3 Minuszeichen U+2212 nicht erkannt",
+    "datei": "internal/libview/ansicht.go",
+    "paket": "./internal/libview",
+    "alt": "\t\t\tweg, ok = strings.CutPrefix(w, \"−\")",
+    "neu": "\t\t\tweg, ok = w, false"
+  },
+  {
+    "name": "SM4 F2 an markierter nur für eine",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif rels := mehrereMarkiert(b.r.Markierung(), b.r.Eintraege(), es.Pfad); rels != nil {",
+    "neu": "\tif rels := mehrereMarkiert(b.r.Markierung(), b.r.Eintraege(), es.Pfad); false && rels != nil {"
+  },
+  {
+    "name": "SM5 offene nicht ausgenommen",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif j := b.r.Stelle(rel); j >= 0 && e.bibIstOffen(j) {",
+    "neu": "\t\tif j := b.r.Stelle(rel); false && j >= 0 && e.bibIstOffen(j) {"
+  },
+  {
+    "name": "SM6 Fehler zählt als Erfolg",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif a.err == nil {\n\t\t\t\t\ta.err = err\n\t\t\t\t}\n\t\t\t\tcontinue",
+    "neu": "\t\t\t\tif a.err == nil {\n\t\t\t\t\ta.err = err\n\t\t\t\t}"
+  },
+  {
+    "name": "SM7 ohne Hinweis auf die offene",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ttext += \" \" + i18n.T(\"The open capture was left out.\")",
+    "neu": ""
+  },
+  {
+    "name": "SM8 Esc vergisst die Menge nicht",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tb.bearbeite, b.mehrere = \"\", nil",
+    "neu": "\t\t\tb.bearbeite = \"\""
+  },
+  {
+    "name": "SM9 Übernehmen schreibt nur eine",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b.mehrere != nil {\n\t\te.bibSchlagworteMehrereUebernehmen()",
+    "neu": "\tif false {\n\t\te.bibSchlagworteMehrereUebernehmen()"
+  },
+  {
+    "name": "SM10 Kontextmenü ohne Schlagworte",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !e.kontext.inLeiste { // Schlagworte für alle markierten",
+    "neu": "\t\tif false { // Schlagworte für alle markierten"
+  }
+]

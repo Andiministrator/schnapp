@@ -2463,3 +2463,22 @@ msgstr "Ein anderes Programm wählt gerade eine Farbe. Danach noch einmal versuc
 
 msgid "Nothing was moved to the trash."
 msgstr "Nichts wurde in den Papierkorb gelegt."
+
+msgid "Keywords saved for %d capture."
+msgid_plural "Keywords saved for %d captures."
+msgstr[0] "Schlagworte für %d Aufnahme gespeichert."
+msgstr[1] "Schlagworte für %d Aufnahmen gespeichert."
+
+msgid "Keywords saved for %d of %d captures. Could not save the others: %v"
+msgstr "Schlagworte für %d von %d Aufnahmen gespeichert. Die übrigen ließen sich nicht speichern: %v"
+
+msgid "The open capture was left out."
+msgstr "Die offene Aufnahme blieb ausgenommen."
+
+msgid "Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."
+msgstr "Schlagworte für %d Aufnahmen: „Wort“ fügt hinzu, „-Wort“ entfernt, durch Kommas getrennt. Enter speichert, Esc bricht ab."
+
+msgid "Edit keywords of %d capture"
+msgid_plural "Edit keywords of %d captures"
+msgstr[0] "Schlagworte von %d Aufnahme bearbeiten"
+msgstr[1] "Schlagworte von %d Aufnahmen bearbeiten"

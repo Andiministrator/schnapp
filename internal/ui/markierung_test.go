@@ -759,17 +759,19 @@ func TestLeisteMarkierteWechselRuht(t *testing.T) {
 // bzw. der Leiste zeigen das Menü der Markierung.
 func TestKontextMarkierteAnsichtUndUmschaltF10(t *testing.T) {
 	mehrere := []aktion{aktVorschauZeigen, aktVorschauPapierkorb}
+	// In der vollen Ansicht dazu Schlagworte für alle markierten (Karte #373 Teil c).
+	ansicht := []aktion{aktVorschauZeigen, aktVorschauSchlagworte, aktVorschauPapierkorb}
 	v := bibLauf(t, 4)
 	v.klickMit(v.bibKachel(0), key.ModShortcut)
 	v.klickMit(v.bibKachel(2), key.ModShortcut)
 	v.rechtsklick(v.bibKachel(2))
-	if got := v.aktionen(); !slices.Equal(got, mehrere) {
+	if got := v.aktionen(); !slices.Equal(got, ansicht) {
 		t.Errorf("Rechtsklick in der Ansicht: %v", got)
 	}
 	v.taste(key.NameEscape, 0) // Liste zu
 	v.e.bibl.r.SetzeFokus(2)
 	v.taste(key.NameF10, key.ModShift)
-	if got := v.aktionen(); !v.e.menue.offen || !slices.Equal(got, mehrere) {
+	if got := v.aktionen(); !v.e.menue.offen || !slices.Equal(got, ansicht) {
 		t.Errorf("Umschalt+F10 in der Ansicht: offen %v, %v", v.e.menue.offen, got)
 	}
 

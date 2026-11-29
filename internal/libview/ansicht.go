@@ -4,6 +4,7 @@ package libview
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -87,6 +88,38 @@ func ZerlegeSchlagworte(s string) []string {
 		}
 	}
 	return aus
+}
+
+// AendereSchlagworte wendet die Eingabe für mehrere markierte Aufnahmen (ADR-0036 Zusatz Karte #373 Teil c) auf die
+// Schlagworte alt einer Aufnahme an: Ein Eintrag mit „-“ oder „−“ davor entfernt das Wort (gleich nach
+// strings.EqualFold), jeder andere fügt es hinten an, wenn es fehlt. Die Reihenfolge der übrigen bleibt. geaendert
+// meldet, ob sich etwas geändert hat.
+func AendereSchlagworte(alt []string, eingabe string) (neu []string, geaendert bool) {
+	neu = append([]string(nil), alt...)
+	for _, w := range ZerlegeSchlagworte(eingabe) {
+		weg, ok := strings.CutPrefix(w, "-")
+		if !ok {
+			weg, ok = strings.CutPrefix(w, "−")
+		}
+		if weg = strings.TrimSpace(weg); ok {
+			if weg == "" {
+				continue
+			}
+			neu = slices.DeleteFunc(neu, func(a string) bool {
+				if strings.EqualFold(a, weg) {
+					geaendert = true
+					return true
+				}
+				return false
+			})
+			continue
+		}
+		if !slices.ContainsFunc(neu, func(a string) bool { return strings.EqualFold(a, w) }) {
+			neu = append(neu, w)
+			geaendert = true
+		}
+	}
+	return neu, geaendert
 }
 
 // SchlagwortText ist der Text, mit dem das Eingabefeld beginnt: die Schlagworte mit Komma und Leerzeichen.

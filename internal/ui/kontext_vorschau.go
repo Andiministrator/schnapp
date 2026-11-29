@@ -243,12 +243,18 @@ func (e *editor) vorschauEintraegeRoh() []menueEintrag {
 	if len(e.kontext.mehrere) > 1 {
 		// Mehrere markiert (Karte #361 Punkt 6): Dateimanager und Papierkorb für alle; Öffnen und Schlagworte entfallen.
 		n := len(e.vorschauMarkiert())
-		return []menueEintrag{
+		mehr := []menueEintrag{
 			{akt: aktVorschauZeigen, text: fmt.Sprintf(i18n.N("Show %d capture in file manager",
 				"Show %d captures in file manager", n), n), an: da && n > 0 && !e.dateimanager.laeuft},
 			{akt: aktVorschauPapierkorb, text: fmt.Sprintf(i18n.N("Move %d capture to trash", "Move %d captures to trash", n), n),
 				an: da && n > 0 && !e.loeschRuht(), kuerzel: tastenName(key.Filter{Name: key.NameDeleteForward}), gruppe: true},
 		}
+		if !e.kontext.inLeiste { // Schlagworte für alle markierten, nur in der vollen Ansicht (Karte #373 Teil c)
+			mehr = append(mehr[:1], append([]menueEintrag{{akt: aktVorschauSchlagworte,
+				text: fmt.Sprintf(i18n.N("Edit keywords of %d capture", "Edit keywords of %d captures", n), n),
+				an:   da && n > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}, mehr[1:]...)...)
+		}
+		return mehr
 	}
 	offen := da && e.vorschauOffen(i)
 	oeffnenGrau := ""
@@ -300,6 +306,11 @@ func (e *editor) vorschauWirkung(a aktion) func(gtx layout.Context) {
 			case aktVorschauPapierkorb:
 				if !e.loeschRuht() {
 					e.papierkorbMarkiert(e.kontext.inLeiste)
+				}
+			case aktVorschauSchlagworte:
+				if !e.kontext.inLeiste {
+					e.bibl.r.SetzeFokus(i)
+					e.bibSchlagworteBeginnen() // markiert: für alle markierten
 				}
 			}
 			return

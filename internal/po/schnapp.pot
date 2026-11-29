@@ -1066,7 +1066,7 @@ msgstr ""
 msgid "Move to trash (Del)"
 msgstr ""
 
-#: internal/ui/bibliothek.go
+#: internal/ui/bibliothek.go internal/ui/schlagworte_mehrere.go
 msgid "The keywords of the open capture cannot be changed here. Open another one first."
 msgstr ""
 
@@ -1130,6 +1130,10 @@ msgstr ""
 
 #: internal/ui/bibliothek.go internal/ui/leiste_unten.go
 msgid "No captures in the library yet."
+msgstr ""
+
+#: internal/ui/bibliothek.go
+msgid "Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels."
 msgstr ""
 
 #: internal/ui/bibliothek.go
@@ -2359,6 +2363,12 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: internal/ui/kontext_vorschau.go
+msgid "Edit keywords of %d capture"
+msgid_plural "Edit keywords of %d captures"
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/kontext_vorschau.go
 msgid "This capture is already open."
 msgstr ""
 
@@ -2886,6 +2896,20 @@ msgstr ""
 #: internal/ui/schattenleiste.go
 msgctxt "shadow"
 msgid "Color"
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "Keywords saved for %d capture."
+msgid_plural "Keywords saved for %d captures."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "Keywords saved for %d of %d captures. Could not save the others: %v"
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
+msgid "The open capture was left out."
 msgstr ""
 
 #: internal/ui/schnellstile.go
