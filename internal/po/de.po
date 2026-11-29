@@ -2518,3 +2518,59 @@ msgid "Stopped after %d of %d capture; the others are unchanged."
 msgid_plural "Stopped after %d of %d captures; the others are unchanged."
 msgstr[0] "Angehalten nach %d von %d Aufnahme; die übrigen sind unverändert."
 msgstr[1] "Angehalten nach %d von %d Aufnahmen; die übrigen sind unverändert."
+
+msgid "%d was skipped: too many or too large annotations."
+msgid_plural "%d were skipped: too many or too large annotations."
+msgstr[0] "%d wurde übersprungen: zu viele oder zu große Beschriftungen."
+msgstr[1] "%d wurden übersprungen: zu viele oder zu große Beschriftungen."
+
+msgid "An export is still running. Please wait a moment, then try again."
+msgstr "Ein Export läuft noch. Bitte einen Moment warten und dann erneut versuchen."
+
+msgid "Could not export %d of %d capture: %v."
+msgid_plural "Could not export %d of %d captures: %v."
+msgstr[0] "%d von %d Aufnahme ließ sich nicht exportieren: %v."
+msgstr[1] "%d von %d Aufnahmen ließen sich nicht exportieren: %v."
+
+msgid "Could not export: choose a folder outside the library."
+msgstr "Export nicht möglich: Bitte einen Ordner außerhalb der Bibliothek wählen."
+
+msgid "Export %d capture to folder"
+msgid_plural "Export %d captures to folder"
+msgstr[0] "%d Aufnahme in Ordner exportieren"
+msgstr[1] "%d Aufnahmen in Ordner exportieren"
+
+msgid "Export %d capture…"
+msgid_plural "Export %d captures…"
+msgstr[0] "%d Aufnahme exportieren…"
+msgstr[1] "%d Aufnahmen exportieren…"
+
+msgid "Export stopped after %d of %d capture."
+msgid_plural "Export stopped after %d of %d captures."
+msgstr[0] "Export angehalten nach %d von %d Aufnahme."
+msgstr[1] "Export angehalten nach %d von %d Aufnahmen."
+
+msgid "Exported %d capture as %s to “%s”."
+msgid_plural "Exported %d captures as %s to “%s”."
+msgstr[0] "%d Aufnahme als %s nach „%s“ exportiert."
+msgstr[1] "%d Aufnahmen als %s nach „%s“ exportiert."
+
+msgid "Exporting %d capture… Press Esc to stop."
+msgid_plural "Exporting %d captures… Press Esc to stop."
+msgstr[0] "%d Aufnahme wird exportiert… Esc hält an."
+msgstr[1] "%d Aufnahmen werden exportiert… Esc hält an."
+
+msgid "Format"
+msgstr "Format"
+
+msgid "Mark captures first (Ctrl+click or Shift+click)."
+msgstr "Zuerst Aufnahmen markieren (Strg+Klick oder Umschalt+Klick)."
+
+msgid "Stopping the export after the current capture…"
+msgstr "Der Export hält nach der laufenden Aufnahme an…"
+
+msgid "The export was not finished when the window closed; a temporary file may be left in the target folder."
+msgstr "Der Export war beim Schließen des Fensters nicht fertig; im Zielordner kann eine temporäre Datei liegen."
+
+msgid "The library is not available."
+msgstr "Die Bibliothek ist nicht verfügbar."

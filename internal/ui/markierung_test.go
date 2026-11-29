@@ -294,7 +294,7 @@ func TestKontextMarkierteLeiste(t *testing.T) {
 	l.klickMit(l.kachel(0), key.ModShortcut)
 	l.klickMit(l.kachel(2), key.ModShortcut)
 	l.rechtsklick(l.kachel(2))
-	if got := l.aktionen(); !slices.Equal(got, []aktion{aktVorschauZeigen, aktVorschauPapierkorb}) {
+	if got := l.aktionen(); !slices.Equal(got, []aktion{aktVorschauZeigen, aktVorschauExport, aktVorschauPapierkorb}) {
 		t.Fatalf("Einträge %v", got)
 	}
 	for _, en := range l.e.menueEintraege() {
@@ -758,9 +758,9 @@ func TestLeisteMarkierteWechselRuht(t *testing.T) {
 // F-892 (Mutanten J und Umschalt+F10): Rechtsklick und Umschalt+F10 an einer markierten Vorschau der vollen Ansicht
 // bzw. der Leiste zeigen das Menü der Markierung.
 func TestKontextMarkierteAnsichtUndUmschaltF10(t *testing.T) {
-	mehrere := []aktion{aktVorschauZeigen, aktVorschauPapierkorb}
+	mehrere := []aktion{aktVorschauZeigen, aktVorschauExport, aktVorschauPapierkorb} // Export: ADR-0055
 	// In der vollen Ansicht dazu Schlagworte für alle markierten (Karte #373 Teil c).
-	ansicht := []aktion{aktVorschauZeigen, aktVorschauSchlagworte, aktVorschauPapierkorb}
+	ansicht := []aktion{aktVorschauZeigen, aktVorschauExport, aktVorschauSchlagworte, aktVorschauPapierkorb}
 	v := bibLauf(t, 4)
 	v.klickMit(v.bibKachel(0), key.ModShortcut)
 	v.klickMit(v.bibKachel(2), key.ModShortcut)

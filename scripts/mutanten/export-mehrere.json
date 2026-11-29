@@ -1,0 +1,100 @@
+[
+  {
+    "name": "EM1 Format-Wahl übergangen",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tswitch auswahl[formatAuswahl] {",
+    "neu": "\tswitch \"\" {"
+  },
+  {
+    "name": "EM2 Ablage nicht abgelehnt",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif inOrdner(ablage, filepath.Join(ordner, \"x\")) {",
+    "neu": "\tif false && inOrdner(ablage, filepath.Join(ordner, \"x\")) {"
+  },
+  {
+    "name": "EM3 offene aus der Datei statt aus dem Fenster",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif e.istOffen(abs) {",
+    "neu": "\t\tif false && e.istOffen(abs) {"
+  },
+  {
+    "name": "EM4 Abbruch wirkt nicht",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif abbruch.Load() {\n\t\t\tr.abgebrochen = true",
+    "neu": "\t\tif false && abbruch.Load() {\n\t\t\tr.abgebrochen = true"
+  },
+  {
+    "name": "EM5 Budget nicht geprüft",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err := pruefeBudget(d); err != nil {",
+    "neu": "\tif err := pruefeBudget(d); false && err != nil {"
+  },
+  {
+    "name": "EM6 Namenssuche ersetzt nichts, gibt auf",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !errors.Is(err, export.ErrZielVorhanden) && !errors.Is(err, fs.ErrExist) {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "EM7 Esc hält nicht an",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.mexp.laeuft || e.mexp.abbruch == nil || e.mexp.abbruch.Load() {\n\t\treturn false",
+    "neu": "\tif true || !e.mexp.laeuft || e.mexp.abbruch == nil || e.mexp.abbruch.Load() {\n\t\treturn false"
+  },
+  {
+    "name": "EM8 zweiter Start nicht gesperrt",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.mexp.dialog || e.mexp.laeuft {",
+    "neu": "\tif false && (e.mexp.dialog || e.mexp.laeuft) {"
+  },
+  {
+    "name": "EM9 Abwarten hält nicht an",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\te.mexp.abbruch.Store(true)\n\tselect {",
+    "neu": "\tselect {"
+  },
+  {
+    "name": "EM10 Fehler zählt als geschrieben",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tdefault:\n\t\t\tr.fehlgeschlagen++",
+    "neu": "\t\tdefault:\n\t\t\tr.geschrieben++"
+  },
+  {
+    "name": "EM11 Zuviel zählt als Fehler",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase errors.Is(err, errZuGross):\n\t\t\tr.zuGross++",
+    "neu": "\t\tcase false && errors.Is(err, errZuGross):\n\t\t\tr.zuGross++"
+  },
+  {
+    "name": "EM12 Abbruch-Zahl ohne Gescheiterte",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "r.geschrieben+r.zuGross+r.fehlgeschlagen, r.n))",
+    "neu": "r.geschrieben+r.zuGross, r.n))"
+  },
+  {
+    "name": "EM13 Dialog-Abbruch meldet Fehler",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(r.err, portal.ErrAbgebrochen), errors.Is(r.err, context.Canceled):\n\t\treturn\n\tcase errors.Is(r.err, portal.ErrKeinPortal):\n\t\tdiagnoseEditor(\"Export mehrerer",
+    "neu": "\tcase false:\n\t\treturn\n\tcase errors.Is(r.err, portal.ErrKeinPortal):\n\t\tdiagnoseEditor(\"Export mehrerer"
+  },
+  {
+    "name": "EM14 Menüeintrag ohne Markierung an",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif n == 0 && grau == \"\" {",
+    "neu": "\tif false && n == 0 && grau == \"\" {"
+  }
+]

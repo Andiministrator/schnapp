@@ -17,7 +17,7 @@
     "name": "WZ3 Zerstören wartet nicht auf die Arbeit der Ansicht",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.bibliothekArbeitAbwarten(wechselFrist) //",
+    "alt": "\te.bibliothekArbeitAbwarten(wechselFrist)    //",
     "neu": "\t//"
   },
   {

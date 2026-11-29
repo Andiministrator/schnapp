@@ -68,6 +68,8 @@ const (
 	aktVorschauZeigen
 	aktVorschauSchlagworte
 	aktVorschauPapierkorb
+	aktVorschauExport // Kontextmenü mehrerer markierter: in einen Ordner exportieren (ADR-0055)
+	aktBibExport      // Menü Bearbeiten der Ansicht: markierte exportieren (ADR-0055)
 	// Mehrfachauswahl (ADR-0039): Menü Bearbeiten → „Select all“ (Strg+A), Menü Ebene → Ausrichten und Verteilen.
 	aktAllesWaehlen
 	aktAusrichtenLinks

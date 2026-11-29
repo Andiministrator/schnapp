@@ -218,11 +218,11 @@ func TestBibliothekSperrtDasBild(t *testing.T) {
 	var akt []aktion
 	for _, en := range l.e.menueEintraegeVon(menueBearbeiten) {
 		akt = append(akt, en.akt)
-		if menueKuerzel(en) == "" {
+		if menueKuerzel(en) == "" && en.akt != aktBibExport { // Export mehrerer nur über das Menü (ADR-0055)
 			t.Errorf("%s ohne Kürzel", en.text)
 		}
 	}
-	if !slices.Equal(akt, []aktion{aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen}) {
+	if !slices.Equal(akt, []aktion{aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibExport, aktBibSuchen}) {
 		t.Errorf("Bearbeiten: %v", akt)
 	}
 	for _, en := range l.e.menueEintraegeVon(menueDatei) {

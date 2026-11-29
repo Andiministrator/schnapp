@@ -1340,31 +1340,31 @@ msgstr ""
 msgid "Export"
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "PNG image"
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "JPEG image"
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "SVG image"
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/oeffnen.go internal/ui/speichernunter.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go
 msgid "No file dialog available (desktop portal missing)."
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "Could not export: %v"
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "Could not export: only local files can be written."
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "Could not export: finish the current action first."
 msgstr ""
 
@@ -1920,6 +1920,76 @@ msgstr ""
 #: internal/ui/einstellungen_logik.go
 msgid "%d line in settings.ini is invalid and stays as it is."
 msgid_plural "%d lines in settings.ini are invalid and stay as they are."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "An export is still running. Please wait a moment, then try again."
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "The library is not available."
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Export %d capture to folder"
+msgid_plural "Export %d captures to folder"
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "Format"
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Could not export: choose a folder outside the library."
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Exporting %d capture… Press Esc to stop."
+msgid_plural "Exporting %d captures… Press Esc to stop."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "Stopping the export after the current capture…"
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Export stopped after %d of %d capture."
+msgid_plural "Export stopped after %d of %d captures."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "Exported %d capture as %s to “%s”."
+msgid_plural "Exported %d captures as %s to “%s”."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "%d was skipped: too many or too large annotations."
+msgid_plural "%d were skipped: too many or too large annotations."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "Could not export %d of %d capture: %v."
+msgid_plural "Could not export %d of %d captures: %v."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/export_mehrere.go
+msgid "The export was not finished when the window closed; a temporary file may be left in the target folder."
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Mark captures first (Ctrl+click or Shift+click)."
+msgstr ""
+
+#: internal/ui/export_mehrere.go internal/ui/kontext_vorschau.go
+msgid "Export %d capture…"
+msgid_plural "Export %d captures…"
 msgstr[0] ""
 msgstr[1] ""
 

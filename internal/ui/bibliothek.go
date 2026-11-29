@@ -752,7 +752,7 @@ func (e *editor) bibSetzeZeitraum(z libview.Zeitraum) {
 func bibliothekErlaubt(a aktion) bool {
 	switch a {
 	case aktSpeichern, aktSpeichernUnter, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktEinstellungen, aktSchliessen, aktBibliothek, aktTastenkuerzel, aktUeber, aktNeuAusZwischenablage,
-		aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen:
+		aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen, aktBibExport:
 		return true
 	}
 	return false
@@ -802,6 +802,7 @@ func (e *editor) bibliothekBearbeiten() []menueEintrag {
 		// Die offene geht mit Wechsel zur Nachbarin in den Papierkorb (Karte #347); nur die einzige bleibt.
 		{akt: aktBibPapierkorb, text: papierkorb, an: da && (!offenPK || einzigGrau == ""), erklaerung: einzigGrau,
 			kuerzel: tastenName(key.Filter{Name: key.NameDeleteForward})},
+		e.bibExportEintrag(),
 		{akt: aktBibSuchen, text: i18n.T("Search by keyword"), an: true,
 			kuerzel: tastenName(key.Filter{Name: "F", Required: key.ModShortcut}), gruppe: true},
 	}
@@ -1000,6 +1001,9 @@ func (e *editor) bibliothekTippe(text string) {
 func (e *editor) bibliothekTaste(gtx layout.Context, k key.Event) {
 	b := &e.bibl
 	enter := k.Name == key.NameReturn || k.Name == key.NameEnter
+	if k.Name == key.NameEscape && e.exportMehrereEsc() { // Export mehrerer anhalten (ADR-0055 Punkt 5)
+		return
+	}
 	if k.Name == key.NameEscape && b.abbruch != nil && b.arbeitLaeuft { // Schlagworte vieler anhalten (F-1142)
 		b.abbruch.Store(true)
 		e.melde(i18n.T("Stopping after the current capture…"), false)

@@ -247,14 +247,16 @@ func (e *editor) vorschauEintraegeRoh() []menueEintrag {
 		mehr := []menueEintrag{
 			{akt: aktVorschauZeigen, text: fmt.Sprintf(i18n.N("Show %d capture in file manager",
 				"Show %d captures in file manager", n), n), an: da && n > 0 && !e.dateimanager.laeuft},
+			{akt: aktVorschauExport, text: fmt.Sprintf(i18n.N("Export %d capture…", "Export %d captures…", n), n),
+				an: da && n > 0 && e.exportMehrereGrau() == "", erklaerung: e.exportMehrereGrau()},
 			{akt: aktVorschauPapierkorb, text: fmt.Sprintf(i18n.N("Move %d capture to trash", "Move %d captures to trash", n), n),
 				an: da && n > 0 && !e.loeschRuht(), kuerzel: tastenName(key.Filter{Name: key.NameDeleteForward}), gruppe: true},
 		}
 		if !e.kontext.inLeiste { // Schlagworte für alle markierten, nur in der vollen Ansicht (Karte #373 Teil c)
 			w := len(e.bibOhneOffene(e.vorschauMarkiert())) // ohne die offene, wie das Feld (F-1147 K-6.5)
-			mehr = append(mehr[:1], append([]menueEintrag{{akt: aktVorschauSchlagworte,
+			mehr = append(mehr[:2], append([]menueEintrag{{akt: aktVorschauSchlagworte,
 				text: fmt.Sprintf(i18n.N("Edit keywords of %d capture", "Edit keywords of %d captures", w), w),
-				an:   da && w > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}, mehr[1:]...)...)
+				an:   da && w > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}, mehr[2:]...)...)
 		}
 		return mehr
 	}
@@ -309,6 +311,8 @@ func (e *editor) vorschauWirkung(a aktion) func(gtx layout.Context) {
 				if !e.loeschRuht() {
 					e.papierkorbMarkiert(e.kontext.inLeiste)
 				}
+			case aktVorschauExport:
+				e.exportMehrereStarten(e.vorschauMarkiert())
 			case aktVorschauSchlagworte:
 				if !e.kontext.inLeiste {
 					e.bibl.r.SetzeFokus(i)

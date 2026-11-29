@@ -509,8 +509,8 @@ selbstständig“).
    der Aufruf wirklich startet (nicht, während ein früherer läuft).
 4. **F-899:** Der Papierkorb mehrerer ruft die Bibliothek über die Naht `papierkorbMehrereFn`; ein Test fährt den Zweig
    `ErrIndex` (alle zählen als verschoben, Abgleich angefordert).
-5. **Offen (Teil b der Karte #373):** Exportieren mehrerer in einen Ordner, Kopieren mehrerer (gerenderte Exporte,
-   ADR zuerst).
+5. **Teil b der Karte #373:** Exportieren mehrerer in einen Ordner, kein Kopieren mehrerer — entschieden in ADR-0055
+   (29.11.2026).
 6. **Schlagworte für mehrere (Teil c, 29.11.2026).** In der vollen Ansicht öffnen F2 an einer markierten Vorschau und
    „Edit keywords of N captures“ im Kontextmenü der Markierung ein leeres Feld unter der Vorschau mit Fokus. Die
    Eingabe gilt allen markierten: „wort“ fügt es hinten an, wo es fehlt, „-wort“ (auch „−wort“) entfernt es, verglichen

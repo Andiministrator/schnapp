@@ -397,6 +397,12 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 				e.bibSchlagworteBeginnen()
 			}
 		}
+	case aktBibExport:
+		return func(layout.Context) {
+			if e.bibl.offen {
+				e.exportMehrereStarten(e.bibl.r.Markierung().Pfade(e.bibl.r.Eintraege()))
+			}
+		}
 	case aktBibPapierkorb:
 		return func(layout.Context) {
 			if e.bibl.offen {
@@ -435,7 +441,7 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		}
 	case aktSchnellstilSichern:
 		return e.schnellstilSichernAktion
-	case aktVorschauOeffnen, aktVorschauZeigen, aktVorschauSchlagworte, aktVorschauPapierkorb:
+	case aktVorschauOeffnen, aktVorschauZeigen, aktVorschauSchlagworte, aktVorschauPapierkorb, aktVorschauExport:
 		return e.vorschauWirkung(a)
 	case aktUmbenennen:
 		return func(gtx layout.Context) { e.umbenennenBeginnen(gtx) }

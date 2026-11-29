@@ -192,8 +192,8 @@
     "name": "BV3 Jede Handlung in der Ansicht erlaubt",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen:\n\t\treturn true\n\t}\n\treturn false",
-    "neu": "aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen:\n\t\treturn true\n\t}\n\treturn true"
+    "alt": "aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen, aktBibExport:\n\t\treturn true\n\t}\n\treturn false",
+    "neu": "aktBibOeffnen, aktBibSchlagworte, aktBibPapierkorb, aktBibSuchen, aktBibExport:\n\t\treturn true\n\t}\n\treturn true"
   },
   {
     "name": "BV4 Entf legt die offene Aufnahme ohne Wechsel in den Papierkorb",

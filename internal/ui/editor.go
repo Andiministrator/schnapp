@@ -253,6 +253,8 @@ type editor struct {
 	exportCtx     context.Context
 	exportOffen   bool // ein Dialog läuft (nur einer zugleich); nur die Ereignisschleife liest und setzt es
 	exportAntwort chan exportErgebnis
+	// Export mehrerer markierter Aufnahmen in einen Ordner (ADR-0055).
+	mexp mehrExport
 	// Dialog Öffnen (Karte #326): wie der Export, eigene Antwort; nur die Ereignisschleife liest und setzt es.
 	oeffnenOffen   bool
 	oeffnenAntwort chan exportErgebnis
@@ -589,6 +591,9 @@ func (e *editor) nachEreignis() {
 	if e.exportAbholen() {
 		e.wecker.Anfordern()
 	}
+	if e.exportMehrereAbholen() {
+		e.wecker.Anfordern()
+	}
 	if e.speichernAbholen() {
 		e.wecker.Anfordern()
 	}
@@ -684,9 +689,10 @@ func (e *editor) zerstoert(fensterErr error) error {
 		}
 	}
 	e.kopierenAbwarten()
-	e.einfuegenAbwarten(wechselFrist)        // ein laufendes „New from clipboard“ legt zu Ende ab (F-988)
-	e.bibliothekArbeitAbwarten(wechselFrist) // Schlagworte/Papierkorb der Ansicht schreiben zu Ende (F-708)
-	e.s.TextBestaetigen()                    // getippter Text geht nicht verloren (ADR-0021 Punkt 6)
+	e.einfuegenAbwarten(wechselFrist)           // ein laufendes „New from clipboard“ legt zu Ende ab (F-988)
+	e.bibliothekArbeitAbwarten(wechselFrist)    // Schlagworte/Papierkorb der Ansicht schreiben zu Ende (F-708)
+	e.exportMehrereAbwarten(exportMehrereFrist) // Export mehrerer: anhalten, die laufende Aufnahme abwarten (ADR-0055)
+	e.s.TextBestaetigen()                       // getippter Text geht nicht verloren (ADR-0021 Punkt 6)
 	if e.s.Zieht() {
 		e.s.Abbrechen()
 	}
@@ -1573,6 +1579,7 @@ func (e *editor) frame(gtx layout.Context) {
 	// zum nächsten Ereignis stehen (F-216). Kam die Antwort erst nach diesem Abholen, weckt der Wecker weiter, bis ein
 	// Ereignis sie annimmt (F-231).
 	_ = e.exportAbholen()
+	_ = e.exportMehrereAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()
 	_ = e.speichernAbholen() // ebenso die Antwort des Speicherns und des Kopierens (ADR-0020 Nachtrag 6)
@@ -3050,6 +3057,9 @@ func (e *editor) tasten(gtx layout.Context) {
 				continue
 			}
 			if e.ocrEsc() { // zuerst eine laufende Texterkennung (ADR-0035 Punkt 5)
+				continue
+			}
+			if !e.s.Zieht() && !e.s.TextLaeuft() && e.exportMehrereEsc() { // ein Export mehrerer (ADR-0055 Punkt 5)
 				continue
 			}
 			if e.leisteMarkierungEsc() { // dann die Markierung der Leiste, auch ohne Fokus an einer Vorschau (F-890)
