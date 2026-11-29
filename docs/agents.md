@@ -29,7 +29,7 @@ Rules:
 
 - Options with a value take it after an equals sign only: `--output=FILE`, `--export=TARGET`, `--screen=NAME`,
   `--annotate=LIST`. `--output FILE` (with a space) is rejected with a hint.
-- `--export` to PNG keeps transparency: where a working file has a squeeze seam, the gap is transparent (alpha 0, with a soft shadow); JPEG fills it with white.
+- `--export` to PNG or PDF keeps transparency: where a working file has a squeeze seam, the gap is transparent (alpha 0, with a soft shadow; in a PDF as a soft mask); JPEG fills it with white.
 - The format follows the file name: `.png`, `.jpg`/`.jpeg`, `.svg` or `.pdf` (one page with the rendered image, no
   metadata). Any other ending is rejected before capturing.
 - `--output` and `--export` replace an existing file. The image is first rendered completely in memory, then written to

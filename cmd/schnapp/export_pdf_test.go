@@ -47,9 +47,13 @@ func TestExportPDF(t *testing.T) {
 		bytes.Contains(b, []byte(dir)) || bytes.Contains(b, []byte("/Info")) {
 		t.Errorf("PDF: Kopf, Seite oder Metadaten falsch")
 	}
-	if q, err := exec.LookPath("qpdf"); err == nil {
+	t.Run("qpdf", func(t *testing.T) { // fremder Leser; in der CI installiert, lokal sichtbar übersprungen (F-714)
+		q, err := exec.LookPath("qpdf")
+		if err != nil {
+			t.Skip("qpdf nicht installiert")
+		}
 		if aus, err := exec.Command(q, "--check", ziel).CombinedOutput(); err != nil {
 			t.Errorf("qpdf --check: %v\n%s", err, aus)
 		}
-	}
+	})
 }

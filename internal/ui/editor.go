@@ -1417,7 +1417,7 @@ func (e *editor) exportFertig(r exportErgebnis) {
 		if err := fileformat.PruefeSVGExport(e.s.D); err != nil {
 			diagnoseEditor("Export: %v", err)
 			if !e.ohneGrenze {
-				e.meldeNebenbei(i18n.T("Could not export as SVG: the magnifiers would embed too many pixels. Export as PNG or JPG, or remove some magnifiers."), true)
+				e.meldeNebenbei(i18n.T("Could not export as SVG: the magnifiers would embed too many pixels. Export as PNG, JPG or PDF, or remove some magnifiers."), true)
 				return
 			}
 			ueberBudget = true

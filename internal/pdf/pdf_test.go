@@ -9,6 +9,7 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -53,8 +54,17 @@ func lies(t *testing.T, daten []byte) gelesen {
 	if !bytes.HasPrefix(daten[xref:], []byte("xref\n0 ")) {
 		t.Fatalf("startxref %d zeigt nicht auf xref", xref)
 	}
+	if !bytes.Equal(daten[9:15], []byte("%\xe2\xe3\xcf\xd3\n")) {
+		t.Fatalf("Binärkennung fehlt: %q", daten[9:15])
+	}
 	zeilen := strings.Split(string(daten[xref:]), "\n")
 	n, _ := strconv.Atoi(strings.Fields(zeilen[1])[1])
+	if zeilen[2] != "0000000000 65535 f " {
+		t.Fatalf("Eintrag 0: %q", zeilen[2])
+	}
+	if tr := regexp.MustCompile(`trailer\n<< /Size (\d+) /Root 1 0 R >>`).FindStringSubmatch(string(daten[xref:])); tr == nil || tr[1] != strconv.Itoa(n) {
+		t.Fatalf("Trailer passt nicht zu %d Einträgen: %v", n, tr)
+	}
 	g := gelesen{kopf: map[int]string{}, strom: map[int][]byte{}}
 	for i := 1; i < n; i++ {
 		eintrag := zeilen[2+i]
@@ -227,5 +237,163 @@ func TestSchreibeBildLeer(t *testing.T) {
 	err := SchreibeBild(io.Discard, image.NewNRGBA(image.Rect(0, 0, 0, 5)), BildSeite(96))
 	if err == nil || !strings.HasPrefix(err.Error(), "pdf: ") {
 		t.Errorf("Fehler %v", err)
+	}
+}
+
+// pruefeFremd lässt qpdf das PDF prüfen (Kritik f81ecde K-2: Maske und feste Seite auch mit fremdem Leser).
+func pruefeFremd(t *testing.T, daten []byte) string {
+	t.Helper()
+	q, err := exec.LookPath("qpdf")
+	if err != nil {
+		t.Skip("qpdf nicht installiert")
+	}
+	datei := filepath.Join(t.TempDir(), "p.pdf")
+	if err := os.WriteFile(datei, daten, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if aus, err := exec.Command(q, "--check", datei).CombinedOutput(); err != nil {
+		t.Fatalf("qpdf --check: %v\n%s", err, aus)
+	}
+	return datei
+}
+
+// Kritik f81ecde K-2: feste Seite mit Rand im echten PDF — Bild eingepasst und zentriert, Maske bei nicht quadratischem
+// Bild mit richtiger Breite und Höhe, gerastert an der richtigen Stelle.
+func TestSchreibeBildFesteSeite(t *testing.T) {
+	m := muster(200, 100, true)
+	s := Seite{Breite: 300, Hoehe: 200, Rand: 10, DPI: 72}
+	var a bytes.Buffer
+	if err := SchreibeBild(&a, m, s); err != nil {
+		t.Fatal(err)
+	}
+	g := lies(t, a.Bytes())
+	if !strings.Contains(g.kopf[3], "/MediaBox [0 0 300 200]") || string(g.strom[4]) != "q 200 0 0 100 50 50 cm /Bild Do Q\n" {
+		t.Errorf("Seite %q, Inhalt %q", g.kopf[3], g.strom[4])
+	}
+	if !strings.Contains(g.kopf[6], "/Width 200 /Height 100") || len(g.strom[6]) != 200*100 {
+		t.Errorf("Maske %q, %d Byte", g.kopf[6], len(g.strom[6]))
+	}
+	datei := pruefeFremd(t, a.Bytes())
+	programm, err := exec.LookPath("pdftoppm")
+	if err != nil {
+		t.Skip("pdftoppm nicht installiert")
+	}
+	aus, err := exec.Command(programm, "-r", "72", "-png", "-singlefile", datei, filepath.Join(filepath.Dir(datei), "r")).CombinedOutput()
+	if err != nil {
+		t.Fatalf("pdftoppm: %v %s", err, aus)
+	}
+	f, err := os.Open(filepath.Join(filepath.Dir(datei), "r.png"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r, err := png.Decode(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	weiss := func(x, y int) bool {
+		c := color.NRGBAModel.Convert(r.At(x, y)).(color.NRGBA)
+		return c.R > 250 && c.G > 250 && c.B > 250
+	}
+	if !weiss(20, 20) || !weiss(280, 180) || weiss(60, 100) { // Rand oben links, unten rechts; im Bild (deckende Hälfte)
+		t.Errorf("Lage des Bilds stimmt nicht: (20,20) %v, (280,180) %v, (60,100) %v", r.At(20, 20), r.At(280, 180), r.At(60, 100))
+	}
+}
+
+// Kritik f81ecde K-2: der langsame Weg (kein *image.NRGBA, vormultipliziert) und ein Teilbild mit Min ≠ 0 liefern dieselben
+// Pixel wie NRGBA; qpdf liest beides.
+func TestSchreibeBildLangsamUndTeilbild(t *testing.T) {
+	m := muster(12, 8, true)
+	var soll bytes.Buffer
+	if err := SchreibeBild(&soll, m, BildSeite(96)); err != nil {
+		t.Fatal(err)
+	}
+	rgba := image.NewRGBA(m.Bounds())
+	for y := range 8 {
+		for x := range 12 {
+			rgba.Set(x, y, m.NRGBAAt(x, y))
+		}
+	}
+	var langsam bytes.Buffer
+	if err := SchreibeBild(&langsam, rgba, BildSeite(96)); err != nil {
+		t.Fatal(err)
+	}
+	gs, gl := lies(t, soll.Bytes()), lies(t, langsam.Bytes())
+	for i, p := range gs.strom[5] {
+		if d := int(p) - int(gl.strom[5][i]); d > 2 || d < -2 { // Vormultiplizieren rundet
+			t.Fatalf("langsamer Weg Byte %d: %d statt %d", i, gl.strom[5][i], p)
+		}
+	}
+	if !bytes.Equal(gs.strom[6], gl.strom[6]) {
+		t.Error("Maske des langsamen Wegs weicht ab")
+	}
+	gross := muster(30, 20, true)
+	teil := gross.SubImage(image.Rect(5, 4, 17, 12)).(*image.NRGBA)
+	var tb bytes.Buffer
+	if err := SchreibeBild(&tb, teil, BildSeite(96)); err != nil {
+		t.Fatal(err)
+	}
+	gt := lies(t, tb.Bytes())
+	for y := range 8 {
+		for x := range 12 {
+			c, o := gross.NRGBAAt(5+x, 4+y), 3*(y*12+x)
+			if gt.strom[5][o] != c.R || gt.strom[5][o+1] != c.G || gt.strom[5][o+2] != c.B || gt.strom[6][y*12+x] != c.A {
+				t.Fatalf("Teilbild (%d,%d) falsch", x, y)
+			}
+		}
+	}
+	pruefeFremd(t, tb.Bytes())
+}
+
+// fehlerSchreiber scheitert nach n Bytes.
+type fehlerSchreiber struct{ n int }
+
+func (f *fehlerSchreiber) Write(p []byte) (int, error) {
+	if len(p) > f.n {
+		k := f.n
+		f.n = 0
+		return k, io.ErrShortWrite
+	}
+	f.n -= len(p)
+	return len(p), nil
+}
+
+// Kritik f81ecde K-2: Ein Schreibfehler an jeder Stelle kommt als Fehler mit Präfix zurück.
+func TestSchreibeBildSchreibfehler(t *testing.T) {
+	m := muster(40, 30, true)
+	var ganz bytes.Buffer
+	if err := SchreibeBild(&ganz, m, BildSeite(96)); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []int{0, 5, 100, ganz.Len() / 2, ganz.Len() - 1} {
+		err := SchreibeBild(&fehlerSchreiber{n: n}, m, BildSeite(96))
+		if err == nil || !strings.HasPrefix(err.Error(), "pdf: ") {
+			t.Errorf("nach %d Byte: %v", n, err)
+		}
+	}
+}
+
+// Kritik f81ecde K-3, K-5: Mindestseite 3 pt, Höchstseite bei fester Seite, unsinnige Seiten abgelehnt.
+func TestSeiteGrenzen(t *testing.T) {
+	sb, sh, x, y, w, h := BildSeite(96).Platz(1, 1)
+	if sb != MinSeite || sh != MinSeite || w != 0.75 || x != (MinSeite-0.75)/2 || y != x || h != w {
+		t.Errorf("1 px: Seite %v × %v, Bild bei %v,%v %v × %v", sb, sh, x, y, w, h)
+	}
+	sb, sh, _, _, _, _ = Seite{Breite: 20000, Hoehe: 1}.Platz(10, 10)
+	if sb != MaxSeite || sh != MinSeite {
+		t.Errorf("feste Seite begrenzt: %v × %v", sb, sh)
+	}
+	for _, s := range []Seite{{Breite: 100}, {Hoehe: 100}, {Breite: 100, Hoehe: 100, Rand: 50}, {Breite: 100, Hoehe: 100, Rand: -1},
+		{DPI: -1}, {Breite: math.NaN(), Hoehe: 1}, {DPI: math.Inf(1)}} {
+		if err := SchreibeBild(io.Discard, muster(2, 2, false), s); err == nil {
+			t.Errorf("Seite %+v angenommen", s)
+		}
+	}
+	var a bytes.Buffer
+	if err := SchreibeBild(&a, muster(1, 1, false), BildSeite(96)); err != nil {
+		t.Fatal(err)
+	}
+	if g := lies(t, a.Bytes()); !strings.Contains(g.kopf[3], "/MediaBox [0 0 3 3]") {
+		t.Errorf("Mindestseite: %q", g.kopf[3])
 	}
 }

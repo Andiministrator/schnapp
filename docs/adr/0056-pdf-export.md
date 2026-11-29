@@ -37,6 +37,18 @@ Wege:
 6. **Prüfung:** Tests lesen das eigene PDF zurück (Querverweise zeigen auf `n 0 obj`, Längen stimmen, Bildstrom
    entpackt = Pixel), dazu, wo vorhanden, `pdftoppm` als fremder Leser (Test überspringt ohne; in der CI installiert).
 
+## Nachtrag 1 (29.11.2026): nach der Kritik (Fable, Commit f81ecde, F-1172 bis F-1177)
+- **Faktor des Originals (K-1):** Die Seitengröße folgt `document.KantenFaktor(d.OriginalGroesse())`, nicht dem durch
+  die Ansicht gedeckelten `d.KantenFaktor()` (der hält nur die Bandhöhe der Naht klein). Ein schmaler Zuschnitt einer
+  4K-Aufnahme behält so die Dichte; vorher sprang die Seite bei kurzer Seite unter 256 px auf das Doppelte.
+- **Mindestseite (K-3):** 3 pt je Seite (ISO 32000-1 Anhang C); ein kleineres Bild steht zentriert darauf.
+- **Maske nur bei Bedarf (K-4):** erst geprüft, ob ein Pixel nicht deckend ist, dann gepackt.
+- **Seite geprüft (K-5):** nur Breite oder nur Höhe, negative, NaN- oder unendliche Werte, ein Rand ohne Fläche: Fehler.
+- **Tests (K-2):** feste Seite mit Rand im echten PDF (qpdf, pdftoppm), Schreibfehler an jeder Stelle, langsamer Weg
+  und Teilbild, Trailer und Eintrag 0; Filter 3 im Editor; Mutanten PD14–PD29. Fremde Leser in Punkt 6: `pdftoppm` und
+  `qpdf --check`.
+- **Texte (K-6):** Hinweis bei zu vielen Lupenpixeln nennt PDF; `docs/agents.md`: PDF behält die Transparenz (Maske).
+
 ## Erwogene Alternativen
 - Fremdpaket (oben): verworfen nach ADR-0011.
 - **JPEG im PDF (`DCTDecode`)**: kleiner bei Fotos, aber Bildschirmfotos sind meist Flächen und Text, dort ist Flate

@@ -38,3 +38,26 @@ func TestSchreibePDF(t *testing.T) {
 		t.Errorf("PDF-Kopf oder Seite falsch: %q", b.Bytes()[:min(b.Len(), 300)])
 	}
 }
+
+// Kritik f81ecde K-1: Die Seitengröße folgt dem Faktor des Originals, nicht dem durch die Ansicht gedeckelten
+// KantenFaktor — ein schmaler Zuschnitt einer 4K-Aufnahme bleibt bei Faktor 2.
+func TestSchreibePDFZuschnittBehaeltFaktor(t *testing.T) {
+	bild := image.NewNRGBA(image.Rect(0, 0, 3840, 2160))
+	d, err := document.Neu(bild)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeZuschnitt(image.Rect(0, 0, 3840, 255)); err != nil {
+		t.Fatal(err)
+	}
+	if d.KantenFaktor() != 1 {
+		t.Fatalf("Vorbedingung: gedeckelter Faktor %v", d.KantenFaktor())
+	}
+	var b bytes.Buffer
+	if err := Schreibe(d, PDF, &b); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b.Bytes(), []byte("/MediaBox [0 0 1440 95.625]")) {
+		t.Errorf("Seite: %q", b.Bytes()[:min(b.Len(), 300)])
+	}
+}

@@ -3,8 +3,8 @@
     "name": "PD1 Maske fehlt bei Durchsichtigem",
     "datei": "internal/pdf/pdf.go",
     "paket": "./internal/pdf",
-    "alt": "\t\t\tif c.A != 0xff {\n\t\t\t\tdeckend = false",
-    "neu": "\t\t\tif false && c.A != 0xff {\n\t\t\t\tdeckend = false"
+    "alt": "\t\t\t\tif z[i] != 0xff {\n\t\t\t\t\treturn false",
+    "neu": "\t\t\t\tif false && z[i] != 0xff {\n\t\t\t\t\treturn false"
   },
   {
     "name": "PD2 Querverweis zeigt daneben",
@@ -38,8 +38,8 @@
     "name": "PD6 Bild nicht zentriert",
     "datei": "internal/pdf/pdf.go",
     "paket": "./internal/pdf",
-    "alt": "\treturn sb, sh, (sb - w) / 2, (sh - hh) / 2, w, hh",
-    "neu": "\treturn sb, sh, 0, 0, w, hh"
+    "alt": "\treturn sb, sh, (sb - w) / 2, (sh - hh) / 2, w, hh\n}",
+    "neu": "\treturn sb, sh, 0, 0, w, hh\n}"
   },
   {
     "name": "PD7 Schneller Weg vertauscht Kanäle",
@@ -77,17 +77,122 @@
     "neu": "\tcase -1:\n\t\t// Seite in Bildgröße"
   },
   {
-    "name": "PD12 PDF ohne Faktor",
-    "datei": "internal/export/export.go",
-    "paket": "./internal/export",
-    "alt": "pdf.BildSeite(96*float64(d.KantenFaktor()))",
-    "neu": "pdf.BildSeite(96)"
-  },
-  {
     "name": "PD13 Export mehrerer kennt PDF nicht",
     "datei": "internal/ui/export_mehrere.go",
     "paket": "./internal/ui",
     "alt": "\tcase \"pdf\":\n\t\treturn export.PDF",
     "neu": "\tcase \"pdfx\":\n\t\treturn export.PDF"
+  },
+  {
+    "name": "PD14 x und y im cm vertauscht (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "zahl(bw), zahl(bh), zahl(x), zahl(y))",
+    "neu": "zahl(bw), zahl(bh), zahl(y), zahl(x))"
+  },
+  {
+    "name": "PD15 Schreibfehler verschluckt (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tif pw.err != nil {\n\t\treturn pw.err\n\t}\n\treturn pw.w.Flush()",
+    "neu": "\tpw.w.Flush()\n\treturn nil"
+  },
+  {
+    "name": "PD16 langsamer Weg vertauscht Kanäle (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\t\t\tc = color.NRGBAModel.Convert(bild.At(x, y)).(color.NRGBA)\n",
+    "neu": "\t\t\t\tc = color.NRGBAModel.Convert(bild.At(x, y)).(color.NRGBA)\n\t\t\t\tc.R, c.B = c.B, c.R\n"
+  },
+  {
+    "name": "PD17 Trailer /Size falsch (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte)+1, xref)",
+    "neu": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte), xref)"
+  },
+  {
+    "name": "PD18 Eintrag 0 nicht frei (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "0000000000 65535 f \\n",
+    "neu": "0000000000 65535 n \\n"
+  },
+  {
+    "name": "PD19 Binärkennung fehlt (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "pw.Write([]byte(\"%PDF-1.4\\n%\\xe2\\xe3\\xcf\\xd3\\n\"))",
+    "neu": "pw.Write([]byte(\"%PDF-1.4\\n%abcd\\n\"))"
+  },
+  {
+    "name": "PD20 feste Seite über MaxSeite (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tsb, sh = min(max(s.Breite, MinSeite), MaxSeite), min(max(s.Hoehe, MinSeite), MaxSeite)",
+    "neu": "\tsb, sh = max(s.Breite, MinSeite), min(max(s.Hoehe, MinSeite), MaxSeite)"
+  },
+  {
+    "name": "PD21 Maske mit vertauschten Maßen (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\",\n\t\t\tr.Dx(), r.Dy(), len(maske))",
+    "neu": "/ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\",\n\t\t\tr.Dy(), r.Dx(), len(maske))"
+  },
+  {
+    "name": "PD22 Mindestseite fehlt (Kritik K-3)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\tsb, sh = max(w, MinSeite), max(hh, MinSeite)",
+    "neu": "\t\tsb, sh = w, hh"
+  },
+  {
+    "name": "PD23 halbe Seite angenommen (Kritik K-5)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tif (s.Breite > 0) != (s.Hoehe > 0) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "PD24 Rand ohne Fläche angenommen (Kritik K-5)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tif s.Breite > 0 && (2*s.Rand >= min(s.Breite, MaxSeite)",
+    "neu": "\tif false && (2*s.Rand >= min(s.Breite, MaxSeite)"
+  },
+  {
+    "name": "PD25 negative Werte angenommen (Kritik K-5)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\tif v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {",
+    "neu": "\t\tif math.IsNaN(v) {"
+  },
+  {
+    "name": "PD26 Maske immer (Kritik K-4)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tdeckend := istDeckend(bild, nrgba, schnell)",
+    "neu": "\tdeckend := false && istDeckend(bild, nrgba, schnell)"
+  },
+  {
+    "name": "PD27 Teilbild mit falschem Versatz (Kritik K-2)",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\t\ti := x - r.Min.X",
+    "neu": "\t\t\ti := x"
+  },
+  {
+    "name": "PD28 Seite nach gedeckeltem Faktor (Kritik K-1)",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse())))",
+    "neu": "pdf.BildSeite(96*float64(d.KantenFaktor()))"
+  },
+  {
+    "name": "PD29 Editor ohne PDF-Filter (Kritik K-2)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tdialogFilter(i18n.T(\"PDF document\"), export.PDF), // ADR-0056\n",
+    "neu": ""
   }
 ]

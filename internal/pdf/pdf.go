@@ -18,8 +18,12 @@ import (
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 )
 
-// MaxSeite ist die größte Seitenlänge in Punkt, die verbreitete Leser annehmen (ISO 32000-1 Anhang C: 14 400 pt).
-const MaxSeite = 14400.0
+// MaxSeite und MinSeite sind die größte und kleinste Seitenlänge in Punkt, die verbreitete Leser annehmen (ISO 32000-1
+// Anhang C: 14 400 und 3 pt). Ein kleineres Bild steht zentriert auf einer Seite von MinSeite (Kritik f81ecde K-3).
+const (
+	MaxSeite = 14400.0
+	MinSeite = 3.0
+)
 
 // Seite beschreibt die Seite: Breite und Höhe in Punkt (0: so groß wie das Bild), Rand in Punkt und die Auflösung,
 // mit der ein Bildpixel höchstens gedruckt wird (dpi; 0: 96).
@@ -48,14 +52,32 @@ func (s Seite) Platz(b, h int) (sb, sh, x, y, w, hh float64) {
 		if f := min(1, MaxSeite/w, MaxSeite/hh); f < 1 {
 			w, hh = w*f, hh*f
 		}
-		return w, hh, 0, 0, w, hh
+		sb, sh = max(w, MinSeite), max(hh, MinSeite)
+		return sb, sh, (sb - w) / 2, (sh - hh) / 2, w, hh
 	}
-	sb, sh = min(s.Breite, MaxSeite), min(s.Hoehe, MaxSeite)
-	iw, ih := max(sb-2*s.Rand, 1), max(sh-2*s.Rand, 1)
+	sb, sh = min(max(s.Breite, MinSeite), MaxSeite), min(max(s.Hoehe, MinSeite), MaxSeite)
+	iw, ih := sb-2*s.Rand, sh-2*s.Rand // pruefe lässt nur Ränder zu, die Fläche übrig lassen
 	if f := min(1, iw/w, ih/hh); f < 1 {
 		w, hh = w*f, hh*f
 	}
 	return sb, sh, (sb - w) / 2, (sh - hh) / 2, w, hh
+}
+
+// pruefe lehnt unvollständige oder unsinnige Seitenangaben ab (Kritik f81ecde K-5): nur Breite oder nur Höhe, negative
+// oder nicht endliche Werte, ein Rand, der keine Fläche lässt.
+func (s Seite) pruefe() error {
+	for _, v := range []float64{s.Breite, s.Hoehe, s.Rand, s.DPI} {
+		if v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+			return fmt.Errorf("ungültige Seite %+v", s)
+		}
+	}
+	if (s.Breite > 0) != (s.Hoehe > 0) {
+		return fmt.Errorf("Seite mit nur einer Seitenlänge %+v", s)
+	}
+	if s.Breite > 0 && (2*s.Rand >= min(s.Breite, MaxSeite) || 2*s.Rand >= min(s.Hoehe, MaxSeite)) {
+		return fmt.Errorf("Rand %v lässt keine Fläche auf %v × %v", s.Rand, s.Breite, s.Hoehe)
+	}
+	return nil
 }
 
 // SchreibeBild schreibt bild als einseitiges PDF nach w. Ein nicht ganz deckendes Bild bekommt eine Maske (SMask).
@@ -64,6 +86,9 @@ func SchreibeBild(w io.Writer, bild image.Image, s Seite) (fehler error) {
 	r := bild.Bounds()
 	if r.Dx() <= 0 || r.Dy() <= 0 {
 		return fmt.Errorf("leeres Bild %v", r)
+	}
+	if err := s.pruefe(); err != nil {
+		return err
 	}
 	farbe, maske, err := stroeme(bild)
 	if err != nil {
@@ -115,12 +140,12 @@ func SchreibeBild(w io.Writer, bild image.Image, s Seite) (fehler error) {
 // stroeme packt Farbe (RGB) und Deckung (Grau, nil wenn überall deckend) zeilenweise mit Flate. Werte unvormultipliziert.
 func stroeme(bild image.Image) (farbe, maske []byte, err error) {
 	r := bild.Bounds()
+	nrgba, schnell := bild.(*image.NRGBA)       // der Renderer liefert NRGBA: ohne Umweg über color.Color
+	deckend := istDeckend(bild, nrgba, schnell) // die Maske wird nur gepackt, wenn sie gebraucht wird (Kritik K-4)
 	var fb, mb bytes.Buffer
 	fz, _ := zlib.NewWriterLevel(&fb, zlib.BestCompression)
 	mz, _ := zlib.NewWriterLevel(&mb, zlib.BestCompression)
 	zeileF, zeileM := make([]byte, 3*r.Dx()), make([]byte, r.Dx())
-	deckend := true
-	nrgba, schnell := bild.(*image.NRGBA) // der Renderer liefert NRGBA: ohne Umweg über color.Color
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		for x := r.Min.X; x < r.Max.X; x++ {
 			var c color.NRGBA
@@ -132,15 +157,14 @@ func stroeme(bild image.Image) (farbe, maske []byte, err error) {
 			}
 			i := x - r.Min.X
 			zeileF[3*i], zeileF[3*i+1], zeileF[3*i+2], zeileM[i] = c.R, c.G, c.B, c.A
-			if c.A != 0xff {
-				deckend = false
-			}
 		}
 		if _, err := fz.Write(zeileF); err != nil {
 			return nil, nil, err
 		}
-		if _, err := mz.Write(zeileM); err != nil {
-			return nil, nil, err
+		if !deckend {
+			if _, err := mz.Write(zeileM); err != nil {
+				return nil, nil, err
+			}
 		}
 	}
 	if err := fz.Close(); err != nil {
@@ -153,6 +177,28 @@ func stroeme(bild image.Image) (farbe, maske []byte, err error) {
 		return fb.Bytes(), nil, nil
 	}
 	return fb.Bytes(), mb.Bytes(), nil
+}
+
+// istDeckend meldet, ob jedes Pixel deckend ist.
+func istDeckend(bild image.Image, nrgba *image.NRGBA, schnell bool) bool {
+	r := bild.Bounds()
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		if schnell {
+			z := nrgba.Pix[nrgba.PixOffset(r.Min.X, y) : nrgba.PixOffset(r.Max.X-1, y)+4]
+			for i := 3; i < len(z); i += 4 {
+				if z[i] != 0xff {
+					return false
+				}
+			}
+			continue
+		}
+		for x := r.Min.X; x < r.Max.X; x++ {
+			if _, _, _, a := bild.At(x, y).RGBA(); a != 0xffff {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // zahl schreibt eine Länge in Punkt mit höchstens vier Nachkommastellen, ohne Exponent (PDF kennt keinen).
