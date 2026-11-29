@@ -17,7 +17,7 @@ import (
 
 // F-1154: Schlagworte geschrieben, Index gescheitert (ErrIndex) — die Indexzeile trägt die alten Schlagworte. Abgleich
 // erkennt die Zeile an einem Merker des Prozesses (merkeVeraltet) oder daran, dass die Datei jünger als der Index ist,
-// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV17 in scripts/mutanten/bibliothek-haertung.json.
+// liest die Metadaten neu und ersetzt sie. Mutanten AV1 bis AV21 in scripts/mutanten/bibliothek-haertung.json.
 
 // veralteteZeile legt eine Aufnahme an, schreibt Schlagworte und stellt danach den alten Index wieder her (mit ersetze
 // darin), Änderungszeit des Index um versatz gegen jetzt verschoben. Liefert den relativen Pfad.
@@ -499,5 +499,145 @@ func TestAbgleichGrenzeGleicheZeit(t *testing.T) {
 		if z := zeile(t, b, r); len(z.Schlagworte) != 1 {
 			t.Errorf("gleich alte Datei nicht gelesen: %+v", z)
 		}
+	}
+}
+
+// F-1155 (1): Schreibt ein anderer den Index zwischen Lesen und Stempel, bleibt dessen Zeit stehen.
+func TestAbgleichStempelLaesstFremdenIndexStehen(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	if _, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z")}); err != nil {
+		t.Fatal(err)
+	}
+	vorher := time.Now().Add(-time.Hour)
+	if err := os.Chtimes(b.Orte.Index, vorher, vorher); err != nil {
+		t.Fatal(err)
+	}
+	fremd := vorher.Add(time.Minute) // älter als die Datei: der Stempel würde ihn sonst vorrücken
+	alt := ohneIndexzeileFn
+	ohneIndexzeileFn = func(b *Bibliothek, bekannt map[string]bool) []kandidat {
+		if err := os.Chtimes(b.Orte.Index, fremd, fremd); err != nil {
+			t.Fatal(err)
+		}
+		return alt(b, bekannt)
+	}
+	t.Cleanup(func() { ohneIndexzeileFn = alt })
+	if _, err := b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(b.Orte.Index); err != nil || !fi.ModTime().Equal(fremd) {
+		t.Errorf("Index-Zeit %v, Soll die des fremden Schreibers %v (%v)", fi.ModTime(), fremd, err)
+	}
+}
+
+// F-1155 (2): Ändert sich ein Zeit-Kandidat vor der Sperre und wird der Index aus anderem Grund geschrieben, bleibt
+// die Datei jünger als der Index.
+func TestAbgleichNichtErneuerteBleibtJuenger(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	var rels []string
+	for i := range 2 {
+		e, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z").Add(time.Duration(i) * time.Minute)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rels = append(rels, e.Pfad)
+	}
+	alterIndex, err := os.ReadFile(b.Orte.Index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range rels {
+		if _, err := b.SetzeSchlagworte(r, []string{"neu"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(b.Orte.Index, alterIndex, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	jetzt := time.Now()
+	pfadA := filepath.Join(b.Orte.Ablage, filepath.FromSlash(rels[0]))
+	for i, r := range rels {
+		z := jetzt.Add(time.Duration(-10+i) * time.Minute)
+		if err := os.Chtimes(filepath.Join(b.Orte.Ablage, filepath.FromSlash(r)), z, z); err != nil {
+			t.Fatal(err)
+		}
+	}
+	vorher := jetzt.Add(-time.Hour)
+	if err := os.Chtimes(b.Orte.Index, vorher, vorher); err != nil {
+		t.Fatal(err)
+	}
+	aNeu := jetzt.Add(-20 * time.Minute) // älter als beim Lesen, aber jünger als der alte Index
+	alt := ohneIndexzeileFn
+	ohneIndexzeileFn = func(b *Bibliothek, bekannt map[string]bool) []kandidat {
+		if err := os.Chtimes(pfadA, aNeu, aNeu); err != nil {
+			t.Fatal(err)
+		}
+		return alt(b, bekannt)
+	}
+	t.Cleanup(func() { ohneIndexzeileFn = alt })
+	if _, err := b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	if len(zeile(t, b, rels[1]).Schlagworte) != 1 || len(zeile(t, b, rels[0]).Schlagworte) != 0 {
+		t.Fatalf("Ausgangslage: B erneuert, A nicht")
+	}
+	fi, err := os.Stat(b.Orte.Index)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !aNeu.After(fi.ModTime()) {
+		t.Errorf("A (%v) nicht mehr jünger als der Index (%v)", aNeu, fi.ModTime())
+	}
+}
+
+// F-1155 (3): Stimmt die Zeile eines gemerkten Pfads schon, streicht Abgleich den Merker.
+func TestAbgleichStreichtMerkerBeiStimmenderZeile(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	e, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	b.merkeVeraltet(e.Pfad)
+	b.mu.Unlock()
+	if _, err := b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	b.mu.Lock()
+	n := len(b.veraltet)
+	b.mu.Unlock()
+	if n != 0 {
+		t.Errorf("Merker bleibt bei stimmender Zeile: %d", n)
+	}
+}
+
+// F-1155 (4): Fehlt die Datei eines gemerkten Pfads, streicht Abgleich mit der Zeile auch den Merker.
+func TestAbgleichStreichtMerkerBeiFehlenderDatei(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	d := neuesDokument(t, 40, 30)
+	var rels []string
+	for i := range 2 { // eine bleibt, sonst gilt die Ablage als leer
+		e, err := b.Ablegen(d, d.Original(), fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z").Add(time.Duration(i) * time.Minute)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		rels = append(rels, e.Pfad)
+	}
+	b.mu.Lock()
+	b.merkeVeraltet(rels[0])
+	b.mu.Unlock()
+	if err := os.Remove(filepath.Join(b.Orte.Ablage, filepath.FromSlash(rels[0]))); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := b.Abgleich(); err != nil || n != 1 {
+		t.Fatalf("Abgleich %d, %v", n, err)
+	}
+	b.mu.Lock()
+	n := len(b.veraltet)
+	b.mu.Unlock()
+	if n != 0 {
+		t.Errorf("Merker bleibt nach dem Streichen der Zeile: %d", n)
 	}
 }

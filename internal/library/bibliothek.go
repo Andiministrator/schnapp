@@ -661,8 +661,10 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 					e = k.eintrag
 					erneuert++
 					delete(b.veraltet, e.Pfad)
-				} else if !k.gemerkt {
-					pruef.wasser(k.zeit) // inzwischen geändert: der nächste Abgleich soll sie wieder als jünger sehen
+				} else if !k.gemerkt && err == nil {
+					// Inzwischen geändert: der nächste Abgleich soll sie wieder als jünger sehen, an ihrer jetzigen Zeit
+					// gemessen (die beim Lesen kann später liegen, F-1155).
+					pruef.wasser(fi.ModTime())
 				}
 			}
 			behalten = append(behalten, e)
@@ -718,9 +720,8 @@ func (b *Bibliothek) Abgleich() (_ int, fehler error) {
 type kandidat struct {
 	pfad    string // voller Pfad
 	eintrag Eintrag
-	stand   Stand     // Stand beim Lesen der Metadaten
-	zeit    time.Time // Änderungszeit beim Lesen (nur veraltete Zeilen, F-1154)
-	gemerkt bool      // aus dem Merker des Prozesses (der bleibt ohnehin)
+	stand   Stand // Stand beim Lesen der Metadaten
+	gemerkt bool  // aus dem Merker des Prozesses (der bleibt ohnehin)
 }
 
 // ohneIndexzeileFn ist ohneIndexzeile; Tests ersetzen es, um eine Änderung zwischen Lesen und Sperre nachzubauen.
@@ -1171,5 +1172,5 @@ func (p *veraltetPruefung) pruefe(e Eintrag, pfad string, fi os.FileInfo, gemerk
 	if p.kandidaten == nil {
 		p.kandidaten = map[string]kandidat{}
 	}
-	p.kandidaten[e.Pfad] = kandidat{pfad: pfad, eintrag: neuE, stand: standAus(fi), zeit: fi.ModTime(), gemerkt: gemerkt}
+	p.kandidaten[e.Pfad] = kandidat{pfad: pfad, eintrag: neuE, stand: standAus(fi), gemerkt: gemerkt}
 }

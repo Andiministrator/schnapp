@@ -431,5 +431,33 @@
     "paket": "./internal/library",
     "alt": "\t\t} else if z := pruef.juengste; !z.IsZero() {",
     "neu": "\t\t} else if z := pruef.juengste; false && !z.IsZero() {"
+  },
+  {
+    "name": "AV18 Stempel ohne Standvergleich (F-1155)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": " || standAus(fi) != standAus(vorher) {",
+    "neu": " {"
+  },
+  {
+    "name": "AV19 nicht erneuerter Zeit-Kandidat ohne Wasserlinie (F-1155)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\t\tpruef.wasser(fi.ModTime())\n",
+    "neu": "\t\t\t\t\t_ = fi\n"
+  },
+  {
+    "name": "AV20 Merker bleibt bei stimmender Zeile (F-1155)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tdelete(p.b.veraltet, e.Pfad) // Zeile stimmt",
+    "neu": "\t\t\t_ = e // Zeile stimmt"
+  },
+  {
+    "name": "AV21 Merker bleibt bei fehlender Datei (F-1155)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\tweg = append(weg, e.Pfad)\n\t\t\t\tdelete(b.veraltet, e.Pfad)\n",
+    "neu": "\t\t\t\tweg = append(weg, e.Pfad)\n"
   }
 ]
