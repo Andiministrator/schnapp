@@ -210,7 +210,7 @@ func TestBildschirmFarbeNachWechselVerworfen(t *testing.T) {
 	}
 }
 
-// F-1139: Die Pipette nennt Umschalt+Klick in der Fußzeile und ist während der Farbwahl hervorgehoben.
+// F-1139: Die Pipette nennt Umschalt+Klick in der Fußzeile (die Hervorhebung während der Farbwahl prüft der Test nicht, F-1149).
 func TestPipettenHinweis(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
 	l.maus(pointer.Move, mittenPunkt(l.e.seite.fw.pipRahmen), 0)

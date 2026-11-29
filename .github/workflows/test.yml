@@ -31,7 +31,7 @@ jobs:
         # libegl-mesa0 und libgl1-mesa-dri: Mesa mit Software-Rasterung für die Zeichentests ohne Fenster (Karte #224);
         # libgles2 liefert libGLESv2.so.2, ohne die Gio headless im Runner übersprang (CI-Befund, F-602, Karte #227)
         # tesseract (deu, eng) und rsvg-convert für die Echt-Tests (TestErkenneEcht, TestSVGKastenOhneFlaecheWieRenderer):
-        # ohne sie sprangen die Tests still, F-714; dbus-daemon für den Test auf eigenem Bus (TestAboAufEigenemBus, F-1052)
+        # ohne sie sprangen die Tests still, F-714; dbus-daemon für die Tests auf eigenem Bus (TestAboAufEigenemBus, F-1052; TestFarbwahlAufEigenemBus, F-1137)
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon
       # Mit Tag probe, sonst fehlen Pakete, deren Dateien alle //go:build probe tragen (cmd/schnapp-fernbedienung, F-715)
       - name: gofmt

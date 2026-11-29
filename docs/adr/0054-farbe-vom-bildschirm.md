@@ -58,8 +58,8 @@ liefern. Wege:
 4. **Bedienung (F-1139):** Die Pipette nennt in der Fußzeile beim Überfahren oder mit Fokus Umschalt+Klick und
    Strg+Umschalt+P (`pipHinweis`, tritt hinter den Hinweis der laufenden Pipette zurück) und ist während der Farbwahl
    hervorgehoben.
-5. **Verbinden mit Frist (F-1137):** Schon der Aufbau der Busverbindung läuft unter dem Kontext
-   (`dbus.WithContext`, Naht `verbindeFarbwahl`). Der echte Aufruf ist auf einem eigenen dbus-daemon mit einer
+5. **Verbinden mit Frist (F-1137):** Anmeldung und Hello beim Aufbau der Busverbindung laufen unter dem Kontext
+   (`dbus.WithContext`, Naht `verbindeFarbwahl`; das Wählen des lokalen Sockets selbst nicht, ungetestet: F-1149). Der echte Aufruf ist auf einem eigenen dbus-daemon mit einer
    Attrappe von `/ColorPicker` getestet (abstrakter Socket, weil der Pfad im Laufordner der Mutationsprobe zu lang wird).
 6. **Tests (F-1133, F-1136):** Die Antwort wird im Test über `nachEreignis` abgeholt wie im Programm; Wecken,
    Schließen, Texteingabe, Speichern und die Fehlernamen sind getestet, Mutanten BF20–BF34.

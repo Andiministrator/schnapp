@@ -333,7 +333,7 @@ func (e *editor) rueckfrageVergessen() {
 }
 
 // rueckfrageAblauf räumt eine abgelaufene Rückfrage ab (die Fußzeile sagt dann, dass nichts weggelegt wurde) und
-// plant sonst ein Bild zum Ablauf der Frist (Kritik #373a K-2). Läuft in jedem Bild mit Leiste oder Ansicht.
+// plant sonst ein Bild zum Ablauf der Frist (Kritik #373a K-2). Läuft in jedem Bild des Editors (editor.frame, F-1144).
 func (e *editor) rueckfrageAblauf(gtx layout.Context) {
 	r := &e.bibl.rueckfrage
 	if r.rels == nil {
