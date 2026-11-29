@@ -611,16 +611,18 @@ A stamp is a named symbol in an area, optionally on a badge.
 
 | Attribute | Value |
 |---|---|
-| `s:zeichen` | REQUIRED. Name of the symbol, 1 to 64 bytes (`s:name` is the layer name, 8.5): `check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`, `heart`, `idea`, `flag`. Any other name is kept as written and drawn as `question`; it does not make the file damaged, so later versions may add symbols |
-| `s:bereich` | REQUIRED. Area as for the box (8.2), each side at least 4 pixels |
+| `s:zeichen` | REQUIRED. Name of the symbol, 1 to `max_stamp_name_bytes` characters from `a`–`z`, `0`–`9` and `-` (`s:name` is the layer name, 8.5): `check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`, `heart`, `idea`, `flag`. Any other name is kept as written and drawn as `question`; it does not make the file damaged, so later versions may add symbols |
+| `s:bereich` | REQUIRED. Area as for the box (8.2), each side at least `min_stamp_side` pixels |
 | `s:farbe` | REQUIRED. Colour of the symbol |
 | `s:grund` | REQUIRED. Colour of the badge; alpha `00` means no badge |
 
 The symbol and the badge fill the area. With a badge, the badge is the ellipse inscribed in the area (for `warning` a
 triangle with its apex at the top) in `s:grund`, and the symbol stands on it at 60 % of the area's size around its
 centre (for `warning` at full size, inside the triangle); without a badge the symbol fills the area (for `warning`
-with the triangle as an outline). Informative: Schnapp's symbols are its own filled polygons on a 24 × 24 grid; the
-presentation is a `g` with one filled `path` per polygon, the badge first. Layer attributes (8.5) apply. The object
+with the triangle as an outline). The symbol is the union of its polygons: where they overlap, a translucent colour
+covers once. Informative: Schnapp's symbols are its own filled polygons on a 24 × 24 grid, a round badge has at most
+64 steps per quarter; the presentation is a `g` with the badge (an `ellipse`, for `warning` a `path`) and one `path`
+holding all polygons of the symbol (default fill rule, equal orientation), points rounded to 1/100 pixel. Layer attributes (8.5) apply. The object
 type exists from format version 4 on: in a file with `s:format` below `"4"` it is an unknown object type (8.6), and the
 file is damaged; a writer emits `s:format="4"` if the document contains one (section 12). Example:
 `testdata/format/stamps`.
@@ -677,6 +679,8 @@ value here and to the code must happen in the same commit.
 | `max_number` | 1000000 | largest `s:wert` |
 | `max_freehand_points` | 4096 | most points of one `freihand` (8.9) |
 | `max_freehand_total` | 1048576 | most points of all `freihand` objects of one file; a reader MUST count them before allocating the list of a stroke |
+| `min_stamp_side` | 4 | smallest width and height of a `stempel` area (8.10) |
+| `max_stamp_name_bytes` | 64 | longest `s:zeichen` (8.10) |
 
 Original width and height are at least 1.
 
@@ -689,7 +693,7 @@ Original width and height are at least 1.
    that is missing, not an integer, or less than 1 is damaged. Older supported versions MUST be read. The version is
    decided before any other content is judged, so a newer file that also contains an object type unknown to the
    reader is reported as newer, not as damaged. Within a supported version, only the object types of that version
-   exist: a `lupe` (8.7) in a file of version 1, or a `freihand` (8.9) in a file of version 1 or 2, is an unknown object type, and the file is damaged.
+   exist: a `lupe` (8.7) in a file of version 1, a `freihand` (8.9) in a file of version 1 or 2, or a `stempel` (8.10) in a file of version 1 to 3, is an unknown object type, and the file is damaged.
 3. **Unknown content.** Attributes or elements that are not defined here and are not an object (`s:typ`) MUST be
    ignored, whatever their namespace; so are the presentation elements and attributes. Position matters for two elements: `s:streifen` counts only as a direct child of `s:ansicht`, and `s:schlagwort` only as a direct child of `s:meta`; anywhere else they are unknown content and have no effect (they are neither data nor damage). Readers MUST NOT accept them elsewhere, so that all readers see the same strips and keywords. Unknown *object types* are not
    ignored (8.6). Unknown content is not preserved when the reader saves the file.
@@ -716,8 +720,9 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="3"` if and only if the document contains a
-   `freihand` (8.9); otherwise `s:format="2"` if and only if the document contains a
+7. Write the lowest format version that carries the content: `s:format="4"` if and only if the document contains a
+   `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
+   `s:format="2"` if and only if the document contains a
    `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
    an object with `s:strichart` (8.8), `s:schatten`, `s:gruppe` or `s:mischung` (8.5), otherwise `1`. A reader that knows only version 1 then still reads
    every file without them, and reports a file with one as newer instead of damaged.

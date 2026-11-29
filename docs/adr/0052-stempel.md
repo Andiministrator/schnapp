@@ -24,7 +24,7 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
    `heart`, `idea`, `flag`. Jedes hat ein Standard-Farbpaar (z. B. Haken weiß auf Grün). Die Plakette ist ein Kreis
    (Warnung: ein Dreieck), das Zeichen steht dann auf 60 % verkleinert in ihrer Mitte; ohne Plakette füllt das Zeichen
    den Bereich. **Eine Rechnung** `document.StempelTeile(s)` liefert Plakette und Zeichen als Vielecke im Original für
-   Renderer, Editor, SVG-Export, Treffer und Budget.
+   Renderer, Editor, SVG-Export und Budget; der Treffer ist der ganze Bereich (Punkt 6).
 3. **Unbekannter Name** (Datei einer neueren Fassung): Der Leser behält den Namen und zeichnet das Zeichen
    `question`; die Datei ist nicht beschädigt. So kommen neue Zeichen ohne neue Formatversion dazu.
 4. **Format:** `s:typ="stempel"` mit `s:zeichen` (`s:name` ist schon der Name der Ebene), `s:bereich`, `s:farbe`, `s:grund` (§8.10), **FormatVersion 4**
@@ -40,9 +40,9 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
 7. **Rechte Leiste:** Abschnitt „Stamp“ mit einem Raster aller Zeichen (Kacheln in der Art der Schnellstile); ein
    Klick wählt das Zeichen für folgende Stempel und ändert einen gewählten Stempel (ein Rückgängig-Schritt, mehrere
    gewählte in einem) und setzt das Farbpaar des Werkzeugs auf das Standardpaar des Zeichens. Farbe = Zeichen,
-   Füllung = Plakette („Keine“ = ohne Plakette). Stil je Werkzeug `[stamp]` in `tools.ini` mit `name` und `size`.
+   Füllung = Plakette („Keine“ = ohne Plakette). Stil je Werkzeug `[stamp]` in `tools.ini` mit `stamp` und `stamp_size`.
    Schnellstile tragen keinen Stempel.
-8. **`--annotate`/MCP:** Typ `stamp` mit `name`, `rect` (oder `at` und `size`), `color`, `fill`.
+8. **`--annotate`/MCP:** Typ `stamp` mit `stamp` (Name), `at` (Mitte), `size` (Kantenlänge), `color`, `fill`.
 9. **Nicht in dieser Entscheidung:** Suche und Fremd-Sets (A-30), eigene Stempel per Ziehen und Ablegen (A-31),
    Stempel als Werkzeug-Variante (#223). Je eigene Karte.
 
@@ -50,3 +50,20 @@ diese Karte. Die Oberfläche hat schon ein eigenes eckiges Symbolset (`internal/
 - Neuer Objekttyp in `document`, `render`, `fileformat` (Version 4), `canvas`, `ui`, `annotate`, `settings`;
   Übersetzungen der Zeichennamen.
 - Die Werkzeugleiste hat fünfzehn Werkzeuge; sie schrumpft weiter (`werkzeugKnopfMinDp`), #223 ordnet sie neu.
+
+## Nachtrag 1 (29.11.2026): Kritik #332 (F-1090 bis F-1096)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Kritik zu b7de2d6/ab16e53 (Fable, K-1 bis K-7).
+
+1. **Zeichen als Vereinigung (F-1090).** Die Darstellung im SVG schreibt die Plakette und **einen** Pfad mit allen
+   Vielecken des Zeichens (gleich gerichtet, Füllregel nonzero): Eine durchscheinende Farbe deckt Überlappungen
+   einmal, wie Renderer und Editor. §8.10 sagt das normativ.
+2. **Kompakte Darstellung (F-1091).** Die runde Plakette steht als `<ellipse>` in der Darstellung, die Punkte auf
+   Hundertstel; abgetastet (Renderer, Editor, Budget) hat sie höchstens 64 Schritte je Viertel. 500 riesige Stempel
+   ergeben so unter 1 MiB statt 75 MiB, die Arbeitsdatei bleibt schreibbar.
+3. **Namen (F-1095):** `s:zeichen` und `tools.ini` nur aus `a`–`z`, `0`–`9`, `-`, 1 bis 64 Zeichen
+   (`document.StempelNameGueltig`, `max_stamp_name_bytes`); `min_stamp_side` = 4 in §10.
+4. **Größe mit Faktor (F-1094):** Die Stufe hält mindestens 4 px mal Faktor; auf Faktor 1 steht in `tools.ini` also
+   nie weniger als 4, der Leser verlangt mindestens 4.
+5. **Mehrfachauswahl (F-1096):** Die Leiste zeigt Zeichen und Größe aller gewählten Stempel, bei verschiedenen keine
+   hervorgehobene Kachel bzw. „gemischt“.
+6. Spezifikation §11 Regel 2 und §12 Regel 7 nennen Version 4 (F-1092).

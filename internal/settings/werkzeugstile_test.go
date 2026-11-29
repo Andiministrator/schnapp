@@ -140,3 +140,21 @@ func TestWerkzeugStileShapeText(t *testing.T) {
 		t.Errorf("geschrieben %q %v", text, err)
 	}
 }
+
+// ADR-0052 Punkt 7, F-1095, F-1096: [stamp] mit stamp und stamp_size hin und zurück; Steuerzeichen, Großbuchstaben
+// und Größen unter 4 fallen mit Warnung weg.
+func TestWerkzeugStileStempel(t *testing.T) {
+	stile, warn := ParseWerkzeugStile("t", "[stamp]\nstamp = idea\nstamp_size = 4\nfill = #2e9e44ff\n")
+	if len(warn) != 0 || len(stile) != 1 || stile[0].Stempel != "idea" || stile[0].Stempelgroesse != 4 {
+		t.Fatalf("%+v %q", stile, warn)
+	}
+	text, err := FormatWerkzeugStile(stile)
+	if err != nil || !strings.Contains(text, "stamp = idea") || !strings.Contains(text, "stamp_size = 4") {
+		t.Errorf("geschrieben %q %v", text, err)
+	}
+	for _, kaputt := range []string{"stamp = Idea", "stamp = a b", "stamp = \u202e", "stamp_size = 3.9", "stamp_size = -3"} {
+		if _, warn := ParseWerkzeugStile("t", "[stamp]\n"+kaputt+"\n"); len(warn) != 1 {
+			t.Errorf("%q ohne Warnung", kaputt)
+		}
+	}
+}

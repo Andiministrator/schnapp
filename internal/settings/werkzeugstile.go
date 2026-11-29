@@ -229,8 +229,8 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 		f, ok := document.LupenformAus(wert)
 		s.Lupenform = pick(ok, f, s.Lupenform)
 		return ok
-	case "stamp": // Name aus Kleinbuchstaben und Bindestrichen, höchstens 64 Zeichen
-		if wert == "" || len(wert) > 64 || strings.Trim(wert, "abcdefghijklmnopqrstuvwxyz-") != "" {
+	case "stamp": // Name wie in der Datei (document.StempelNameGueltig, F-1095)
+		if !document.StempelNameGueltig(wert) {
 			return false
 		}
 		s.Stempel = wert

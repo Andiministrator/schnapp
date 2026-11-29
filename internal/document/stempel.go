@@ -3,7 +3,7 @@
 package document
 
 // Stempel (ADR-0052): ein Zeichen aus dem eigenen Satz (icons.Stempel), mit oder ohne Plakette, im Bereich. Eine
-// Rechnung (StempelTeile) für Renderer, Editor, SVG-Export, Treffer und Budget.
+// Rechnung (StempelTeile) für Renderer, Editor, SVG-Export und Budget; der Treffer ist der ganze Bereich.
 
 import (
 	"fmt"
@@ -42,10 +42,38 @@ func (s Stempel) Verschoben(d Punkt) Stempel {
 func (s Stempel) pruefe() error {
 	b := s.Bereich
 	if !endlich(b.Min.X, b.Min.Y, b.Max.X, b.Max.Y) || b.Breite() < MinStempel || b.Hoehe() < MinStempel ||
-		len(s.Name) == 0 || len(s.Name) > 64 {
+		!StempelNameGueltig(s.Name) {
 		return fmt.Errorf("document: Stempel mit ungültigen Werten")
 	}
 	return s.Ebene.pruefe()
+}
+
+// StempelNameGueltig meldet, ob name ein zulässiger Name eines Stempelzeichens ist: 1 bis MaxStempelName Zeichen aus
+// a–z, 0–9 und „-“ (F-1095: keine Steuer- oder Bidi-Zeichen in Datei, Ebenenliste und tools.ini).
+func StempelNameGueltig(name string) bool {
+	if len(name) == 0 || len(name) > MaxStempelName {
+		return false
+	}
+	for _, r := range name {
+		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {
+			return false
+		}
+	}
+	return true
+}
+
+// MaxStempelName ist die größte Länge eines Stempelnamens in Bytes.
+const MaxStempelName = 64
+
+// plaketteSchritte begrenzt die Schritte je Viertel der runden Plakette (F-1091): Die Plakette ist Fläche ohne Strich;
+// 64 Schritte halten selbst riesige Stempel bei 256 Punkten, ohne dass ein Bogen bei üblicher Größe eckig wirkt.
+const plaketteSchritte = 64
+
+// PlaketteRund meldet, ob s eine runde Plakette zeigt (Grund sichtbar, Zeichen nicht „warning“): Der SVG-Export
+// schreibt sie als <ellipse> (F-1091).
+func PlaketteRund(s Stempel) bool {
+	z, _ := icons.StempelNach(s.Name)
+	return s.Grund.A > 0 && z.Plakette == icons.PlaketteKreis
 }
 
 // StempelTeil ist ein gefülltes Vieleck eines Stempels im Original: die Plakette (Grund) oder ein Teil des Zeichens.
@@ -79,7 +107,11 @@ func StempelTeile(s Stempel) []StempelTeil {
 			}
 			teile = append(teile, StempelTeil{Punkte: gleichGerichtet(pts), Grund: true})
 		default:
-			teile = append(teile, StempelTeil{Punkte: gleichGerichtet(EllipsenUmriss(b)), Grund: true})
+			var umriss []Punkt
+			for _, v := range ellipsenViertel(b, plaketteSchritte) {
+				umriss = append(umriss, v[:len(v)-1]...)
+			}
+			teile = append(teile, StempelTeil{Punkte: gleichGerichtet(umriss), Grund: true})
 			anteil = stempelZeichenAnteil
 		}
 	} else {

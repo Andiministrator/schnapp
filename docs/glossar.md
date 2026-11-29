@@ -30,7 +30,7 @@
 | **Kantenform** | Form der Kante an Stauch-Nähten, je Dokument: Abriss (`tear`, Voreinstellung), Welle (`wave`), Zacken (`zigzag`); dazwischen ein durchsichtiger Spalt, die Kanten als Papier-Abriss angedeutet. Einstellung `[capture] seam`, Menüeintrag „Kantenform“ (grau ohne Naht; ADR-0023 Nachträge 6 und 7). |
 | **Vollansicht** | Das ganze Original mit denselben Stauch-Streifen, ohne Zuschnitt; nur beim Werkzeug Zuschneiden gezeigt. Die Ansicht liegt darin bei `VollVersatz` (ADR-0023 Nachtrag 5). |
 | **Schritt-Nummer** | Nummerierter Kreis, der beim Setzen selbst hochzählt. |
-| **Stempel** | Fertiges Symbol aus einer durchsuchbaren Sammlung (Icon-Sets oder eigene). |
+| **Stempel** | Fertiges Zeichen als Beschriftung (Haken, Kreuz, Warnung …), eigenes Zeichen auf einer farbigen Plakette (`document.Stempel`, ADR-0052); Suche und Fremd-Sets sind offen (A-30). |
 | **Schnellstil** | Gespeicherter Satz aus Farbe, Strichstärke, Schrift und, bei eigenen, Schatten für ein Werkzeug. Eingebaute stehen fest im Programm, eigene (höchstens 16 je Art) in `styles.ini` (ADR-0037). |
 | **Sprechblase** | Text mit Spitze (`document.Text.Spitze`), kein eigenes Objekt; Werkzeug K. Ohne Füllung zwei Schenkel statt Fläche (ADR-0021 Nachtrag 13). Form des Körpers (Oberfläche „Shape“): eckig (Voreinstellung), abgerundet, Pille, Ellipse (`document.Text.Blasenform`, nur mit Spitze, Format `s:form`, ADR-0051). |
 | **Spitze (Sprechblase)** | Punkt im Original, auf den die Sprechblase zeigt; nicht die Pfeilspitze. |

@@ -57,3 +57,45 @@ func TestStempelGezeichnet(t *testing.T) {
 		t.Errorf("Plakette: Ecke %v, oben %v, Mitte (Minus) %v", b2.NRGBAAt(3, 3), b2.NRGBAAt(120, 60), b2.NRGBAAt(120, 120))
 	}
 }
+
+// F-1096: An einer Stauch-Naht ist der Stempel je Bereich beschnitten wie das Bild: Links der Naht bleibt die linke
+// Hälfte der Plakette, rechts beginnt die rechte; im Streifen Verborgenes erscheint nicht.
+func TestStempelAnNaht(t *testing.T) {
+	weiss := image.NewNRGBA(image.Rect(0, 0, 300, 100))
+	for i := range weiss.Pix {
+		weiss.Pix[i] = 255
+	}
+	d, err := document.Neu(weiss)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gruen := color.NRGBA{G: 160, A: 255}
+	if _, err := d.Hinzufuegen(document.Stempel{Name: "minus", Bereich: document.R(document.Pt(100, 10), document.Pt(180, 90)),
+		Farbe: color.NRGBA{R: 255, G: 255, B: 255, A: 255}, Grund: gruen}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 130, Bis: 150}}); err != nil { // Mitte der Plakette
+		t.Fatal(err)
+	}
+	b, err := Bild(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Bounds().Dx() != 280 {
+		t.Fatalf("Breite %d", b.Bounds().Dx())
+	}
+	// Ansicht: x < 130 wie das Original, ab 130 um 20 verschoben; die Kante der Naht deckt ±16 px um x 130. Plakette
+	// links bei Original 105 und rechts bei Original 178 (Ansicht 158), beide außerhalb des Minus-Balkens (124…156).
+	for _, p := range []image.Point{{105, 50}, {158, 50}} {
+		if c := b.NRGBAAt(p.X, p.Y); c != gruen {
+			t.Errorf("Ansicht %v: %v, Soll grün", p, c)
+		}
+	}
+	if c := b.NRGBAAt(95, 50); c != (color.NRGBA{255, 255, 255, 255}) {
+		t.Errorf("links neben dem Stempel gefärbt: %v", c)
+	}
+	// Rechts endet die Plakette bei Original 180 (Ansicht 160): bei Ansicht 165 (Original 185) weiß.
+	if c := b.NRGBAAt(165, 50); c != (color.NRGBA{255, 255, 255, 255}) {
+		t.Errorf("rechts neben dem Stempel gefärbt: %v (nicht verschoben?)", c)
+	}
+}

@@ -22,6 +22,8 @@ import (
 // 2 nur mit einer Lupe (ADR-0033 Punkt 5), einer Sprechblasen-Spitze (ADR-0021 Nachtrag 13 Punkt 7), einem Pfeil,
 // dessen Spitzen von der Voreinstellung abweichen (ADR-0021 Nachtrag 20), einem gemusterten Strich (ADR-0021
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
+// 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052); die vollständige Liste steht an den Konstanten
+// darunter und in docs/format.md §12 Regel 7.
 const FormatVersion = 4
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
@@ -436,24 +438,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:farbe", farbeHex(o.Farbe))
 			s.attr("s:grund", farbeHex(o.Grund))
 			s.WriteString(`>`)
-			for _, t := range document.StempelTeile(o) {
-				var pfad strings.Builder
-				for i, p := range t.Punkte {
-					if i == 0 {
-						pfad.WriteString("M" + punkt(p))
-					} else {
-						pfad.WriteString(" L" + punkt(p))
-					}
-				}
-				s.WriteString(`<path`)
-				s.attr("d", pfad.String()+" Z")
-				if t.Grund {
-					s.farbeSVG("fill", o.Grund)
-				} else {
-					s.farbeSVG("fill", o.Farbe)
-				}
-				s.WriteString(`/>`)
-			}
+			s.stempelDarstellung(o)
 			s.WriteString(`</g>`)
 		case document.Kasten:
 			b := o.Bereich
@@ -1292,4 +1277,51 @@ func (s *schreiber) halbeScheibe(ende, nach document.Punkt, hw, fuge float64, fa
 	s.attr("d", pfad)
 	s.farbeSVG("fill", farbe)
 	s.WriteString(`/>`)
+}
+
+// stempelDarstellung schreibt Plakette und Zeichen des Stempels o: die runde Plakette als <ellipse>, sonst ein Pfad,
+// das Zeichen als ein Pfad aus allen Teilen (gleich gerichtet, die Füllregel nonzero ergibt ihre Vereinigung: eine
+// durchscheinende Farbe deckt Überlappungen nicht doppelt, F-1090). Punkte auf Hundertstel gerundet (F-1091).
+func (s *schreiber) stempelDarstellung(o document.Stempel) {
+	h := func(v float64) string { return zahl(math.Round(v*100) / 100) }
+	pfad := func(teile []document.StempelTeil, grund bool) string {
+		var b strings.Builder
+		for _, t := range teile {
+			if t.Grund != grund {
+				continue
+			}
+			for i, p := range t.Punkte {
+				if i == 0 {
+					b.WriteString("M")
+				} else {
+					b.WriteString("L")
+				}
+				b.WriteString(h(p.X) + "," + h(p.Y))
+			}
+			b.WriteString("Z")
+		}
+		return b.String()
+	}
+	teile := document.StempelTeile(o)
+	if o.Grund.A > 0 {
+		if document.PlaketteRund(o) {
+			b := o.Bereich
+			s.WriteString(`<ellipse`)
+			s.attr("cx", h((b.Min.X+b.Max.X)/2))
+			s.attr("cy", h((b.Min.Y+b.Max.Y)/2))
+			s.attr("rx", h(b.Breite()/2))
+			s.attr("ry", h(b.Hoehe()/2))
+		} else {
+			s.WriteString(`<path`)
+			s.attr("d", pfad(teile, true))
+		}
+		s.farbeSVG("fill", o.Grund)
+		s.WriteString(`/>`)
+	}
+	if d := pfad(teile, false); d != "" {
+		s.WriteString(`<path`)
+		s.attr("d", d)
+		s.farbeSVG("fill", o.Farbe)
+		s.WriteString(`/>`)
+	}
 }

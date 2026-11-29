@@ -3,6 +3,8 @@
 package canvas
 
 import (
+	"image"
+	"image/color"
 	"math"
 	"testing"
 
@@ -130,5 +132,83 @@ func TestStempelWerkzeugStil(t *testing.T) {
 func TestStempelgroesseMitFaktor(t *testing.T) {
 	if g := StilMitFaktor(2).Stempelgroesse; g != 96 {
 		t.Errorf("Faktor 2: %v, Soll 96", g)
+	}
+}
+
+// F-1094: Bei Faktor 2 hält der Anschlag der Größe 8 px (4 · Faktor), und er übersteht tools.ini hin und zurück.
+func TestStempelgroesseRundlaufMitFaktor(t *testing.T) {
+	neu := func() *Sitzung {
+		d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 2400, 2200))) // Faktor 2
+		if err != nil {
+			t.Fatal(err)
+		}
+		return NeueSitzung(d)
+	}
+	s := neu()
+	s.SetzeWerkzeug(WerkzeugStempel)
+	for range 20 {
+		s.StempelGroessenStufe(-1)
+	}
+	if g := s.stilVon(WerkzeugStempel).Stempelgroesse; g != 8 {
+		t.Fatalf("Anschlag %v, Soll 8", g)
+	}
+	text, err := settings.FormatWerkzeugStile(s.WerkzeugStile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	stile, warn := settings.ParseWerkzeugStile("t", text)
+	if len(warn) != 0 {
+		t.Fatalf("Warnungen %q", warn)
+	}
+	s2 := neu()
+	s2.SetzeWerkzeugStile(stile)
+	if g := s2.stilVon(WerkzeugStempel).Stempelgroesse; g != 8 {
+		t.Errorf("nach tools.ini %v, Soll 8", g)
+	}
+}
+
+// F-1096: Bei mehreren gewählten Stempeln zeigt die Leiste ihr gemeinsames Zeichen und ihre Größe, bei verschiedenen
+// keines bzw. 0 („gemischt“); ist die Hauptauswahl kein Stempel, gelten die gewählten Stempel.
+func TestStempelGemischt(t *testing.T) {
+	s := blasenSitzung(t)
+	a, _ := s.D.Hinzufuegen(document.Stempel{Name: "check", Bereich: document.R(document.Pt(10, 10), document.Pt(58, 58))})
+	s.D.Hinzufuegen(document.Stempel{Name: "check", Bereich: document.R(document.Pt(100, 10), document.Pt(148, 58))})
+	k, _ := s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(200, 200), document.Pt(250, 250))})
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.WaehleAlle()
+	s.Auswahl = k
+	if s.Stempelzeichen() != "check" || s.Stempelgroesse() != 48 {
+		t.Errorf("gleiche: %q %v", s.Stempelzeichen(), s.Stempelgroesse())
+	}
+	o, _ := s.D.Objekt(a)
+	v := o.(document.Stempel)
+	v.Name, v.Bereich = "cross", document.R(document.Pt(10, 10), document.Pt(50, 50))
+	if err := s.D.Ersetzen(v); err != nil {
+		t.Fatal(err)
+	}
+	if s.Stempelzeichen() != "" || s.Stempelgroesse() != 0 {
+		t.Errorf("verschiedene: %q %v", s.Stempelzeichen(), s.Stempelgroesse())
+	}
+}
+
+// Farbfelder des Stempels (ADR-0052 Punkt 7): Vordergrund = Zeichen, Füllung = Plakette; Tauschen tauscht beide.
+func TestStempelFarbfelder(t *testing.T) {
+	rot, blau := color.NRGBA{R: 200, A: 255}, color.NRGBA{B: 200, A: 255}
+	v := document.Stempel{Name: "check", Bereich: document.R(document.Pt(0, 0), document.Pt(24, 24)), Farbe: rot, Grund: blau}
+	if c, ok := objektFarbe(v, FeldFuellung); !ok || c != blau {
+		t.Errorf("Füllung %v %v", c, ok)
+	}
+	if c, ok := objektFarbe(v, FeldVordergrund); !ok || c != rot {
+		t.Errorf("Vordergrund %v %v", c, ok)
+	}
+	n := UmgefaerbtIn(v, FeldFuellung, rot).(document.Stempel)
+	if n.Grund != rot || n.Farbe != rot {
+		t.Errorf("umgefärbt %+v", n)
+	}
+	if g := Getauscht(v).(document.Stempel); g.Farbe != blau || g.Grund != rot {
+		t.Errorf("getauscht %+v", g)
+	}
+	if !hatFuellung(v) {
+		t.Error("Stempel ohne Füllung")
 	}
 }

@@ -52,14 +52,36 @@ func neuerStempel(st Stil, m document.Punkt) document.Stempel {
 		Farbe: st.Farbe, Grund: st.Fuellung}
 }
 
-// Stempelzeichen ist das Zeichen, das die rechte Leiste zeigt: das des gewählten Stempels, sonst das des Werkzeugs.
-func (s *Sitzung) Stempelzeichen() string {
+// gewaehlteStempel sind die gewählten Stempel, die Hauptauswahl zuerst (wie die übrigen Werte der Leiste bei
+// Mehrfachauswahl, ADR-0039 Nachtrag 4).
+func (s *Sitzung) gewaehlteStempel() []document.Stempel {
+	var r []document.Stempel
 	if o, ok := s.D.Objekt(s.Auswahl); ok {
 		if v, ok := o.(document.Stempel); ok {
-			return v.Name
+			r = append(r, v)
 		}
 	}
-	return s.stilVon(WerkzeugStempel).Stempel
+	for _, o := range s.gewaehlteObjekte() {
+		if v, ok := o.(document.Stempel); ok && v.ID != s.Auswahl {
+			r = append(r, v)
+		}
+	}
+	return r
+}
+
+// Stempelzeichen ist das Zeichen, das die rechte Leiste zeigt: das der gewählten Stempel, "" wenn sie verschiedene
+// tragen (keine Kachel hervorgehoben, F-1096), ohne gewählten Stempel das des Werkzeugs.
+func (s *Sitzung) Stempelzeichen() string {
+	st := s.gewaehlteStempel()
+	if len(st) == 0 {
+		return s.stilVon(WerkzeugStempel).Stempel
+	}
+	for _, v := range st[1:] {
+		if v.Name != st[0].Name {
+			return ""
+		}
+	}
+	return st[0].Name
 }
 
 // SetzeStempelzeichen wählt das Zeichen name für folgende Stempel und setzt das Farbpaar des Werkzeugs auf dessen
@@ -93,8 +115,8 @@ func (s *Sitzung) StempelGroessenStufe(richtung int) bool {
 		return false
 	}
 	schritt := 8 * s.faktor() * float64(richtung)
-	s.aendereStil(WerkzeugStempel, func(st *Stil) {
-		st.Stempelgroesse = math.Max(document.MinStempel, math.Min(document.MaxSchrift, st.Stempelgroesse+schritt))
+	s.aendereStil(WerkzeugStempel, func(st *Stil) { // Untergrenze mal Faktor (F-1094)
+		st.Stempelgroesse = math.Max(document.MinStempel*s.faktor(), math.Min(document.MaxSchrift, st.Stempelgroesse+schritt))
 	})
 	var neu []document.Objekt
 	for _, o := range s.gewaehlteObjekte() {
@@ -116,15 +138,20 @@ func (s *Sitzung) StempelGroessenStufe(richtung int) bool {
 	return ok
 }
 
-// Stempelgroesse ist die Größe, die die Leiste zeigt: die kürzere Seite des gewählten Stempels, sonst die des
-// Werkzeugs.
+// Stempelgroesse ist die Größe, die die Leiste zeigt: die kürzere Seite der gewählten Stempel (0, wenn sie
+// verschieden sind: „gemischt“, F-1096), ohne gewählten Stempel die des Werkzeugs.
 func (s *Sitzung) Stempelgroesse() float64 {
-	if o, ok := s.D.Objekt(s.Auswahl); ok {
-		if v, ok := o.(document.Stempel); ok {
-			return math.Min(v.Bereich.Breite(), v.Bereich.Hoehe())
+	st := s.gewaehlteStempel()
+	if len(st) == 0 {
+		return s.stilVon(WerkzeugStempel).Stempelgroesse
+	}
+	kurz := func(v document.Stempel) float64 { return math.Min(v.Bereich.Breite(), v.Bereich.Hoehe()) }
+	for _, v := range st[1:] {
+		if kurz(v) != kurz(st[0]) {
+			return 0
 		}
 	}
-	return s.stilVon(WerkzeugStempel).Stempelgroesse
+	return kurz(st[0])
 }
 
 // zieheStempelGriff liefert v mit der Ecke art an p: Die gegenüberliegende Ecke bleibt, das Seitenverhältnis auch,

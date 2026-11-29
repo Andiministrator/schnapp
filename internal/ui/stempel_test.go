@@ -32,6 +32,7 @@ func TestEditorZeichnetStempelWieRenderer(t *testing.T) {
 		vorn, grund := canvas.StempelFarben(z.Name)
 		if i%2 == 1 {
 			grund = color.NRGBA{}
+			vorn.A = 128 // durchscheinend: Überlappungen decken einmal wie im Renderer (F-1096)
 		}
 		x := float64(i%6)*64 + 8
 		y := float64(i/6)*66 + 6

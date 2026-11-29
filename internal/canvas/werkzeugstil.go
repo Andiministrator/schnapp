@@ -267,6 +267,7 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 			if _, bekannt := icons.StempelNach(e.Stempel); gilt("stamp") && bekannt {
 				st.Stempel = e.Stempel
 			}
+			// Die Stufe hält mindestens 4 px mal Faktor, in der Datei steht also nie weniger als 4 (F-1094).
 			if gilt("stamp_size") && e.Stempelgroesse >= document.MinStempel && e.Stempelgroesse <= document.MaxSchrift {
 				st.Stempelgroesse = begrenze(e.Stempelgroesse, document.MaxSchrift)
 			}

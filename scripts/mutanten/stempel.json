@@ -59,8 +59,8 @@
     "name": "SP9 Plakette im Export in der Zeichenfarbe",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\t\tif t.Grund {\n\t\t\t\t\ts.farbeSVG(\"fill\", o.Grund)",
-    "neu": "\t\t\t\tif t.Grund {\n\t\t\t\t\ts.farbeSVG(\"fill\", o.Farbe)"
+    "alt": "\t\ts.farbeSVG(\"fill\", o.Grund)\n\t\ts.WriteString(`/>`)\n\t}\n\tif d := pfad(teile, false)",
+    "neu": "\t\ts.farbeSVG(\"fill\", o.Farbe)\n\t\ts.WriteString(`/>`)\n\t}\n\tif d := pfad(teile, false)"
   },
   {
     "name": "SP10 Renderer Farben vertauscht",
@@ -180,5 +180,68 @@
     "paket": "./internal/canvas",
     "alt": "\tcase document.Stempel:\n\t\treturn v.Verschoben(d)",
     "neu": "\tcase document.Stempel:\n\t\treturn v"
+  },
+  {
+    "name": "SP27 Plakette nicht als Ellipse (F-1091)",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/fileformat",
+    "alt": "\treturn s.Grund.A > 0 && z.Plakette == icons.PlaketteKreis",
+    "neu": "\treturn false && z.Plakette == icons.PlaketteKreis"
+  },
+  {
+    "name": "SP28 Zeichen als ein Pfad je Teil (F-1090)",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif d := pfad(teile, false); d != \"\" {\n\t\ts.WriteString(`<path`)\n\t\ts.attr(\"d\", d)\n\t\ts.farbeSVG(\"fill\", o.Farbe)\n\t\ts.WriteString(`/>`)\n\t}",
+    "neu": "\tfor _, t := range teile {\n\t\tif d := pfad([]document.StempelTeil{t}, false); d != \"\" {\n\t\t\ts.WriteString(`<path`)\n\t\t\ts.attr(\"d\", d)\n\t\t\ts.farbeSVG(\"fill\", o.Farbe)\n\t\t\ts.WriteString(`/>`)\n\t\t}\n\t}"
+  },
+  {
+    "name": "SP29 Plakette ohne Deckel (F-1091)",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "const plaketteSchritte = 64",
+    "neu": "const plaketteSchritte = 1024"
+  },
+  {
+    "name": "SP30 Namen mit Großbuchstaben (F-1095)",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {",
+    "neu": "\t\tif !(r >= 'A' && r <= 'z' || r >= '0' && r <= '9' || r == '-') {"
+  },
+  {
+    "name": "SP32 Stufe ohne Faktor in der Untergrenze (F-1094)",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tst.Stempelgroesse = math.Max(document.MinStempel*s.faktor(), math.Min(document.MaxSchrift, st.Stempelgroesse+schritt))",
+    "neu": "\t\tst.Stempelgroesse = math.Max(document.MinStempel, math.Min(document.MaxSchrift, st.Stempelgroesse+schritt))"
+  },
+  {
+    "name": "SP33 Gemischtes Zeichen als erstes (F-1096)",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Name != st[0].Name {\n\t\t\treturn \"\"\n\t\t}",
+    "neu": "\t\tif v.Name != st[0].Name {\n\t\t\tbreak\n\t\t}"
+  },
+  {
+    "name": "SP34 Gemischte Größe als erste (F-1096)",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif kurz(v) != kurz(st[0]) {\n\t\t\treturn 0\n\t\t}",
+    "neu": "\t\tif kurz(v) != kurz(st[0]) {\n\t\t\tbreak\n\t\t}"
+  },
+  {
+    "name": "SP35 Nur Hauptauswahl als Stempel (F-1096)",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v, ok := o.(document.Stempel); ok && v.ID != s.Auswahl {\n\t\t\tr = append(r, v)\n\t\t}",
+    "neu": "\t\tif v, ok := o.(document.Stempel); ok && false {\n\t\t\tr = append(r, v)\n\t\t}"
+  },
+  {
+    "name": "SP36 Farbpaar: Plakette nicht als Füllung (F-1096)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase document.Stempel:\n\t\tif f == FeldFuellung {\n\t\t\tv.Grund = c",
+    "neu": "\tcase document.Stempel:\n\t\tif f == FeldFuellung {\n\t\t\tv.Farbe = c"
   }
 ]

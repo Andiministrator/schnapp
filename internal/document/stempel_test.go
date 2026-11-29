@@ -4,6 +4,7 @@ package document
 
 import (
 	"image/color"
+	"strings"
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/icons"
@@ -121,5 +122,27 @@ func TestStempelWarnungRahmen(t *testing.T) {
 	}
 	if len(ohne) != 5 || len(mit) != 3 || !nahe(links, 10) { // 3 Trapeze + „!“ (2) ohne; Plakette + „!“ mit
 		t.Errorf("ohne Plakette %d Teile (links %v), mit %d", len(ohne), links, len(mit))
+	}
+}
+
+// F-1095: Namen nur aus a–z, 0–9 und „-“, 1 bis 64 Zeichen.
+func TestStempelNameGueltig(t *testing.T) {
+	for _, n := range []string{"check", "x-2", strings.Repeat("a", 64)} {
+		if !StempelNameGueltig(n) {
+			t.Errorf("%q abgelehnt", n)
+		}
+	}
+	for _, n := range []string{"", "a\nb", "Check", "a b", "\u202echeck", strings.Repeat("a", 65), "häkchen"} {
+		if StempelNameGueltig(n) || (Stempel{Name: n, Bereich: R(Pt(0, 0), Pt(24, 24))}).pruefe() == nil {
+			t.Errorf("%q angenommen", n)
+		}
+	}
+}
+
+// F-1091: Die runde Plakette hat höchstens 64 Schritte je Viertel, auch riesig.
+func TestStempelPlaketteGedeckelt(t *testing.T) {
+	riesig := Stempel{Name: "minus", Bereich: R(Pt(-9e5, -9e5), Pt(9e5, 9e5)), Grund: color.NRGBA{A: 255}}
+	if n := len(StempelTeile(riesig)[0].Punkte); n > 256 || n < 64 {
+		t.Errorf("Plakette mit %d Punkten", n)
 	}
 }
