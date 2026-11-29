@@ -689,10 +689,9 @@ func (e *editor) zerstoert(fensterErr error) error {
 		}
 	}
 	e.kopierenAbwarten()
-	e.einfuegenAbwarten(wechselFrist)           // ein laufendes „New from clipboard“ legt zu Ende ab (F-988)
-	e.bibliothekArbeitAbwarten(wechselFrist)    // Schlagworte/Papierkorb der Ansicht schreiben zu Ende (F-708)
-	e.exportMehrereAbwarten(exportMehrereFrist) // Export mehrerer: anhalten, die laufende Aufnahme abwarten (ADR-0055)
-	e.s.TextBestaetigen()                       // getippter Text geht nicht verloren (ADR-0021 Punkt 6)
+	e.einfuegenAbwarten(wechselFrist)        // ein laufendes „New from clipboard“ legt zu Ende ab (F-988)
+	e.bibliothekArbeitAbwarten(wechselFrist) // Schlagworte/Papierkorb der Ansicht schreiben zu Ende (F-708)
+	e.s.TextBestaetigen()                    // getippter Text geht nicht verloren (ADR-0021 Punkt 6)
 	if e.s.Zieht() {
 		e.s.Abbrechen()
 	}
@@ -717,6 +716,9 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Ende, sonst blieben eine halbe temporäre Datei oder im Rückfall ein gekürztes Ziel liegen (ADR-0046 Punkt 6, F-1009);
 	// ein weiteres Signal beendet das Warten.
 	e.speichernUnterAbwarten(unterFrist)
+	// Ebenso der Export mehrerer: er schreibt nur außerhalb der Ablage, sein Warten kommt nach dem Notspeichern
+	// (ADR-0055 Punkt 5, Kritik 7eb99f1 K-3).
+	e.exportMehrereAbwarten(exportMehrereFrist)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }
 
@@ -1302,7 +1304,7 @@ type exportErgebnis struct {
 // Antwort kommt erst nach der Wahl des Nutzers; sie weckt das Fenster, geschrieben wird in der Ereignisschleife
 // (exportAbholen), wie bei der Signalwache (F-77). Nur ein Dialog zugleich.
 func (e *editor) exportStarten() {
-	if e.exportOffen || e.unter.offen || e.s.Zieht() || e.wechsel.laedt { // während des Ladens einer anderen Aufnahme nicht (F-652)
+	if e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt { // während des Ladens einer anderen Aufnahme nicht (F-652)
 		return
 	}
 	e.exportOffen = true

@@ -460,8 +460,8 @@
     "name": "WS1 Export-Dialog während des Ladens",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "if e.exportOffen || e.unter.offen || e.s.Zieht() || e.wechsel.laedt {",
-    "neu": "if e.exportOffen || e.unter.offen || e.s.Zieht() {"
+    "alt": "if e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht() || e.wechsel.laedt {",
+    "neu": "if e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht() {"
   },
   {
     "name": "WS2 Bearbeiten ruht während des Ladens nicht",

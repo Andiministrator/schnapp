@@ -9,15 +9,20 @@ import (
 	"image/color"
 	"image/png"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/layout"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/portal"
 )
 
@@ -317,4 +322,220 @@ func TestExportMehrereAusDerLeiste(t *testing.T) {
 	if !strings.Contains(l.e.meldung.Text, "Export stopped after 1 of 3") || !strings.Contains(l.e.meldung.Text, "as JPEG") {
 		t.Errorf("Meldung %+v", l.e.meldung)
 	}
+}
+
+// Kritik 7eb99f1 K-1: KDE liefert den Ordner mit Schrägstrich am Ende; eine Datei statt eines Ordners (altes Portal)
+// wird vorab abgelehnt, eine nicht lokale Adresse ebenso.
+func TestExportMehrereOrdnerAdressen(t *testing.T) {
+	l := bibLauf(t, 3)
+	ordner := t.TempDir()
+	mitOrdnerDialog(t, ordner+"/", "", nil)
+	l.exportMehrere(l.rel(0), l.rel(2))
+	if got := dateienIn(t, ordner); len(got) != 2 {
+		t.Errorf("mit Schrägstrich: Dateien %q, Meldung %q", got, l.e.meldung.Text)
+	}
+	datei := filepath.Join(ordner, "keinordner.png")
+	if err := os.WriteFile(datei, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mitOrdnerDialog(t, datei, "", nil)
+	l.exportMehrere(l.rel(0))
+	if !strings.Contains(l.e.meldung.Text, "not a folder") || !l.e.meldung.Fehler {
+		t.Errorf("Datei als Ziel: %+v", l.e.meldung)
+	}
+	alt := mehrExportDialog
+	mehrExportDialog = func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{URI: "https://beispiel.invalid/ordner/"}, nil
+	}
+	l.exportMehrere(l.rel(0))
+	mehrExportDialog = alt
+	if !strings.Contains(l.e.meldung.Text, "only local files") {
+		t.Errorf("nicht lokal: %+v", l.e.meldung)
+	}
+	mitOrdnerDialog(t, "", "", portal.ErrKeinPortal)
+	l.exportMehrere(l.rel(0))
+	if !strings.Contains(l.e.meldung.Text, "desktop portal missing") || !l.e.meldung.Fehler {
+		t.Errorf("kein Portal: %+v", l.e.meldung)
+	}
+}
+
+// Kritik 7eb99f1 K-2, K-6: Esc des Exports lässt eine haltende Meldung stehen; Esc im Schlagwortfeld der Ansicht
+// schließt das Feld und hält den Export nicht an.
+func TestExportMehrereEscReihenfolge(t *testing.T) {
+	l := bibLauf(t, 3)
+	ordner := t.TempDir()
+	mitOrdnerDialog(t, ordner, "", nil)
+	tor := make(chan struct{})
+	angekommen := make(chan string, 4)
+	alt := schreibeNeu
+	schreibeNeu = func(pfad string, f func(io.Writer) error) error {
+		angekommen <- pfad
+		<-tor
+		return alt(pfad, f)
+	}
+	t.Cleanup(func() { schreibeNeu = alt })
+	l.e.exportMehrereStarten([]string{l.rel(0), l.rel(2)})
+	l.warte(func() bool { return l.e.mexp.laeuft })
+	<-angekommen
+	b := &l.e.bibl
+	b.r.SetzeFokus(0)
+	l.taste(key.NameF2, 0)
+	if b.bearbeite == "" {
+		t.Fatal("Feld nicht offen")
+	}
+	l.taste(key.NameEscape, 0)
+	if b.bearbeite != "" || l.e.mexp.abbruch.Load() {
+		t.Errorf("Esc im Feld: Feld %q, Export angehalten %v", b.bearbeite, l.e.mexp.abbruch.Load())
+	}
+	l.e.meldeHaltend(haltVerwerfen, "Speichern gescheitert", true)
+	l.taste(key.NameEscape, 0)
+	if !l.e.mexp.abbruch.Load() || l.e.meldungHaelt != haltVerwerfen {
+		t.Errorf("Esc: angehalten %v, hält %v, Meldung %q", l.e.mexp.abbruch.Load(), l.e.meldungHaelt, l.e.meldung.Text)
+	}
+	close(tor)
+	l.warte(func() bool { return !l.e.mexp.laeuft })
+}
+
+// Kritik 7eb99f1 K-4: An der Leinwand geht eine laufende Texteingabe dem Anhalten vor.
+func TestExportMehrereEscTexteingabeGehtVor(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	ordner := t.TempDir()
+	mitOrdnerDialog(t, ordner, "", nil)
+	tor := make(chan struct{})
+	alt := schreibeNeu
+	schreibeNeu = func(pfad string, f func(io.Writer) error) error { <-tor; return alt(pfad, f) }
+	t.Cleanup(func() { schreibeNeu = alt })
+	l.e.exportMehrereStarten([]string{l.rel(0), l.rel(2)})
+	l.warte(func() bool { return l.e.mexp.laeuft })
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugText)
+	l.e.s.Druecken(l.e.s.Abb.ZuFenster(document.Pt(10, 10)), canvas.TastePrimaer)
+	l.e.s.Loslassen(l.e.s.Abb.ZuFenster(document.Pt(10, 10)))
+	if !l.e.s.TextLaeuft() {
+		t.Fatal("keine Texteingabe")
+	}
+	l.fokusiere(l.e)
+	l.taste(key.NameEscape, 0)
+	if l.e.mexp.abbruch.Load() || l.e.s.TextLaeuft() {
+		t.Errorf("Export angehalten %v, Text läuft %v", l.e.mexp.abbruch.Load(), l.e.s.TextLaeuft())
+	}
+	close(tor)
+	l.warte(func() bool { return !l.e.mexp.laeuft })
+}
+
+// Kritik 7eb99f1 K-4 (EM12, EM14 und Fehlerwege): Zählung nach Abbruch mit Gescheiterten, Menüeintrag grau ohne
+// Markierung, aktBibExport wirkt, Ablehnung bei laufendem Zug, erschöpfte Namen, SVG-Grenze, leere Menge.
+func TestExportMehrereRandfaelle(t *testing.T) {
+	l := bibLauf(t, 3)
+	l.e.exportMehrereFertig(mehrExportEnde{ordner: "o", n: 4, geschrieben: 1, fehlgeschlagen: 1, err: errors.New("x"),
+		abgebrochen: true})
+	if m := l.e.meldung.Text; !strings.Contains(m, "Export stopped after 2 of 4") || !strings.Contains(m, "Exported 1 capture") {
+		t.Errorf("Abbruch: %q", m)
+	}
+	l.e.exportMehrereFertig(mehrExportEnde{ordner: "o", n: 4, abgebrochen: true})
+	if m := l.e.meldung.Text; strings.Contains(m, "Exported 0") {
+		t.Errorf("Abbruch vor der ersten: %q", m)
+	}
+	if en := l.e.bibExportEintrag(); en.an || !strings.Contains(en.erklaerung, "Mark captures first") {
+		t.Errorf("ohne Markierung: %+v", en)
+	}
+	l.klickMit(l.bibKachel(0), key.ModShortcut)
+	l.klickMit(l.bibKachel(2), key.ModShortcut)
+	if en := l.e.bibExportEintrag(); !en.an || !strings.Contains(en.text, "2 captures") {
+		t.Errorf("mit Markierung: %+v", en)
+	}
+	l.e.exportOffen = true
+	if en := l.e.bibExportEintrag(); en.an || !strings.Contains(en.erklaerung, "file dialog") {
+		t.Errorf("anderer Dialog offen: %+v", en)
+	}
+	l.e.exportOffen = false
+	ordner := t.TempDir()
+	anfragen := mitOrdnerDialog(t, ordner, "", nil)
+	l.e.wirkung(aktBibExport)(layout.Context{})
+	l.warte(func() bool { return !l.e.mexp.dialog && !l.e.mexp.laeuft })
+	if len(*anfragen) != 1 || len(dateienIn(t, ordner)) != 2 {
+		t.Errorf("aktBibExport: Anfragen %d, Dateien %q", len(*anfragen), dateienIn(t, ordner))
+	}
+	// Namen erschöpft: jeder Name ist belegt.
+	belegt := func(string, func(io.Writer) error) error { return export.ErrZielVorhanden }
+	alt := schreibeNeu
+	schreibeNeu = belegt
+	err := exportiereEine(mehrExportAuftrag{name: "a", abs: l.pfade[0]}, ordner, export.PNG)
+	schreibeNeu = alt
+	if !errors.Is(err, fs.ErrExist) {
+		t.Errorf("Namen erschöpft: %v", err)
+	}
+	// Abzug der offenen gescheitert (K-7): gescheitert, nicht aus der Datei.
+	if err := exportiereEine(mehrExportAuftrag{name: "a", abs: l.pfade[0], err: errors.New("Zug")}, ordner, export.PNG); err == nil {
+		t.Error("gescheiterter Abzug exportiert")
+	}
+	// Leere Menge startet nichts.
+	l.e.exportMehrereStarten(nil)
+	if l.e.mexp.dialog {
+		t.Error("leere Menge öffnet den Dialog")
+	}
+}
+
+// Kritik 7eb99f1 K-5: Der Ordnerdialog sperrt die anderen Dateidialoge und umgekehrt.
+func TestExportMehrereEinDialog(t *testing.T) {
+	l := bibLauf(t, 3)
+	tor := make(chan struct{})
+	alt := mehrExportDialog
+	mehrExportDialog = func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		<-tor
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
+	t.Cleanup(func() { mehrExportDialog = alt })
+	l.e.exportMehrereStarten([]string{l.rel(0)})
+	l.e.exportStarten()
+	l.e.speichernUnterStarten()
+	l.e.oeffnenStarten()
+	if l.e.exportOffen || l.e.unter.offen || l.e.oeffnenOffen {
+		t.Errorf("zweiter Dialog: Export %v, Speichern unter %v, Öffnen %v", l.e.exportOffen, l.e.unter.offen, l.e.oeffnenOffen)
+	}
+	close(tor)
+	l.warte(func() bool { return !l.e.mexp.dialog })
+}
+
+// Kritik 7eb99f1 K-3: Das Schließen speichert erst und wartet danach auf den Export.
+func TestExportMehrereZerstoertSpeichertZuerst(t *testing.T) {
+	l := bibLauf(t, 3)
+	ordner := t.TempDir()
+	mitOrdnerDialog(t, ordner, "", nil)
+	tor := make(chan struct{})
+	angekommen := make(chan string, 4)
+	alt := schreibeNeu
+	schreibeNeu = func(pfad string, f func(io.Writer) error) error {
+		angekommen <- pfad
+		<-tor
+		return alt(pfad, f)
+	}
+	t.Cleanup(func() { schreibeNeu = alt })
+	altFrist := exportMehrereFrist
+	exportMehrereFrist = 50 * time.Millisecond
+	t.Cleanup(func() { exportMehrereFrist = altFrist })
+	l.e.exportMehrereStarten([]string{l.rel(0), l.rel(2)})
+	l.warte(func() bool { return l.e.mexp.laeuft })
+	<-angekommen
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(1, 1), document.Pt(5, 5))}); err != nil {
+		t.Fatal(err)
+	}
+	gespeichert := false
+	l.e.speichern = func(d *document.Dokument) (Gespeichert, error) {
+		if l.e.mexp.abbruch.Load() { // exportMehrereAbwarten hält zuerst an: es lief also vor dem Notspeichern
+			t.Error("auf den Export gewartet, bevor notgespeichert wurde")
+		}
+		gespeichert = true
+		return Gespeichert{}, nil
+	}
+	altAus := fehlerAusgabe
+	var aus strings.Builder
+	fehlerAusgabe = &aus
+	t.Cleanup(func() { fehlerAusgabe = altAus })
+	fertig := l.e.mexp.fertig
+	_ = l.e.zerstoert(nil)
+	if !gespeichert || !l.e.mexp.abbruch.Load() || !strings.Contains(aus.String(), "export was not finished") {
+		t.Errorf("gespeichert %v, Export angehalten %v, Fehlerausgabe %q", gespeichert, l.e.mexp.abbruch.Load(), aus.String())
+	}
+	close(tor)
+	<-fertig // die Goroutine schreibt zu Ende, bevor der Testordner verschwindet
 }

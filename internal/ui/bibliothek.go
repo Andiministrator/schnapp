@@ -1001,12 +1001,13 @@ func (e *editor) bibliothekTippe(text string) {
 func (e *editor) bibliothekTaste(gtx layout.Context, k key.Event) {
 	b := &e.bibl
 	enter := k.Name == key.NameReturn || k.Name == key.NameEnter
-	if k.Name == key.NameEscape && e.exportMehrereEsc() { // Export mehrerer anhalten (ADR-0055 Punkt 5)
+	// Export mehrerer anhalten (ADR-0055 Punkt 5); Esc im Schlagwort- oder Suchfeld gehört dem Feld (Kritik 7eb99f1 K-6).
+	if k.Name == key.NameEscape && b.bearbeite == "" && b.ziel != bibZielSuche && e.exportMehrereEsc() {
 		return
 	}
 	if k.Name == key.NameEscape && b.abbruch != nil && b.arbeitLaeuft { // Schlagworte vieler anhalten (F-1142)
 		b.abbruch.Store(true)
-		e.melde(i18n.T("Stopping after the current capture…"), false)
+		e.meldeNebenbei(i18n.T("Stopping after the current capture…"), false) // haltend bleibt (Kritik 7eb99f1 K-2)
 		return
 	}
 	if b.bearbeite != "" { // Schlagwortfeld offen: Enter übernimmt, Esc bricht ab, sonst wirkt nichts

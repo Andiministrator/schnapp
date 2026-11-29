@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -61,6 +62,7 @@ type mehrExportAuftrag struct {
 	name string // Dateiname ohne Endung
 	abs  string
 	d    *document.Dokument
+	err  error // der Abzug der offenen scheiterte: gescheitert, nie aus der Datei (Kritik 7eb99f1 K-7)
 }
 
 // formatAuswahl ist die Kennung der Auswahlliste „Format“ im Dialog.
@@ -83,6 +85,9 @@ var exportMehrereFrist = 5 * time.Second
 func (e *editor) exportMehrereGrau() string {
 	if e.mexp.dialog || e.mexp.laeuft {
 		return i18n.T("An export is still running. Please wait a moment, then try again.")
+	}
+	if e.exportOffen || e.oeffnenOffen || e.unter.offen { // ein Dateidialog zugleich (Kritik 7eb99f1 K-5)
+		return i18n.T("Another file dialog is open. Close it first.")
 	}
 	if e.bib == nil || e.bib.Bibliothek == nil {
 		return i18n.T("The library is not available.")
@@ -159,9 +164,13 @@ func (e *editor) exportMehrereGewaehlt(r mehrExportAntwort) {
 		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(r.err, "")), true)
 		return
 	}
-	ordner, err := portal.URIZuPfad(r.ergebnis.URI)
+	ordner, err := portal.URIZuOrdner(r.ergebnis.URI) // mit Schrägstrich am Ende (Kritik 7eb99f1 K-1)
 	if err != nil {
 		e.meldeNebenbei(i18n.T("Could not export: only local files can be written."), true)
+		return
+	}
+	if st, err := os.Stat(ordner); err != nil || !st.IsDir() { // ein altes Portal ohne directory lieferte eine Datei (K-8)
+		e.meldeNebenbei(i18n.T("Could not export: the chosen target is not a folder."), true)
 		return
 	}
 	if e.bib == nil || e.bib.Bibliothek == nil {
@@ -184,7 +193,9 @@ func (e *editor) exportMehrereGewaehlt(r mehrExportAntwort) {
 		a := mehrExportAuftrag{name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), abs: abs}
 		if e.istOffen(abs) {
 			e.s.TextBestaetigen()
-			if d, err := e.s.D.Abzug(); err == nil {
+			if d, err := e.s.D.Abzug(); err != nil {
+				a.err = err
+			} else {
 				a.d = d
 			}
 		}
@@ -238,6 +249,9 @@ const maxNamensVersuche = 99
 
 // exportiereEine lädt, prüft, rendert einmal in den Speicher und schreibt unter dem ersten freien Namen.
 func exportiereEine(a mehrExportAuftrag, ordner string, f export.Format) error {
+	if a.err != nil {
+		return a.err
+	}
 	d := a.d
 	if d == nil {
 		g, err := fileformat.Oeffne(a.abs)
@@ -289,7 +303,7 @@ func (e *editor) exportMehrereEsc() bool {
 		return false
 	}
 	e.mexp.abbruch.Store(true)
-	e.melde(i18n.T("Stopping the export after the current capture…"), false)
+	e.meldeNebenbei(i18n.T("Stopping the export after the current capture…"), false) // haltend bleibt (Kritik K-2)
 	return true
 }
 
@@ -301,7 +315,7 @@ func (e *editor) exportMehrereFertig(r mehrExportEnde) {
 		teile = append(teile, fmt.Sprintf(i18n.N("Export stopped after %d of %d capture.", "Export stopped after %d of %d captures.",
 			r.n), r.geschrieben+r.zuGross+r.fehlgeschlagen, r.n))
 	}
-	if r.geschrieben > 0 || r.zuGross+r.fehlgeschlagen == 0 {
+	if r.geschrieben > 0 || (r.zuGross+r.fehlgeschlagen == 0 && !r.abgebrochen) { // kein „Exported 0“ nach Esc (K-8)
 		teile = append(teile, fmt.Sprintf(i18n.N("Exported %d capture as %s to “%s”.", "Exported %d captures as %s to “%s”.",
 			r.geschrieben), r.geschrieben, formatName(r.format), r.ordner))
 	}
@@ -311,7 +325,7 @@ func (e *editor) exportMehrereFertig(r mehrExportEnde) {
 	}
 	if r.fehlgeschlagen > 0 {
 		teile = append(teile, fmt.Sprintf(i18n.N("Could not export %d of %d capture: %v.", "Could not export %d of %d captures: %v.",
-			r.n), r.fehlgeschlagen, r.n, strings.TrimRight(exportFehlerText(r.err, ""), ".")))
+			r.fehlgeschlagen), r.fehlgeschlagen, r.n, strings.TrimRight(exportFehlerText(r.err, ""), "."))) // Zahl des Verbs (K-8)
 	}
 	e.meldeNebenbei(strings.Join(teile, " "), r.fehlgeschlagen > 0 || r.zuGross > 0)
 }

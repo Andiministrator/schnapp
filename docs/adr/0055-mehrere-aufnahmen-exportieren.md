@@ -46,6 +46,23 @@ der Ansicht) mit Schlagworten versehen. Offen aus Karte #373 ist Teil b: **expor
    das Original preis, eine von gerenderten Dateien hinterließe Dateien ohne Eigentümer. Wer mehrere weitergeben will,
    exportiert in einen Ordner. Eine einzelne Vorschau lässt sich wie bisher öffnen und kopieren.
 
+## Nach der Kritik (Fable, Commit 7eb99f1, 29.11.2026, F-1164 bis F-1171)
+- **Ordner mit Schrägstrich (K-1, P1):** KDE liefert den Ordner als `file:///…/ordner/`, wenn man im Zielordner „OK“
+  drückt (`KDirOperator` hängt den Schrägstrich an). `portal.URIZuOrdner` nimmt ihn an, die Wurzel nicht; danach prüft
+  der Export, dass das Ziel ein Ordner ist (ein altes Portal ohne `directory` lieferte eine Datei).
+- **Meldungen beim Anhalten (K-2):** Esc meldet über `meldeNebenbei`; eine haltende Meldung (Verwerfen-Warnung,
+  Fenster-Warnung) bleibt stehen. Ebenso das Anhalten der Schlagworte vieler.
+- **Schließen (K-3):** Das Warten auf den Export steht am Ende von `zerstoert`, nach dem Notspeichern (wie
+  „Save As…“, F-1016).
+- **Ein Dateidialog zugleich (K-5):** Ordnerdialog, Export, Öffnen und „Save As…“ sperren sich gegenseitig; der
+  Menüeintrag sagt „Another file dialog is open.“
+- **Esc in Feldern der Ansicht (K-6):** Im Schlagwort- oder Suchfeld gehört Esc dem Feld, der Export läuft weiter.
+- **Abzug der offenen gescheitert (K-7):** zählt als gescheitert, nie Rückfall auf die Datei (die trüge eine
+  ungespeicherte Schwärzung nicht).
+- **Meldungstexte (K-8):** Zahl des Verbs nach den gescheiterten; nach Esc vor der ersten Aufnahme kein „Exported 0“.
+- **Tests (K-4):** EM12, EM14 und die Verdrahtung (Zerstören, Esc-Vorrang der Texteingabe, Menü der Ansicht) und
+  Fehlerwege getestet; Mutanten EM15–EM24.
+
 ## Erwogene Alternativen
 - **Kopieren als `text/uri-list` gerenderter Dateien unter `XDG_CACHE_HOME/schnapp/clipboard/`**, geräumt beim
   nächsten Kopieren: verworfen (Punkt 6), der Empfänger liest womöglich später, und die Dateien überleben einen Absturz.

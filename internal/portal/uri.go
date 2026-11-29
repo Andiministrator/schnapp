@@ -33,3 +33,13 @@ func URIZuPfad(uri string) (string, error) {
 	}
 	return filepath.Clean(p), nil
 }
+
+// URIZuOrdner ist URIZuPfad für einen Ordner (ADR-0055): Ein Schrägstrich am Ende ist dort gültig (KDE liefert ihn,
+// wenn man im Zielordner „OK“ drückt); die Wurzel „file:///“ bleibt abgelehnt.
+func URIZuOrdner(uri string) (string, error) {
+	ohne := strings.TrimRight(uri, "/")
+	if strings.HasSuffix(strings.ToLower(ohne), "file:") || strings.HasSuffix(ohne, "://localhost") {
+		return "", ErrKeineDatei // nur die Wurzel: nicht als Exportziel
+	}
+	return URIZuPfad(ohne)
+}

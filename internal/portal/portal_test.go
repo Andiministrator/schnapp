@@ -421,3 +421,22 @@ func TestOrdnerMitAuswahl(t *testing.T) {
 		t.Errorf("ohne choices: %+v %v", e, err)
 	}
 }
+
+// ADR-0055, Kritik 7eb99f1 K-1: Ein Ordner darf mit Schrägstrich enden; die Wurzel und Fremdes bleiben abgelehnt.
+func TestURIZuOrdner(t *testing.T) {
+	for uri, soll := range map[string]string{
+		"file:///home/x/Ordner/":      "/home/x/Ordner",
+		"file:///home/x/Ordner":       "/home/x/Ordner",
+		"file://localhost/a%20b//":    "/a b",
+		"file:///":                    "",
+		"file://":                     "",
+		"file://localhost/":           "",
+		"https://beispiel.invalid/x/": "",
+		"file://anderer-rechner/x/":   "",
+	} {
+		got, err := URIZuOrdner(uri)
+		if (soll == "") != (err != nil) || got != soll {
+			t.Errorf("%q: %q, %v (soll %q)", uri, got, err, soll)
+		}
+	}
+}

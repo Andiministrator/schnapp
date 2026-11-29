@@ -96,5 +96,75 @@
     "paket": "./internal/ui",
     "alt": "\tif n == 0 && grau == \"\" {",
     "neu": "\tif false && n == 0 && grau == \"\" {"
+  },
+  {
+    "name": "EM15 Ordner mit Schrägstrich abgelehnt (Kritik K-1)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tordner, err := portal.URIZuOrdner(r.ergebnis.URI)",
+    "neu": "\tordner, err := portal.URIZuPfad(r.ergebnis.URI)"
+  },
+  {
+    "name": "EM16 Ziel kein Ordner nicht geprüft (Kritik K-8)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif st, err := os.Stat(ordner); err != nil || !st.IsDir() {",
+    "neu": "\tif st, err := os.Stat(ordner); false && (err != nil || !st.IsDir()) {"
+  },
+  {
+    "name": "EM17 Abzug gescheitert, Datei exportiert (Kritik K-7)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a.err != nil {\n\t\treturn a.err\n\t}",
+    "neu": "\tif false && a.err != nil {\n\t\treturn a.err\n\t}"
+  },
+  {
+    "name": "EM18 Esc verdrängt haltende Meldung (Kritik K-2)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\te.meldeNebenbei(i18n.T(\"Stopping the export after the current capture…\"), false)",
+    "neu": "\te.melde(i18n.T(\"Stopping the export after the current capture…\"), false)"
+  },
+  {
+    "name": "EM19 anderer Dialog sperrt nicht (Kritik K-5)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.exportOffen || e.oeffnenOffen || e.unter.offen {",
+    "neu": "\tif false && (e.exportOffen || e.oeffnenOffen || e.unter.offen) {"
+  },
+  {
+    "name": "EM20 Exported 0 nach Esc (Kritik K-8)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": " && !r.abgebrochen) {",
+    "neu": " || r.abgebrochen) {"
+  },
+  {
+    "name": "EM21 Esc an der Leinwand vor der Texteingabe (Kritik K-4)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif !e.s.Zieht() && !e.s.TextLaeuft() && e.exportMehrereEsc() {",
+    "neu": "\t\t\tif e.exportMehrereEsc() {"
+  },
+  {
+    "name": "EM22 Esc im Feld der Ansicht hält Export an (Kritik K-6)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif k.Name == key.NameEscape && b.bearbeite == \"\" && b.ziel != bibZielSuche && e.exportMehrereEsc() {",
+    "neu": "\tif k.Name == key.NameEscape && e.exportMehrereEsc() {"
+  },
+  {
+    "name": "EM23 Zerstören wartet nicht auf den Export (Kritik K-4)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.exportMehrereAbwarten(exportMehrereFrist)\n\treturn errors.Join",
+    "neu": "\treturn errors.Join"
+  },
+  {
+    "name": "EM24 Ordnerdialog sperrt Export nicht (Kritik K-5)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.s.Zieht()",
+    "neu": "\tif e.exportOffen || e.unter.offen || e.s.Zieht()"
   }
 ]

@@ -1928,6 +1928,10 @@ msgid "An export is still running. Please wait a moment, then try again."
 msgstr ""
 
 #: internal/ui/export_mehrere.go
+msgid "Another file dialog is open. Close it first."
+msgstr ""
+
+#: internal/ui/export_mehrere.go
 msgid "The library is not available."
 msgstr ""
 
@@ -1939,6 +1943,10 @@ msgstr[1] ""
 
 #: internal/ui/export_mehrere.go
 msgid "Format"
+msgstr ""
+
+#: internal/ui/export_mehrere.go
+msgid "Could not export: the chosen target is not a folder."
 msgstr ""
 
 #: internal/ui/export_mehrere.go

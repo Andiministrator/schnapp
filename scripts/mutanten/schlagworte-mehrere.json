@@ -136,8 +136,8 @@
     "name": "SV4 Esc hält die Arbeit nicht an (F-1142)",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\t\tb.abbruch.Store(true)\n\t\te.melde(",
-    "neu": "\t\te.melde("
+    "alt": "\t\tb.abbruch.Store(true)\n\t\te.meldeNebenbei(",
+    "neu": "\t\te.meldeNebenbei("
   },
   {
     "name": "SV5 Arbeit prüft den Abbruch nicht (F-1142)",
