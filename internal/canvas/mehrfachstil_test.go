@@ -642,3 +642,25 @@ func TestEbenenlisteAnkerNachStrgA(t *testing.T) {
 		t.Errorf("gewählt %v, Soll [2 3] ab der Hauptauswahl", got)
 	}
 }
+
+// F-1149 (VX13), F-1145: „Keine“ bei mehreren lässt den gemerkten Farbton stehen wie der Einzelweg — ein Grau behält
+// den gezogenen Farbton.
+func TestMehrereKeineFuellungBehaeltGemerktenFarbton(t *testing.T) {
+	s := gemischt(t)
+	s.SetzeFeld(FeldFuellung)
+	grau := HSV{H: 200, S: 0, V: 0.5}
+	if !s.BeginneFarbZug() {
+		t.Fatal("BeginneFarbZug")
+	}
+	s.FarbZugHSV(grau, 255)
+	s.BeendeFarbZug()
+	if h := s.FarbeHSV(); h.H != 200 {
+		t.Fatalf("vor Keine Farbton %v, Soll 200", h.H)
+	}
+	if !s.KeineFuellung() {
+		t.Fatal("KeineFuellung")
+	}
+	if h := s.FarbeHSV(); h.H != 200 {
+		t.Errorf("nach Keine Farbton %v, Soll 200 (gemerkter Farbton verloren)", h.H)
+	}
+}

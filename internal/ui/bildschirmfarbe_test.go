@@ -16,6 +16,7 @@ import (
 
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
+	"gioui.org/layout"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/capture"
@@ -210,7 +211,7 @@ func TestBildschirmFarbeNachWechselVerworfen(t *testing.T) {
 	}
 }
 
-// F-1139: Die Pipette nennt Umschalt+Klick in der Fußzeile (die Hervorhebung während der Farbwahl prüft der Test nicht, F-1149).
+// F-1139: Die Pipette nennt Umschalt+Klick in der Fußzeile (Fokus, Einklappen und Hervorhebung: die Tests darunter, F-1149).
 func TestPipettenHinweis(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
 	l.maus(pointer.Move, mittenPunkt(l.e.seite.fw.pipRahmen), 0)
@@ -241,5 +242,59 @@ func TestZerstoertBrichtFarbwahlAb(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Error("Farbwahl läuft nach dem Schließen weiter")
+	}
+}
+
+// F-1149 (VX8): Auch mit Tastaturfokus, ohne Zeiger, nennt die Pipette Umschalt+Klick in der Fußzeile.
+func TestPipettenHinweisMitFokus(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.maus(pointer.Move, image.Pt(5, 500), 0) // Zeiger weit weg
+	l.fokusiere(&l.e.seite.fw.pipette)
+	l.setle()
+	if !l.fokus(&l.e.seite.fw.pipette) {
+		t.Fatal("Pipette ohne Fokus")
+	}
+	if h := l.e.hinweis(); !strings.Contains(h, "Ctrl+Shift+P") {
+		t.Errorf("Hinweis mit Fokus %q", h)
+	}
+}
+
+// F-1149 (VX9): Klappt die rechte Leiste ein, gilt der Hinweis der Pipette nicht weiter.
+func TestPipettenHinweisWegMitLeiste(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.maus(pointer.Move, mittenPunkt(l.e.seite.fw.pipRahmen), 0)
+	l.setle()
+	l.setle()
+	if h := l.e.hinweis(); !strings.Contains(h, "Ctrl+Shift+P") {
+		t.Fatalf("Hinweis vorher %q", h)
+	}
+	l.taste("B", key.ModShortcut|key.ModShift) // rechte Leiste einklappen
+	if l.e.seiteSichtbar(l.gtx()) {
+		t.Fatal("Leiste noch sichtbar")
+	}
+	if h := l.e.hinweis(); strings.Contains(h, "Ctrl+Shift+P") {
+		t.Errorf("Hinweis nach dem Einklappen %q", h)
+	}
+}
+
+// F-1149 (VX7): Während die Farbwahl über KWin läuft, ist die Pipette hervorgehoben wie die Pipette im Bild.
+func TestPipetteHervorgehobenWaehrendFarbwahl(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	_, tor := mitBildschirmFarbe(t, func() (color.NRGBA, error) { return color.NRGBA{}, capture.ErrAbgebrochen })
+	r := l.e.seite.fw.pipRahmen
+	auswahl := func() int {
+		b := headlessBild(t, l.fenst, func(gtx layout.Context) { l.e.frame(gtx) })
+		return zaehleFarbe(b.SubImage(r).(*image.RGBA), farbeAuswahl)
+	}
+	vorher := auswahl()
+	l.e.bildschirmFarbeStarten()
+	waehrend := auswahl()
+	if waehrend < r.Dx()*r.Dy()/2 || vorher >= waehrend/2 {
+		t.Errorf("Pipette %v: hervorgehobene Pixel vorher %d, während %d", r, vorher, waehrend)
+	}
+	tor <- struct{}{}
+	l.bildschirmFarbeWarte(t)
+	if n := auswahl(); n >= waehrend/2 {
+		t.Errorf("nach der Farbwahl noch %d hervorgehobene Pixel", n)
 	}
 }

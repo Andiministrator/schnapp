@@ -229,5 +229,54 @@
     "paket": "./internal/capture",
     "alt": "\t\"org.freedesktop.DBus.Error.UnknownInterface\": true,\n",
     "neu": ""
+  },
+  {
+    "name": "BF35 Pipette während der Farbwahl nicht hervorgehoben (F-1149 VX7)",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.PipetteLaeuft() || e.bfarbe.laeuft // auch während",
+    "neu": "e.s.PipetteLaeuft() // auch während"
+  },
+  {
+    "name": "BF36 Hinweis der Pipette nur mit Zeiger (F-1149 VX8)",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "fw.pipette.Hovered() || gtx.Focused(&fw.pipette) // Hinweis",
+    "neu": "fw.pipette.Hovered() // Hinweis"
+  },
+  {
+    "name": "BF37 Hinweis der Pipette nicht zurückgesetzt (F-1149 VX9)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tk.fw.pipHinweis = false\n",
+    "neu": ""
+  },
+  {
+    "name": "BF38 Verbindung ohne Kontext (F-1149 VX11)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "dbus.ConnectSessionBus(dbus.WithContext(ctx))",
+    "neu": "dbus.ConnectSessionBus()"
+  },
+  {
+    "name": "BF39 Keine bei mehreren vergisst den gemerkten Farbton (F-1149 VX13, F-1145)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "der gemerkte auch, wie einzeln (F-1145)\n",
+    "neu": "der gemerkte auch, wie einzeln (F-1145)\n\t\ts.hsvGemerkt = false\n"
+  },
+  {
+    "name": "BF40 Frist beim Verbinden gilt als fehlender Farbwähler (F-1149 V-5.3)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif ctx.Err() != nil { // Frist",
+    "neu": "\t\tif false { // Frist"
+  },
+  {
+    "name": "BF41 Frist beim Verbinden nur bei Abbruch erkannt (Kritik #414 K414-1)",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif ctx.Err() != nil { // Frist",
+    "neu": "\t\tif ctx.Err() == context.Canceled { // Frist"
   }
 ]

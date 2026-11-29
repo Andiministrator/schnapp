@@ -37,11 +37,19 @@ var rufeFarbwahl = func(ctx context.Context) (uint32, error) {
 	// Eigene Verbindung, damit sie nach dem Aufruf wieder zu ist; schon das Verbinden hält die Frist ein (F-1137).
 	c, err := verbindeFarbwahl(ctx)
 	if err != nil {
+		if ctx.Err() != nil { // Frist oder Abbruch beim Verbinden: kein Zeichen für einen fehlenden Farbwähler (F-1149)
+			return 0, fmt.Errorf("%w (%v)", ctx.Err(), err)
+		}
 		return 0, &nutzerFehler{sentinel: ErrKeinFarbwaehler, ursache: err}
 	}
 	defer c.Close()
 	var antwort struct{ RGBA uint32 }
 	err = c.Object(kwinDienst, farbwahlPfad).CallWithContext(ctx, farbwahlSchnittstelle+".pick", 0).Store(&antwort)
+	if err != nil && ctx.Err() != nil {
+		// Endet der Kontext während pick, schließt er auch die Verbindung (WithContext); deren Lesefehler kann den
+		// Kontextfehler des Aufrufs überholen. Frist bleibt Frist (Kritik #414 K414-3).
+		return 0, fmt.Errorf("%w (%v)", ctx.Err(), err)
+	}
 	return antwort.RGBA, err
 }
 
@@ -52,7 +60,8 @@ var verbindeFarbwahl = func(ctx context.Context) (*dbus.Conn, error) {
 
 // FarbeVomBildschirm lässt den Nutzer mit dem Farbwähler von KWin eine Farbe irgendwo auf dem Bildschirm wählen
 // (ADR-0054). Der Aufruf wartet, bis der Nutzer klickt oder abbricht, höchstens zeitgrenzeInteraktiv. Fehler:
-// ErrAbgebrochen (Esc, Rechtsklick), ErrKeinFarbwaehler, ErrFarbwahlLaeuft, sonst der Fehler des Busses.
+// ErrAbgebrochen (Esc, Rechtsklick), ErrKeinFarbwaehler, ErrFarbwahlLaeuft; endet ctx beim Verbinden oder während pick
+// (Frist, Schließen), der eingewickelte Kontextfehler (F-1149); sonst der Fehler des Busses.
 func FarbeVomBildschirm(ctx context.Context) (color.NRGBA, error) {
 	ctx, ende := context.WithTimeout(ctx, zeitgrenzeInteraktiv)
 	defer ende()

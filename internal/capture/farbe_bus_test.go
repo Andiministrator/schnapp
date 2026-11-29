@@ -34,7 +34,7 @@ func eigenerBus(t *testing.T) {
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
   <type>session</type>
-  <listen>unix:abstract=schnapp-farbwahl-`+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
+  <listen>unix:abstract=schnapp-farbwahl-`+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
   <auth>EXTERNAL</auth>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
@@ -55,7 +55,8 @@ func eigenerBus(t *testing.T) {
 	if err := c.Start(); err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { _ = c.Process.Kill(); _ = c.Wait() })
+	beende := func() { _ = c.Process.Kill(); _ = c.Wait() }
+	t.Cleanup(beende)
 	adresse := make(chan string, 1)
 	go func() {
 		a, _ := bufio.NewReader(aus).ReadString('\n')
@@ -64,6 +65,7 @@ func eigenerBus(t *testing.T) {
 	select {
 	case a := <-adresse:
 		if a == "" {
+			beende() // erst nach Wait ist fehler fertig geschrieben (kein Rennen mit der Kopier-Goroutine, F-1149)
 			t.Fatalf("dbus-daemon nannte keine Adresse: %s", fehler.String())
 		}
 		t.Setenv("DBUS_SESSION_BUS_ADDRESS", a)
@@ -115,5 +117,83 @@ func TestFarbwahlAufEigenemBus(t *testing.T) {
 	ende()
 	if _, err := FarbeVomBildschirm(ctx); err == nil {
 		t.Error("abgebrochener Kontext ohne Fehler")
+	}
+}
+
+// F-1149 (VX11): Die Verbindung der Farbwahl hängt am Kontext des Aufrufs — endet er, schließt sie sich.
+func TestFarbwahlVerbindungEndetMitKontext(t *testing.T) {
+	eigenerBus(t)
+	ctx, ende := context.WithCancel(context.Background())
+	c, err := verbindeFarbwahl(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if !c.Connected() {
+		t.Fatal("nicht verbunden")
+	}
+	ende()
+	frist := time.Now().Add(5 * time.Second)
+	for c.Connected() {
+		if time.Now().After(frist) {
+			t.Fatal("Verbindung bleibt nach dem Ende des Kontexts offen")
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+// F-1149 (V-5.3): Scheitert das Verbinden, weil die Frist abläuft, ist das kein fehlender Farbwähler.
+func TestFarbwahlFristBeimVerbindenIstKeinFehlenderFarbwaehler(t *testing.T) {
+	alt := verbindeFarbwahl
+	verbindeFarbwahl = func(ctx context.Context) (*dbus.Conn, error) {
+		<-ctx.Done()
+		return nil, errors.New("dial abgebrochen")
+	}
+	t.Cleanup(func() { verbindeFarbwahl = alt })
+	ctx, ende := context.WithCancel(context.Background())
+	ende()
+	_, err := FarbeVomBildschirm(ctx)
+	if errors.Is(err, ErrKeinFarbwaehler) || !errors.Is(err, context.Canceled) {
+		t.Errorf("Fehler %v, Soll Abbruch ohne ErrKeinFarbwaehler", err)
+	}
+	// Abgelaufene Frist ebenso (Kritik #414 K414-1).
+	fristCtx, fristEnde := context.WithDeadline(context.Background(), time.Now().Add(-time.Second))
+	defer fristEnde()
+	if _, err := FarbeVomBildschirm(fristCtx); errors.Is(err, ErrKeinFarbwaehler) || !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("Frist: %v, Soll DeadlineExceeded ohne ErrKeinFarbwaehler", err)
+	}
+	// Ohne abgelaufenen Kontext bleibt ein Verbindungsfehler „kein Farbwähler“.
+	verbindeFarbwahl = func(context.Context) (*dbus.Conn, error) { return nil, errors.New("kein Bus") }
+	if _, err := FarbeVomBildschirm(context.Background()); !errors.Is(err, ErrKeinFarbwaehler) {
+		t.Errorf("Verbindungsfehler: %v", err)
+	}
+}
+
+// Kritik #414 K414-3: Läuft die Frist ab, während KWin noch wählt, meldet die Farbwahl die Frist (nicht den Lesefehler
+// der vom Kontext geschlossenen Verbindung). Das Rennen selbst ist selten; der Test hält den Gutfall fest.
+func TestFarbwahlFristWaehrendPick(t *testing.T) {
+	eigenerBus(t)
+	kwin, err := dbus.ConnectSessionBus()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer kwin.Close()
+	los := make(chan struct{})
+	defer close(los)
+	if err := kwin.ExportMethodTable(map[string]any{
+		"pick": func() (struct{ V uint32 }, *dbus.Error) { <-los; return struct{ V uint32 }{}, nil },
+	}, "/ColorPicker", "org.kde.kwin.ColorPicker"); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := kwin.RequestName("org.kde.KWin", dbus.NameFlagDoNotQueue); err != nil || r != dbus.RequestNameReplyPrimaryOwner {
+		t.Fatalf("Dienstname: %v %v", r, err)
+	}
+	for range 20 {
+		ctx, ende := context.WithTimeout(context.Background(), 50*time.Millisecond)
+		_, err := FarbeVomBildschirm(ctx)
+		ende()
+		if !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrKeinFarbwaehler) {
+			t.Fatalf("Frist während pick: %v", err)
+		}
 	}
 }
