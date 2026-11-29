@@ -51,7 +51,7 @@ func gueltigerSchatten(s document.Schatten) bool {
 // Filters fasst Objekt, Versatz und Unschärfe großzügig (userSpaceOnUse, Koordinaten des Originals).
 func (s *schreiber) schattenFilter(o document.Objekt) {
 	sch := o.Ebenenwerte().Schatten
-	if !sch.Sichtbar() {
+	if !document.SchattenWirkt(o) { // ein Spotlight wirft keinen (ADR-0053 Nachtrag 1, F-1103)
 		return
 	}
 	s.schattenNr++

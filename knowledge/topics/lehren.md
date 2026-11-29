@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karte #330 (Spotlight, F-1103 bis F-1110); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 
@@ -1585,4 +1585,20 @@ Stand: 2026-11-29 (laufend ergänzt, zuletzt Sprint 14, Karten #408 (Gedankenbla
   Wo SVG ein Element hat (`<ellipse>`), es nehmen; Punkte runden; die Abtastung deckeln.
 - **Zwei Untergrenzen an zwei Stellen machen einen Mutanten grün** (F-1094, SP31): Die Stufe hält 4 px mal Faktor,
   der Leser 4 px — eine von beiden genügt.
+
+## Spotlight (29.11.2026, Sprint 14, ADR-0053, F-1103 bis F-1110)
+
+- **Ein Objekt, dessen Zeichnung über seine Grenzen hinausreicht, bricht jede Rechnung, die an `Grenzen` hängt.** Das
+  Spotlight füllt das ganze Bild, `Grenzen` ist der helle Bereich (für Griffe und Auswahl richtig). Die Filterfläche des
+  Schattens im SVG, das Zwischenbild des Schattens und dessen Kosten hingen an `Grenzen` bzw. am Bildrand (F-1103 bis
+  F-1105). Beim nächsten solchen Objekt jede Stelle suchen, die `Grenzen()` für Zeichnen, Filter, Budget oder Export
+  nimmt, nicht nur `Reichweite`.
+- **Ein Schalter mit zwei Bedeutungen kippt die falsche mit (F-1106).** `schreiber.rundlauf = false` sollte nur die
+  `s:`-Attribute weglassen, schaltete aber auch die Näherung des Strichmusters ab — 188 KB statt 700 Byte je Objekt.
+  Für eine neue Teilwirkung einen eigenen Schalter (`ohneAngaben`) einführen.
+- **Löcher brauchen eine Füllregel, die der Renderer nicht wegnormalisiert.** `raster` drehte jedes Polygon auf
+  positive Fläche (gegen gleich gerichtete Teile); ein Loch braucht die Gegenrichtung (`zeichner.gerichtet`). Gio füllt
+  im Editor nach der Windungszahl, das SVG nimmt `evenodd` mit dem Loch ganz im äußeren Ring.
+- **Eine Erlaubnis im falschen Zweig ist toter Code (F-1108):** Bedingungen mit `e.Type == …` gehören in den Zweig des
+  Typs; ein Test mit dem erlaubten Wert (`color: none`) hätte es gezeigt.
 

@@ -327,7 +327,7 @@ Spotlight (`s:aussen="true"`, format version 5): the darkened area is the rectan
 version 5 MUST NOT draw the fill inside. Informative: Schnapp writes a spotlight as `<g>` holding a `<path>` with both
 rings (`fill-rule="evenodd"`, the outline as arcs) and, if visible, the outline as a box without `s:` attributes; a
 writer emits `s:format="5"` if any box has `s:aussen="true"` (section 12). The darkening reaches every visible part of the
-image, wherever the bright area lies.
+image, wherever the bright area lies. A spotlight casts no shadow: readers and writers ignore its `s:schatten`.
 
 ### 8.3 `"text"` text
 

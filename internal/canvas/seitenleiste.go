@@ -25,6 +25,7 @@ type SeitenInhalt struct {
 	Auswahl        bool
 	Werkzeug       Werkzeug
 	Farbe          bool // Abschnitt Farbe: Werkzeug oder Objekt hat eine Farbe
+	OhneSchatten   bool // kein Abschnitt „Shadow“: nur Spotlights (ADR-0053 Nachtrag 1)
 	Strich         bool // Strichstärke wählbar (Pfeil, Kasten; ADR-0021 Nachtrag 7)
 	Text           bool // Schrift, Größe, Stil und Ausrichtung wählbar (Text; ADR-0021 Nachtrag 10)
 	Kante          bool // Kantenform wählbar (Stauchen)
@@ -111,6 +112,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
 				i.Blasenform = w == WerkzeugSprechblase
 				i.Stempel = w == WerkzeugStempel
+				i.OhneSchatten = w == WerkzeugSpotlight
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl
 					i.Anzahl = s.AnzahlGewaehlt()
 					for _, g := range s.gewaehlteObjekte() {
@@ -121,6 +123,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 							i.Lupenform = i.Lupenform || formWerkzeug(gw)
 							i.Blasenform = i.Blasenform || gw == WerkzeugSprechblase
 							i.Stempel = i.Stempel || gw == WerkzeugStempel
+							i.OhneSchatten = i.OhneSchatten && gw == WerkzeugSpotlight
 						}
 					}
 				}
@@ -131,7 +134,8 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	i := SeitenInhalt{Werkzeug: s.Werkzeug, Farbe: farbWerkzeug(s.Werkzeug),
 		Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,
 		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: formWerkzeug(s.Werkzeug),
-		Blasenform: s.Werkzeug == WerkzeugSprechblase, Stempel: s.Werkzeug == WerkzeugStempel}
+		Blasenform: s.Werkzeug == WerkzeugSprechblase, Stempel: s.Werkzeug == WerkzeugStempel,
+		OhneSchatten: s.Werkzeug == WerkzeugSpotlight}
 	switch s.Werkzeug {
 	case WerkzeugAuswahl:
 		i.Hinweis = SeitenHinweisNichts

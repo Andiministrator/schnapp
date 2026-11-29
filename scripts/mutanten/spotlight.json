@@ -91,11 +91,11 @@
     "neu": "\tif true {\n\t\treturn p.String()"
   },
   {
-    "name": "SL15 Export Rand mit s:-Angaben",
+    "name": "SL15 Rand ohne Angaben über rundlauf (F-1106)",
     "datei": "internal/fileformat/spotlight.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tinnen.rundlauf = false",
-    "neu": "\t\t_ = 0"
+    "alt": "\t\tinnen.ohneAngaben = true",
+    "neu": "\t\tinnen.rundlauf = false"
   },
   {
     "name": "SL16 Ellipse im Export als Rechteck",
@@ -201,5 +201,68 @@
     "paket": "./internal/canvas",
     "alt": "\tcase k.Form == FormEllipse:\n\t\treturn LupeEllipse",
     "neu": "\tcase false:\n\t\treturn LupeEllipse"
+  },
+  {
+    "name": "SL31 Spotlight wirft Schatten (F-1103)",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "\tif k, ok := o.(Kasten); ok && k.Aussen {\n\t\treturn false\n\t}\n\treturn o.Ebenenwerte().Schatten.Sichtbar()",
+    "neu": "\treturn o.Ebenenwerte().Schatten.Sichtbar()"
+  },
+  {
+    "name": "SL32 Export mit Schattenfilter (F-1103)",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif !document.SchattenWirkt(o) {",
+    "neu": "\tif !sch.Sichtbar() {"
+  },
+  {
+    "name": "SL33 Stil gibt Schatten (F-1103)",
+    "datei": "internal/canvas/schatten.go",
+    "paket": "./internal/canvas",
+    "alt": "!s.Stil.Schatten.An || ok && k.Aussen {",
+    "neu": "!s.Stil.Schatten.An || ok && k.Aussen && false {"
+  },
+  {
+    "name": "SL34 Leiste zeigt Schatten",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\t\ti.OhneSchatten = w == WerkzeugSpotlight",
+    "neu": "\t\t\t\ti.OhneSchatten = false"
+  },
+  {
+    "name": "SL35 verborgener Bereich im Export (F-1107)",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tverborgen := !s.rundlauf && !d.Sichtbar(",
+    "neu": "\tverborgen := false && !d.Sichtbar("
+  },
+  {
+    "name": "SL36 annotate: color none abgelehnt (F-1108)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "vorn, e.Type == \"spotlight\")",
+    "neu": "vorn, false)"
+  },
+  {
+    "name": "SL37 annotate: width ohne color (F-1108)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif e.Type == \"spotlight\" && e.Width != nil && e.Color == nil {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "SL38 annotate: ohne Fläche (F-1109)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif e.Type == \"spotlight\" && ((*e.From)[0] == (*e.To)[0]",
+    "neu": "\t\t\tif false && ((*e.From)[0] == (*e.To)[0]"
+  },
+  {
+    "name": "SL39 Griff macht flach (F-1109)",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "v.Aussen && (b.Breite() == 0 || b.Hoehe() == 0) {",
+    "neu": "false && (b.Breite() == 0 || b.Hoehe() == 0) {"
   }
 ]

@@ -471,7 +471,7 @@ func huelleVon(pts []document.Punkt, rand float64) document.Rechteck {
 // sich nicht doppelt. Im Trockenlauf zählt das Einmischen wie eine Füllung über dem Umriss.
 func (z zeichner) ebene(o document.Objekt) error {
 	p := o.Ebenenwerte().Deckkraft()
-	schatten := o.Ebenenwerte().Schatten.Sichtbar()
+	schatten := document.SchattenWirkt(o) // ein Spotlight wirft keinen (ADR-0053 Nachtrag 1)
 	mult := o.Ebenenwerte().Multipliziert()
 	if p >= 100 && !schatten && !mult {
 		return z.objekt(o)

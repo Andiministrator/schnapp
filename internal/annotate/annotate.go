@@ -114,8 +114,8 @@ var (
 		"freehand":  {"points", "color", "width", "line_style", "shadow"},               // ADR-0049 Punkt 7
 		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "shadow"},
 		"step":      {"at", "color", "radius", "shadow"},
-		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},                        // ADR-0052 Punkt 8
-		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style", "shadow"}, // ADR-0053 Punkt 9
+		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},              // ADR-0052 Punkt 8
+		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
 		"redact":    {"from", "to"},
 		"pixelate":  {"from", "to"},
 	}
@@ -404,7 +404,7 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				}
 				pts[j] = p
 			}
-			c, err := farbe("color", e.Color, vorn, e.Type == "spotlight")
+			c, err := farbe("color", e.Color, vorn, false)
 			if err != nil {
 				return erg, err
 			}
@@ -451,7 +451,13 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			if *e.From == *e.To {
 				return erg, f(`"from" and "to" must differ`)
 			}
-			c, err := farbe("color", e.Color, vorn, false)
+			if e.Type == "spotlight" && ((*e.From)[0] == (*e.To)[0] || (*e.From)[1] == (*e.To)[1]) {
+				return erg, f(`a spotlight needs an area: "from" and "to" must differ in x and in y`) // F-1109
+			}
+			if e.Type == "spotlight" && e.Width != nil && e.Color == nil {
+				return erg, f(`"width" draws an outline only with "color"`) // F-1108
+			}
+			c, err := farbe("color", e.Color, vorn, e.Type == "spotlight") // Rand des Spotlights darf „none“ sein (F-1108)
 			if err != nil {
 				return erg, err
 			}

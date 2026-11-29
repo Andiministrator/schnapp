@@ -155,3 +155,29 @@ func TestSpotlightTrefferOhneFuellung(t *testing.T) {
 		t.Error("außen getroffen")
 	}
 }
+
+// ADR-0053 Nachtrag 1: Ein Spotlight bekommt keinen Schatten aus dem Stil, die Leiste zeigt keinen Abschnitt „Shadow“,
+// und ein Griff macht es nicht flach (F-1103 bis F-1105, F-1109).
+func TestSpotlightOhneSchattenUndFlach(t *testing.T) {
+	s, _, _ := sitzung(t)
+	s.SetzeWerkzeug(WerkzeugSpotlight)
+	s.Stil.Schatten.An = true
+	if i := s.Seitenleiste(); !i.OhneSchatten {
+		t.Error("Leiste mit Schatten beim Werkzeug Spotlight")
+	}
+	zieh(s, f(60, 20), f(140, 80))
+	k := letztes(t, s).(document.Kasten)
+	if k.Ebene.Schatten.An {
+		t.Error("Spotlight mit Schatten aus dem Stil")
+	}
+	if i := s.Seitenleiste(); !i.OhneSchatten {
+		t.Error("Leiste mit Schatten beim gewählten Spotlight")
+	}
+	if g := ZieheGriff(k, GriffO, k.Bereich.Min); g.(document.Kasten).Bereich != k.Bereich {
+		t.Errorf("Griff macht das Spotlight flach: %+v", g)
+	}
+	s.SetzeWerkzeug(WerkzeugKasten)
+	if i := s.Seitenleiste(); i.OhneSchatten {
+		t.Error("Kasten ohne Schatten-Abschnitt")
+	}
+}

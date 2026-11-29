@@ -325,7 +325,7 @@
     "name": "SH47 Leiste ohne Abschnitt Shadow",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\tif inhalt.Farbe { // Schatten je Objekt",
+    "alt": "\tif inhalt.Farbe && !inhalt.OhneSchatten { // Schatten je Objekt",
     "neu": "\tif false { // Schatten je Objekt"
   },
   {

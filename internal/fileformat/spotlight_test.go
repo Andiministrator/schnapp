@@ -92,7 +92,7 @@ func TestExportSpotlightGerastert(t *testing.T) {
 			document.Kasten{Bereich: document.R(document.Pt(20.5, 20), document.Pt(90, 70.25)), Aussen: true,
 				Fuellung: color.NRGBA{A: 128}, Eckradius: 10},
 			document.Kasten{Bereich: document.R(document.Pt(140, 60), document.Pt(220, 140)), Aussen: true,
-				Fuellung: color.NRGBA{B: 90, A: 100}, Form: document.FormEllipse, Strich: rot})
+				Fuellung: color.NRGBA{B: 90, A: 100}, Form: document.FormEllipse, Strich: rot, Ebene: document.Ebene{Schatten: document.StandardSchatten(1)}})
 		if naht {
 			if err := d.SetzeStreifen([]document.Streifen{{Von: 110, Bis: 130}}); err != nil {
 				t.Fatal(err)
@@ -148,5 +148,46 @@ func TestExportSpotlightGerastert(t *testing.T) {
 			t.Errorf("Naht %v: größte Abweichung %d bei %v", naht, schlimmst, bei)
 		}
 		t.Logf("Naht %v: größte Abweichung %d bei %v", naht, schlimmst, bei)
+	}
+}
+
+// F-1103: Ein Spotlight wirft keinen Schatten — auch nicht, wenn die Datei einen trägt: kein Filter im Export, und das
+// gerasterte SVG gleicht dem Renderer (vorher fehlte außerhalb der Filterfläche die Abdunklung).
+// F-1106: Der gemusterte Rand steht in der Arbeitsdatei als Näherung, nicht in Stücken (wenige Hundert Byte).
+// F-1107: Liegt der helle Bereich ganz außerhalb des Zuschnitts, schreibt der Export weder Loch noch Rand.
+func TestSpotlightKritik330(t *testing.T) {
+	d := beispielDok(t, 3840, 2160)
+	k := document.Kasten{Bereich: document.R(document.Pt(2, 2), document.Pt(3830, 2150)), Aussen: true,
+		Fuellung: color.NRGBA{A: 128}, Form: document.FormEllipse,
+		Strich: document.Strich{Farbe: color.NRGBA{R: 255, A: 255}, Breite: 1, Art: document.StrichGepunktet}}
+	k.Ebene.Schatten = document.StandardSchatten(1)
+	fuege(t, d, k)
+	var buf bytes.Buffer
+	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), Metadaten{}); err != nil {
+		t.Fatal(err)
+	}
+	if svg := entpackeSVG(t, buf.Bytes()); len(svg) > 4000 || bytes.Contains(svg, []byte("<filter")) {
+		t.Errorf("Arbeitsdatei %d Byte, Filter %v", len(svg), bytes.Contains(svg, []byte("<filter")))
+	}
+	buf.Reset()
+	if err := ExportiereSVG(&buf, d); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(buf.String(), "<filter") || strings.Contains(buf.String(), "filter=") {
+		t.Error("Export mit Schattenfilter am Spotlight")
+	}
+	// Verborgener heller Bereich.
+	d2 := beispielDok(t, 200, 120)
+	fuege(t, d2, document.Kasten{Bereich: document.R(document.Pt(150, 80), document.Pt(190, 110)), Aussen: true,
+		Fuellung: color.NRGBA{A: 128}, Strich: document.Strich{Farbe: color.NRGBA{R: 255, A: 255}, Breite: 3}})
+	if err := d2.SetzeZuschnitt(image.Rect(0, 0, 100, 60)); err != nil {
+		t.Fatal(err)
+	}
+	buf.Reset()
+	if err := ExportiereSVG(&buf, d2); err != nil {
+		t.Fatal(err)
+	}
+	if e := buf.String(); strings.Contains(e, "150") || strings.Contains(e, "stroke=") || !strings.Contains(e, `d="M0,0 H200 V120 H0 Z"`) {
+		t.Errorf("Export verrät den verborgenen Bereich: %s", e)
 	}
 }

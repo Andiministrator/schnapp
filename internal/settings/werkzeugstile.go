@@ -76,7 +76,7 @@ func werkzeugSchluessel(art string) []string {
 	case ArtStempel: // ADR-0052 Punkt 7
 		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}
 	case ArtSpotlight: // wie die Ellipse, dazu die Form wie bei der Lupe (ADR-0053 Punkt 7)
-		return []string{"color", "fill", "width", "line_style", "shape", "shadow_on", "shadow"}
+		return []string{"color", "fill", "width", "line_style", "shape"} // ohne Schatten (ADR-0053 Nachtrag 1)
 	}
 	return nil
 }

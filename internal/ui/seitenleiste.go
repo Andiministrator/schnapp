@@ -381,7 +381,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	if inhalt.Vergroesserung { // gewählte Lupe (ADR-0033 Punkt 8)
 		y = e.zeichneVergroesserung(gtx, x, y, spalte)
 	}
-	if inhalt.Farbe { // Schatten je Objekt (ADR-0021 Nachtrag 26 Punkt 7)
+	if inhalt.Farbe && !inhalt.OhneSchatten { // Schatten je Objekt (ADR-0021 Nachtrag 26 Punkt 7), nicht am Spotlight (ADR-0053 Nachtrag 1)
 		y = e.zeichneSchattenLeiste(gtx, x, y, breite, spalte)
 	}
 	if t := seitenHinweisText(inhalt.Hinweis); t != "" {

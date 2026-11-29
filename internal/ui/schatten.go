@@ -54,7 +54,7 @@ type schattenBild struct {
 
 // zeichneSchatten zeichnet den Schatten von o in Ansichtskoordinaten (zeichneObjekte).
 func (e *editor) zeichneSchatten(gtx layout.Context, o document.Objekt) {
-	if !o.Ebenenwerte().Schatten.Sichtbar() {
+	if !document.SchattenWirkt(o) { // ein Spotlight wirft keinen (ADR-0053 Nachtrag 1)
 		return
 	}
 	b := e.schattenFuer(o)

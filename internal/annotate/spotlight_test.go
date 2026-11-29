@@ -49,3 +49,25 @@ func TestWendeSpotlight(t *testing.T) {
 		}
 	}
 }
+
+// F-1108, F-1109, ADR-0053 Nachtrag 1: color "none" geht, width ohne color, ein Bereich ohne Fläche und shadow nicht.
+func TestSpotlightKritik330(t *testing.T) {
+	d := dokument(t, 200, 100)
+	es := lies(t, `{"annotations":[{"type":"spotlight","from":[10,10],"to":[60,40],"color":"none"}]}`)
+	if _, err := Wende(context.Background(), d, es); err != nil {
+		t.Fatalf("color none: %v", err)
+	}
+	for _, tc := range []struct{ eintrag, teil string }{
+		{`{"type":"spotlight","from":[1,1],"to":[5,5],"width":3}`, `"width" draws an outline only with "color"`},
+		{`{"type":"spotlight","from":[10,10],"to":[10,40]}`, `needs an area`},
+		{`{"type":"spotlight","from":[1,1],"to":[5,5],"shadow":true}`, `shadow`},
+	} {
+		es, err := Lies(strings.NewReader(`{"annotations":[` + tc.eintrag + `]}`))
+		if err == nil {
+			_, err = Wende(context.Background(), dokument(t, 50, 50), es)
+		}
+		if err == nil || !strings.Contains(err.Error(), tc.teil) {
+			t.Errorf("%s: %v, soll %q enthalten", tc.eintrag, err, tc.teil)
+		}
+	}
+}

@@ -25,15 +25,25 @@ func (s *schreiber) spotlight(d *document.Dokument, o document.Kasten) {
 	s.strichart(o.Strich)
 	s.attr("s:aussen", "true")
 	s.WriteString(`>`)
+	// Im Export verrät ein heller Bereich, der ganz weggeschnitten oder weggestaucht ist, weder Lage noch Rand: nur die
+	// gleichmäßige Abdunklung, wie der Renderer sie zeigt (F-1107, wie F-66 und F-842).
+	hw := o.Strich.Breite/2 + 1
+	verborgen := !s.rundlauf && !d.Sichtbar(document.Rechteck{Min: b.Min.Minus(document.Pt(hw, hw)),
+		Max: b.Max.Plus(document.Pt(hw, hw))})
 	if o.Fuellung.A > 0 {
 		g := d.OriginalGroesse()
+		rahmen := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))
 		s.WriteString(`<path`)
-		s.attr("d", spotlightPfad(document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))), o))
+		if verborgen {
+			s.attr("d", spotlightPfad(rahmen, document.Kasten{Bereich: document.R(rahmen.Min, rahmen.Min)}))
+		} else {
+			s.attr("d", spotlightPfad(rahmen, o))
+		}
 		s.farbeSVG("fill", o.Fuellung)
 		s.attr("fill-rule", "evenodd")
 		s.WriteString(`/>`)
 	}
-	if o.Strich.Breite > 0 && o.Strich.Farbe.A > 0 {
+	if o.Strich.Breite > 0 && o.Strich.Farbe.A > 0 && !verborgen {
 		// Der Rand als gewöhnlicher Kasten ohne Füllung und ohne Ebene (die trägt das <g>), ohne s:-Angaben: Er ist
 		// Darstellung, kein zweites Objekt.
 		rand := o
@@ -41,7 +51,7 @@ func (s *schreiber) spotlight(d *document.Dokument, o document.Kasten) {
 		rand.Fuellung.A = 0
 		innen := *s
 		innen.Builder = strings.Builder{}
-		innen.rundlauf = false
+		innen.ohneAngaben = true
 		innen.schattenID = ""
 		innen.kasten(rand)
 		s.WriteString(innen.String())

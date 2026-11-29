@@ -99,3 +99,13 @@ func MitSpotlightForm(k Kasten, f Lupenform) Kasten {
 	}
 	return k
 }
+
+// SchattenWirkt meldet, ob der Schatten der Ebene von o gezeichnet wird: sichtbar und nicht an einem Spotlight. Ein
+// Spotlight wirft keinen Schatten (ADR-0053 Nachtrag 1, F-1103 bis F-1105): Seine Fläche reicht bis an den Bildrand,
+// ein Schatten liefe dort hell aus und kostete je Zug ein Bild über das ganze Bild.
+func SchattenWirkt(o Objekt) bool {
+	if k, ok := o.(Kasten); ok && k.Aussen {
+		return false
+	}
+	return o.Ebenenwerte().Schatten.Sichtbar()
+}

@@ -60,3 +60,21 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
 - Neues Feld am Kasten in `document`, `render`, `fileformat` (Version 5), `canvas`, `ui`, `annotate`, `settings`.
 - Die Werkzeugleiste hat sechzehn Werkzeuge; sie schrumpft im kleinsten Fenster bis 13 dp (`werkzeugKnopfMinDp`), bis
   #223 die Werkzeuge gruppiert.
+
+## Nachtrag 1 (29.11.2026): Kritik #330 (F-1103 bis F-1110)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Kritik zu 529dd68 (Fable, K-1 bis K-8).
+
+1. **Kein Schatten am Spotlight (F-1103 bis F-1105).** Seine Fläche reicht bis an den Bildrand: Der Schatten lief dort
+   hell aus (Deckung außerhalb des Zwischenbilds 0), verdoppelte nur die Abdunklung, kostete im Editor je Zug ein
+   Schattenbild über das ganze Bild, und im SVG-Export schnitt die Filterfläche (Grenzen) die Abdunklung ab. Renderer,
+   Editor und Export fragen `document.SchattenWirkt`; die Leiste zeigt keinen Abschnitt „Shadow“
+   (`SeitenInhalt.OhneSchatten`), ein Stil gibt ihm keinen, `tools.ini` `[spotlight]` und `--annotate` kennen keinen.
+   Ein `s:schatten` in einer Datei bleibt erhalten, wirkt aber nicht.
+2. **Rand in der Arbeitsdatei als Näherung (F-1106):** Der Rand im `<g>` entsteht mit `schreiber.ohneAngaben` (keine
+   `s:`-Attribute), nicht mehr mit `rundlauf = false`, das auch die Näherung des Musters abschaltete.
+3. **Verborgener heller Bereich im Export (F-1107):** Liegt der Bereich samt halbem Rand nicht in der Ansicht, schreibt
+   der Export nur den äußeren Ring, ohne Loch und Rand.
+4. **`--annotate` (F-1108, F-1109):** `color` darf `none` sein, `width` ohne `color` ist ein Fehler, der Bereich braucht
+   Breite und Höhe; ein Griff zieht ein Spotlight nicht flach.
+5. **Offen (F-1110, Karte #411):** verborgener Bereich nicht greifbar, heller Bereich fängt Klicks, Rand nicht auf
+   „Keine“ zurückstellbar.

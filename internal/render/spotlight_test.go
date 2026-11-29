@@ -110,3 +110,23 @@ func TestSpotlightMitDeckkraftUeberallAbgedunkelt(t *testing.T) {
 		t.Errorf("innen %v", c)
 	}
 }
+
+// ADR-0053 Nachtrag 1 (F-1104): Ein Schatten an einem Spotlight wirkt nicht — das Bild gleicht dem ohne Schatten,
+// ohne hellen Saum am Bildrand.
+func TestSpotlightOhneSchatten(t *testing.T) {
+	mk := func(schatten bool) *image.NRGBA {
+		d := weissesDokument(t, 300, 200)
+		k := document.Kasten{Bereich: document.R(document.Pt(100, 60), document.Pt(200, 140)), Aussen: true, Fuellung: spotHalb}
+		if schatten {
+			k.Ebene.Schatten = document.StandardSchatten(1)
+		}
+		hinzu(t, d, k)
+		return bild(t, d)
+	}
+	a, b := mk(false), mk(true)
+	for i := range a.Pix {
+		if a.Pix[i] != b.Pix[i] {
+			t.Fatalf("Byte %d: ohne Schatten %d, mit %d", i, a.Pix[i], b.Pix[i])
+		}
+	}
+}

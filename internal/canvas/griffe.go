@@ -126,6 +126,9 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 		default:
 			return o
 		}
+		if b := document.R(r.Min, r.Max); v.Aussen && (b.Breite() == 0 || b.Hoehe() == 0) {
+			return o // ein Spotlight ohne Fläche hätte keinen hellen Bereich (F-1109)
+		}
 		v.Bereich = document.R(r.Min, r.Max)
 		return v
 	case document.Lupe:

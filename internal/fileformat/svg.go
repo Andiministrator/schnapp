@@ -158,10 +158,13 @@ type schreiber struct {
 	lupenFormNr int
 	// gruppen sind die wirksamen Gruppen des Dokuments (wirksameGruppen), gesetzt in objekte.
 	gruppen map[int]bool
+	// ohneAngaben: keine s:-Attribute, sonst wie rundlauf (der Rand eines Spotlights ist Darstellung, kein zweites
+	// Objekt; ADR-0053 Nachtrag 1, F-1106: rundlauf = false hätte den gemusterten Rand in Stücken geschrieben).
+	ohneAngaben bool
 }
 
 func (s *schreiber) attr(name, wert string) {
-	if !s.rundlauf && (strings.HasPrefix(name, "s:") || name == "xmlns:s") {
+	if (!s.rundlauf || s.ohneAngaben) && (strings.HasPrefix(name, "s:") || name == "xmlns:s") {
 		return
 	}
 	s.WriteString(" " + name + `="`)
