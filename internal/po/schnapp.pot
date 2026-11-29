@@ -84,7 +84,7 @@ msgid "Option %s cannot be given more than once with different files."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
-msgid "Unknown file type for %s: use a name ending in .png, .jpg or .svg."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg or .pdf."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
@@ -468,7 +468,7 @@ msgid "Include the mouse pointer or not (default: as set in the settings, off)"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Write the screenshot to FILE (.png, .jpg, .svg) instead of the library"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf) instead of the library"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -480,7 +480,7 @@ msgid "Open FILE in the editor"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Export FILE to TARGET (.png, .jpg, .svg) without a window"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf) without a window"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -1350,6 +1350,10 @@ msgstr ""
 
 #: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "SVG image"
+msgstr ""
+
+#: internal/ui/editor.go internal/ui/export_mehrere.go
+msgid "PDF document"
 msgstr ""
 
 #: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go

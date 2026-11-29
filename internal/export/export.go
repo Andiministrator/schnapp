@@ -23,6 +23,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
+	"github.com/Andiministrator/schnapp/internal/pdf"
 	"github.com/Andiministrator/schnapp/internal/render"
 )
 
@@ -33,10 +34,11 @@ const (
 	PNG Format = iota
 	JPG
 	SVG
+	PDF // eine Seite mit dem gerenderten Bild (ADR-0056); hinten, damit die Filterindizes der übrigen bleiben
 )
 
 // Formate in Reihenfolge der Filter.
-var Formate = []Format{PNG, JPG, SVG}
+var Formate = []Format{PNG, JPG, SVG, PDF}
 
 // JPGQualitaet ist die feste Qualität beim JPG-Export (ADR-0025 Punkt 4).
 const JPGQualitaet = 90
@@ -48,6 +50,8 @@ func (f Format) Endung() string {
 		return ".jpg"
 	case SVG:
 		return ".svg"
+	case PDF:
+		return ".pdf"
 	}
 	return ".png"
 }
@@ -59,6 +63,8 @@ func (f Format) MIME() string {
 		return "image/jpeg"
 	case SVG:
 		return "image/svg+xml"
+	case PDF:
+		return "application/pdf"
 	}
 	return "image/png"
 }
@@ -74,7 +80,7 @@ func AusIndex(i int) Format {
 	return Formate[i]
 }
 
-// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, ohne Beachtung der
+// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, .pdf, ohne Beachtung der
 // Groß-/Kleinschreibung) und ob die Endung bekannt ist (Kommandozeile, ADR-0030).
 func AusEndung(pfad string) (Format, bool) { return ausEndung(pfad) }
 
@@ -87,6 +93,8 @@ func ausEndung(pfad string) (Format, bool) {
 		return JPG, true
 	case ".svg":
 		return SVG, true
+	case ".pdf":
+		return PDF, true
 	}
 	return PNG, false
 }
@@ -148,8 +156,12 @@ func schreibe(d *document.Dokument, f Format, w io.Writer, ohneGrenze bool) erro
 	if err != nil {
 		return err
 	}
-	if f == JPG {
+	switch f {
+	case JPG:
 		return fileformat.ExportiereJPG(w, b, JPGQualitaet)
+	case PDF:
+		// Seite in Bildgröße bei 96 dpi mal Faktor (ADR-0056 Punkt 3): ein 4K-Bild mit Faktor 2 so groß wie Full HD.
+		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(d.KantenFaktor())))
 	}
 	return fileformat.ExportierePNG(w, b)
 }

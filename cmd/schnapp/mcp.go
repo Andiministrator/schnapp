@@ -284,7 +284,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Beschreibung: "Captures one monitor (screen), all monitors (all: true) or, without both, the active monitor. " +
 				"Needs consent ([agents] capture = yes); the user may have to confirm in a dialog. Without output the " +
 				"screenshot is stored in the Schnapp library (agents folder); with output (absolute path ending in " +
-				".png, .jpg or .svg) it is written there instead.",
+				".png, .jpg, .svg or .pdf) it is written there instead.",
 			Eingabe: schema(`{"type":"object","properties":{"screen":{"type":"string","description":"Monitor name from list_screens"},` +
 				`"all":{"type":"boolean","description":"Capture all monitors as one image"},` +
 				`"output":{"type":"string","description":"Absolute path of the file to write instead of the library"}},"additionalProperties":false}`),
@@ -308,7 +308,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Aufruf:       an.liesAusBibliothek},
 		{Name: "export", Titel: "Export a file",
 			Beschreibung: "Writes the visible image of a Schnapp file, PNG or JPEG (file) to target (both absolute paths; " +
-				"target ends in .png, .jpg or .svg). A file from the library needs consent ([agents] library = yes).",
+				"target ends in .png, .jpg, .svg or .pdf). A file from the library needs consent ([agents] library = yes).",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},"target":{"type":"string"}},` +
 				`"required":["file","target"],"additionalProperties":false}`),
 			Aufruf: an.exportiere},
@@ -422,7 +422,7 @@ func pruefeAusgabe(name, pfad string) error {
 		return fmt.Errorf("%s must be an absolute path", name)
 	}
 	if _, ok := export.AusEndung(pfad); !ok {
-		return fmt.Errorf("%s must end in .png, .jpg, .jpeg or .svg", name)
+		return fmt.Errorf("%s must end in .png, .jpg, .jpeg, .svg or .pdf", name)
 	}
 	return nil
 }

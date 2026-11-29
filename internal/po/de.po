@@ -677,20 +677,20 @@ msgstr "Die Option %s braucht einen Dateinamen nach einem Gleichheitszeichen: %s
 msgid "Option %s cannot be given more than once with different files."
 msgstr "Die Option %s darf nicht mehrfach mit verschiedenen Dateien angegeben werden."
 
-msgid "Unknown file type for %s: use a name ending in .png, .jpg or .svg."
-msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg oder .svg enden."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg or .pdf."
+msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg, .svg oder .pdf enden."
 
 msgid "Option --export needs the file to export: --export=TARGET FILE."
 msgstr "Die Option --export braucht die zu exportierende Datei: --export=ZIEL DATEI."
 
-msgid "Write the screenshot to FILE (.png, .jpg, .svg) instead of the library"
-msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg) statt in die Bibliothek"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf) instead of the library"
+msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg, .pdf) statt in die Bibliothek"
 
 msgid "Print the result as one line of JSON"
 msgstr "Ergebnis als eine Zeile JSON ausgeben"
 
-msgid "Export FILE to TARGET (.png, .jpg, .svg) without a window"
-msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg)"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf) without a window"
+msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg, .pdf)"
 
 msgid "Could not write to standard output: %v"
 msgstr "Konnte nicht auf die Standardausgabe schreiben: %v"
@@ -2580,3 +2580,6 @@ msgstr "Export nicht möglich: Das gewählte Ziel ist kein Ordner."
 
 msgid "Another file dialog is open. Close it first."
 msgstr "Ein anderer Dateidialog ist offen. Bitte zuerst schließen."
+
+msgid "PDF document"
+msgstr "PDF-Dokument"

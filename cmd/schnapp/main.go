@@ -222,10 +222,10 @@ func hilfe() string {
 		"  --no-editor    " + i18n.T("Do not open the editor after capturing") + "\n" +
 		"  --delay=SEC    " + i18n.T("Wait SEC seconds before capturing (0 to 60), with a countdown notification") + "\n" +
 		"  --cursor, --no-cursor " + i18n.T("Include the mouse pointer or not (default: as set in the settings, off)") + "\n" +
-		"  --output=FILE  " + i18n.T("Write the screenshot to FILE (.png, .jpg, .svg) instead of the library") + "\n" +
+		"  --output=FILE  " + i18n.T("Write the screenshot to FILE (.png, .jpg, .svg, .pdf) instead of the library") + "\n" +
 		"  --json         " + i18n.T("Print the result as one line of JSON") + "\n" +
 		"  FILE           " + i18n.T("Open FILE in the editor") + "\n" +
-		"  --export=TARGET FILE " + i18n.T("Export FILE to TARGET (.png, .jpg, .svg) without a window") + "\n" +
+		"  --export=TARGET FILE " + i18n.T("Export FILE to TARGET (.png, .jpg, .svg, .pdf) without a window") + "\n" +
 		"  --annotate=LIST FILE " + i18n.T("Add annotations and redactions from LIST (JSON, - = standard input) to FILE and save as the editor does") + "\n" +
 		"  --ignore-limit " + i18n.T("Open FILE even if it is too costly to render") + "\n" +
 		"  mcp            " + i18n.T("Run as MCP server for AI agents (standard input and output only)") + "\n" +

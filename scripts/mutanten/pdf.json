@@ -1,0 +1,93 @@
+[
+  {
+    "name": "PD1 Maske fehlt bei Durchsichtigem",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\t\tif c.A != 0xff {\n\t\t\t\tdeckend = false",
+    "neu": "\t\t\tif false && c.A != 0xff {\n\t\t\t\tdeckend = false"
+  },
+  {
+    "name": "PD2 Querverweis zeigt daneben",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\torte = append(orte, pw.n)",
+    "neu": "\t\torte = append(orte, pw.n+1)"
+  },
+  {
+    "name": "PD3 Länge des Stroms falsch",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "/Filter /FlateDecode%s /Length %d >>\",\n\t\tr.Dx(), r.Dy(), smask, len(farbe))",
+    "neu": "/Filter /FlateDecode%s /Length %d >>\",\n\t\tr.Dx(), r.Dy(), smask, len(farbe)+1)"
+  },
+  {
+    "name": "PD4 Bild nicht eingepasst",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tif f := min(1, iw/w, ih/hh); f < 1 {",
+    "neu": "\tif f := min(1, iw/w, ih/hh); false && f < 1 {"
+  },
+  {
+    "name": "PD5 Seitengrenze nicht beachtet",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\t\tif f := min(1, MaxSeite/w, MaxSeite/hh); f < 1 {",
+    "neu": "\t\tif f := min(1, MaxSeite/w, MaxSeite/hh); false && f < 1 {"
+  },
+  {
+    "name": "PD6 Bild nicht zentriert",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\treturn sb, sh, (sb - w) / 2, (sh - hh) / 2, w, hh",
+    "neu": "\treturn sb, sh, 0, 0, w, hh"
+  },
+  {
+    "name": "PD7 Schneller Weg vertauscht Kanäle",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "c = color.NRGBA{nrgba.Pix[o], nrgba.Pix[o+1], nrgba.Pix[o+2], nrgba.Pix[o+3]}",
+    "neu": "c = color.NRGBA{nrgba.Pix[o+2], nrgba.Pix[o+1], nrgba.Pix[o], nrgba.Pix[o+3]}"
+  },
+  {
+    "name": "PD8 Auflösung ignoriert",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tw, hh = float64(b)*72/dpi, float64(h)*72/dpi",
+    "neu": "\tw, hh = float64(b), float64(h)"
+  },
+  {
+    "name": "PD9 Leeres Bild angenommen",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/pdf",
+    "alt": "\tif r.Dx() <= 0 || r.Dy() <= 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "PD10 PDF-Endung unbekannt",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tcase \".pdf\":\n\t\treturn PDF, true",
+    "neu": "\tcase \".pdfx\":\n\t\treturn PDF, true"
+  },
+  {
+    "name": "PD11 PDF schreibt PNG",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tcase PDF:\n\t\t// Seite in Bildgröße",
+    "neu": "\tcase -1:\n\t\t// Seite in Bildgröße"
+  },
+  {
+    "name": "PD12 PDF ohne Faktor",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "pdf.BildSeite(96*float64(d.KantenFaktor()))",
+    "neu": "pdf.BildSeite(96)"
+  },
+  {
+    "name": "PD13 Export mehrerer kennt PDF nicht",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase \"pdf\":\n\t\treturn export.PDF",
+    "neu": "\tcase \"pdfx\":\n\t\treturn export.PDF"
+  }
+]

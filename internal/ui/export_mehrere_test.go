@@ -112,7 +112,7 @@ func TestExportMehrerePNG(t *testing.T) {
 func TestExportMehrereFormatWahl(t *testing.T) {
 	for _, f := range []struct {
 		wahl, endung, name string
-	}{{"jpg", ".jpg", "JPEG"}, {"svg", ".svg", "SVG"}, {"png", ".png", "PNG"}, {"unbekannt", ".png", "PNG"}} {
+	}{{"jpg", ".jpg", "JPEG"}, {"svg", ".svg", "SVG"}, {"png", ".png", "PNG"}, {"pdf", ".pdf", "PDF"}, {"unbekannt", ".png", "PNG"}} {
 		l := bibLauf(t, 3)
 		ordner := t.TempDir()
 		mitOrdnerDialog(t, ordner, f.wahl, nil)
