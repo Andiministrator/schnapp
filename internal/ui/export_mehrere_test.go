@@ -14,6 +14,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -485,6 +486,14 @@ func TestExportMehrereEinDialog(t *testing.T) {
 		return portal.Ergebnis{}, portal.ErrAbgebrochen
 	}
 	t.Cleanup(func() { mehrExportDialog = alt })
+	var andere atomic.Int32 // ein zweiter Dialog darf gar nicht erst aufgehen (Attrappen statt echtem Portal)
+	attrappe := func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		andere.Add(1)
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
+	altE, altU, altO := exportDialog, unterDialog, oeffnenDialog
+	exportDialog, unterDialog, oeffnenDialog = attrappe, attrappe, attrappe
+	t.Cleanup(func() { exportDialog, unterDialog, oeffnenDialog = altE, altU, altO })
 	l.e.exportMehrereStarten([]string{l.rel(0)})
 	l.e.exportStarten()
 	l.e.speichernUnterStarten()
@@ -493,6 +502,10 @@ func TestExportMehrereEinDialog(t *testing.T) {
 		t.Errorf("zweiter Dialog: Export %v, Speichern unter %v, Öffnen %v", l.e.exportOffen, l.e.unter.offen, l.e.oeffnenOffen)
 	}
 	close(tor)
+	l.warte(func() bool { return !l.e.mexp.dialog && !l.e.exportOffen && !l.e.unter.offen && !l.e.oeffnenOffen })
+	if n := andere.Load(); n != 0 {
+		t.Errorf("%d weitere Dialoge aufgegangen", n)
+	}
 	l.warte(func() bool { return !l.e.mexp.dialog })
 }
 
