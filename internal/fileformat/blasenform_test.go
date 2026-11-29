@@ -4,7 +4,9 @@ package fileformat
 
 import (
 	"bytes"
+	"image"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 
@@ -13,7 +15,8 @@ import (
 
 // Formen der Sprechblase in Arbeitsdatei und Export (ADR-0051 Punkte 4 und 5).
 
-// s:form am Text: Rundlauf, Version 2 auch ohne Spitze, unbekannter Wert und Version 1 lesen sich eckig.
+// s:form am Text: Rundlauf nur mit Spitze (ADR-0051 Nachtrag 1, F-1074) — ohne Spitze kein Attribut und Version 1;
+// unbekannter Wert und Version 1 lesen sich eckig.
 func TestBlasenformRundlauf(t *testing.T) {
 	for _, mitSpitze := range []bool{true, false} {
 		for _, f := range document.Blasenformen {
@@ -26,16 +29,20 @@ func TestBlasenformRundlauf(t *testing.T) {
 			fuege(t, d, tx)
 			g, svg := schreibeLies(t, d)
 			wantV := `s:format="1"`
-			if mitSpitze || f != document.BlaseEckig {
+			if mitSpitze {
 				wantV = `s:format="2"`
 			}
 			if !strings.Contains(svg, wantV) {
 				t.Errorf("%v Spitze %v: nicht %s", f, mitSpitze, wantV)
 			}
-			if got := strings.Contains(svg, `s:form=`); got != (f != document.BlaseEckig) {
+			if got := strings.Contains(svg, `s:form=`); got != (mitSpitze && f != document.BlaseEckig) {
 				t.Errorf("%v: s:form geschrieben %v", f, got)
 			}
-			if o := g.Dokument.Objekte()[0].(document.Text); o.Blasenform != f {
+			want := f
+			if !mitSpitze {
+				want = document.BlaseEckig
+			}
+			if o := g.Dokument.Objekte()[0].(document.Text); o.Blasenform != want {
 				t.Errorf("%v Spitze %v: gelesen %v", f, mitSpitze, o.Blasenform)
 			}
 		}
@@ -80,5 +87,30 @@ func TestBlasenformExport(t *testing.T) {
 	}
 	if svg := buf.String(); strings.Contains(svg, `<rect x="`+zahl(tx.Grenzen().Min.X)) || strings.Count(svg, " L") < 50 {
 		t.Errorf("ohne Dreieck nicht der Körper: %.1500s", svg)
+	}
+}
+
+// F-1069 (Kritik #321 K-1): Lässt der Zuschnitt nur eine Ecke des Körperrahmens einer runden Blase übrig (außerhalb
+// des Körpers), steht ihr Text nicht im SVG-Export; die eckige Blase zeigt dort ihr Schild und behält ihn.
+func TestBlasenformEckeDesRahmensVerraetNichts(t *testing.T) {
+	for _, f := range document.Blasenformen {
+		d := beispielDok(t, 400, 300)
+		tx := document.Text{Ort: document.Pt(100, 100), Inhalt: "GEHEIM-4711 lang", Schriftgrad: 20,
+			Farbe: color.NRGBA{A: 255}, Hintergrund: color.NRGBA{R: 255, A: 255}, Spitze: &document.Punkt{X: 40, Y: 250},
+			Blasenform: f}
+		fuege(t, d, tx)
+		g := tx.Grenzen()
+		// Zuschnitt höchstens 3 px vor der Ecke: Bei der abgerundeten (Radius 15) liegt das außerhalb des Bogens.
+		if err := d.SetzeZuschnitt(image.Rect(int(math.Ceil(g.Max.X))-3, int(math.Ceil(g.Max.Y))-3, 400, 300)); err != nil {
+			t.Fatal(err)
+		}
+		var buf bytes.Buffer
+		if err := ExportiereSVG(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		drin := strings.Contains(buf.String(), "GEHEIM")
+		if want := f == document.BlaseEckig; drin != want {
+			t.Errorf("%v: Text im Export %v, erwartet %v", f, drin, want)
+		}
 	}
 }

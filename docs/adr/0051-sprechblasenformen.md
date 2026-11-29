@@ -51,4 +51,26 @@ einschließen, und die Spitze muss auf einem gekrümmten Rand sitzen.
 - `document` (Form, Körper, generische Spitze), `render`, `ui`, `fileformat` (Attribut, Pfad aus vielen Punkten),
   `canvas`, `settings`, Übersetzungen.
 - Eine Sprechblase mit runder Form ist größer als ihr Schild; Umschalten der Spitze ändert dann die Größe des Rahmens.
-- Der SVG-Pfad einer runden Blase trägt die abgetasteten Punkte (Sehne ≤ 0,02 px wie die Ellipse), keine Bögen.
+- Der SVG-Pfad einer runden Blase trägt die abgetasteten Punkte, keine Bögen (geändert durch Nachtrag 1 Punkt 3).
+
+## Nachtrag 1 (29.11.2026): Kritik #321 (F-1069 bis F-1074)
+**Status:** Akzeptiert (Claude Opus 5.5, im Auftrag Andis: „beseitige die findings“). Grundlage: Kritik zu e43b00f
+(Fable, K-1 bis K-6). Ändert Punkt 1, 5 und die Folgen.
+
+1. **Sichtbarkeit nach dem Körper (F-1069, [S]).** Ob Schrift oder Schild einer runden Blase sichtbar sind, prüft
+   `TextSichtbar` an der Tinte und am Körper selbst (Vieleck gegen jedes sichtbare Stück, `koerperSichtbar`), nicht am
+   Körperrahmen: Dessen Ecken liegen außerhalb des Körpers, und ein Zuschnitt, der nur eine solche Ecke übrig ließ,
+   brachte den Text im Klartext in den SVG-Export, obwohl nichts zu sehen war.
+2. **Geometrie gemerkt und gezählt (F-1070, [S]).** Umriss, Dreieck und Blase einer runden Blase rechnet `document`
+   einmal je Schlüssel (Form, Körperrahmen, Grad, Spitze) und merkt sie (`blasenMerker`, höchstens 2048 Einträge);
+   alle Ausgänge teilen das Ergebnis und lesen es nur. Der Trockenlauf zählt die Punkte des Körpers wie die einer Ellipse
+   (`BlasenPunkte`, `ellipsenKosten`).
+3. **Punkte gedeckelt.** Eine Ellipsen-Blase hat höchstens 128 Schritte je Viertel (`blasenViertelMax`, bis rund
+   1000 px Halbachse Sehne ≤ 0,02 px, darüber gröber); die abgerundeten Formen 13 Punkte je Ecke. Die Spezifikation sagt
+   das informativ (§8.3, F-1073), auch dass die Pille mit der halben kürzeren Seite rundet.
+4. **Treffer nach dem Körper (F-1071).** Ein Klick in die leere Ecke des Rahmens trifft eine runde Blase nicht mehr
+   (`Text.ImKoerper` mit Toleranz, dazu Dreieck und Spitze).
+5. **Form nur an Sprechblasen (F-1074, ändert Punkt 1 und 5).** Neue Texte ohne Spitze bekommen keine Form; eine neue
+   Sprechblase und das Einschalten der Spitze nehmen sie aus dem Stil des Werkzeugs Sprechblase, das Ausschalten setzt
+   sie auf eckig zurück. Der Schreiber schreibt `s:form` nur mit `s:spitze`, der Leser liest es nur dort; ein Text ohne
+   Spitze hebt die Datei also nicht mehr auf Version 2.

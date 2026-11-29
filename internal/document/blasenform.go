@@ -6,7 +6,10 @@ package document
 // (koerperRahmen), sein Umriss ist ein Vieleck (Blasenkoerper), die Spitze sitzt generisch auf diesem Umriss
 // (spitzeAufUmriss). Die eckige Form rechnet unverändert in sprechblase.go.
 
-import "math"
+import (
+	"math"
+	"sync"
+)
 
 // Blasenform ist die Form des Körpers einer Sprechblase.
 type Blasenform uint8
@@ -82,14 +85,18 @@ func Blasenkoerper(t Text) []Punkt {
 	if !t.rundeForm() {
 		return []Punkt{g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)}
 	}
-	return koerperUmriss(t.Blasenform, g, t.Schriftgrad)
+	return t.geometrie().umriss // gemerkt (F-1070); geteilt, also nur lesen
 }
 
 // koerperUmriss ist der Umriss der Form f im Körperrahmen k.
 func koerperUmriss(f Blasenform, k Rechteck, grad float64) []Punkt {
 	switch f {
-	case BlaseEllipse:
-		return EllipsenUmriss(k)
+	case BlaseEllipse: // höchstens blasenViertelMax Schritte je Viertel (F-1070)
+		var pts []Punkt
+		for _, v := range ellipsenViertel(k, blasenViertelMax) {
+			pts = append(pts, v[:len(v)-1]...)
+		}
+		return pts
 	case BlasePille:
 		return RundesRechteck(k, math.Min(k.Breite(), k.Hoehe())/2)
 	case BlaseAbgerundet:
@@ -183,4 +190,136 @@ func abstandZumUmriss(u []Punkt, p Punkt) float64 {
 		best = math.Min(best, p.Minus(a.Plus(e.Mal(t))).Laenge())
 	}
 	return best
+}
+
+// blasenSchluessel bestimmt die Geometrie einer runden Blase vollständig: Form, Körperrahmen, Grad und Spitze.
+type blasenSchluessel struct {
+	f      Blasenform
+	k      Rechteck
+	grad   float64
+	spitze Punkt
+}
+
+// blasenGeometrie ist die gerechnete Geometrie einer runden Blase (nur lesen: geteilt zwischen Aufrufern).
+type blasenGeometrie struct {
+	umriss, blase  []Punkt
+	basis1, basis2 Punkt
+	ok             bool
+}
+
+// blasenMerker hält die zuletzt gerechneten Geometrien runder Blasen (F-1070, Klasse F-1023): Spitzendreieck,
+// Sprechblase, Enthaelt und die Sichtbarkeit fragen je Bild mehrfach nach, und ein Ellipsen-Körper hat bis zu 4096
+// Punkte. Der Schlüssel bestimmt das Ergebnis ganz, also braucht der Merker keine Benachrichtigung; über
+// blasenMerkerGrenze Einträgen fängt er neu an. Die Sperre schützt Aufrufe aus mehreren Goroutinen.
+var blasenMerker = struct {
+	mu sync.Mutex
+	m  map[blasenSchluessel]*blasenGeometrie
+}{}
+
+// blasenMerkerGrenze begrenzt den Merker: höchstens 2048 Blasen zu je höchstens 2 · 512 Punkten (Umriss und Blase),
+// rund 32 MiB im schlimmsten Fall.
+const blasenMerkerGrenze = 2048
+
+// blasenViertelMax begrenzt die Schritte je Viertel einer Ellipsen-Blase (F-1070): Bis zu einer Halbachse von rund
+// 1000 px bleibt die Sehne unter 0,02 px wie bei der Ellipse des Kastens, darüber wird der Bogen gröber (bei 30 000 px
+// rund 0,6 px). Die abgerundeten Formen haben 13 Punkte je Ecke (RundesRechteck).
+const blasenViertelMax = 128
+
+// geometrie liefert die Geometrie der runden Blase t (rundeForm muss gelten).
+func (t Text) geometrie() *blasenGeometrie {
+	k := t.Grenzen()
+	key := blasenSchluessel{t.Blasenform, k, t.Schriftgrad, *t.Spitze}
+	blasenMerker.mu.Lock()
+	if g, ok := blasenMerker.m[key]; ok {
+		blasenMerker.mu.Unlock()
+		return g
+	}
+	blasenMerker.mu.Unlock()
+	g := &blasenGeometrie{umriss: koerperUmriss(t.Blasenform, k, t.Schriftgrad)}
+	m := Pt((k.Min.X+k.Max.X)/2, (k.Min.Y+k.Max.Y)/2)
+	g.basis1, g.basis2, g.blase, g.ok = spitzeAufUmriss(g.umriss, m, *t.Spitze, t.Schriftgrad)
+	if !g.ok {
+		g.blase = g.umriss
+	}
+	blasenMerker.mu.Lock()
+	if blasenMerker.m == nil || len(blasenMerker.m) >= blasenMerkerGrenze {
+		blasenMerker.m = map[blasenSchluessel]*blasenGeometrie{}
+	}
+	blasenMerker.m[key] = g
+	blasenMerker.mu.Unlock()
+	return g
+}
+
+// BlasenPunkte ist die Zahl der Punkte des Körpers einer runden Blase (0 sonst): Renderer zählen sie im Trockenlauf wie
+// die Punkte einer Ellipse (F-1070).
+func BlasenPunkte(t Text) int {
+	if !t.rundeForm() {
+		return 0
+	}
+	return len(t.geometrie().umriss)
+}
+
+// ImKoerper meldet, ob p im Körper der runden Blase t liegt oder höchstens tol von seinem Umriss entfernt (Treffer,
+// F-1071); false für eckige Blasen und Texte ohne Spitze (dort gilt der Rahmen).
+func (t Text) ImKoerper(p Punkt, tol float64) bool {
+	if !t.rundeForm() {
+		return false
+	}
+	u := t.geometrie().umriss
+	return imVieleck(u, p) || abstandZumUmriss(u, p) <= tol
+}
+
+// koerperSichtbar meldet, ob der Körper der runden Blase t einen sichtbaren Bereich schneidet (F-1069): Die Ecken des
+// Körperrahmens liegen außerhalb des Körpers und zählen nicht.
+func (d *Dokument) koerperSichtbar(t Text) bool {
+	u := t.geometrie().umriss
+	for _, st := range d.Stuecke(t.Grenzen()) {
+		if vieleckSchneidet(u, st.Quelle) {
+			return true
+		}
+	}
+	return false
+}
+
+// vieleckSchneidet meldet, ob das konvexe Vieleck v das Rechteck r mit positiver Fläche schneidet: eine Ecke von v im
+// Inneren von r, eine Ecke von r im Inneren von v, oder eine Kante von v kreuzt das Innere von r.
+func vieleckSchneidet(v []Punkt, r Rechteck) bool {
+	innen := func(p Punkt) bool { return p.X > r.Min.X && p.X < r.Max.X && p.Y > r.Min.Y && p.Y < r.Max.Y }
+	for _, p := range v {
+		if innen(p) {
+			return true
+		}
+	}
+	m := r.Min.Plus(r.Max).Mal(0.5)
+	for _, p := range []Punkt{r.Min, Pt(r.Max.X, r.Min.Y), r.Max, Pt(r.Min.X, r.Max.Y), m} {
+		if imVieleck(v, p) && innen(p.Plus(m.Minus(p).Mal(1e-9))) {
+			return true
+		}
+	}
+	// Kante durch das Innere: die Strecke gegen r beschneiden (Liang–Barsky).
+	for i, a := range v {
+		b := v[(i+1)%len(v)]
+		t0, t1 := 0.0, 1.0
+		d := b.Minus(a)
+		ok := true
+		for _, q := range [][2]float64{{-d.X, a.X - r.Min.X}, {d.X, r.Max.X - a.X}, {-d.Y, a.Y - r.Min.Y}, {d.Y, r.Max.Y - a.Y}} {
+			if q[0] == 0 {
+				if q[1] <= 0 {
+					ok = false
+					break
+				}
+				continue
+			}
+			t := q[1] / q[0]
+			if q[0] < 0 {
+				t0 = math.Max(t0, t)
+			} else {
+				t1 = math.Min(t1, t)
+			}
+		}
+		if ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {
+			return true
+		}
+	}
+	return false
 }

@@ -82,8 +82,8 @@
     "name": "BF12 Ellipse als Rechteck",
     "datei": "internal/document/blasenform.go",
     "paket": "./internal/document",
-    "alt": "\tcase BlaseEllipse:\n\t\treturn EllipsenUmriss(k)\n",
-    "neu": "\tcase BlaseEllipse:\n\t\treturn RundesRechteck(k, 0)\n"
+    "alt": "\tcase BlaseEllipse: // höchstens blasenViertelMax Schritte je Viertel (F-1070)\n\t\tvar pts []Punkt",
+    "neu": "\tcase BlaseEllipse: // höchstens blasenViertelMax Schritte je Viertel (F-1070)\n\t\treturn RundesRechteck(k, 0)\n\t\tvar pts []Punkt"
   },
   {
     "name": "BF13 Spitzendreieck eckig bei runder Form",
@@ -96,8 +96,8 @@
     "name": "BF14 Umriss eckig bei runder Form",
     "datei": "internal/document/sprechblase.go",
     "paket": "./internal/document",
-    "alt": "\tif t.rundeForm() {\n\t\tg := t.Grenzen()\n\t\tu := koerperUmriss",
-    "neu": "\tif false {\n\t\tg := t.Grenzen()\n\t\tu := koerperUmriss"
+    "alt": "\tif t.rundeForm() { // gemerkt (F-1070); geteilt, also nur lesen\n\t\treturn t.geometrie().blase\n\t}",
+    "neu": "\tif false { // gemerkt (F-1070); geteilt, also nur lesen\n\t\treturn t.geometrie().blase\n\t}"
   },
   {
     "name": "BF15 unbekannte Form gültig",
@@ -149,24 +149,24 @@
     "neu": "\t\t\t_ = f\n"
   },
   {
-    "name": "BF22 Leser liest s:form auch in Version 1",
+    "name": "BF22 Leser liest s:form auch ohne Spitze",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if f, ok := document.BlasenformAus(l.a[\"form\"]); ok && l.version >= versionSpitze {",
-    "neu": "if f, ok := document.BlasenformAus(l.a[\"form\"]); ok {"
+    "alt": "\t\t\t// s:form, fehlend oder unbekannt: eckig (ADR-0051 Punkt 5); nur mit Spitze (Nachtrag 1).\n\t\t\tif f, ok := document.BlasenformAus(l.a[\"form\"]); ok {\n\t\t\t\tt.Blasenform = f\n\t\t\t}\n\t\t}",
+    "neu": "\t\t}\n\t\tif f, ok := document.BlasenformAus(l.a[\"form\"]); ok {\n\t\t\tt.Blasenform = f\n\t\t}"
   },
   {
-    "name": "BF23 Version 1 trotz Form",
+    "name": "BF23 Schreiber schreibt s:form ohne Spitze",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if v.Spitze != nil || v.Blasenform != document.BlaseEckig {",
-    "neu": "if v.Spitze != nil {"
+    "alt": "if o.Spitze != nil && o.Blasenform != document.BlaseEckig { // ADR-0051 Punkt 5, Nachtrag 1",
+    "neu": "if o.Blasenform != document.BlaseEckig { // ADR-0051 Punkt 5, Nachtrag 1"
   },
   {
-    "name": "BF24 neuer Text ohne Form des Stils",
-    "datei": "internal/canvas/textstil.go",
+    "name": "BF24 neue Blase ohne Form des Stils",
+    "datei": "internal/canvas/sprechblase.go",
     "paket": "./internal/canvas",
-    "alt": "\tt.Blasenform = st.Blasenform // wirkt erst mit Spitze (ADR-0051 Punkt 1)\n",
+    "alt": "\tt.Blasenform = s.Stil.Blasenform // nur Sprechblasen tragen eine Form (ADR-0051 Nachtrag 1, F-1074)\n",
     "neu": ""
   },
   {
@@ -238,5 +238,68 @@
     "paket": "./internal/ui",
     "alt": "\t\ty = e.zeichneBlasenform(gtx, x, y, breite, spalte)\n",
     "neu": ""
+  },
+  {
+    "name": "BF35 Sichtbarkeit am Rahmen statt am Körper",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.rundeForm() && t.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)",
+    "neu": "\tif false && t.rundeForm() && t.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)"
+  },
+  {
+    "name": "BF36 Körper gilt immer als sichtbar",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif vieleckSchneidet(u, st.Quelle) {",
+    "neu": "\t\tif vieleckSchneidet(u, st.Quelle) || true {"
+  },
+  {
+    "name": "BF37 Kanten durchs Innere nicht geprüft",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {",
+    "neu": "\t\tif false && ok && t1-t0 > 1e-12 && innen(a.Plus(d.Mal((t0+t1)/2))) {"
+  },
+  {
+    "name": "BF38 Merker liefert nichts",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tif g, ok := blasenMerker.m[key]; ok {",
+    "neu": "\tif g, ok := blasenMerker.m[key]; ok && false {"
+  },
+  {
+    "name": "BF39 Trockenlauf zählt Blasenpunkte nicht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tz.ellipsenKosten(document.BlasenPunkte(v))\n",
+    "neu": ""
+  },
+  {
+    "name": "BF40 Ellipsen-Blase ungedeckelt",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "const blasenViertelMax = 128",
+    "neu": "const blasenViertelMax = 1024"
+  },
+  {
+    "name": "BF41 Treffer im Rahmen der runden Blase",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Spitze != nil && v.Blasenform != document.BlaseEckig {\n\t\t\t// Runde Blase (F-1071)",
+    "neu": "\t\tif false {\n\t\t\t// Runde Blase (F-1071)"
+  },
+  {
+    "name": "BF42 Spitze an ohne Form des Stils",
+    "datei": "internal/canvas/sprechblase.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tt.Blasenform = s.stilVon(WerkzeugSprechblase).Blasenform\n",
+    "neu": ""
+  },
+  {
+    "name": "BF43 Spitze aus behält die Form",
+    "datei": "internal/canvas/sprechblase.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tt.Blasenform = document.BlaseEckig // ohne Spitze keine Form",
+    "neu": "\t\t// ohne Spitze keine Form"
   }
 ]

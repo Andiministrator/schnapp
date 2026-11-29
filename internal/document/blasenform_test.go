@@ -3,6 +3,8 @@
 package document
 
 import (
+	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -136,5 +138,48 @@ func TestBlasenUmrissForm(t *testing.T) {
 	g, k := tx.Grenzen(), Blasenkoerper(tx)
 	if imVieleck(k, g.Min.Plus(Pt(3, 3))) || !imVieleck(k, g.Min.Plus(Pt(5, 5))) {
 		t.Error("Radius der abgerundeten Blase nicht 0,75 Schriftgrad")
+	}
+}
+
+// F-1069: Sichtbarkeit einer runden Blase nach dem Körper, nicht nach dem Rahmen; F-1070: Geometrie gemerkt und
+// gedeckelt.
+func TestBlasenSichtbarKoerperUndMerker(t *testing.T) {
+	d, err := Neu(image.NewNRGBA(image.Rect(0, 0, 400, 300)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sp := Pt(40, 250)
+	tx := Text{Ort: Pt(100, 100), Inhalt: "GEHEIM", Schriftgrad: 20, Hintergrund: color.NRGBA{R: 255, A: 255}, Spitze: &sp,
+		Blasenform: BlaseEllipse}
+	g := tx.Grenzen()
+	// Nur die Ecke rechts unten (außerhalb der Ellipse) bleibt sichtbar.
+	if err := d.SetzeZuschnitt(image.Rect(int(math.Ceil(g.Max.X))-3, int(math.Ceil(g.Max.Y))-3, 400, 300)); err != nil {
+		t.Fatal(err)
+	}
+	if schrift, _ := d.TextSichtbar(tx); schrift {
+		t.Error("Ecke des Rahmens gilt als sichtbar")
+	}
+	// Ein Streifen durch die Mitte des Körpers bleibt sichtbar: kein Eckpunkt des Vielecks und keine Ecke des Stücks
+	// liegt im anderen, aber Kanten kreuzen das Innere.
+	m := g.Min.Plus(g.Max).Mal(0.5)
+	if err := d.SetzeZuschnitt(image.Rect(int(m.X)-1, 0, int(m.X)+1, 300)); err != nil {
+		t.Fatal(err)
+	}
+	if schrift, _ := d.TextSichtbar(tx); !schrift {
+		t.Error("schmaler Streifen durch den Körper gilt als unsichtbar")
+	}
+	// Ein Balken quer durch ein hohes Rechteck: weder Ecken noch Mitte des einen liegen im anderen, nur Kanten kreuzen.
+	if !vieleckSchneidet([]Punkt{Pt(0, 4.5), Pt(10, 4.5), Pt(10, 5.5), Pt(0, 5.5)}, R(Pt(4, 0), Pt(6, 20))) ||
+		vieleckSchneidet([]Punkt{Pt(0, 0), Pt(3, 0), Pt(0, 3)}, R(Pt(4, 4), Pt(6, 6))) {
+		t.Error("vieleckSchneidet")
+	}
+	// Merker: zweimal dieselbe Geometrie; Ellipse höchstens 4 · blasenViertelMax Punkte, auch riesig.
+	if a, b := Sprechblase(tx), Sprechblase(tx); &a[0] != &b[0] {
+		t.Error("Geometrie nicht gemerkt")
+	}
+	riesig := tx
+	riesig.Schriftgrad = 4096
+	if n := BlasenPunkte(riesig); n == 0 || n > 512 { // 4 · 128, nicht über die Konstante (sonst prüft der Test sich selbst)
+		t.Errorf("%d Punkte", n)
 	}
 }

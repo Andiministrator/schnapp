@@ -28,11 +28,9 @@ func (t Text) Spitzendreieck() (basis1, spitze, basis2 Punkt, ok bool) {
 	if t.Spitze == nil {
 		return
 	}
-	if t.rundeForm() { // ADR-0051 Punkt 3: auf dem Umriss des Körpers
-		g := t.Grenzen()
-		m := Pt((g.Min.X+g.Max.X)/2, (g.Min.Y+g.Max.Y)/2)
-		basis1, basis2, _, ok = spitzeAufUmriss(koerperUmriss(t.Blasenform, g, t.Schriftgrad), m, *t.Spitze, t.Schriftgrad)
-		return basis1, *t.Spitze, basis2, ok
+	if t.rundeForm() { // ADR-0051 Punkt 3: auf dem Umriss des Körpers, gemerkt (F-1070)
+		g := t.geometrie()
+		return g.basis1, *t.Spitze, g.basis2, g.ok
 	}
 	basis1, spitze, basis2, _, ok = spitzendreieck(t.Grenzen(), *t.Spitze, t.Schriftgrad)
 	return
@@ -97,16 +95,10 @@ func spitzendreieck(g Rechteck, s Punkt, grad float64) (basis1, spitze, basis2 P
 // Dreieck (Spitzendreieck) sind es nur die vier Ecken, beginnend links oben.
 //
 // Mit runder Form (ADR-0051) ist es der Umriss des Körpers (Blasenkoerper), mit dem Dreieck anstelle des Bogens
-// zwischen den Basispunkten.
+// zwischen den Basispunkten. Das Ergebnis ist gemerkt und geteilt (F-1070): nur lesen, nie hineinschreiben.
 func Sprechblase(t Text) []Punkt {
-	if t.rundeForm() {
-		g := t.Grenzen()
-		u := koerperUmriss(t.Blasenform, g, t.Schriftgrad)
-		m := Pt((g.Min.X+g.Max.X)/2, (g.Min.Y+g.Max.Y)/2)
-		if _, _, blase, ok := spitzeAufUmriss(u, m, *t.Spitze, t.Schriftgrad); ok {
-			return blase
-		}
-		return u
+	if t.rundeForm() { // gemerkt (F-1070); geteilt, also nur lesen
+		return t.geometrie().blase
 	}
 	g := t.Grenzen()
 	tl, tr, br, bl := g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)

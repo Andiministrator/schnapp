@@ -126,7 +126,14 @@ func textReichweite(v Text, g Rechteck) Rechteck {
 // beiden weg: Ein Text, dessen Glyphen und Schild nirgends sichtbar sind, steht nicht im Klartext in der Datei (F-181).
 // Reichweite (Huelle samt Spitze) bleibt für Treffer, Auswahl und Ebenen-Zwischenbild.
 func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
-	schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))
+	if t.rundeForm() && t.Hintergrund.A > 0 {
+		// Runde Blase (F-1069): die Tinte, dazu der Körper selbst, nicht sein Rahmen — dessen Ecken liegen außerhalb.
+		ohne := t
+		ohne.Hintergrund.A = 0
+		schrift = d.Sichtbar(textReichweite(ohne, t.Grenzen())) || d.koerperSichtbar(t)
+	} else {
+		schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))
+	}
 	if a, sp, b, ok := t.Spitzendreieck(); ok {
 		rand := t.SchenkelBreite()/2 + 1
 		r := Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b})

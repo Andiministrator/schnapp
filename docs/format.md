@@ -334,7 +334,7 @@ outline is laid out per quarter from vertex to vertex with half a dash, or a dot
 | `s:stil` | OPTIONAL. Words separated by spaces from `bold`, `italic`, `underline`, `strike`; unknown words are ignored. Missing: none |
 | `s:ausrichtung` | OPTIONAL. Alignment of each line: `left`, `center` or `right`. Missing or any other value: `left` |
 | `s:spitze` | OPTIONAL, format version 2 and later. Point (5.2): the tip of a speech bubble, in original pixels, which makes the text a callout (below). Missing: a plain text. In a file with `s:format="1"` the attribute is unknown content (section 11, rule 3) and is ignored, whatever it holds |
-| `s:form` | OPTIONAL, format version 2 and later. Shape of a callout's body: `rounded`, `pill` or `ellipse` (below). Missing or any other value: the rectangle of the label. It only applies to a text with `s:spitze`; writers emit it only for one of the three values. In a version-1 file it is ignored |
+| `s:form` | OPTIONAL, format version 2 and later. Shape of a callout's body: `rounded`, `pill` or `ellipse` (below). Missing or any other value: the rectangle of the label. It only applies to a text with `s:spitze` and is ignored without it; writers emit it only with `s:spitze` and one of the three values. In a version-1 file it is ignored |
 
 `s:inhalt` is the text as typed. Line feed (U+000A) separates lines. The value MUST be valid UTF-8 with at most
 `max_text_chars` characters (Unicode scalar values) and MUST NOT contain control characters below U+0020 other than
@@ -382,17 +382,18 @@ shows this as one `path`. Example: `testdata/format/callout`.
 (the label without its `0.25 x grad` padding) stays inside; the text itself does not move:
 
 - `rounded`: the label with corners rounded by `0.75 x grad` (at most half the shorter side);
-- `pill`: the label's height, corners rounded by half the height, widened on both sides just enough that the ink's
-  corners lie at least `0.1 x grad` inside the half circles;
+- `pill`: the label's height, corners rounded by half the shorter side (normally half the height), widened on both
+  sides just enough that the ink's corners lie at least `0.1 x grad` inside the half circles;
 - `ellipse`: the ellipse whose half axes are `sqrt(2)` times the ink's half width and half height plus the padding,
   centred on the label.
 
 The triangle's base then lies on the outline of the body: centred where the ray from the body's centre to the tip
 crosses it, `grad` long measured along the outline (at most an eighth of the outline's length), and the triangle
 replaces the piece of outline between the two base points. The triangle is omitted if the tip lies inside the body or
-closer to its outline than `0.25 x grad`; then the body alone is filled. `s:form` makes the document format version 2
-even without `s:spitze`. Informative: the presentation shows the outline as a polygon sampled like Schnapp's ellipse and
-rounded corners. Example: `testdata/format/callout-shapes`.
+closer to its outline than `0.25 x grad`; then the body alone is filled. Without `s:spitze` the attribute has no effect;
+writers emit it only together with `s:spitze`, and a reader ignores it on a text without tip. Informative: the
+presentation shows the outline as a polygon; Schnapp samples an elliptic body with at most 128 steps per quarter and
+rounded corners with 13 points each, so very large bubbles have slightly coarser arcs. Example: `testdata/format/callout-shapes`.
 
 ### 8.4 `"nummer"` step number
 
@@ -680,7 +681,7 @@ Original width and height are at least 1.
    than patch single chunks.
 7. Write the lowest format version that carries the content: `s:format="3"` if and only if the document contains a
    `freihand` (8.9); otherwise `s:format="2"` if and only if the document contains a
-   `lupe` (8.7), a text with `s:spitze` or `s:form` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
+   `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
    an object with `s:strichart` (8.8), `s:schatten`, `s:gruppe` or `s:mischung` (8.5), otherwise `1`. A reader that knows only version 1 then still reads
    every file without them, and reports a file with one as newer instead of damaged.
 

@@ -37,3 +37,24 @@ func TestTrefferNummerZiffernAusserhalbKreis(t *testing.T) {
 		t.Errorf("Klick auf die letzte Ziffer bei %v trifft nicht", p)
 	}
 }
+
+// F-1071 (Kritik #321 K-3): Bei einer runden Blase trifft die leere Ecke des Körperrahmens nicht, der Körper, das
+// Dreieck und die Spitze treffen; die eckige trifft wie bisher im ganzen Rahmen.
+func TestTrefferRundeBlase(t *testing.T) {
+	sp := document.Pt(-200, 300)
+	for _, f := range document.Blasenformen {
+		tx := document.Text{ID: 1, Ort: document.Pt(10, 10), Inhalt: "Hallo Welt\nzweite", Schriftgrad: 20, Spitze: &sp,
+			Blasenform: f}
+		g := tx.Grenzen()
+		ecke := g.Min.Plus(document.Pt(1, 1))
+		_, ok := Treffer([]document.Objekt{tx}, ecke, 0)
+		if want := f == document.BlaseEckig; ok != want {
+			t.Errorf("%v: Ecke trifft %v, erwartet %v", f, ok, want)
+		}
+		for _, p := range []document.Punkt{g.Min.Plus(g.Max).Mal(0.5), sp} {
+			if _, ok := Treffer([]document.Objekt{tx}, p, 0); !ok {
+				t.Errorf("%v: %v trifft nicht", f, p)
+			}
+		}
+	}
+}

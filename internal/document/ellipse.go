@@ -30,21 +30,27 @@ const (
 
 // ellipseSchritte ist die Zahl der Schritte je Viertel für die Halbachsen a, b: Die Sehne zum Parameterschritt dt
 // weicht höchstens max(a, b)·dt²/8 vom Bogen ab.
-func ellipseSchritte(a, b float64) int {
+func ellipseSchritte(a, b float64) int { return ellipseSchritteBis(a, b, ellipseViertelMax) }
+
+// ellipseSchritteBis ist ellipseSchritte mit der Obergrenze grenze je Viertel.
+func ellipseSchritteBis(a, b float64, grenze int) int {
 	r := math.Max(a, b)
 	if !(r > 0) {
 		return 1
 	}
 	n := int(math.Ceil((math.Pi / 2) / math.Sqrt(8*ellipseSehne/r)))
-	return min(max(n, 2), ellipseViertelMax)
+	return min(max(n, 2), grenze)
 }
 
 // EllipsenViertel sind die vier Viertelbögen der Ellipse in r als offene Linienzüge von Scheitel zu Scheitel (rechts,
 // unten, links, oben, im Uhrzeigersinn auf dem Bildschirm); das Ende eines Viertels ist der Anfang des nächsten.
-func EllipsenViertel(r Rechteck) [][]Punkt {
+func EllipsenViertel(r Rechteck) [][]Punkt { return ellipsenViertel(r, ellipseViertelMax) }
+
+// ellipsenViertel ist EllipsenViertel mit höchstens grenze Schritten je Viertel.
+func ellipsenViertel(r Rechteck, grenze int) [][]Punkt {
 	c := Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
 	a, b := r.Breite()/2, r.Hoehe()/2
-	n := ellipseSchritte(a, b)
+	n := ellipseSchritteBis(a, b, grenze)
 	viertel := make([][]Punkt, 4)
 	for q := range 4 {
 		pts := make([]Punkt, 0, n+1)

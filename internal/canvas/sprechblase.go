@@ -27,7 +27,8 @@ func paarSchluessel(w Werkzeug) Werkzeug {
 func (s *Sitzung) neueBlase(spitze, ort document.Punkt) document.Text {
 	t := document.Text{Ort: ort, Schriftgrad: s.Stil.Schriftgrad, Farbe: s.Stil.Farbe, Hintergrund: s.Stil.Fuellung}
 	s.Stil.aufText(&t)
-	t.Spitze = &spitze // ein eigener Zeiger je Objekt: Objekte sind Werte, Rückgängig teilt keinen
+	t.Blasenform = s.Stil.Blasenform // nur Sprechblasen tragen eine Form (ADR-0051 Nachtrag 1, F-1074)
+	t.Spitze = &spitze               // ein eigener Zeiger je Objekt: Objekte sind Werte, Rückgängig teilt keinen
 	return t
 }
 
@@ -65,6 +66,7 @@ func (s *Sitzung) beendeBlase() {
 		s.Stil.aufText(&t)
 		sp := s.StandardSpitze(t)
 		t.Spitze = &sp
+		t.Blasenform = s.Stil.Blasenform // ADR-0051 Nachtrag 1
 		id, err := s.D.BeginneNeuenZug(s.mitStilSchatten(t))
 		if err != nil {
 			return
@@ -108,8 +110,11 @@ func (s *Sitzung) SchalteSpitze() bool {
 	if t.Spitze == nil {
 		p := s.StandardSpitze(t)
 		t.Spitze = &p
+		// Die Form der Blase kommt aus dem Stil des Werkzeugs (ADR-0051 Nachtrag 1, F-1074).
+		t.Blasenform = s.stilVon(WerkzeugSprechblase).Blasenform
 	} else {
 		t.Spitze = nil
+		t.Blasenform = document.BlaseEckig // ohne Spitze keine Form: die Datei bleibt bei Version 1
 	}
 	if s.zug == zugText {
 		_ = s.D.ZugSetze(t)

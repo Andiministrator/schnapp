@@ -116,3 +116,35 @@ func TestBlasenformMehrere(t *testing.T) {
 		t.Error("nicht ein Schritt")
 	}
 }
+
+// F-1074 (ADR-0051 Nachtrag 1): Ein neuer Text ohne Spitze trägt keine Form, auch wenn das Werkzeug eine gemerkt hat;
+// Spitze an nimmt die Form aus dem Stil der Sprechblase, Spitze aus setzt sie auf eckig zurück.
+func TestBlasenformNurMitSpitze(t *testing.T) {
+	s := blasenSitzung(t)
+	s.SchalteEinrasten()
+	s.SetzeWerkzeug(WerkzeugSprechblase)
+	s.SetzeBlasenform(document.BlaseEllipse)
+	s.SetzeWerkzeug(WerkzeugText)
+	s.Druecken(f(100, 100), TastePrimaer)
+	s.Loslassen(f(100, 100))
+	tx := bestaetigeBlase(t, s, "Text")
+	if tx.Blasenform != document.BlaseEckig || tx.Spitze != nil {
+		t.Fatalf("neuer Text: Form %v, Spitze %v", tx.Blasenform, tx.Spitze)
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.Auswahl = tx.ID
+	if !s.SchalteSpitze() {
+		t.Fatal("Spitze nicht eingeschaltet")
+	}
+	o, _ := s.D.Objekt(tx.ID)
+	if o.(document.Text).Blasenform != document.BlaseEllipse {
+		t.Errorf("Spitze an: Form %v, Soll aus dem Stil", o.(document.Text).Blasenform)
+	}
+	if !s.SchalteSpitze() {
+		t.Fatal("Spitze nicht ausgeschaltet")
+	}
+	o, _ = s.D.Objekt(tx.ID)
+	if o.(document.Text).Blasenform != document.BlaseEckig {
+		t.Errorf("Spitze aus: Form %v", o.(document.Text).Blasenform)
+	}
+}
