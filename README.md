@@ -92,7 +92,8 @@ below the hex and opacity fields are your own palette: **+** adds the current co
 **Del** on a swatch removes it. The sidebar also takes any colour: drag in the colour
 area and the hue and opacity sliders, type a hex code (`#RRGGBB`; `#RRGGBBAA` also sets the opacity) or an opacity in percent, reuse one of
 the last eight colours (the grid next to the colour area), or pick a colour from the image with the eyedropper (the button at the right of the colour row; it reads the screenshot, not the
-annotations). Every annotation has two colours, like in image editors: the **foreground** (line of arrows and
+annotations). To pick a colour from anywhere on the screen, even outside Schnapp, **Shift**-click the eyedropper or choose Edit →
+*Pick color from screen* (**Ctrl+Shift+P**): KWin shows a crosshair, a click takes the colour, **Esc** cancels. Every annotation has two colours, like in image editors: the **foreground** (line of arrows and
 rectangles, the letters of text, the circle of a step number) and the **fill** (area of a rectangle, label behind text;
 while the fill is chosen, the first swatch, with a red slash, leaves it empty). The swatches below the tools show both;
 the colour section of the sidebar starts with one tab per colour — *Color*, *Fill* (only where there is one) and

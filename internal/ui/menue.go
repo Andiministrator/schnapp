@@ -351,6 +351,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(gtx layout.Context) { e.einstellungenOeffnen(gtx) }
 	case aktTextKopieren:
 		return func(layout.Context) { e.ocrBeginnen() }
+	case aktBildschirmFarbe:
+		return func(layout.Context) { e.bildschirmFarbeStarten() }
 	case aktUeber:
 		return func(layout.Context) {
 			e.melde(fmt.Sprintf(i18n.T("Schnapp %s — screenshots and annotations for Linux. Free software under the GPL 3.0 or later."),

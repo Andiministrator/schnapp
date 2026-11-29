@@ -141,15 +141,19 @@ func TestMenueFokussierterEintragWirdGrau(t *testing.T) {
 	if i := menueFokusNr(l); i != l.index(aktAllesWaehlen) {
 		t.Errorf("Runter nach Grauwerden: Fokus %d (%s), soll Alles auswählen", i, menueFokusName(l))
 	}
-	// Danach: Farben tauschen ist ohne Auswahl grau; „Text aus dem Bild kopieren“ ist ohne Suchergebnis grau, aber mit
-	// Erklärung erreichbar (ADR-0026 Nachtrag 8).
+	// Danach: Farben tauschen ist ohne Auswahl grau, „Farbe vom Bildschirm“ an (ADR-0054); „Text aus dem Bild kopieren“
+	// ist ohne Suchergebnis grau, aber mit Erklärung erreichbar (ADR-0026 Nachtrag 8).
+	l.taste(key.NameDownArrow, 0)
+	if i := menueFokusNr(l); i != l.index(aktBildschirmFarbe) {
+		t.Errorf("Runter: Fokus %d (%s), soll Farbe vom Bildschirm", i, menueFokusName(l))
+	}
 	l.taste(key.NameDownArrow, 0)
 	if i := menueFokusNr(l); i != l.index(aktTextKopieren) {
 		t.Errorf("Runter: Fokus %d (%s), soll Text aus dem Bild kopieren", i, menueFokusName(l))
 	}
-	// Hoch: Alles auswählen, Einfügen, Kopieren, dann über die grauen Ausschneiden und Wiederholen auf Rückgängig
-	// (ADR-0045 Punkt 6).
-	for range 4 {
+	// Hoch: Farbe vom Bildschirm, Alles auswählen, Einfügen, Kopieren, dann über die grauen Ausschneiden und
+	// Wiederholen auf Rückgängig (ADR-0045 Punkt 6).
+	for range 5 {
 		l.taste(key.NameUpArrow, 0)
 	}
 	if i := menueFokusNr(l); i != l.index(aktRueckgaengig) {

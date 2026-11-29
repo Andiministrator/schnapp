@@ -45,13 +45,14 @@ const (
 	aktEbeneZurueck
 	aktEbeneDarueber
 	aktEbeneDarunter
-	aktFarbenTauschen // Menü Bearbeiten: Vordergrund und Füllung tauschen (ADR-0021 Nachtrag 11 Punkt 5)
-	aktEinrasten      // Menü Ansicht: Einrasten an Objekten ein/aus, ohne Kürzel (ADR-0021 Nachtrag 12)
-	aktNavigator      // Menü Ansicht: Navigator (Mini-Übersicht) ein/aus, ohne Kürzel (ADR-0031 Nachtrag 9)
-	aktEinstellungen  // Menü Datei: Einstellungstafel (Strg+,, ADR-0034)
-	aktTextKopieren   // Menü Bearbeiten: Text aus dem Bild kopieren (Strg+Umschalt+T, ADR-0035)
-	aktLeiste         // Menü Ansicht: Leiste der letzten Aufnahmen ein/aus (Strg+Umschalt+R, ADR-0036 Punkt 2)
-	aktBibliothek     // Menü Datei: volle Ansicht der Bibliothek auf/zu (Strg+Umschalt+L, ADR-0036 Punkt 3)
+	aktFarbenTauschen  // Menü Bearbeiten: Vordergrund und Füllung tauschen (ADR-0021 Nachtrag 11 Punkt 5)
+	aktEinrasten       // Menü Ansicht: Einrasten an Objekten ein/aus, ohne Kürzel (ADR-0021 Nachtrag 12)
+	aktNavigator       // Menü Ansicht: Navigator (Mini-Übersicht) ein/aus, ohne Kürzel (ADR-0031 Nachtrag 9)
+	aktEinstellungen   // Menü Datei: Einstellungstafel (Strg+,, ADR-0034)
+	aktTextKopieren    // Menü Bearbeiten: Text aus dem Bild kopieren (Strg+Umschalt+T, ADR-0035)
+	aktBildschirmFarbe // Menü Bearbeiten: Farbe vom Bildschirm über KWin (Strg+Umschalt+P, ADR-0054)
+	aktLeiste          // Menü Ansicht: Leiste der letzten Aufnahmen ein/aus (Strg+Umschalt+R, ADR-0036 Punkt 2)
+	aktBibliothek      // Menü Datei: volle Ansicht der Bibliothek auf/zu (Strg+Umschalt+L, ADR-0036 Punkt 3)
 	// Menü Bearbeiten bei offener Ansicht der Bibliothek (ADR-0036 Punkt 4). Ihre Tasten (Enter, F2, Entf, Strg+F) holt
 	// die Ansicht selbst ab (bibliothekFilter); sie stehen deshalb nicht in der Tabelle, der Menüeintrag zeigt sie über
 	// menueEintrag.kuerzel (ADR-0026 Nachtrag 10).
@@ -178,6 +179,8 @@ func tastenTabelle() []taste {
 		{filter: key.Filter{Name: "X", Required: key.ModShortcut | key.ModShift}, akt: aktFarbenTauschen},
 		// T allein ist das Werkzeug Text; Strg+Umschalt+T war frei (ADR-0035 Punkt 5).
 		{filter: key.Filter{Name: "T", Required: key.ModShortcut | key.ModShift}, akt: aktTextKopieren},
+		// P allein ist frei; Strg+P bleibt dem Drucken (Karte #327), Strg+Umschalt+P war frei (ADR-0054 Punkt 2).
+		{filter: key.Filter{Name: "P", Required: key.ModShortcut | key.ModShift}, akt: aktBildschirmFarbe},
 		// R allein ist das Werkzeug Kasten; Strg+Umschalt+R war frei (ADR-0036 Punkt 2).
 		{filter: key.Filter{Name: "R", Required: key.ModShortcut | key.ModShift}, akt: aktLeiste},
 		// L allein ist frei, Strg+L sperrt die Ebene; Strg+Umschalt+L war frei (ADR-0036 Punkt 3).

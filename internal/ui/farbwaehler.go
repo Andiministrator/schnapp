@@ -341,7 +341,18 @@ func (e *editor) zeichneFeldWache(gtx layout.Context) {
 // farbeAuswerten verarbeitet Ziehen in Farbfläche und Reglern sowie die Pipette.
 func (e *editor) farbeAuswerten(gtx layout.Context) {
 	fw := &e.seite.fw
-	if fw.pipette.Clicked(gtx) && e.seiteAn() {
+	for {
+		k, ok := fw.pipette.Update(gtx)
+		if !ok {
+			break
+		}
+		if !e.seiteAn() {
+			continue
+		}
+		if k.Modifiers.Contain(key.ModShift) { // Umschalt+Klick: Farbe vom Bildschirm (ADR-0054 Punkt 2)
+			e.bildschirmFarbeStarten()
+			continue
+		}
 		e.s.SchaltePipette()
 	}
 	for _, r := range []struct {

@@ -372,6 +372,7 @@ type editor struct {
 	leinwandRahmen   image.Rectangle // Fläche der Leinwand im Fenster (zweiter Rechtsklick, Kritik K-6 #313a)
 	// dateimanager: „Im Dateimanager zeigen“ aus dem Kontextmenü einer Vorschau (ADR-0038 Punkt 3, kontext_vorschau.go).
 	dateimanager dateimanagerZustand
+	bfarbe       bildschirmFarbeZustand // Farbe vom Bildschirm (ADR-0054)
 	pfeilform    pfeilformLeiste
 	strichart    strichartLeiste  // Klappfeld „Line style“ (ADR-0021 Nachtrag 25, strichart.go)
 	lupenform    lupenformLeiste  // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
@@ -594,6 +595,9 @@ func (e *editor) nachEreignis() {
 	if e.dateimanagerAbholen() {
 		e.wecker.Anfordern()
 	}
+	if e.bildschirmFarbeAbholen() {
+		e.wecker.Anfordern()
+	}
 	if e.wechselAbholen() || e.leisteIndexAbholen() || e.bibliothekAbholen() { // Wechsel, Index der Leiste und der Ansicht (ADR-0036)
 		e.wecker.Anfordern()
 	}
@@ -668,6 +672,8 @@ func (e *editor) zwischenablageUebernommenMelden() bool {
 func (e *editor) zerstoert(fensterErr error) error {
 	e.ocrAbbrechen()     // eine laufende Texterkennung endet mit dem Fenster (ADR-0035 Punkt 2)
 	e.wechselAbbrechen() // ein laufender Wechsel gibt die Rettungskopie der geladenen Aufnahme frei (ADR-0036)
+	// Ebenso die Farbwahl über KWin (ADR-0054 Punkt 3).
+	e.bildschirmFarbeAbbrechen()
 	e.speichernAbwarten()
 	if e.speichernAufgegeben {
 		select { // kam die Antwort inzwischen doch, zählt sie (F-298); gewartet wird nicht

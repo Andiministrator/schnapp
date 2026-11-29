@@ -291,6 +291,21 @@ func (s *Sitzung) SchaltePipette() bool {
 	return true
 }
 
+// UebernimmFarbe setzt eine von außen gewählte Farbe (Farbe vom Bildschirm, ADR-0054) wie die Pipette im Bild: Die
+// Pipette endet, eine Texteingabe wird bestätigt, die Farbe gilt dem aktiven Feld und kommt unter die zuletzt benutzten.
+// false: Bearbeiten ruht (Zug, Speichern, Laden), nichts geändert.
+func (s *Sitzung) UebernimmFarbe(c color.NRGBA) bool {
+	if s.Zieht() || s.gesperrt() {
+		return false
+	}
+	s.pipette = false
+	s.TextBestaetigen()
+	return s.setzeEigeneFarbe(c)
+}
+
+// BeendePipette schaltet die Pipette im Bild aus (Farbe vom Bildschirm beginnt, ADR-0054 Punkt 2).
+func (s *Sitzung) BeendePipette() { s.pipette = false }
+
 // pipetteKlick nimmt die Farbe am Fensterpunkt p auf (Original mit Schwärzungen, ohne Beschriftungen, deckend) und
 // beendet die Pipette. Den Bildpunkt bestimmt dieselbe Umrechnung wie die Fußzeile (ZeigerOrt; beim Zuschneiden die
 // Vollansicht, Sitzungs-QA A-6). Neben dem Bild oder auf einem ganz durchsichtigen Bildpunkt endet sie ohne Wirkung:

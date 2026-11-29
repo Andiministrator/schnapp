@@ -317,3 +317,28 @@ func TestFarbZugAbbruchInDerTexteingabe(t *testing.T) {
 		t.Errorf("nach Esc: Eingabe %v, Schrift %v auf %v, vorher %v auf %v", ok, tx.Farbe, tx.Hintergrund, vor.Farbe, vor.Hintergrund)
 	}
 }
+
+// ADR-0054: Farbe vom Bildschirm übernimmt wie die Pipette — Feld, zuletzt benutzt, Pipette endet; ruht das
+// Bearbeiten, ändert sich nichts, auch die Pipette bleibt.
+func TestUebernimmFarbe(t *testing.T) {
+	s, _, _ := sitzung(t)
+	s.SetzeWerkzeug(WerkzeugPfeil)
+	c := color.NRGBA{R: 10, G: 20, B: 30, A: 255}
+	s.SchaltePipette()
+	s.SetzeRuhe(true)
+	if s.UebernimmFarbe(c) || !s.PipetteLaeuft() || s.Farbe(FeldVordergrund) == c {
+		t.Error("übernommen, obwohl das Bearbeiten ruht")
+	}
+	s.SetzeRuhe(false)
+	if !s.UebernimmFarbe(c) || s.PipetteLaeuft() || s.Farbe(FeldVordergrund) != c {
+		t.Errorf("nicht übernommen: Pipette %v, Farbe %v", s.PipetteLaeuft(), s.Farbe(FeldVordergrund))
+	}
+	if z := s.Zuletzt(); len(z) == 0 || z[0] != c {
+		t.Errorf("zuletzt %v", z)
+	}
+	s.SchaltePipette()
+	s.BeendePipette()
+	if s.PipetteLaeuft() {
+		t.Error("BeendePipette")
+	}
+}

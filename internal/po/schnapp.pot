@@ -703,6 +703,14 @@ msgid "This KWin version cannot capture all screens at once. Use a single screen
 msgstr ""
 
 #: internal/capture/aufnahme.go
+msgid "KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing."
+msgstr ""
+
+#: internal/capture/aufnahme.go
+msgid "Another program is picking a color right now. Try again when it is done."
+msgstr ""
+
+#: internal/capture/aufnahme.go
 msgid "KWin offers no screenshot interface. Schnapp needs KDE Plasma on Wayland."
 msgstr ""
 
@@ -1142,6 +1150,22 @@ msgstr ""
 
 #: internal/ui/bibliothek.go
 msgid "Open the library (%s)"
+msgstr ""
+
+#: internal/ui/bildschirmfarbe.go
+msgid "Please wait a moment, then try again."
+msgstr ""
+
+#: internal/ui/bildschirmfarbe.go
+msgid "The color was not applied: editing is paused right now."
+msgstr ""
+
+#: internal/ui/bildschirmfarbe.go
+msgid "Picked color %s."
+msgstr ""
+
+#: internal/ui/bildschirmfarbe.go
+msgid "Could not pick a color from the screen."
 msgstr ""
 
 #: internal/ui/blasenform.go
@@ -2196,6 +2220,10 @@ msgstr ""
 msgid "Duplicate / delete"
 msgstr ""
 
+#: internal/ui/hilfe.go
+msgid "Swap colors / pick color from screen"
+msgstr ""
+
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
 msgid "Keyboard shortcuts"
 msgstr ""
@@ -2548,6 +2576,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Select all"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Pick color from screen"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

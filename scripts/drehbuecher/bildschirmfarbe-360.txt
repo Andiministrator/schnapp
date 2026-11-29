@@ -1,0 +1,30 @@
+# Sichtprobe ADR-0054 (Karte #360): Farbe vom Bildschirm über KWins Farbwähler (Effekt colorpicker).
+# Aufruf: scripts/probe.sh --sprache de --ende 20 --drehbuch scripts/drehbuecher/bildschirmfarbe-360.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1200 --hoehe 800
+# Erwartet:
+#  01 Werkzeug Kasten, Strg+Umschalt+P: KWin blendet den Hinweis „Select a position for color picking …“ ein (im
+#     virtuellen KWin ggf. ohne Text), Schnapp wartet.
+#  02 Klick auf eine farbige Fläche des Bilds (KWin nimmt den Bildschirmpunkt): Fußzeile „Farbe #RRGGBB übernommen.“,
+#     Feld Farbe in der rechten Leiste und das erste Feld der zuletzt benutzten Farben zeigen sie.
+#  03 Umschalt+Klick auf die Pipette (rechts in der Farbzeile), dann Esc: keine Meldung, Farbe unverändert.
+#  04 Menü Bearbeiten: „Farbe vom Bildschirm  Strg+Umschalt+P“ unter „Farben tauschen“.
+warte 800
+taste R
+warte 300
+taste Strg+Umschalt+P
+warte 800
+foto 01-farbwahl-laeuft
+klick 360 310
+warte 800
+foto 02-farbe-uebernommen
+taste-halten Umschalt
+klick 1172 413
+taste-loslassen Umschalt
+warte 800
+taste Escape
+warte 600
+foto 03-umschalt-pipette-esc
+klick 134 15
+warte 400
+foto 04-menue-bearbeiten
+taste Escape
+warte 200

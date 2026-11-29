@@ -69,6 +69,11 @@ var (
 	ErrKeineSchnittstelle = errors.New("capture: no screenshot interface")
 	// ErrKeineGesamtaufnahme: KWin ist zu alt für die Aufnahme aller Bildschirme (ScreenShot2 vor Version 3, kein CaptureWorkspace).
 	ErrKeineGesamtaufnahme = errors.New("capture: no all-screens capture")
+	// ErrKeinFarbwaehler: KWin bietet keinen Farbwähler an (Effekt colorpicker fehlt, etwa ohne OpenGL-Compositing,
+	// oder kein KWin; ADR-0054).
+	ErrKeinFarbwaehler = errors.New("capture: no color picker")
+	// ErrFarbwahlLaeuft: Ein anderes Programm wählt gerade eine Farbe über KWin (ADR-0054).
+	ErrFarbwahlLaeuft = errors.New("capture: color picking already in progress")
 )
 
 // nutzerFehler trägt eine übersetzte Meldung und gilt für errors.Is als der Sentinel (und als ursache).
@@ -85,6 +90,10 @@ func (f *nutzerFehler) Error() string {
 		return i18n.T("The capture was cancelled.")
 	case ErrKeineGesamtaufnahme:
 		return i18n.T("This KWin version cannot capture all screens at once. Use a single screen instead.")
+	case ErrKeinFarbwaehler:
+		return i18n.T("KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing.")
+	case ErrFarbwahlLaeuft:
+		return i18n.T("Another program is picking a color right now. Try again when it is done.")
 	default:
 		return i18n.T("KWin offers no screenshot interface. Schnapp needs KDE Plasma on Wayland.")
 	}

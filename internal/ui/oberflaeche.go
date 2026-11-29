@@ -138,6 +138,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktLoeschen, text: i18n.T("Delete"), an: s.KannLoeschen()},
 			{akt: aktAllesWaehlen, text: i18n.T("Select all"), an: s.KannAlleWaehlen()},
 			{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: s.KannTauschen(), gruppe: true},
+			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft},
 			{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau(),
 				gruppe: true},
 		}

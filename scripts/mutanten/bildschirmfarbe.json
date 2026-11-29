@@ -1,0 +1,135 @@
+[
+  {
+    "name": "BF1 Kanäle vertauscht",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: uint8(v >> 24)}",
+    "neu": "color.NRGBA{R: uint8(v), G: uint8(v >> 8), B: uint8(v >> 16), A: uint8(v >> 24)}"
+  },
+  {
+    "name": "BF2 Deckkraft fest",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "B: uint8(v), A: uint8(v >> 24)}",
+    "neu": "B: uint8(v), A: 255}"
+  },
+  {
+    "name": "BF3 ohne Frist",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\tctx, ende := context.WithTimeout(ctx, zeitgrenzeInteraktiv)\n\tdefer ende()\n",
+    "neu": ""
+  },
+  {
+    "name": "BF4 Abbruch nicht erkannt",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tcase de.Name == farbwahlAbgebrochen:",
+    "neu": "\t\tcase false:"
+  },
+  {
+    "name": "BF5 fehlender Farbwähler nicht erkannt",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tcase farbwahlFehlt[de.Name]:",
+    "neu": "\t\tcase false:"
+  },
+  {
+    "name": "BF6 jeder Failed heißt läuft",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "de.Name == dbusFehlgeschlagen && strings.Contains(fmt.Sprint(de.Body...), \"in progress\")",
+    "neu": "de.Name == dbusFehlgeschlagen && strings.Contains(\"in progress\", \"in progress\")"
+  },
+  {
+    "name": "BF7 ohne Paketpräfix",
+    "datei": "internal/capture/farbe.go",
+    "paket": "./internal/capture",
+    "alt": "return fmt.Errorf(\"capture: pick: %w\", err)",
+    "neu": "return err"
+  },
+  {
+    "name": "BF8 Meldung Farbwähler fehlt",
+    "datei": "internal/capture/aufnahme.go",
+    "paket": "./internal/capture",
+    "alt": "\tcase ErrKeinFarbwaehler:\n",
+    "neu": "\tcase nil:\n"
+  },
+  {
+    "name": "BF9 Übernahme trotz Ruhe",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) UebernimmFarbe(c color.NRGBA) bool {\n\tif s.Zieht() || s.gesperrt() {",
+    "neu": "func (s *Sitzung) UebernimmFarbe(c color.NRGBA) bool {\n\tif false {"
+  },
+  {
+    "name": "BF10 Pipette läuft weiter",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) BeendePipette() { s.pipette = false }",
+    "neu": "func (s *Sitzung) BeendePipette() {}"
+  },
+  {
+    "name": "BF11 zweiter Start nicht gesperrt",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif z.laeuft {\n\t\treturn\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "BF12 Start trotz Ruhe",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "if e.s.Zieht() || e.s.SpeichernLaeuft() || e.s.Ruht() {",
+    "neu": "if false {"
+  },
+  {
+    "name": "BF13 Erfolg ohne Meldung",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.meldeNebenbei(fmt.Sprintf(i18n.T(\"Picked color %s.\"), canvas.HexText(r.farbe)), false)",
+    "neu": "\t\t_, _ = fmt.Sprint, canvas.HexText"
+  },
+  {
+    "name": "BF14 Abbruch meldet Fehler",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(r.err, capture.ErrAbgebrochen), errors.Is(r.err, context.Canceled):\n",
+    "neu": ""
+  },
+  {
+    "name": "BF15 Fehler ohne eigene Meldung",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.meldeNebenbei(r.err.Error(), true)",
+    "neu": "\t\t\te.meldeNebenbei(i18n.T(\"Could not pick a color from the screen.\"), true)"
+  },
+  {
+    "name": "BF16 Abbrechen wirkungslos",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif z := &e.bfarbe; z.abbruch != nil {\n\t\tz.abbruch()",
+    "neu": "\tif z := &e.bfarbe; z.abbruch != nil {\n\t\t_ = z"
+  },
+  {
+    "name": "BF17 Umschalt+Klick ist Pipette",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif k.Modifiers.Contain(key.ModShift) {",
+    "neu": "\t\tif _ = k; false {"
+  },
+  {
+    "name": "BF18 Menüeintrag während der Wahl an",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: !e.bfarbe.laeuft},",
+    "neu": "an: true},"
+  },
+  {
+    "name": "BF19 Kürzel fehlt",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "{filter: key.Filter{Name: \"P\", Required: key.ModShortcut | key.ModShift}, akt: aktBildschirmFarbe},",
+    "neu": ""
+  }
+]

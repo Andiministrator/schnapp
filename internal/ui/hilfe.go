@@ -111,6 +111,8 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktRueckgaengig: {aktWiederholen, func() string { return i18n.T("Undo / redo") }},
 	// Werkzeug Spotlight (ADR-0053): noch eine Zeile, noch ein Paar.
 	aktDoppeln: {aktLoeschen, func() string { return i18n.T("Duplicate / delete") }},
+	// Farbe vom Bildschirm (ADR-0054): noch eine Zeile, noch ein Paar.
+	aktFarbenTauschen: {aktBildschirmFarbe, func() string { return i18n.T("Swap colors / pick color from screen") }},
 }
 
 // hilfePaarZweite sind die zweiten Handlungen der Paare.

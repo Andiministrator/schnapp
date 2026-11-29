@@ -2436,3 +2436,27 @@ msgstr "%d Aufnahmen in den Papierkorb legen? Zum Bestätigen innerhalb von 10 S
 
 msgid "Showing the first %d of %d selected captures in the file manager."
 msgstr "Der Dateimanager zeigt die ersten %d von %d markierten Aufnahmen."
+
+msgid "Pick color from screen"
+msgstr "Farbe vom Bildschirm"
+
+msgid "Swap colors / pick color from screen"
+msgstr "Farben tauschen / Farbe vom Bildschirm"
+
+msgid "Picked color %s."
+msgstr "Farbe %s übernommen."
+
+msgid "Please wait a moment, then try again."
+msgstr "Bitte einen Moment warten, dann noch einmal versuchen."
+
+msgid "The color was not applied: editing is paused right now."
+msgstr "Die Farbe wurde nicht übernommen: Das Bearbeiten ruht gerade."
+
+msgid "Could not pick a color from the screen."
+msgstr "Die Farbe vom Bildschirm ließ sich nicht aufnehmen."
+
+msgid "KWin offers no color picker here. It needs KDE Plasma on Wayland with OpenGL compositing."
+msgstr "KWin bietet hier keinen Farbwähler an. Er braucht KDE Plasma unter Wayland mit OpenGL-Compositing."
+
+msgid "Another program is picking a color right now. Try again when it is done."
+msgstr "Ein anderes Programm wählt gerade eine Farbe. Danach noch einmal versuchen."
