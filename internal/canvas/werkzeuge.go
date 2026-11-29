@@ -33,6 +33,7 @@ const (
 	WerkzeugTextmarker                  // Ziehen wie der Pfeil, multiplizierend, Umschalt = waagerecht (ADR-0048)
 	WerkzeugFreihand                    // freier Strich, beim Loslassen geglättet, Umschalt = gerade (ADR-0049)
 	WerkzeugStempel                     // Druck setzt einen Stempel, Ziehen verschiebt ihn (ADR-0052)
+	WerkzeugSpotlight                   // Ziehen wie der Kasten, außen abgedunkelt; Umschalt = Quadrat bzw. Kreis (ADR-0053)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -377,7 +378,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 		return
 	}
 	switch s.Werkzeug {
-	case WerkzeugPfeil, WerkzeugKasten, WerkzeugEllipse, WerkzeugLupe, WerkzeugSprechblase, WerkzeugTextmarker,
+	case WerkzeugPfeil, WerkzeugKasten, WerkzeugEllipse, WerkzeugSpotlight, WerkzeugLupe, WerkzeugSprechblase, WerkzeugTextmarker,
 		WerkzeugFreihand:
 		s.zug = zugNeu
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugZuschneiden, WerkzeugStauchen:
@@ -481,8 +482,8 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 			b, s.linien = s.rastePunkt(b, s.neuID)
 		}
 		o = NeuerTextmarker(a, b, s.Stil.strich(), s.neuID)
-	case WerkzeugKasten, WerkzeugEllipse:
-		if s.Umschalt { // Quadrat bzw. Kreis (ADR-0047 Punkt 4)
+	case WerkzeugKasten, WerkzeugEllipse, WerkzeugSpotlight:
+		if s.Umschalt { // Quadrat bzw. Kreis (ADR-0047 Punkt 4, ADR-0053 Punkt 7)
 			b = s.umschaltEnde(WerkzeugKasten, p)
 		} else {
 			b, s.linien = s.rastePunkt(b, s.neuID)
@@ -491,6 +492,10 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 			Eckradius: s.Stil.Eckradius}
 		if s.Werkzeug == WerkzeugEllipse {
 			k.Form = document.FormEllipse
+		}
+		if s.Werkzeug == WerkzeugSpotlight { // Füllung außen, Form aus der Leiste (ADR-0053 Punkte 1 und 7)
+			k.Aussen = true
+			k = document.MitSpotlightForm(k, s.Stil.Lupenform)
 		}
 		o = k
 	case WerkzeugLupe: // Aufziehen wählt die Quelle wie einen Kasten, das Ziel liegt daneben (ADR-0033 Punkt 8)

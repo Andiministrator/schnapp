@@ -385,6 +385,9 @@ type zeichner struct {
 	abbrechen bool
 	// ohneZaehlen: nur Bild (F-430) — Füllungen rastern, ohne ihre Kosten zu zählen.
 	ohneZaehlen bool
+	// gerichtet: Polygone behalten ihre Richtung beim Rastern (Füllregel nonzero mit Löchern, Spotlight ADR-0053);
+	// sonst dreht raster jedes auf positive Fläche, damit gleich gerichtete Teile sich nicht aufheben.
+	gerichtet bool
 }
 
 func (z zeichner) trocken() bool { return z.bild == nil }
@@ -514,6 +517,9 @@ func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
 		// offenen Spitze reichen bis 4,67w+5 hinter das Ende, das frühere Obermaß max(8, 4w) schnitt sie ab.
 		g = g.Vereint(v.Form().Huelle(v.Strich.Breite))
 	case document.Kasten:
+		if v.Aussen { // Spotlight: die Füllung reicht über das ganze Bild (ADR-0053 Punkt 4)
+			return z.rand
+		}
 		// Der Strich liegt starr mit halber Breite um das abgebildete Rechteck; fällt seine Kante auf eine Naht, ragt er
 		// über die abgebildeten Grenzen hinaus (Verify V23-1).
 		rand += v.Strich.Breite / 2
@@ -604,6 +610,9 @@ func (z zeichner) objekt(o document.Objekt) error {
 			z.strichJeStueckMit(sz.ls, v.Strich, sz.Suche)
 		}
 	case document.Kasten:
+		if v.Aussen { // Spotlight (ADR-0053)
+			return z.spotlight(v)
+		}
 		if v.Ellipse() {
 			// Ellipse (ADR-0047 Punkt 2): je Bereich abgeschnitten wie der runde Kasten; Füllung im abgetasteten Umriss,
 			// Strich als überlappungsfreie Teile des geschlossenen Linienzugs.
@@ -967,7 +976,7 @@ func (z zeichner) raster(polys [][]document.Punkt, farbe color.NRGBA, loeschen b
 			if len(p) < 3 {
 				continue
 			}
-			if flaeche(p) < 0 {
+			if flaeche(p) < 0 && !z.gerichtet {
 				p = umgekehrt(p)
 			}
 			r.MoveTo(float32(p[0].X-ox), float32(p[0].Y-oy))

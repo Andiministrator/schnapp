@@ -87,8 +87,8 @@
     "name": "EL13 Export als Rechteck",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tif o.Ellipse() {\n\t\t\t\ts.ellipse(o)",
-    "neu": "\t\t\tif false && o.Ellipse() {\n\t\t\t\ts.ellipse(o)"
+    "alt": "\tif o.Ellipse() {\n\t\ts.ellipse(o)",
+    "neu": "\tif false && o.Ellipse() {\n\t\ts.ellipse(o)"
   },
   {
     "name": "EL14 gemusterter Export als Rechteck",

@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 4**
+**Format version: 5**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -309,6 +309,7 @@ inside a group with `opacity`, so the overlap is covered once.
 | `s:eckradius` | corner radius, number `>= 0` |
 | `s:strichart` | OPTIONAL, format version 2 and later: line style of the outline (8.8) |
 | `s:form` | OPTIONAL, format version 2 and later: `ellipse` makes the box the ellipse inscribed in `s:bereich` (corner radius does not apply). Missing, any other value or in a version-1 file: a rectangle. Writers emit it only for `ellipse` |
+| `s:aussen` | OPTIONAL, format version 5 and later: `true` makes the box a *spotlight*: its fill covers everything **outside** its outline up to the edge of the original, the inside stays untouched; the stroke outlines the bright area. Any other value, missing or in a file below version 5: a normal box. Writers emit it only as `true` |
 
 Informative: the effective radius is `min(radius, min(w, h) / 2)`, and below 0.5 pixel the corners are square; the
 rounding is circular, never elliptic.
@@ -319,6 +320,14 @@ version-1 file it is unknown content (section 11, rule 3) and is ignored. Inform
 element name. An ellipse whose area has no width or height is drawn like such a box (a bar). Schnapp draws the outline
 from the ellipse sampled as a closed polyline, the chord deviating at most 0.02 pixel from the curve; a dashed or dotted
 outline is laid out per quarter from vertex to vertex with half a dash, or a dot, at each vertex.
+
+Spotlight (`s:aussen="true"`, format version 5): the darkened area is the rectangle of the original (united with
+`s:bereich`) minus the outline of the box — the rectangle, the rectangle with the effective corner radius, or the ellipse
+— filled with `s:fuellung`; layer opacity and the other layer attributes apply to it as a whole. A reader that knows
+version 5 MUST NOT draw the fill inside. Informative: Schnapp writes a spotlight as `<g>` holding a `<path>` with both
+rings (`fill-rule="evenodd"`, the outline as arcs) and, if visible, the outline as a box without `s:` attributes; a
+writer emits `s:format="5"` if any box has `s:aussen="true"` (section 12). The darkening reaches every visible part of the
+image, wherever the bright area lies.
 
 ### 8.3 `"text"` text
 
@@ -657,7 +666,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 4 | highest value of `s:format` read and written by this version (`4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 5 | highest value of `s:format` read and written by this version (`5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -720,8 +729,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="4"` if and only if the document contains a
-   `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
+7. Write the lowest format version that carries the content: `s:format="5"` if and only if the document contains a
+   box with `s:aussen="true"` (8.2); otherwise `s:format="4"` if and only if it contains a `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
    `s:format="2"` if and only if the document contains a
    `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
    an object with `s:strichart` (8.8), `s:schatten`, `s:gruppe` or `s:mischung` (8.5), otherwise `1`. A reader that knows only version 1 then still reads
@@ -774,6 +783,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `callout-shapes` | format version 2: a white callout of shape `pill` and a yellow one of shape `ellipse` (`s:form`, 8.3) |
 | `callout-cloud` | format version 2: a white thought bubble (`s:form="cloud"`, 8.3) with three circles towards its tip, and one without label colour (only the circles' outlines) |
 | `stamps` | format version 4: a `check` on a green badge, a `warning` on a yellow triangle and a blue `star` without badge (8.10) |
+| `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

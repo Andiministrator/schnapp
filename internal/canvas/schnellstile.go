@@ -405,6 +405,9 @@ func objektStandOhneSchatten(o document.Objekt) (Schnellstil, bool) {
 		}
 		return Schnellstil{Art: art, Farbe: v.Strich.Farbe, Breite: v.Strich.Breite}, true
 	case document.Kasten:
+		if v.Aussen { // Schnellstile tragen kein Spotlight (ADR-0053 Punkt 7)
+			return Schnellstil{}, false
+		}
 		art := SchnellKasten
 		if v.Form == document.FormEllipse {
 			art = SchnellEllipse

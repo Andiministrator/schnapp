@@ -158,6 +158,11 @@ var (
 	// (ADR-0033); „Lupe“ ist schon das Zoom-Symbol der Menüzeile.
 	LupeWerkzeug = Symbol{"magnifier", teile(rahmen(2, 15, 7, 7), linie(9, 15, 12, 12), rahmen(12, 2, 10, 10),
 		akzent(flaeche(15, 5, 4, 4)))}
+	// Spotlight (ADR-0053): ein Bildrahmen, darin dunkle Flächen um einen hellen Ausschnitt in Akzentfarbe; die
+	// Flächen überlappen sich nicht und lassen eine Einheit Abstand zum Ausschnitt.
+	Spotlight = Symbol{"spotlight", teile(rahmen(2, 3, 20, 18),
+		flaeche(4, 5, 16, 3), flaeche(4, 16, 16, 3), flaeche(4, 8, 4, 8), flaeche(17, 8, 3, 8),
+		akzent(rahmen(9, 9, 7, 6)...))}
 )
 
 // Aktionen der Menüzeile und der Fußzeile.
@@ -235,7 +240,7 @@ var (
 // Gruppen liefert alle Symbole in Gruppen (Musterblatt, Doku, Test).
 func Gruppen() []Gruppe {
 	return []Gruppe{
-		{"tools", []Symbol{Auswahl, Pfeil, Kasten, Text, Sprechblase, Nummer, LupeWerkzeug, Schwaerzen, Verpixeln, Zuschneiden, Stauchen}},
+		{"tools", []Symbol{Auswahl, Pfeil, Kasten, Text, Sprechblase, Nummer, LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},
 		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken}},

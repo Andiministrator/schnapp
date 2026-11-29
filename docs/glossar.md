@@ -93,4 +93,5 @@
 | **Halter** | Prozess ohne Fenster (`wlclip`), der Kopiertes (Bild, Text aus dem Bild, Objekt-Kopie) nach dem Schließen des Editors in der Zwischenablage hält (ADR-0024, ADR-0045 Punkt 2). |
 | **Hängendes Speichern** | Speichern, das seit der Frist (15 s) keinen Fortschritt gemeldet hat. Nur dann gibt eine zweite Schließen-Anfrage oder ein weiteres Signal es auf; beim Zerstören des Fensters gilt zusätzlich höchstens 2 Minuten ab Beginn (ADR-0020 Nachträge 7 und 9). |
 | **Gedankenblase** | Sprechblase der Form „Wolke“ (`BlaseWolke`, `cloud`): Körper aus Kreisbögen, Spitze als ein bis drei kleiner werdende Kreise statt Dreieck (ADR-0051 Nachtrag 3). |
+| **Spotlight** | Hervorheben durch Abdunkeln: ein Kasten, dessen Füllung außerhalb seines Umrisses liegt; der Bereich bleibt hell (`Kasten.Aussen`, ADR-0053). |
 | **Plakette** | Farbige Fläche hinter einem Stempelzeichen (Kreis, bei der Warnung ein Dreieck); Füllung „Keine“ = ohne Plakette (ADR-0052). |

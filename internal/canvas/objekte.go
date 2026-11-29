@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"image/color"
 	"math"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -40,6 +41,11 @@ func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 		}
 		return false
 	case document.Kasten:
+		if v.Aussen { // Spotlight: im hellen Bereich oder auf dem Rand, nicht in der dunklen Fläche (ADR-0053 Punkt 5)
+			innen := v
+			innen.Aussen, innen.Fuellung = false, color.NRGBA{A: 255}
+			return trifft(innen, p, tol)
+		}
 		if v.Ellipse() { // ADR-0047 Punkt 3: mit Füllung im Oval, sonst auf dem Strich
 			return trifftEllipse(v, p, tol)
 		}

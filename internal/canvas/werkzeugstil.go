@@ -16,7 +16,7 @@ import (
 
 // stilWerkzeuge sind die Werkzeuge mit eigenem Stil, in der Reihenfolge von tools.ini.
 var stilWerkzeuge = []Werkzeug{WerkzeugPfeil, WerkzeugKasten, WerkzeugText, WerkzeugNummer, WerkzeugLupe, WerkzeugEllipse,
-	WerkzeugTextmarker, WerkzeugFreihand, WerkzeugStempel}
+	WerkzeugTextmarker, WerkzeugFreihand, WerkzeugStempel, WerkzeugSpotlight}
 
 // werkzeugAbschnitt ist der Abschnitt von w in tools.ini.
 func werkzeugAbschnitt(w Werkzeug) string {
@@ -39,6 +39,8 @@ func werkzeugAbschnitt(w Werkzeug) string {
 		return settings.ArtFreihand
 	case WerkzeugStempel:
 		return settings.ArtStempel
+	case WerkzeugSpotlight:
+		return settings.ArtSpotlight
 	}
 	return ""
 }
@@ -257,7 +259,7 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 		if gilt("freehand") && w == WerkzeugTextmarker {
 			st.Freihand = e.Freihand
 		}
-		if gilt("shape") && w == WerkzeugLupe && int(e.Lupenform) < len(document.Lupenformen) {
+		if gilt("shape") && formWerkzeug(w) && int(e.Lupenform) < len(document.Lupenformen) {
 			st.Lupenform = e.Lupenform
 		}
 		if gilt("shape") && textWerkzeug(w) && int(e.Blasenform) < len(document.Blasenformen) {

@@ -124,22 +124,22 @@
     "name": "LF18 Setzen ändert die gewählte Lupe nicht",
     "datei": "internal/canvas/lupenform.go",
     "paket": "./internal/canvas",
-    "alt": "\tl.Form = f\n\tvor := s.D.Stand()",
-    "neu": "\tvor := s.D.Stand()"
+    "alt": "\tneu, _ := mitForm(o, f)\n\tvor := s.D.Stand()",
+    "neu": "\tneu, _ := o, false\n\tvor := s.D.Stand()"
   },
   {
     "name": "LF19 Setzen merkt die Form nicht im Stil",
     "datei": "internal/canvas/lupenform.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.aendereZielStil(func(st *Stil) { st.Lupenform = f })\n\tif l.Form == f {",
-    "neu": "\tif l.Form == f {"
+    "alt": "\ts.aendereZielStil(func(st *Stil) { st.Lupenform = f })\n\tif alt, _ := objektForm(o); alt == f {",
+    "neu": "\tif alt, _ := objektForm(o); alt == f {"
   },
   {
     "name": "LF20 mehrere: andere Objekte mitgeändert",
     "datei": "internal/canvas/lupenform.go",
     "paket": "./internal/canvas",
-    "alt": "\t\t\tl.Form = f\n\t\t\treturn l, ok",
-    "neu": "\t\t\tl.Form = f\n\t\t\t_ = ok\n\t\t\treturn l, true"
+    "alt": "\t}\n\treturn o, false\n}",
+    "neu": "\t}\n\treturn o, true\n}"
   },
   {
     "name": "LF21 Gemischt kennt die Form nicht",
@@ -152,7 +152,7 @@
     "name": "LF22 Leiste ohne Form beim Werkzeug",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe,",
+    "alt": "Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: formWerkzeug(s.Werkzeug),",
     "neu": "Freihand: s.Werkzeug == WerkzeugTextmarker,"
   },
   {
@@ -215,7 +215,7 @@
     "name": "LF31 shape auch bei anderen Werkzeugen",
     "datei": "internal/canvas/werkzeugstil.go",
     "paket": "./internal/canvas",
-    "alt": "if gilt(\"shape\") && w == WerkzeugLupe && ",
+    "alt": "if gilt(\"shape\") && formWerkzeug(w) && ",
     "neu": "if gilt(\"shape\") && "
   },
   {

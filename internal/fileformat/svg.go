@@ -24,7 +24,7 @@ import (
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
 // 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052); die vollständige Liste steht an den Konstanten
 // darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 4
+const FormatVersion = 5
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -33,7 +33,8 @@ const FormatVersion = 4
 // die erste mit s:gruppe (ADR-0044 Punkt 6); versionEllipse die erste mit s:form am Kasten (ADR-0047 Punkt 6);
 // versionMischung die erste mit s:mischung an jeder Ebene (ADR-0048 Punkt 7). Alle sind Version 2. versionFreihand ist
 // die erste mit dem Objekttyp „freihand“ (ADR-0049 Punkt 6): Version 3. versionStempel ist die erste mit dem
-// Objekttyp „stempel“ (ADR-0052 Punkt 4): Version 4.
+// Objekttyp „stempel“ (ADR-0052 Punkt 4): Version 4. versionSpotlight ist die erste mit s:aussen am Kasten (ADR-0053
+// Punkt 8): Version 5.
 const (
 	versionLupe        = 2
 	versionSpitze      = 2
@@ -45,11 +46,17 @@ const (
 	versionMischung    = 2
 	versionFreihand    = 3
 	versionStempel     = 4
+	versionSpotlight   = 5
 )
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
-	for _, o := range objekte { // die höchste zuerst: der Stempel braucht Version 4 (ADR-0052 Punkt 4)
+	for _, o := range objekte { // die höchste zuerst: das Spotlight braucht Version 5 (ADR-0053 Punkt 8)
+		if k, ok := o.(document.Kasten); ok && k.Aussen {
+			return versionSpotlight
+		}
+	}
+	for _, o := range objekte { // der Stempel braucht Version 4 (ADR-0052 Punkt 4)
 		if _, ok := o.(document.Stempel); ok {
 			return versionStempel
 		}
@@ -214,6 +221,47 @@ func (s *schreiber) kastenForm(o document.Kasten) {
 	if o.Form == document.FormEllipse {
 		s.attr("s:form", "ellipse")
 	}
+}
+
+// kasten schreibt einen Kasten (ohne Aussen) als <rect>, <ellipse> oder, ohne Fläche bzw. gemustert, als <g>.
+func (s *schreiber) kasten(o document.Kasten) {
+	b := o.Bereich
+	if b.Breite() == 0 || b.Hoehe() == 0 {
+		s.kastenOhneFlaeche(o)
+		return
+	}
+	if o.Strich.Art != document.StrichVoll && !s.rundlauf {
+		s.kastenGemustert(o)
+		return
+	}
+	if o.Ellipse() {
+		s.ellipse(o)
+		return
+	}
+	s.WriteString(`<rect`)
+	s.attr("s:typ", "kasten")
+	s.ebene(o.Ebenenwerte())
+	s.attr("s:bereich", punkt(b.Min)+" "+punkt(b.Max))
+	s.attr("s:strich", strich(o.Strich))
+	s.attr("s:fuellung", farbeHex(o.Fuellung))
+	s.attr("s:eckradius", zahl(o.Eckradius))
+	s.strichart(o.Strich)
+	s.attr("x", zahl(b.Min.X))
+	s.attr("y", zahl(b.Min.Y))
+	s.attr("width", zahl(b.Breite()))
+	s.attr("height", zahl(b.Hoehe()))
+	// Rundung wie der Renderer: gleiche Begrenzung (nie elliptisch) und runde Ecken des Strichs (F-108).
+	s.attr("rx", zahl(document.WirksamerEckradius(o.Eckradius, b.Breite(), b.Hoehe())))
+	s.farbeSVG("fill", o.Fuellung)
+	s.farbeSVG("stroke", o.Strich.Farbe)
+	s.attr("stroke-width", zahl(o.Strich.Breite))
+	if document.WirksamerEckradius(o.Eckradius, b.Breite(), b.Hoehe()) == 0 {
+		s.attr("stroke-linejoin", "miter") // spitze Außenecken wie der Renderer (F-498)
+	} else {
+		s.attr("stroke-linejoin", "round")
+	}
+	s.strichNaeherung(o.Strich, false)
+	s.WriteString(`/>`)
 }
 
 // ellipse schreibt einen Kasten mit Form Ellipse als `<ellipse>` (ADR-0047 Punkt 6): dieselben Daten wie das Rechteck,
@@ -441,43 +489,11 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.stempelDarstellung(o)
 			s.WriteString(`</g>`)
 		case document.Kasten:
-			b := o.Bereich
-			if b.Breite() == 0 || b.Hoehe() == 0 {
-				s.kastenOhneFlaeche(o)
+			if o.Aussen { // Spotlight (ADR-0053 Punkt 8)
+				s.spotlight(d, o)
 				break
 			}
-			if o.Strich.Art != document.StrichVoll && !s.rundlauf {
-				s.kastenGemustert(o)
-				break
-			}
-			if o.Ellipse() {
-				s.ellipse(o)
-				break
-			}
-			s.WriteString(`<rect`)
-			s.attr("s:typ", "kasten")
-			s.ebene(o.Ebenenwerte())
-			s.attr("s:bereich", punkt(b.Min)+" "+punkt(b.Max))
-			s.attr("s:strich", strich(o.Strich))
-			s.attr("s:fuellung", farbeHex(o.Fuellung))
-			s.attr("s:eckradius", zahl(o.Eckradius))
-			s.strichart(o.Strich)
-			s.attr("x", zahl(b.Min.X))
-			s.attr("y", zahl(b.Min.Y))
-			s.attr("width", zahl(b.Breite()))
-			s.attr("height", zahl(b.Hoehe()))
-			// Rundung wie der Renderer: gleiche Begrenzung (nie elliptisch) und runde Ecken des Strichs (F-108).
-			s.attr("rx", zahl(document.WirksamerEckradius(o.Eckradius, b.Breite(), b.Hoehe())))
-			s.farbeSVG("fill", o.Fuellung)
-			s.farbeSVG("stroke", o.Strich.Farbe)
-			s.attr("stroke-width", zahl(o.Strich.Breite))
-			if document.WirksamerEckradius(o.Eckradius, b.Breite(), b.Hoehe()) == 0 {
-				s.attr("stroke-linejoin", "miter") // spitze Außenecken wie der Renderer (F-498)
-			} else {
-				s.attr("stroke-linejoin", "round")
-			}
-			s.strichNaeherung(o.Strich, false)
-			s.WriteString(`/>`)
+			s.kasten(o)
 		case document.Text:
 			s.WriteString(`<g`)
 			s.attr("s:typ", "text")
@@ -989,6 +1005,8 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 		if l.version >= versionEllipse && l.a["form"] == "ellipse" {
 			k.Form = document.FormEllipse
 		}
+		// s:aussen gibt es erst ab Version 5 (ADR-0053 Punkt 8); davor ist es unbekannter Inhalt (Regel 3, §11).
+		k.Aussen = l.version >= versionSpotlight && l.a["aussen"] == "true"
 		return k
 	case "text":
 		t := document.Text{Ort: l.punkt("ort"), Inhalt: l.text("inhalt"), Schriftgrad: l.zahl("grad"),

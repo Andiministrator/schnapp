@@ -56,6 +56,9 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 		}
 		return WerkzeugFreihand, true
 	case document.Kasten:
+		if v.Aussen { // ein Kasten mit Füllung außen ist ein Spotlight (ADR-0053 Punkt 1)
+			return WerkzeugSpotlight, true
+		}
 		if v.Form == document.FormEllipse {
 			return WerkzeugEllipse, true
 		}
@@ -79,7 +82,7 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 func farbWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugText || w == WerkzeugNummer || w == WerkzeugLupe ||
 		w == WerkzeugSprechblase || w == WerkzeugEllipse || w == WerkzeugTextmarker || w == WerkzeugFreihand ||
-		w == WerkzeugStempel
+		w == WerkzeugStempel || w == WerkzeugSpotlight
 }
 
 // textWerkzeug meldet, ob w Text setzt (Text, Sprechblase): Schrift, Größe, Stil und Ausrichtung gelten dafür.
@@ -88,8 +91,11 @@ func textWerkzeug(w Werkzeug) bool { return w == WerkzeugText || w == WerkzeugSp
 // strichWerkzeug meldet, ob ein Werkzeug einen Strich zeichnet (Pfeil, Kasten, Ellipse, Lupe, Textmarker).
 func strichWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugLupe ||
-		w == WerkzeugTextmarker || w == WerkzeugFreihand
+		w == WerkzeugTextmarker || w == WerkzeugFreihand || w == WerkzeugSpotlight
 }
+
+// formWerkzeug meldet, ob die Leiste für w den Abschnitt „Shape“ der Lupe zeigt (Lupe, Spotlight; ADR-0053 Punkt 7).
+func formWerkzeug(w Werkzeug) bool { return w == WerkzeugLupe || w == WerkzeugSpotlight }
 
 // Seitenleiste liefert den Inhalt der rechten Leiste. Ein gewähltes Objekt geht dem Werkzeug vor: Seine Farbe ändert
 // die Farbwahl (SetzeFarbe färbt es um). Ohne Objekt zeigt Auswählen keine Farbe, denn sie wirkte auf nichts.
@@ -99,7 +105,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 			if w, ok := objektWerkzeug(o); ok {
 				i := SeitenInhalt{Auswahl: true, Werkzeug: w, Farbe: true,
 					Strich: strichWerkzeug(w), Text: textWerkzeug(w), Spitze: textWerkzeug(w), Vergroesserung: w == WerkzeugLupe,
-					Pfeilform: w == WerkzeugPfeil, Lupenform: w == WerkzeugLupe,
+					Pfeilform: w == WerkzeugPfeil, Lupenform: formWerkzeug(w),
 					// Das Kästchen gehört dem Werkzeug Textmarker; es bleibt, solange ein Textmarker gewählt ist, also auch
 					// nach einem Strich, der sich selbst wählt (F-1039).
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
@@ -112,7 +118,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 							i.Strich = i.Strich || strichWerkzeug(gw)
 							i.Text = i.Text || textWerkzeug(gw)
 							i.Pfeilform = i.Pfeilform || gw == WerkzeugPfeil
-							i.Lupenform = i.Lupenform || gw == WerkzeugLupe
+							i.Lupenform = i.Lupenform || formWerkzeug(gw)
 							i.Blasenform = i.Blasenform || gw == WerkzeugSprechblase
 							i.Stempel = i.Stempel || gw == WerkzeugStempel
 						}
@@ -124,7 +130,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	}
 	i := SeitenInhalt{Werkzeug: s.Werkzeug, Farbe: farbWerkzeug(s.Werkzeug),
 		Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,
-		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe,
+		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: formWerkzeug(s.Werkzeug),
 		Blasenform: s.Werkzeug == WerkzeugSprechblase, Stempel: s.Werkzeug == WerkzeugStempel}
 	switch s.Werkzeug {
 	case WerkzeugAuswahl:

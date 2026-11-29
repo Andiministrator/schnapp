@@ -47,6 +47,7 @@ const (
 	ArtTextmarker  = "highlighter" // ADR-0048 Punkte 5 und 6
 	ArtFreihand    = "freehand"    // ADR-0049 Punkt 4
 	ArtStempel     = "stamp"       // ADR-0052 Punkt 7 (nur tools.ini, Schnellstile tragen keinen Stempel)
+	ArtSpotlight   = "spotlight"   // ADR-0053 Punkt 7 (nur tools.ini, Schnellstile tragen kein Spotlight)
 )
 
 // MaxEigeneStile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).

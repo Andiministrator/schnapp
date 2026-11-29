@@ -45,7 +45,7 @@ type WerkzeugStil struct {
 	KopfAnfang document.Kopfart // KopfKeine = keine Spitze am Anfang
 	Eckradius  float64
 	Freihand   bool                // Textmarker: freier Strich (ADR-0049 Punkt 5)
-	Lupenform  document.Lupenform  // Lupe: Form (ADR-0050 Punkt 9)
+	Lupenform  document.Lupenform  // Lupe und Spotlight: Form (ADR-0050 Punkt 9, ADR-0053 Punkt 7)
 	Blasenform document.Blasenform // Text und Sprechblase: Form der Blase (ADR-0051 Punkt 6)
 	// Stempel: Name des Zeichens und Kantenlänge (ADR-0052 Punkt 7); ob das Zeichen bekannt ist, prüft canvas.
 	Stempel        string
@@ -75,6 +75,8 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "width", "line_style", "shadow_on", "shadow"}
 	case ArtStempel: // ADR-0052 Punkt 7
 		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}
+	case ArtSpotlight: // wie die Ellipse, dazu die Form wie bei der Lupe (ADR-0053 Punkt 7)
+		return []string{"color", "fill", "width", "line_style", "shape", "shadow_on", "shadow"}
 	}
 	return nil
 }

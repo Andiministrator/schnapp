@@ -1,0 +1,62 @@
+# ADR-0053: Spotlight — Bereich hervorheben, den Rest des Bilds abdunkeln
+
+## Status
+Akzeptiert (Claude Opus 5.5, 29.11.2026, Karte #330 in Sprint 14; Vorschlag Claude, von Andi am 25.11.2026 übernommen:
+„Rechteck oder Ellipse aufziehen, außerhalb wird das Bild abgedunkelt (Deckkraft einstellbar) oder weichgezeichnet;
+nicht zerstörend als Objekt“; Andi 29.11.: „arbeite selbstständig und ziehe auch selbstständig karten usw.“).
+Grundlage: Anforderung A-22 (`docs/anforderungen.md`). Ergänzt ADR-0021 (Zeichenwerkzeuge), ADR-0047 (Ellipse als Form
+des Kastens), ADR-0050 (Formen der Lupe), ADR-0008 (Format), ADR-0041 (Stil je Werkzeug).
+
+## Kontext
+In Anleitungen soll der Blick auf einen Knopf oder ein Feld fallen: Der Rest des Bilds wird dunkler, der Bereich bleibt
+hell (Snagit „Spotlight“, ShareX „Spotlight“). Der Bereich ist ein Rechteck, abgerundet oder eine Ellipse — dieselben
+Formen wie bei der Lupe. Weichzeichnen außerhalb ist eine zweite Wirkung, braucht einen Weichzeichner im Renderer und
+im Editor und hängt fachlich an Karte #331 (Weichzeichnen als dritte Art des Schwärzens); ein nicht zerstörendes
+Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorheben in Ordnung, aber eine eigene Arbeit.
+
+## Entscheidung
+1. **Daten: ein Kasten mit Füllung außen.** `document.Kasten` bekommt `Aussen` (bool). Ein solcher Kasten ist ein
+   Spotlight: Seine **Füllung** liegt **außerhalb** des Umrisses bis an den Rand des Bilds, innen bleibt das Bild
+   unberührt; der Strich (wenn sichtbar) umrandet den hellen Bereich. Form wie jeder Kasten: Rechteck, mit Eckradius
+   oder Ellipse (`Form`). Alles, was am Kasten über `Bereich` hängt — acht Griffe, Verschieben, Einrasten, Ausrichten,
+   Gruppen, Kopieren, Deckkraft, Schatten, Mehrfachstil —, gilt unverändert. Vorbild ist der Textmarker (ein Pfeil mit
+   Mischung, ADR-0048).
+2. **Abdunkeln = Füllfarbe mit Deckkraft.** Voreinstellung Schwarz mit 50 % Deckkraft, ohne Rand. Die Deckkraft der
+   Farbe stellt die Stärke ein (Farbwähler, Feld Füllung), die Deckkraft der Ebene wirkt zusätzlich wie bei jedem Objekt.
+3. **Eine Fläche je sichtbarem Bereich.** Gezeichnet wird je Stück der Ansicht (`Stuecke`, Nähte und Zuschnitt wie bei
+   jedem Objekt): ein Rechteck aus dem Original-Rahmen und der Hülle des Umrisses, darin der Umriss in Gegenrichtung
+   (`document.SpotlightFlaeche`), gefüllt nach der Regel „nonzero“ — innen ist die Windungszahl 0. Renderer, Editor und
+   SVG-Export nehmen dieselbe Fläche; der SVG-Export schreibt einen `<path>` mit beiden Ringen, den Umriss als Bögen und
+   mit `fill-rule="evenodd"` (der Umriss liegt ganz im äußeren Ring, das gleicht nonzero mit Gegenrichtung). Der Umriss
+   ist der des Kastens: Ecken, `RundesRechteck`, `EllipsenUmriss`. Der Renderer dreht dafür Polygone nicht mehr auf
+   positive Fläche (`zeichner.gerichtet`); Gio füllt im Editor ebenfalls nach der Windungszahl.
+4. **Reichweite: das ganze Bild.** `document.Reichweite` eines Spotlights ist die ganze Ebene (±`MaxKoordinate`): Er ist
+   sichtbar, solange etwas vom Bild sichtbar ist, auch wenn der helle Bereich in einem Streifen oder außerhalb des
+   Zuschnitts liegt. `Grenzen` bleibt der Bereich (Auswahlrahmen, Griffe, Einrasten). Der Trockenlauf zählt die Füllung
+   über ihre Fläche wie jede Füllung, die Punkte des Umrisses wie bei der Ellipse.
+5. **Treffer im hellen Bereich.** Ein Klick im Umriss (oder auf dem Rand) wählt das Spotlight; ein Klick in die dunkle
+   Fläche wählt es nicht — sonst läge es über allem, was darunter gezeichnet ist.
+6. **Mehrere Spotlights wirken jedes für sich:** Jedes dunkelt außerhalb seines Bereichs ab, zwei überlappen sich zu
+   doppeltem Abdunkeln, und der helle Bereich des einen liegt im Dunkel des anderen. Mehrere helle Bereiche in einem
+   Spotlight sind eine spätere Erweiterung (eigene Karte, wenn gewünscht). Was über dem Spotlight liegt (Pfeile, Text),
+   bleibt hell; was darunter liegt, wird mit abgedunkelt.
+7. **Werkzeug Spotlight**, Taste **L** (allein frei; Strg+L bleibt Sperren), Symbol `icons.Spotlight`, in der
+   Werkzeugleiste nach der Lupe. Aufziehen wie der Kasten, Umschalt = Quadrat bzw. Kreis. Leiste: Abschnitt „Shape“ wie
+   bei der Lupe (Rechteck, abgerundet, Ellipse; `Stil.Lupenform`); „abgerundet“ setzt beim Aufziehen und beim Wechsel der
+   Form den Eckradius 0,2 × kürzere Seite (`LupenRundung`), danach ist er ein fester Radius wie beim Kasten. Farbpaar:
+   Farbe = Rand, Füllung = Abdunkeln. Eigener Stil `[spotlight]` in `tools.ini` mit den Schlüsseln der Ellipse und
+   `shape`; Schnellstile tragen kein Spotlight. Die Übersicht F1 fasst „Doppeln / löschen“ zusammen, damit sie mit der
+   neuen Zeile ins Startfenster passt.
+8. **Format:** `s:aussen="true"` am Kasten (§8.2), **FormatVersion 5** (`versionSpotlight`, nur mit einem Spotlight).
+   In einer Datei der Version 1 bis 4 ist das Attribut unbekannter Inhalt und wird übergangen (der Kasten ist dann ein
+   gewöhnlicher, wie `s:form` in Version 1). Darstellung: `<path>` mit der Fläche aus Punkt 3 über dem Original-Rahmen,
+   Füllregel nonzero, dazu der Rand wie beim Kasten.
+9. **`--annotate`/MCP:** Typ `spotlight` mit `from`/`to` (wie `rect`), `shape` (`rectangle`, `rounded`, `ellipse`), `fill` (Abdunkeln),
+   `color` und `width` (Rand, Voreinstellung ohne).
+10. **Nicht in dieser Entscheidung:** Weichzeichnen außerhalb (bei #331 oder eigener Karte), mehrere helle Bereiche in
+    einem Spotlight, weiche Kante des hellen Bereichs.
+
+## Folgen
+- Neues Feld am Kasten in `document`, `render`, `fileformat` (Version 5), `canvas`, `ui`, `annotate`, `settings`.
+- Die Werkzeugleiste hat sechzehn Werkzeuge; sie schrumpft im kleinsten Fenster bis 13 dp (`werkzeugKnopfMinDp`), bis
+  #223 die Werkzeuge gruppiert.

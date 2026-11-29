@@ -35,6 +35,9 @@ func standardPaar(w Werkzeug) farbpaar {
 	if w == WerkzeugTextmarker {
 		return farbpaar{vorn: TextmarkerGelb}
 	}
+	if w == WerkzeugSpotlight { // ohne Rand, Schwarz mit 50 % Deckkraft außen (ADR-0053 Punkt 2)
+		return farbpaar{fuellung: SpotlightDunkel}
+	}
 	if w == WerkzeugStempel { // Standardfarben des Standardzeichens (ADR-0052 Punkt 7)
 		return stempelFarben[StandardStempel]
 	}
@@ -51,8 +54,11 @@ func StandardPaar(w Werkzeug) (vorn, fuellung color.NRGBA) {
 // fuellWerkzeug meldet, ob ein Werkzeug eine Füllung zeichnet (Kasten, Ellipse, Text).
 func fuellWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugText || w == WerkzeugSprechblase ||
-		w == WerkzeugStempel
+		w == WerkzeugStempel || w == WerkzeugSpotlight
 }
+
+// SpotlightDunkel ist die Voreinstellung des Abdunkelns: Schwarz mit 50 % Deckkraft (ADR-0053 Punkt 2).
+var SpotlightDunkel = color.NRGBA{A: 128}
 
 // hatFuellung meldet, ob o eine Füllung hat (Kasten, Text).
 func hatFuellung(o document.Objekt) bool {

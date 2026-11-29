@@ -2418,3 +2418,12 @@ msgstr "Idee"
 msgctxt "stamp"
 msgid "Flag"
 msgstr "Fahne"
+
+msgid "Spotlight"
+msgstr "Spotlight"
+
+msgid "Drag the area to highlight; the rest of the image is darkened. Shift: square or circle."
+msgstr "Bereich aufziehen, der hell bleibt; der Rest des Bilds wird abgedunkelt. Umschalt: Quadrat bzw. Kreis."
+
+msgid "Duplicate / delete"
+msgstr "Doppeln / löschen"

@@ -75,6 +75,7 @@ type Eintrag struct {
 	LineStyle     *string  `json:"line_style,omitempty"` // arrow, rect, ellipse: solid, dashed, dotted (ADR-0021 Nachtrag 25)
 	Points        []Punkt  `json:"points,omitempty"`     // freehand, highlight: Linienzug (ADR-0049 Punkt 7)
 	Stamp         *string  `json:"stamp,omitempty"`      // stamp: Name des Zeichens (ADR-0052 Punkt 8)
+	Shape         *string  `json:"shape,omitempty"`      // spotlight: rectangle, rounded, ellipse (ADR-0053 Punkt 9)
 	// Shadow: true, false oder {"angle", "distance", "softness", "color"} (ADR-0021 Nachtrag 26 Punkt 9).
 	Shadow json.RawMessage `json:"shadow,omitempty"`
 }
@@ -113,13 +114,15 @@ var (
 		"freehand":  {"points", "color", "width", "line_style", "shadow"},               // ADR-0049 Punkt 7
 		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "shadow"},
 		"step":      {"at", "color", "radius", "shadow"},
-		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"}, // ADR-0052 Punkt 8
+		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},                        // ADR-0052 Punkt 8
+		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style", "shadow"}, // ADR-0053 Punkt 9
 		"redact":    {"from", "to"},
 		"pixelate":  {"from", "to"},
 	}
 	pflicht = map[string][]string{
 		"arrow": {"from", "to"}, "rect": {"from", "to"}, "ellipse": {"from", "to"}, "freehand": {"points"},
-		"text": {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
+		"spotlight": {"from", "to"},
+		"text":      {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
 		"redact": {"from", "to"}, "pixelate": {"from", "to"},
 	}
 )
@@ -401,7 +404,7 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				}
 				pts[j] = p
 			}
-			c, err := farbe("color", e.Color, vorn, false)
+			c, err := farbe("color", e.Color, vorn, e.Type == "spotlight")
 			if err != nil {
 				return erg, err
 			}
@@ -422,7 +425,7 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				fh.Mischung = document.MischMultiplizieren
 			}
 			o = fh
-		case "arrow", "rect", "ellipse", "highlight":
+		case "arrow", "rect", "ellipse", "highlight", "spotlight":
 			w := canvas.WerkzeugPfeil
 			vorBreite := st.Breite
 			switch e.Type {
@@ -430,6 +433,8 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				w = canvas.WerkzeugKasten
 			case "ellipse":
 				w = canvas.WerkzeugEllipse
+			case "spotlight": // ADR-0053 Punkt 9: Rand nach Wunsch, Voreinstellung ohne
+				w = canvas.WerkzeugSpotlight
 			case "highlight": // ADR-0048 Punkte 5 und 8
 				w = canvas.WerkzeugTextmarker
 				vorBreite = canvas.TextmarkerBreite * st.Breite / canvas.StandardStil().Breite
@@ -494,6 +499,17 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			k := document.Kasten{Bereich: document.R(a, b), Strich: strich, Fuellung: fuellung, Eckradius: st.Eckradius}
 			if e.Type == "ellipse" {
 				k.Form = document.FormEllipse
+			}
+			if e.Type == "spotlight" { // Füllung außen, Form wie die Lupe (ADR-0053 Punkte 1 und 7)
+				form := document.LupeRechteck
+				if e.Shape != nil {
+					var ok bool
+					if form, ok = document.LupenformAus(*e.Shape); !ok {
+						return erg, f(`"shape" must be one of %s`, namenListe(lupenformNamen()))
+					}
+				}
+				k.Aussen, k.Eckradius = true, 0
+				k = document.MitSpotlightForm(k, form)
 			}
 			o = k
 		case "text":
@@ -694,4 +710,13 @@ func namenListe(n []string) string {
 		q[i] = `"` + x + `"`
 	}
 	return strings.Join(q[:len(q)-1], ", ") + " or " + q[len(q)-1]
+}
+
+// lupenformNamen sind die Namen der Formen von Lupe und Spotlight in der Reihenfolge der Bedienung (ADR-0053 Punkt 9).
+func lupenformNamen() []string {
+	n := make([]string, len(document.Lupenformen))
+	for i, f := range document.Lupenformen {
+		n[i] = f.Name()
+	}
+	return n
 }

@@ -346,6 +346,7 @@ type editor struct {
 		textmarker                                   widget.Clickable // Werkzeug Textmarker (ADR-0048)
 		freihand                                     widget.Clickable // Werkzeug Freihand (ADR-0049)
 		stempel                                      widget.Clickable // Werkzeug Stempel (ADR-0052)
+		spotlight                                    widget.Clickable // Werkzeug Spotlight (ADR-0053)
 		fuellung, tausch                             widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
 		schwaerzen, verpixeln, zuschneiden, stauchen widget.Clickable
 		fussFarbe, fussZoom                          widget.Clickable
@@ -2032,6 +2033,11 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 			})
 		}
 	case document.Kasten:
+		if v.Aussen { // Spotlight: erst die Fläche außen, dann der Rand wie bei einem Kasten ohne Füllung (ADR-0053)
+			e.zeichneSpotlightFlaeche(gtx, v, an, vorschau)
+			v.Aussen = false
+			v.Fuellung.A = 0
+		}
 		if v.Ellipse() {
 			e.zeichneEllipse(gtx, v, an, vorschau)
 			break
@@ -3188,7 +3194,7 @@ func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(d
 }
 
 // werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, K, N, S, M,
-// B, P, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052).
+// L, B, P, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053).
 func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 	k := &e.knoepfe
 	return []werkzeugKnopf{
@@ -3203,6 +3209,7 @@ func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 		{&k.nummer, canvas.WerkzeugNummer, i18n.T("Step")},
 		{&k.stempel, canvas.WerkzeugStempel, i18n.T("Stamp")},
 		{&k.lupe, canvas.WerkzeugLupe, i18n.T("Magnifier")},
+		{&k.spotlight, canvas.WerkzeugSpotlight, i18n.T("Spotlight")},
 		{&k.schwaerzen, canvas.WerkzeugSchwaerzen, i18n.T("Redact")},
 		{&k.verpixeln, canvas.WerkzeugVerpixeln, i18n.T("Pixelate")},
 		{&k.zuschneiden, canvas.WerkzeugZuschneiden, i18n.T("Crop")},
@@ -3264,6 +3271,11 @@ func (e *editor) hinweis() string {
 		return i18n.T("Drag to draw a rectangle. Shift: square.")
 	case canvas.WerkzeugEllipse:
 		return i18n.T("Drag to draw an ellipse. Shift: circle.")
+	case canvas.WerkzeugSpotlight:
+		if a := e.s.Voll(); a != canvas.AblehnungKeine {
+			return e.grenzText(a)
+		}
+		return i18n.T("Drag the area to highlight; the rest of the image is darkened. Shift: square or circle.")
 	case canvas.WerkzeugTextmarker:
 		if a := e.s.Voll(); a != canvas.AblehnungKeine {
 			return e.grenzText(a) // keinen Strich versprechen, der nicht kommt (F-154, F-1056)

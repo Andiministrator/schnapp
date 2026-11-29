@@ -164,8 +164,8 @@
     "name": "ST24 Kasten im SVG voll gezeichnet",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if o.Strich.Art != document.StrichVoll && !s.rundlauf {\n\t\t\t\ts.kastenGemustert(o)",
-    "neu": "if false && !s.rundlauf {\n\t\t\t\ts.kastenGemustert(o)"
+    "alt": "if o.Strich.Art != document.StrichVoll && !s.rundlauf {\n\t\ts.kastenGemustert(o)",
+    "neu": "if false && !s.rundlauf {\n\t\ts.kastenGemustert(o)"
   },
   {
     "name": "ST25 Stil ohne Strichart",
@@ -255,8 +255,8 @@
     "name": "ST37 Arbeitsdatei schreibt Kasten-Stücke aus (F-841)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if o.Strich.Art != document.StrichVoll && !s.rundlauf {\n\t\t\t\ts.kastenGemustert(o)",
-    "neu": "if o.Strich.Art != document.StrichVoll {\n\t\t\t\ts.kastenGemustert(o)"
+    "alt": "if o.Strich.Art != document.StrichVoll && !s.rundlauf {\n\t\ts.kastenGemustert(o)",
+    "neu": "if o.Strich.Art != document.StrichVoll {\n\t\ts.kastenGemustert(o)"
   },
   {
     "name": "ST38 Schreiber ohne Grenze (F-841)",

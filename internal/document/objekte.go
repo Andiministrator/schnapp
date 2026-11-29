@@ -122,6 +122,9 @@ type Kasten struct {
 	Fuellung  color.NRGBA
 	Eckradius float64
 	Form      Kastenform
+	// Aussen macht den Kasten zum Spotlight (ADR-0053): die Füllung liegt außerhalb des Umrisses bis an den Rand des
+	// Bilds, innen bleibt das Bild unberührt.
+	Aussen bool
 }
 
 // WirksamerEckradius ist der Radius, mit dem Renderer, Editor und SVG-Export eine Ecke wirklich runden: höchstens die

@@ -71,6 +71,10 @@ func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
 			return v.Strich.Breite, true
 		case EigStrichart:
 			return v.Strich.Art, true
+		case EigLupenform: // die Form des Spotlights in den Worten der Lupe (ADR-0053 Punkt 7)
+			if v.Aussen {
+				return document.SpotlightForm(v), true
+			}
 		}
 	case document.Freihand:
 		switch e {

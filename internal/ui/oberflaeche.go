@@ -31,7 +31,7 @@ const (
 	werkzeugeDp     = 52 // Breite der Werkzeugleiste
 	werkzeugKnopfDp = 40 // Kantenlänge eines Werkzeugknopfs
 	// werkzeugKnopfMinDp: kleinste Kantenlänge, wenn die Leiste in niedrigen Fenstern schrumpft (F-516).
-	werkzeugKnopfMinDp = 14 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse; mit Textmarker, Freihand und Stempel (ADR-0048, ADR-0049, ADR-0052) passen fünfzehn Werkzeuge und das Farbfeld nur mit 14 in 480 × 320, bis Werkzeuge als Gruppen kommen (#223, F-1034)
+	werkzeugKnopfMinDp = 13 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel; mit dem Spotlight (ADR-0053) passen sechzehn Werkzeuge und das Farbfeld nur mit 13 in 480 × 320, bis Werkzeuge als Gruppen kommen (#223, F-1034)
 	fusszeileDp        = 30
 	seiteDp            = 300 // Breite der rechten Leiste (ADR-0031 Punkt 3)
 	// minLeinwandDp: Die rechte Leiste erscheint nur, wenn daneben mindestens so viel Leinwand bleibt (ADR-0031
@@ -391,6 +391,8 @@ func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 		return icons.Nummer
 	case canvas.WerkzeugStempel:
 		return icons.StempelWerkzeug
+	case canvas.WerkzeugSpotlight:
+		return icons.Spotlight
 	case canvas.WerkzeugLupe:
 		return icons.LupeWerkzeug
 	case canvas.WerkzeugSchwaerzen:

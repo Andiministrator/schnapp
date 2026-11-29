@@ -1,0 +1,205 @@
+[
+  {
+    "name": "SL1 Loch in gleicher Richtung",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "\tif f > 0 { // gleiche Richtung wie aussen: umkehren",
+    "neu": "\tif f > 1e300 {"
+  },
+  {
+    "name": "SL3 Renderer dreht Polygone trotzdem",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "if flaeche(p) < 0 && !z.gerichtet {",
+    "neu": "if flaeche(p) < 0 {"
+  },
+  {
+    "name": "SL4 Renderer ohne gerichtet",
+    "datei": "internal/render/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tzs.gerichtet = true",
+    "neu": "\t\t\tzs.gerichtet = false"
+  },
+  {
+    "name": "SL5 Renderer füllt innen wie ein Kasten",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif v.Aussen { // Spotlight (ADR-0053)\n\t\t\treturn z.spotlight(v)",
+    "neu": "\t\tif false {\n\t\t\treturn z.spotlight(v)"
+  },
+  {
+    "name": "SL6 kein Versatz je Stück",
+    "datei": "internal/render/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "polys[i][j] = p.Plus(st.Versatz)",
+    "neu": "polys[i][j] = p"
+  },
+  {
+    "name": "SL7 Reichweite nur der Bereich",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif v.Aussen { // Spotlight: die Füllung reicht über das ganze Bild (ADR-0053 Punkt 4)\n\t\t\treturn Rechteck{Min: Pt(-MaxKoordinate",
+    "neu": "\t\tif false {\n\t\t\treturn Rechteck{Min: Pt(-MaxKoordinate"
+  },
+  {
+    "name": "SL8 Rand fehlt",
+    "datei": "internal/render/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "\treturn z.objekt(rand)",
+    "neu": "\treturn nil"
+  },
+  {
+    "name": "SL9 Rand mit Füllung innen",
+    "datei": "internal/render/spotlight.go",
+    "paket": "./internal/render",
+    "alt": "\trand.Fuellung.A = 0\n",
+    "neu": "\n"
+  },
+  {
+    "name": "SL10 Ebenenrahmen nur um den Bereich",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif v.Aussen { // Spotlight: die Füllung reicht über das ganze Bild (ADR-0053 Punkt 4)\n\t\t\treturn z.rand",
+    "neu": "\t\tif false {\n\t\t\treturn z.rand"
+  },
+  {
+    "name": "SL11 Version nicht gehoben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tif k, ok := o.(document.Kasten); ok && k.Aussen {\n\t\t\treturn versionSpotlight",
+    "neu": "\t\tif k, ok := o.(document.Kasten); ok && k.Aussen && false {\n\t\t\treturn versionSpotlight"
+  },
+  {
+    "name": "SL12 Leser übernimmt s:aussen nicht",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "k.Aussen = l.version >= versionSpotlight && l.a[\"aussen\"] == \"true\"",
+    "neu": "k.Aussen = false"
+  },
+  {
+    "name": "SL13 Leser übernimmt s:aussen auch in Version 4",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "k.Aussen = l.version >= versionSpotlight && l.a[\"aussen\"] == \"true\"",
+    "neu": "k.Aussen = l.a[\"aussen\"] == \"true\""
+  },
+  {
+    "name": "SL14 Export ohne Loch",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif b.Breite() <= 0 || b.Hoehe() <= 0 {\n\t\treturn p.String()",
+    "neu": "\tif true {\n\t\treturn p.String()"
+  },
+  {
+    "name": "SL15 Export Rand mit s:-Angaben",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tinnen.rundlauf = false",
+    "neu": "\t\t_ = 0"
+  },
+  {
+    "name": "SL16 Ellipse im Export als Rechteck",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif o.Ellipse() {\n\t\trx, ry",
+    "neu": "\tif false {\n\t\trx, ry"
+  },
+  {
+    "name": "SL17 Treffer wie ein Kasten (ohne Füllung nur am Rand)",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Aussen { // Spotlight: im hellen Bereich oder auf dem Rand, nicht in der dunklen Fläche (ADR-0053 Punkt 5)",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "SL18 Werkzeug legt gewöhnlichen Kasten an",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tk.Aussen = true\n\t\t\tk = document.MitSpotlightForm(k, s.Stil.Lupenform)",
+    "neu": "\t\t\tk = document.MitSpotlightForm(k, s.Stil.Lupenform)"
+  },
+  {
+    "name": "SL19 Form der Leiste übergangen",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tk = document.MitSpotlightForm(k, s.Stil.Lupenform)",
+    "neu": "\t\t\t_ = k"
+  },
+  {
+    "name": "SL20 abgerundet ohne Radius",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tk.Eckradius = LupenRundung * math.Min(b.Breite(), b.Hoehe())",
+    "neu": "\t\tk.Eckradius = 0 * b.Breite()"
+  },
+  {
+    "name": "SL21 objektWerkzeug kennt das Spotlight nicht",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Aussen { // ein Kasten mit Füllung außen ist ein Spotlight (ADR-0053 Punkt 1)",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "SL22 Voreinstellung ohne Abdunkeln",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn farbpaar{fuellung: SpotlightDunkel}",
+    "neu": "\t\treturn farbpaar{}"
+  },
+  {
+    "name": "SL23 Schnellstil aus einem Spotlight",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Aussen { // Schnellstile tragen kein Spotlight (ADR-0053 Punkt 7)\n\t\t\treturn Schnellstil{}, false",
+    "neu": "\t\tif false {\n\t\t\treturn Schnellstil{}, false"
+  },
+  {
+    "name": "SL24 tools.ini ohne Abschnitt",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase WerkzeugSpotlight:\n\t\treturn settings.ArtSpotlight",
+    "neu": "\tcase WerkzeugSpotlight:\n\t\treturn \"\""
+  },
+  {
+    "name": "SL25 Editor ohne Fläche",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.zeichneSpotlightFlaeche(gtx, v, an, vorschau)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "SL26 Editor füllt innen",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tv.Aussen = false\n\t\t\tv.Fuellung.A = 0\n",
+    "neu": "\t\t\tv.Aussen = false\n"
+  },
+  {
+    "name": "SL27 Taste L fehlt",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\twz(\"L\", canvas.WerkzeugSpotlight),",
+    "neu": "\t\twz(\"Q\", canvas.WerkzeugSpotlight),"
+  },
+  {
+    "name": "SL28 annotate: Spotlight ohne Aussen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\t\tk.Aussen, k.Eckradius = true, 0",
+    "neu": "\t\t\t\tk.Eckradius = 0"
+  },
+  {
+    "name": "SL29 annotate: Form übergangen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\t\tk = document.MitSpotlightForm(k, form)",
+    "neu": "\t\t\t\t_ = form"
+  },
+  {
+    "name": "SL30 Spotlightform: Ellipse als Rechteck",
+    "datei": "internal/document/spotlight.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase k.Form == FormEllipse:\n\t\treturn LupeEllipse",
+    "neu": "\tcase false:\n\t\treturn LupeEllipse"
+  }
+]

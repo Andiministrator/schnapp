@@ -31,8 +31,8 @@
     "name": "K5 Kritik A-5 SVG schreibt den Kasten ohne Fläche als unsichtbares rect",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tif b.Breite() == 0 || b.Hoehe() == 0 {",
-    "neu": "\t\t\tif false {"
+    "alt": "\tb := o.Bereich\n\tif b.Breite() == 0 || b.Hoehe() == 0 {\n\t\ts.kastenOhneFlaeche(o)",
+    "neu": "\tb := o.Bereich\n\tif false {\n\t\ts.kastenOhneFlaeche(o)"
   },
   {
     "name": "K6 Kritik A-5 SVG-Pfad des Kastens ohne Fläche nimmt nur die erste Teilfläche",

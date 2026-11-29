@@ -1437,6 +1437,10 @@ msgid "Magnifier"
 msgstr ""
 
 #: internal/ui/editor.go
+msgid "Spotlight"
+msgstr ""
+
+#: internal/ui/editor.go
 msgid "Redact"
 msgstr ""
 
@@ -1484,6 +1488,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Drag to draw an ellipse. Shift: circle."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Drag the area to highlight; the rest of the image is darkened. Shift: square or circle."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2178,6 +2186,10 @@ msgstr ""
 
 #: internal/ui/hilfe.go
 msgid "Undo / redo"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Duplicate / delete"
 msgstr ""
 
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go

@@ -17,7 +17,7 @@ Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin di
 | `schnapp --region --output=shot.png` | Lets the user drag an area (interactive) |
 | `schnapp --list-screens --json` | Lists the monitors |
 | `schnapp --export=out.png FILE` | Renders FILE (a Schnapp working file, PNG or JPEG) with its crop, annotations and redactions into `out.png`, without a window; FILE stays unchanged |
-| `schnapp --annotate=list.json FILE` | Adds the arrows, highlighter and freehand strokes, rectangles, ellipses, text, step numbers, stamps and redactions from `list.json` (`-` reads standard input) to FILE and saves as the editor does — see [Annotating and redacting](#annotating-and-redacting) |
+| `schnapp --annotate=list.json FILE` | Adds the arrows, highlighter and freehand strokes, rectangles, ellipses, text, step numbers, stamps, spotlights and redactions from `list.json` (`-` reads standard input) to FILE and saves as the editor does — see [Annotating and redacting](#annotating-and-redacting) |
 | `schnapp --version --json` | Prints the version |
 
 Without `--output`, a capture is stored in the library (`~/Pictures/schnapp/YYYY-MM/…`, see the README) and the
@@ -142,10 +142,11 @@ stays unchanged and the result becomes a new screenshot in the library. `LIST` i
 | `ellipse` | same keys as `rect`: the ellipse inside the rectangle `from`–`to` (equal sides: a circle) |
 | `text` | **`at`** (top left), **`text`** (`\n` for a new line), `size`, `color` (letters), `fill` (label), `font`, `bold`, `italic`, `underline`, `strikethrough`, `align` (`left`, `center`, `right`), `tip` (makes a speech bubble: a point the label points at, same coordinates as `at`) |
 | `step` | **`at`** (centre), `color`, `radius` — the number is the next free one |
+| `spotlight` | **`from`**, **`to`** (corners of the bright area), `shape` (`rectangle`, `rounded`, `ellipse`; default `rectangle`), `fill` (darkens everything outside the area; default black at 50 %), `color`, `width`, `line_style` (outline of the area; default none) |
 | `stamp` | **`at`** (centre), **`stamp`** (`check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`, `heart`, `idea`, `flag`), `size` (edge length, default 48, larger on large screenshots), `color` (symbol), `fill` (badge; `none`: the symbol alone) — defaults are the symbol's own colours, e.g. a white check on green |
 | `redact`, `pixelate` | **`from`**, **`to`** — overwrites the pixels for good; an area too narrow to pixelate is blacked out |
 
-`arrow`, `highlight`, `freehand`, `rect`, `ellipse`, `text`, `step` and `stamp` also take `shadow`: `true` for the default drop shadow (light from the top left,
+`arrow`, `highlight`, `freehand`, `rect`, `ellipse`, `text`, `step`, `stamp` and `spotlight` also take `shadow`: `true` for the default drop shadow (light from the top left,
 shadow down and to the right, soft, black), `false` for none, or an object with any of `angle` (direction the
 light comes from, degrees, 0 = from the right, counter-clockwise, default 135), `distance` (0 to 1000, default 6),
 `softness` (blur radius, 0 to 200, default 8; both in pixels and, like widths, larger on large screenshots) and `color`
