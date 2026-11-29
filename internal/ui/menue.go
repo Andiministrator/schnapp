@@ -295,6 +295,12 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) { e.einfuegenStarten() }
 	case aktNeuAusZwischenablage:
 		return func(layout.Context) { e.neuAusZwischenablage() }
+	case aktDrucken:
+		return func(layout.Context) {
+			if e.s.KopierenErlaubt() { // wie Export: nicht während des Speicherns oder in einem Zug
+				e.druckStarten()
+			}
+		}
 	case aktExport:
 		return func(layout.Context) {
 			if e.s.KopierenErlaubt() {

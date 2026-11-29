@@ -2189,9 +2189,6 @@ msgstr "Die Objekte in der Zwischenablage ließen sich nicht lesen."
 msgid "This desktop does not let Schnapp read the clipboard."
 msgstr "Diese Arbeitsumgebung lässt Schnapp die Zwischenablage nicht lesen."
 
-msgid "Export / copy image"
-msgstr "Exportieren / Bild kopieren"
-
 msgid "Cut / copy"
 msgstr "Ausschneiden / kopieren"
 
@@ -2583,3 +2580,30 @@ msgstr "Ein anderer Dateidialog ist offen. Bitte zuerst schließen."
 
 msgid "PDF document"
 msgstr "PDF-Dokument"
+
+msgid "Export / print"
+msgstr "Exportieren / Drucken"
+
+msgid "Copy image / copy text from image"
+msgstr "Bild kopieren / Text aus Bild kopieren"
+
+msgid "Print…"
+msgstr "Drucken…"
+
+msgid "Could not print: %v"
+msgstr "Drucken nicht möglich: %v"
+
+msgid "Could not print: finish the current action first."
+msgstr "Drucken nicht möglich: Bitte zuerst die laufende Aktion beenden."
+
+msgid "Could not print: the image has too many or too large annotations. Remove some first."
+msgstr "Drucken nicht möglich: Das Bild hat zu viele oder zu große Beschriftungen. Bitte zuerst einige entfernen."
+
+msgid "No print dialog available (desktop portal missing)."
+msgstr "Kein Druckdialog verfügbar (Desktop-Portal fehlt)."
+
+msgid "Printing is still being prepared. Please wait a moment."
+msgstr "Der Druck wird noch vorbereitet. Bitte einen Moment warten."
+
+msgid "Sent to the printer."
+msgstr "An den Drucker gesendet."

@@ -94,7 +94,9 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktEbeneVor:      {aktEbeneZurueck, func() string { return i18n.T("Bring forward / send backward") }},
 	aktEbeneDarueber: {aktEbeneDarunter, func() string { return i18n.T("Select layer above / below") }},
 	// Zwischenablage (ADR-0045): vier Zeilen mehr, deshalb vier Paare, sonst rollte die Übersicht im Startfenster.
-	aktExport:       {aktBildKopieren, func() string { return i18n.T("Export / copy image") }},
+	// Drucken (ADR-0057): eine Zeile mehr; Export und Drucken stehen zusammen, das Kopieren des Bilds mit dem des Texts.
+	aktExport:       {aktDrucken, func() string { return i18n.T("Export / print") }},
+	aktBildKopieren: {aktTextKopieren, func() string { return i18n.T("Copy image / copy text from image") }},
 	aktAusschneiden: {aktKopieren, func() string { return i18n.T("Cut / copy") }},
 	aktEinfuegen:    {aktNeuAusZwischenablage, func() string { return i18n.T("Paste / new from clipboard") }},
 	aktEinpassen:    {aktEins, func() string { return i18n.T("Fit / 1:1") }},

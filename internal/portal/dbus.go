@@ -140,6 +140,18 @@ func (t *dbusTransport) Rufe(ctx context.Context, methode, elternfenster, titel 
 	return handle, nil
 }
 
+func (t *dbusTransport) RufeDruck(ctx context.Context, methode string, args ...any) (dbus.ObjectPath, error) {
+	var handle dbus.ObjectPath
+	err := t.conn.Object(dienst, objekt).CallWithContext(ctx, druckSchnittstelle+"."+methode, 0, append([]any{""}, args...)...).Store(&handle)
+	if err != nil {
+		if keinDienst(err) {
+			return "", errKeinPortal(err)
+		}
+		return "", err
+	}
+	return handle, nil
+}
+
 func (t *dbusTransport) Schliesse(pfad dbus.ObjectPath) {
 	if pfad == "" {
 		return

@@ -25,6 +25,7 @@ type attrappe struct {
 	letzteOpt   map[string]dbus.Variant
 	letzteElt   string
 	geschlossen []dbus.ObjectPath
+	druckArgs   [][]any // Argumente der Druck-Aufrufe nach dem Elternfenster
 }
 
 func (a *attrappe) Name() string { return a.name }
@@ -65,7 +66,14 @@ func (a *attrappe) Rufe(_ context.Context, methode, elt, _ string, opt map[strin
 }
 
 func (a *attrappe) Schliesse(p dbus.ObjectPath) { a.geschlossen = append(a.geschlossen, p) }
-func (a *attrappe) Close() error                { return nil }
+
+// RufeDruck spielt das Druck-Portal: merkt Methode und Argumente und antwortet wie Rufe (ADR-0057).
+func (a *attrappe) RufeDruck(ctx context.Context, methode string, args ...any) (dbus.ObjectPath, error) {
+	a.druckArgs = append(a.druckArgs, args)
+	opt := args[len(args)-1].(map[string]dbus.Variant)
+	return a.Rufe(ctx, methode, "", "", opt)
+}
+func (a *attrappe) Close() error { return nil }
 
 func pngFilter() Filter {
 	return Filter{Name: "PNG", Globs: []string{"*.png"}, MIMEs: []string{"image/png"}}

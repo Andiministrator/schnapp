@@ -91,6 +91,8 @@ type transport interface {
 	Abonniere(pfad dbus.ObjectPath) (<-chan Antwort, func(), error)
 	// Rufe ruft FileChooser.<methode> auf ("SaveFile" oder "OpenFile") und liefert den Pfad der Anfrage.
 	Rufe(ctx context.Context, methode, elternfenster, titel string, optionen map[string]dbus.Variant) (dbus.ObjectPath, error)
+	// RufeDruck ruft Print.<methode> ("PreparePrint" oder "Print") mit den Argumenten nach dem Elternfenster auf (ADR-0057).
+	RufeDruck(ctx context.Context, methode string, args ...any) (dbus.ObjectPath, error)
 	// Schliesse bricht eine offene Anfrage ab (Request.Close), soweit möglich.
 	Schliesse(pfad dbus.ObjectPath)
 	Close() error
@@ -228,19 +230,32 @@ func (d *Dialog) Ordner(ctx context.Context, a Anfrage) (Ergebnis, error) {
 func (d *Dialog) dialog(ctx context.Context, methode string, a Anfrage,
 	optionen func(string, Anfrage) map[string]dbus.Variant) (erg Ergebnis, fehler error) {
 	defer errprefix.Defer("portal", &fehler) // ADR-0019 Nachtrag 2: D-Bus- und Kontextfehler tragen das Präfix (F-379)
+	r, err := d.anfrage(ctx, func(token string) (dbus.ObjectPath, error) {
+		return d.t.Rufe(ctx, methode, "", a.Titel, optionen(token, a))
+	})
+	if err != nil {
+		return Ergebnis{}, err
+	}
+	return auswerten(r, a)
+}
+
+// anfrage ist der gemeinsame Ablauf jeder Portal-Anfrage mit Request.Response (Dateidialoge, Druck, ADR-0057): erst für
+// die Antwort anmelden, dann rufen (das Portal kann antworten, bevor der Aufruf zurückkehrt), dann auf die Antwort
+// oder das Ende von ctx warten; bei diesem wird die Anfrage geschlossen.
+func (d *Dialog) anfrage(ctx context.Context, rufe func(token string) (dbus.ObjectPath, error)) (Antwort, error) {
 	token := d.token()
 	pfad := RequestPfad(d.t.Name(), token)
 	ch, ab, err := d.t.Abonniere(pfad)
 	if err != nil {
-		return Ergebnis{}, err
+		return Antwort{}, err
 	}
 	defer ab()
-	handle, err := d.t.Rufe(ctx, methode, "", a.Titel, optionen(token, a))
+	handle, err := rufe(token)
 	if err != nil {
 		if ctx.Err() != nil { // der Kontext endete während des Aufrufs: das Portal kann die Anfrage schon angelegt haben (A-8)
 			d.t.Schliesse(pfad)
 		}
-		return Ergebnis{}, err
+		return Antwort{}, err
 	}
 	var ch2 <-chan Antwort
 	if handle != pfad && handle != "" { // ältere Portale: anderer Pfad als erwartet, dann dort zusätzlich lauschen
@@ -252,15 +267,15 @@ func (d *Dialog) dialog(ctx context.Context, methode string, a Anfrage,
 	}
 	select {
 	case r := <-ch:
-		return auswerten(r, a)
+		return r, nil
 	case r := <-ch2:
-		return auswerten(r, a)
+		return r, nil
 	case <-ctx.Done():
 		if handle == "" {
 			handle = pfad
 		}
 		d.t.Schliesse(handle)
-		return Ergebnis{}, ctx.Err()
+		return Antwort{}, ctx.Err()
 	}
 }
 

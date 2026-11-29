@@ -255,6 +255,8 @@ type editor struct {
 	exportAntwort chan exportErgebnis
 	// Export mehrerer markierter Aufnahmen in einen Ordner (ADR-0055).
 	mexp mehrExport
+	// Drucken über das Druck-Portal (ADR-0057).
+	druck druckZustand
 	// Dialog Öffnen (Karte #326): wie der Export, eigene Antwort; nur die Ereignisschleife liest und setzt es.
 	oeffnenOffen   bool
 	oeffnenAntwort chan exportErgebnis
@@ -592,6 +594,9 @@ func (e *editor) nachEreignis() {
 		e.wecker.Anfordern()
 	}
 	if e.exportMehrereAbholen() {
+		e.wecker.Anfordern()
+	}
+	if e.druckAbholen() {
 		e.wecker.Anfordern()
 	}
 	if e.speichernAbholen() {
@@ -1583,6 +1588,7 @@ func (e *editor) frame(gtx layout.Context) {
 	// Ereignis sie annimmt (F-231).
 	_ = e.exportAbholen()
 	_ = e.exportMehrereAbholen()
+	_ = e.druckAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()
 	_ = e.speichernAbholen() // ebenso die Antwort des Speicherns und des Kopierens (ADR-0020 Nachtrag 6)

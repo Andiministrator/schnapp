@@ -1,0 +1,135 @@
+[
+  {
+    "name": "DR1 Ausrichtung nicht nach dem Bild",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\twahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)",
+    "neu": "\twahl, err := druckVorbereiten(ctx, titel, false)"
+  },
+  {
+    "name": "DR2 Token nicht weitergegeben",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn druckSenden(ctx, titel, int(f.Fd()), wahl.Token)",
+    "neu": "\treturn druckSenden(ctx, titel, int(f.Fd()), 0)"
+  },
+  {
+    "name": "DR3 Datei nicht zurückgespult",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif _, err := f.Seek(0, 0); err != nil {",
+    "neu": "\tif _, err := f.Seek(0, 2); err != nil {"
+  },
+  {
+    "name": "DR4 Seite nicht gedreht",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif quer != (b > h) {\n\t\tb, h = h, b",
+    "neu": "\tif false && quer != (b > h) {\n\t\tb, h = h, b"
+  },
+  {
+    "name": "DR5 ohne Papier kein A4",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b <= 0 || h <= 0 {\n\t\tb, h, quer, rand = pdf.A4.Breite",
+    "neu": "\tif false && (b <= 0 || h <= 0) {\n\t\tb, h, quer, rand = pdf.A4.Breite"
+  },
+  {
+    "name": "DR6 Rand ohne Fläche bleibt",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif 2*rand >= min(b, h) {",
+    "neu": "\tif false && 2*rand >= min(b, h) {"
+  },
+  {
+    "name": "DR7 Abbruch meldet",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, portal.ErrKeinPortal):",
+    "neu": "\tcase false:\n\tcase errors.Is(err, portal.ErrKeinPortal):"
+  },
+  {
+    "name": "DR8 kein Portal als allgemeiner Fehler",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase errors.Is(err, portal.ErrKeinPortal):\n\t\tdiagnoseEditor(\"Drucken: %v\", err)",
+    "neu": "\tcase false:\n\t\tdiagnoseEditor(\"Drucken: %v\", err)"
+  },
+  {
+    "name": "DR9 anderer Dialog sperrt nicht",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "DR10 zweiter Druck nicht gesperrt",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.druck.laeuft:\n\t\treturn i18n.T(\"Printing",
+    "neu": "\tcase false:\n\t\treturn i18n.T(\"Printing"
+  },
+  {
+    "name": "DR11 Faktor nicht beachtet",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: 96 * faktor}",
+    "neu": "\treturn pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: 96}"
+  },
+  {
+    "name": "DR12 Erfolg nicht gemeldet",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.meldeNebenbei(i18n.T(\"Sent to the printer.\"), false)",
+    "neu": "\t\t_ = 0"
+  },
+  {
+    "name": "DR13 Strg+P fehlt",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t{filter: key.Filter{Name: \"P\", Required: key.ModShortcut}, akt: aktDrucken},\n",
+    "neu": ""
+  },
+  {
+    "name": "DR14 Token der Antwort verworfen",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\tif err := v.Store(&w.Token); err != nil {",
+    "neu": "\tif err := v.Store(&w.Token); err != nil || w.Token >= 0 {"
+  },
+  {
+    "name": "DR15 Rand nicht der größte",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tw.RandMM = max(w.RandMM, zahl(k))",
+    "neu": "\t\tw.RandMM = zahl(k)"
+  },
+  {
+    "name": "DR16 reverse-landscape nicht quer",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tw.Quer = o == \"landscape\" || o == \"reverse-landscape\"",
+    "neu": "\t\tw.Quer = o == \"landscape\""
+  },
+  {
+    "name": "DR17 unsinnige Maße angenommen",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif v, ok := seite[k]; ok && v.Store(&f) == nil && f > 0 && f < 1e5 {",
+    "neu": "\t\tif v, ok := seite[k]; ok && v.Store(&f) == nil {"
+  },
+  {
+    "name": "DR18 Print ohne Token",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\"token\":        dbus.MakeVariant(token),\n",
+    "neu": ""
+  },
+  {
+    "name": "DR19 Abbruch beim Druck kein Fehler",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\tcase antwortAbgebrochen:\n\t\treturn ErrAbgebrochen",
+    "neu": "\tcase antwortAbgebrochen:\n\t\treturn nil"
+  }
+]

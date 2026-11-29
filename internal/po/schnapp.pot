@@ -1215,6 +1215,34 @@ msgstr ""
 msgid "Shape"
 msgstr ""
 
+#: internal/ui/drucken.go
+msgid "Printing is still being prepared. Please wait a moment."
+msgstr ""
+
+#: internal/ui/drucken.go internal/ui/export_mehrere.go
+msgid "Another file dialog is open. Close it first."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: finish the current action first."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: the image has too many or too large annotations. Remove some first."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Could not print: %v"
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Sent to the printer."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "No print dialog available (desktop portal missing)."
+msgstr ""
+
 #: internal/ui/ebenen.go
 msgid "Speech bubble “%s”"
 msgstr ""
@@ -1932,10 +1960,6 @@ msgid "An export is still running. Please wait a moment, then try again."
 msgstr ""
 
 #: internal/ui/export_mehrere.go
-msgid "Another file dialog is open. Close it first."
-msgstr ""
-
-#: internal/ui/export_mehrere.go
 msgid "The library is not available."
 msgstr ""
 
@@ -2281,7 +2305,11 @@ msgid "Select layer above / below"
 msgstr ""
 
 #: internal/ui/hilfe.go
-msgid "Export / copy image"
+msgid "Export / print"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Copy image / copy text from image"
 msgstr ""
 
 #: internal/ui/hilfe.go
@@ -2674,6 +2702,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Save As…"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Print…"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

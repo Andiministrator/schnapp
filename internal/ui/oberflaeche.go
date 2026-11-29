@@ -121,6 +121,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktSpeichern, text: i18n.T("Save"), an: true, gruppe: true},
 			{akt: aktSpeichernUnter, text: i18n.T("Save As…"), an: !e.unter.offen && !e.unter.laeuft && !e.exportOffen && !e.oeffnenOffen},
 			{akt: aktExport, text: i18n.T("Export…"), an: !e.exportOffen && !e.unter.offen, gruppe: true},
+			{akt: aktDrucken, text: i18n.T("Print…"), an: e.druckGrau() == "", erklaerung: e.druckGrau()},
 			{akt: aktBildKopieren, text: i18n.T("Copy image"), an: true},
 			{akt: aktEinstellungen, text: i18n.T("Settings…"), an: true, gruppe: true},
 			{akt: aktBibliothek, text: i18n.T("Library"), aktiv: e.bibl.offen, an: e.unten.l != nil,
