@@ -268,16 +268,48 @@ func TestWolkeEntartet(t *testing.T) {
 		}
 		sp := Pt(260, 190)
 		tx := Text{Ort: Pt(200.3, 150.7), Inhalt: "x", Schriftgrad: grad, Spitze: &sp, Blasenform: BlaseWolke}
-		g := tx.Grenzen()
-		if !endlich(g.Min.X, g.Max.Y) {
-			t.Fatalf("Grad %g: Grenzen %v", grad, g)
+		// Alle Ausgänge endlich (F-1087): Grenzen, Hülle, Körper, Kreise, Punktzahl, Aufwand, Treffer.
+		g, h := tx.Grenzen(), tx.Huelle()
+		if !endlich(g.Min.X, g.Min.Y, g.Max.X, g.Max.Y, h.Min.X, h.Min.Y, h.Max.X, h.Max.Y) {
+			t.Fatalf("Grad %g: Grenzen %v, Hülle %v", grad, g, h)
 		}
+		for _, p := range Blasenkoerper(tx) {
+			if !endlich(p.X, p.Y) {
+				t.Fatalf("Grad %g: Körper %v", grad, p)
+			}
+		}
+		kreise, umrisse := tx.Gedankenkreise()
+		for i, k := range kreise {
+			if !endlich(k.Mitte.X, k.Mitte.Y, k.Radius) {
+				t.Fatalf("Grad %g: Kreis %v", grad, k)
+			}
+			for _, p := range umrisse[i] {
+				if !endlich(p.X, p.Y) {
+					t.Fatalf("Grad %g: Kreisumriss %v", grad, p)
+				}
+			}
+		}
+		if n := BlasenPunkte(tx); n < 4 || n > 4000 {
+			t.Errorf("Grad %g: %d Punkte", grad, n)
+		}
+		_ = tx.ImKoerper(sp, 1)
+		_ = tx.ImGedankenkreis(sp, 1)
 		d, err := Neu(image.NewNRGBA(image.Rect(0, 0, 400, 300)))
 		if err != nil {
 			t.Fatal(err)
 		}
 		if schrift, _ := d.TextSichtbar(tx); schrift && !d.ObjektSichtbar(tx) {
 			t.Errorf("Grad %g: Schrift sichtbar, Objekt nicht", grad)
+		}
+		if n := d.BlasenSichtAufwand(tx); n < 0 || n > 1e6 {
+			t.Errorf("Grad %g: Aufwand %d", grad, n)
+		}
+	}
+	// F-1086: Weit draußen, aber gesund (nahe MaxKoordinate), bleibt es eine Wolke, kein Rechteck.
+	for _, x := range []float64{999950, -999990} {
+		w := rechneWolke(Rechteck{Min: Pt(x, 100), Max: Pt(x+80, 130)}, 20)
+		if len(w.umriss) <= 4 {
+			t.Errorf("x %g: Wolke zum Rechteck entartet (%d Punkte)", x, len(w.umriss))
 		}
 	}
 }

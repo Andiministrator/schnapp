@@ -136,16 +136,21 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 	} else {
 		schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))
 	}
+	// Spitze am Gezeichneten selbst (um den Rand geweitet), nicht an ihrem Rechteck: dessen leere Ecken brächten
+	// Dreieck oder Kreise in den Export, obwohl nichts von ihnen zu sehen ist (F-1083, F-1085). Ohne Füllung zählt
+	// nur der Strich: die Schenkel bzw. der Ring der Kreise (F-1084).
 	rand := t.SchenkelBreite()/2 + 1
+	gefuellt := t.Hintergrund.A > 0
 	if a, sp, b, ok := t.Spitzendreieck(); ok {
-		r := Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b})
-		dreieck = d.Sichtbar(Rechteck{Min: r.Min.Minus(Pt(rand, rand)), Max: r.Max.Plus(Pt(rand, rand))})
+		dreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)
 	} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {
 		// Gedankenblase: die Kreise der Spitze gelten wie das Dreieck (ADR-0051 Nachtrag 3).
-		// Am Kreis selbst (um den Rand geweitet), nicht an seinem Rechteck: dessen leere Ecken brächten die Kreise in
-		// den Export, obwohl nichts von ihnen zu sehen ist (F-1083).
 		for _, k := range kreise {
-			if d.kreisSichtbar(k.Mitte, k.Radius+rand) {
+			innen := -1.0
+			if !gefuellt {
+				innen = k.Radius - rand
+			}
+			if d.kreisSichtbar(k.Mitte, k.Radius+rand, innen) {
 				dreieck = true
 				break
 			}
@@ -154,20 +159,83 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 	return schrift, dreieck
 }
 
-// kreisSichtbar meldet, ob die Scheibe um m mit Radius r einen sichtbaren Bereich mit positiver Fläche schneidet: Ihr
-// Abstand zu einem sichtbaren Rechteck (senkrechter mal waagerechter Abschnitt) ist kleiner als r.
-func (d *Dokument) kreisSichtbar(m Punkt, r float64) bool {
-	ys := d.abbY.abschnitte(m.Y-r, m.Y+r)
-	for _, x := range d.abbX.abschnitte(m.X-r, m.X+r) {
-		dx := math.Max(0, math.Max(float64(x.a)-m.X, m.X-float64(x.b)))
+// sichtbareRechtecke ruft f für jedes sichtbare Rechteck (senkrechter mal waagerechter Abschnitt), das r schneidet,
+// bis f true liefert; das Ergebnis ist, ob f je true lieferte.
+func (d *Dokument) sichtbareRechtecke(r Rechteck, f func(Rechteck) bool) bool {
+	ys := d.abbY.abschnitte(r.Min.Y, r.Max.Y)
+	for _, x := range d.abbX.abschnitte(r.Min.X, r.Max.X) {
 		for _, y := range ys {
-			dy := math.Max(0, math.Max(float64(y.a)-m.Y, m.Y-float64(y.b)))
-			if math.Hypot(dx, dy) < r {
+			if f(Rechteck{Min: Pt(float64(x.a), float64(y.a)), Max: Pt(float64(x.b), float64(y.b))}) {
 				return true
 			}
 		}
 	}
 	return false
+}
+
+// kreisSichtbar meldet, ob der Ring um m zwischen den Radien innen und aussen einen sichtbaren Bereich mit positiver
+// Fläche schneidet (innen < 0: die ganze Scheibe): Der nächste Punkt eines sichtbaren Rechtecks liegt näher als aussen
+// und sein fernster weiter als innen.
+func (d *Dokument) kreisSichtbar(m Punkt, aussen, innen float64) bool {
+	return d.sichtbareRechtecke(Rechteck{Min: m.Minus(Pt(aussen, aussen)), Max: m.Plus(Pt(aussen, aussen))},
+		func(r Rechteck) bool {
+			nah := math.Hypot(math.Max(0, math.Max(r.Min.X-m.X, m.X-r.Max.X)), math.Max(0, math.Max(r.Min.Y-m.Y, m.Y-r.Max.Y)))
+			fern := math.Hypot(math.Max(math.Abs(r.Min.X-m.X), math.Abs(r.Max.X-m.X)),
+				math.Max(math.Abs(r.Min.Y-m.Y), math.Abs(r.Max.Y-m.Y)))
+			return nah < aussen && fern > innen
+		})
+}
+
+// dreieckSichtbar meldet, ob das Dreieck a, sp, b (gefüllt) bzw. seine Schenkel a–sp, sp–b (ohne Füllung), um rand
+// geweitet, einen sichtbaren Bereich mit positiver Fläche schneidet (F-1085).
+func (d *Dokument) dreieckSichtbar(a, sp, b Punkt, gefuellt bool, rand float64) bool {
+	h := Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b})
+	strecken := [][2]Punkt{{a, sp}, {sp, b}}
+	if gefuellt {
+		strecken = append(strecken, [2]Punkt{b, a})
+	}
+	return d.sichtbareRechtecke(Rechteck{Min: h.Min.Minus(Pt(rand, rand)), Max: h.Max.Plus(Pt(rand, rand))},
+		func(r Rechteck) bool {
+			if gefuellt && imVieleck([]Punkt{a, sp, b}, Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)) {
+				return true
+			}
+			for _, st := range strecken {
+				if abstandStreckeRechteck(st[0], st[1], r) < rand {
+					return true
+				}
+			}
+			return false
+		})
+}
+
+// abstandStreckeRechteck ist der kleinste Abstand der Strecke pq zum Rechteck r (0, wenn sie es berührt oder schneidet).
+func abstandStreckeRechteck(p, q Punkt, r Rechteck) float64 {
+	if r.Enthaelt(p) || r.Enthaelt(q) {
+		return 0
+	}
+	ecken := []Punkt{r.Min, Pt(r.Max.X, r.Min.Y), r.Max, Pt(r.Min.X, r.Max.Y)}
+	for i := range ecken {
+		if streckenSchneiden(p, q, ecken[i], ecken[(i+1)%4]) {
+			return 0
+		}
+	}
+	best := math.Inf(1)
+	for _, e := range ecken {
+		best = math.Min(best, abstandZumUmriss([]Punkt{p, q}, e))
+	}
+	for _, e := range []Punkt{p, q} {
+		best = math.Min(best, math.Hypot(math.Max(0, math.Max(r.Min.X-e.X, e.X-r.Max.X)),
+			math.Max(0, math.Max(r.Min.Y-e.Y, e.Y-r.Max.Y))))
+	}
+	return best
+}
+
+// streckenSchneiden meldet, ob sich die Strecken ab und cd schneiden oder berühren.
+func streckenSchneiden(a, b, c, d Punkt) bool {
+	kreuz := func(o, p, q Punkt) float64 { return (p.X-o.X)*(q.Y-o.Y) - (p.Y-o.Y)*(q.X-o.X) }
+	d1, d2, d3, d4 := kreuz(c, d, a), kreuz(c, d, b), kreuz(a, b, c), kreuz(a, b, d)
+	return ((d1 >= 0) != (d2 >= 0) || d1 == 0 || d2 == 0) && ((d3 >= 0) != (d4 >= 0) || d3 == 0 || d4 == 0) &&
+		!(d1 == 0 && d2 == 0) // gleiche Gerade: über Endpunkte und Ecken abgedeckt
 }
 
 // NurSpitzeSichtbar meldet, ob von einer Sprechblase t nur noch die Spitze in der Ansicht liegt: Schrift und Schild sind

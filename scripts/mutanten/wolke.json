@@ -178,15 +178,15 @@
     "name": "WK27 Kreise am Rechteck statt am Kreis (F-1083)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tif math.Hypot(dx, dy) < r {",
-    "neu": "\t\t\tif math.Max(dx, dy) < r {"
+    "alt": "\t\t\treturn nah < aussen && fern > innen",
+    "neu": "\t\t\treturn nah < aussen+3 && fern > innen"
   },
   {
     "name": "WK28 entartete Wolke nicht abgefangen (F-1080)",
     "datei": "internal/document/wolke.go",
     "paket": "./internal/document",
-    "alt": "\t\tif !endlich(pt.X, pt.Y) {\n\t\t\treturn entarteteWolke(g)",
-    "neu": "\t\tif false && pt.X == pt.X {\n\t\t\treturn entarteteWolke(g)"
+    "alt": "if math.IsNaN(pt.X+pt.Y) || math.IsInf(pt.X+pt.Y, 0) {",
+    "neu": "if false && pt.X == pt.X {"
   },
   {
     "name": "WK29 Neurechnen auch bei gezogener Spitze (F-1081)",
@@ -215,5 +215,54 @@
     "paket": "./internal/canvas",
     "alt": "\t\t\tt.Spitze = &sp\n\t\t\t_ = s.D.ZugSetze(t)\n",
     "neu": "\t\t\tt.Spitze = &sp\n"
+  },
+  {
+    "name": "WK33 Ring ohne Innenprüfung (F-1084)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tinnen = k.Radius - rand\n",
+    "neu": "\t\t\t\tinnen = -1\n"
+  },
+  {
+    "name": "WK34 Kreise ohne Weitung um den Rand (F-1087)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/render",
+    "alt": "if d.kreisSichtbar(k.Mitte, k.Radius+rand, innen) {",
+    "neu": "if d.kreisSichtbar(k.Mitte, k.Radius-rand, innen) {"
+  },
+  {
+    "name": "WK35 sichtbare Rechtecke mit falscher Grenze (F-1087)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "Max: Pt(float64(x.b), float64(y.b))",
+    "neu": "Max: Pt(float64(x.a)+1, float64(y.b))"
+  },
+  {
+    "name": "WK36 Dreieck wieder am Rechteck (F-1085)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tdreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n",
+    "neu": "\t\tdreieck = d.Sichtbar(Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b}))\n"
+  },
+  {
+    "name": "WK37 gefülltes Dreieck ohne Inneres (F-1085)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "if gefuellt && imVieleck([]Punkt{a, sp, b}, Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)) {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WK38 Schenkel ohne Weitung (F-1085)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/render",
+    "alt": "if abstandStreckeRechteck(st[0], st[1], r) < rand {",
+    "neu": "if abstandStreckeRechteck(st[0], st[1], r) < 0 {"
+  },
+  {
+    "name": "WK39 Entartung auch an MaxKoordinate (F-1086)",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "if math.IsNaN(pt.X+pt.Y) || math.IsInf(pt.X+pt.Y, 0) {",
+    "neu": "if !endlich(pt.X, pt.Y) {"
   }
 ]

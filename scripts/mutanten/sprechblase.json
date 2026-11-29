@@ -215,8 +215,8 @@
     "name": "S31 Dreieck nie sichtbar (F-692)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tdreieck = d.Sichtbar(Rechteck{",
-    "neu": "\t\tdreieck = false && d.Sichtbar(Rechteck{"
+    "alt": "\t\tdreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n",
+    "neu": "\t\tdreieck = false && d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n"
   },
   {
     "name": "S32 Nur sichtbares Dreieck schreibt den Umriss samt Schild ins SVG (F-728)",

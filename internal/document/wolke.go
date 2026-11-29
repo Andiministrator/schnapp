@@ -171,7 +171,7 @@ func rechneWolke(g Rechteck, grad float64) *wolke {
 	}
 	// Fallen die Mitten in Gleitkommazahlen zusammen (winziger Schriftgrad), teilt die Fuge durch null (F-1080).
 	for _, pt := range w.umriss {
-		if !endlich(pt.X, pt.Y) {
+		if math.IsNaN(pt.X+pt.Y) || math.IsInf(pt.X+pt.Y, 0) { // nur NaN/Inf, nicht MaxKoordinate (F-1086)
 			return entarteteWolke(g)
 		}
 	}

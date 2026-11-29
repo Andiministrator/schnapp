@@ -3,6 +3,8 @@
 package document
 
 import (
+	"image"
+	"image/color"
 	"math"
 	"testing"
 )
@@ -212,5 +214,35 @@ func TestSpitzePruefungUndReichweite(t *testing.T) {
 	}
 	if kl := (Text{Schriftgrad: 5}); kl.SchenkelBreite() != 1 {
 		t.Errorf("Schenkelbreite klein %v", kl.SchenkelBreite())
+	}
+}
+
+// F-1085: Ein Zuschnitt ganz im Inneren eines gefüllten Dreiecks (weit von seinen Kanten) zeigt es; ohne Füllung sind
+// nur die Schenkel gezeichnet, dort ist nichts zu sehen.
+func TestDreieckInnenSichtbar(t *testing.T) {
+	for _, fuell := range []uint8{255, 0} {
+		d, err := Neu(image.NewNRGBA(image.Rect(0, 0, 400, 300)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		sp := Pt(330, 260)
+		tx := Text{Ort: Pt(40, 30), Inhalt: "GEHEIM", Schriftgrad: 20, Farbe: color.NRGBA{A: 255},
+			Hintergrund: color.NRGBA{R: 255, A: fuell}, Spitze: &sp}
+		a, _, b, ok := tx.Spitzendreieck()
+		if !ok || a.Y != b.Y || math.Abs(a.X-b.X) < 15 {
+			t.Fatalf("Aufbau: Dreieck %v %v", a, b)
+		}
+		// Zwei mal zwei Pixel auf der Mittellinie von der Basismitte zur Spitze, 6 % des Wegs: im Dreieck, rund 8 px von
+		// den Schenkeln (die Basis ist 20 px breit).
+		m := Pt((a.X+b.X)/2, a.Y)
+		p := m.Plus(sp.Minus(m).Mal(0.06))
+		mx, y := int(math.Round(p.X)), int(math.Round(p.Y))
+		if err := d.SetzeZuschnitt(image.Rect(mx-1, y-1, mx+1, y+1)); err != nil {
+			t.Fatal(err)
+		}
+		schrift, dreieck := d.TextSichtbar(tx)
+		if schrift || dreieck != (fuell > 0) {
+			t.Errorf("Füllung %d: schrift %v, dreieck %v", fuell, schrift, dreieck)
+		}
 	}
 }

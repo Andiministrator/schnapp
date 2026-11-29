@@ -142,3 +142,17 @@ Nachtrag 3 Punkt 4.
 5. **Bewusst so (V-1):** Während der Eingabe einer per Klick angelegten Gedankenblase kann die wachsende Wolke ihre
    Standard-Spitze verdecken; erst das Bestätigen rechnet sie neu (Punkt 7 von Nachtrag 3). Ein Neurechnen bei jedem
    Tastendruck ließe die Spitze unter dem Tippen springen.
+
+## Nachtrag 5 (29.11.2026): Verify der Nacharbeit (F-1084 bis F-1087)
+**Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Verify zu 66a14c5 (Fable, V-1 bis V-4). Ändert Nachtrag 4 Punkt 2
+und Nachtrag 1 (Sichtbarkeit der Spitze).
+
+1. **Die Spitze am Gezeichneten (F-1084, F-1085, [S]).** `TextSichtbar` meldet die Spitze nur, wenn das wirklich
+   Gezeichnete, um den Rand (halbe Schenkelbreite plus 1 px) geweitet, eine sichtbare Fläche schneidet: gefülltes
+   Dreieck als Dreieck (`dreieckSichtbar`), ohne Füllung nur die zwei Schenkel; Kreise der Gedankenblase gefüllt als
+   Scheibe, ohne Füllung nur der Ring (`kreisSichtbar` mit Innenradius). Geprüft wird je sichtbarem Rechteck aus
+   senkrechtem und waagerechtem Abschnitt (`sichtbareRechtecke`). Das schließt auch den Altbestand beim Dreieck der
+   eckigen Sprechblase, dessen Rechteck Punkte der Unterkante des verborgenen Schilds in den Export brachte.
+2. **Nie strenger als das Gezeichnete:** `TestSpitzeSichtbarWennGezeichnet` (render) prüft für zufällige Zuschnitte
+   und Streifen, dass alles, was der Renderer von der Blase zeichnet, als sichtbar gemeldet wird.
+3. **Entartung nur bei NaN/Inf (F-1086):** Eine gesunde Wolke nahe `MaxKoordinate` bleibt eine Wolke.

@@ -1564,4 +1564,8 @@ Stand: 2026-11-28 (laufend ergänzt, zuletzt Sprint 14, Karten #403 bis #405 und
   leeren Text; die Wolke wuchs mit dem Inhalt über sie. Vorgaben, die von der Größe abhängen, beim Bestätigen prüfen.
 - **Gleitkomma-Entartung über die Endprüfung abfangen, nicht doppelt** (F-1080): Eine Prüfung je Zwischenschritt
   neben einer Endprüfung auf endliche Werte macht jeden Mutanten an einer der beiden grün. Eine Stelle genügt.
+- **Eine Behebung schließt die ganze Klasse, nicht nur den gemeldeten Fall** (F-1084, F-1085): F-1083 prüfte die Kreise
+  an der Scheibe, ließ aber den Ring ungefüllter Kreise und das Dreieck der eckigen Blase am Rechteck. Bei einer
+  Sichtbarkeitslücke alle Schwestern suchen (gleiche Funktion, andere Form, gefüllt/ungefüllt) und gegen das Gezeichnete
+  prüfen — in beide Richtungen: nichts gemeldet ohne Pixel, nichts verschwiegen mit Pixel.
 
