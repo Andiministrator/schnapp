@@ -261,13 +261,13 @@ func pruefeFremd(t *testing.T, daten []byte) string {
 // Bild mit richtiger Breite und Höhe, gerastert an der richtigen Stelle.
 func TestSchreibeBildFesteSeite(t *testing.T) {
 	m := muster(200, 100, true)
-	s := Seite{Breite: 300, Hoehe: 200, Rand: 10, DPI: 72}
+	s := Seite{Breite: 300, Hoehe: 220, Rand: 10, DPI: 72} // x 50, y 60: vertauschte Lage fiele auf
 	var a bytes.Buffer
 	if err := SchreibeBild(&a, m, s); err != nil {
 		t.Fatal(err)
 	}
 	g := lies(t, a.Bytes())
-	if !strings.Contains(g.kopf[3], "/MediaBox [0 0 300 200]") || string(g.strom[4]) != "q 200 0 0 100 50 50 cm /Bild Do Q\n" {
+	if !strings.Contains(g.kopf[3], "/MediaBox [0 0 300 220]") || string(g.strom[4]) != "q 200 0 0 100 50 60 cm /Bild Do Q\n" {
 		t.Errorf("Seite %q, Inhalt %q", g.kopf[3], g.strom[4])
 	}
 	if !strings.Contains(g.kopf[6], "/Width 200 /Height 100") || len(g.strom[6]) != 200*100 {
@@ -295,7 +295,7 @@ func TestSchreibeBildFesteSeite(t *testing.T) {
 		c := color.NRGBAModel.Convert(r.At(x, y)).(color.NRGBA)
 		return c.R > 250 && c.G > 250 && c.B > 250
 	}
-	if !weiss(20, 20) || !weiss(280, 180) || weiss(60, 100) { // Rand oben links, unten rechts; im Bild (deckende Hälfte)
+	if !weiss(20, 20) || !weiss(280, 200) || !weiss(100, 40) || weiss(60, 100) { // Rand oben links, unten rechts; im Bild (deckende Hälfte)
 		t.Errorf("Lage des Bilds stimmt nicht: (20,20) %v, (280,180) %v, (60,100) %v", r.At(20, 20), r.At(280, 180), r.At(60, 100))
 	}
 }
