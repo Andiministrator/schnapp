@@ -122,7 +122,7 @@ func TestSchlagworteVieleEscHaeltAn(t *testing.T) {
 	}
 	tor <- struct{}{}
 	l.bibRuhig()
-	if !strings.Contains(l.e.meldung.Text, "Stopped. Keywords saved for 1 of 2") || l.e.meldung.Fehler {
+	if !strings.Contains(l.e.meldung.Text, "Stopped after 1 of 2") || !strings.Contains(l.e.meldung.Text, "saved for 1 capture") || l.e.meldung.Fehler {
 		t.Errorf("Meldung %+v", l.e.meldung)
 	}
 	select {
@@ -207,7 +207,7 @@ func TestSchlagworteVieleAbbruchMitFehler(t *testing.T) {
 	l.taste(key.NameEscape, 0)
 	tor <- struct{}{}
 	l.bibRuhig()
-	if !strings.Contains(l.e.meldung.Text, "Stopped. Keywords saved for 0 of 2") || !strings.Contains(l.e.meldung.Text, "could not be saved") || !l.e.meldung.Fehler {
+	if !strings.Contains(l.e.meldung.Text, "Stopped after 1 of 2") || !strings.Contains(l.e.meldung.Text, "Could not save keywords for 1 of 2") || strings.Contains(l.e.meldung.Text, "saved for") || !l.e.meldung.Fehler {
 		t.Errorf("Meldung %+v", l.e.meldung)
 	}
 }

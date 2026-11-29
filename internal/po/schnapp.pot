@@ -2939,19 +2939,15 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: internal/ui/schlagworte_mehrere.go
+msgid "Stopped after %d of %d captures; the others are unchanged."
+msgstr ""
+
+#: internal/ui/schlagworte_mehrere.go
 msgid "No keywords changed."
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go
-msgid "Stopped. Keywords saved for %d of %d captures; the others are unchanged."
-msgstr ""
-
-#: internal/ui/schlagworte_mehrere.go
-msgid "Some could not be saved: %v"
-msgstr ""
-
-#: internal/ui/schlagworte_mehrere.go
-msgid "Keywords saved for %d of %d captures. Could not save the others: %v"
+msgid "Could not save keywords for %d of %d captures: %v"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

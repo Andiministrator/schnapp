@@ -101,8 +101,8 @@
     "name": "PV16 Rückfrage nicht haltend (Kritik K-2)",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\te.meldeHaltend(haltRueckfrage, fmt.Sprintf(",
-    "neu": "\te.meldeHaltend(keinHalt, fmt.Sprintf("
+    "alt": "\te.meldeHaltend(haltRueckfrage, text, false)",
+    "neu": "\te.meldeHaltend(keinHalt, text, false)"
   },
   {
     "name": "PV17 Ablauf nie geprüft (Kritik K-2)",

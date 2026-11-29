@@ -25,6 +25,7 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/libview"
@@ -318,18 +319,38 @@ func (e *editor) papierkorbBestaetigt(rels []string) bool {
 		return false
 	}
 	r.rels, r.ab, r.bis, r.worte = slices.Clone(rels), jetzt.Add(papierkorbBestaetigtSperre), jetzt.Add(papierkorbBestaetigtFrist), false
-	e.meldeHaltend(haltRueckfrage, fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
-		len(rels)), false)
+	e.meldeRueckfrage(fmt.Sprintf(i18n.T("Move %d captures to the trash? Press Delete again (or choose it again) within 10 seconds to confirm."),
+		len(rels)))
 	return false
 }
 
-// rueckfrageVergessen hebt eine offene Rückfrage auf; steht ihre Meldung noch, hält sie nicht mehr.
-func (e *editor) rueckfrageVergessen() {
+// rueckfrageVergessen hebt eine offene Rückfrage auf; steht ihre Meldung noch, hält sie nicht mehr. Hatte sie eine
+// andere haltende Meldung verdrängt, die noch gilt, steht diese wieder in der Fußzeile (F-1147 V-4); das Ergebnis sagt,
+// ob das geschah.
+func (e *editor) rueckfrageVergessen() bool {
 	r := &e.bibl.rueckfrage
+	vorher, vorherHalt := r.vorher, r.vorherHalt
 	r.rels, r.ab, r.bis, r.worte, r.eingabe = nil, time.Time{}, time.Time{}, false, ""
-	if e.meldungHaelt == haltRueckfrage {
-		e.meldungHaelt = keinHalt
+	r.vorher, r.vorherHalt = canvas.Meldung{}, keinHalt
+	if e.meldungHaelt != haltRueckfrage {
+		return false
 	}
+	e.meldungHaelt = keinHalt
+	if vorherHalt != keinHalt && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) {
+		e.meldung, e.meldungHaelt = vorher, vorherHalt
+		return true
+	}
+	return false
+}
+
+// meldeRueckfrage zeigt die Rückfrage haltend und merkt eine haltende Meldung, die sie verdrängt (F-1147 V-4): Die
+// sagt, was die nächste Schließen-Anfrage tut, und käme sonst nach der Rückfrage nicht zurück.
+func (e *editor) meldeRueckfrage(text string) {
+	r := &e.bibl.rueckfrage
+	if e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {
+		r.vorher, r.vorherHalt = e.meldung, e.meldungHaelt
+	}
+	e.meldeHaltend(haltRueckfrage, text, false)
 }
 
 // rueckfrageAblauf räumt eine abgelaufene Rückfrage ab (die Fußzeile sagt dann, dass nichts weggelegt wurde) und
@@ -344,7 +365,9 @@ func (e *editor) rueckfrageAblauf(gtx layout.Context) {
 		return
 	}
 	zeigt, worte := e.meldungHaelt == haltRueckfrage, r.worte
-	e.rueckfrageVergessen()
+	if e.rueckfrageVergessen() {
+		return // die verdrängte haltende Meldung steht wieder; sie wiegt schwerer als „nicht bestätigt“ (F-1147 V-4)
+	}
 	switch {
 	case zeigt && worte:
 		e.melde(i18n.T("Not confirmed; no keywords were changed."), false)

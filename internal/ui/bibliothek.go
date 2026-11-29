@@ -35,6 +35,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/icons"
 	"github.com/Andiministrator/schnapp/internal/library"
@@ -86,10 +87,9 @@ type bibAnsicht struct {
 	// Schlagworte bearbeiten (F2): Pfad der Aufnahme relativ zur Ablage (leer: keine Bearbeitung) und die Eingabe.
 	bearbeite string
 	worte     string
-	// mehrere: das Feld gilt diesen markierten Aufnahmen (ADR-0036 Zusatz Karte #373 Teil c; nil: nur bearbeite);
-	// mehrereOffen: die offene Aufnahme war markiert und ist ausgenommen.
-	mehrere      []string
-	mehrereOffen bool
+	// mehrere: das Feld gilt diesen markierten Aufnahmen (ADR-0036 Zusatz Karte #373 Teil c; nil: nur bearbeite), samt
+	// einer offenen: ausgenommen wird sie erst beim Enter nach dem Stand von dann (F-1150 V-5.2).
+	mehrere []string
 
 	// Index im Hintergrund: höchstens ein Lesen zugleich; nochmal heißt, das laufende ist veraltet (Suche, Zeitraum oder
 	// Schalter haben sich geändert) und wird verworfen, ein neues folgt.
@@ -109,6 +109,10 @@ type bibAnsicht struct {
 		// worte: Rückfrage der Schlagworte vieler mit dieser Eingabe (F-1142), sonst Papierkorb.
 		worte   bool
 		eingabe string
+		// vorher ist die haltende Meldung, die die Rückfrage verdrängt hat (Fenster hält die Kopie, Hinweis beim
+		// Speichern); endet die Rückfrage, kommt sie zurück, solange sie noch gilt (F-1147 V-4).
+		vorher     canvas.Meldung
+		vorherHalt haltArt
 	}
 	// abbruch hält Schlagworte vieler zwischen zwei Aufnahmen an (Esc, F-1142); nil ohne laufende Arbeit dieser Art.
 	abbruch *atomic.Bool
@@ -158,9 +162,11 @@ type bibArbeit struct {
 	// worteMehrere: Schlagworte für die markierten rels (Karte #373 Teil c), offenBleibt dann: die offene war ausgenommen;
 	// unveraendert: so viele trugen schon, was die Eingabe verlangt (nicht neu geschrieben); abgebrochen: Esc hat
 	// angehalten, die übrigen sind unberührt (F-1142).
-	worteMehrere bool
-	unveraendert int
-	abgebrochen  bool
+	// fehlgeschlagen: so viele scheiterten (F-1150 V-5.1: sie zählen nicht als gespeichert).
+	worteMehrere   bool
+	unveraendert   int
+	fehlgeschlagen int
+	abgebrochen    bool
 }
 
 // bibliothekStart legt den Zustand an (mit der Leiste, nur mit Bibliothek).
@@ -616,6 +622,11 @@ func loeschHinweis() string { return i18n.T("Move to trash (Del)") }
 // Datei schreibt der Editor beim Speichern selbst, ein zweiter Schreiber dazwischen machte daraus eine neue Aufnahme.
 func (e *editor) bibSchlagworteBeginnen() {
 	b := &e.bibl
+	if b.bearbeite != "" { // das Feld ist schon offen (Menü Bearbeiten): die Eingabe bleibt (F-1147 K-6.7)
+		b.ziel = bibZielRaster
+		e.bibFeldZeigen()
+		return
+	}
 	i := b.r.Fokus()
 	if i < 0 || i >= len(b.r.Eintraege()) || !e.bibliothekFrei() {
 		return
@@ -924,6 +935,16 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 				continue
 			}
 			b.druckStelle, b.druckZeit = stelle, pe.Time
+			if b.bearbeite != "" && stelle >= 0 && b.r.Eintraege()[stelle].Pfad == b.bearbeite &&
+				pe.Modifiers&(key.ModShortcut|key.ModShift) == 0 {
+				// Klick auf die Kachel mit dem Feld (auch ins Feld): Fokus, sonst nichts — die Markierung, für die das
+				// Feld gilt, bleibt stehen, und ein zweiter Klick öffnet nicht (F-1150 V-3).
+				b.ziel = bibZielRaster
+				gtx.Execute(key.FocusCmd{Tag: b})
+				b.letzteKachel = -1
+				b.r.SetzeFokus(stelle)
+				continue
+			}
 			if b.bearbeite != "" && (stelle < 0 || b.r.Eintraege()[stelle].Pfad != b.bearbeite) {
 				e.feldSchliessen() // Klick woanders bricht die Bearbeitung ab
 			}
@@ -966,6 +987,7 @@ func (e *editor) bibliothekTippe(text string) {
 	switch {
 	case b.bearbeite != "":
 		b.worte = libview.Tippe(b.worte, text)
+		e.bibFeldZeigen()
 	case b.ziel == bibZielSuche:
 		if neu := libview.Tippe(b.suche, text); neu != b.suche {
 			b.suche = neu
@@ -984,6 +1006,7 @@ func (e *editor) bibliothekTaste(gtx layout.Context, k key.Event) {
 		return
 	}
 	if b.bearbeite != "" { // Schlagwortfeld offen: Enter übernimmt, Esc bricht ab, sonst wirkt nichts
+		e.bibFeldZeigen() // weggerollt: jede Taste holt das Feld zurück ins Bild (F-1147 K-5)
 		switch {
 		case enter:
 			e.bibSchlagworteUebernehmen()
@@ -1366,9 +1389,9 @@ func (e *editor) bibliothekHinweis() string {
 	es := b.r.Eintraege()
 	switch {
 	case b.bearbeite != "" && b.mehrere != nil:
+		n := len(e.bibOhneOffene(b.mehrere))
 		return fmt.Sprintf(i18n.N("Keywords for %d capture: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels.",
-			"Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels.", len(b.mehrere)),
-			len(b.mehrere))
+			"Keywords for %d captures: “word” adds, “-word” removes, separated by commas. Enter saves, Esc cancels.", n), n)
 	case b.bearbeite != "":
 		return i18n.T("Keywords, separated by commas. Enter saves, Esc cancels.")
 	case b.ziel == bibZielSuche:
@@ -1456,11 +1479,20 @@ func zeichneVorschau(gtx layout.Context, v *libview.Vorschauen, alt map[string]l
 	cl.Pop()
 }
 
+// bibFeldZeigen rollt die Kachel mit dem offenen Schlagwortfeld ins Bild (F-1147 K-5): Das Rad rollt die Ansicht
+// weiter, auch bei offenem Feld; wer danach tippt oder Enter drückt, sieht, wofür.
+func (e *editor) bibFeldZeigen() {
+	b := &e.bibl
+	if j := b.r.Stelle(b.bearbeite); b.bearbeite != "" && j >= 0 {
+		b.r.Zeige(j, b.masse)
+	}
+}
+
 // feldSchliessen schließt das Schlagwortfeld ohne zu schreiben und vergisst eine Rückfrage der Schlagworte vieler, die
 // sonst bis zu 10 s weiter zum zweiten Enter aufforderte (Kritik F-1142 Befund 4).
 func (e *editor) feldSchliessen() {
 	b := &e.bibl
-	b.bearbeite, b.mehrere, b.mehrereOffen = "", nil, false
+	b.bearbeite, b.mehrere = "", nil
 	if b.rueckfrage.worte {
 		e.rueckfrageVergessen()
 	}

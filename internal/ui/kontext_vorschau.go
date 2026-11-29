@@ -251,9 +251,10 @@ func (e *editor) vorschauEintraegeRoh() []menueEintrag {
 				an: da && n > 0 && !e.loeschRuht(), kuerzel: tastenName(key.Filter{Name: key.NameDeleteForward}), gruppe: true},
 		}
 		if !e.kontext.inLeiste { // Schlagworte für alle markierten, nur in der vollen Ansicht (Karte #373 Teil c)
+			w := len(e.bibOhneOffene(e.vorschauMarkiert())) // ohne die offene, wie das Feld (F-1147 K-6.5)
 			mehr = append(mehr[:1], append([]menueEintrag{{akt: aktVorschauSchlagworte,
-				text: fmt.Sprintf(i18n.N("Edit keywords of %d capture", "Edit keywords of %d captures", n), n),
-				an:   da && n > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}, mehr[1:]...)...)
+				text: fmt.Sprintf(i18n.N("Edit keywords of %d capture", "Edit keywords of %d captures", w), w),
+				an:   da && w > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}, mehr[1:]...)...)
 		}
 		return mehr
 	}

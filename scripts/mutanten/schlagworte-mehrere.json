@@ -31,15 +31,15 @@
     "name": "SM5 offene nicht ausgenommen",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif j := b.r.Stelle(rel); j >= 0 && e.bibIstOffen(j) {",
-    "neu": "\t\tif j := b.r.Stelle(rel); false && j >= 0 && e.bibIstOffen(j) {"
+    "alt": "\t\tif j := e.bibl.r.Stelle(rel); j >= 0 && e.bibIstOffen(j) {",
+    "neu": "\t\tif j := e.bibl.r.Stelle(rel); false && j >= 0 && e.bibIstOffen(j) {"
   },
   {
     "name": "SM6 Fehler zählt als Erfolg",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tcase a.err == nil:\n\t\t\t\ta.err = err\n\t\t\t}",
-    "neu": "\t\t\tdefault:\n\t\t\t\ta.anzahl++\n\t\t\t}"
+    "alt": "\t\t\tdefault:\n\t\t\t\ta.fehlgeschlagen++",
+    "neu": "\t\t\tdefault:\n\t\t\t\ta.anzahl++"
   },
   {
     "name": "SM7 ohne Hinweis auf die offene",
@@ -52,7 +52,7 @@
     "name": "SM8 Esc vergisst die Menge nicht",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\tb.bearbeite, b.mehrere, b.mehrereOffen = \"\", nil, false\n\tif b.rueckfrage.worte",
+    "alt": "\tb.bearbeite, b.mehrere = \"\", nil\n\tif b.rueckfrage.worte",
     "neu": "\tb.bearbeite = \"\"\n\tif b.rueckfrage.worte"
   },
   {
@@ -94,8 +94,8 @@
     "name": "SM14 unverändert zählt als gespeichert",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\tif r.anzahl == 0 && r.unveraendert == n {",
-    "neu": "\tif false {"
+    "alt": "\tcase !r.abgebrochen && !fehler: // nichts",
+    "neu": "\tcase false: // nichts"
   },
   {
     "name": "SM15 ohne Änderung wird geschrieben",
@@ -171,8 +171,8 @@
     "name": "SV9 Abbruch meldet keinen Zwischenstand (F-1142)",
     "datei": "internal/ui/schlagworte_mehrere.go",
     "paket": "./internal/ui",
-    "alt": "\tcase r.abgebrochen: // Esc",
-    "neu": "\tcase false: // Esc"
+    "alt": "\tif r.abgebrochen { // Esc",
+    "neu": "\tif false { // Esc"
   },
   {
     "name": "SV10 Ansicht schließt während der Arbeit (Kritik F-1142 B1)",
@@ -250,5 +250,173 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\te.feldSchliessen() // vergisst auch",
     "neu": "\t\t\t\te.bibl.bearbeite = \"\" // vergisst auch"
+  },
+  {
+    "name": "VX1 AendereSchlagworte ohne Präfix (F-1150)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tdefer errprefix.Defer(\"library\", &fehler)\n\treturn b.aendereSchlagworte(pfad, f)",
+    "neu": "\treturn b.aendereSchlagworte(pfad, f)"
+  },
+  {
+    "name": "VX20 SetzeSchlagworte ohne Präfix (F-1150)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tdefer errprefix.Defer(\"library\", &fehler)\n\tneu, _, err := b.aendereSchlagworte",
+    "neu": "\tneu, _, err := b.aendereSchlagworte"
+  },
+  {
+    "name": "VX2 ErrIndex zählt als Fehler (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tcase errors.Is(err, library.ErrIndex): // geschrieben",
+    "neu": "\t\t\tcase false && errors.Is(err, library.ErrIndex): // geschrieben"
+  },
+  {
+    "name": "VX3a kein Abgleich nach ErrIndex (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif r.index || fehler {",
+    "neu": "\tif fehler {"
+  },
+  {
+    "name": "VX3b kein Abgleich nach Fehler (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif r.index || fehler {",
+    "neu": "\tif r.index {"
+  },
+  {
+    "name": "VX4 Markierung weg ohne Meldung (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase len(markiert) == 0:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "VX6a Teilfehler zählt Gespeicherte (F-1150 V-5.1)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tr.fehlgeschlagen, n, fehlerGrund(r.err)))",
+    "neu": "\t\t\tr.anzahl+r.unveraendert, n, fehlerGrund(r.err)))"
+  },
+  {
+    "name": "VX6b Abbruch zählt Gescheiterte nicht (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tr.anzahl+r.unveraendert+r.fehlgeschlagen, n))",
+    "neu": "\t\t\tr.anzahl+r.unveraendert, n))"
+  },
+  {
+    "name": "VX7 unverändert zählt als gespeichert (F-1150 V-5.1)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase r.anzahl > 0:\n\t\tteile = append(teile, gespeichert)",
+    "neu": "\tcase r.anzahl+r.unveraendert > 0:\n\t\tteile = append(teile, gespeichert)"
+  },
+  {
+    "name": "VX8 Klick ins Feld hebt Markierung auf (F-1150 V-3)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif b.bearbeite != \"\" && stelle >= 0 && b.r.Eintraege()[stelle].Pfad == b.bearbeite &&",
+    "neu": "\t\t\tif false && b.bearbeite != \"\" && stelle >= 0 && b.r.Eintraege()[stelle].Pfad == b.bearbeite &&"
+  },
+  {
+    "name": "VX9 offene nach dem Stand beim Öffnen (F-1150 V-5.2)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\trels, offen := e.bibOhneOffeneMit(markiert)",
+    "neu": "\trels, offen := markiert, false"
+  },
+  {
+    "name": "VX10 nur offene markiert öffnet Feld (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif len(e.bibOhneOffene(rels)) == 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VX11 beim Enter nur offene: kein Hinweis (F-1150)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase len(rels) == 0:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "VX12 Hinweis zählt die offene mit (F-1150)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tn := len(e.bibOhneOffene(b.mehrere))",
+    "neu": "\t\tn := len(b.mehrere)"
+  },
+  {
+    "name": "QK2 Schlagwort-Eintrag immer an (F-1147)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tan:   da && w > 0 && e.bibliothekFrei(), kuerzel: tastenName(key.Filter{Name: key.NameF2})}}",
+    "neu": "\t\t\t\tan:   true, kuerzel: tastenName(key.Filter{Name: key.NameF2})}}"
+  },
+  {
+    "name": "QK2b Eintrag zählt die offene mit (F-1147 K-6.5)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tw := len(e.bibOhneOffene(e.vorschauMarkiert()))",
+    "neu": "\t\t\tw := len(e.vorschauMarkiert())"
+  },
+  {
+    "name": "QK3 UmDatei übergangen (F-1147)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif um != nil { // die Rettungskopie bleibt anwendbar (F-703)",
+    "neu": "\t\t\tif false && um != nil { // die Rettungskopie bleibt anwendbar (F-703)"
+  },
+  {
+    "name": "QK4 Vorschauen nicht vergessen (F-1147)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfor _, rel := range r.rels {\n\t\t\te.unten.v.Vergiss(rel)",
+    "neu": "\t\tfor _, rel := range r.rels[:0] {\n\t\t\te.unten.v.Vergiss(rel)"
+  },
+  {
+    "name": "QK5 Ziel bleibt im Suchfeld (F-1147)",
+    "datei": "internal/ui/schlagworte_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tb.ziel, b.bearbeite, b.worte, b.mehrere = bibZielRaster, b.r.Eintraege()[i].Pfad",
+    "neu": "\tb.bearbeite, b.worte, b.mehrere = b.r.Eintraege()[i].Pfad"
+  },
+  {
+    "name": "QK7 Feld rollt nicht zurück (F-1147 K-5)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tb.r.Zeige(j, b.masse)\n\t}\n}",
+    "neu": "\t\t_ = j\n\t}\n}"
+  },
+  {
+    "name": "QK8 Menü beginnt das Feld neu (F-1147 K-6.7)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b.bearbeite != \"\" { // das Feld ist schon offen (Menü Bearbeiten)",
+    "neu": "\tif false && b.bearbeite != \"\" { // das Feld ist schon offen (Menü Bearbeiten)"
+  },
+  {
+    "name": "QK9 verdrängte Meldung nicht gemerkt (F-1147 V-4)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {\n\t\tr.vorher",
+    "neu": "\tif false && e.meldungHaelt != haltRueckfrage && e.haltendeMeldung() {\n\t\tr.vorher"
+  },
+  {
+    "name": "QK10 verdrängte Meldung kommt auch ungültig zurück (F-1147 V-4)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif vorherHalt != keinHalt && vorher.Frisch(e.s.D.Stand(), e.s.Werkzeug) {",
+    "neu": "\tif vorherHalt != keinHalt {"
+  },
+  {
+    "name": "QK11 Ablauf überschreibt die zurückgeholte Meldung (F-1147 V-4)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.rueckfrageVergessen() {\n\t\treturn",
+    "neu": "\tif e.rueckfrageVergessen() && false {\n\t\treturn"
   }
 ]

@@ -540,5 +540,41 @@ selbstständig“).
    Felds (`feldSchliessen`: Klick, Rechtsklick, Neulesen, Schließen der Ansicht, Esc) vergisst die Rückfrage; der
    Ablauf sagt „Not confirmed; no keywords were changed.“. Nach der Sitzungs-QA (29.11.) auch das Menü „Search by keyword“ über `feldSchliessen`. Tests `internal/ui/schlagworte_viele_test.go`, Mutanten SV1–SV20.
 
+8. **Nach dem Verify 59d3e4c (29.11.2026, F-1150; Entscheidungen Claude im Auftrag Andis, „arbeite
+   selbstständig“).**
+   - **Klick ins offene Feld (V-3):** Ein Klick ohne Umschalter auf die Kachel, unter der das Feld steht (auch ins
+     Feld selbst), setzt nur den Fokus dorthin: Die Markierung, für die das Feld gilt, bleibt stehen, das Feld bleibt
+     offen, und ein zweiter Klick öffnet die Aufnahme nicht. Vorher hob er die Markierung auf, und das Enter danach
+     schrieb nichts („The selection changed…“), die Eingabe war verloren. Strg/Umschalt-Klick auf diese Kachel ändert
+     die Markierung wie überall; ein Klick auf eine andere Kachel schließt das Feld wie bisher.
+   - **Zählung der Schlussmeldung (V-5.1):** Als gespeichert zählen nur neu geschriebene Aufnahmen. Unveränderte (sie
+     trugen schon, was die Eingabe verlangt) zählen nicht mit; Gescheiterte nennt ein eigener Satz „Could not save
+     keywords for k of N captures: …“. Nach Esc heißt es „Stopped after k of N captures; the others are unchanged.“
+     mit k = alle versuchten, dazu die Zahl der gespeicherten und gegebenenfalls der Fehler. „No keywords changed.“
+     steht nur, wenn nichts geschrieben wurde, nichts scheiterte und nicht abgebrochen wurde. Abgeglichen wird nach
+     `ErrIndex` oder einem Fehler.
+   - **Die offene Aufnahme gilt beim Enter (V-5.2):** Das Feld merkt alle markierten, auch die offene; ausgenommen wird,
+     was beim Enter offen ist (`bibOhneOffeneMit`), und danach richtet sich der Satz „The open capture was left out.“
+     Ist beim Enter nur noch die offene übrig, schreibt nichts, das Feld schließt mit dem Hinweis wie beim Öffnen. Der
+     Hinweis unter dem Feld zählt ohne die offene.
+   - Tests `TestAendereSchlagworte` (library, Präfix und `ErrIndex`), `TestSchlagworteMehrereKlickInsFeld`,
+     `…OffeneBeimEnter`, `…MarkierungWeg`, `…ErrIndex`, `…FertigZaehlt`; Mutanten VX1–VX12 in
+     `scripts/mutanten/schlagworte-mehrere.json`.
+9. **Reste der Prüfung 29.11. (F-1147; Entscheidungen Claude im Auftrag Andis).**
+   - **Rad bei offenem Feld (K-5):** Das Rad rollt die Ansicht weiter (wer nachsehen will, was er markiert hat, soll
+     es können); jede Taste und jedes getippte Zeichen im Feld rollt dessen Kachel zurück ins Bild (`bibFeldZeigen`),
+     auch das Enter vor dem Schreiben. Gesperrt wird das Rad nicht: ein Rad, das scheinbar nicht geht, wäre schlimmer.
+   - **Zahl im Kontextmenü (K-6.5):** „Edit keywords of N captures“ zählt ohne die offene wie das Feld; ist nur die
+     offene markiert, ist der Eintrag grau.
+   - **Menü „Edit keywords“ bei offenem Feld (K-6.7):** lässt Feld und Eingabe stehen und rollt es ins Bild, statt neu
+     zu beginnen.
+   - **Haltende Meldung unter der Rückfrage (V-4):** Verdrängt eine Rückfrage (Papierkorb oder Schlagworte vieler) eine
+     haltende Meldung, die noch gilt (das Fenster hält die Kopie, Hinweis beim Speichern), merkt sie sie
+     (`meldeRueckfrage`). Endet die Rückfrage — vergessen, bestätigt oder abgelaufen —, steht jene wieder und hält
+     weiter, solange sie gilt (`canvas.Meldung.Frisch`); der Ablauf sagt dann nicht „Not confirmed…“, denn die alte
+     Meldung sagt, was das Schließen tut.
+   - Testlücken QK2–QK6 geschlossen (Eintrag grau, Weg über `UmDatei`, Vorschauen vergessen, Ziel Raster, „2 of 2“ bei
+     allen gescheitert). Tests `internal/ui/schlagworte_reste_test.go`, Mutanten QK2–QK11.
+
 Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
 `scripts/mutanten/papierkorb-viele.json` (PV1–PV20 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.
