@@ -28,12 +28,22 @@ func (z zeichner) lupe(v document.Lupe) {
 				zs.fuelle(teile, nil, v.Strich.Farbe)
 			})
 		}
-		z.eckigerRahmen(v.Quelle, v.Strich)
+		z.lupenRahmen(v, v.Quelle)
 	}
 	z.lupenBild(v)
 	if strich {
-		z.eckigerRahmen(v.Ziel, v.Strich)
+		z.lupenRahmen(v, v.Ziel)
 	}
+}
+
+// lupenRahmen zeichnet den Rahmen um r (Quelle oder Ziel) in der Form der Lupe: eckig wie bisher, sonst als Kasten
+// derselben Form ohne Füllung (ADR-0050 Punkt 3) — gleiche Teile, gleiche Kosten, gleiches Abschneiden an Nähten.
+func (z zeichner) lupenRahmen(v document.Lupe, r document.Rechteck) {
+	if v.Form == document.LupeRechteck {
+		z.eckigerRahmen(r, v.Strich)
+		return
+	}
+	_ = z.objekt(v.Rahmen(r)) // ein Kasten liefert keinen Fehler
 }
 
 // eckigerRahmen zeichnet den Rahmen um r (Original) wie den Strich eines Kastens mit Eckradius 0: mittig auf der Kante,

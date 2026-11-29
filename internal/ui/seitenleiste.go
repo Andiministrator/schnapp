@@ -192,6 +192,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.schattenAuswerten(gtx)
 	e.pfeilformAuswerten(gtx)
 	e.strichartAuswerten(gtx)
+	e.lupenformAuswerten(gtx)
 	for j, f := range kantenFormen {
 		if k.kanten[j].Clicked(gtx) && an() && e.s.SetzeKante(f) {
 			e.melde(kantenMeldung(f), false)
@@ -252,6 +253,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.schattenL.leeren()
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
 	e.strichart.rahm, e.strichart.hinweis = image.Rectangle{}, ""
+	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
 	e.schnell.gezeigt, e.schnell.hinweis = false, ""
 	k.farbRahmen, k.kantRahmen, k.strRahmen = [farbPlaetze]image.Rectangle{}, [3]image.Rectangle{}, [2]image.Rectangle{}
 	k.strRegler = image.Rectangle{}
@@ -362,6 +364,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Freihand { // freier Textmarker (ADR-0049 Punkt 5)
 		y = e.zeichneFreihand(gtx, x, y, spalte)
+	}
+	if inhalt.Lupenform { // Werkzeug oder gewählte Lupe (ADR-0050 Punkt 9)
+		y = e.zeichneLupenform(gtx, x, y, breite, spalte)
 	}
 	if inhalt.Vergroesserung { // gewählte Lupe (ADR-0033 Punkt 8)
 		y = e.zeichneVergroesserung(gtx, x, y, spalte)

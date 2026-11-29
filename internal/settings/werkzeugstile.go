@@ -44,7 +44,8 @@ type WerkzeugStil struct {
 	KopfEnde   document.Kopfart
 	KopfAnfang document.Kopfart // KopfKeine = keine Spitze am Anfang
 	Eckradius  float64
-	Freihand   bool // Textmarker: freier Strich (ADR-0049 Punkt 5)
+	Freihand   bool               // Textmarker: freier Strich (ADR-0049 Punkt 5)
+	Lupenform  document.Lupenform // Lupe: Form (ADR-0050 Punkt 9)
 	// Gesetzt sind die Schlüssel, die beim Lesen gültig in der Datei standen (nil beim Schreiben: alle).
 	Gesetzt map[string]bool
 }
@@ -60,8 +61,8 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shadow_on", "shadow"}
 	case ArtNummer:
 		return []string{"color", "radius", "shadow_on", "shadow"}
-	case ArtLupe:
-		return []string{"color", "width", "line_style", "shadow_on", "shadow"}
+	case ArtLupe: // dazu die Form (ADR-0050 Punkt 9)
+		return []string{"color", "width", "line_style", "shape", "shadow_on", "shadow"}
 	case ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)
 		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow"}
 	case ArtTextmarker: // wie der Pfeil ohne Köpfe (ADR-0048 Punkt 5), dazu frei oder gerade (ADR-0049 Punkt 5)
@@ -213,6 +214,10 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 			s.KopfEnde = kopf
 		}
 		return true
+	case "shape":
+		f, ok := document.LupenformAus(wert)
+		s.Lupenform = pick(ok, f, s.Lupenform)
+		return ok
 	case "corner_radius":
 		g, err := strconv.ParseFloat(wert, 64)
 		if err != nil || !(g >= 0) || g > document.MaxGroesse {
@@ -273,6 +278,8 @@ func FormatWerkzeugStile(stile []WerkzeugStil) (string, error) {
 				w = s.KopfEnde.Name()
 			case "corner_radius":
 				w = zahlText(s.Eckradius)
+			case "shape":
+				w = s.Lupenform.Name()
 			case "shadow_on":
 				w = jaNein(s.Schatten.An)
 			case "freehand":

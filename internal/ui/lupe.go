@@ -137,7 +137,7 @@ func (e *editor) zeichneLupe(gtx layout.Context, l document.Lupe, an func(docume
 				paint.FillShape(gtx.Ops, l.Strich.Farbe, clip.Stroke{Path: p.End(), Width: float32(l.Strich.Breite)}.Op())
 			})
 		}
-		e.lupenRahmen(gtx, l.Quelle, l.Strich, an)
+		e.lupenFormRahmen(gtx, l, l.Quelle, an, vorschau)
 	}
 	if bildOp, r, ok := e.lupenInhalt(l, vorschau); ok {
 		var t op.TransformStack
@@ -155,8 +155,19 @@ func (e *editor) zeichneLupe(gtx layout.Context, l document.Lupe, an func(docume
 		t.Pop()
 	}
 	if strich {
-		e.lupenRahmen(gtx, l.Ziel, l.Strich, an)
+		e.lupenFormRahmen(gtx, l, l.Ziel, an, vorschau)
 	}
+}
+
+// lupenFormRahmen zeichnet den Rahmen um r (Quelle oder Ziel) in der Form der Lupe: eckig wie bisher, sonst über den
+// Weg des Kastens derselben Form ohne Füllung (ADR-0050 Punkt 3, wie der Renderer).
+func (e *editor) lupenFormRahmen(gtx layout.Context, l document.Lupe, r document.Rechteck, an func(document.Punkt) f32.Point,
+	vorschau bool) {
+	if l.Form == document.LupeRechteck {
+		e.lupenRahmen(gtx, r, l.Strich, an)
+		return
+	}
+	e.zeichneObjekt(gtx, l.Rahmen(r), an, image.Rectangle{}, vorschau)
 }
 
 // lupenRahmen zeichnet den eckigen Rahmen um r mittig auf der Kante (document.EckigerRahmen, wie der Renderer).

@@ -21,6 +21,7 @@ type Lupe struct {
 	Quelle Rechteck
 	Ziel   Rechteck
 	Strich Strich
+	Form   Lupenform // Form beider Rechtecke (ADR-0050), Nullwert Rechteck
 }
 
 func (l Lupe) Kennung() int { return l.ID }
@@ -40,6 +41,9 @@ func (l Lupe) pruefe() error {
 			return fmt.Errorf("document: Lupe mit ungültigen Werten")
 		}
 	}
+	if int(l.Form) >= len(Lupenformen) {
+		return fmt.Errorf("document: Lupe mit unbekannter Form")
+	}
 	if err := l.Ebene.pruefe(); err != nil {
 		return err
 	}
@@ -57,8 +61,9 @@ func ueberlappen(a, b Rechteck) bool {
 }
 
 // Linie ist die Verbindungslinie zwischen den Mittelpunkten von Quelle und Ziel, abgeschnitten außerhalb beider
-// Rechtecke (ADR-0033 Punkt 4): von der Kante der Quelle bis zur Kante des Ziels. Überlappen sich die Rechtecke oder
-// bleibt nichts übrig (sie berühren sich), gibt es keine Linie.
+// Formen (ADR-0033 Punkt 4, ADR-0050 Punkt 5): vom Rand der Quelle bis zum Rand des Ziels, beim Rechteck an der Kante,
+// bei Ellipse und abgerundeter Form am Bogen. Überlappen sich die umschließenden Rechtecke oder bleibt nichts übrig
+// (sie berühren sich), gibt es keine Linie.
 func (l Lupe) Linie() (a, b Punkt, ok bool) {
 	if ueberlappen(l.Quelle, l.Ziel) {
 		return Punkt{}, Punkt{}, false
@@ -66,19 +71,11 @@ func (l Lupe) Linie() (a, b Punkt, ok bool) {
 	mq := l.Quelle.Min.Plus(l.Quelle.Max).Mal(0.5)
 	mz := l.Ziel.Min.Plus(l.Ziel.Max).Mal(0.5)
 	d := mz.Minus(mq)
-	// austritt ist der Anteil der Strecke, nach dem sie ein Rechteck mit den halben Maßen hb, hh um ihren Anfang verlässt.
-	austritt := func(hb, hh float64) float64 {
-		t := math.Inf(1)
-		if d.X != 0 {
-			t = math.Min(t, hb/math.Abs(d.X))
-		}
-		if d.Y != 0 {
-			t = math.Min(t, hh/math.Abs(d.Y))
-		}
-		return t
+	if d.X == 0 && d.Y == 0 {
+		return Punkt{}, Punkt{}, false
 	}
-	tq := austritt(l.Quelle.Breite()/2, l.Quelle.Hoehe()/2)
-	tz := 1 - austritt(l.Ziel.Breite()/2, l.Ziel.Hoehe()/2)
+	tq := austritt(l.Form, l.Quelle, d)
+	tz := 1 - austritt(l.Form, l.Ziel, d.Mal(-1))
 	if !(tz-tq > 1e-9) { // berühren sich die Rechtecke, bleibt nur Rundungsrest
 		return Punkt{}, Punkt{}, false
 	}
@@ -211,19 +208,29 @@ func (q *LupenQuelle) ansichtspixel(vx, vy int) []byte {
 
 // Abtasten ruft f für jedes Pixel (i, j) eines Rasters von n Spalten und m Zeilen, deren Mittelpunkte im Original bei
 // spalte(i) bzw. zeile(j) liegen, das ein Pixel des Originals zeigt, mit dessen vier Bytes (NRGBA, nur lesen); Pixel,
-// die nichts zeigen, übergeht es. nachZeile (darf nil sein) folgt jeder Zeile (Puls für lange Schleifen).
+// die nichts zeigen, übergeht es, ebenso Pixel, deren Mittelpunkt außerhalb der Form des Ziels liegt (ADR-0050 Punkt 4).
+// nachZeile (darf nil sein) folgt jeder Zeile (Puls für lange Schleifen).
 func (q *LupenQuelle) Abtasten(n, m int, spalte, zeile func(int) float64, f func(i, j int, px []byte), nachZeile func(j int)) {
 	sx := make([]int, n)
+	var mx []float64 // Mittelpunkte der Spalten, nur für eine Form außer dem Rechteck
+	if q.l.Form != LupeRechteck {
+		mx = make([]float64, n)
+	}
 	for i := range sx {
 		sx[i] = -1 << 62
-		if v, ok := q.Spalte(spalte(i)); ok {
+		x := spalte(i)
+		if mx != nil {
+			mx[i] = x
+		}
+		if v, ok := q.Spalte(x); ok {
 			sx[i] = v
 		}
 	}
 	for j := 0; j < m; j++ {
-		if vy, ok := q.Zeile(zeile(j)); ok {
+		y := zeile(j)
+		if vy, ok := q.Zeile(y); ok {
 			for i, vx := range sx {
-				if vx == -1<<62 {
+				if vx == -1<<62 || mx != nil && !q.l.ZielEnthaelt(Pt(mx[i], y)) {
 					continue
 				}
 				if px := q.ansichtspixel(vx, vy); px != nil {

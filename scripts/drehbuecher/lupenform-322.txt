@@ -1,0 +1,30 @@
+# Sichtprobe ADR-0050 (Karte #322): Formen der Lupe — Rechteck, abgerundet, Ellipse.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/lupenform-322.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1 (Original = Bildschirm − (76,100)).
+# Erwartet:
+#  01 Werkzeug Lupe (Taste M), Lupe angelegt: rechte Leiste mit Zeile „Form“ und drei Knöpfen (Rechteck hervorgehoben),
+#     Lupe eckig wie bisher.
+#  02 Klick auf „Ellipse“: Quelle und Ziel als Ellipsen, das Bild nur in der Ellipse des Ziels, Linie endet am Bogen.
+#  03 Klick auf „abgerundet“: beide Rechtecke mit runden Ecken (Radius ein Fünftel der kürzeren Seite).
+#  04 Rückgängig: wieder Ellipse.
+#  05 Neue Lupe weiter unten: sie übernimmt die zuletzt gewählte Form (abgerundet; Rückgängig ändert den Stil des
+#     Werkzeugs nicht), Knopf „abgerundet“ hervorgehoben.
+# Knöpfe der Form (Leiste, Skala 1): Rechteck (1432,277), abgerundet (1493,277), Ellipse (1554,277).
+warte 1500
+taste M
+warte 300
+ziehe 556 420 616 480 10
+warte 400
+foto 01-lupe-angelegt
+klick 1554 277
+warte 400
+foto 02-ellipse
+klick 1493 277
+warte 400
+foto 03-abgerundet
+taste Strg+Z
+warte 400
+foto 04-rueckgaengig-ellipse
+ziehe 276 620 356 680 10
+warte 400
+foto 05-neue-lupe-abgerundet

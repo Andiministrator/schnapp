@@ -1,0 +1,193 @@
+[
+  {
+    "name": "LF1 Rundung als halbe Seite",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "const LupenRundung = 0.2",
+    "neu": "const LupenRundung = 0.5"
+  },
+  {
+    "name": "LF2 Rahmen der Ellipse eckig",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "\tcase LupeEllipse:\n\t\tk.Form = FormEllipse",
+    "neu": "\tcase LupeEllipse:"
+  },
+  {
+    "name": "LF3 Ellipse enthält das ganze Rechteck",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "\tcase LupeEllipse:\n\t\treturn EllipseEnthaelt(r, p)",
+    "neu": "\tcase LupeEllipse:\n\t\treturn true"
+  },
+  {
+    "name": "LF4 abgerundete Ecken enthalten",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "return dx*dx+dy*dy <= rad*rad",
+    "neu": "return dx*dx+dy*dy <= 4*rad*rad"
+  },
+  {
+    "name": "LF5 Punkt außerhalb des Rechtecks enthalten",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "if !(p.X >= r.Min.X && p.X <= r.Max.X && p.Y >= r.Min.Y && p.Y <= r.Max.Y) {\n\t\treturn false\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "LF6 Linie der Ellipse endet am Rechteck",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "if f == LupeEllipse && hb > 0 && hh > 0 {",
+    "neu": "if false && f == LupeEllipse && hb > 0 && hh > 0 {"
+  },
+  {
+    "name": "LF7 Linie der abgerundeten Form endet am Rechteck",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "\tif f != LupeAbgerundet {\n\t\treturn t\n\t}",
+    "neu": "\treturn t"
+  },
+  {
+    "name": "LF8 Viertelkreis kleinere Lösung",
+    "datei": "internal/document/lupenform.go",
+    "paket": "./internal/document",
+    "alt": "return (-b + math.Sqrt(disk)) / (2 * a)",
+    "neu": "return (-b - math.Sqrt(disk)) / (2 * a)"
+  },
+  {
+    "name": "LF9 Zielseite in falscher Richtung",
+    "datei": "internal/document/lupe.go",
+    "paket": "./internal/document",
+    "alt": "tz := 1 - austritt(l.Form, l.Ziel, d.Mal(-1))",
+    "neu": "tz := 1 - austritt(l.Form, l.Ziel, d)",
+    "aequivalent": true,
+    "grund": "Alle drei Formen sind punktsymmetrisch zu ihrem Mittelpunkt: der Austritt in Richtung d und −d ist derselbe Anteil. Das −d steht für die Lesbarkeit (Strahl vom Ziel zur Quelle)."
+  },
+  {
+    "name": "LF10 Abtasten ohne Form",
+    "datei": "internal/document/lupe.go",
+    "paket": "./internal/document",
+    "alt": "if vx == -1<<62 || mx != nil && !q.l.ZielEnthaelt(Pt(mx[i], y)) {",
+    "neu": "if vx == -1<<62 {"
+  },
+  {
+    "name": "LF11 unbekannte Form gültig",
+    "datei": "internal/document/lupe.go",
+    "paket": "./internal/document",
+    "alt": "if int(l.Form) >= len(Lupenformen) {",
+    "neu": "if int(l.Form) > len(Lupenformen) {"
+  },
+  {
+    "name": "LF12 Renderer-Rahmen immer eckig",
+    "datei": "internal/render/lupe.go",
+    "paket": "./internal/render",
+    "alt": "\tif v.Form == document.LupeRechteck {\n\t\tz.eckigerRahmen(r, v.Strich)",
+    "neu": "\tif true {\n\t\tz.eckigerRahmen(r, v.Strich)"
+  },
+  {
+    "name": "LF13 Schreiber ohne s:form",
+    "datei": "internal/fileformat/lupe.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\ts.attr(\"s:form\", o.Form.Name())",
+    "neu": ""
+  },
+  {
+    "name": "LF14 Leser ohne s:form",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tlu.Form = f\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "LF15 Export ohne clipPath",
+    "datei": "internal/fileformat/lupe.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif o.Form == document.LupeRechteck {\n\t\treturn \"\"\n\t}\n\ts.lupenFormNr++",
+    "neu": "\tif true {\n\t\treturn \"\"\n\t}\n\ts.lupenFormNr++"
+  },
+  {
+    "name": "LF16 Export-Rahmen immer eckig",
+    "datei": "internal/fileformat/lupe.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tif o.Form != document.LupeRechteck {\n\t\t\ts.lupenFormRahmen(o.Rahmen(r))",
+    "neu": "\t\tif false {\n\t\t\ts.lupenFormRahmen(o.Rahmen(r))"
+  },
+  {
+    "name": "LF17 neue Lupe ohne Form des Stils",
+    "datei": "internal/canvas/lupe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tForm: s.Stil.Lupenform}",
+    "neu": "\t}"
+  },
+  {
+    "name": "LF18 Setzen ändert die gewählte Lupe nicht",
+    "datei": "internal/canvas/lupenform.go",
+    "paket": "./internal/canvas",
+    "alt": "\tl.Form = f\n\tvor := s.D.Stand()",
+    "neu": "\tvor := s.D.Stand()"
+  },
+  {
+    "name": "LF19 Setzen merkt die Form nicht im Stil",
+    "datei": "internal/canvas/lupenform.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.aendereZielStil(func(st *Stil) { st.Lupenform = f })\n\tif l.Form == f {",
+    "neu": "\tif l.Form == f {"
+  },
+  {
+    "name": "LF20 mehrere: andere Objekte mitgeändert",
+    "datei": "internal/canvas/lupenform.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tl.Form = f\n\t\t\treturn l, ok",
+    "neu": "\t\t\tl.Form = f\n\t\t\t_ = ok\n\t\t\treturn l, true"
+  },
+  {
+    "name": "LF21 Gemischt kennt die Form nicht",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tcase EigLupenform:\n\t\t\treturn v.Form, true\n",
+    "neu": ""
+  },
+  {
+    "name": "LF22 Leiste ohne Form beim Werkzeug",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: s.Werkzeug == WerkzeugLupe}",
+    "neu": "Freihand: s.Werkzeug == WerkzeugTextmarker}"
+  },
+  {
+    "name": "LF23 tools.ini übernimmt shape nicht",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tst.Lupenform = e.Lupenform\n",
+    "neu": ""
+  },
+  {
+    "name": "LF24 tools.ini schreibt shape nicht",
+    "datei": "internal/settings/werkzeugstile.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tcase \"shape\":\n\t\t\t\tw = s.Lupenform.Name()",
+    "neu": "\t\t\tcase \"shape\":\n\t\t\t\tw = \"rectangle\""
+  },
+  {
+    "name": "LF25 Knopf setzt die Form nicht",
+    "datei": "internal/ui/lupenform.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.s.SetzeLupenform(f)\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "LF26 Editor-Rahmen immer eckig",
+    "datei": "internal/ui/lupe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif l.Form == document.LupeRechteck {\n\t\te.lupenRahmen(gtx, r, l.Strich, an)",
+    "neu": "\tif true {\n\t\te.lupenRahmen(gtx, r, l.Strich, an)"
+  },
+  {
+    "name": "LF27 Abschnitt Form nicht in der Leiste",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ty = e.zeichneLupenform(gtx, x, y, breite, spalte)\n",
+    "neu": ""
+  }
+]

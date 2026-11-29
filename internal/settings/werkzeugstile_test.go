@@ -24,7 +24,8 @@ func TestWerkzeugStileHinUndZurueck(t *testing.T) {
 		{Stil: Stil{Art: ArtText, Farbe: color.NRGBA{A: 255}, Fuellung: color.NRGBA{R: 255, A: 255}, Schriftgrad: 30,
 			Schrift: "Go Mono", Fett: true, Durchgestr: true, Ausrichtung: document.AusrichtungRechts}},
 		{Stil: Stil{Art: ArtNummer, Farbe: color.NRGBA{B: 200, A: 255}, Radius: 20}},
-		{Stil: Stil{Art: ArtLupe, Farbe: color.NRGBA{R: 7, A: 255}, Breite: 3}, Strichart: document.StrichGestrichelt},
+		{Stil: Stil{Art: ArtLupe, Farbe: color.NRGBA{R: 7, A: 255}, Breite: 3}, Strichart: document.StrichGestrichelt,
+			Lupenform: document.LupeEllipse}, // ADR-0050 Punkt 9
 		{Stil: Stil{Art: ArtEllipse, Farbe: color.NRGBA{G: 7, A: 255}, Fuellung: color.NRGBA{B: 9, A: 50}, Breite: 5},
 			Strichart: document.StrichGepunktet}, // ADR-0047 Punkt 4
 		{Stil: Stil{Art: ArtTextmarker, Farbe: color.NRGBA{R: 255, G: 230, B: 40, A: 255}, Breite: 24},
@@ -51,7 +52,8 @@ func TestWerkzeugStileHinUndZurueck(t *testing.T) {
 			(r.Art == ArtPfeil && r.KopfAnfang != rein[i].KopfAnfang) ||
 			r.Eckradius != rein[i].Eckradius || r.Schriftgrad != rein[i].Schriftgrad || r.Schrift != rein[i].Schrift ||
 			r.Fett != rein[i].Fett || r.Durchgestr != rein[i].Durchgestr || r.Ausrichtung != rein[i].Ausrichtung ||
-			r.Radius != rein[i].Radius || r.Fuellung != rein[i].Fuellung || r.Freihand != rein[i].Freihand {
+			r.Radius != rein[i].Radius || r.Fuellung != rein[i].Fuellung || r.Freihand != rein[i].Freihand ||
+			r.Lupenform != rein[i].Lupenform {
 			t.Errorf("[%s] gelesen %+v, geschrieben %+v", rein[i].Art, r, rein[i])
 		}
 		if r.Art != ArtPfeil && r.KopfAnfang != document.KopfKeine { // ohne Spitzen: keine am Anfang

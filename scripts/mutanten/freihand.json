@@ -175,15 +175,15 @@
     "name": "FH25 Kästchen fehlt",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tFreihand: s.Werkzeug == WerkzeugTextmarker}",
-    "neu": "\t\tFreihand: false}"
+    "alt": "\t\tFreihand: s.Werkzeug == WerkzeugTextmarker, Lupenform",
+    "neu": "\t\tFreihand: false, Lupenform"
   },
   {
     "name": "FH26 Kästchen bei jedem Werkzeug",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tFreihand: s.Werkzeug == WerkzeugTextmarker}",
-    "neu": "\t\tFreihand: true}"
+    "alt": "\t\tFreihand: s.Werkzeug == WerkzeugTextmarker, Lupenform",
+    "neu": "\t\tFreihand: true, Lupenform"
   },
   {
     "name": "FH27 Endpunkt nicht im Zug",

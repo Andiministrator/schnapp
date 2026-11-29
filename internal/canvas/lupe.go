@@ -162,7 +162,8 @@ func (s *Sitzung) neueLupe(quelle document.Rechteck) document.Lupe {
 	g := s.quellGroesse(quelle).Mal(LupenStart)
 	zv := ZielPlatz(qv, g, LupenAbstand*float64(s.D.KantenFaktor()), s.D.Groesse(), s.D.Naehte())
 	min := s.D.ZuOriginal(zv.Min)
-	return document.Lupe{Quelle: quelle, Ziel: document.Rechteck{Min: min, Max: min.Plus(g)}, Strich: s.Stil.strich()}
+	return document.Lupe{Quelle: quelle, Ziel: document.Rechteck{Min: min, Max: min.Plus(g)}, Strich: s.Stil.strich(),
+		Form: s.Stil.Lupenform}
 }
 
 // lupenRechteck liefert das Rechteck des Teils t von l (LupeGanz: die Quelle).

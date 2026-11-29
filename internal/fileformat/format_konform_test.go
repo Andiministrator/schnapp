@@ -234,6 +234,16 @@ func beispiele() []beispiel {
 			}
 			return d
 		}, Metadaten{}, false},
+		{"magnifier-shapes", func(t *testing.T) *document.Dokument { // Lupen mit Form, Formatversion 2 (ADR-0050)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d,
+				document.Lupe{Quelle: document.R(document.Pt(4, 4), document.Pt(14, 12)),
+					Ziel: document.R(document.Pt(36, 2), document.Pt(56, 18)), Strich: beispielRot, Form: document.LupeEllipse},
+				document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16, 38)),
+					Ziel: document.R(document.Pt(30, 26), document.Pt(50, 42)), Form: document.LupeAbgerundet,
+					Strich: document.Strich{Farbe: color.NRGBA{30, 60, 220, 255}, Breite: 2, Art: document.StrichGestrichelt}})
+			return d
+		}, Metadaten{}, false},
 		{"minimal", func(t *testing.T) *document.Dokument { return beispielDok(t, 32, 24) }, Metadaten{}, false},
 		{"no-edge-style", func(t *testing.T) *document.Dokument {
 			d := beispielDok(t, 32, 24)

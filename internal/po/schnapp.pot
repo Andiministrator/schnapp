@@ -2336,6 +2336,25 @@ msgstr ""
 msgid "Magnification"
 msgstr ""
 
+#: internal/ui/lupenform.go
+msgctxt "magnifier shape"
+msgid "Rounded"
+msgstr ""
+
+#: internal/ui/lupenform.go
+msgctxt "magnifier shape"
+msgid "Ellipse"
+msgstr ""
+
+#: internal/ui/lupenform.go
+msgctxt "magnifier shape"
+msgid "Rectangle"
+msgstr ""
+
+#: internal/ui/lupenform.go
+msgid "Shape"
+msgstr ""
+
 #: internal/ui/markierung.go
 msgid "Moved %d capture to the trash. It can be restored from there."
 msgid_plural "Moved %d captures to the trash. They can be restored from there."

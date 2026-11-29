@@ -138,6 +138,8 @@ type schreiber struct {
 	// (ADR-0021 Nachtrag 26 Punkt 5); ebene setzt ihn als filter-Attribut.
 	schattenNr int
 	schattenID string
+	// lupenFormNr zählt die clipPath der Lupen mit Form (ADR-0050 Punkt 7), nur im Export.
+	lupenFormNr int
 	// gruppen sind die wirksamen Gruppen des Dokuments (wirksameGruppen), gesetzt in objekte.
 	gruppen map[int]bool
 }
@@ -942,7 +944,12 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 		return document.Nummer{Mitte: l.punkt("mitte"), Wert: l.ganz("wert"), Radius: l.zahl("radius"),
 			Farbe: l.farbe("farbe")}
 	case "lupe":
-		return document.Lupe{Quelle: l.bereich("quelle"), Ziel: l.bereich("ziel"), Strich: l.strichMitArt("strich")}
+		lu := document.Lupe{Quelle: l.bereich("quelle"), Ziel: l.bereich("ziel"), Strich: l.strichMitArt("strich")}
+		// s:form ab Version 2 (die Lupe selbst gibt es erst dort); fehlend oder unbekannt: Rechteck (ADR-0050 Punkt 8).
+		if f, ok := document.LupenformAus(l.a["form"]); ok && l.version >= versionLupe {
+			lu.Form = f
+		}
+		return lu
 	case "freihand": // ADR-0049 Punkt 6
 		return document.NeuerFreihand(l.punkte("punkte"), l.strichMitArt("strich"))
 	}

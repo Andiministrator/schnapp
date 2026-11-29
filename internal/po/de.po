@@ -2323,3 +2323,18 @@ msgstr "Rosa"
 
 msgid "Sidebar / recent captures"
 msgstr "Seitenleiste / letzte Aufnahmen"
+
+msgid "Shape"
+msgstr "Form"
+
+msgctxt "magnifier shape"
+msgid "Rectangle"
+msgstr "Rechteck"
+
+msgctxt "magnifier shape"
+msgid "Rounded"
+msgstr "Abgerundet"
+
+msgctxt "magnifier shape"
+msgid "Ellipse"
+msgstr "Ellipse"

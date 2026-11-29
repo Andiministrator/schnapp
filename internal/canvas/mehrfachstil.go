@@ -27,6 +27,7 @@ const (
 	EigSchatten                         // Schatten an oder aus (jede Art)
 	EigSchrift                          // Schriftfamilie (Text, Sprechblase)
 	EigGrad                             // Schriftgrad (Text, Sprechblase)
+	EigLupenform                        // Form der Lupe (ADR-0050 Punkt 9)
 )
 
 // stilMehrere meldet, ob eine Änderung der Leiste mehreren gewählten gilt: mehr als eines gewählt, keine Texteingabe.
@@ -83,6 +84,8 @@ func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
 			return v.Strich.Breite, true
 		case EigStrichart:
 			return v.Strich.Art, true
+		case EigLupenform:
+			return v.Form, true
 		}
 	case document.Text:
 		switch e {

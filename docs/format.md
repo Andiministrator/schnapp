@@ -144,7 +144,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1`, `2` and `3` (version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of the box, 8.2; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1`, `2` and `3` (version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box and magnifier, 8.2 and 8.7; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -468,6 +468,7 @@ damaged.
 | `s:ziel` | area: the target, where the enlarged copy is shown; `x0 < x1`, `y0 < y1` |
 | `s:strich` | stroke of both frames and of the connecting line |
 | `s:strichart` | OPTIONAL: line style of both frames and of the connecting line (8.8) |
+| `s:form` | OPTIONAL: shape of both areas, `rounded` or `ellipse` (see below). Missing or any other value: a rectangle. Writers emit it only for `rounded` and `ellipse` |
 
 Width and height of both areas MUST be greater than 0 and at most `max_size`. The magnification is not stored: it is
 `target width / source width` horizontally and `target height / source height` vertically, with the source measured
@@ -497,16 +498,27 @@ Drawing, bottom to top, all in the colour and width of `s:strich`:
    there; if `qa` has no extent on an axis (the source lies inside a strip), the target stays transparent;
 4. the frame around the target.
 
+**Shape.** With `s:form="ellipse"` each area is the ellipse inscribed in it; with `s:form="rounded"` each area is a
+rectangle whose corners are rounded with the radius `0.2 x` its shorter side (no rounding below half a pixel, as for the
+corner radius of a `kasten`, 8.2). Each frame is then drawn like the stroke of a `kasten` of that shape without fill
+(8.2: `s:form` resp. `s:eckradius`, line style 8.8). In step 3 a target pixel shows its content only if its centre lies
+inside the shape of the target; the others stay transparent. The connecting line in step 1 runs on the same line
+between the centres and is cut off where it leaves the shape of the source and where it enters the shape of the target
+(still no line if the two rectangles overlap). The shape does not change the format version: the magnifier itself is
+version 2, and a reader that knows the magnifier but not `s:form` draws it as a rectangle. Example:
+`testdata/format/magnifier-shapes`.
+
 Without crop offset and strips the view is the original, and step 3 reads
 `floor(quelle.min + (z - ziel.min) x quelle.size / ziel.size)`. Each frame is centred on the edge of its area and has
-square outer corners, like a `kasten` with corner radius 0. The layer attributes (8.5) apply to the object as a whole.
+square outer corners, like a `kasten` with corner radius 0 (without `s:form`). The layer attributes (8.5) apply to the object as a whole.
 Example: `testdata/format/magnifier`.
 
 Informative: the SVG export embeds, inside a nested `svg` element at the target that clips to it
 (`preserveAspectRatio="none"`, `image-rendering:pixelated`), the smaller of two PNG images, both with the hidden pixels
 transparent: the whole view pixels under `qa`, limited to the view, with `qa` as `viewBox`; or, if it has fewer pixels
 (magnification below 1), the finished content on the pixel grid of the original inside the target and the crop, with
-the target as `viewBox`. A magnifier whose target lies in no visible tile carries no image. Since the export embeds up
+the target as `viewBox`. With `s:form`, the nested `svg` element lies in a group clipped to the shape of the
+target (`clipPath`); the viewer smooths that edge, Schnapp's renderer does not (the frame covers it). A magnifier whose target lies in no visible tile carries no image. Since the export embeds up
 to the source area, Schnapp counts that area in its rendering budget. An image that an earlier magnifier already
 embedded (the same view pixels, or the same finished content) is written once with an `id` and repeated with a `use`
 element. Schnapp refuses an SVG export whose magnifier images (each distinct image once) would hold more than four
@@ -700,6 +712,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `shadow` | format version 2: a filled box with a soft black shadow at 40 % opacity down and to the right and an arrow with a sharp blue shadow 3 pixels to the right (light from the left, angle 180) |
 | `callout` | format version 2: two texts with `s:spitze`, one with a label (filled polygon) and one without (legs as a line) |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
+| `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 
 In the examples the visible image is the view *without* annotations (annotation rendering depends on a font
 rasteriser and is not part of the format).

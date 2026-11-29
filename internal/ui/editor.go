@@ -372,6 +372,7 @@ type editor struct {
 	dateimanager dateimanagerZustand
 	pfeilform    pfeilformLeiste
 	strichart    strichartLeiste // Klappfeld „Line style“ (ADR-0021 Nachtrag 25, strichart.go)
+	lupenform    lupenformLeiste // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
 	// schatten: gemerkte Schattenbilder je Objekt (ADR-0021 Nachtrag 26, schatten.go).
 	schatten      map[int]schattenBild
 	schattenBytes int
@@ -2992,6 +2993,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, &e.spitze.knopf, &e.frei.knopf)
 	alle = append(alle, e.schattenL.alle()...)
 	alle = append(alle, e.strichart.alle()...)
+	alle = append(alle, e.lupenform.alle()...)
 	alle = append(alle, e.pfeilform.alle()...)
 	alle = append(alle, e.schnell.alle()...)
 	alle = append(alle, e.unten.alle()...) // Vorschauen der Leiste (ADR-0036)
@@ -3151,6 +3153,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.strichart.hinweis != "" { // Feld der Strichart (ADR-0021 Nachtrag 25)
 		return e.strichart.hinweis
+	}
+	if e.lupenform.hinweis != "" { // Knopf der Lupenform (ADR-0050 Punkt 9)
+		return e.lupenform.hinweis
 	}
 	if e.unten.hinweis != "" { // Vorschau der Leiste mit Fokus oder Zeiger (ADR-0036)
 		return e.unten.hinweis

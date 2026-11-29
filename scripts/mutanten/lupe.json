@@ -66,7 +66,7 @@
     "name": "L10 Rahmen um das Ziel fehlt",
     "datei": "internal/render/lupe.go",
     "paket": "./internal/render",
-    "alt": "\tif strich {\n\t\tz.eckigerRahmen(v.Ziel, v.Strich)\n\t}",
+    "alt": "\tif strich {\n\t\tz.lupenRahmen(v, v.Ziel)\n\t}",
     "neu": ""
   },
   {

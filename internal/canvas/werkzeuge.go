@@ -106,6 +106,8 @@ type Stil struct {
 	Schatten document.Schatten
 	// Freihand: der Textmarker zieht einen freien Strich statt einer Strecke (ADR-0049 Punkt 5).
 	Freihand bool
+	// Lupenform neuer Lupen (ADR-0050 Punkt 9).
+	Lupenform document.Lupenform
 }
 
 // StandardStil ist die Voreinstellung (ADR-0021 Punkt 4, Strich seit Nachtrag 16).

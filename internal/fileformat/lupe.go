@@ -27,9 +27,16 @@ func (s *schreiber) lupe(d *document.Dokument, o document.Lupe) {
 	s.attr("s:ziel", punkt(o.Ziel.Min)+" "+punkt(o.Ziel.Max))
 	s.attr("s:strich", strich(o.Strich))
 	s.strichart(o.Strich)
+	if o.Form != document.LupeRechteck { // ADR-0050 Punkt 8
+		s.attr("s:form", o.Form.Name())
+	}
 	s.WriteString(`>`)
 	strichDa := o.Strich.Breite > 0 && o.Strich.Farbe.A > 0
 	rahmen := func(r document.Rechteck) { // gemustert auch Punkte (ADR-0021 Nachtrag 25); in der Arbeitsdatei voll (F-841)
+		if o.Form != document.LupeRechteck {
+			s.lupenFormRahmen(o.Rahmen(r))
+			return
+		}
 		st := o.Strich
 		if s.rundlauf {
 			st.Art = document.StrichVoll
@@ -59,6 +66,74 @@ func (s *schreiber) lupe(d *document.Dokument, o document.Lupe) {
 		rahmen(o.Ziel)
 	}
 	s.WriteString(`</g>`)
+}
+
+// lupenFormRahmen schreibt den Rahmen k einer runden oder abgerundeten Lupe wie den Strich eines Kastens derselben Form
+// (ADR-0050 Punkte 3 und 7): `<rect rx>` bzw. `<ellipse>` ohne Füllung, im Export gemustert in Stücken wie der Renderer,
+// in der Arbeitsdatei genähert (stroke-dasharray, F-841). Die Daten trägt die Gruppe der Lupe.
+func (s *schreiber) lupenFormRahmen(k document.Kasten) {
+	b := k.Bereich
+	if k.Strich.Art != document.StrichVoll && !s.rundlauf {
+		if k.Ellipse() {
+			s.musterSVG(document.EllipsenAbschnitte(b, k.Strich.Art, k.Strich.Breite), k.Strich.Breite, k.Strich.Farbe)
+		} else if document.WirksamerEckradius(k.Eckradius, b.Breite(), b.Hoehe()) > 0 {
+			s.musterSVG(document.RundRahmenAbschnitte(b, k.Eckradius, k.Strich.Art, k.Strich.Breite), k.Strich.Breite,
+				k.Strich.Farbe)
+		} else {
+			s.rahmenSVG(b, k.Strich)
+		}
+		return
+	}
+	if k.Ellipse() {
+		s.WriteString(`<ellipse`)
+		s.attr("cx", zahl((b.Min.X+b.Max.X)/2))
+		s.attr("cy", zahl((b.Min.Y+b.Max.Y)/2))
+		s.attr("rx", zahl(b.Breite()/2))
+		s.attr("ry", zahl(b.Hoehe()/2))
+	} else {
+		s.WriteString(`<rect`)
+		s.attr("x", zahl(b.Min.X))
+		s.attr("y", zahl(b.Min.Y))
+		s.attr("width", zahl(b.Breite()))
+		s.attr("height", zahl(b.Hoehe()))
+		s.attr("rx", zahl(document.WirksamerEckradius(k.Eckradius, b.Breite(), b.Hoehe())))
+	}
+	s.attr("fill", "none")
+	s.farbeSVG("stroke", k.Strich.Farbe)
+	s.attr("stroke-width", zahl(k.Strich.Breite))
+	s.strichNaeherung(k.Strich, false)
+	s.WriteString(`/>`)
+}
+
+// lupenFormClip schreibt für das Bild im Ziel einer runden oder abgerundeten Lupe einen <clipPath> auf die Form des
+// Ziels (Koordinaten des Originals, ADR-0050 Punkt 7) und liefert seine id; beim Rechteck nichts ("").
+func (s *schreiber) lupenFormClip(o document.Lupe) string {
+	if o.Form == document.LupeRechteck {
+		return ""
+	}
+	s.lupenFormNr++
+	id := "lupenform-" + strconv.Itoa(s.lupenFormNr)
+	k := o.Rahmen(o.Ziel)
+	b := k.Bereich
+	s.WriteString(`<clipPath`)
+	s.attr("id", id)
+	s.WriteString(`>`)
+	if k.Ellipse() {
+		s.WriteString(`<ellipse`)
+		s.attr("cx", zahl((b.Min.X+b.Max.X)/2))
+		s.attr("cy", zahl((b.Min.Y+b.Max.Y)/2))
+		s.attr("rx", zahl(b.Breite()/2))
+		s.attr("ry", zahl(b.Hoehe()/2))
+	} else {
+		s.WriteString(`<rect`)
+		s.attr("x", zahl(b.Min.X))
+		s.attr("y", zahl(b.Min.Y))
+		s.attr("width", zahl(b.Breite()))
+		s.attr("height", zahl(b.Hoehe()))
+		s.attr("rx", zahl(document.WirksamerEckradius(k.Eckradius, b.Breite(), b.Hoehe())))
+	}
+	s.WriteString(`/></clipPath>`)
+	return id
 }
 
 // LupenExportFaktor begrenzt, was der SVG-Export für die Lupen einbettet (ADR-0033 Nachtrag 5, Sitzungs-QA QS-2): Die
@@ -170,6 +245,12 @@ func (s *schreiber) lupenBild(d *document.Dokument, o document.Lupe) {
 		}
 	}
 	z := o.Ziel
+	if clip := s.lupenFormClip(o); clip != "" { // Bild nur in der Form des Ziels (ADR-0050 Punkt 7)
+		s.WriteString(`<g`)
+		s.attr("clip-path", "url(#"+clip+")")
+		s.WriteString(`>`)
+		defer s.WriteString(`</g>`)
+	}
 	s.WriteString(`<svg`)
 	s.attr("x", zahl(z.Min.X))
 	s.attr("y", zahl(z.Min.Y))

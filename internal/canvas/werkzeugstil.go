@@ -177,7 +177,7 @@ func (s *Sitzung) WerkzeugStile() []settings.WerkzeugStil {
 				Unterstr: st.Unterstrichen, Durchgestr: st.Durchgestrichen, Ausrichtung: st.Ausrichtung,
 				Schatten: st.Schatten},
 			Strichart: st.Strichart, KopfEnde: st.KopfEnde, KopfAnfang: st.KopfAnfang.Art(), Eckradius: st.Eckradius,
-			Freihand: st.Freihand,
+			Freihand: st.Freihand, Lupenform: st.Lupenform,
 		})
 	}
 	return r
@@ -250,6 +250,9 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 		}
 		if gilt("freehand") && w == WerkzeugTextmarker {
 			st.Freihand = e.Freihand
+		}
+		if gilt("shape") && w == WerkzeugLupe && int(e.Lupenform) < len(document.Lupenformen) {
+			st.Lupenform = e.Lupenform
 		}
 		if gilt("start_head") {
 			st.KopfAnfang = document.AnfangMit(e.KopfAnfang)
