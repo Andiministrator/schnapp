@@ -86,13 +86,13 @@ func TestSeitenleisteFarbeUndKante(t *testing.T) {
 	}
 }
 
-// Die Listen der Fußzeile per Tastatur: Enter auf dem Feld öffnet die Liste mit Fokus auf dem ersten Eintrag, Pfeile
-// links und rechts wechseln nicht in die Menüzeile, Esc gibt den Fokus an das Feld zurück, Enter auf einem Eintrag
-// setzt die Farbe.
+// Die Listen per Tastatur: Enter auf dem Farbfeld der Werkzeugleiste bzw. dem Zoomfeld der Fußzeile öffnet die Liste
+// mit Fokus auf dem ersten Eintrag, Pfeile links und rechts wechseln nicht in die Menüzeile, Esc gibt den Fokus an das
+// Feld zurück, Enter auf einem Eintrag setzt die Farbe.
 func TestFussListePerTastatur(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.Auswahl = 0
-	l.fokusiere(&l.e.knoepfe.fussFarbe)
+	l.fokusiere(&l.e.knoepfe.farbe)
 	l.taste(key.NameReturn, 0)
 	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || menueFokusNr(l) != 0 {
 		t.Fatalf("Enter auf dem Farbfeld: offen %v (%d), Fokus %s", l.e.menue.offen, l.e.menue.welches, menueFokusName(l))
@@ -102,7 +102,7 @@ func TestFussListePerTastatur(t *testing.T) {
 		t.Errorf("Pfeil rechts verlässt die Liste: offen %v (%d)", l.e.menue.offen, l.e.menue.welches)
 	}
 	l.taste(key.NameEscape, 0)
-	if l.e.menue.offen || !l.fokus(&l.e.knoepfe.fussFarbe) {
+	if l.e.menue.offen || !l.fokus(&l.e.knoepfe.farbe) {
 		t.Errorf("Esc: offen %v, Fokus %s", l.e.menue.offen, menueFokusName(l))
 	}
 	l.taste(key.NameReturn, 0)

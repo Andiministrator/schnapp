@@ -696,18 +696,14 @@ func (e *editor) zeichneHinweis(gtx layout.Context, text string, ecke image.Poin
 
 // --- Fußzeile ---
 
-// fussText ist der Text eines Felds der Fußzeile in der Sprache (ADR-0014; Zahlenformat über den Kontext).
+// fussText ist der Text eines Felds der Fußzeile in der Sprache (ADR-0014; Zahlenformat über den Kontext); Schalter
+// haben keinen Text, nur ein Symbol.
 func fussText(f canvas.FussFeld) string {
 	switch f.Art {
 	case canvas.FeldAuswahl:
 		return fmt.Sprintf(i18n.TK("status bar", "Selection %d × %d px"), f.Groesse.X, f.Groesse.Y)
 	case canvas.FeldZeiger:
 		return fmt.Sprintf(i18n.TK("status bar", "at %d, %d"), f.Ort.X, f.Ort.Y)
-	case canvas.FeldFarbe:
-		return fmt.Sprintf(i18n.TK("status bar", "#%02X%02X%02X · %d%%"), f.Farbe.R, f.Farbe.G, f.Farbe.B,
-			canvas.Deckkraft(f.Farbe))
-	case canvas.FeldSchrift:
-		return fmt.Sprintf(i18n.TK("status bar", "%d px"), f.Grad)
 	case canvas.FeldBild:
 		t := fmt.Sprintf(i18n.TK("status bar", "Image %d × %d"), f.Groesse.X, f.Groesse.Y)
 		if f.Gestaucht {
@@ -731,12 +727,79 @@ func fussText(f canvas.FussFeld) string {
 // fussKnopf ist das Clickable eines anklickbaren Felds (nil: nur Anzeige).
 func (e *editor) fussKnopf(a canvas.FeldArt) *widget.Clickable {
 	switch a {
-	case canvas.FeldFarbe:
-		return &e.knoepfe.fussFarbe
 	case canvas.FeldZoom:
 		return &e.knoepfe.fussZoom
+	case canvas.FeldEinrasten:
+		return &e.knoepfe.fussEinrasten
+	case canvas.FeldNavigator:
+		return &e.knoepfe.fussNavigator
+	case canvas.FeldLeiste:
+		return &e.knoepfe.fussLeiste
 	}
 	return nil
+}
+
+// fussSchalter liefert zum Schalter a die Aktion des Menüs Ansicht und sein Symbol (ADR-0031 Nachtrag 14).
+func fussSchalter(a canvas.FeldArt) (aktion, icons.Symbol) {
+	switch a {
+	case canvas.FeldEinrasten:
+		return aktEinrasten, icons.Einrasten
+	case canvas.FeldNavigator:
+		return aktNavigator, icons.Navigator
+	case canvas.FeldLeiste:
+		return aktLeiste, icons.LeisteUnten
+	}
+	return aktKeine, icons.Symbol{}
+}
+
+// fussFelder sind die Felder der Fußzeile: die der Sitzung und, vor dem Zoom, der Schalter der Leiste der letzten
+// Aufnahmen, die nur die Oberfläche kennt; Zustand und Bedienbarkeit der Schalter kommen aus dem Menü Ansicht.
+func (e *editor) fussFelder() []canvas.FussFeld {
+	ff := e.s.FussFelder(e.zeigerAnsicht())
+	if n := len(ff); n > 0 && ff[n-1].Art == canvas.FeldZoom {
+		ff = append(ff[:n-1:n-1], canvas.FussFeld{Art: canvas.FeldLeiste, Schalter: true}, ff[n-1])
+	}
+	for i := range ff {
+		if !ff[i].Schalter {
+			continue
+		}
+		akt, _ := fussSchalter(ff[i].Art)
+		en, _ := e.ansichtEintrag(akt)
+		ff[i].An = en.aktiv
+	}
+	return ff
+}
+
+// ansichtEintrag ist der Eintrag des Menüs Ansicht zur Aktion a.
+func (e *editor) ansichtEintrag(a aktion) (menueEintrag, bool) {
+	for _, en := range e.menueEintraegeVon(menueAnsicht) {
+		if en.akt == a {
+			return en, true
+		}
+	}
+	return menueEintrag{}, false
+}
+
+// fussSchalterText ist der Text der linken Seite, solange ein Schalter unter dem Zeiger liegt oder den Fokus hat:
+// Name, Zustand und Kürzel (ADR-0031 Nachtrag 14 Punkt 3); leer sonst.
+func (e *editor) fussSchalterText(gtx layout.Context) string {
+	for _, a := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator, canvas.FeldLeiste} {
+		k := e.fussKnopf(a)
+		if _, da := e.fussFeldRahmen[a]; !da || !(k.Hovered() || gtx.Focused(k)) {
+			continue
+		}
+		akt, _ := fussSchalter(a)
+		en, _ := e.ansichtEintrag(akt)
+		t := fmt.Sprintf(i18n.TK("status bar", "%s: off"), en.text)
+		if en.aktiv {
+			t = fmt.Sprintf(i18n.TK("status bar", "%s: on"), en.text)
+		}
+		if kz := kuerzelText(akt); kz != "" {
+			t += " (" + kz + ")"
+		}
+		return t
+	}
+	return ""
 }
 
 // zeichneFusszeile: links die Meldung bzw. der Hinweis des Werkzeugs (canvas.StatusZeile), rechts die Felder
@@ -754,6 +817,9 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 	if t := e.menueErklaerung(gtx); t != "" { // grauer Menüeintrag unter Zeiger oder Fokus (ADR-0026 Nachtrag 8)
 		links, fehler, meldung = t, false, false
 	}
+	if t := e.fussSchalterText(gtx); t != "" && !meldung && !fehler { // Schalter unter Zeiger oder Fokus
+		links = t
+	}
 	grenze := mx.X / 3
 	if (meldung || fehler) && links != "" {
 		lbl := material.Label(e.thema, unit.Sp(12), links)
@@ -765,7 +831,7 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 		m.Stop()
 		grenze = max(grenze, min(mx.X*2/3, d.Size.X+gtx.Dp(36)))
 	}
-	felder := e.s.FussFelder(e.zeigerAnsicht())
+	felder := e.fussFelder()
 	e.fussRahmen = e.fussRahmen[:0]
 	clear(e.fussFeldRahmen)
 	if e.fussFeldRahmen == nil {
@@ -781,6 +847,41 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 	x := mx.X
 	for i := len(felder) - 1; i >= 0; i-- {
 		f := felder[i]
+		innen := gtx.Dp(10)
+		k := e.fussKnopf(f.Art)
+		if f.Schalter { // Symbolknopf (ADR-0031 Nachtrag 14)
+			akt, sym := fussSchalter(f.Art)
+			en, _ := e.ansichtEintrag(akt)
+			seite := gtx.Dp(16)
+			breite := seite + 2*gtx.Dp(7)
+			r := image.Rect(x-breite, y0+gtx.Dp(1), x, mx.Y)
+			if x-breite < grenze {
+				break
+			}
+			e.fussRahmen = append(e.fussRahmen, r)
+			e.fussFeldRahmen[f.Art] = r
+			knopf := image.Rect(r.Min.X+gtx.Dp(3), y0+gtx.Dp(4), r.Max.X-gtx.Dp(3), mx.Y-gtx.Dp(3))
+			switch {
+			case f.An && en.an:
+				paint.FillShape(gtx.Ops, farbeAuswahl, clip.Rect(knopf).Op())
+			case en.an && k.Hovered():
+				paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(knopf).Op())
+			}
+			if gtx.Focused(k) {
+				paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: clip.Rect(knopf).Path(),
+					Width: float32(gtx.Dp(2))}.Op())
+			}
+			vorn, akz := farbeText, farbeAkzent
+			if !en.an {
+				vorn, akz = farbeNebentext, farbeNebentext
+			}
+			zeichneSymbol(gtx, sym, image.Pt(r.Min.X+(breite-seite)/2, y0+(h-seite)/2), seite, vorn, akz)
+			if en.an {
+				klicks = append(klicks, fussKlick{r, k})
+			}
+			x = r.Min.X
+			continue
+		}
 		text := fussText(f)
 		c := farbeNebentext
 		if f.Art == canvas.FeldStand {
@@ -797,23 +898,17 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 		m := op.Record(gtx.Ops)
 		d := lbl.Layout(g)
 		call := m.Stop()
-		innen := gtx.Dp(10)
-		feld := 0
-		if f.Art == canvas.FeldFarbe {
-			feld = gtx.Dp(12 + 6)
-		}
 		pfeil := 0 // ▾ hinter dem Text: das Feld klappt eine Liste auf (Muster v2)
 		if f.Klickbar {
 			pfeil = gtx.Dp(14)
 		}
-		breite := d.Size.X + 2*innen + feld + pfeil
+		breite := d.Size.X + 2*innen + pfeil
 		r := image.Rect(x-breite, y0+gtx.Dp(1), x, mx.Y)
 		if x-breite < grenze { // links bleibt Platz für die Meldung; überzählige Felder fallen weg
 			break
 		}
 		e.fussRahmen = append(e.fussRahmen, r)
 		e.fussFeldRahmen[f.Art] = r
-		k := e.fussKnopf(f.Art)
 		if k != nil && f.Klickbar && k.Hovered() {
 			paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
 		}
@@ -823,13 +918,7 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 		}
 		paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(r.Min.X, r.Min.Y+gtx.Dp(6), r.Min.X+gtx.Dp(1),
 			r.Max.Y-gtx.Dp(6))).Op())
-		if feld > 0 {
-			q := gtx.Dp(12)
-			fr := image.Rect(r.Min.X+innen, y0+(h-q)/2, r.Min.X+innen+q, y0+(h-q)/2+q)
-			paint.FillShape(gtx.Ops, f.Farbe, clip.Rect(fr).Op())
-			paint.FillShape(gtx.Ops, farbeText, clip.Stroke{Path: clip.Rect(fr).Path(), Width: float32(gtx.Dp(1))}.Op())
-		}
-		tt := op.Offset(image.Pt(r.Min.X+innen+feld, y0+(h-d.Size.Y)/2)).Push(gtx.Ops)
+		tt := op.Offset(image.Pt(r.Min.X+innen, y0+(h-d.Size.Y)/2)).Push(gtx.Ops)
 		call.Add(gtx.Ops)
 		tt.Pop()
 		if pfeil > 0 {
@@ -887,21 +976,27 @@ func zeichneAufklappPfeil(gtx layout.Context, m image.Point, c color.NRGBA) {
 	paint.FillShape(gtx.Ops, c, clip.Outline{Path: p.End()}.Op())
 }
 
-// fussAuswerten: Ein Klick auf das Feld Farbe oder Zoom klappt dessen Liste auf (ADR-0031 Punkt 4, Nachtrag 3); Enter
-// auf dem fokussierten Feld öffnet sie mit Fokus auf dem ersten Eintrag (knopfPerTaste).
+// fussAuswerten: Ein Klick auf das Feld Zoom klappt dessen Liste auf (ADR-0031 Punkt 4, Nachtrag 3), Enter auf dem
+// fokussierten Feld öffnet sie mit Fokus auf dem ersten Eintrag (knopfPerTaste); ein Schalter wirkt wie sein Eintrag im
+// Menü Ansicht und nur, wenn dieser bedienbar ist (Nachtrag 14).
 func (e *editor) fussAuswerten(gtx layout.Context) {
 	an := func() bool { return !e.s.SpeichernLaeuft() && !e.bibl.offen }
-	if e.knoepfe.fussFarbe.Clicked(gtx) && an() {
-		e.listeAmFarbKnopf = false
-		e.menueOeffne(listeFarbe, false)
-	}
 	if e.knoepfe.fussZoom.Clicked(gtx) && an() {
 		e.menueOeffne(listeZoom, false)
 	}
+	for _, a := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator, canvas.FeldLeiste} {
+		if !e.fussKnopf(a).Clicked(gtx) {
+			continue
+		}
+		akt, _ := fussSchalter(a)
+		if en, ok := e.ansichtEintrag(akt); ok && en.an {
+			e.fuehreAus(gtx, akt, true)
+		}
+	}
 }
 
-// listenAnker ist das Rechteck, an dem die Liste i aufklappt: das Feld der Fußzeile; fehlt es (schmales Fenster), bei
-// der Farbe das Farbfeld der Werkzeugleiste, sonst die rechte untere Ecke über der Fußzeile.
+// listenAnker ist das Rechteck, an dem die Liste i aufklappt: die Farbe am Farbfeld der Werkzeugleiste, der Zoom am
+// Feld der Fußzeile; fehlt es (schmales Fenster), die rechte untere Ecke über der Fußzeile.
 func (e *editor) listenAnker(i int) image.Rectangle {
 	if i == listeKontext { // Kontextmenü: am Punkt des Rechtsklicks (ADR-0038)
 		return e.kontext.anker
@@ -928,16 +1023,11 @@ func (e *editor) listenAnker(i int) image.Rectangle {
 		}
 		return image.Rectangle{}
 	}
-	art := canvas.FeldZoom
-	if i == listeFarbe {
-		art = canvas.FeldFarbe
-	}
-	// Der Merker gilt nur für die Farbliste; die Zoomliste hängt immer am Zoomfeld (Sitzungs-QA A-1).
-	if r, ok := e.fussFeldRahmen[art]; ok && !(i == listeFarbe && e.listeAmFarbKnopf) {
-		return r
-	}
-	if i == listeFarbe && !e.farbKnopfRahmen.Empty() {
+	if i == listeFarbe { // am Farbpaar der Werkzeugleiste (ADR-0031 Nachtrag 14)
 		return e.farbKnopfRahmen
+	}
+	if r, ok := e.fussFeldRahmen[canvas.FeldZoom]; ok {
+		return r
 	}
 	return image.Rectangle{}
 }

@@ -42,18 +42,18 @@
     "neu": "\tif false && istListe(m.welches) {\n\t\treturn\n\t}"
   },
   {
-    "name": "S187-7 Enter auf dem Fußfeld öffnet ohne Fokus in der Liste",
+    "name": "S187-7 Enter auf dem Zoomfeld öffnet ohne Fokus in der Liste",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.listeAmFarbKnopf = false\n\t\te.menueOeffne(listeFarbe, true)",
-    "neu": "\t\te.listeAmFarbKnopf = false\n\t\te.menueOeffne(listeFarbe, false)"
+    "alt": "\t\te.menueOeffne(listeZoom, true)",
+    "neu": "\t\te.menueOeffne(listeZoom, false)"
   },
   {
     "name": "S187-8 Esc gibt den Fokus an den Menütitel statt an das Farbfeld links",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif e.listeAmFarbKnopf {\n\t\t\tif e.s.AktivesFeld() == canvas.FeldFuellung {",
-    "neu": "\t\tif false && e.listeAmFarbKnopf {\n\t\t\tif e.s.AktivesFeld() == canvas.FeldFuellung {"
+    "alt": "\t\treturn &e.knoepfe.farbe\n\tcase listeZoom:",
+    "neu": "\t\treturn nil\n\tcase listeZoom:"
   },
   {
     "name": "S187-9 Werkzeugleiste schrumpft nicht (F-516)",
@@ -131,13 +131,6 @@
     "paket": "./internal/canvas",
     "alt": "func strichWerkzeug(w Werkzeug) bool {\n\treturn w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugLupe ||\n\t\tw == WerkzeugTextmarker || w == WerkzeugFreihand || w == WerkzeugSpotlight\n}",
     "neu": "func strichWerkzeug(w Werkzeug) bool {\n\treturn w != WerkzeugAuswahl\n}"
-  },
-  {
-    "name": "QA-A1 Zoomliste nimmt den Merker der Farbliste",
-    "datei": "internal/ui/oberflaeche.go",
-    "paket": "./internal/ui",
-    "alt": "ok && !(i == listeFarbe && e.listeAmFarbKnopf) {",
-    "neu": "ok && !e.listeAmFarbKnopf {"
   },
   {
     "name": "QA-C1 Strichstärke ohne Speichersperre (canvas)",
@@ -269,7 +262,7 @@
     "name": "QA-A6 Leertaste am Fußfeld wie ein Klick",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn append(z, &e.knoepfe.fussFarbe, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)",
+    "alt": "\treturn append(z, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)",
     "neu": "\treturn z"
   },
   {
@@ -290,7 +283,7 @@
     "name": "N8 Leertaste nur am Zoomfeld (Sitzungs-QA N-8)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussFarbe || c == &e.knoepfe.fussZoom ||\n\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {",
+    "alt": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||\n\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {",
     "neu": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom {"
   },
   {
@@ -346,8 +339,8 @@
     "name": "KU219-1 Farbliste nach Esc nicht am Feld Füllung",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif e.s.AktivesFeld() == canvas.FeldFuellung {\n\t\t\t\treturn &e.knoepfe.fuellung\n\t\t\t}\n",
-    "neu": ""
+    "alt": "\t\tif e.s.AktivesFeld() == canvas.FeldFuellung {\n\t\t\treturn &e.knoepfe.fuellung\n\t\t}\n\t\treturn &e.knoepfe.farbe",
+    "neu": "\t\treturn &e.knoepfe.farbe"
   },
   {
     "name": "KU219-2 graues Feld Füllung öffnet die Liste",
@@ -367,8 +360,8 @@
     "name": "KU219-6 Knopf Tauschen nicht im Tastaturweg",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "&k.farbe, &k.fuellung, &k.tausch, &k.fussFarbe",
-    "neu": "&k.farbe, &k.fuellung, &k.fussFarbe"
+    "alt": "&k.farbe, &k.fuellung, &k.tausch, &k.fussEinrasten",
+    "neu": "&k.farbe, &k.fuellung, &k.fussEinrasten"
   },
   {
     "name": "KU219-7 Farbton-Regler auf „keine“ ergibt Schwarz (B-1)",

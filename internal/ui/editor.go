@@ -355,7 +355,7 @@ type editor struct {
 		spotlight                                           widget.Clickable // Werkzeug Spotlight (ADR-0053)
 		fuellung, tausch                                    widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
 		schwaerzen, verpixeln, weich, zuschneiden, stauchen widget.Clickable
-		fussFarbe, fussZoom                                 widget.Clickable
+		fussZoom, fussEinrasten, fussNavigator, fussLeiste  widget.Clickable
 	}
 	// seiteZu: Die rechte Leiste ist eingeklappt (Ansicht → Seitenleiste, Strg+Umschalt+B; ADR-0031 Punkt 3). Der
 	// Nullwert zeigt sie, sofern das Fenster breit genug ist (seiteSichtbar).
@@ -397,12 +397,10 @@ type editor struct {
 	satz          textsatz // Glyphenumrisse der Beschriftungen (textsatz.go)
 	// nav: Zustand des Navigators auf der Leinwand (navigator.go, ADR-0031 Nachtrag 9); die Adresse ist das Zeigerziel.
 	nav navigatorZustand
-	// fussFeldRahmen: Lage der Felder Farbe und Zoom beim letzten Zeichnen (leer: nicht gezeigt), farbKnopfRahmen die des
+	// fussFeldRahmen: Lage der Felder der Fußzeile beim letzten Zeichnen (fehlt: nicht gezeigt), farbKnopfRahmen die des
 	// Farbfelds der Werkzeugleiste; die Aufklapplisten hängen sich daran (listenAnker).
 	fussFeldRahmen  map[canvas.FeldArt]image.Rectangle
 	farbKnopfRahmen image.Rectangle
-	// listeAmFarbKnopf: Die offene Farbliste kam vom Farbfeld der Werkzeugleiste und hängt dort, nicht an der Fußzeile.
-	listeAmFarbKnopf bool
 	// zeigerFenster ist der Zeigerort über der Leinwand in Fensterpixeln (nil: außerhalb), für die
 	// Fußzeile (ADR-0031 Punkt 4).
 	zeigerFenster *document.Punkt
@@ -2866,7 +2864,7 @@ func (e *editor) leertastenZiele() []event.Tag {
 	z = append(z, e.schnell.ziele()...)
 	z = append(z, e.unten.ziele()...)
 	z = append(z, &e.pfeilform.feld[0], &e.pfeilform.feld[1], &e.strichart.feld)
-	return append(z, &e.knoepfe.fussFarbe, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)
+	return append(z, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)
 }
 
 func (e *editor) tasten(gtx layout.Context) {
@@ -3001,7 +2999,7 @@ func (e *editor) tasten(gtx layout.Context) {
 			}
 			if i := e.menueTitelFokus(gtx); i >= 0 {
 				e.menueOeffne(i, true)
-			} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussFarbe || c == &e.knoepfe.fussZoom ||
+			} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||
 				c == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {
 				e.knopfPerTaste(c)
 			} else if c != nil && (e.schnell.stelle(c) >= 0 || e.unten.stelle(c) >= 0) { // Schnellstile, Leiste unten
@@ -3121,7 +3119,8 @@ func (e *editor) tasten(gtx layout.Context) {
 // fokussierterKnopf liefert den Knopf der Leiste, der gerade den Tastaturfokus hat (nil: keiner).
 func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	k := &e.knoepfe
-	alle := []*widget.Clickable{&k.farbe, &k.fuellung, &k.tausch, &k.fussFarbe, &k.fussZoom}
+	alle := []*widget.Clickable{&k.farbe, &k.fuellung, &k.tausch, &k.fussEinrasten, &k.fussNavigator, &k.fussLeiste,
+		&k.fussZoom}
 	alle = append(alle, e.seite.alle()...)
 	alle = append(alle, e.ebenen.alleKnoepfe()...)
 	alle = append(alle, e.lupe.alle()...)
@@ -3206,7 +3205,6 @@ func (e *editor) farbKnopfGeklickt(gtx layout.Context) {
 		gtx.Execute(op.InvalidateCmd{})
 		return
 	}
-	e.listeAmFarbKnopf = true
 	e.menueOeffne(listeFarbe, false)
 }
 

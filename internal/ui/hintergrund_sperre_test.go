@@ -132,7 +132,7 @@ func TestSperreZeigerKnoepfeMenue(t *testing.T) {
 	l.r.Queue(pointer.Event{Kind: pointer.Scroll, Source: pointer.Mouse, Position: f32.Pt(float32(sp.X), float32(sp.Y)), Scroll: f32.Pt(0, 120),
 		Time: time.Second, Modifiers: key.ModShortcut})
 	l.setle()
-	for _, c := range []interface{ Click() }{&l.e.knoepfe.farbe, &l.e.knoepfe.fussFarbe, &l.e.knoepfe.fussZoom} {
+	for _, c := range []interface{ Click() }{&l.e.knoepfe.farbe, &l.e.knoepfe.fussZoom} {
 		c.Click()
 		l.setle()
 		// Farb- und Zoomfeld der Fußzeile klappen ihre Liste nicht auf, solange gespeichert wird (F-517, U16).

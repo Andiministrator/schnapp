@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -30,13 +31,13 @@ func feld(t *testing.T, f []FussFeld, a FeldArt) FussFeld {
 	return FussFeld{}
 }
 
-// TestFussFelder: Reihenfolge und Inhalt der Felder (ADR-0031 Punkt 4); Auswahl, Zeiger und Schrift nur, wenn sie
-// etwas zu sagen haben.
+// TestFussFelder: Reihenfolge und Inhalt der Felder (ADR-0031 Punkt 4, Nachtrag 14); Auswahl und Zeiger nur, wenn sie
+// etwas zu sagen haben; keine Farbe, kein Schriftgrad.
 func TestFussFelder(t *testing.T) {
 	s, k, _ := sitzung(t)
 	ff := s.FussFelder(nil)
-	want := []FeldArt{FeldFarbe, FeldBild, FeldZoom, FeldStand}
-	if got := arten(ff); len(got) != len(want) {
+	want := []FeldArt{FeldBild, FeldStand, FeldEinrasten, FeldNavigator, FeldZoom}
+	if got := arten(ff); !slices.Equal(got, want) {
 		t.Fatalf("ohne Auswahl und Zeiger: %v, erwartet %v", got, want)
 	}
 	if b := feld(t, ff, FeldBild); b.Groesse != image.Pt(200, 100) || b.Gestaucht {
@@ -48,8 +49,16 @@ func TestFussFelder(t *testing.T) {
 	if st := feld(t, ff, FeldStand); st.Ungesichert {
 		t.Error("frische Sitzung ungesichert")
 	}
-	if fa := feld(t, ff, FeldFarbe); fa.Farbe != s.Stil.Farbe || !fa.Klickbar || Deckkraft(fa.Farbe) != 100 {
-		t.Errorf("Farbe: %+v", fa)
+	for _, a := range []FeldArt{FeldEinrasten, FeldNavigator} {
+		if x := feld(t, ff, a); !x.Schalter || !x.An || x.Klickbar {
+			t.Errorf("Schalter %d: %+v", a, x)
+		}
+	}
+	s.SchalteEinrasten()
+	s.SchalteNavigator()
+	ff = s.FussFelder(nil)
+	if feld(t, ff, FeldEinrasten).An || feld(t, ff, FeldNavigator).An {
+		t.Error("Schalter folgen dem Zustand nicht")
 	}
 
 	s.Druecken(f(30, 30), TastePrimaer) // wählt den Kasten (10,10)–(50,50), ohne zu verschieben
@@ -59,12 +68,9 @@ func TestFussFelder(t *testing.T) {
 	}
 	p := document.Pt(12.7, 99.9)
 	ff = s.FussFelder(&p)
-	want = []FeldArt{FeldAuswahl, FeldZeiger, FeldFarbe, FeldBild, FeldZoom, FeldStand}
-	got := arten(ff)
-	for i := range want {
-		if i >= len(got) || got[i] != want[i] {
-			t.Fatalf("mit Auswahl und Zeiger: %v, erwartet %v", got, want)
-		}
+	want = []FeldArt{FeldBild, FeldZeiger, FeldAuswahl, FeldStand, FeldEinrasten, FeldNavigator, FeldZoom}
+	if got := arten(ff); !slices.Equal(got, want) {
+		t.Fatalf("mit Auswahl und Zeiger: %v, erwartet %v", got, want)
 	}
 	if a := feld(t, ff, FeldAuswahl); a.Groesse.X < 40 || a.Groesse.Y < 40 {
 		t.Errorf("Auswahl: %+v", a)
@@ -81,8 +87,10 @@ func TestFussFelder(t *testing.T) {
 
 	s.Abwaehlen()
 	s.SetzeWerkzeug(WerkzeugText)
-	if g := feld(t, s.FussFelder(nil), FeldSchrift); g.Grad != int(s.Stil.Schriftgrad) {
-		t.Errorf("Schrift: %+v", g)
+	for _, x := range s.FussFelder(nil) {
+		if x.Art == FeldAuswahl {
+			t.Error("Auswahl ohne gewähltes Objekt")
+		}
 	}
 }
 
@@ -147,9 +155,8 @@ func TestFussFeldZeigerImOriginal(t *testing.T) {
 }
 
 // TestFussFelderAuswahlBildSchrift (F-514, Mutanten U10 bis U12): Die Auswahlgröße trägt Breite und Höhe getrennt, das
-// Bildfeld nennt „gestaucht“ nach einem Stauchen, und ein gewählter Text zeigt seinen eigenen Schriftgrad statt den des
-// Werkzeugs.
-func TestFussFelderAuswahlBildSchrift(t *testing.T) {
+// Bildfeld nennt „gestaucht“ nach einem Stauchen; mehrere gewählte Objekte zeigen ihren gemeinsamen Rahmen.
+func TestFussFelderAuswahlBild(t *testing.T) {
 	s, _, _ := sitzung(t)
 	id, err := s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(20, 60), document.Pt(120, 80)),
 		Fuellung: color.NRGBA{A: 255}})
@@ -171,15 +178,19 @@ func TestFussFelderAuswahlBildSchrift(t *testing.T) {
 		t.Errorf("Bild nach dem Stauchen: %+v, erwartet gestaucht, Höhe 90", b)
 	}
 
-	s.Stil.Schriftgrad = 18
-	tid, err := s.D.Hinzufuegen(document.Text{Ort: document.Pt(5, 15), Inhalt: "Hallo", Schriftgrad: 33,
-		Farbe: color.NRGBA{A: 255}})
+	// Zweiter Kasten (150,10)–(170,40) dazu: gemeinsamer Rahmen 20…170 × 10…80.
+	id2, err := s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(150, 10), document.Pt(170, 40)),
+		Fuellung: color.NRGBA{A: 255}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Auswahl = tid
-	if g := feld(t, s.FussFelder(nil), FeldSchrift); g.Grad != 33 {
-		t.Errorf("Schrift des gewählten Texts: %d, erwartet 33 (nicht der Grad des Werkzeugs %v)", g.Grad, s.Stil.Schriftgrad)
+	s.SchalteGewaehlt(id2)
+	if n := s.AnzahlGewaehlt(); n != 2 {
+		t.Fatalf("Vorbedingung: %d gewählt", n)
+	}
+	if a := feld(t, s.FussFelder(nil), FeldAuswahl); a.Groesse.X < 145 || a.Groesse.X > 160 || a.Groesse.Y < 65 ||
+		a.Groesse.Y > 80 {
+		t.Errorf("Auswahl zweier Kästen: %+v, erwartet rund 150 × 70", a.Groesse)
 	}
 }
 

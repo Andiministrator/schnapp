@@ -133,13 +133,6 @@
     "neu": ""
   },
   {
-    "name": "F189-21 Fußzeile zeigt die Werkzeugfarbe statt der gewählten",
-    "datei": "internal/canvas/fusszeile.go",
-    "paket": "./internal/canvas",
-    "alt": "FussFeld{Art: FeldFarbe, Farbe: s.AktuelleFarbe(),",
-    "neu": "FussFeld{Art: FeldFarbe, Farbe: s.Stil.Farbe,"
-  },
-  {
     "name": "QA3-A1 Abbrechen kennt den Farbzug nicht",
     "datei": "internal/canvas/sitzung.go",
     "paket": "./internal/canvas",

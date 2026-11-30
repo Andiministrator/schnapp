@@ -195,8 +195,8 @@ func TestBibliothekSperrtDasBild(t *testing.T) {
 		t.Error("Zug in der Ansicht hat gezeichnet")
 	}
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
-	// Die Felder Farbe und Zoom der Fußzeile öffnen keine Liste.
-	for _, a := range []canvas.FeldArt{canvas.FeldFarbe, canvas.FeldZoom} {
+	// Das Feld Zoom der Fußzeile öffnet keine Liste (die Farbe steht seit ADR-0031 Nachtrag 14 nicht mehr dort).
+	for _, a := range []canvas.FeldArt{canvas.FeldZoom} {
 		r, ok := l.e.fussFeldRahmen[a]
 		if !ok {
 			t.Fatalf("Feld %v nicht gezeichnet", a)
@@ -598,18 +598,18 @@ func TestLeisteStartGleichtAb(t *testing.T) {
 	l.warte(func() bool { return !l.e.unten.indexLaeuft && len(l.e.unten.l.Eintraege()) == 2 })
 }
 
-// F-674: Bei offener Ansicht öffnen Farb- und Zoomfeld der Fußzeile ihre Liste auch per Tastatur (Enter) nicht.
+// F-674: Bei offener Ansicht öffnet das Zoomfeld der Fußzeile seine Liste auch per Tastatur (Enter) nicht.
 func TestBibliothekFusslistenGesperrt(t *testing.T) {
 	l := bibLauf(t, 3)
 	e := l.e
-	for _, c := range []*widget.Clickable{&e.knoepfe.fussFarbe, &e.knoepfe.fussZoom} {
+	for _, c := range []*widget.Clickable{&e.knoepfe.fussZoom} {
 		e.knopfPerTaste(c)
 		if e.menue.offen && (e.menue.welches == listeFarbe || e.menue.welches == listeZoom) {
 			t.Errorf("Liste %d bei offener Ansicht geöffnet", e.menue.welches)
 		}
 	}
 	// Auch ein Mausklick auf die Felder öffnet nichts (fussAuswerten; Mutant BV21).
-	for _, art := range []canvas.FeldArt{canvas.FeldFarbe, canvas.FeldZoom} {
+	for _, art := range []canvas.FeldArt{canvas.FeldZoom} {
 		l.setle()
 		r, ok := e.fussFeldRahmen[art]
 		if !ok || r.Empty() {
@@ -710,4 +710,49 @@ func TestBibliothekSchlagworteIndexfehlerIstErfolg(t *testing.T) {
 	if abgleiche.Load() == 0 {
 		t.Error("kein Abgleich nach dem Indexfehler")
 	}
+}
+
+// ADR-0031 Nachtrag 14 (Mutant FS1): Bei offener Ansicht ist das Menü Ansicht grau; die Schalter der Fußzeile wirken
+// dann auch per Klick nicht.
+func TestBibliothekFussSchalterGrau(t *testing.T) {
+	l := bibLauf(t, 3)
+	e := l.e
+	if !e.bibl.offen {
+		t.Fatal("Vorbedingung: Ansicht offen")
+	}
+	l.setle()
+	ein, nav := e.s.EinrastenAn(), e.s.NavigatorAn()
+	for _, art := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator} {
+		r, ok := e.fussFeldRahmen[art]
+		if !ok {
+			t.Fatalf("Schalter %d nicht gezeichnet", art)
+		}
+		l.klick(mittenPunkt(r))
+		l.setle()
+	}
+	if e.s.EinrastenAn() != ein || e.s.NavigatorAn() != nav {
+		t.Errorf("graue Schalter wirken: Einrasten %v→%v, Navigator %v→%v", ein, e.s.EinrastenAn(), nav, e.s.NavigatorAn())
+	}
+	l.taste(key.NameEscape, 0)
+	l.bibRuhig()
+}
+
+// Zwischenzustand zu FS1: Der Schalter Einrasten hat den Fokus, dann öffnet Strg+Umschalt+L die Ansicht; ein Enter
+// danach schaltet nichts, obwohl der Knopf noch als fokussiert gelten mag.
+func TestBibliothekFussSchalterFokusVorAnsicht(t *testing.T) {
+	alt := leisteUhr
+	leisteUhr = func() time.Time { return time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { leisteUhr = alt })
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.fokusiere(&l.e.knoepfe.fussEinrasten)
+	ein := l.e.s.EinrastenAn()
+	l.taste("L", key.ModShortcut|key.ModShift)
+	l.warte(func() bool { return l.e.bibl.offen && !l.e.bibl.indexLaeuft })
+	l.e.knopfPerTaste(&l.e.knoepfe.fussEinrasten) // wie Enter auf dem (noch) fokussierten Knopf
+	l.setle()
+	if l.e.s.EinrastenAn() != ein {
+		t.Error("Schalter wirkt bei offener Ansicht")
+	}
+	l.taste(key.NameEscape, 0)
+	l.bibRuhig()
 }

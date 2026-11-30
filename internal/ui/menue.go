@@ -618,10 +618,6 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 		}
 	}
 	switch c {
-	case &e.knoepfe.fussFarbe:
-		e.listeAmFarbKnopf = false
-		e.menueOeffne(listeFarbe, true)
-		return
 	case &e.knoepfe.fussZoom:
 		e.menueOeffne(listeZoom, true)
 		return
@@ -644,7 +640,6 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 		if !e.s.SetzeFeld(f) {
 			return
 		}
-		e.listeAmFarbKnopf = true
 		e.menueOeffne(listeFarbe, true)
 		return
 	}
@@ -654,14 +649,11 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 // listenKnopf ist der Knopf, der das Menü bzw. die Liste i öffnet: der Menütitel oder das Feld der Fußzeile.
 func (e *editor) listenKnopf(i int) *widget.Clickable {
 	switch i {
-	case listeFarbe:
-		if e.listeAmFarbKnopf {
-			if e.s.AktivesFeld() == canvas.FeldFuellung {
-				return &e.knoepfe.fuellung
-			}
-			return &e.knoepfe.farbe
+	case listeFarbe: // nur noch am Farbpaar der Werkzeugleiste (ADR-0031 Nachtrag 14)
+		if e.s.AktivesFeld() == canvas.FeldFuellung {
+			return &e.knoepfe.fuellung
 		}
-		return &e.knoepfe.fussFarbe
+		return &e.knoepfe.farbe
 	case listeZoom:
 		return &e.knoepfe.fussZoom
 	case listeEinstellung:

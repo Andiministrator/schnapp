@@ -235,7 +235,13 @@ var (
 
 // Weitere.
 var (
-	Bibliothek    = Symbol{"library", teile(rahmen(3, 3, 8, 8), rahmen(13, 3, 8, 8), rahmen(3, 13, 8, 8), rahmen(13, 13, 8, 8))}
+	Bibliothek = Symbol{"library", teile(rahmen(3, 3, 8, 8), rahmen(13, 3, 8, 8), rahmen(3, 13, 8, 8), rahmen(13, 13, 8, 8))}
+	// Ansichtsschalter der Fußzeile (ADR-0031 Nachtrag 14): Quadrat an zwei Hilfslinien; Übersicht mit Ausschnitt;
+	// Bild mit einer Reihe Vorschauen darunter.
+	Einrasten   = Symbol{"snap", teile(linie(2, 7, 22, 7), linie(7, 2, 7, 22), akzent(flaeche(7, 7, 10, 10)))}
+	Navigator   = Symbol{"navigator", teile(rahmen(2, 4, 20, 16), akzent(flaeche(10, 9, 8, 7)))}
+	LeisteUnten = Symbol{"recent-bar", teile(rahmen(2, 2, 20, 12), akzent(flaeche(2, 17, 5, 5), flaeche(9.5, 17, 5, 5),
+		flaeche(17, 17, 5, 5)))}
 	Einstellungen = Symbol{"settings", teile(linie(3, 6, 21, 6), flaeche(13, 3, 4, 6), linie(3, 12, 21, 12),
 		flaeche(6, 9, 4, 6), linie(3, 18, 21, 18), flaeche(11, 15, 4, 6))}
 )
@@ -250,7 +256,7 @@ func Gruppen() []Gruppe {
 		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken}},
 		{"layers", []Symbol{Sichtbar, Verborgen, Hoch, Runter, Doppeln, Loeschen, Sperren}},
 		{"status", []Symbol{Gespeichert, Ungesichert, Warnung, Fehler}},
-		{"other", []Symbol{Bibliothek, Einstellungen}},
+		{"other", []Symbol{Bibliothek, Einstellungen, Einrasten, Navigator, LeisteUnten}},
 	}
 }
 

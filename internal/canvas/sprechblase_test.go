@@ -427,14 +427,6 @@ func TestSprechblaseSeitenleisteWerkzeug(t *testing.T) {
 	if !i.Farbe || !i.Text || i.Spitze || i.Strich || i.Werkzeug != WerkzeugSprechblase {
 		t.Errorf("Leiste %+v", i)
 	}
-	fz := s.FussFelder(nil)
-	var schrift bool
-	for _, x := range fz {
-		schrift = schrift || x.Art == FeldSchrift
-	}
-	if !schrift {
-		t.Error("Fußzeile ohne Schriftgrad bei der Sprechblase")
-	}
 }
 
 // Die Standard-Spitze bleibt im sichtbaren Bild, auch wenn der Klick nahe am Rand liegt.

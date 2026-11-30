@@ -111,8 +111,8 @@ func TestFarbpaarKlickSchmalOeffnetListe(t *testing.T) {
 		t.Fatal("Vorbedingung: Fenster zu breit für den Fall")
 	}
 	l.klickFarbpaar(false)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || !l.e.listeAmFarbKnopf {
-		t.Errorf("schmal: Liste offen %v, welche %d, am Farbfeld %v", l.e.menue.offen, l.e.menue.welches,
-			l.e.listeAmFarbKnopf)
+	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
+		t.Errorf("schmal: Liste offen %v, welche %d, Anker %v, Farbfeld %v", l.e.menue.offen, l.e.menue.welches,
+			l.e.listenAnker(listeFarbe), l.e.farbKnopfRahmen)
 	}
 }

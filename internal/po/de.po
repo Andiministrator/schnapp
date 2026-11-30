@@ -414,6 +414,14 @@ msgid "%d×"
 msgstr "%d×"
 
 msgctxt "status bar"
+msgid "%s: on"
+msgstr "%s: an"
+
+msgctxt "status bar"
+msgid "%s: off"
+msgstr "%s: aus"
+
+msgctxt "status bar"
 msgid "%d.%d×"
 msgstr "%d,%d×"
 
@@ -825,10 +833,6 @@ msgstr "Auswahl %d × %d px"
 msgctxt "status bar"
 msgid "at %d, %d"
 msgstr "bei %d, %d"
-
-msgctxt "status bar"
-msgid "#%02X%02X%02X · %d%%"
-msgstr "#%02X%02X%02X · %d %%"
 
 msgctxt "status bar"
 msgid "%d px"

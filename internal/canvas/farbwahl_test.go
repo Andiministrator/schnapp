@@ -286,18 +286,18 @@ func TestPipette(t *testing.T) {
 	}
 }
 
-// TestFussFeldZeigtAktuelleFarbe: Leiste, Farbfeld links und Fußzeile zeigen dieselbe Farbe — die des gewählten
-// Objekts, sonst die des Werkzeugs (Sichtprobe #189: nach Strg+Z zeigte die Fußzeile noch die Werkzeugfarbe).
-func TestFussFeldZeigtAktuelleFarbe(t *testing.T) {
+// TestAktuelleFarbe: Leiste und Farbfeld links zeigen dieselbe Farbe — die des gewählten Objekts, sonst die des
+// Werkzeugs (Sichtprobe #189; die Fußzeile zeigt seit ADR-0031 Nachtrag 14 keine Farbe mehr).
+func TestAktuelleFarbe(t *testing.T) {
 	s, _, p := sitzung(t)
 	s.SetzeFarbe(Beschriftungsfarben[2])
 	s.Auswahl = p // roter Pfeil, Werkzeugfarbe grün
-	if c := feld(t, s.FussFelder(nil), FeldFarbe).Farbe; c != rot.Farbe || s.AktuelleFarbe() != rot.Farbe {
-		t.Errorf("mit Auswahl: Fußfeld %v, aktuell %v, erwartet %v", c, s.AktuelleFarbe(), rot.Farbe)
+	if c := s.AktuelleFarbe(); c != rot.Farbe {
+		t.Errorf("mit Auswahl: aktuell %v, erwartet %v", c, rot.Farbe)
 	}
 	s.Auswahl = 0
-	if c := feld(t, s.FussFelder(nil), FeldFarbe).Farbe; c != Beschriftungsfarben[2] {
-		t.Errorf("ohne Auswahl: Fußfeld %v", c)
+	if c := s.AktuelleFarbe(); c != Beschriftungsfarben[2] {
+		t.Errorf("ohne Auswahl: %v", c)
 	}
 }
 

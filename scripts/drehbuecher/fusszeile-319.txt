@@ -1,0 +1,35 @@
+# Sichtprobe ADR-0031 Nachtrag 14 (Karte #319): Fußzeile ohne Farbe und Schriftgrad; Angaben, Ansichtsschalter, Zoom.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/fusszeile-319.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Erwartet (1600 × 1000, Skala 1; Lagen: Einrasten 1441–1471, Navigator 1471–1501, Leiste 1501–1531, Zoom 1531–1600;
+# im Drehbuch-Lauf ist die Leiste der Aufnahmen aus, ihr Schalter nicht grün):
+#  01 Start: rechts „Bild 1200 × 800“, „gespeichert“, drei Symbolknöpfe (Einrasten und Navigator grün, Leiste nicht),
+#     ganz rechts „100 % ▾“ (bzw. die Zoomstufe); kein Farbfeld.
+#  02 Zeiger über dem Bild und ein Kasten gezogen und gewählt: „bei x, y“ und „Auswahl … px“ zwischen Bild und Stand.
+#  03 Zeiger über dem Schalter Einrasten: links „An Objekten einrasten: an“.
+#  04 Klick auf Einrasten: Knopf nicht mehr grün, links „An Objekten einrasten: aus“.
+#  05 Klick auf das Zoomfeld ganz rechts: Liste der Zoomstufen über dem Feld.
+#  06 Esc schließt die Liste.
+warte 800
+taste Strg+Umschalt+B
+warte 300
+foto 01-start
+taste R
+druecke 400 300
+bewege 700 500 5
+loslassen
+warte 300
+bewege 600 450
+warte 300
+foto 02-auswahl
+bewege 1455 985
+warte 300
+foto 03-hinweis-einrasten
+klick 1455 985
+warte 300
+foto 04-einrasten-aus
+klick 1565 985
+warte 300
+foto 05-zoomliste
+taste Esc
+warte 300
+foto 06-zu

@@ -2936,16 +2936,6 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgctxt "status bar"
-msgid "#%02X%02X%02X · %d%%"
-msgstr ""
-
-#: internal/ui/oberflaeche.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
-msgctxt "status bar"
-msgid "%d px"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgctxt "status bar"
 msgid "Image %d × %d"
 msgstr ""
 
@@ -2965,6 +2955,16 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "saved"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgctxt "status bar"
+msgid "%s: off"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgctxt "status bar"
+msgid "%s: on"
 msgstr ""
 
 #: internal/ui/ocr.go
@@ -3157,6 +3157,11 @@ msgstr ""
 #: internal/ui/schattenleiste.go
 msgctxt "shadow"
 msgid "Color"
+msgstr ""
+
+#: internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
+msgctxt "status bar"
+msgid "%d px"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

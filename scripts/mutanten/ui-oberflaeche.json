@@ -80,8 +80,8 @@
     "name": "U2 Fußzeile lässt bei schmalem Fenster kein Feld weg",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "if x-breite < grenze {",
-    "neu": "if false {"
+    "alt": "if x-breite < grenze { // links bleibt Platz",
+    "neu": "if false { // links bleibt Platz"
   },
   {
     "name": "U3 Überfahren wechselt auch ein per Taste geöffnetes Menü",
@@ -147,13 +147,6 @@
     "neu": "Gestaucht: false, Ausgabe"
   },
   {
-    "name": "U12 Fußfeld Schrift nimmt bei gewähltem Text den Grad des Werkzeugs",
-    "datei": "internal/canvas/fusszeile.go",
-    "paket": "./internal/canvas",
-    "alt": "Grad: int(math.Round(text.Schriftgrad))}",
-    "neu": "Grad: int(math.Round(s.Stil.Schriftgrad))}"
-  },
-  {
     "name": "U13 Esc bei per Taste geöffnetem Menü gibt den Fokus nie an den Titel",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
@@ -175,10 +168,59 @@
     "neu": "if _, ok := ev.(pointer.Event); ok {\n\t\t\treturn"
   },
   {
-    "name": "U16 Farbfeld der Fußzeile wirkt während des Speicherns",
+    "name": "U16 Zoomfeld der Fußzeile wirkt während des Speicherns",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "if e.knoepfe.fussFarbe.Clicked(gtx) && an() {",
-    "neu": "if e.knoepfe.fussFarbe.Clicked(gtx) {"
+    "alt": "if e.knoepfe.fussZoom.Clicked(gtx) && an() {",
+    "neu": "if e.knoepfe.fussZoom.Clicked(gtx) && (an() || true) {"
+  },
+  {
+    "name": "FS1 grauer Schalter wirkt",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if en, ok := e.ansichtEintrag(akt); ok && en.an {",
+    "neu": "if en, ok := e.ansichtEintrag(akt); ok || en.an {"
+  },
+  {
+    "name": "FS2 Schalter der Leiste fehlt",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "ff = append(ff[:n-1:n-1], canvas.FussFeld{Art: canvas.FeldLeiste, Schalter: true}, ff[n-1])",
+    "neu": "ff = append(ff[:n-1:n-1], ff[n-1])"
+  },
+  {
+    "name": "FS3 Schalterzustand nicht aus dem Menü",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tff[i].An = en.aktiv",
+    "neu": "\t\tff[i].An = en.aktiv || true"
+  },
+  {
+    "name": "FS4 Hinweis nennt den falschen Zustand",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif en.aktiv {\n\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)",
+    "neu": "\t\tif !en.aktiv {\n\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)"
+  },
+  {
+    "name": "FS5 Klick auf einen Schalter wirkt nicht",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.fuehreAus(gtx, akt, true)\n",
+    "neu": "\t\t\t_ = akt\n"
+  },
+  {
+    "name": "FS6 Auswahl mehrerer nur aus dem letzten",
+    "datei": "internal/canvas/fusszeile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tr.Max.X, r.Max.Y = max(r.Max.X, g.Max.X), max(r.Max.Y, g.Max.Y)",
+    "neu": "\t\tr.Max.X, r.Max.Y = g.Max.X, g.Max.Y"
+  },
+  {
+    "name": "FS7 Zoomliste nicht am Zoomfeld",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if r, ok := e.fussFeldRahmen[canvas.FeldZoom]; ok {",
+    "neu": "if r, ok := e.fussFeldRahmen[canvas.FeldBild]; ok {"
   }
 ]

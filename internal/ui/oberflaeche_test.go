@@ -209,16 +209,6 @@ func TestFusszeileFelder(t *testing.T) {
 	if !l.e.s.Eingepasst() {
 		t.Error("Eintrag Einpassen passt nicht ein")
 	}
-	l.e.s.Auswahl = 0
-	farbFeld := l.e.fussFeldRahmen[canvas.FeldFarbe]
-	l.klick(farbFeld.Min.Add(farbFeld.Max).Div(2))
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe {
-		t.Fatalf("Klick auf das Farbfeld der Fußzeile: Liste offen %v (%d)", l.e.menue.offen, l.e.menue.welches)
-	}
-	l.klick(l.e.menue.rahmen[1].Min.Add(l.e.menue.rahmen[1].Max).Div(2))
-	if l.e.s.Stil.Farbe != canvas.Beschriftungsfarben[1] {
-		t.Errorf("Farbliste der Fußzeile, Eintrag 2: Farbe %v", l.e.s.Stil.Farbe)
-	}
 	if text := fussText(canvas.FussFeld{Art: canvas.FeldStand, Ungesichert: true}); text != "unsaved" {
 		t.Errorf("Stand: %q", text)
 	}
@@ -340,7 +330,12 @@ func TestHinweisAmWerkzeugknopfNenntKuerzel(t *testing.T) {
 // Drittel, das der Meldung gehört. Ein breites Fenster zeigt alle.
 func TestFusszeileLaesstFelderWeg(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	alle := len(l.e.s.FussFelder(l.e.zeigerAnsicht()))
+	alle := len(l.e.fussFelder())
+	for _, f := range l.e.fussFelder() { // der Schalter der Leiste ist im Testlauf grau, wird aber gezeichnet
+		if f.Art == canvas.FeldLeiste && f.An {
+			t.Error("Leiste im Testlauf an")
+		}
+	}
 	if got := len(l.e.fussRahmen); got != alle {
 		t.Fatalf("breites Fenster: %d von %d Feldern", got, alle)
 	}
@@ -494,14 +489,64 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 			t.Fatalf("Tab %d im Abschnitt Ebenen: Fokus woanders (%s)", i+1, menueFokusName(l))
 		}
 	}
-	l.r.MoveFocus(key.FocusForward)
-	l.setle()
-	if !l.fokus(&l.e.knoepfe.fussFarbe) {
-		t.Fatalf("erstes Tab nach dem Farbwähler: Fokus nicht auf dem Fußfeld Farbe (%s)", menueFokusName(l))
+	// Dann die Fußzeile in der Reihenfolge des Bildschirms: Schalter Einrasten, Navigator (die Leiste der Aufnahmen ist
+	// im Testlauf aus und ihr Schalter grau, also kein Ziel), Zoom (ADR-0031 Nachtrag 14).
+	for _, z := range []struct {
+		c    any
+		name string
+	}{{&l.e.knoepfe.fussEinrasten, "Einrasten"}, {&l.e.knoepfe.fussNavigator, "Navigator"},
+		{&l.e.knoepfe.fussZoom, "Zoom"}} {
+		l.r.MoveFocus(key.FocusForward)
+		l.setle()
+		if !l.fokus(z.c) {
+			t.Fatalf("Tab nach dem Farbwähler: Fokus nicht auf dem Fußfeld %s (%s)", z.name, menueFokusName(l))
+		}
 	}
-	l.r.MoveFocus(key.FocusForward)
-	l.setle()
-	if !l.fokus(&l.e.knoepfe.fussZoom) {
-		t.Errorf("zweites Tab: Fokus nicht auf dem Fußfeld Zoom (%s)", menueFokusName(l))
+}
+
+// ADR-0031 Nachtrag 14 (Karte #319): Die Schalter der Fußzeile wirken wie ihre Einträge im Menü Ansicht, per Maus und
+// per Tastatur; unter dem Zeiger nennt die linke Seite Name und Zustand; ein grauer Schalter (Leiste ohne Bibliothek)
+// tut nichts. Farbe und Schriftgrad stehen nicht mehr in der Fußzeile.
+func TestFussSchalter(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	for _, f := range l.e.fussFelder() {
+		if f.Art == canvas.FeldBild && fussText(f) == "" {
+			t.Error("Feld Bild ohne Text")
+		}
+	}
+	ein := l.e.fussFeldRahmen[canvas.FeldEinrasten]
+	nav := l.e.fussFeldRahmen[canvas.FeldNavigator]
+	leiste, leisteDa := l.e.fussFeldRahmen[canvas.FeldLeiste]
+	zoom := l.e.fussFeldRahmen[canvas.FeldZoom]
+	if ein.Empty() || nav.Empty() || !leisteDa || !(ein.Max.X <= nav.Min.X && nav.Max.X <= leiste.Min.X &&
+		leiste.Max.X <= zoom.Min.X) {
+		t.Fatalf("Lage: Einrasten %v, Navigator %v, Leiste %v, Zoom %v", ein, nav, leiste, zoom)
+	}
+	l.klick(mitte(ein))
+	if l.e.s.EinrastenAn() {
+		t.Error("Klick auf Einrasten schaltet nicht aus")
+	}
+	l.klick(mitte(nav))
+	if l.e.s.NavigatorAn() {
+		t.Error("Klick auf Navigator schaltet nicht aus")
+	}
+	l.fokusiere(&l.e.knoepfe.fussEinrasten)
+	l.taste(key.NameReturn, 0)
+	if !l.e.s.EinrastenAn() {
+		t.Error("Enter auf Einrasten schaltet nicht ein")
+	}
+	if got, soll := l.e.fussSchalterText(l.gtx()), "Snap to objects: on"; got != soll {
+		t.Errorf("Hinweis mit Fokus %q, soll %q", got, soll)
+	}
+	// Grau: Die Leiste der Aufnahmen gibt es im Testlauf nicht; ein Klick ändert nichts und öffnet nichts.
+	an := l.e.unten.an
+	l.klick(mitte(leiste))
+	if l.e.unten.an != an || l.e.menue.offen {
+		t.Errorf("grauer Schalter Leiste wirkt: an %v→%v, Menü offen %v", an, l.e.unten.an, l.e.menue.offen)
+	}
+	for _, f := range l.e.fussFelder() {
+		if fussText(f) == "" && !f.Schalter {
+			t.Errorf("Feld %d ohne Text", f.Art)
+		}
 	}
 }

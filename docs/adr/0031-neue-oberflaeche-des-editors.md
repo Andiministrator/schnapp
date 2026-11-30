@@ -496,3 +496,27 @@ den Tastaturfokus, aber nie während einer Texteingabe (dort sind Pfeile Teil de
 
 **Erwogene Alternativen.** Farbwähler je Feld in jedem Abschnitt (doppelter Platz, drei Hex-Felder); Ziel nur über das
 Farbpaar links (unsichtbar, wenn die Leiste offen ist); Richtung als Liste von acht Pfeilen (kein Zwischenwinkel).
+
+## Nachtrag 14 (30.11.2026): Fußzeile ohne Doppelungen — Angaben, Ansichtsschalter, Zoom (Karte #319)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Vorschlag Andi 25.11.2026, „Vorbilder ansehen“).
+
+**Vorbilder:** Paint.NET legt links den Hinweis des Werkzeugs, rechts Bildgröße, Zeigerort (mit Einheit), Auswahl und
+Zoom ab; Krita zeigt Auswahlmodus, Pinselvorgabe, Farbraum, Bildgröße und Zoom; GIMP Zeigerort, Einheit, Zoom und
+Meldung; Snagit unten die Leiste der letzten Aufnahmen und den Zoom. Keines zeigt die Zeichenfarbe in der Statusleiste;
+Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Rand.
+
+1. **Reihenfolge** von links: Meldung bzw. Hinweis des Werkzeugs; rechtsbündig die Angaben **Bild** (Ansicht → Ausgabe),
+   **Zeiger** (Ort im Original), **Auswahl** (Größe des gewählten Objekts, bei mehreren die Größe ihres gemeinsamen
+   Rahmens, auch während des Zugs), **Stand** (ungesichert/gespeichert); dann die **Ansichtsschalter** Einrasten,
+   Navigator, Leiste der letzten Aufnahmen als Symbolknöpfe (an: grün gefüllt wie ein aktives Werkzeug); ganz rechts
+   **Zoom** mit Liste. Wird es eng, fallen die Angaben von links her weg (zuerst Bild), Schalter und Zoom zuletzt.
+2. **Farbe und Schriftgrad entfallen** in der Fußzeile: Die Farbe steht im Farbpaar unter der Werkzeugleiste und in der
+   rechten Leiste, der Schriftgrad in der rechten Leiste. Die Farbliste (`listeFarbe`) bleibt am Farbknopf der
+   Werkzeugleiste. Ein Schnellstil-Umschalter an ihrer Stelle unterbleibt: Die Schnellstile stehen in der rechten
+   Leiste, ein zweiter Ort wäre wieder eine Doppelung.
+3. **Schalter** wirken wie die Einträge im Menü Ansicht (dieselben Aktionen, dieselben Bedingungen: grau, wenn der
+   Menüeintrag grau ist); unter dem Zeiger oder mit Fokus nennt die linke Seite der Fußzeile Name, Zustand und Kürzel.
+   Tab besucht sie in der Reihenfolge des Bildschirms.
+4. Neue Symbole `icons.Einrasten` (Quadrat an zwei Hilfslinien) und `icons.Navigator` (Übersicht mit Ausschnitt) im
+   bestehenden Raster; `icons.LeisteUnten` (Bild mit einer Reihe Vorschauen; `icons.Bibliothek` bleibt dem Knopf der vollen Ansicht).

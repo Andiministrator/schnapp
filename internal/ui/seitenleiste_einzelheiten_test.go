@@ -26,8 +26,8 @@ func TestZoomListeNachFarbKnopf(t *testing.T) {
 	// Per Tastatur öffnet das Farbfeld links immer die Liste an sich (die Maus zeigt seit F-817 den Farbwähler).
 	l.fokusiere(&l.e.knoepfe.farbe)
 	l.taste(key.NameReturn, 0)
-	if !l.e.menue.offen || !l.e.listeAmFarbKnopf {
-		t.Fatalf("Vorbedingung: Farbliste am Farbfeld offen %v, Merker %v", l.e.menue.offen, l.e.listeAmFarbKnopf)
+	if !l.e.menue.offen || l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
+		t.Fatalf("Vorbedingung: Farbliste am Farbfeld offen %v, Anker %v", l.e.menue.offen, l.e.listenAnker(listeFarbe))
 	}
 	l.taste(key.NameEscape, 0)
 	zoom := l.e.fussFeldRahmen[canvas.FeldZoom]
@@ -39,7 +39,6 @@ func TestZoomListeNachFarbKnopf(t *testing.T) {
 			l.e.menue.rahmen[0], l.e.menue.rahmen[n-1], zoom)
 	}
 	l.taste(key.NameEscape, 0)
-	l.e.listeAmFarbKnopf = true // wie nach einer Farbliste am Farbfeld
 	l.fokusiere(&l.e.knoepfe.fussZoom)
 	l.taste(key.NameReturn, 0)
 	if l.e.listenAnker(listeZoom) != zoom {
@@ -223,22 +222,17 @@ func TestLeisteTastaturfokus(t *testing.T) {
 	if !l.fok(&l.e.knoepfe.fussZoom) {
 		t.Errorf("Esc nach Leertaste: Fokus %s", menueFokusName(l))
 	}
-	// Ebenso am Fußfeld Farbe und am Farbfeld links (Sitzungs-QA N-8); dort hängt die Liste am Farbfeld.
-	for _, f := range []struct {
-		c      any
-		amLink bool
-	}{{&l.e.knoepfe.fussFarbe, false}, {&l.e.knoepfe.farbe, true}} {
-		l.fokusiere(f.c)
-		l.taste(key.NameSpace, 0)
-		if !l.e.menue.offen || l.e.menue.welches != listeFarbe || !l.e.menue.perTasteOffen || menueFokusNr(l) != 0 ||
-			l.e.listeAmFarbKnopf != f.amLink {
-			t.Errorf("Leertaste an %T (Farbfeld links %v): offen %v, per Taste %v, Fokus %d, am Farbfeld %v", f.c, f.amLink,
-				l.e.menue.offen, l.e.menue.perTasteOffen, menueFokusNr(l), l.e.listeAmFarbKnopf)
-		}
-		l.taste(key.NameEscape, 0)
-		if !l.fok(f.c) {
-			t.Errorf("Esc: Fokus %s", menueFokusName(l))
-		}
+	// Ebenso am Farbfeld links (Sitzungs-QA N-8); dort hängt die Liste am Farbfeld.
+	l.fokusiere(&l.e.knoepfe.farbe)
+	l.taste(key.NameSpace, 0)
+	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || !l.e.menue.perTasteOffen || menueFokusNr(l) != 0 ||
+		l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
+		t.Errorf("Leertaste am Farbfeld links: offen %v, per Taste %v, Fokus %d, Anker %v", l.e.menue.offen,
+			l.e.menue.perTasteOffen, menueFokusNr(l), l.e.listenAnker(listeFarbe))
+	}
+	l.taste(key.NameEscape, 0)
+	if !l.fok(&l.e.knoepfe.farbe) {
+		t.Errorf("Esc: Fokus %s", menueFokusName(l))
 	}
 }
 

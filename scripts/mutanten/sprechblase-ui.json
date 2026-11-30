@@ -217,13 +217,6 @@
     "neu": "Spitze: false, "
   },
   {
-    "name": "UB32 Fußzeile zeigt bei der Sprechblase keinen Schriftgrad",
-    "datei": "internal/canvas/fusszeile.go",
-    "paket": "./internal/canvas",
-    "alt": "case textWerkzeug(s.Werkzeug):",
-    "neu": "case s.Werkzeug == WerkzeugText:"
-  },
-  {
     "name": "UB33 Eingebaute Stile der Sprechblase aus der falschen Art",
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
