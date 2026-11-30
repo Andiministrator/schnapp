@@ -503,3 +503,8 @@ laufende Anfrage bleibt wirkungslos.
 Hat eine Aufnahme eine Ausgabeskala, schreibt `--export` (Punkt 3) und MCP `export` das Bild in der Ausgabegröße und
 meldet diese Größe samt `scale` (Prozent). `library_read` liefert das sichtbare Bild dagegen immer in Ansichtspixeln
 (100 %), den Koordinaten von `--annotate`/`annotate`, und nennt `scale`. Einzelheiten: docs/agents.md.
+
+## Hinweis (30.11.2026): Bildeffekte (ADR-0060)
+
+Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
+Nachtrag 1.

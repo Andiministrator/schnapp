@@ -140,8 +140,10 @@ screenshot with `library_read` and annotate in its pixels.
 Image effects (*Image → Border*, *Rounded corners*, *Drop shadow*) also apply only to the outside: `library_read`
 returns the view without them, but an exported picture is larger by the border and the shadow. `export` and
 `--export --json` then report `offset` `[x, y]` and `effect_size` `[w, h]` (both at 100 %), so a point of an exported
-file maps to `point × effect_size[0] / width - offset`, where `width` is the size of the exported file (without a
-size limit this equals `point / (scale / 100) - offset`). `annotate` sets no effects.
+file maps to `x × effect_size[0] / width - offset[0]` and `y × effect_size[1] / height - offset[1]`, where `width` and
+`height` are the size of the exported file (without a size limit this is about `point / (scale / 100) - offset`; each
+axis is rounded on its own). Both fields appear whenever a border or shadow makes the file larger than the view, also
+with `offset` `[0, 0]`. `annotate` sets no effects.
 
 ```json
 {"annotations":[

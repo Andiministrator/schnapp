@@ -2,7 +2,8 @@
 # Rückgängig.
 # Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/skala-419.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
 # Erwartet:
-#  01 Menü Bild offen: unten „Bild verkleinern“ und „Bild vergrößern“ an, „Originalgröße“ grau.
+#  01 Menü Bild offen: „Bild verkleinern“ und „Bild vergrößern“ an, „Originalgröße“ grau; darunter die Gruppe der
+#     Bildeffekte (ADR-0060).
 #  02 Fußzeile „Bildgröße 75 % (900 × 600 px)“, Feld „Bild 1200 × 800 → 900 × 600“; die Leinwand unverändert.
 #  03 noch einmal verkleinert: „Bildgröße 67 % (804 × 536 px)“.
 #  04 Menü Bild: „Originalgröße“ jetzt an.

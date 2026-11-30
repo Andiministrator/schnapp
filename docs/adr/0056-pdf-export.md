@@ -65,3 +65,8 @@ Wege:
 Punkt 3 bezieht sich auf die **Ansicht**: Die Seite ist so groß wie die Ansicht bei 96 dpi mal Faktor des Originals.
 Hat das Dokument eine Ausgabeskala, trägt das PDF das skalierte Bild, und die Auflösung wächst mit der wirksamen Skala
 (`document.Dokument.AusgabeFaktor`); die Seitengröße bleibt.
+
+## Hinweis (30.11.2026): Bildeffekte (ADR-0060)
+
+Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
+Nachtrag 1.

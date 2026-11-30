@@ -1782,4 +1782,9 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
   bestimmen.
 - **Was im Frame rechnet, braucht eine Obergrenze wie das Speichern** (F-1240, offen): Die Vorschau lief durchs Budget,
   das nur für das Rendern im Hintergrund gedacht ist; eine präparierte Datei friert das Fenster 24 s ein.
+- **Mutantendateien nur über den Namen ändern, nie über die Stelle in der Liste** (Sitzungs-QA 30.11.): Ein
+  Python-Nachzug über `m[49]` statt über den Namen überschrieb „Rettung ohne Effekte“ mit dem Muster von „export
+  ohne offset“; erst der Trockenlauf fiel auf. Nach jedem Nachzug `-trocken` und `git diff` der JSON-Datei ansehen.
+- **Ein Feld, das „mit Effekten“ verspricht, braucht die Bedingung „Größe weicht ab“, nicht „Lage weicht ab“**
+  (F-1249): Ein Schatten nach rechts unten vergrößert das Bild, ohne die Ansicht zu verschieben.
 

@@ -120,7 +120,27 @@ func TestMcpBildeffekte(t *testing.T) {
 			besch = w.Beschreibung
 		}
 	}
-	if !strings.Contains(besch, "offset") {
+	if !strings.Contains(besch, "offset") || !strings.Contains(besch, "effect_size[1] / height") {
 		t.Errorf("export-Beschreibung ohne offset: %s", besch)
+	}
+}
+
+// V-1 (Verify b85c80e): Ein Schatten nach rechts unten, dessen Unschärfe nicht über den Versatz reicht, vergrößert das
+// Bild nur rechts und unten — Versatz (0, 0). offset und effect_size stehen trotzdem.
+func TestExportErgebnisSchattenOhneVersatz(t *testing.T) {
+	d, err := document.Neu(testbild(200, 100, 3))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeBildeffekte(document.Bildeffekte{Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 6,
+		Weich: 2, Farbe: color.NRGBA{A: 255}}}); err != nil {
+		t.Fatal(err)
+	}
+	if d.EffektVersatz() != (image.Point{}) || d.EffektGroesse() != image.Pt(208, 108) {
+		t.Fatalf("Versatz %v, Effektgröße %v", d.EffektVersatz(), d.EffektGroesse())
+	}
+	e := exportErgebnis("/x", d)
+	if e.Offset == nil || *e.Offset != [2]int{0, 0} || e.EffectSize == nil || *e.EffectSize != [2]int{208, 108} {
+		t.Errorf("offset %v, effect_size %v", e.Offset, e.EffectSize)
 	}
 }

@@ -457,4 +457,22 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	if len(a.quer) != 1 || !a.quer[0] {
 		t.Errorf("quer %v", a.quer)
 	}
+	// Gegenfall (V-3): eine breite Ansicht (100×90) mit langem Schatten nach unten ist als Bild hochkant (101×121).
+	h, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 100, 90)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.SetzeBildeffekte(document.Bildeffekte{Schatten: document.Schatten{An: true, Winkel: 90, Laenge: 30,
+		Farbe: color.NRGBA{A: 255}}}); err != nil {
+		t.Fatal(err)
+	}
+	if g := h.EffektGroesse(); g.X >= g.Y {
+		t.Fatalf("Effektgröße %v nicht hochkant", g)
+	}
+	if err := druckeDokument(context.Background(), h, "t", &dialog); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.quer) != 2 || a.quer[1] {
+		t.Errorf("hochkant: quer %v", a.quer)
+	}
 }

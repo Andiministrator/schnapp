@@ -10,8 +10,9 @@
 # docs/adr/bilder/0023-naht-durchsichtig-muster.png halten.
 # Koordinaten seit Karte #210 (neue Oberfläche, ADR-0031): Bild 1200x800 bei 100 % ab (226,100); nach dem Stauchen
 # 1200x600 ab (226,200), Naht bei y = 200+286 = 486. Menü per Tastatur: F10 öffnet „Datei“, dreimal Rechts führt zu
-# „Bild“ (Datei, Bearbeiten, Ansicht, Bild), Ende springt auf den letzten bedienbaren Eintrag („Kantenform“, solange eine
-# Naht da ist; „Gestauchtes zurückholen“ ist dann ebenfalls aktiv).
+# „Bild“ (Datei, Bearbeiten, Ansicht, Bild). Mit Naht ist „Ganzes Bild“ grau und „Gestauchtes zurückholen“ an: Pos1
+# trifft „Gestauchtes zurückholen“, einmal Runter „Kantenform“. (Bis #336 sprang Ende auf „Kantenform“; seit #419 und ADR-0060 stehen
+# weitere bedienbare Einträge darunter, Sitzungs-QA 30.11. Q-1.)
 warte 800
 # Rechte Leiste einklappen (ADR-0031 Nachtrag 3): Die Koordinaten unten gelten für die Leinwand ohne sie.
 taste Strg+Umschalt+B
@@ -44,14 +45,15 @@ warte 400
 foto 04-abriss-zoom
 taste Strg+0
 warte 400
-# Menü Bild per Tastatur (F10, dreimal Rechts), Ende springt auf „Kantenform“ (mit Naht an)
+# Menü Bild per Tastatur (F10, dreimal Rechts), Pos1 und einmal Runter auf „Kantenform“ (mit Naht an)
 taste F10
 warte 300
 taste Rechts
 taste Rechts
 taste Rechts
 warte 300
-taste Ende
+taste Pos1
+taste Runter
 warte 300
 foto 05-menue-kantenform
 taste Enter
@@ -70,7 +72,8 @@ taste Rechts
 taste Rechts
 taste Rechts
 warte 300
-taste Ende
+taste Pos1
+taste Runter
 warte 300
 taste Enter
 warte 400

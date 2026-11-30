@@ -74,7 +74,7 @@ NOT copy them to its output, otherwise a later reader would lay stale layers ove
 
 The visible image is any valid PNG image. Schnapp writes the view (section 7) with all annotations rendered, 8 bits per
 channel, scaled to the output size (7.5). A writer SHOULD make its size equal the output size, which is the view size
-computed in section 7.3 unless `s:skala` or an image effect (7.6) is set. A reader MUST NOT depend on the
+computed in section 7.3 unless `s:skala` or a border or drop shadow (7.6) is set. A reader MUST NOT depend on the
 visible image to reconstruct the document: the original comes from `snAO`, everything else from `snAP`. (The
 reference reader does not compare the visible image with the view; it is only used by programs that open the file as a
 plain picture.)
@@ -270,12 +270,14 @@ one row of the original visible (a view of margin only is invalid). Example: `te
 
 `s:skala` sets the size of every picture of the document given to the outside (visible image, exports, clipboard,
 print) as a percentage of the view, without changing the view or any coordinate: output width = `floor((view width x
-s:skala + 50) / 100)` (halves round up), output height likewise, each at least 1.
+s:skala + 50) / 100)` (halves round up), output height likewise, each at least 1. With image effects (7.6) the
+effect size takes the place of the view size, and the limits below also apply at `100`.
 If that exceeds `max_side` or `max_pixels`, the output is
 reduced to the largest size within the limits with the same aspect ratio (the attribute stays as stored). The scale is
 presentation: an invalid value is not damage. The resampling filter is not part of the format (informative: Schnapp
 repeats pixels for integer enlargement and uses Catmull-Rom otherwise). An SVG export keeps the `viewBox` in view
-pixels and sets `width`/`height` to the output size. Example: `testdata/format/scale`.
+pixels (with image effects shifted and enlarged to the effect rectangle, 7.6) and sets `width`/`height` to the output
+size. Example: `testdata/format/scale`.
 
 ### 7.6 Image effects (format version 8)
 
@@ -850,7 +852,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
-| `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves |
+| `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves; one box |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

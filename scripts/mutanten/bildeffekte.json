@@ -339,8 +339,8 @@
     "name": "BE49 export ohne offset",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif v := d.EffektVersatz(); v != (image.Point{}) {",
-    "neu": "\tif false {\n\t\tv := image.Point{}"
+    "alt": "\t\te.Offset = &[2]int{v.X, v.Y}\n",
+    "neu": "\t\t_ = v\n"
   },
   {
     "name": "BE50 Rettung ohne Effekte",
@@ -439,5 +439,19 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\te.EffectSize = &[2]int{g.X, g.Y}\n",
     "neu": "\t\t_ = g\n"
+  },
+  {
+    "name": "BE64 effect_size nur mit Versatz (V-1)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif g := d.EffektGroesse(); g != d.Groesse() {",
+    "neu": "\tif g := d.EffektGroesse(); d.EffektVersatz().X != 0 || d.EffektVersatz().Y != 0 {"
+  },
+  {
+    "name": "BE65 Drucken immer quer (V-3)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "wahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)",
+    "neu": "wahl, err := druckVorbereiten(ctx, titel, true)"
   }
 ]

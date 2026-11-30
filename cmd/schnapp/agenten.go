@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"io/fs"
 	"os"
@@ -32,11 +31,10 @@ type ergebnis struct {
 	// oder größer.
 	Scale int `json:"scale,omitempty"`
 	// Offset ist die Lage der Ansicht in einer exportierten Datei mit Bildeffekten, in Ansichtspixeln (ADR-0060
-	// Punkt 6): Koordinaten aus der Datei erst durch scale/100 teilen, dann offset abziehen. Ohne Rahmen und Schatten
-	// weggelassen.
-	Offset *[2]int `json:"offset,omitempty"`
-	// EffectSize ist die Größe des Bilds mit Effekten vor der Skala (Ansichtspixel), nur mit offset: Der wirksame
-	// Faktor einer begrenzten Ausgabe ist width / effect_size[0] (K-5 aus Kritik 88ed9135).
+	// Punkt 6), EffectSize die Größe des Bilds mit Effekten vor der Skala. Beide stehen, sobald Rahmen oder Schatten
+	// das Bild größer machen als die Ansicht, auch bei Versatz (0, 0) (V-1). Ein Punkt der Datei ist je Achse
+	// x · effect_size[0] / width − offset[0], y · effect_size[1] / height − offset[1] (V-2).
+	Offset     *[2]int `json:"offset,omitempty"`
 	EffectSize *[2]int `json:"effect_size,omitempty"`
 }
 
@@ -45,9 +43,9 @@ type ergebnis struct {
 func exportErgebnis(pfad string, d *document.Dokument) ergebnis {
 	a := d.AusgabeGroesse()
 	e := ergebnis{Path: pfad, Width: a.X, Height: a.Y, Scale: skalaFeld(d)}
-	if v := d.EffektVersatz(); v != (image.Point{}) {
+	if g := d.EffektGroesse(); g != d.Groesse() {
+		v := d.EffektVersatz()
 		e.Offset = &[2]int{v.X, v.Y}
-		g := d.EffektGroesse()
 		e.EffectSize = &[2]int{g.X, g.Y}
 	}
 	return e

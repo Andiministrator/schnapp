@@ -83,3 +83,8 @@ Vorschau im Editor ist nicht Teil dieser Entscheidung.
 
 „Nie größer als bei 96 dpi mal Faktor des Originals“ gilt für die Ansicht: Mit Ausgabeskala druckt Schnapp das
 skalierte Bild bei 96 dpi mal Faktor mal wirksamer Skala (`druckFaktor`), die größte Druckgröße bleibt also gleich.
+
+## Hinweis (30.11.2026): Bildeffekte (ADR-0060)
+
+Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
+Nachtrag 1.

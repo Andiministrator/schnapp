@@ -88,17 +88,30 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
 1. **SVG-Schatten** (F-1239): Der Filter versetzt `SourceAlpha` erst und zeichnet dann weich. Umgekehrt fehlte oben
    und links, was die Unschärfe außerhalb der Filterfläche (= Effektrahmen) gehabt hätte; sichtbar unter einem
    halbdurchsichtigen Rahmen.
-2. **Vorschau und Speicher** (F-1240, F-1241, offen, Karte „Bildeffekte: Vorschau nur als Ring“): `render.Effektrand`
+2. **Vorschau und Speicher** (F-1240, F-1241, offen, Karte #421 „Bildeffekte: Vorschau nur als Ring“): `render.Effektrand`
    rechnet die ganze Effektfläche im Bild des Editors (8K rund 0,75 s, eine präparierte Datei an der Budgetgrenze rund
    24 s), und `render.Bild` hält mit Effekten bis zu vier Vollbilder zugleich; das Budget zählt nur Zeit. Bis zur
    Behebung bewusst so: Alltagsgrößen (bis 4K) bleiben unter 0,2 s.
 3. **Voreinstellung des Schattens** (F-1242): `StandardBildschatten` bleibt in den Grenzen (Länge ≤ 1000, Weich ≤ 200);
    ab Faktor 13 tat „Drop shadow“ sonst still nichts.
 4. **Agenten** (F-1243): Neben `offset` nennen `--export --json` und MCP `export` `effect_size` (Größe mit Effekten bei
-   100 %); der wirksame Faktor auch einer begrenzten Ausgabe ist `width / effect_size[0]`. Punkt 6 ist insoweit
-   ergänzt.
+   100 %); der wirksame Faktor auch einer begrenzten Ausgabe ist je Achse `width / effect_size[0]` bzw.
+   `height / effect_size[1]`. Beide Felder stehen, sobald Rahmen oder Schatten das Bild größer machen als die Ansicht,
+   auch bei Versatz (0, 0) (Sitzungs-QA Q-7, Verify V-1, V-2). Punkt 6 ist insoweit ergänzt.
 5. **Doku** (F-1244): Punkt 7 nennt die Maske statt `clip-path`.
 6. **Drucken** (F-1245): Die Ausrichtung folgt der Effektgröße.
 7. **Tests und Mutanten** (F-1246): Zeichnen der Vorschau ohne Fenster (`TestEditorZeichnetBildeffekte`), Kosten mit
    Sollwerten, Prüfung der Rettungskopie am Abzug mit Effekten, Rundung des Versatzes, `s:rahmen` mit Anhängsel;
    Mutanten BE51 bis BE63.
+
+## Nachtrag 2 (30.11.2026): Verify b85c80e und Sitzungs-QA (Fable; F-1247 bis F-1252)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **`offset` und `effect_size` auch bei Versatz (0, 0)** (F-1249): Beide stehen, sobald Rahmen oder Schatten das Bild
+   größer machen als die Ansicht, nicht erst bei verschobener Ansicht.
+2. **Umrechnung je Achse** (F-1250): `x · effect_size[0] / width − offset[0]`, `y · effect_size[1] / height −
+   offset[1]`; jede Achse wird für sich gerundet.
+3. **Drucken hochkant** (F-1251) mit Test; Drehbuch `stauchkante-formen-96` auf die längere Liste im Menü Bild
+   umgestellt (F-1247); Doku-Nachzug (F-1248, F-1252). Mutanten BE64, BE65.
+

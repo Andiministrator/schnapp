@@ -210,3 +210,8 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    gespeicherte Skala ist und eine begrenzte Ausgabegröße davon abweicht: Faktor = exportierte Breite / `width` aus
    `library_read`. Der Signalweg von `--export` meldet ebenfalls Dateigröße und `scale` (F-1237). §7.5 nennt die
    Rundung ausdrücklich, ADR-0030, ADR-0035, ADR-0056 und ADR-0057 tragen einen Hinweis auf die Ausgabeskala (F-1238).
+
+## Hinweis (30.11.2026): Bildeffekte (ADR-0060)
+
+`AusgabeGroesse` (Nachtrag 3 Punkt 1) rechnet seit ADR-0060 Punkt 4 von der Effektgröße aus (ohne Rahmen und Schatten
+die Ansicht) und ist auch bei 100 % auf `MaxSeite`/`MaxPixel` begrenzt.
