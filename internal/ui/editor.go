@@ -233,9 +233,11 @@ type editor struct {
 	titel     string
 	speichern Speichern
 	bildOp    paint.ImageOp
-	schnell   schnellLeiste  // Abschnitt „Schnellstile“ der rechten Leiste (ADR-0037)
-	meldung   canvas.Meldung // Zeile in der Fußzeile (Speichern, Hinweis, Fehler); Vorrang regelt canvas.StatusZeile (F-151)
-	titelSet  string
+	// randBretter zeigen einen durchsichtigen Rand als Schachbrett unter dem Bild (ADR-0059 Punkt 4), gebaut in bildNeu.
+	randBretter []randBrett
+	schnell     schnellLeiste  // Abschnitt „Schnellstile“ der rechten Leiste (ADR-0037)
+	meldung     canvas.Meldung // Zeile in der Fußzeile (Speichern, Hinweis, Fehler); Vorrang regelt canvas.StatusZeile (F-151)
+	titelSet    string
 
 	// fokusHolen: die Leinwand holt sich beim nächsten Bild den Tastaturfokus (Öffnen, Wechsel; F-907). fokusBleibt:
 	// der laufende Wechsel kam per Taste an einer Vorschau der Leiste, der Fokus bleibt dort (F-912, F-918).
@@ -480,6 +482,10 @@ func (e *editor) bildNeu() {
 	e.kantenStand = stand
 	e.bildOp = paint.NewImageOp(img)
 	e.bildOrt = e.s.Bildflaeche().Min
+	e.randBretter = nil
+	if e.s.D.Leinwand().A < 255 { // durchsichtiger oder durchscheinender Rand: Schachbrett darunter (ADR-0059 Punkt 4)
+		e.randBretter = randBretter(e.s.Raender(), e.s.Bildflaeche())
+	}
 }
 
 // leinwandBild baut die Pixel des Leinwandbilds und liefert den Stand, mit dem es gebaut wurde (ohne Gio, damit ein
@@ -1669,6 +1675,9 @@ func (e *editor) leinwand(gtx layout.Context) {
 	}
 	// Das Bild liegt bei bildOrt (beim Zuschneiden die Vollansicht, ADR-0023 Nachtrag 5) und ist auf sich selbst
 	// begrenzt.
+	for _, rb := range e.randBretter {
+		rb.male(gtx.Ops)
+	}
 	bo := op.Offset(e.bildOrt).Push(gtx.Ops)
 	bi := clip.Rect(image.Rectangle{Max: b.Size()}).Push(gtx.Ops)
 	b.Add(gtx.Ops)
@@ -3200,8 +3209,7 @@ type werkzeugKnopf struct {
 // die der Umriss bzw. seine Stücke berühren — wie der runde Kasten (ADR-0023 Nachträge 17 bis 21).
 func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(document.Punkt) f32.Point, vorschau bool) {
 	b := v.Bereich
-	o := e.s.D.OriginalBild().Rect
-	bild := document.R(document.Pt(float64(o.Min.X), float64(o.Min.Y)), document.Pt(float64(o.Max.X), float64(o.Max.Y)))
+	bild := e.s.D.LeinwandFlaeche() // Original samt Rand (ADR-0059 Punkt 5)
 	if !vorschau && !document.EllipseSichtbar(v, bild) {
 		return // berührt das Bild nicht: nicht abtasten (F-1023, wie der Renderer)
 	}

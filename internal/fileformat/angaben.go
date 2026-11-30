@@ -4,6 +4,7 @@ package fileformat
 
 import (
 	"image"
+	"image/color"
 	"io"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -17,6 +18,7 @@ type Angaben struct {
 	Zuschnitt image.Rectangle
 	Streifen  []document.Streifen
 	Kante     document.Kante // fehlt s:kante (ältere Rettungskopie), KanteZacken wie beim Laden einer Arbeitsdatei
+	Leinwand  color.NRGBA    // Farbe des Rands (ADR-0059); fehlt s:leinwand, durchsichtig
 	Objekte   []document.Objekt
 }
 
@@ -36,7 +38,8 @@ func LeseAngaben(r io.Reader) (_ *Angaben, fehler error) {
 	if _, err := document.PruefeInhalt(g, in.zuschnitt, in.streifen, in.objekte); err != nil {
 		return nil, err
 	}
-	return &Angaben{Groesse: g, Zuschnitt: in.zuschnitt, Streifen: in.streifen, Kante: in.kante, Objekte: in.objekte}, nil
+	return &Angaben{Groesse: g, Zuschnitt: in.zuschnitt, Streifen: in.streifen, Kante: in.kante, Leinwand: in.leinwand,
+		Objekte: in.objekte}, nil
 }
 
 // LeseObjekte liest Objekte aus der Zwischenablage (AngabenSVG eines Dokuments ohne Pixel, ADR-0045 Punkt 2) mit den

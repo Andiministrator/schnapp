@@ -22,9 +22,10 @@ import (
 // 2 nur mit einer Lupe (ADR-0033 Punkt 5), einer Sprechblasen-Spitze (ADR-0021 Nachtrag 13 Punkt 7), einem Pfeil,
 // dessen Spitzen von der Voreinstellung abweichen (ADR-0021 Nachtrag 20), einem gemusterten Strich (ADR-0021
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
-// 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053); die vollständige Liste steht an den Konstanten
+// 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053), 6 nur mit
+// einem Rand (Zuschnitt über das Original hinaus, ADR-0059); die vollständige Liste steht an den Konstanten
 // darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 5
+const FormatVersion = 6
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -34,7 +35,8 @@ const FormatVersion = 5
 // versionMischung die erste mit s:mischung an jeder Ebene (ADR-0048 Punkt 7). Alle sind Version 2. versionFreihand ist
 // die erste mit dem Objekttyp „freihand“ (ADR-0049 Punkt 6): Version 3. versionStempel ist die erste mit dem
 // Objekttyp „stempel“ (ADR-0052 Punkt 4): Version 4. versionSpotlight ist die erste mit s:aussen am Kasten (ADR-0053
-// Punkt 8): Version 5.
+// Punkt 8): Version 5. versionLeinwand ist die erste, in der s:zuschnitt über das Original hinausreichen darf, mit
+// s:leinwand an s:ansicht (ADR-0059 Punkt 6): Version 6.
 const (
 	versionLupe        = 2
 	versionSpitze      = 2
@@ -47,7 +49,18 @@ const (
 	versionFreihand    = 3
 	versionStempel     = 4
 	versionSpotlight   = 5
+	versionLeinwand    = 6
 )
+
+// dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand
+// mindestens versionLeinwand (ADR-0059 Punkt 6).
+func dokumentVersion(d *document.Dokument) int {
+	v := schreibVersion(d.ObjekteOhneZug())
+	if d.HatRand() {
+		v = max(v, versionLeinwand)
+	}
+	return v
+}
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
@@ -678,7 +691,7 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	s := schreiber{rundlauf: true}
 	s.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<svg xmlns="http://www.w3.org/2000/svg"`)
 	s.attr("xmlns:s", ns)
-	s.attr("s:format", strconv.Itoa(schreibVersion(d.ObjekteOhneZug()))) // dieselbe Liste wie s.objekte
+	s.attr("s:format", strconv.Itoa(dokumentVersion(d))) // dieselbe Objektliste wie s.objekte
 	s.attr("width", strconv.Itoa(o.Dx()))
 	s.attr("height", strconv.Itoa(o.Dy()))
 	s.attr("viewBox", fmt.Sprintf("0 0 %d %d", o.Dx(), o.Dy()))
@@ -702,7 +715,10 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	s.WriteString(`</s:meta><s:ansicht`)
 	z := d.Zuschnitt()
 	s.attr("s:zuschnitt", fmt.Sprintf("%d %d %d %d", z.Min.X, z.Min.Y, z.Max.X, z.Max.Y))
-	s.attr("s:kante", d.Kante().Name()) // Form der Stauch-Kante (ADR-0023 Nachtrag 6, docs/format.md 7.1)
+	s.attr("s:kante", d.Kante().Name())            // Form der Stauch-Kante (ADR-0023 Nachtrag 6, docs/format.md 7.1)
+	if l := d.Leinwand(); d.HatRand() && l.A > 0 { // nur mit Rand wirksam (ADR-0059 Punkt 6)
+		s.attr("s:leinwand", fmt.Sprintf("#%02x%02x%02x%02x", l.R, l.G, l.B, l.A))
+	}
 	s.WriteString(`>`)
 	for _, st := range d.Streifen() {
 		s.WriteString(`<s:streifen`)
@@ -731,6 +747,7 @@ type inhalt struct {
 	zuschnitt     image.Rectangle
 	streifen      []document.Streifen
 	kante         document.Kante // s:kante; fehlt es oder ist es unbekannt, KanteZacken (ADR-0023 Nachtrag 6)
+	leinwand      color.NRGBA    // s:leinwand ab Version 6; fehlt es oder ist es ungültig, durchsichtig (ADR-0059)
 	objekte       []document.Objekt
 	meta          Metadaten
 }
@@ -924,18 +941,24 @@ func freihandPfad(pts []document.Punkt) string {
 func hundertstelText(n int64) string { return strconv.FormatFloat(float64(n)/100, 'f', -1, 64) }
 
 func (l *leser) farbe(name string) color.NRGBA {
-	v := l.text(name)
-	// genau `#` und acht Hexziffern, in beiden Schreibweisen (docs/format.md 5.2); kein Leerraum, kein Vorzeichen
-	if len(v) != 9 || v[0] != '#' {
+	c, ok := farbeAusText(l.text(name))
+	if !ok {
 		l.fehler("Farbe %s ungültig", name)
-		return color.NRGBA{}
+	}
+	return c
+}
+
+// farbeAusText liest eine Farbe der Syntax 5.2: genau `#` und acht Hexziffern, in beiden Schreibweisen; kein Leerraum,
+// kein Vorzeichen.
+func farbeAusText(v string) (color.NRGBA, bool) {
+	if len(v) != 9 || v[0] != '#' {
+		return color.NRGBA{}, false
 	}
 	n, err := strconv.ParseUint(v[1:], 16, 32)
 	if err != nil {
-		l.fehler("Farbe %s ungültig", name)
-		return color.NRGBA{}
+		return color.NRGBA{}, false
 	}
-	return color.NRGBA{R: uint8(n >> 24), G: uint8(n >> 16), B: uint8(n >> 8), A: uint8(n)}
+	return color.NRGBA{R: uint8(n >> 24), G: uint8(n >> 16), B: uint8(n >> 8), A: uint8(n)}, true
 }
 
 func (l *leser) strich(name string) document.Strich {
@@ -1143,6 +1166,16 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 					}
 				}
 				in.zuschnitt, hatZuschnitt = image.Rect(z[0], z[1], z[2], z[3]), true
+				// Ein Rand (Zuschnitt über das Original hinaus) gehört zu Version 6 (ADR-0059 Punkt 6): in einer
+				// älteren Datei beschädigt, wie bisher.
+				if version < versionLeinwand && l.err == nil && !in.zuschnitt.In(image.Rect(0, 0, in.breite, in.hoehe)) {
+					l.fehler("Zuschnitt außerhalb des Bilds vor Formatversion %d", versionLeinwand)
+				}
+				// Leinwandfarbe ist Darstellung: fehlt sie, ist sie ungültig oder steht sie in einer älteren Version,
+				// gilt durchsichtig.
+				if version >= versionLeinwand {
+					in.leinwand, _ = farbeAusText(l.a["leinwand"])
+				}
 				// Form der Kante: Fehlt sie (ältere Dateien) oder ist sie unbekannt (neuere Form), gilt zigzag — kein
 				// Schaden, die Kante ist Darstellung (docs/format.md 7.1, Regel 3 in 11).
 				in.kante, _ = document.KanteAus(l.a["kante"])

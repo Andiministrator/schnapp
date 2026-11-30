@@ -314,10 +314,13 @@ func (s *Sitzung) pipetteKlick(p document.Punkt) {
 	s.pipette = false
 	ort, ok := s.ZeigerOrt(s.Abb.ZuAnsicht(p))
 	o := s.D.OriginalBild()
-	if !ok || !ort.In(o.Rect) {
+	if !ok || !ort.In(s.D.LeinwandRahmen()) {
 		return
 	}
-	c := o.NRGBAAt(ort.X, ort.Y)
+	c := s.D.Leinwand() // im Rand die Farbe, die die Ansicht dort zeigt (ADR-0059 Punkt 5)
+	if ort.In(o.Rect) {
+		c = o.NRGBAAt(ort.X, ort.Y)
+	}
 	if c.A == 0 {
 		return
 	}

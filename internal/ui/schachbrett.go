@@ -9,6 +9,7 @@ import (
 
 	"gioui.org/f32"
 	"gioui.org/op"
+	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -90,4 +91,42 @@ func (s *schachbretter) male(o *op.Ops, n document.Naht, laenge, faktor int) {
 	s.ops[achse][u].Add(o)
 	paint.PaintOp{}.Add(o)
 	t.Pop()
+}
+
+// randBrett ist das Schachbrett eines durchsichtigen Rands (ADR-0059 Punkt 4): ein Bild mit einem Pixel je Feld, im
+// selben Raster wie die Bretter der Nähte, auf den Bereich r (Ansichtskoordinaten) beschnitten.
+type randBrett struct {
+	r        image.Rectangle
+	ursprung f32.Point
+	bild     paint.ImageOp
+}
+
+// randBretter baut die Bretter für die Bereiche rs. Ein Feld liegt fest im Raster der Ansicht wie in schachBild. Jeder
+// Bereich wächst um ein Pixel, begrenzt auf flaeche (die Bildfläche): Bei einem Zoom mit Bruchteilen glättet Gio die
+// Kanten des Ausschnitts, und an der Stoßkante zweier Bereiche oder unter der Bildkante bliebe sonst eine Haarlinie des
+// Grunds stehen (Sichtprobe leinwand-337). Das Bild liegt darüber und deckt den Überstand.
+func randBretter(rs []image.Rectangle, flaeche image.Rectangle) []randBrett {
+	var bs []randBrett
+	for _, r := range rs {
+		r = r.Inset(-1).Intersect(flaeche)
+		fx0 := int(math.Floor(float64(r.Min.X) / schachFeld))
+		fy0 := int(math.Floor(float64(r.Min.Y) / schachFeld))
+		fx1 := int(math.Ceil(float64(r.Max.X) / schachFeld))
+		fy1 := int(math.Ceil(float64(r.Max.Y) / schachFeld))
+		ungerade := (fx0+fy0)%2 != 0
+		img := paint.NewImageOp(schachBild(fx1-fx0, fy1-fy0, true, ungerade))
+		img.Filter = paint.FilterNearest
+		bs = append(bs, randBrett{r: r, ursprung: f32.Pt(float32(fx0*schachFeld), float32(fy0*schachFeld)), bild: img})
+	}
+	return bs
+}
+
+// male legt das Brett in seinen Bereich, in Ansichtskoordinaten.
+func (b randBrett) male(o *op.Ops) {
+	c := clip.Rect(b.r).Push(o)
+	t := op.Affine(f32.Affine2D{}.Scale(f32.Pt(0, 0), f32.Pt(schachFeld, schachFeld)).Offset(b.ursprung)).Push(o)
+	b.bild.Add(o)
+	paint.PaintOp{}.Add(o)
+	t.Pop()
+	c.Pop()
 }

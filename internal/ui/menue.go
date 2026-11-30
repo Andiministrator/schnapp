@@ -80,6 +80,20 @@ func kantenMeldung(k document.Kante) string {
 	return i18n.T("Seam style: torn edge")
 }
 
+// leinwandMeldung nennt die Farbe des Rands (Menüeintrag und Fußzeile, ADR-0059 Punkt 3). Eine Farbe außerhalb von
+// canvas.Leinwandfarben (aus einer Datei) heißt „custom“.
+func leinwandMeldung(c color.NRGBA) string {
+	switch c {
+	case canvas.Leinwandfarben[0]:
+		return i18n.T("Canvas: transparent")
+	case canvas.Leinwandfarben[1]:
+		return i18n.T("Canvas: white")
+	case canvas.Leinwandfarben[2]:
+		return i18n.T("Canvas: black")
+	}
+	return i18n.T("Canvas: custom color")
+}
+
 // schliessenEintrag ist der Knopf des Menüeintrags „Schließen“ (nil, wenn es ihn nicht gibt).
 func (e *editor) schliessenEintrag() *widget.Clickable {
 	for i, en := range e.menueEintraege() {
@@ -341,6 +355,21 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 			if e.s.HoleGestauchtesZurueck() {
 				e.bildNeu()
 				e.meldeAnsicht()
+			}
+		}
+	case aktRandErweitern:
+		// Rand an allen Seiten, ein Rückgängig-Schritt (ADR-0059 Punkt 3); neues Bild, neu eingepasst.
+		return func(layout.Context) {
+			if e.s.ErweitereRand() {
+				e.bildNeu()
+				e.meldeAnsicht()
+			}
+		}
+	case aktLeinwand:
+		// Farbe des Rands reihum (ADR-0059 Punkt 3); die Fußzeile nennt die neue. Das Bild baut bildPruefen neu.
+		return func(layout.Context) {
+			if c, ok := e.s.WechsleLeinwand(); ok {
+				e.melde(leinwandMeldung(c), false)
 			}
 		}
 	case aktKantenform:

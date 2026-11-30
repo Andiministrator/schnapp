@@ -255,9 +255,10 @@ func kopieMetadaten(quelle string) fileformat.Metadaten {
 	return m
 }
 
-// zeigtNichtAlles meldet, ob das sichtbare Bild weniger zeigt als das Original (Zuschnitt oder Streifen).
+// zeigtNichtAlles meldet, ob das sichtbare Bild weniger zeigt als das Original (Zuschnitt oder Streifen). Ein Rand allein
+// verbirgt nichts (ADR-0059).
 func zeigtNichtAlles(d *document.Dokument) bool {
-	return len(d.Streifen()) > 0 || d.Zuschnitt() != d.OriginalBild().Rect
+	return len(d.Streifen()) > 0 || !d.OriginalBild().Rect.In(d.Zuschnitt())
 }
 
 // speichernUnterFertig zeigt das Ende des Schreibens in der Fußzeile.

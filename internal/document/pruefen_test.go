@@ -23,7 +23,7 @@ func TestPruefeInhaltWieLaden(t *testing.T) {
 		t.Errorf("Größe %v (%v), Dokument %v", g, err, d.Groesse())
 	}
 	for name, f := range map[string]func() error{
-		"Zuschnitt außerhalb": func() error { _, e := PruefeInhalt(image.Pt(40, 30), image.Rect(0, 0, 99, 99), nil, nil); return e },
+		"Zuschnitt außerhalb": func() error { _, e := PruefeInhalt(image.Pt(40, 30), image.Rect(40, 0, 99, 99), nil, nil); return e },
 		"Zuschnitt leer":      func() error { _, e := PruefeInhalt(image.Pt(40, 30), image.Rect(5, 5, 5, 5), nil, nil); return e },
 		"Streifen ungültig": func() error {
 			_, e := PruefeInhalt(image.Pt(40, 30), image.Rect(0, 0, 40, 30), []Streifen{{Von: -1, Bis: 3}}, nil)

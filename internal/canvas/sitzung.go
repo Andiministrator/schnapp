@@ -524,10 +524,13 @@ func (s *Sitzung) verlauf(f func() error) bool {
 	if s.zug != keinZug || s.gesperrt() {
 		return false
 	}
-	z, g, st := s.D.Zuschnitt(), s.D.Groesse(), s.D.Streifen()
+	z, g, st, lw := s.D.Zuschnitt(), s.D.Groesse(), s.D.Streifen(), s.D.Leinwand()
 	verborgen := s.vorAnsicht()
 	if f() != nil {
 		return false
+	}
+	if s.D.Leinwand() != lw {
+		s.bildAenderung++ // Farbe des Rands zurückgenommen bzw. wiederholt (ADR-0059)
 	}
 	s.bereinigeAuswahl()  // ADR-0039 Punkt 1: Verschwundenes fällt heraus, das oberste übrige rückt nach
 	s.mf.geschaltet = nil // Rückgängig/Wiederholen verwerfen das Gedächtnis von Strg+H/L ausdrücklich (F-971)

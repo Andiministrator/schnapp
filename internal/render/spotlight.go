@@ -11,7 +11,7 @@ func (z zeichner) spotlight(v document.Kasten) error {
 	if v.Fuellung.A > 0 {
 		umriss := document.KastenUmriss(v)
 		z.ellipsenKosten(len(umriss))
-		flaeche := document.SpotlightFlaeche(z.originalRahmen(), umriss)
+		flaeche := document.SpotlightFlaeche(z.leinwandRahmen(), umriss)
 		for _, st := range z.d.Stuecke(document.Reichweite(v)) {
 			zs, ok := z.aufStueck(st)
 			if !ok {

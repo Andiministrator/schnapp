@@ -1,0 +1,62 @@
+# Sichtprobe ADR-0059 (Karte #337): Leinwand erweitern — Rand hinzufügen, Leinwandfarbe, Beschriftung im Rand,
+# Zuschneiden mit Rand, Ganzes Bild.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/leinwand-337.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Erwartet:
+#  01 Menü Bild offen: „Ganzes Bild“, „Gestauchtes zurückholen“, „Kantenform“ grau; „Rand hinzufügen“ an,
+#     „Leinwand: durchsichtig“ grau.
+#  02 Rand ringsum (80 px bei 1200×800), als Schachbrett; Bild eingepasst, kleiner als vorher.
+#  03 Rand weiß, Fußzeile „Leinwand: weiß“.
+#  04 Roter Kasten links oben halb im Rand, halb im Bild; Text „Platz“ (weiß auf Rot) im Rand unten.
+#  05 Werkzeug Zuschneiden: Vollansicht mit Rand, Rahmen mit Griffen am äußeren Rand des Rands.
+#  06 rechte Kante des Rahmens nach innen gezogen: rechts kein Rand mehr, ein Stück Bild abgeschnitten (abgedunkelt).
+#  07 Menü Bild → Ganzes Bild: Rand weg, Kasten und Text, soweit im Rand, verborgen (Fußzeile meldet es).
+# Koordinaten: Bild 1200×800 mit Rand 80 bei 93 % von (194,54) bis (1458,946), das Original ab (268,128). Ein Zug
+# beginnt nur in der Bildfläche (F-150), der Kasten deshalb im Rand bei (220,75).
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 01-menue-bild
+taste Ende
+taste Enter
+warte 500
+foto 02-rand-durchsichtig
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Enter
+warte 500
+foto 03-rand-weiss
+taste R
+warte 200
+ziehe 220 75 420 300
+warte 300
+taste T
+warte 200
+klick 300 880
+warte 300
+schreibe Platz
+taste Enter
+warte 300
+foto 04-beschriftung-im-rand
+taste C
+warte 500
+foto 05-zuschneiden-mit-rand
+ziehe 1458 500 1300 500
+warte 500
+foto 06-rand-rechts-weg
+taste Escape
+warte 300
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Enter
+warte 500
+foto 07-ganzes-bild

@@ -5,6 +5,7 @@ package document
 import (
 	"fmt"
 	"image"
+	"image/color"
 )
 
 // Angaben für die Rettungskopie (ADR-0029): Was eine Bearbeitung ohne Pixel ausmacht, lässt sich auslesen (Objekte,
@@ -56,25 +57,29 @@ type angabenSetzen struct {
 	altZ, neuZ   image.Rectangle
 	altSt, neuSt []Streifen
 	altK, neuK   Kante
+	altL, neuL   color.NRGBA
 }
 
 func (b angabenSetzen) ausfuehren(d *Dokument) {
 	d.objekte = append([]Objekt(nil), b.neuO...)
 	d.setzeAnsicht(b.neuZ, b.neuSt)
 	d.kante = b.neuK
+	d.leinwand = b.neuL
 }
 
 func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 	d.objekte = append([]Objekt(nil), b.altO...)
 	d.setzeAnsicht(b.altZ, b.altSt)
 	d.kante = b.altK
+	d.leinwand = b.altL
 }
 
-// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen und Kantenform in einem einzigen Rückgängig-Schritt
-// (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023 Nachtrag 6). Die Objekte
+// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform und Leinwandfarbe in einem einzigen Rückgängig-Schritt
+// (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023 Nachtrag 6, die Leinwandfarbe
+// seit ADR-0059 Punkt 6). Die Objekte
 // bekommen neue Kennungen; es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen und
 // SetzeKante.
-func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante) error {
+func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
 	}
@@ -109,6 +114,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		altZ: d.zuschnitt, neuZ: z,
 		altSt: append([]Streifen(nil), d.streifen...), neuSt: st,
 		altK: d.kante, neuK: k,
+		altL: d.leinwand, neuL: leinwandNorm(l),
 	})
 	return nil
 }

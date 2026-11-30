@@ -234,8 +234,8 @@
     "name": "EL34 unsichtbare Ellipse abgetastet",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "\t\t\tif !document.EllipseSichtbar(v, z.originalRahmen()) {",
-    "neu": "\t\t\tif false && !document.EllipseSichtbar(v, z.originalRahmen()) {"
+    "alt": "\t\t\tif !document.EllipseSichtbar(v, z.leinwandRahmen()) {",
+    "neu": "\t\t\tif false && !document.EllipseSichtbar(v, z.leinwandRahmen()) {"
   },
   {
     "name": "EL35 Sichtbarkeit zu streng",

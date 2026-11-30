@@ -158,6 +158,9 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktGanzesBild, text: i18n.T("Whole image"), an: s.KannGanzesBild()},
 			{akt: aktZurueckholen, text: i18n.T("Restore cut-out areas"), an: s.KannZurueckholen()},
 			{akt: aktKantenform, text: kantenMeldung(s.D.Kante()), an: s.KannKanteWechseln(), gruppe: true},
+			// Leinwand erweitern (ADR-0059 Punkt 3)
+			{akt: aktRandErweitern, text: i18n.T("Add margin"), an: s.KannRandErweitern(), gruppe: true},
+			{akt: aktLeinwand, text: leinwandMeldung(s.D.Leinwand()), an: s.KannLeinwandWechseln()},
 		}
 	case menueWerkzeuge:
 		var en []menueEintrag

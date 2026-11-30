@@ -260,6 +260,17 @@ func beispiele() []beispiel {
 					Strich: document.Strich{Farbe: color.NRGBA{255, 255, 255, 255}, Breite: 2}})
 			return d
 		}, Metadaten{}, false},
+		{"canvas", func(t *testing.T) *document.Dokument { // Rand um das Bild, Formatversion 6 (ADR-0059)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(-6, -4), document.Pt(20, 14)), Strich: beispielRot})
+			if err := d.SetzeZuschnitt(image.Rect(-8, -6, 72, 54)); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.SetzeLeinwand(color.NRGBA{255, 255, 255, 255}); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),
@@ -701,7 +712,7 @@ func TestFormatLeserRegeln(t *testing.T) {
 		{"Zuschnitt dezimal", viewPNG, ersetzeV(`s:zuschnitt="4 3 60 45"`, `s:zuschnitt="4 3 60 45.5"`), ErrBeschaedigt, "Zuschnitt ungültig"},
 		{"Zuschnitt außerhalb", viewPNG, ersetzeV(`s:zuschnitt="4 3 60 45"`, `s:zuschnitt="4 3 60 49"`), ErrBeschaedigt, "außerhalb des Bilds"},
 		{"Zuschnitt negativ", viewPNG, ersetzeV(`s:zuschnitt="4 3 60 45"`, `s:zuschnitt="-1 3 60 45"`), ErrBeschaedigt, "außerhalb des Bilds"},
-		{"Zuschnitt leer", viewPNG, ersetzeV(`s:zuschnitt="4 3 60 45"`, `s:zuschnitt="4 3 4 45"`), ErrBeschaedigt, "außerhalb des Bilds"},
+		{"Zuschnitt leer", viewPNG, ersetzeV(`s:zuschnitt="4 3 60 45"`, `s:zuschnitt="4 3 4 45"`), ErrBeschaedigt, "Zuschnitt (4,3)-(4,45) leer"},
 		// Streifen (7.2, 7.3)
 		{"Streifen überlappen", viewPNG, ersetzeV(`s:zeilen="false" s:von="30" s:bis="33"`, `s:zeilen="true" s:von="24" s:bis="27"`), ErrBeschaedigt, "überlappen"},
 		{"Streifen von gleich bis", viewPNG, ersetzeV(`s:von="20" s:bis="25"`, `s:von="25" s:bis="25"`), ErrBeschaedigt, "ungültig"},
@@ -842,7 +853,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)

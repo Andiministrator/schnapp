@@ -2640,3 +2640,18 @@ msgstr "Der Druck war beim Schließen des Fensters nicht fertig; der Druckauftra
 
 msgid "The print dialog is open."
 msgstr "Der Druckdialog ist offen."
+
+msgid "Add margin"
+msgstr "Rand hinzufügen"
+
+msgid "Canvas: transparent"
+msgstr "Leinwand: durchsichtig"
+
+msgid "Canvas: white"
+msgstr "Leinwand: weiß"
+
+msgid "Canvas: black"
+msgstr "Leinwand: schwarz"
+
+msgid "Canvas: custom color"
+msgstr "Leinwand: eigene Farbe"

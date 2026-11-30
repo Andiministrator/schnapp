@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 5**
+**Format version: 6**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -144,7 +144,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1` to `5` (version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `6` (version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -199,11 +199,14 @@ The *view* is what the visible image shows. It is derived from the original in t
 
 | Attribute | Value |
 |---|---|
-| `s:zuschnitt` | rectangle `x0 y0 x1 y1` of the original that stays visible. The whole image is `0 0 <width> <height>`. |
+| `s:zuschnitt` | rectangle `x0 y0 x1 y1` of the original that stays visible. The whole image is `0 0 <width> <height>`. From format version 6 it may reach beyond the original (a *margin*, 7.4). |
 | `s:kante` | style of the edge drawn at every squeeze seam (7.2): `tear` (torn paper), `wave` or `zigzag`. Writers SHOULD emit it; files without it remain valid version-1 files, and readers treat a missing value as `zigzag`. |
+| `s:leinwand` | OPTIONAL, format version 6 and later: colour (5.2) of the margin (7.4). Missing, invalid or in a file below version 6: transparent. Writers emit it only if the crop reaches beyond the original and the colour is not fully transparent |
 
-The rectangle MUST be non-empty and lie within the original. A reader canonicalises reversed corners (`x0 > x1`);
-writers MUST write the smaller value first.
+The rectangle MUST be non-empty. In a file below format version 6 it MUST lie within the original (a reader treats
+the file as damaged otherwise). From version 6 on it MUST overlap the original with positive area and may reach beyond
+it, by at most `max_side` on each side; the view (7.3) MUST NOT be wider or higher than `max_side` nor larger than
+`max_pixels`. A reader canonicalises reversed corners (`x0 > x1`); writers MUST write the smaller value first.
 
 `s:kante` is presentation of the document, not of a single seam. If it is missing (files written before the attribute
 existed) or holds any other value (including other letter case or an empty value, or a style of a later version), a
@@ -247,6 +250,14 @@ The view pixel `(vx, vy)` is the original pixel `(ox, oy)` where `ox` runs throu
 no column strip, in order (likewise `oy` for rows). Objects keep their original coordinates. When an object is drawn
 into the view, a point is mapped to `ox - cx0 - (removed columns before ox)`; a point inside a strip falls on the seam
 (the strip's edge).
+
+### 7.4 Margin (format version 6)
+
+If the crop reaches beyond the original, the view has a *margin*: the view pixels whose original pixel (7.3, the same
+mapping continued outside the image) does not exist. Strips lie within the original and never remove margin. A
+reader fills the margin with the colour `s:leinwand` (transparent if missing); it does not fill the transparent gap
+of a squeeze seam (7.2) nor transparent pixels of the original. Objects in the margin are visible like anywhere else
+in the crop. Redaction (section 9) only changes pixels of the original. Example: `testdata/format/canvas`.
 
 ## 8. Objects
 
@@ -322,7 +333,7 @@ from the ellipse sampled as a closed polyline, the chord deviating at most 0.02 
 outline is laid out per quarter from vertex to vertex with half a dash, or a dot, at each vertex.
 
 Spotlight (`s:aussen="true"`, format version 5): the darkened area is the rectangle of the original (united with
-`s:bereich`) minus the outline of the box — the rectangle, the rectangle with the effective corner radius, or the ellipse
+the crop if it reaches beyond the original, 7.4, and with `s:bereich`) minus the outline of the box — the rectangle, the rectangle with the effective corner radius, or the ellipse
 — filled with `s:fuellung`; layer opacity and the other layer attributes apply to it as a whole. A reader that knows
 version 5 MUST NOT draw the fill inside. Informative: Schnapp writes a spotlight as `<g>` holding a `<path>` with both
 rings (`fill-rule="evenodd"`, the outline as arcs) and, if visible, the outline as a box without `s:` attributes; a
@@ -672,7 +683,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 5 | highest value of `s:format` read and written by this version (`5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 6 | highest value of `s:format` read and written by this version (`6` only with a crop beyond the original, 7.4; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -735,7 +746,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="5"` if and only if the document contains a
+7. Write the lowest format version that carries the content: `s:format="6"` if and only if the crop reaches beyond
+   the original (7.4); otherwise `s:format="5"` if and only if the document contains a
    box with `s:aussen="true"` (8.2); otherwise `s:format="4"` if and only if it contains a `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
    `s:format="2"` if and only if the document contains a
    `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or
@@ -790,6 +802,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `callout-cloud` | format version 2: a white thought bubble (`s:form="cloud"`, 8.3) with three circles towards its tip, and one without label colour (only the circles' outlines) |
 | `stamps` | format version 4: a `check` on a green badge, a `warning` on a yellow triangle and a blue `star` without badge (8.10) |
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
+| `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

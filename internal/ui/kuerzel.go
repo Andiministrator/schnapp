@@ -98,6 +98,10 @@ const (
 	aktNeueAufnahme3
 	aktNeueAufnahme5
 	aktNeueAufnahme10
+	// Menü Bild (ADR-0059 Punkt 3): „Add margin“ erweitert die Leinwand um einen Rand, „Canvas: …“ wechselt dessen Farbe
+	// reihum; beide ohne Kürzel.
+	aktRandErweitern
+	aktLeinwand
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)

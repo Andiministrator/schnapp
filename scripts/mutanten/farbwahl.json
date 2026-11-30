@@ -52,8 +52,8 @@
     "name": "F189-9 Pipette wirkt neben dem Bild",
     "datei": "internal/canvas/farbwahl.go",
     "paket": "./internal/canvas",
-    "alt": "\tif !ok || !ort.In(o.Rect) {",
-    "neu": "\tif (false && !ok) || !ort.In(o.Rect) {"
+    "alt": "\tif !ok || !ort.In(s.D.LeinwandRahmen()) {",
+    "neu": "\tif (false && !ok) || !ort.In(s.D.LeinwandRahmen()) {"
   },
   {
     "name": "F189-10 Esc beendet die Pipette nicht",

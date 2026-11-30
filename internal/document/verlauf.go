@@ -194,6 +194,7 @@ func (d *Dokument) Abzug() (*Dokument, error) {
 		objekte:           append([]Objekt(nil), d.objekte...), // Objekte sind Werte; geteilte Zeiger sind Text.Spitze und Freihand.Zug, durch die nie geschrieben wird (neu setzen, ADR-0021 Nachtrag 13, ADR-0049)
 		naechsteID:        d.naechsteID,
 		kante:             d.kante,
+		leinwand:          d.leinwand,
 		geschwaerzt:       d.geschwaerzt,
 		schwaerzStand:     d.schwaerzStand,
 		schwaerzKennungen: d.schwaerzKennungen,

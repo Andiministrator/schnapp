@@ -36,8 +36,9 @@ type Dokument struct {
 	naechsteID int
 	zuschnitt  image.Rectangle // im Original; immer gesetzt, ganzes Bild = keine Beschneidung
 	streifen   []Streifen
-	abbX, abbY abbildung // aus zuschnitt und streifen abgeleitet, nur über setzeAnsicht ändern
-	kante      Kante     // Form der Stauch-Kante (ADR-0023 Nachtrag 6)
+	abbX, abbY abbildung   // aus zuschnitt und streifen abgeleitet, nur über setzeAnsicht ändern
+	kante      Kante       // Form der Stauch-Kante (ADR-0023 Nachtrag 6)
+	leinwand   color.NRGBA // Farbe des Rands, Nullwert durchsichtig (ADR-0059 Punkt 2)
 	verlauf    verlauf
 	zug        *zug
 	// geschwaerzt zählt die wirksamen Schwärzungen seit Neu bzw. dem Laden (Rückgängig zieht ab); VergissVerlauf
@@ -254,7 +255,7 @@ func (d *Dokument) Ansichtsbild() *image.NRGBA { return d.bildAus(d.abbX, d.abbY
 // v + VollVersatz, denn die Streifen vor dem Zuschnittsanfang verschieben nur. ---
 
 func (d *Dokument) vollAbb(zeilen bool) abbildung {
-	return baueAbbildung(image.Rectangle{Max: d.original.Rect.Size()}, d.streifen, zeilen)
+	return baueAbbildung(d.LeinwandRahmen(), d.streifen, zeilen) // mit Rand: Original und Zuschnitt (ADR-0059 Punkt 3)
 }
 
 // VollGroesse ist die Größe der Vollansicht in Pixeln.
@@ -279,7 +280,8 @@ func (d *Dokument) VollAnsichtsbild() *image.NRGBA {
 	return d.bildAus(d.vollAbb(false), d.vollAbb(true))
 }
 
-// bildAus kopiert die Pixel des Originals, die die Abbildungen mx und my behalten.
+// bildAus kopiert die Pixel des Originals, die die Abbildungen mx und my behalten; Pixel außerhalb des Originals (Rand,
+// ADR-0059) bekommen die Leinwandfarbe.
 func (d *Dokument) bildAus(mx, my abbildung) *image.NRGBA {
 	behalten := func(zeilen bool) []int {
 		m := mx
@@ -302,10 +304,19 @@ func (d *Dokument) bildAus(mx, my abbildung) *image.NRGBA {
 	}
 	spalten, zeilen := behalten(false), behalten(true)
 	ziel := image.NewNRGBA(image.Rect(0, 0, len(spalten), len(zeilen)))
+	o := d.original.Rect
+	lw := []byte{d.leinwand.R, d.leinwand.G, d.leinwand.B, d.leinwand.A}
 	for y, oy := range zeilen {
+		innenY := oy >= o.Min.Y && oy < o.Max.Y
 		for x, ox := range spalten {
-			q := d.original.PixOffset(ox, oy)
 			z := ziel.PixOffset(x, y)
+			if !innenY || ox < o.Min.X || ox >= o.Max.X {
+				if lw[3] > 0 {
+					copy(ziel.Pix[z:z+4], lw)
+				}
+				continue
+			}
+			q := d.original.PixOffset(ox, oy)
 			copy(ziel.Pix[z:z+4], d.original.Pix[q:q+4])
 		}
 	}
@@ -314,8 +325,11 @@ func (d *Dokument) bildAus(mx, my abbildung) *image.NRGBA {
 
 // pruefeAnsicht prüft Zuschnitt und Streifen gegen das Original.
 func (d *Dokument) pruefeAnsicht(z image.Rectangle, st []Streifen) error {
-	if z.Empty() || !z.In(d.original.Rect) {
-		return fmt.Errorf("document: Zuschnitt %v außerhalb des Bilds %v", z, d.original.Rect)
+	if z.Empty() {
+		return fmt.Errorf("document: Zuschnitt %v leer", z)
+	}
+	if err := d.pruefeRand(z); err != nil { // darf über das Original hinausreichen (ADR-0059 Punkt 1)
+		return err
 	}
 	if len(st) > MaxStreifen {
 		return fmt.Errorf("document: mehr als %d Streifen", MaxStreifen)
@@ -338,11 +352,12 @@ func (d *Dokument) pruefeAnsicht(z image.Rectangle, st []Streifen) error {
 			return fmt.Errorf("document: Streifen %v und %v überlappen", st[i-1], s)
 		}
 	}
-	// Die Ansicht darf nicht leer werden.
-	if baueAbbildung(z, st, false).groesse() < 1 || baueAbbildung(z, st, true).groesse() < 1 {
+	// Die Ansicht darf nicht leer werden und nicht größer als ein Original (ADR-0059 Punkt 1).
+	gx, gy := baueAbbildung(z, st, false).groesse(), baueAbbildung(z, st, true).groesse()
+	if gx < 1 || gy < 1 {
 		return fmt.Errorf("document: Ansicht wäre leer")
 	}
-	return nil
+	return pruefeAnsichtsGroesse(gx, gy)
 }
 
 func sortiert(st []Streifen) []Streifen {

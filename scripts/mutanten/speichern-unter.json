@@ -68,7 +68,7 @@
     "name": "SU10 kein Hinweis bei Zuschnitt",
     "datei": "internal/ui/speichernunter.go",
     "paket": "./internal/ui",
-    "alt": "\treturn len(d.Streifen()) > 0 || d.Zuschnitt() != d.OriginalBild().Rect",
+    "alt": "\treturn len(d.Streifen()) > 0 || !d.OriginalBild().Rect.In(d.Zuschnitt())",
     "neu": "\treturn len(d.Streifen()) > 0"
   },
   {

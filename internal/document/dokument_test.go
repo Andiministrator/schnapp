@@ -324,7 +324,7 @@ func TestAnsicht(t *testing.T) {
 func TestAnsichtUngueltig(t *testing.T) {
 	d := neu(t, 100, 50)
 	for name, err := range map[string]error{
-		"Zuschnitt außerhalb":   d.SetzeZuschnitt(image.Rect(-1, 0, 10, 10)),
+		"Zuschnitt außerhalb":   d.SetzeZuschnitt(image.Rect(100, 0, 110, 10)),
 		"Zuschnitt leer":        d.SetzeZuschnitt(image.Rect(5, 5, 5, 10)),
 		"Streifen außerhalb":    d.SetzeStreifen([]Streifen{{true, 40, 51}}),
 		"Streifen verkehrt":     d.SetzeStreifen([]Streifen{{false, 10, 10}}),

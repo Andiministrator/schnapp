@@ -32,11 +32,9 @@ func (z zeichner) ellipsenKosten(n int) {
 	}
 }
 
-// originalRahmen ist das ganze Original als Rechteck (Koordinaten der Objekte).
-func (z zeichner) originalRahmen() document.Rechteck {
-	r := z.d.OriginalBild().Rect
-	return document.R(document.Pt(float64(r.Min.X), float64(r.Min.Y)), document.Pt(float64(r.Max.X), float64(r.Max.Y)))
-}
+// leinwandRahmen ist das ganze Original samt Rand als Rechteck (Koordinaten der Objekte, document.LeinwandFlaeche,
+// ADR-0059 Punkt 5).
+func (z zeichner) leinwandRahmen() document.Rechteck { return z.d.LeinwandFlaeche() }
 
 // rahmen zeichnet den eckigen Rahmen um r (Ansicht) mit dem Strich s (RahmenTeile). Liegt er ganz außerhalb des Bilds,
 // wird er nicht zerlegt; ein gemusterter zählt seine Stücke im Aufwand, auch wenn nur ein Teil ins Bild reicht (V-1 der

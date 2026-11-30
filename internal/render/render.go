@@ -622,7 +622,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 			if strich {
 				hw = v.Strich.Breite / 2
 			}
-			if !document.EllipseSichtbar(v, z.originalRahmen()) {
+			if !document.EllipseSichtbar(v, z.leinwandRahmen()) {
 				break // Ring und Füllung berühren das Bild nicht: nicht abtasten (F-1023)
 			}
 			umriss := document.EllipsenUmriss(b)
@@ -636,7 +636,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 					zs.fuelle([][]document.Punkt{pts}, nil, v.Fuellung)
 				})
 			}
-			if strich && document.EllipsenRingSichtbar(b, hw+1, z.originalRahmen()) {
+			if strich && document.EllipsenRingSichtbar(b, hw+1, z.leinwandRahmen()) {
 				sz := ZerlegeEllipse(b, v.Strich)
 				z.ellipsenKosten(len(sz.Teile)) // auch beim vollen Strich: das Zerlegen kostet je Teil (F-1023)
 				z.strichJeStueckMit(sz.ls, v.Strich, sz.Suche)

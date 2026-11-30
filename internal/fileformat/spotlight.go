@@ -30,8 +30,7 @@ func (s *schreiber) spotlight(d *document.Dokument, o document.Kasten) {
 	// Sichtbarkeit am Umriss, mit sichtbarem Rand an der Hülle samt halbem Strich (F-1111, F-1117).
 	verborgen := !s.rundlauf && !d.SpotlightBereichSichtbar(o)
 	if o.Fuellung.A > 0 {
-		g := d.OriginalGroesse()
-		rahmen := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))
+		rahmen := d.LeinwandFlaeche() // Original samt Rand (ADR-0059 Punkt 5)
 		s.WriteString(`<path`)
 		if verborgen {
 			s.attr("d", spotlightPfad(rahmen, document.Kasten{Bereich: document.R(rahmen.Min, rahmen.Min)}))

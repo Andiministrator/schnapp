@@ -20,9 +20,7 @@ func (e *editor) zeichneSpotlightFlaeche(gtx layout.Context, v document.Kasten, 
 	if v.Fuellung.A == 0 {
 		return
 	}
-	g := e.s.D.OriginalGroesse()
-	flaeche := document.SpotlightFlaeche(document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))),
-		document.KastenUmriss(v))
+	flaeche := document.SpotlightFlaeche(e.s.D.LeinwandFlaeche(), document.KastenUmriss(v)) // samt Rand (ADR-0059)
 	e.jeStueck(gtx, document.Reichweite(v), 0, an, vorschau, func(abb func(document.Punkt) f32.Point) {
 		var pfad clip.Path
 		pfad.Begin(gtx.Ops)

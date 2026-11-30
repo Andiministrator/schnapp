@@ -24,7 +24,7 @@ func TestOhnePixel(t *testing.T) {
 	if _, err := OhnePixel(image.Pt(0, 5), image.Rect(0, 0, 0, 5), nil, KanteAbriss); err == nil {
 		t.Error("Größe 0 angenommen")
 	}
-	if _, err := OhnePixel(image.Pt(10, 10), image.Rect(0, 0, 20, 20), nil, KanteAbriss); err == nil {
+	if _, err := OhnePixel(image.Pt(10, 10), image.Rect(10, 0, 20, 20), nil, KanteAbriss); err == nil {
 		t.Error("Zuschnitt außerhalb angenommen")
 	}
 }

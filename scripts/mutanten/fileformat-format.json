@@ -22,7 +22,7 @@
   {"name": "S10 Überlappung achsenübergreifend (QB-6)", "datei": "internal/document/dokument.go", "paket": "./internal/fileformat",
    "alt": "st[i-1].Zeilen == s.Zeilen && ", "neu": ""},
   {"name": "S11 leerer Zuschnitt nicht abgelehnt (QB-6)", "datei": "internal/document/dokument.go", "paket": "./internal/fileformat",
-   "alt": "if z.Empty() || !z.In(d.original.Rect) {", "neu": "if !z.In(d.original.Rect) {"},
+   "alt": "\tif z.Empty() {", "neu": "\tif false {"},
   {"name": "S12 Streifen mit von gleich bis (QB-6)", "datei": "internal/document/dokument.go", "paket": "./internal/fileformat",
    "alt": "|| s.Von >= s.Bis {", "neu": "|| s.Von > s.Bis {"},
   {"name": "K96-1 s:kante nicht geschrieben (Karte #96)", "datei": "internal/fileformat/svg.go", "paket": "./internal/fileformat",

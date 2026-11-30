@@ -276,8 +276,8 @@
     "name": "WZ40 Rettungskopie schwärzt vor den Streifen",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug mit denselben Angaben gelungen\n\t}\n\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err // nicht erreichbar: geprüft wie oben, ohne Zug (sonst schon Abzug gescheitert)\n\t\t}\n\t}\n\treturn nil",
-    "neu": "\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante)"
+    "alt": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug mit denselben Angaben gelungen\n\t}\n\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err // nicht erreichbar: geprüft wie oben, ohne Zug (sonst schon Abzug gescheitert)\n\t\t}\n\t}\n\treturn nil",
+    "neu": "\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand)"
   },
   {
     "name": "WZ41 Streifen der anderen Achse teilen mit",

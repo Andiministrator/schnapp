@@ -1,0 +1,98 @@
+# ADR-0059: Leinwand erweitern (Rand um das Bild) und Bildgröße ändern
+
+## Status
+Akzeptiert (Claude Opus 5.5, 30.11.2026, Karte #337 in Sprint 14; Vorschlag Claude, von Andi am 25.11.2026
+übernommen; 30.11.: „arbeite selbstständig und ziehe auch selbstständig karten usw.“). Baut auf ADR-0008 (nicht
+zerstörend), ADR-0023 (Zuschneiden und Stauchen, Vollansicht nach Nachtrag 5) und docs/format.md §7 auf.
+
+## Kontext
+Beschriftungen brauchen oft Platz **neben** dem Screenshot: ein Text links vom Fenster, ein Pfeil, der von außen auf
+einen Knopf zeigt. Heute endet die Ansicht am Rand des Originals; Objekte dürfen zwar außerhalb liegen, sind dort aber
+verborgen (ADR-0023 Punkt 7). Bildprogramme lösen das mit „Arbeitsfläche erweitern“ (Photoshop: Zuschneiden über den
+Bildrand hinaus, Snagit: Effekt „Canvas“).
+
+Die Ansicht ist in Schnapp schon eine Angabe: Zuschnitt und Streifen bilden das Original auf die Ansicht ab
+(`document.abbildung`). Zwischen zwei Nähten ist die Abbildung eine reine Verschiebung; sie lässt sich ohne Änderung
+über das Original hinaus fortsetzen. Ein Zuschnitt, der über das Original hinausreicht, **ist** also eine erweiterte
+Leinwand — dieselbe Rechnung für Renderer, Editor, Export, Treffer und Einrasten.
+
+„Bildgröße ändern“ (die Ausgabe kleiner oder größer rechnen, etwa eine HiDPI-Aufnahme auf 50 % für eine Anleitung) ist
+eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von irgendetwas.
+
+## Entscheidung
+
+### Teil 1: Leinwand erweitern
+
+1. **Modell:** Der Zuschnitt darf über das Original hinausreichen. Was dort in der Ansicht liegt, ist **Rand**. Die
+   Streifen bleiben im Original (ein Rand lässt sich nicht stauchen); Objekte im Rand sind sichtbar wie überall im
+   Zuschnitt. Grenzen: Der Zuschnitt schneidet das Original mit positiver Fläche (ein Bild ohne Bild gibt es nicht),
+   die Ansicht bleibt höchstens `MaxSeite` breit und hoch und höchstens `MaxPixel` groß (wie ein Original).
+2. **Leinwandfarbe** am Dokument (`document.Dokument.Leinwand`, `color.NRGBA`, Nullwert = durchsichtig), ein
+   Rückgängig-Schritt (`SetzeLeinwand`). Sie füllt nur den Rand — nicht den Spalt einer Naht (bleibt durchsichtig,
+   ADR-0023 Nachtrag 7) und nicht durchsichtige Pixel des Originals.
+3. **Bedienung:**
+   - Menü Bild → **„Add margin“**: erweitert den Zuschnitt um `RandSchritt` = ein Zehntel der kürzeren Seite der
+     Ansicht, mindestens 8 Pixel mal Faktor des Originals, auf ganze Pixel; ein Rückgängig-Schritt. Erweitert wird
+     jede Seite, die am Rand des Originals liegt oder schon Rand hat; eine weggeschnittene Seite bleibt, denn ein Rand
+     soll nie verborgenen Inhalt wieder zeigen (dafür gibt es „Ganzes Bild“). Mehrfach wählen gibt mehr Rand. Was die
+     Grenzen (Punkt 1) überschritte, wird gekürzt; geht nichts mehr oder ist jede Seite weggeschnitten, ist der
+     Eintrag grau.
+   - Menü Bild → **„Canvas: …“** reihum durchsichtig → weiß → schwarz → durchsichtig (wie „Seam style“,
+     ADR-0023 Nachtrag 6); der Eintrag nennt die jetzige Farbe, die Fußzeile die neue. Grau ohne Rand: sonst gälte ein
+     nur angesehenes Bild nach einem Wechsel als geändert, ohne dass sich etwas Sichtbares ändert (wie F-426).
+   - **Zuschneiden** zeigt als Vollansicht Original **und** Zuschnitt (das kleinste Rechteck um beide): Mit den Griffen
+     lässt sich der Rand je Seite verkleinern oder ins Bild hinein schneiden. Über die Vollansicht hinaus ziehen die
+     Griffe nicht — ein Rahmen, der grob über die Bildkante gezogen wird, soll wie bisher an der Kante enden und
+     nicht still einen Rand anlegen. Mehr Rand gibt „Add margin“. (Ein Ziehen mit Strg über die Kante hinaus ist eine
+     mögliche Erweiterung, nicht Teil dieser Entscheidung.)
+   - **„Ganzes Bild“** nimmt auch den Rand zurück (Zuschnitt = Original, wie bisher).
+4. **Darstellung:** Ansichtsbild und Renderer füllen den Rand mit der Leinwandfarbe. Der Editor zeigt einen
+   durchsichtigen Rand als Schachbrett (`internal/ui/schachbrett.go`), wie den Spalt. Die Kanten einer Naht laufen wie
+   bisher über die ganze Ansicht, also auch durch den Rand. Exporte ohne Alpha (JPEG) füllen Durchsichtiges weiß, wie
+   den Spalt.
+5. **Was am Original hängt, bleibt am Original:**
+   - Schwärzen, Verpixeln und Weichzeichnen überschreiben nur Pixel des Originals (unverändert begrenzt); im Rand gibt
+     es nichts zu verbergen.
+   - Die **Lupe** zeigt die Ansicht: Im Rand zeigt sie die Leinwandfarbe (`LupenQuelle`).
+   - Das **Spotlight** dunkelt bis an den Rand der Leinwand ab (Original vereint mit dem Zuschnitt), sonst stünde der
+     Rand hell neben dem abgedunkelten Bild.
+   - Die **Pipette** auf dem Bild liest im Rand die Leinwandfarbe, wie sie die Ansicht zeigt.
+   - Der **Kantenfaktor** (Maße der Naht, Voreinstellungen) folgt weiter dem Original.
+6. **Format (FormatVersion 6, `versionLeinwand`):** `s:zuschnitt` darf über das Original hinausreichen; in einer Datei
+   der Versionen 1 bis 5 ist das beschädigt. Neues Attribut `s:leinwand="#RRGGBBAA"` an `s:ansicht`: Schreiber setzen es
+   nur bei einem Rand und einer nicht durchsichtigen Farbe; fehlt es, ist es ungültig oder steht es in einer älteren
+   Version, gilt durchsichtig (Darstellung, kein Schaden). Geschrieben wird Version 6 nur mit Rand (`schreibVersion`).
+   Beispiel `testdata/format/canvas`, Spezifikation docs/format.md §7.1 und §12.
+   - **SVG-Export:** je Kachel ein `<rect>` in der Leinwandfarbe unter dem eingebetteten Bild (nur bei nicht
+     durchsichtiger Farbe), das Bild nur aus dem Schnitt der Kachel mit dem Original.
+   - Die Arbeitsdatei trägt im sichtbaren Bild den Rand (es ist das gerenderte Bild); das Original bleibt unverändert.
+   - Rettungskopie (`fileformat.Angaben`, `document.SetzeAngaben`) trägt Rand und Farbe mit.
+7. **Nicht in diesem Schritt:** `--annotate` und MCP kennen den Rand nicht (sie beschriften im sichtbaren Bild, ein
+   vorhandener Rand gilt dort als Bild).
+
+### Teil 2: Bildgröße ändern (eigene Karte)
+
+8. Die Bildgröße ist eine **Angabe am Dokument** (Ausgabeskala in Prozent), nicht nur eine Wahl beim Export: Sie soll
+   für alles gelten, was ein Bild nach außen gibt (sichtbares Bild der Arbeitsdatei, Export PNG/JPG/PDF, Kopieren,
+   Drucken), sonst hätte die Aufnahme in der Bibliothek eine andere Größe als ihre Kopie. Der Editor zeigt weiter die
+   Ansicht in Ansichtspixeln, die Fußzeile nennt die Ausgabegröße. Skaliert wird am Ende des Renderns; der SVG-Export
+   setzt nur `width`/`height` (die `viewBox` bleibt). Einzelheiten (Stufen, Filter, Format-Attribut) entscheidet ein
+   Nachtrag bei der Umsetzung.
+
+## Folgen
+- Eine Aufnahme kann ohne Bildbearbeitung Platz für Beschriftungen bekommen, nicht zerstörend und rückgängig.
+- Jede Stelle, die annahm, der Zuschnitt liege im Original, muss den Rand kennen: `bildAus`, Vollansicht, Lupe,
+  Spotlight, SVG-Export, Pipette, Prüfungen beim Laden. Ältere Leser melden eine Datei mit Rand als neuere Fassung.
+- Ein großer Rand vergrößert die Ansicht und damit das Rechenbudget; die Grenzen der Ansicht (Punkt 1) halten es so
+  klein wie ein großes Original.
+
+## Umsetzung (Teil 1)
+- `internal/document/leinwand.go` (Rand, Grenzen, Farbe, `MitRand`, `Raender`), `bildAus` und Vollansicht in
+  `dokument.go`, Lupe in `lupe.go`; `internal/canvas/leinwand.go` (Menüaktionen, `Sitzung.Raender`), Pipette in
+  `farbwahl.go`; Oberfläche: Menü Bild (`aktRandErweitern`, `aktLeinwand`), Schachbrett `randBretter` in
+  `internal/ui/schachbrett.go`; Format in `internal/fileformat/svg.go`, `arbeitsdatei.go`, `angaben.go`, Export in
+  `export.go` und `spotlight.go`; Renderer über `zeichner.leinwandRahmen`.
+- Grenze der Bedienung: Ein Rahmen im Werkzeug Zuschneiden kann den Rand verkleinern, nicht vergrößern (Punkt 3).
+- Tests `internal/{document,fileformat,canvas,render,ui}/leinwand_test.go` (Export gegen Renderer gerastert mit
+  rsvg-convert, Editor über Gio headless), Mutanten `scripts/mutanten/leinwand.json`, Sichtprobe
+  `scripts/drehbuecher/leinwand-337.txt`.

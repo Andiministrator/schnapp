@@ -2685,6 +2685,22 @@ msgid "Seam style: torn edge"
 msgstr ""
 
 #: internal/ui/menue.go
+msgid "Canvas: transparent"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Canvas: white"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Canvas: black"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Canvas: custom color"
+msgstr ""
+
+#: internal/ui/menue.go
 msgid "Schnapp %s — screenshots and annotations for Linux. Free software under the GPL 3.0 or later."
 msgstr ""
 
@@ -2786,6 +2802,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Restore cut-out areas"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Add margin"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

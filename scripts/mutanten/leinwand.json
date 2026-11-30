@@ -1,0 +1,331 @@
+[
+  {
+    "name": "LW1 HatRand immer falsch",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "func (d *Dokument) HatRand() bool { return !d.zuschnitt.In(d.original.Rect) }",
+    "neu": "func (d *Dokument) HatRand() bool { return false }"
+  },
+  {
+    "name": "LW2 LeinwandRahmen nur Original",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "func (d *Dokument) LeinwandRahmen() image.Rectangle { return d.original.Rect.Union(d.zuschnitt) }",
+    "neu": "func (d *Dokument) LeinwandRahmen() image.Rectangle { return d.original.Rect }"
+  },
+  {
+    "name": "LW3 kein linker Rand",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "l, r := max(0, o.Min.X-z.Min.X), max(0, z.Max.X-o.Max.X)",
+    "neu": "l, r := 0, max(0, z.Max.X-o.Max.X)"
+  },
+  {
+    "name": "LW4 Alpha 0 nicht vereinheitlicht",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "\tif c.A == 0 {\n\t\treturn color.NRGBA{}\n\t}\n\treturn c",
+    "neu": "\treturn c"
+  },
+  {
+    "name": "LW5 gleiche Farbe ist ein Schritt",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "\tif c == d.leinwand {\n\t\treturn nil\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "LW6 Zuschnitt neben dem Bild erlaubt",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "if z.Intersect(o).Empty() {",
+    "neu": "if false {"
+  },
+  {
+    "name": "LW7 Koordinaten unbegrenzt",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "if z.Min.X < o.Min.X-MaxSeite ||",
+    "neu": "if false && z.Min.X < o.Min.X-MaxSeite ||"
+  },
+  {
+    "name": "LW8 Ansicht breiter als MaxSeite",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "if x > MaxSeite || y > MaxSeite || x*y > MaxPixel {",
+    "neu": "if x*y > MaxPixel {"
+  },
+  {
+    "name": "LW9 Ansicht größer als MaxPixel",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "if x > MaxSeite || y > MaxSeite || x*y > MaxPixel {",
+    "neu": "if x > MaxSeite || y > MaxSeite {"
+  },
+  {
+    "name": "LW10 Rand an weggeschnittener linker Seite",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "\tif z.Min.X <= o.Min.X {\n\t\tn.Min.X -= s",
+    "neu": "\tif true {\n\t\tn.Min.X -= s"
+  },
+  {
+    "name": "LW11 Rand an weggeschnittener unterer Seite",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "\tif z.Max.Y >= o.Max.Y {\n\t\tn.Max.Y += s",
+    "neu": "\tif true {\n\t\tn.Max.Y += s"
+  },
+  {
+    "name": "LW12 Grenze ohne neuen Rand gerechnet",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "pruefeAnsichtsGroesse(g.X+dx, g.Y+dy) == nil",
+    "neu": "pruefeAnsichtsGroesse(g.X, g.Y) == nil"
+  },
+  {
+    "name": "LW13 Rand ohne Leinwandfarbe",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\tif lw[3] > 0 {",
+    "neu": "\t\t\t\tif false && lw[3] > 0 {"
+  },
+  {
+    "name": "LW14 Rand unten als Bild gelesen",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "innenY := oy >= o.Min.Y && oy < o.Max.Y",
+    "neu": "innenY := oy >= o.Min.Y"
+  },
+  {
+    "name": "LW15 Vollansicht ohne Rand",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "return baueAbbildung(d.LeinwandRahmen(), d.streifen, zeilen)",
+    "neu": "return baueAbbildung(d.original.Rect, d.streifen, zeilen)"
+  },
+  {
+    "name": "LW16 Zuschnitt ohne Randprüfung",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "if err := d.pruefeRand(z); err != nil {",
+    "neu": "if err := error(nil); err != nil {"
+  },
+  {
+    "name": "LW17 Ansicht ohne Größenprüfung",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\treturn pruefeAnsichtsGroesse(gx, gy)",
+    "neu": "\treturn nil"
+  },
+  {
+    "name": "LW18 SetzeAngaben ohne Leinwand",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "altL: d.leinwand, neuL: leinwandNorm(l),",
+    "neu": "altL: d.leinwand, neuL: d.leinwand,"
+  },
+  {
+    "name": "LW19 Rückgängig der Angaben lässt die Leinwand",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "\td.kante = b.altK\n\td.leinwand = b.altL",
+    "neu": "\td.kante = b.altK"
+  },
+  {
+    "name": "LW20 Abzug ohne Leinwand",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\tleinwand:          d.leinwand,\n",
+    "neu": ""
+  },
+  {
+    "name": "LW21 Lupe im Rand leer",
+    "datei": "internal/document/lupe.go",
+    "paket": "./internal/document",
+    "alt": "\t\treturn q.rand\n",
+    "neu": "\t\treturn nil\n"
+  },
+  {
+    "name": "LW22 Lupe liest den Rand im Original",
+    "datei": "internal/document/lupe.go",
+    "paket": "./internal/document",
+    "alt": "\tif !image.Pt(ox, oy).In(q.d.original.Rect) {\n\t\treturn q.rand\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "LW23 Rand ohne Version 6",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif d.HatRand() {\n\t\tv = max(v, versionLeinwand)",
+    "neu": "\tif false {\n\t\tv = max(v, versionLeinwand)"
+  },
+  {
+    "name": "LW24 s:leinwand ohne Rand",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if l := d.Leinwand(); d.HatRand() && l.A > 0 {",
+    "neu": "if l := d.Leinwand(); l.A > 0 {"
+  },
+  {
+    "name": "LW25 Rand in alter Version angenommen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if version < versionLeinwand && l.err == nil &&",
+    "neu": "if false && version < versionLeinwand && l.err == nil &&"
+  },
+  {
+    "name": "LW26 s:leinwand nicht gelesen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "in.leinwand, _ = farbeAusText(l.a[\"leinwand\"])",
+    "neu": "in.leinwand = color.NRGBA{}"
+  },
+  {
+    "name": "LW27 s:leinwand in alter Version gelesen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tif version >= versionLeinwand {\n\t\t\t\t\tin.leinwand",
+    "neu": "\t\t\t\tif true {\n\t\t\t\t\tin.leinwand"
+  },
+  {
+    "name": "LW28 Laden ohne Leinwand",
+    "datei": "internal/fileformat/arbeitsdatei.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := d.SetzeLeinwand(in.leinwand); err != nil {",
+    "neu": "if err := error(nil); err != nil {"
+  },
+  {
+    "name": "LW29 Angaben ohne Leinwand",
+    "datei": "internal/fileformat/angaben.go",
+    "paket": "./internal/fileformat",
+    "alt": "Leinwand: in.leinwand,",
+    "neu": ""
+  },
+  {
+    "name": "LW30 Export ohne Leinwand-Rechteck",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "if l := d.Leinwand(); l.A > 0 && kr != bildteil {",
+    "neu": "if l := d.Leinwand(); l.A > 0 && false {"
+  },
+  {
+    "name": "LW31 Export-Bild nicht aufs Original begrenzt",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "bildteil := kr.Intersect(original.Rect)",
+    "neu": "bildteil := kr"
+  },
+  {
+    "name": "LW32 Renderer: Fläche nur das Original",
+    "datei": "internal/render/strichart.go",
+    "paket": "./internal/render",
+    "alt": "func (z zeichner) leinwandRahmen() document.Rechteck { return z.d.LeinwandFlaeche() }",
+    "neu": "func (z zeichner) leinwandRahmen() document.Rechteck {\n\tg := z.d.OriginalGroesse()\n\treturn document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))\n}"
+  },
+  {
+    "name": "LW33 RandSchritt ohne Mindestmaß",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "return max(RandMin*document.KantenFaktor(d.OriginalGroesse()), min(g.X, g.Y)/RandTeiler)",
+    "neu": "return min(g.X, g.Y) / RandTeiler"
+  },
+  {
+    "name": "LW34 kein gekürzter Schritt an der Grenze",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "lo, hi := 0, schritt",
+    "neu": "lo, hi := 0, 1"
+  },
+  {
+    "name": "LW35 Leinwandfarbe ohne Rand",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.zug == keinZug && !s.gesperrt() && s.D.HatRand()",
+    "neu": "return s.zug == keinZug && !s.gesperrt()"
+  },
+  {
+    "name": "LW36 Farbwechsel baut das Bild nicht neu",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.bildAenderung++ // das Leinwandbild trägt die Farbe des Rands\n",
+    "neu": ""
+  },
+  {
+    "name": "LW37 Farbe wechselt nicht",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "return Leinwandfarben[(i+1)%len(Leinwandfarben)]",
+    "neu": "return Leinwandfarben[i]"
+  },
+  {
+    "name": "LW38 Ränder beim Zuschneiden unverschoben",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "rs[i] = rs[i].Sub(v)",
+    "neu": "rs[i] = rs[i].Sub(v.Mul(0))"
+  },
+  {
+    "name": "LW39 Rückgängig der Farbe baut das Bild nicht neu",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.D.Leinwand() != lw {\n\t\ts.bildAenderung++",
+    "neu": "\tif false && s.D.Leinwand() != lw {\n\t\ts.bildAenderung++"
+  },
+  {
+    "name": "LW40 Pipette nicht im Rand",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "if !ok || !ort.In(s.D.LeinwandRahmen()) {",
+    "neu": "if !ok || !ort.In(o.Rect) {"
+  },
+  {
+    "name": "LW41 kein Schachbrett im Rand",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.randBretter = randBretter(e.s.Raender(), e.s.Bildflaeche())\n",
+    "neu": ""
+  },
+  {
+    "name": "LW42 Schachbrett auch unter deckendem Rand",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "if e.s.D.Leinwand().A < 255 {",
+    "neu": "if true {"
+  },
+  {
+    "name": "LW43 Rand gilt als verborgen",
+    "datei": "internal/ui/speichernunter.go",
+    "paket": "./internal/ui",
+    "alt": "return len(d.Streifen()) > 0 || !d.OriginalBild().Rect.In(d.Zuschnitt())",
+    "neu": "return len(d.Streifen()) > 0 || d.Zuschnitt() != d.OriginalBild().Rect"
+  },
+  {
+    "name": "LW44 Farbeintrag immer an",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: s.KannLeinwandWechseln()},",
+    "neu": "an: true},"
+  },
+  {
+    "name": "LW45 Export-Spotlight nur bis zum Original",
+    "datei": "internal/fileformat/spotlight.go",
+    "paket": "./internal/fileformat",
+    "alt": "rahmen := d.LeinwandFlaeche() // Original samt Rand (ADR-0059 Punkt 5)",
+    "neu": "g := d.OriginalGroesse()\n\t\trahmen := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))"
+  },
+  {
+    "name": "LW46 Editor-Spotlight nur bis zum Original",
+    "datei": "internal/ui/spotlight.go",
+    "paket": "./internal/ui",
+    "alt": "flaeche := document.SpotlightFlaeche(e.s.D.LeinwandFlaeche(), document.KastenUmriss(v))",
+    "neu": "g := e.s.D.OriginalGroesse()\n\tflaeche := document.SpotlightFlaeche(document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))), document.KastenUmriss(v))"
+  },
+  {
+    "name": "LW47 Editor-Ellipse nur im Original",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "bild := e.s.D.LeinwandFlaeche() // Original samt Rand (ADR-0059 Punkt 5)",
+    "neu": "bild := document.R(document.Pt(0, 0), document.Pt(float64(e.s.D.OriginalGroesse().X), float64(e.s.D.OriginalGroesse().Y)))"
+  }
+]

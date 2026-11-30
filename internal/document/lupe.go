@@ -97,6 +97,7 @@ type LupenQuelle struct {
 	l     Lupe
 	qa    Rechteck
 	spalt []spaltNaht
+	rand  []byte // Leinwandfarbe als NRGBA-Bytes, nil bei durchsichtiger (ADR-0059 Punkt 5)
 }
 
 // spaltNaht ist eine Naht, deren Spalt die Quelle in der Ansicht erreichen kann, mit der Mittellinie ihrer Achse.
@@ -110,6 +111,9 @@ type spaltNaht struct {
 // eine Linie je Achse, wie die Kanten im Renderer (F-418), statt einer je Lupe, die das Budget nicht zählt.
 func (d *Dokument) LupenQuelle(l Lupe) *LupenQuelle {
 	q := &LupenQuelle{d: d, l: l, qa: R(d.ZuAnsicht(l.Quelle.Min), d.ZuAnsicht(l.Quelle.Max))}
+	if c := d.leinwand; c.A > 0 {
+		q.rand = []byte{c.R, c.G, c.B, c.A}
+	}
 	f, g := d.KantenFaktor(), d.Groesse()
 	reich := (KantenAuslenkung+KantenSpaltHalb)*float64(f) + 1 // so weit reicht der Spalt höchstens über die Naht
 	for _, n := range d.Naehte() {
@@ -195,12 +199,15 @@ func (q *LupenQuelle) ImSpalt(vx, vy int) bool {
 }
 
 // ansichtspixel liefert die vier Bytes (NRGBA, nur lesen) des Originals, die das Ansichtspixel (vx, vy) zeigt, oder nil
-// (außerhalb der Ansicht oder im Spalt).
+// (außerhalb der Ansicht oder im Spalt). Im Rand (ADR-0059) sind es die Bytes der Leinwandfarbe, nil bei durchsichtiger.
 func (q *LupenQuelle) ansichtspixel(vx, vy int) []byte {
 	ox, okx := q.d.abbX.pixel(vx)
 	oy, oky := q.d.abbY.pixel(vy)
 	if !okx || !oky || q.ImSpalt(vx, vy) {
 		return nil
+	}
+	if !image.Pt(ox, oy).In(q.d.original.Rect) {
+		return q.rand
 	}
 	o := q.d.original.PixOffset(ox, oy)
 	return q.d.original.Pix[o : o+4 : o+4]

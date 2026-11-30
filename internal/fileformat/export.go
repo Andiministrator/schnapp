@@ -277,9 +277,15 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 		ax := 0
 		for _, zx := range intervalle(z.Min.X, z.Max.X, st, false) {
 			b, h := zx[1]-zx[0], zy[1]-zy[0]
+			// Mit Rand (ADR-0059 Punkt 6) reicht eine Kachel über das Original hinaus: Eingebettet wird nur ihr Schnitt
+			// mit dem Original, darunter liegt ein Rechteck in der Leinwandfarbe.
+			kr := image.Rect(zx[0], zy[0], zx[1], zy[1])
+			bildteil := kr.Intersect(original.Rect)
 			var kachel bytes.Buffer
-			if err := png.Encode(&kachel, original.SubImage(image.Rect(zx[0], zy[0], zx[1], zy[1]))); err != nil {
-				return err
+			if !bildteil.Empty() {
+				if err := png.Encode(&kachel, original.SubImage(bildteil)); err != nil {
+					return err
+				}
 			}
 			s.WriteString(`<svg`)
 			s.attr("x", strconv.Itoa(ax))
@@ -292,13 +298,26 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 			s.attr("viewBox", fmt.Sprintf("0 0 %d %d", b, h))
 			s.WriteString(`><g`)
 			s.attr("transform", fmt.Sprintf("translate(%d %d)", -zx[0], -zy[0]))
-			s.WriteString(`><image`)
-			s.attr("x", strconv.Itoa(zx[0]))
-			s.attr("y", strconv.Itoa(zy[0]))
-			s.attr("width", strconv.Itoa(b))
-			s.attr("height", strconv.Itoa(h))
-			s.attr("href", "data:image/png;base64,"+base64.StdEncoding.EncodeToString(kachel.Bytes()))
-			s.WriteString(`/><use href="#objekte"/></g></svg>`)
+			s.WriteString(`>`)
+			if l := d.Leinwand(); l.A > 0 && kr != bildteil {
+				s.WriteString(`<rect`)
+				s.attr("x", strconv.Itoa(zx[0]))
+				s.attr("y", strconv.Itoa(zy[0]))
+				s.attr("width", strconv.Itoa(b))
+				s.attr("height", strconv.Itoa(h))
+				s.farbeSVG("fill", l)
+				s.WriteString(`/>`)
+			}
+			if !bildteil.Empty() {
+				s.WriteString(`<image`)
+				s.attr("x", strconv.Itoa(bildteil.Min.X))
+				s.attr("y", strconv.Itoa(bildteil.Min.Y))
+				s.attr("width", strconv.Itoa(bildteil.Dx()))
+				s.attr("height", strconv.Itoa(bildteil.Dy()))
+				s.attr("href", "data:image/png;base64,"+base64.StdEncoding.EncodeToString(kachel.Bytes()))
+				s.WriteString(`/>`)
+			}
+			s.WriteString(`<use href="#objekte"/></g></svg>`)
 			ax += b
 		}
 		ay += zy[1] - zy[0]
