@@ -178,8 +178,8 @@
     "name": "FS1 grauer Schalter wirkt",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "if en, ok := e.ansichtEintrag(akt); ok && en.an {",
-    "neu": "if en, ok := e.ansichtEintrag(akt); ok || en.an {"
+    "alt": "if en, ok := e.ansichtEintrag(akt); ok && e.schalterBedienbar(en) {",
+    "neu": "if en, ok := e.ansichtEintrag(akt); ok || e.schalterBedienbar(en) {"
   },
   {
     "name": "FS2 Schalter der Leiste fehlt",
@@ -199,8 +199,8 @@
     "name": "FS4 Hinweis nennt den falschen Zustand",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif en.aktiv {\n\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)",
-    "neu": "\t\tif !en.aktiv {\n\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)"
+    "alt": "\t\t\tif en.aktiv {\n\t\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)",
+    "neu": "\t\t\tif !en.aktiv {\n\t\t\t\tt = fmt.Sprintf(i18n.TK(\"status bar\", \"%s: on\"), en.text)"
   },
   {
     "name": "FS5 Klick auf einen Schalter wirkt nicht",
@@ -222,5 +222,75 @@
     "paket": "./internal/ui",
     "alt": "if r, ok := e.fussFeldRahmen[canvas.FeldZoom]; ok {",
     "neu": "if r, ok := e.fussFeldRahmen[canvas.FeldBild]; ok {"
+  },
+  {
+    "name": "FS8 Schalter hinter der Übersicht F1",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
+    "neu": "return en.an && !e.s.SpeichernLaeuft() && !e.einst.offen && !e.bibl.offen"
+  },
+  {
+    "name": "FS9 Schalter während des Speicherns",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
+    "neu": "return en.an && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen"
+  },
+  {
+    "name": "FS10 Fokus vor Zeiger",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "for _, zeiger := range []bool{true, false} {",
+    "neu": "for _, zeiger := range []bool{false, true} {"
+  },
+  {
+    "name": "FS11 Schalterhinweis verdrängt Meldung",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if t := e.fussSchalterText(gtx); t != \"\" && !meldung && !fehler {",
+    "neu": "if t := e.fussSchalterText(gtx); t != \"\" {"
+  },
+  {
+    "name": "FS12 Schalter der Leiste wirkungslos",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\tfor _, a := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator, canvas.FeldLeiste} {\n\t\tif !e.fussKnopf(a).Clicked(gtx) {",
+    "neu": "\tfor _, a := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator} {\n\t\tif !e.fussKnopf(a).Clicked(gtx) {"
+  },
+  {
+    "name": "FS13 Hinweis ohne Kürzel",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if kz := kuerzelText(akt); kz != \"\" {",
+    "neu": "if kz := kuerzelText(akt); false && kz != \"\" {"
+  },
+  {
+    "name": "FS14 Schalter bestätigt keine Texteingabe",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.fuehreAus(gtx, akt, true)\n",
+    "neu": "\t\t\te.fuehreAus(gtx, akt, false)\n"
+  },
+  {
+    "name": "FS15 Enter nur am ersten Schalter",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "&k.fussEinrasten, &k.fussNavigator, &k.fussLeiste,",
+    "neu": "&k.fussEinrasten,"
+  },
+  {
+    "name": "FS16 grauer Schalter ohne Erklärung",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\treturn en.erklaerung\n",
+    "neu": "\t\t\t\treturn \"\"\n"
+  },
+  {
+    "name": "FS17 grauer Schalter nicht erreichbar",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if bedienbar || en.erklaerung != \"\" {",
+    "neu": "if bedienbar {"
   }
 ]

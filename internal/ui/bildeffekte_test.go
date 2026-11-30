@@ -211,15 +211,16 @@ func TestEffektVorschauImHintergrund(t *testing.T) {
 	if e.effekt.antwort != nil {
 		t.Error("neue Rechnung ohne Änderung")
 	}
-	// Eine Rechnung, während der Zuschneiden beginnt (keine Vorschau): Ihr Bild erscheint auch danach nicht.
+	// Eine Rechnung, während der Zuschneiden beginnt (keine Vorschau): Ihr Bild erscheint beim Zuschneiden nicht.
 	l3 := neuerLauf(aktBildEcken)
 	e.effektPruefen()
 	e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
 	e.effektPruefen()
 	close(l3.los)
 	warte(l3)
-	if e.effektAbholen() || e.effekt.da {
-		t.Error("Bild einer verlassenen Rechnung beim Zuschneiden übernommen")
+	e.effektAbholen() // gehalten für nach dem Zuschneiden (F-1268), aber nicht gezeigt
+	if e.effekt.da {
+		t.Error("Bild beim Zuschneiden gezeigt")
 	}
 }
 
@@ -449,5 +450,44 @@ func TestEffektVorschauRechnetNichtDoppelt(t *testing.T) {
 	e.effektPruefen()
 	if e.effekt.hat || e.effekt.da {
 		t.Error("Bild ohne Effekte gehalten")
+	}
+}
+
+// F-1268 (Verify 85018d14 V-1): Kommt die Rechnung während des Zuschneidens an, bleibt ihr Bild (nicht gezeigt) und gilt
+// danach ohne neue Rechnung.
+func TestEffektVorschauZuschneidenWaehrendRechnung(t *testing.T) {
+	e := testEditor(t)
+	alt, altRechnen := effektSofort, effektRechnen
+	t.Cleanup(func() { effektSofort, effektRechnen = alt, altRechnen })
+	effektSofort = 0
+	var mu sync.Mutex
+	gerechnet := 0
+	los := make(chan struct{}, 4)
+	effektRechnen = func(g image.Point, ef document.Bildeffekte) *image.NRGBA {
+		mu.Lock()
+		gerechnet++
+		mu.Unlock()
+		<-los
+		return render.Effektrand(g, ef)
+	}
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+	e.effektPruefen()
+	e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+	e.effektPruefen()
+	los <- struct{}{}
+	frist := time.Now().Add(10 * time.Second)
+	for e.effekt.antwort != nil && time.Now().Before(frist) {
+		e.effektPruefen()
+		time.Sleep(time.Millisecond)
+	}
+	if !e.effekt.hat || e.effekt.da {
+		t.Fatalf("beim Zuschneiden: hat %v (soll true), da %v (soll false)", e.effekt.hat, e.effekt.da)
+	}
+	e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+	e.effektPruefen()
+	mu.Lock()
+	defer mu.Unlock()
+	if !e.effekt.da || e.effekt.antwort != nil || gerechnet != 1 {
+		t.Errorf("nach dem Zuschneiden: da %v, läuft %v, gerechnet %d (soll 1)", e.effekt.da, e.effekt.antwort != nil, gerechnet)
 	}
 }

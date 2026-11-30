@@ -195,3 +195,12 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
 3. **Tests** (F-1259): `TestEffektVorschauRechnetNichtDoppelt` zählt die Rechnungen; Mutanten BE90 bis BE92. BE89
    entfällt mit der Größenprüfung bei `da` (doppelt seit Punkt 2).
 4. **Doku** (F-1260): CLAUDE.md nennt den Mutantenbereich und die ganzzahlige Unschärfe statt `schattenUnter`.
+
+## Nachtrag 6 (30.11.2026): Verify 85018d14 (Fable; F-1268)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+Kommt eine Rechnung der Vorschau während des Zuschneidens an und gehört zu denselben Effekten, hält die Vorschau ihr
+Bild (nicht gezeigt) und zeigt es nach dem Zuschneiden ohne neue Rechnung (`effektAbholen`); vorher wurde es verworfen
+und neu gerechnet. Test `TestEffektVorschauZuschneidenWaehrendRechnung`, Mutanten BE93, BE94. Die Verify-Befunde
+F-1257 bis F-1260 sind damit abgenommen.

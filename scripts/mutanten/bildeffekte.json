@@ -628,5 +628,19 @@
     "paket": "./internal/ui",
     "alt": "\t\t(k.zuschnitt || k.effekte.MitRahmen() || k.effekte.Schatten.Sichtbar()) {",
     "neu": "\t\t(true || k.zuschnitt || k.effekte.MitRahmen() || k.effekte.Schatten.Sichtbar()) {"
+  },
+  {
+    "name": "BE93 Bild beim Zuschneiden verworfen",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "if ohne := e.effekt.schluessel; ohne.zuschnitt {",
+    "neu": "if ohne := e.effekt.schluessel; false && ohne.zuschnitt {"
+  },
+  {
+    "name": "BE94 Bild beim Zuschneiden gezeigt",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.effekt.da = false\n\t\t\t\treturn true",
+    "neu": "\t\t\t\treturn true"
   }
 ]

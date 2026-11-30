@@ -2855,7 +2855,7 @@ func (e *editor) leertasteGilt(gtx layout.Context) bool {
 }
 
 // leertastenZiele sind die Knöpfe, an denen die Leertaste wie Enter ein Menü oder eine Liste mit Fokus auf dem ersten
-// Eintrag öffnet: die Menütitel und die Felder mit Liste (Fußfelder Farbe und Zoom, Farbfeld links; Sitzungs-QA A-6).
+// Eintrag öffnet: die Menütitel und die Felder mit Liste (Zoomfeld der Fußzeile, Farbfeld links; Sitzungs-QA A-6).
 func (e *editor) leertastenZiele() []event.Tag {
 	var z []event.Tag
 	for i := range e.menue.titel {

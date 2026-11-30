@@ -756,3 +756,33 @@ func TestBibliothekFussSchalterFokusVorAnsicht(t *testing.T) {
 	l.taste(key.NameEscape, 0)
 	l.bibRuhig()
 }
+
+// Kritik #319 K-5 (HM3, HM8): Mit Bibliothek schaltet der Schalter die Leiste der letzten Aufnahmen; der Hinweis nennt
+// Zustand und Kürzel.
+func TestFussSchalterLeisteMitBibliothek(t *testing.T) {
+	alt := leisteUhr
+	leisteUhr = func() time.Time { return time.Date(2026, 11, 24, 18, 0, 0, 0, time.UTC) }
+	t.Cleanup(func() { leisteUhr = alt })
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
+	l.setle()
+	r, ok := l.e.fussFeldRahmen[canvas.FeldLeiste]
+	if !ok {
+		t.Fatal("Schalter der Leiste fehlt")
+	}
+	an := l.e.unten.an
+	l.maus(pointer.Move, mittenPunkt(r), 0)
+	l.setle()
+	zustand := "off"
+	if an {
+		zustand = "on"
+	}
+	if got, soll := l.e.fussSchalterText(l.gtx()), "Recent captures: "+zustand+" ("+kuerzelText(aktLeiste)+")"; got != soll {
+		t.Errorf("Hinweis %q, soll %q", got, soll)
+	}
+	l.klick(mittenPunkt(r))
+	l.setle()
+	if l.e.unten.an == an {
+		t.Errorf("Klick schaltet die Leiste nicht: an %v", l.e.unten.an)
+	}
+	l.ruhig()
+}

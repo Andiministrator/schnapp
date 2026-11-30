@@ -1793,6 +1793,11 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
   darunter aber nie Over statt Src: der Umweg über vormultipliziert ändert durchscheinende Pixel. Und nie „alles oder
   nichts“ prüfen (F-1254): Ein einziges durchsichtiges Pixel (Naht-Spalt, Rand) kippte den schnellen Weg; je Kachel
   und je Lauf entscheiden, und Messungen mit dem Normalfall statt dem Bestfall nennen.
+- **Ein neuer Knopf erbt keine Sperren** (Kritik #319, F-1261/F-1262): Die Schalter der Fußzeile wirkten hinter der
+  Übersicht F1 und während des Speicherns, weil die Sperren am Menü hingen, nicht an der Handlung. Gio bedient die
+  Leertaste am fokussierten Knopf selbst — die Sperre gehört in die Auswertung des Klicks, für alle Wege zugleich.
+- **Zwei Wege eines Umschalters nie ohne Prüfung dazwischen** (#319, Mutant FS8): Leertaste und Enter nacheinander auf
+  denselben Schalter — schalten beide, steht er wieder wie vorher, und der Test ist grün. Nach jedem Weg prüfen.
 - **Während ein Prüf-Agent läuft, keinen anderen Strang im selben Baum umbauen** (Verify 72db1250, F-790): Der Umbau der
   Fußzeile (#319) entfernte `canvas.FeldFarbe`, während der Verify `./internal/ui` im Hauptbaum testen wollte — der
   Baum baute nicht, der Prüfer musste eine Kopie per `git archive` anlegen. Entweder warten oder die zweite Karte in

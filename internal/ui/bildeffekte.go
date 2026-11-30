@@ -137,6 +137,16 @@ func (e *editor) effektAbholen() bool {
 			e.effektSetze(a.bild, a.schluessel)
 			return true
 		}
+		// Beim Zuschneiden zeigt die Vorschau nichts; ein Bild zum selben Schlüssel ohne Zuschneiden bleibt aber für danach
+		// (F-1268, Verify 85018d14 V-1), statt verworfen und neu gerechnet zu werden.
+		if ohne := e.effekt.schluessel; ohne.zuschnitt {
+			ohne.zuschnitt = false
+			if a.schluessel == ohne {
+				e.effektSetze(a.bild, a.schluessel)
+				e.effekt.da = false
+				return true
+			}
+		}
 		if e.effektImHintergrund() {
 			e.effektStarten()
 		}

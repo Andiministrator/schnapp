@@ -489,13 +489,13 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 			t.Fatalf("Tab %d im Abschnitt Ebenen: Fokus woanders (%s)", i+1, menueFokusName(l))
 		}
 	}
-	// Dann die Fußzeile in der Reihenfolge des Bildschirms: Schalter Einrasten, Navigator (die Leiste der Aufnahmen ist
-	// im Testlauf aus und ihr Schalter grau, also kein Ziel), Zoom (ADR-0031 Nachtrag 14).
+	// Dann die Fußzeile in der Reihenfolge des Bildschirms: Schalter Einrasten, Navigator, Leiste der Aufnahmen (im
+	// Testlauf grau, aber mit Erklärung erreichbar wie ein grauer Menüeintrag), Zoom (ADR-0031 Nachtrag 14).
 	for _, z := range []struct {
 		c    any
 		name string
 	}{{&l.e.knoepfe.fussEinrasten, "Einrasten"}, {&l.e.knoepfe.fussNavigator, "Navigator"},
-		{&l.e.knoepfe.fussZoom, "Zoom"}} {
+		{&l.e.knoepfe.fussLeiste, "Leiste"}, {&l.e.knoepfe.fussZoom, "Zoom"}} {
 		l.r.MoveFocus(key.FocusForward)
 		l.setle()
 		if !l.fokus(z.c) {
@@ -535,8 +535,33 @@ func TestFussSchalter(t *testing.T) {
 	if !l.e.s.EinrastenAn() {
 		t.Error("Enter auf Einrasten schaltet nicht ein")
 	}
+	// Der Zeiger liegt noch auf dem Navigator: Zeiger vor Fokus (Kritik #319 K-4).
+	if got, soll := l.e.fussSchalterText(l.gtx()), "Navigator: off"; got != soll {
+		t.Errorf("Hinweis mit Zeiger %q, soll %q", got, soll)
+	}
+	l.maus(pointer.Move, image.Pt(600, 400), 0)
+	l.setle()
 	if got, soll := l.e.fussSchalterText(l.gtx()), "Snap to objects: on"; got != soll {
 		t.Errorf("Hinweis mit Fokus %q, soll %q", got, soll)
+	}
+	// Enter wirkt an jedem Schalter (Kritik #319 K-5, HM2): Navigator wieder an.
+	l.fokusiere(&l.e.knoepfe.fussNavigator)
+	l.taste(key.NameReturn, 0)
+	if !l.e.s.NavigatorAn() {
+		t.Error("Enter auf Navigator schaltet nicht ein")
+	}
+	// Eine Meldung bleibt stehen, auch mit Fokus am Schalter (HM1).
+	l.e.meldung = canvas.NeueMeldung("Saved.", false, l.e.s.D.Stand(), l.e.s.Werkzeug)
+	if links, _, meldung := l.e.fussLinks(l.gtx()); links != "Saved." || !meldung {
+		t.Errorf("Meldung verdrängt: %q", links)
+	}
+	l.e.meldung = canvas.Meldung{}
+	// Grau: Hinweis ist die Erklärung des Menüeintrags (K-3).
+	l.maus(pointer.Move, mitte(leiste), 0)
+	l.setle()
+	en, _ := l.e.ansichtEintrag(aktLeiste)
+	if got := l.e.fussSchalterText(l.gtx()); en.erklaerung == "" || got != en.erklaerung {
+		t.Errorf("grauer Schalter: Hinweis %q, Erklärung %q", got, en.erklaerung)
 	}
 	// Grau: Die Leiste der Aufnahmen gibt es im Testlauf nicht; ein Klick ändert nichts und öffnet nichts.
 	an := l.e.unten.an
@@ -548,5 +573,59 @@ func TestFussSchalter(t *testing.T) {
 		if fussText(f) == "" && !f.Schalter {
 			t.Errorf("Feld %d ohne Text", f.Art)
 		}
+	}
+}
+
+// Kritik #319 K-1, K-2, K-5: Schalter wirken weder hinter der Übersicht F1 noch während des Speicherns — per Klick,
+// Enter und Leertaste —, und ein Klick während der Texteingabe bestätigt den Text wie das Menü.
+func TestFussSchalterGesperrt(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	ein := l.e.fussFeldRahmen[canvas.FeldEinrasten]
+	// F1 bei Fokus am Schalter, dann Leertaste und Enter.
+	l.fokusiere(&l.e.knoepfe.fussEinrasten)
+	l.taste(key.NameF1, 0)
+	if !l.e.hilfeOffen {
+		t.Fatal("Vorbedingung: Übersicht offen")
+	}
+	// Leertaste als echtes Tastenereignis: Gio bedient sie am fokussierten Knopf selbst.
+	l.r.Queue(key.Event{Name: key.NameSpace, State: key.Press})
+	l.setle()
+	l.r.Queue(key.Event{Name: key.NameSpace, State: key.Release})
+	l.setle()
+	if !l.e.s.EinrastenAn() {
+		t.Fatal("Leertaste schaltet hinter der Übersicht F1")
+	}
+	l.taste(key.NameReturn, 0)
+	if !l.e.s.EinrastenAn() {
+		t.Fatal("Enter schaltet hinter der Übersicht F1")
+	}
+	l.taste(key.NameEscape, 0) // ein liegen gebliebener Klick wirkte sonst nach dem Schließen (Kritik #319 K-1)
+	l.setle()
+	if l.e.hilfeOffen || !l.e.s.EinrastenAn() {
+		t.Errorf("Schalter wirkt hinter der Übersicht F1: Übersicht offen %v, Einrasten %v", l.e.hilfeOffen, l.e.s.EinrastenAn())
+	}
+	// Während des Speicherns.
+	if _, err := l.e.s.SpeichernJetzt(); err != nil {
+		t.Fatal(err)
+	}
+	if !l.e.s.SpeichernLaeuft() {
+		t.Fatal("Vorbedingung: Speichern läuft")
+	}
+	l.klick(mitte(ein))
+	l.e.knoepfe.fussNavigator.Click()
+	l.setle()
+	if !l.e.s.EinrastenAn() || !l.e.s.NavigatorAn() {
+		t.Errorf("Schalter wirken während des Speicherns: Einrasten %v, Navigator %v", l.e.s.EinrastenAn(), l.e.s.NavigatorAn())
+	}
+	l.e.s.SpeichernEnde(false, nil)
+	l.setle()
+	// Texteingabe läuft: ein Klick auf einen Schalter bestätigt den Text (fuehreAus mit Maus, HM4).
+	l.textEingabeStarten()
+	if !l.e.s.TextLaeuft() {
+		t.Fatal("Vorbedingung: Texteingabe läuft")
+	}
+	l.klick(mitte(ein))
+	if l.e.s.TextLaeuft() || l.e.s.EinrastenAn() {
+		t.Errorf("Klick während der Texteingabe: Text läuft %v, Einrasten %v", l.e.s.TextLaeuft(), l.e.s.EinrastenAn())
 	}
 }

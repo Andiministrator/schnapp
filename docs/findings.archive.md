@@ -1174,6 +1174,14 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1258 | [K] | P3 | Sprint 14 | **Bildeffekt-Vorschau hält ihr Bild auch ohne Effekte oder bei anderer Größe** (Verify 72db1250 V-2): Vollbild der Effektfläche ohne Nutzen im Speicher. | behoben in Karte #421 (ADR-0060 Nachtrag 5): nur bei gleicher Größe und mit Rahmen/Schatten bzw. beim Zuschneiden mitgenommen; Mutant BE92 |
 | F-1259 | [V] | P3 | Sprint 14 | **Bedingung „Bild schon da“ in `effektImHintergrund` ungetestet** (Verify 72db1250 V-3). | behoben in Karte #421: Zähltest `TestEffektVorschauRechnetNichtDoppelt`, Mutant BE90 |
 | F-1260 | [D] | P3 | Sprint 14 | **CLAUDE.md Bildeffekte: Mutantenbereich BE1–BE65 und `schattenUnter` veraltet** (Verify 72db1250 V-4). | behoben in Karte #421 |
+| F-1261 | [B] | P2 | Sprint 14 | **Ansichtsschalter der Fußzeile wirken per Leertaste hinter der offenen Übersicht F1** (Kritik 7df0392b K-1): Fokus bleibt am Schalter, Gio bedient die Leertaste am Knopf. | behoben in Karte #319 (ADR-0031 Nachtrag 15): `schalterBedienbar` sperrt bei Übersicht, Tafel, Ansicht, Speichern; `TestFussSchalterGesperrt`, Mutant FS8 |
+| F-1262 | [B] | P3 | Sprint 14 | **Ansichtsschalter wirken während des Speicherns, das Menü Ansicht nicht** (Kritik 7df0392b K-2): Klick und Leertaste schalteten, Enter nicht. | behoben in Karte #319: dieselbe Sperre auf allen Wegen; `TestFussSchalterGesperrt`, Mutant FS9 |
+| F-1263 | [V] | P3 | Sprint 14 | **Grauer Ansichtsschalter erklärt sich nicht** (Kritik 7df0392b K-3). | behoben in Karte #319: erreichbar wie ein grauer Menüeintrag, Hinweis = Erklärung; Mutanten FS16, FS17 |
+| F-1264 | [V] | P3 | Sprint 14 | **Schalterhinweis: Fokus schlug Zeiger** (Kritik 7df0392b K-4). | behoben in Karte #319: Zeiger vor Fokus; Hinweis mit Tastaturfokus bleibt bewusst (ADR-0031 Nachtrag 15 Punkt 3); Mutant FS10 |
+| F-1265 | [V] | P3 | Sprint 14 | **Testlücken der Fußzeile** (Kritik 7df0392b K-5): Hinweis gegen Meldung, Enter an Navigator/Leiste, Kürzel, Text bestätigen, Leisten-Schalter mit Bibliothek. | behoben in Karte #319: Tests in `oberflaeche_test.go`/`bibliothek_test.go`, Mutanten FS11–FS15 |
+| F-1266 | [D] | P3 | Sprint 14 | **Veraltete Kommentare zum Farbfeld der Fußzeile** (Kritik 7df0392b K-6). | behoben in Karte #319 |
+| F-1267 | [D] | P3 | Sprint 14 | **README en/de: „zwölf Werkzeuge“ statt siebzehn** (Kritik 7df0392b N-1, Altlast). | behoben in Karte #319 |
+| F-1268 | [K] | P3 | Sprint 14 | **Bildeffekt-Vorschau verwirft eine Rechnung, die während des Zuschneidens ankommt** (Verify 85018d14 V-1): danach dieselbe Rechnung noch einmal. | behoben in Karte #421 (ADR-0060 Nachtrag 6): Bild gehalten, nicht gezeigt; `TestEffektVorschauZuschneidenWaehrendRechnung`, Mutanten BE93, BE94 |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 

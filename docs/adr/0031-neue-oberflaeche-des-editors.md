@@ -520,3 +520,18 @@ Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Ra
    Tab besucht sie in der Reihenfolge des Bildschirms.
 4. Neue Symbole `icons.Einrasten` (Quadrat an zwei Hilfslinien) und `icons.Navigator` (Übersicht mit Ausschnitt) im
    bestehenden Raster; `icons.LeisteUnten` (Bild mit einer Reihe Vorschauen; `icons.Bibliothek` bleibt dem Knopf der vollen Ansicht).
+
+## Nachtrag 15 (30.11.2026): Kritik 7df0392b (Fable; F-1261 bis F-1267)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Sperren der Schalter** (F-1261, F-1262): Ein Schalter wirkt nur, wenn sein Menüeintrag bedienbar ist und weder
+   gespeichert wird noch die Übersicht F1, die Einstellungstafel oder die volle Ansicht der Bibliothek offen ist
+   (`schalterBedienbar`), auf jedem Weg (Klick, Enter, Leertaste, die Gio am Knopf selbst bedient). Sonst ist er grau.
+2. **Grauer Schalter erklärt sich** (F-1263): Trägt sein Menüeintrag eine Erklärung, ist er wie ein grauer Menüeintrag
+   erreichbar (Zeiger, Tab), wirkt nicht und zeigt links die Erklärung.
+3. **Zeiger vor Fokus** (F-1264): Der Hinweis links nennt den Schalter unter dem Zeiger vor dem mit Fokus; mit dem
+   Tastaturfokus am Schalter bleibt sein Hinweis stehen, bis der Fokus geht (gewollt für die Bedienung per Tastatur).
+   Eine Meldung oder ein Fehler weicht nie (`fussLinks`).
+4. **Tests und Mutanten** (F-1265): `TestFussSchalterGesperrt`, `TestFussSchalterLeisteMitBibliothek`, erweiterter
+   `TestFussSchalter`; Mutanten FS8 bis FS17. Doku-Reste (F-1266) und die Zahl der Werkzeuge in den README (F-1267).

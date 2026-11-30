@@ -781,25 +781,52 @@ func (e *editor) ansichtEintrag(a aktion) (menueEintrag, bool) {
 }
 
 // fussSchalterText ist der Text der linken Seite, solange ein Schalter unter dem Zeiger liegt oder den Fokus hat:
-// Name, Zustand und Kürzel (ADR-0031 Nachtrag 14 Punkt 3); leer sonst.
+// Name, Zustand und Kürzel, bei einem grauen Schalter die Erklärung seines Menüeintrags (ADR-0031 Nachtrag 14 Punkt 3,
+// Kritik #319 K-3); der Schalter unter dem Zeiger geht dem mit Fokus vor (K-4). Leer sonst.
 func (e *editor) fussSchalterText(gtx layout.Context) string {
-	for _, a := range []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator, canvas.FeldLeiste} {
-		k := e.fussKnopf(a)
-		if _, da := e.fussFeldRahmen[a]; !da || !(k.Hovered() || gtx.Focused(k)) {
-			continue
+	schalter := []canvas.FeldArt{canvas.FeldEinrasten, canvas.FeldNavigator, canvas.FeldLeiste}
+	for _, zeiger := range []bool{true, false} {
+		for _, a := range schalter {
+			k := e.fussKnopf(a)
+			if _, da := e.fussFeldRahmen[a]; !da || (zeiger && !k.Hovered()) || (!zeiger && !gtx.Focused(k)) {
+				continue
+			}
+			akt, _ := fussSchalter(a)
+			en, _ := e.ansichtEintrag(akt)
+			if !e.schalterBedienbar(en) {
+				return en.erklaerung
+			}
+			t := fmt.Sprintf(i18n.TK("status bar", "%s: off"), en.text)
+			if en.aktiv {
+				t = fmt.Sprintf(i18n.TK("status bar", "%s: on"), en.text)
+			}
+			if kz := kuerzelText(akt); kz != "" {
+				t += " (" + kz + ")"
+			}
+			return t
 		}
-		akt, _ := fussSchalter(a)
-		en, _ := e.ansichtEintrag(akt)
-		t := fmt.Sprintf(i18n.TK("status bar", "%s: off"), en.text)
-		if en.aktiv {
-			t = fmt.Sprintf(i18n.TK("status bar", "%s: on"), en.text)
-		}
-		if kz := kuerzelText(akt); kz != "" {
-			t += " (" + kz + ")"
-		}
-		return t
 	}
 	return ""
+}
+
+// schalterBedienbar meldet, ob ein Schalter der Fußzeile wirken darf: sein Menüeintrag ist bedienbar, und es gelten
+// dieselben Sperren wie für das Menü (kein Speichern) und für modale Tafeln (Übersicht F1, Einstellungen, volle Ansicht
+// der Bibliothek) — Kritik #319 K-1, K-2.
+func (e *editor) schalterBedienbar(en menueEintrag) bool {
+	return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen
+}
+
+// fussLinks ist der Text der linken Seite der Fußzeile: Meldung bzw. Hinweis des Werkzeugs, die Erklärung eines grauen
+// Menüeintrags oder der Hinweis eines Schalters; eine Meldung oder ein Fehler weicht dem Schalterhinweis nicht.
+func (e *editor) fussLinks(gtx layout.Context) (links string, fehler, meldung bool) {
+	links, fehler, meldung = canvas.StatusZeile(&e.meldung, e.s.D.Stand(), e.s.Werkzeug, e.hinweis(), e.s.TextLaeuft())
+	if t := e.menueErklaerung(gtx); t != "" { // grauer Menüeintrag unter Zeiger oder Fokus (ADR-0026 Nachtrag 8)
+		return t, false, false
+	}
+	if t := e.fussSchalterText(gtx); t != "" && !meldung && !fehler { // Schalter unter Zeiger oder Fokus
+		links = t
+	}
+	return links, fehler, meldung
 }
 
 // zeichneFusszeile: links die Meldung bzw. der Hinweis des Werkzeugs (canvas.StatusZeile), rechts die Felder
@@ -813,13 +840,7 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 	// Meldung zuerst (Sitzungs-QA B-1): Eine Meldung (Speichern, Warnung, Fehler) behält ihren ganzen Text, solange
 	// zwei Drittel der Breite reichen; die Felder weichen von links her. Der bloße Bedienhinweis des Werkzeugs weicht
 	// dagegen den Feldern (mindestens ein Drittel bleibt ihm).
-	links, fehler, meldung := canvas.StatusZeile(&e.meldung, e.s.D.Stand(), e.s.Werkzeug, e.hinweis(), e.s.TextLaeuft())
-	if t := e.menueErklaerung(gtx); t != "" { // grauer Menüeintrag unter Zeiger oder Fokus (ADR-0026 Nachtrag 8)
-		links, fehler, meldung = t, false, false
-	}
-	if t := e.fussSchalterText(gtx); t != "" && !meldung && !fehler { // Schalter unter Zeiger oder Fokus
-		links = t
-	}
+	links, fehler, meldung := e.fussLinks(gtx)
 	grenze := mx.X / 3
 	if (meldung || fehler) && links != "" {
 		lbl := material.Label(e.thema, unit.Sp(12), links)
@@ -861,10 +882,11 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 			e.fussRahmen = append(e.fussRahmen, r)
 			e.fussFeldRahmen[f.Art] = r
 			knopf := image.Rect(r.Min.X+gtx.Dp(3), y0+gtx.Dp(4), r.Max.X-gtx.Dp(3), mx.Y-gtx.Dp(3))
+			bedienbar := e.schalterBedienbar(en)
 			switch {
-			case f.An && en.an:
+			case f.An && bedienbar:
 				paint.FillShape(gtx.Ops, farbeAuswahl, clip.Rect(knopf).Op())
-			case en.an && k.Hovered():
+			case bedienbar && k.Hovered():
 				paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(knopf).Op())
 			}
 			if gtx.Focused(k) {
@@ -872,11 +894,11 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 					Width: float32(gtx.Dp(2))}.Op())
 			}
 			vorn, akz := farbeText, farbeAkzent
-			if !en.an {
+			if !bedienbar {
 				vorn, akz = farbeNebentext, farbeNebentext
 			}
 			zeichneSymbol(gtx, sym, image.Pt(r.Min.X+(breite-seite)/2, y0+(h-seite)/2), seite, vorn, akz)
-			if en.an {
+			if bedienbar || en.erklaerung != "" { // grau mit Erklärung: erreichbar, aber ohne Wirkung (wie im Menü)
 				klicks = append(klicks, fussKlick{r, k})
 			}
 			x = r.Min.X
@@ -978,7 +1000,8 @@ func zeichneAufklappPfeil(gtx layout.Context, m image.Point, c color.NRGBA) {
 
 // fussAuswerten: Ein Klick auf das Feld Zoom klappt dessen Liste auf (ADR-0031 Punkt 4, Nachtrag 3), Enter auf dem
 // fokussierten Feld öffnet sie mit Fokus auf dem ersten Eintrag (knopfPerTaste); ein Schalter wirkt wie sein Eintrag im
-// Menü Ansicht und nur, wenn dieser bedienbar ist (Nachtrag 14).
+// Menü Ansicht und nur, wenn er bedienbar ist (Nachtrag 14, schalterBedienbar; auch die Leertaste, die Gio am Knopf
+// selbst bedient, landet hier).
 func (e *editor) fussAuswerten(gtx layout.Context) {
 	an := func() bool { return !e.s.SpeichernLaeuft() && !e.bibl.offen }
 	if e.knoepfe.fussZoom.Clicked(gtx) && an() {
@@ -989,7 +1012,7 @@ func (e *editor) fussAuswerten(gtx layout.Context) {
 			continue
 		}
 		akt, _ := fussSchalter(a)
-		if en, ok := e.ansichtEintrag(akt); ok && en.an {
+		if en, ok := e.ansichtEintrag(akt); ok && e.schalterBedienbar(en) {
 			e.fuehreAus(gtx, akt, true)
 		}
 	}
