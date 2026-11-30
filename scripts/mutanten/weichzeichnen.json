@@ -129,8 +129,8 @@
     "name": "WZ19 schmaler Bereich nicht geschwärzt",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif min(a.Dx(), a.Dy()) >= document.MinBlock {",
-    "neu": "\t\tif true {"
+    "alt": "\tcase SchwaerzWeich:\n\t\tif kurz >= document.MinBlock {",
+    "neu": "\tcase SchwaerzWeich:\n\t\tif true {"
   },
   {
     "name": "WZ20 Weichzeichnen überschreibt keine Pixel",
@@ -255,8 +255,8 @@
     "name": "WZ37 genau MinBlock wird geschwärzt",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif min(a.Dx(), a.Dy()) >= document.MinBlock {",
-    "neu": "\t\tif min(a.Dx(), a.Dy()) > document.MinBlock {"
+    "alt": "\tcase SchwaerzWeich:\n\t\tif kurz >= document.MinBlock {",
+    "neu": "\tcase SchwaerzWeich:\n\t\tif kurz > document.MinBlock {"
   },
   {
     "name": "WZ38 Rettungskopie mit σ bleibt Fassung 1",
@@ -290,8 +290,8 @@
     "name": "WZ44 Mindestgröße am Bereich im Original",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif min(a.Dx(), a.Dy()) >= document.MinBlock {",
-    "neu": "\t\tif kurz >= document.MinBlock {"
+    "alt": "\tkurz := min(a.Dx(), a.Dy())",
+    "neu": "\tkurz := min(px.Dx(), px.Dy())"
   },
   {
     "name": "WZ45 Mosaik-Mittel mit verborgenem Streifen",
@@ -299,5 +299,47 @@
     "paket": "./internal/document",
     "alt": "\t\tgesamt = d.mittelSichtbar(r)",
     "neu": "\t\tgesamt = mittel(o, r)"
+  },
+  {
+    "name": "WZ46 Streifenende gehört zum Streifen",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "v >= s.Von && v < s.Bis",
+    "neu": "v >= s.Von && v <= s.Bis"
+  },
+  {
+    "name": "WZ47 verborgene Spalten im Mittel",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tif imStreifen(xs[0], d.streifen, false) {\n\t\t\t\tcontinue\n\t\t\t}\n",
+    "neu": "\n"
+  },
+  {
+    "name": "WZ48 Streifen ohne Achse",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "if s.Zeilen == zeilen && v >= s.Von",
+    "neu": "if v >= s.Von"
+  },
+  {
+    "name": "WZ49 Rückfall ganz im Streifen",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\tif n == 0 {\n\t\treturn mittel(d.original, r)",
+    "neu": "\tif n == 0 {\n\t\treturn color.NRGBA{}"
+  },
+  {
+    "name": "WZ50 Blockmittel mit verborgenem Streifen",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tfuelle(o, blk, d.mittelSichtbar(blk))",
+    "neu": "\t\t\tfuelle(o, blk, mittel(o, blk))"
+  },
+  {
+    "name": "WZ51 verborgene Zeilen im Mittel",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif imStreifen(ys[0], d.streifen, true) {\n\t\t\tcontinue\n\t\t}\n",
+    "neu": "\n"
   }
 ]

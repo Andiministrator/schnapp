@@ -413,17 +413,8 @@ func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 				fuelle(o, blk, c)
 				continue
 			}
-			var sum [4]int
-			for y := blk.Min.Y; y < blk.Max.Y; y++ {
-				for x := blk.Min.X; x < blk.Max.X; x++ {
-					i := o.PixOffset(x, y)
-					for k := 0; k < 4; k++ {
-						sum[k] += int(o.Pix[i+k])
-					}
-				}
-			}
-			n := blk.Dx() * blk.Dy()
-			fuelle(o, blk, color.NRGBA{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n), uint8(sum[3] / n)})
+			// Blockmittel nur aus dem Sichtbaren des Blocks (F-1216, wie das Mosaik, F-1212).
+			fuelle(o, blk, d.mittelSichtbar(blk))
 		}
 	}
 }

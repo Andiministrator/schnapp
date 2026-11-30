@@ -157,3 +157,19 @@ func TestSchwaerzBereichWeichMindestAmSichtbaren(t *testing.T) {
 		t.Errorf("schmal über der Naht: %v %+v ersatz %v", px, sw, ersatz)
 	}
 }
+
+// F-1215 (Kritik 0cdf621 R-3): Auch das Mosaik misst die Mindestgröße am Sichtbaren — derselbe schmale Rahmen über der
+// Naht wird geschwärzt.
+func TestSchwaerzBereichMosaikMindestAmSichtbaren(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 200, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Zeilen: false, Von: 50, Bis: 90}}); err != nil {
+		t.Fatal(err)
+	}
+	_, sw, ersatz, ok := SchwaerzBereich(d, document.R(document.Pt(48, 10), document.Pt(53, 60)), SchwaerzMosaik)
+	if !ok || !ersatz || sw.Block != 0 {
+		t.Errorf("Mosaik schmal über der Naht: %+v ersatz %v", sw, ersatz)
+	}
+}
