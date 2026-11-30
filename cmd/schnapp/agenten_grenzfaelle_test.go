@@ -159,7 +159,7 @@ func TestJSONZielOhneUTF8(t *testing.T) {
 		t.Errorf("ohne --json: %+v, %v", a, err)
 	}
 	var aus, fehler bytes.Buffer
-	if gibPfadAus(&aus, &fehler, true, "/x/"+kaputt, image.Pt(1, 1), 0) || aus.Len() != 0 || !strings.Contains(fehler.String(), "UTF-8") {
+	if gibPfadAus(&aus, &fehler, true, ergebnis{Path: "/x/" + kaputt, Width: 1, Height: 1}) || aus.Len() != 0 || !strings.Contains(fehler.String(), "UTF-8") {
 		t.Errorf("gibPfadAus: aus %q, fehler %q", aus.String(), fehler.String())
 	}
 }

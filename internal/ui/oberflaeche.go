@@ -165,6 +165,13 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktKleiner, text: i18n.T("Scale down"), an: s.KannSkalieren(-1), gruppe: true},
 			{akt: aktGroesser, text: i18n.T("Scale up"), an: s.KannSkalieren(1)},
 			{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: s.KannSkalieren(0)},
+			// Bildeffekte (ADR-0060 Punkt 10)
+			{akt: aktBildRahmen, text: i18n.T("Border"), an: s.KannBildeffekt(), aktiv: s.BildeffektAn(canvas.EffektRahmen),
+				gruppe: true},
+			{akt: aktBildEcken, text: i18n.T("Rounded corners"), an: s.KannBildeffekt(),
+				aktiv: s.BildeffektAn(canvas.EffektEcken)},
+			{akt: aktBildSchatten, text: i18n.T("Drop shadow"), an: s.KannBildeffekt(),
+				aktiv: s.BildeffektAn(canvas.EffektSchatten)},
 		}
 	case menueWerkzeuge:
 		var en []menueEintrag

@@ -248,7 +248,6 @@ func ExportiereSVGOhneGrenze(w io.Writer, d *document.Dokument) (fehler error) {
 
 func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	original := d.OriginalBild()
-	g := d.Groesse()
 	var s schreiber
 	s.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<svg xmlns="http://www.w3.org/2000/svg"`)
 	s.attr("xmlns:s", ns)
@@ -256,7 +255,9 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	a := d.AusgabeGroesse()
 	s.attr("width", strconv.Itoa(a.X))
 	s.attr("height", strconv.Itoa(a.Y))
-	s.attr("viewBox", fmt.Sprintf("0 0 %d %d", g.X, g.Y))
+	// Bildeffekte (ADR-0060 Punkt 7): Die viewBox umfasst Rahmen und Schatten, die Inhalte behalten ihre Koordinaten.
+	er := d.EffektRahmen()
+	s.attr("viewBox", fmt.Sprintf("%d %d %d %d", er.Min.X, er.Min.Y, er.Dx(), er.Dy()))
 	z := d.Zuschnitt()
 	st := d.Streifen()
 	// Objekte, die ganz außerhalb aller sichtbaren Kacheln liegen (weggeschnitten oder weggestaucht), kommen nicht in
@@ -269,6 +270,7 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	s.ohneText = func(t document.Text) bool { schrift, _ := d.TextSichtbar(t); return !schrift }
 	s.objekte(d, func(o document.Objekt) bool { return exportiert(d, o) })
 	s.WriteString(`</g></defs>`)
+	effektGruppen := s.effekteAuf(d)
 	// Gibt es Nähte, liegen die Kacheln unter der Maske, die den Spalt jeder Naht leer lässt (ADR-0023 Nachtrag 7).
 	maske := s.naehteDefs(d)
 	if maske {
@@ -328,6 +330,7 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 		s.WriteString(`</g>`)
 		s.naehteUse(d)
 	}
+	s.WriteString(strings.Repeat(`</g>`, effektGruppen))
 	s.WriteString("</svg>\n")
 	_, err := io.WriteString(w, s.String())
 	return err

@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"image"
 	"io"
 	"os"
 	"os/signal"
@@ -94,7 +93,7 @@ func beschrifte(a Aufruf, aus, fehler io.Writer, kante document.Kante) int {
 		}
 		return code
 	}
-	gibPfadAus(aus, fehler, false, b.erg.Path, image.Pt(b.erg.Width, b.erg.Height), 0)
+	gibPfadAus(aus, fehler, false, ergebnis{Path: b.erg.Path, Width: b.erg.Width, Height: b.erg.Height})
 	return code
 }
 

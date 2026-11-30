@@ -65,14 +65,17 @@ func (d *Dokument) SetzeSkala(p int) error {
 	return nil
 }
 
-// AusgabeGroesse ist die Größe des Bilds nach außen: die Ansicht mal Skala (AusgabeGroesseVon).
-func (d *Dokument) AusgabeGroesse() image.Point { return AusgabeGroesseVon(d.Groesse(), d.Skala()) }
+// AusgabeGroesse ist die Größe des Bilds nach außen: die Ansicht mit Bildeffekten (EffektGroesse, ADR-0060) mal Skala
+// (AusgabeGroesseVon).
+func (d *Dokument) AusgabeGroesse() image.Point {
+	return AusgabeGroesseVon(d.EffektGroesse(), d.Skala())
+}
 
-// AusgabeFaktor ist das Verhältnis der Ausgabegröße zur Ansicht in der Breite (1 bei 100 %): die wirksame Skala nach
-// der Begrenzung. PDF und Drucken nehmen damit die Auflösung mal, damit die Seite so groß bleibt wie bei 100 %
-// (ADR-0059 Nachtrag 3 Punkt 3).
+// AusgabeFaktor ist das Verhältnis der Ausgabegröße zum Bild mit Effekten in der Breite (1 bei 100 %): die wirksame
+// Skala nach der Begrenzung. PDF und Drucken nehmen damit die Auflösung mal, damit die Seite so groß bleibt wie bei
+// 100 % (ADR-0059 Nachtrag 3 Punkt 3, ADR-0060 Punkt 5).
 func (d *Dokument) AusgabeFaktor() float64 {
-	g := d.Groesse()
+	g := d.EffektGroesse()
 	if g.X <= 0 {
 		return 1
 	}
@@ -82,12 +85,16 @@ func (d *Dokument) AusgabeFaktor() float64 {
 // AusgabeGroesseVon rechnet die Ansichtsgröße g mit der Skala p in Prozent um: je Achse ganzzahlig gerundet, Halbe
 // aufwärts ((g·p + 50) / 100, docs/format.md 7.5), mindestens 1 Pixel. Überschritte das MaxSeite oder MaxPixel, wird es
 // unter Erhalt des Seitenverhältnisses auf die größte Größe in den Grenzen verkleinert (ADR-0059 Nachtrag 3 Punkt 1,
-// Nachtrag 4 Punkt 3): Jede Ansicht bleibt so mit jeder Skala erlaubt.
+// Nachtrag 4 Punkt 3): Jede Ansicht bleibt so mit jeder Skala erlaubt. Die Grenze gilt auch bei 100 %: Bildeffekte
+// können eine Ansicht an der Grenze darüber heben (ADR-0060 Punkt 4).
 func AusgabeGroesseVon(g image.Point, p int) image.Point {
-	if p == 100 || g.X <= 0 || g.Y <= 0 {
+	if g.X <= 0 || g.Y <= 0 {
 		return g
 	}
-	x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)
+	x, y := g.X, g.Y
+	if p != 100 {
+		x, y = max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)
+	}
 	if x <= MaxSeite && y <= MaxSeite && x*y <= MaxPixel {
 		return image.Pt(x, y)
 	}

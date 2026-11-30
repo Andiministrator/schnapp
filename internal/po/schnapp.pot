@@ -2713,6 +2713,30 @@ msgid "Image size %d %% (%d × %d px)"
 msgstr ""
 
 #: internal/ui/menue.go
+msgid "Border on"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Border off"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Rounded corners on"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Rounded corners off"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Drop shadow on"
+msgstr ""
+
+#: internal/ui/menue.go
+msgid "Drop shadow off"
+msgstr ""
+
+#: internal/ui/menue.go
 msgid "Schnapp %s — screenshots and annotations for Linux. Free software under the GPL 3.0 or later."
 msgstr ""
 
@@ -2830,6 +2854,18 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Original size"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Border"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Rounded corners"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Drop shadow"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

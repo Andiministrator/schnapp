@@ -96,3 +96,36 @@ func TestSchreibeMitSkala(t *testing.T) {
 		t.Errorf("SVG: %.200s", s.String())
 	}
 }
+
+// ADR-0060 Punkte 5 und 7: Mit Bildeffekten haben PNG und PDF-Bild die Effektgröße, die PDF-Seite ist die Effektgröße
+// bei 96 dpi mal Faktor, die viewBox des SVG beginnt beim Effektrahmen.
+func TestSchreibeMitBildeffekten(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 100, 60)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeBildeffekte(document.Bildeffekte{Rahmen: 10, RahmenFarbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	var p bytes.Buffer
+	if err := Schreibe(d, PNG, &p); err != nil {
+		t.Fatal(err)
+	}
+	if c, err := png.DecodeConfig(&p); err != nil || c.Width != 120 || c.Height != 80 {
+		t.Errorf("PNG %dx%d %v", c.Width, c.Height, err)
+	}
+	var b bytes.Buffer
+	if err := Schreibe(d, PDF, &b); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(b.Bytes(), []byte("/MediaBox [0 0 90 60]")) || !bytes.Contains(b.Bytes(), []byte("/Width 120")) {
+		t.Errorf("PDF: %q", b.Bytes()[:min(b.Len(), 400)])
+	}
+	var s bytes.Buffer
+	if err := Schreibe(d, SVG, &s); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(s.Bytes(), []byte(`width="120" height="80" viewBox="-10 -10 120 80"`)) {
+		t.Errorf("SVG: %.200s", s.String())
+	}
+}

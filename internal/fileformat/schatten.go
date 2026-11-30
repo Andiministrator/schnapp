@@ -4,7 +4,9 @@ package fileformat
 
 import (
 	"fmt"
+	"image"
 	"math"
+	"strconv"
 	"strings"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -103,4 +105,107 @@ func (s *schreiber) schattenFilter(o document.Objekt) {
 		sch.Farbe.B, zahl(float64(sch.Farbe.A)/255)))
 	s.WriteString(`<feComposite in2="schatten" operator="in"/>`)
 	s.WriteString(`<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`)
+}
+
+// bildeffekte schreibt die Bildeffekte als Attribute an s:ansicht (ADR-0060 Punkt 8, docs/format.md 7.6): nur, was
+// gesetzt ist.
+func (s *schreiber) bildeffekte(e document.Bildeffekte) {
+	if e.Rahmen > 0 {
+		s.attr("s:rahmen", strconv.Itoa(e.Rahmen)+" "+farbeHex(e.RahmenFarbe))
+	}
+	if e.Ecken > 0 {
+		s.attr("s:ecken", strconv.Itoa(e.Ecken))
+	}
+	if sch := e.Schatten; sch.An {
+		s.attr("s:bildschatten", zahl(sch.Winkel)+" "+zahl(sch.Laenge)+" "+zahl(sch.Weich)+" "+farbeHex(sch.Farbe))
+	}
+}
+
+// leseBildeffekte liest s:rahmen „BREITE #RRGGBBAA“, s:ecken „RADIUS“ und s:bildschatten (Schreibweise wie s:schatten)
+// von s:ansicht. Jedes fehlende oder ungültige Attribut gilt als nicht gesetzt (ADR-0060 Punkt 8).
+func leseBildeffekte(a map[string]string) document.Bildeffekte {
+	var e document.Bildeffekte
+	if v := a["rahmen"]; len(v) <= maxListeAttr {
+		if teile := strings.Fields(v); len(teile) == 2 {
+			l := leser{a: map[string]string{"_f": teile[1]}}
+			farbe := l.farbe("_f")
+			if b, ok := parseGanz(teile[0]); ok && l.err == nil && b >= 1 && b <= document.MaxRahmen {
+				e.Rahmen, e.RahmenFarbe = b, farbe
+			}
+		}
+	}
+	if r, ok := parseGanz(a["ecken"]); ok && r >= 1 && r <= document.MaxEcken {
+		e.Ecken = r
+	}
+	if v, da := a["bildschatten"]; da {
+		e.Schatten = leseSchatten(v)
+	}
+	return e
+}
+
+// effekteAuf schreibt die Bildeffekte des SVG-Exports (ADR-0060 Punkt 7) vor die Kacheln: Filter des Schattens und
+// Maske der inneren Kontur in <defs>, dann die Gruppe mit dem Schatten, den Rahmen als Pfad (evenodd) und die
+// Gruppe mit der Maske. Zurück kommt die Zahl der offenen Gruppen, die der Export nach den Kacheln schließt.
+func (s *schreiber) effekteAuf(d *document.Dokument) int {
+	e := d.Bildeffekte()
+	if e.Leer() {
+		return 0
+	}
+	g := d.Groesse()
+	k := document.EffektKontur(g, e)
+	aussen, innen := document.EckRadien(g, e)
+	ansicht := image.Rectangle{Max: g}
+	s.WriteString(`<defs>`)
+	if innen > 0 {
+		// Eine Maske statt clip-path: Sie wirkt auf die Gruppe als Ganzes. Ein clip-path schneidet in rsvg (cairo) jede
+		// Ebene für sich geglättet, übereinanderliegende Kanten deckten dann doppelt.
+		s.WriteString(fmt.Sprintf(`<mask id="bildkontur" maskUnits="userSpaceOnUse" x="0" y="0" width="%d" height="%d">`,
+			g.X, g.Y))
+		s.WriteString(`<path fill="#fff" d="` + rundesRechteck(ansicht, innen) + `"/></mask>`)
+	}
+	sch := e.Schatten
+	if sch.Sichtbar() {
+		r := document.EffektRahmenVon(g, e)
+		v := document.SchattenVersatz(sch) // ganze Pixel wie im Renderer
+		s.WriteString(`<filter id="bildschatten" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"`)
+		s.WriteString(fmt.Sprintf(` x="%d" y="%d" width="%d" height="%d">`, r.Min.X, r.Min.Y, r.Dx(), r.Dy()))
+		quelle := ""
+		if sch.Weich > 0 {
+			s.WriteString(`<feGaussianBlur in="SourceAlpha" stdDeviation="` + zahl(sch.Weich/2) + `"/>`)
+		} else {
+			quelle = ` in="SourceAlpha"`
+		}
+		s.WriteString(fmt.Sprintf(`<feOffset%s dx="%d" dy="%d" result="schatten"/>`, quelle, v.X, v.Y))
+		s.WriteString(fmt.Sprintf(`<feFlood flood-color="#%02x%02x%02x" flood-opacity="%s"/>`, sch.Farbe.R, sch.Farbe.G,
+			sch.Farbe.B, zahl(float64(sch.Farbe.A)/255)))
+		s.WriteString(`<feComposite in2="schatten" operator="in"/>`)
+		s.WriteString(`<feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>`)
+	}
+	s.WriteString(`</defs>`)
+	offen := 0
+	if sch.Sichtbar() {
+		s.WriteString(`<g filter="url(#bildschatten)">`)
+		offen++
+	}
+	if e.MitRahmen() {
+		s.WriteString(`<path fill-rule="evenodd" d="` + rundesRechteck(k, aussen) + " " + rundesRechteck(ansicht, innen) + `"`)
+		s.farbeSVG("fill", e.RahmenFarbe)
+		s.WriteString(`/>`)
+	}
+	if innen > 0 {
+		s.WriteString(`<g mask="url(#bildkontur)">`)
+		offen++
+	}
+	return offen
+}
+
+// rundesRechteck ist der Pfad des Rechtecks r mit dem Eckradius rad (0 = eckig), im Uhrzeigersinn ab oben links.
+func rundesRechteck(r image.Rectangle, rad int) string {
+	x0, y0, x1, y1 := r.Min.X, r.Min.Y, r.Max.X, r.Max.Y
+	if rad <= 0 {
+		return fmt.Sprintf("M%d %dH%dV%dH%dZ", x0, y0, x1, y1, x0)
+	}
+	b := fmt.Sprintf("A%d %d 0 0 1 ", rad, rad)
+	return fmt.Sprintf("M%d %dH%d"+b+"%d %dV%d"+b+"%d %dH%d"+b+"%d %dV%d"+b+"%d %dZ",
+		x0+rad, y0, x1-rad, x1, y0+rad, y1-rad, x1-rad, y1, x0+rad, x0, y1-rad, y0+rad, x0+rad, y0)
 }

@@ -103,7 +103,7 @@ func TestSkalaInAngaben(t *testing.T) {
 		t.Fatalf("Angaben %+v, %v", a, err)
 	}
 	e := beispielDok(t, 64, 48)
-	if err := e.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala); err != nil {
+	if err := e.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
 		t.Fatal(err)
 	}
 	if e.Skala() != 33 {

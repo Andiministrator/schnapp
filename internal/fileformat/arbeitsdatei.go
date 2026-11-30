@@ -212,6 +212,9 @@ func LeseArbeitsdatei(r io.Reader) (_ *Gelesen, fehler error) {
 	if err := d.SetzeSkala(in.skala); err != nil { // ADR-0059 Nachtrag 3
 		return nil, err
 	}
+	if err := d.SetzeBildeffekte(in.effekte); err != nil { // ADR-0060
+		return nil, err
+	}
 	if err := d.VergissVerlauf(); err != nil {
 		return nil, err
 	}

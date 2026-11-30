@@ -2662,6 +2662,33 @@ msgstr "Der Zuschnitt muss einen Teil des Bilds enthalten."
 msgid "The image would become too large; remove some margin first."
 msgstr "Das Bild würde zu groß; erst etwas Rand entfernen."
 
+msgid "Border"
+msgstr "Rahmen"
+
+msgid "Rounded corners"
+msgstr "Abgerundete Ecken"
+
+msgid "Drop shadow"
+msgstr "Schlagschatten"
+
+msgid "Border on"
+msgstr "Rahmen an"
+
+msgid "Border off"
+msgstr "Rahmen aus"
+
+msgid "Rounded corners on"
+msgstr "Abgerundete Ecken an"
+
+msgid "Rounded corners off"
+msgstr "Abgerundete Ecken aus"
+
+msgid "Drop shadow on"
+msgstr "Schlagschatten an"
+
+msgid "Drop shadow off"
+msgstr "Schlagschatten aus"
+
 msgid "Scale down"
 msgstr "Bild verkleinern"
 

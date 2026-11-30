@@ -38,8 +38,8 @@
     "name": "SK6 Ausgabe ohne Mindestpixel",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
-    "neu": "x, y := (g.X*p+50)/100, (g.Y*p+50)/100"
+    "alt": "x, y = max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
+    "neu": "x, y = (g.X*p+50)/100, (g.Y*p+50)/100"
   },
   {
     "name": "SK7 keine Begrenzung",
@@ -115,22 +115,22 @@
     "name": "SK17 Angaben ohne Skala",
     "datei": "internal/fileformat/angaben.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tSkala: in.skala, Objekte: in.objekte}",
-    "neu": "\t\tObjekte: in.objekte}"
+    "alt": "Skala: in.skala, Effekte: in.effekte, Objekte: in.objekte}",
+    "neu": "Effekte: in.effekte, Objekte: in.objekte}"
   },
   {
     "name": "SK18 SVG-Export width der Ansicht",
     "datei": "internal/fileformat/export.go",
     "paket": "./internal/fileformat",
     "alt": "\ts.attr(\"width\", strconv.Itoa(a.X))",
-    "neu": "\ts.attr(\"width\", strconv.Itoa(g.X))"
+    "neu": "\ts.attr(\"width\", strconv.Itoa(d.Groesse().X))"
   },
   {
     "name": "SK19 Bild skaliert nicht",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "return skalieren(b, d.AusgabeGroesse()), nil",
-    "neu": "return b, nil"
+    "alt": "return skalieren(mitEffekten(b, d.Bildeffekte()), d.AusgabeGroesse()), nil",
+    "neu": "return mitEffekten(b, d.Bildeffekte()), nil"
   },
   {
     "name": "SK20 Ansicht skaliert",
@@ -206,8 +206,8 @@
     "name": "SK30 Feld immer mit Ausgabe",
     "datei": "internal/canvas/fusszeile.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.D.Skala() == 100 {\n\t\treturn image.Point{}",
-    "neu": "\tif false {\n\t\treturn image.Point{}"
+    "alt": "\tif a := s.D.AusgabeGroesse(); a != s.D.Groesse() {",
+    "neu": "\tif a := s.D.AusgabeGroesse(); true {"
   },
   {
     "name": "SK31 Original verkleinert",
@@ -276,29 +276,29 @@
     "name": "SK40 Halbe abwärts (F-1233)",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
-    "neu": "x, y := max(1, (g.X*p+49)/100), max(1, (g.Y*p+49)/100)"
+    "alt": "x, y = max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
+    "neu": "x, y = max(1, (g.X*p+49)/100), max(1, (g.Y*p+49)/100)"
   },
   {
     "name": "SK42 Rettung ohne Skala",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala); err != nil {",
-    "neu": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, 0); err != nil {"
+    "alt": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {",
+    "neu": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, 0, a.Effekte); err != nil {"
   },
   {
     "name": "SK43 --export meldet die Ansicht (F-1231)",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument))\n\treturn exitOK",
-    "neu": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse(), skalaFeld(g.Dokument))\n\treturn exitOK"
+    "alt": "\tgibPfadAus(aus, fehler, a.JSON, exportErgebnis(abs, g.Dokument))\n\treturn exitOK",
+    "neu": "\tgibPfadAus(aus, fehler, a.JSON, ergebnis{Path: abs, Width: g.Dokument.Groesse().X, Height: g.Dokument.Groesse().Y, Scale: skalaFeld(g.Dokument)})\n\treturn exitOK"
   },
   {
     "name": "SK44 MCP export meldet die Ansicht (F-1231)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "gr := g.Dokument.AusgabeGroesse() // Größe",
-    "neu": "gr := g.Dokument.Groesse() // Größe"
+    "alt": "e := exportErgebnis(abs, g.Dokument)",
+    "neu": "e := ergebnis{Path: abs, Width: g.Dokument.Groesse().X, Height: g.Dokument.Groesse().Y, Scale: skalaFeld(g.Dokument)}"
   },
   {
     "name": "SK45 library_read skaliert (F-1231)",
@@ -339,22 +339,22 @@
     "name": "SK50 --export ohne scale (F-1235)",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "json.Marshal(ergebnis{Path: pfad, Width: g.X, Height: g.Y, Scale: skala})",
-    "neu": "json.Marshal(ergebnis{Path: pfad, Width: g.X, Height: g.Y})"
+    "alt": "e := ergebnis{Path: pfad, Width: a.X, Height: a.Y, Scale: skalaFeld(d)}",
+    "neu": "e := ergebnis{Path: pfad, Width: a.X, Height: a.Y}"
   },
   {
     "name": "SK51 MCP export ohne scale (F-1235)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y, Scale: skalaFeld(g.Dokument)}",
-    "neu": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y}"
+    "alt": "e := exportErgebnis(abs, g.Dokument)",
+    "neu": "e := exportErgebnis(abs, g.Dokument)\n\te.Scale = 0"
   },
   {
     "name": "SK52 --export nach Signal meldet die Ansicht (F-1237)",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument)) // die Datei liegt vor (F-441)",
-    "neu": "gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse(), 0) // die Datei liegt vor (F-441)"
+    "alt": "gibPfadAus(aus, fehler, a.JSON, exportErgebnis(abs, g.Dokument)) // die Datei liegt vor (F-441)",
+    "neu": "gibPfadAus(aus, fehler, a.JSON, ergebnis{Path: abs, Width: g.Dokument.Groesse().X, Height: g.Dokument.Groesse().Y}) // die Datei liegt vor (F-441)"
   },
   {
     "name": "SK53 annotate verweist auf export (F-1236)",

@@ -31,6 +31,21 @@ type ergebnis struct {
 	// width/height eines gelieferten Bilds die Ansicht (Koordinaten für annotate), eine exportierte Datei aber kleiner
 	// oder größer.
 	Scale int `json:"scale,omitempty"`
+	// Offset ist die Lage der Ansicht in einer exportierten Datei mit Bildeffekten, in Ansichtspixeln (ADR-0060
+	// Punkt 6): Koordinaten aus der Datei erst durch scale/100 teilen, dann offset abziehen. Ohne Rahmen und Schatten
+	// weggelassen.
+	Offset *[2]int `json:"offset,omitempty"`
+}
+
+// exportErgebnis ist das Ergebnis eines Exports von d nach pfad: Größe der geschriebenen Datei, Skala und Versatz der
+// Ansicht (ADR-0059 Nachtrag 4, ADR-0060 Punkt 6).
+func exportErgebnis(pfad string, d *document.Dokument) ergebnis {
+	a := d.AusgabeGroesse()
+	e := ergebnis{Path: pfad, Width: a.X, Height: a.Y, Scale: skalaFeld(d)}
+	if v := d.EffektVersatz(); v != (image.Point{}) {
+		e.Offset = &[2]int{v.X, v.Y}
+	}
+	return e
 }
 
 // skalaFeld ist die Skala von d für das Feld scale: 0 (weggelassen) bei 100 %.
@@ -60,15 +75,16 @@ func gibJSONAus(aus, fehler io.Writer, v any) int {
 // gültiges UTF-8 ist, lässt sich in JSON nicht treu wiedergeben (json.Marshal setzte still U+FFFD ein): Mit alsJSON
 // steht dann keine Zeile da, sondern eine Meldung auf fehler (KA-8). Ziele von --output und --export lehnt Auswerten
 // schon vorher ab; übrig bleiben ein Bibliotheksordner oder ein Arbeitsordner mit solchem Namen.
-func gibPfadAus(aus, fehler io.Writer, alsJSON bool, pfad string, g image.Point, skala int) bool {
+func gibPfadAus(aus, fehler io.Writer, alsJSON bool, e ergebnis) bool {
 	var err error
+	pfad := e.Path
 	if alsJSON && !utf8.ValidString(pfad) {
 		fmt.Fprintln(fehler, i18n.T("The path is not valid UTF-8 and cannot be written as JSON."))
 		return false
 	}
 	if alsJSON {
 		var b []byte
-		if b, err = json.Marshal(ergebnis{Path: pfad, Width: g.X, Height: g.Y, Scale: skala}); err == nil {
+		if b, err = json.Marshal(e); err == nil {
 			_, err = fmt.Fprintf(aus, "%s\n", b)
 		}
 	} else {
@@ -166,13 +182,13 @@ func exportiere(a Aufruf, aus, fehler io.Writer) int {
 		diagnose(fehler, "Ursache des Exports: %v", err)
 		meldeSchreibFehler(fehler, a.Ziel, err)
 		if errors.Is(err, errNachSchreiben) {
-			gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument)) // die Datei liegt vor (F-441)
+			gibPfadAus(aus, fehler, a.JSON, exportErgebnis(abs, g.Dokument)) // die Datei liegt vor (F-441)
 		}
 		return exitFehler
 	}
 	// Wie bei der Aufnahme (F-180): Die Datei liegt vor; eine verlorene Ergebniszeile ist nur gemeldet.
 	// Größe der geschriebenen Datei: die Ausgabegröße, dazu die Skala, damit ein Agent vor --annotate auf die Ansicht
 	// zurückrechnen kann (ADR-0059 Nachtrag 4, F-1231, F-1235).
-	gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument))
+	gibPfadAus(aus, fehler, a.JSON, exportErgebnis(abs, g.Dokument))
 	return exitOK
 }

@@ -106,6 +106,10 @@ const (
 	aktKleiner
 	aktGroesser
 	aktOriginalgroesse
+	// Menü Bild (ADR-0060 Punkt 10): Bildeffekte Rahmen, abgerundete Ecken, Schlagschatten als Schalter; ohne Kürzel.
+	aktBildRahmen
+	aktBildEcken
+	aktBildSchatten
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)

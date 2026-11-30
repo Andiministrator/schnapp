@@ -1,0 +1,53 @@
+# Sichtprobe ADR-0060 (Karte #336): Bildeffekte — Menü Bild mit „Rahmen“, „Abgerundete Ecken“, „Schlagschatten“,
+# Vorschau um die Leinwand, Meldung und Feld Bild der Fußzeile, Rückgängig.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/bildeffekte-336.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Erwartet:
+#  01 Menü Bild offen: unten eine Gruppe „Rahmen“, „Abgerundete Ecken“, „Schlagschatten“, alle an, ohne Haken.
+#  02 „Rahmen an“: dunkelgrauer Rahmen 4 px um das Bild, Feld „Bild 1200 × 800 → 1208 × 808“.
+#  03 „Abgerundete Ecken an“: Rahmen und Bild mit runden Ecken (außen 12, innen 8 px).
+#  04 „Schlagschatten an“: weicher Schatten nach rechts unten; das Bild ist neu eingepasst, der Schatten passt ins Fenster.
+#  05 Menü Bild: alle drei mit Haken.
+#  06 Strg+Z: Schatten weg, Rahmen und Ecken bleiben.
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 01-menue-bild
+taste Ende
+taste Hoch
+taste Hoch
+taste Enter
+warte 500
+foto 02-rahmen
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Hoch
+taste Enter
+warte 500
+foto 03-ecken
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Enter
+warte 800
+foto 04-schatten
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 05-menue-haken
+taste Escape
+warte 200
+taste Strg+Z
+warte 500
+foto 06-rueckgaengig

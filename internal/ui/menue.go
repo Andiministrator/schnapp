@@ -100,6 +100,23 @@ func skalaMeldung(p int, a image.Point) string {
 	return fmt.Sprintf(i18n.T("Image size %d %% (%d × %d px)"), p, a.X, a.Y)
 }
 
+// bildeffektMeldung ist die Meldung der Fußzeile nach dem Schalten eines Bildeffekts (ADR-0060 Punkt 10).
+func bildeffektMeldung(w canvas.Bildeffekt, an bool) string {
+	switch {
+	case w == canvas.EffektRahmen && an:
+		return i18n.T("Border on")
+	case w == canvas.EffektRahmen:
+		return i18n.T("Border off")
+	case w == canvas.EffektEcken && an:
+		return i18n.T("Rounded corners on")
+	case w == canvas.EffektEcken:
+		return i18n.T("Rounded corners off")
+	case an:
+		return i18n.T("Drop shadow on")
+	}
+	return i18n.T("Drop shadow off")
+}
+
 // schliessenEintrag ist der Knopf des Menüeintrags „Schließen“ (nil, wenn es ihn nicht gibt).
 func (e *editor) schliessenEintrag() *widget.Clickable {
 	for i, en := range e.menueEintraege() {
@@ -385,6 +402,16 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) {
 			if e.s.Skaliere(dir) {
 				e.melde(skalaMeldung(e.s.Ausgabe()), false)
+			}
+		}
+	case aktBildRahmen, aktBildEcken, aktBildSchatten:
+		// Bildeffekt ein oder aus, ein Rückgängig-Schritt (ADR-0060 Punkt 10); die Leinwand zeigt ihn um das Bild,
+		// eingepasst wird mit ihm, die Fußzeile sagt, was geschah.
+		w := map[aktion]canvas.Bildeffekt{aktBildRahmen: canvas.EffektRahmen, aktBildEcken: canvas.EffektEcken,
+			aktBildSchatten: canvas.EffektSchatten}[a]
+		return func(layout.Context) {
+			if an, ok := e.s.SchalteBildeffekt(w); ok {
+				e.melde(bildeffektMeldung(w, an), false)
 			}
 		}
 	case aktKantenform:

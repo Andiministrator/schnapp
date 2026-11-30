@@ -1,0 +1,352 @@
+[
+  {
+    "name": "BE1 Leer ohne Schatten",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "return e.Rahmen == 0 && e.Ecken == 0 && !e.Schatten.Sichtbar()",
+    "neu": "return e.Rahmen == 0 && e.Ecken == 0"
+  },
+  {
+    "name": "BE2 MitRahmen ohne Deckkraft",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "return e.Rahmen > 0 && e.RahmenFarbe.A > 0",
+    "neu": "return e.Rahmen > 0"
+  },
+  {
+    "name": "BE3 norm lässt Farbe ohne Breite",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif e.Rahmen == 0 {\n\t\te.RahmenFarbe = color.NRGBA{}\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE4 norm lässt ausgeschalteten Schatten",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif !e.Schatten.Sichtbar() { // aus oder ganz durchsichtig: kein Schatten, auch nicht in der Datei\n\t\te.Schatten = Schatten{}\n\t} else {",
+    "neu": "\tif false {\n\t} else if e.Schatten.An {"
+  },
+  {
+    "name": "BE5 Prüfung ohne MaxRahmen",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "e.Rahmen < 0 || e.Rahmen > MaxRahmen ||",
+    "neu": "e.Rahmen < 0 ||"
+  },
+  {
+    "name": "BE6 Prüfung ohne MaxEcken",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "e.Ecken < 0 || e.Ecken > MaxEcken",
+    "neu": "e.Ecken < 0"
+  },
+  {
+    "name": "BE7 Prüfung ohne Schatten",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\treturn e.Schatten.pruefe()\n}",
+    "neu": "\treturn nil\n}"
+  },
+  {
+    "name": "BE8 gleiche Effekte sind ein Schritt",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif e == d.effekte {\n\t\treturn nil\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE9 SchattenRadius ohne +1",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "return int(math.Ceil(1.5*s.Weich)) + 1",
+    "neu": "return int(math.Ceil(1.5*s.Weich))"
+  },
+  {
+    "name": "BE10 Effektrahmen ohne Schatten",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif !e.Schatten.Sichtbar() {\n\t\treturn k\n\t}\n\treturn k.Union",
+    "neu": "\treturn k\n\treturn k.Union"
+  },
+  {
+    "name": "BE11 innerer Radius negativ",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "innen = min(max(aussen-e.Rahmen, 0), g.X/2, g.Y/2)",
+    "neu": "innen = min(aussen-e.Rahmen, g.X/2, g.Y/2)"
+  },
+  {
+    "name": "BE12 äußerer Radius unbegrenzt",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "aussen = min(e.Ecken, k.Dx()/2, k.Dy()/2)",
+    "neu": "aussen = e.Ecken\n\t_ = k"
+  },
+  {
+    "name": "BE13 Ecke rechts falsch",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\t\tcx = float64(r.Max.X - rad)",
+    "neu": "\t\tcx = float64(r.Max.X - rad + 1)"
+  },
+  {
+    "name": "BE14 Rundung ohne Abtasten",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\treturn float64(n) / 64\n",
+    "neu": "\treturn float64(n/64) / 1\n"
+  },
+  {
+    "name": "BE15 Ausgabe ohne Effekte",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "return AusgabeGroesseVon(d.EffektGroesse(), d.Skala())",
+    "neu": "return AusgabeGroesseVon(d.Groesse(), d.Skala())"
+  },
+  {
+    "name": "BE16 Faktor an der Ansicht",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tg := d.EffektGroesse()\n\tif g.X <= 0 {",
+    "neu": "\tg := d.Groesse()\n\tif g.X <= 0 {"
+  },
+  {
+    "name": "BE17 bei 100 % unbegrenzt",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif g.X <= 0 || g.Y <= 0 {\n\t\treturn g\n\t}",
+    "neu": "\tif p == 100 || g.X <= 0 || g.Y <= 0 {\n\t\treturn g\n\t}"
+  },
+  {
+    "name": "BE18 Abzug ohne Effekte",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\teffekte:           d.effekte,\n",
+    "neu": ""
+  },
+  {
+    "name": "BE19 SetzeAngaben ohne Effekte",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "altE: d.effekte, neuE: e.norm(),",
+    "neu": "altE: d.effekte, neuE: d.effekte,"
+  },
+  {
+    "name": "BE20 SetzeAngaben ohne Prüfung",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "\tif err := PruefeBildeffekte(e); err != nil {\n\t\treturn err\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE21 Bild ohne Schatten",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\tif e.Schatten.Sichtbar() {\n\t\tout = schattenUnter(out, e.Schatten, r, true)\n\t}",
+    "neu": "\tif false {\n\t\tout = schattenUnter(out, e.Schatten, r, true)\n\t}"
+  },
+  {
+    "name": "BE22 Bild ohne Rahmenband",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\trahmen := e.MitRahmen()\n\t// Rahmen: das Band",
+    "neu": "\trahmen := false\n\t// Rahmen: das Band"
+  },
+  {
+    "name": "BE23 Bild ohne innere Ecken",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t// Ecken der inneren Kontur: Bild nach der inneren Deckung, darunter der Rahmen nach dem Rest der äußeren.\n\tif innen > 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BE24 Ecke ohne Rahmenrest",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\t\t\trest = max(document.RundDeckung(k, aussen, x, y)-ci, 0)",
+    "neu": "\t\t\t\t\t\trest = 0"
+  },
+  {
+    "name": "BE25 Kosten ohne Schatten",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\tif e.Schatten.Sichtbar() {\n\t\tr := document.EffektRahmenVon(g, e)",
+    "neu": "\tif false {\n\t\tr := document.EffektRahmenVon(g, e)"
+  },
+  {
+    "name": "BE26 Kosten ohne Kontur",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\tkosten := fuellGewicht * float64(k.Dx()) * float64(k.Dy())",
+    "neu": "\tkosten := 0.0 * float64(k.Dx())"
+  },
+  {
+    "name": "BE27 Bild ohne Effekte",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "return skalieren(mitEffekten(b, d.Bildeffekte()), d.AusgabeGroesse()), nil",
+    "neu": "return skalieren(b, d.AusgabeGroesse()), nil"
+  },
+  {
+    "name": "BE28 Trockenlauf ohne Effekte",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "skalierKosten(d) + effektKosten(d)",
+    "neu": "skalierKosten(d)"
+  },
+  {
+    "name": "BE29 Effektrand ohne Rahmen",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\tif e.MitRahmen() {\n\t\t// Rahmen mit dem Anteil w",
+    "neu": "\tif false {\n\t\t// Rahmen mit dem Anteil w"
+  },
+  {
+    "name": "BE30 Effektrand mischt falsch",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "kanal := func(x, y uint8) uint8 { return uint8((float64(x)*ao+float64(y)*au*(1-ao))/a + 0.5) }",
+    "neu": "kanal := func(x, y uint8) uint8 { return y }"
+  },
+  {
+    "name": "BE31 Version ohne Effekte",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif !d.Bildeffekte().Leer() {\n\t\tv = max(v, versionEffekte)\n\t}",
+    "neu": "\tif false {\n\t\tv = max(v, versionEffekte)\n\t}"
+  },
+  {
+    "name": "BE32 s:ecken nicht geschrieben",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif e.Ecken > 0 {\n\t\ts.attr(\"s:ecken\"",
+    "neu": "\tif false {\n\t\ts.attr(\"s:ecken\""
+  },
+  {
+    "name": "BE33 Effekte in alter Version gelesen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tif version >= versionEffekte {\n\t\t\t\t\tin.effekte",
+    "neu": "\t\t\t\tif true {\n\t\t\t\t\tin.effekte"
+  },
+  {
+    "name": "BE34 Rahmen ohne obere Grenze gelesen",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "b >= 1 && b <= document.MaxRahmen",
+    "neu": "b >= 1"
+  },
+  {
+    "name": "BE35 Ecken ohne Untergrenze gelesen",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "r >= 1 && r <= document.MaxEcken",
+    "neu": "r <= document.MaxEcken"
+  },
+  {
+    "name": "BE36 Laden ohne Effekte",
+    "datei": "internal/fileformat/arbeitsdatei.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif err := d.SetzeBildeffekte(in.effekte); err != nil { // ADR-0060\n\t\treturn nil, err\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE37 SVG viewBox ohne Effekte",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "s.attr(\"viewBox\", fmt.Sprintf(\"%d %d %d %d\", er.Min.X, er.Min.Y, er.Dx(), er.Dy()))",
+    "neu": "s.attr(\"viewBox\", fmt.Sprintf(\"0 0 %d %d\", er.Dx(), er.Dy()))"
+  },
+  {
+    "name": "BE38 SVG ohne Maske",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif innen > 0 {\n\t\ts.WriteString(`<g mask=",
+    "neu": "\tif false {\n\t\ts.WriteString(`<g mask="
+  },
+  {
+    "name": "BE39 SVG Schatten falsch herum",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "`<feOffset%s dx=\"%d\" dy=\"%d\" result=\"schatten\"/>`, quelle, v.X, v.Y)",
+    "neu": "`<feOffset%s dx=\"%d\" dy=\"%d\" result=\"schatten\"/>`, quelle, -v.X, -v.Y)"
+  },
+  {
+    "name": "BE40 SVG ohne Rahmen",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif e.MitRahmen() {\n\t\ts.WriteString(`<path fill-rule",
+    "neu": "\tif false {\n\t\ts.WriteString(`<path fill-rule"
+  },
+  {
+    "name": "BE41 Schalten ohne Faktor",
+    "datei": "internal/canvas/bildeffekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\tf := document.KantenFaktor(s.D.OriginalGroesse())",
+    "neu": "\tf := 1"
+  },
+  {
+    "name": "BE42 Einpassen ohne Effekte",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tf := s.EffektFlaeche()\n",
+    "neu": "\tf := s.Bildflaeche()\n"
+  },
+  {
+    "name": "BE43 Schalten im Zug",
+    "datei": "internal/canvas/bildeffekte.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.gesperrt() }",
+    "neu": "func (s *Sitzung) KannBildeffekt() bool { return !s.gesperrt() }"
+  },
+  {
+    "name": "BE44 Fußzeile nur mit Skala",
+    "datei": "internal/canvas/fusszeile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif a := s.D.AusgabeGroesse(); a != s.D.Groesse() {",
+    "neu": "\tif a := s.D.AusgabeGroesse(); s.D.Skala() != 100 {"
+  },
+  {
+    "name": "BE45 Effektfläche beim Zuschneiden",
+    "datei": "internal/canvas/bildeffekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zuschnittModus() {\n\t\treturn s.Bildflaeche()\n\t}\n\treturn s.D.EffektRahmen()",
+    "neu": "\treturn s.D.EffektRahmen()"
+  },
+  {
+    "name": "BE46 Vorschau auch beim Zuschneiden",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tif k.zuschnitt || k.effekte.Leer() {",
+    "neu": "\tif k.effekte.Leer() {"
+  },
+  {
+    "name": "BE47 Vorschau nie neu",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.effekt.gebaut && e.effekt.schluessel == k {",
+    "neu": "\tif e.effekt.gebaut {"
+  },
+  {
+    "name": "BE48 Menü ohne Haken",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "aktiv: s.BildeffektAn(canvas.EffektRahmen)",
+    "neu": "aktiv: false"
+  },
+  {
+    "name": "BE49 export ohne offset",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif v := d.EffektVersatz(); v != (image.Point{}) {",
+    "neu": "\tif false {\n\t\tv := image.Point{}"
+  },
+  {
+    "name": "BE50 Rettung ohne Effekte",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte)",
+    "neu": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{})"
+  }
+]

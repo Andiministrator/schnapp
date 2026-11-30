@@ -108,8 +108,8 @@
     "name": "F-459 --output gibt nach dem Signal keine Ergebniszeile aus",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\t\tif errors.Is(err, errNachSchreiben) {\n\t\t\t\tgibPfadAus(aus, fehler, t.JSON, abs, d.Groesse(), 0)",
-    "neu": "\t\t\tif false && errors.Is(err, errNachSchreiben) {\n\t\t\t\tgibPfadAus(aus, fehler, t.JSON, abs, d.Groesse(), 0)"
+    "alt": "\t\t\tif errors.Is(err, errNachSchreiben) {\n\t\t\t\tgibPfadAus(aus, fehler, t.JSON, ergebnis{Path: abs, Width: d.Groesse().X, Height: d.Groesse().Y})",
+    "neu": "\t\t\tif false && errors.Is(err, errNachSchreiben) {\n\t\t\t\tgibPfadAus(aus, fehler, t.JSON, ergebnis{Path: abs, Width: d.Groesse().X, Height: d.Groesse().Y})"
   },
   {
     "name": "F-459 gestörte Rettung meldet nichts",

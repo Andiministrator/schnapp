@@ -181,9 +181,10 @@ func (s *Sitzung) Einpassen() {
 	s.Abb = s.einpassAbb()
 }
 
-// einpassAbb ist die Abbildung, die die Bildfläche (Bildflaeche) mittig ins Fenster passt.
+// einpassAbb ist die Abbildung, die die Bildfläche mit Bildeffekten (EffektFlaeche, ADR-0060 Punkt 9) mittig ins
+// Fenster passt.
 func (s *Sitzung) einpassAbb() Abbildung {
-	f := s.Bildflaeche()
+	f := s.EffektFlaeche()
 	a := Einpassen(f.Size(), s.fenster, Rand)
 	a.Versatz = a.Versatz.Minus(document.Pt(float64(f.Min.X), float64(f.Min.Y)).Mal(a.Zoom))
 	return a

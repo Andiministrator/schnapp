@@ -95,6 +95,11 @@ black. Crop makes the margin smaller again, *Whole image* removes it; redacting 
 export, copy and print — in steps from 25 % to 400 % (33 % and 67 % give a screenshot taken at 300 % or 150 % display
 scaling its logical size); *Original size* goes back to 100 %. The editor keeps showing the full resolution, the status
 bar shows the output size. A PDF keeps its page size, only its resolution changes.
+*Image → Border*, *Rounded corners* and *Drop shadow* set the screenshot off for a manual or a slide: a dark border
+around the image, rounded corners and a soft shadow down and to the right. Like the output size they are settings of
+the screenshot, not a change to its pixels: the editor shows them around the canvas, saved image, export, copy and
+print carry them (border and shadow make the picture a little larger), choosing an entry again removes the effect,
+and *Undo* takes it back.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
 colour field in the footer or of the colour swatch below the tools; it recolours the selected annotation. The swatches
 below the hex and opacity fields are your own palette: **+** adds the current colour (at most 24), a right-click or

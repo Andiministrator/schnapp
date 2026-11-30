@@ -12,7 +12,8 @@ import (
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 )
 
-// Ansicht liefert das Bild des Dokuments in Ansichtspixeln, ohne die Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 3): für
+// Ansicht liefert das Bild des Dokuments in Ansichtspixeln, ohne Bildeffekte (ADR-0060 Punkt 5) und ohne die
+// Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 3): für
 // die Texterkennung, die an der vollen Auflösung besser liest, und für Agenten, die in diesen Koordinaten beschriften
 // (Nachtrag 4). Sonst wie Bild.
 func Ansicht(d *document.Dokument) (b *image.NRGBA, fehler error) {
@@ -33,7 +34,7 @@ const (
 
 // skalierKosten sind die Kosten des Skalierens am Ende von Bild (Pruefe, ADR-0059 Nachtrag 3 Punkt 4).
 func skalierKosten(d *document.Dokument) float64 {
-	g, a := d.Groesse(), d.AusgabeGroesse()
+	g, a := d.EffektGroesse(), d.AusgabeGroesse() // skaliert wird das Bild mit Effekten (ADR-0060 Punkt 4)
 	if g == a {
 		return 0
 	}

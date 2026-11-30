@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 7**
+**Format version: 8**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -19,7 +19,7 @@ version and changes this document in the same commit. From 1.0.0 on, every relea
 
 Contents: [1 Overview](#1-overview) · [2 PNG container](#2-png-container) · [3 Chunk `snAP`](#3-chunk-snap-svg-document)
 · [4 Chunk `snAO`](#4-chunk-snao-original-pixels) · [5 SVG document](#5-svg-document) · [6 Metadata](#6-metadata)
-· [7 View: crop and squeeze](#7-view-crop-and-squeeze) · [8 Objects](#8-objects) · [9 Redaction](#9-redaction)
+· [7 View: crop, squeeze, scale and effects](#7-view-crop-squeeze-scale-and-effects) · [8 Objects](#8-objects) · [9 Redaction](#9-redaction)
 · [10 Limits](#10-limits-and-constants) · [11 Reader rules](#11-reader-rules) · [12 Writer rules](#12-writer-rules)
 · [13 What is not stored](#13-what-is-not-stored) · [14 Examples](#14-examples-and-conformance)
 
@@ -74,7 +74,7 @@ NOT copy them to its output, otherwise a later reader would lay stale layers ove
 
 The visible image is any valid PNG image. Schnapp writes the view (section 7) with all annotations rendered, 8 bits per
 channel, scaled to the output size (7.5). A writer SHOULD make its size equal the output size, which is the view size
-computed in section 7.3 unless `s:skala` is set. A reader MUST NOT depend on the
+computed in section 7.3 unless `s:skala` or an image effect (7.6) is set. A reader MUST NOT depend on the
 visible image to reconstruct the document: the original comes from `snAO`, everything else from `snAP`. (The
 reference reader does not compare the visible image with the view; it is only used by programs that open the file as a
 plain picture.)
@@ -190,7 +190,7 @@ informative only.
 Child elements `s:schlagwort` hold one keyword each as character data (leading and trailing white space is part of
 the keyword). Order is preserved.
 
-## 7. View: crop and squeeze
+## 7. View: crop, squeeze, scale and effects
 
 The *view* is what the visible image shows. It is derived from the original in two steps: **crop**, then **squeeze**.
 
@@ -204,6 +204,9 @@ The *view* is what the visible image shows. It is derived from the original in t
 | `s:kante` | style of the edge drawn at every squeeze seam (7.2): `tear` (torn paper), `wave` or `zigzag`. Writers SHOULD emit it; files without it remain valid version-1 files, and readers treat a missing value as `zigzag`. |
 | `s:leinwand` | OPTIONAL, format version 6 and later: colour (5.2) of the margin (7.4). Missing, invalid or in a file below version 6: transparent. Writers emit it if the colour is not fully transparent, also without a margin (a later margin takes it) |
 | `s:skala` | OPTIONAL, format version 7 and later: output scale in percent (7.5), an integer from `min_scale` to `max_scale`. Missing, not an integer, out of range or in a file below version 7: `100`. Writers emit it only if it is not `100` |
+| `s:rahmen` | OPTIONAL, format version 8 and later: image border (7.6), `WIDTH COLOUR` — an integer from 1 to `max_border` and a colour (5.2). Missing, invalid or in a file below version 8: no border |
+| `s:ecken` | OPTIONAL, format version 8 and later: corner radius of the image outline (7.6), an integer from 1 to `max_corner_radius`. Missing, invalid or in a file below version 8: square corners |
+| `s:bildschatten` | OPTIONAL, format version 8 and later: drop shadow of the image (7.6), `ANGLE LENGTH SOFTNESS COLOUR` as `s:schatten` (8.5). Missing, invalid or in a file below version 8: no shadow |
 
 The rectangle MUST be non-empty. In a file below format version 6 it MUST lie within the original (a reader treats
 the file as damaged otherwise). From version 6 on it MUST overlap the original with positive area and may reach beyond
@@ -273,6 +276,28 @@ reduced to the largest size within the limits with the same aspect ratio (the at
 presentation: an invalid value is not damage. The resampling filter is not part of the format (informative: Schnapp
 repeats pixels for integer enlargement and uses Catmull-Rom otherwise). An SVG export keeps the `viewBox` in view
 pixels and sets `width`/`height` to the output size. Example: `testdata/format/scale`.
+
+### 7.6 Image effects (format version 8)
+
+`s:rahmen`, `s:ecken` and `s:bildschatten` (7.1) decorate every picture given to the outside, like `s:skala`, without
+changing the view or any coordinate. All sizes are in view pixels. They are applied to the rendered view in this order,
+before the output scale (7.5):
+
+* **Border:** a band `WIDTH` pixels wide *outside* the view in the border colour; the view keeps its place at
+  `(0, 0)`, the outline runs from `-WIDTH` to `view size + WIDTH`.
+* **Corners:** the outline is a rectangle with corner radius `min(s:ecken, half its shorter side)`; the view itself is
+  cut at the inner outline with radius `max(outer radius - WIDTH, 0)`, at most half its shorter side (as CSS
+  `border-radius`). Pixels outside the outline are transparent.
+* **Drop shadow:** the alpha of view and border, offset by the shadow vector of `s:bildschatten` rounded to whole
+  pixels, blurred with a Gaussian of standard deviation `SOFTNESS / 2` and painted below in the shadow colour (8.5).
+
+The picture grows to the smallest rectangle around the outline and the shadow, which reaches `ceil(1.5 x SOFTNESS) +
+1` pixels beyond the offset outline; rounded corners alone do not change the size. The output size (7.5) is computed
+from that size instead of the view size; the limits `max_side` and `max_pixels` then also apply at `100` percent. The
+effects are presentation: an invalid value is not damage. Anti-aliasing and the exact blur are not part of the format
+(informative: Schnapp samples corners 8 x 8 per pixel and approximates the Gaussian with three box filters). An SVG
+export shifts the `viewBox` to the effect rectangle so that the view keeps its coordinates. Example:
+`testdata/format/effects`.
 
 ## 8. Objects
 
@@ -698,7 +723,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 7 | highest value of `s:format` read and written by this version (`7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 8 | highest value of `s:format` read and written by this version (`8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -724,6 +749,8 @@ value here and to the code must happen in the same commit.
 | `max_stamp_name_bytes` | 64 | longest `s:zeichen` (8.10) |
 | `min_scale` | 10 | smallest `s:skala` in percent (7.5) |
 | `max_scale` | 400 | largest `s:skala` in percent (7.5) |
+| `max_border` | 500 | widest `s:rahmen` in view pixels (7.6) |
+| `max_corner_radius` | 4000 | largest `s:ecken` in view pixels (7.6) |
 
 Original width and height are at least 1.
 
@@ -741,7 +768,7 @@ Original width and height are at least 1.
    ignored, whatever their namespace; so are the presentation elements and attributes. Position matters for two elements: `s:streifen` counts only as a direct child of `s:ansicht`, and `s:schlagwort` only as a direct child of `s:meta`; anywhere else they are unknown content and have no effect (they are neither data nor damage). Readers MUST NOT accept them elsewhere, so that all readers see the same strips and keywords. Unknown *object types* are not
    ignored (8.6). Unknown content is not preserved when the reader saves the file.
 4. **Strictness.** A required attribute that is missing, a value that does not parse, a value outside the ranges of
-   sections 7, 8 and 10 (except the presentation attributes `s:kante`, whose unknown values mean `zigzag`, `s:leinwand` and `s:skala`, 7.1), a rectangle outside the original,
+   sections 7, 8 and 10 (except the presentation attributes `s:kante`, whose unknown values mean `zigzag`, `s:leinwand`, `s:skala`, `s:rahmen`, `s:ecken` and `s:bildschatten`, 7.1), a rectangle outside the original,
    overlapping strips, a view that would be empty, an `s:ansicht` that is missing, or an original whose size differs from the root's `width`/`height` makes
    the file **damaged**. A reader MUST apply the same validation whether it loads pixels or only reads metadata.
 5. **Safety.** Parse XML strictly. Do not resolve external or internal entities (only the five predefined entities
@@ -763,7 +790,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="7"` if and only if `s:ansicht` carries
+7. Write the lowest format version that carries the content: `s:format="8"` if and only if `s:ansicht` carries
+   `s:rahmen`, `s:ecken` or `s:bildschatten` (7.6); otherwise `s:format="7"` if and only if it carries
    `s:skala` (7.5); otherwise `s:format="6"` if and only if the crop reaches beyond
    the original (7.4) or `s:ansicht` carries `s:leinwand`; otherwise `s:format="5"` if and only if the document contains a
    box with `s:aussen="true"` (8.2); otherwise `s:format="4"` if and only if it contains a `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
@@ -822,6 +850,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
+| `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |
 

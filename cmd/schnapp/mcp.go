@@ -311,7 +311,9 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 		{Name: "export", Titel: "Export a file",
 			Beschreibung: "Writes the visible image of a Schnapp file, PNG or JPEG (file) to target (both absolute paths; " +
 				"target ends in .png, .jpg, .svg or .pdf). width and height are the size of the written file, which follows the " +
-				"output scale (scale, in percent, if not 100). A file from the library needs consent ([agents] library = yes).",
+				"output scale (scale, in percent, if not 100) and grows by image effects (border, drop shadow): then offset " +
+				"[x, y] is where the 100 % image starts, so a point of the file is (file point / (scale/100)) - offset. " +
+				"A file from the library needs consent ([agents] library = yes).",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},"target":{"type":"string"}},` +
 				`"required":["file","target"],"additionalProperties":false}`),
 			Aufruf: an.exportiere},
@@ -1130,8 +1132,7 @@ func (an mcpAnschluesse) exportiere(ctx context.Context, args json.RawMessage, _
 		diagnose(an.fehler, "Export: %v", err)
 		return mcp.FehlerErgebnis("Could not write " + p.Target + ": " + mcpSchreibFehler(err))
 	}
-	gr := g.Dokument.AusgabeGroesse() // Größe der geschriebenen Datei (ADR-0059 Nachtrag 4, F-1231)
-	e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y, Scale: skalaFeld(g.Dokument)}
+	e := exportErgebnis(abs, g.Dokument) // Größe der geschriebenen Datei, Skala, Versatz (F-1231, ADR-0060 Punkt 6)
 	text, _ := json.Marshal(e)
 	return mcp.Ergebnis{Inhalt: []mcp.Inhalt{mcp.TextInhalt(string(text))}, Strukturiert: e}
 }

@@ -59,6 +59,7 @@ type angabenSetzen struct {
 	altK, neuK   Kante
 	altL, neuL   color.NRGBA
 	altS, neuS   int
+	altE, neuE   Bildeffekte
 }
 
 func (b angabenSetzen) ausfuehren(d *Dokument) {
@@ -67,6 +68,7 @@ func (b angabenSetzen) ausfuehren(d *Dokument) {
 	d.kante = b.neuK
 	d.leinwand = b.neuL
 	d.skala = b.neuS
+	d.effekte = b.neuE
 }
 
 func (b angabenSetzen) zuruecknehmen(d *Dokument) {
@@ -75,13 +77,16 @@ func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 	d.kante = b.altK
 	d.leinwand = b.altL
 	d.skala = b.altS
+	d.effekte = b.altE
 }
 
-// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform, Leinwandfarbe und Ausgabeskala in einem einzigen
-// Rückgängig-Schritt (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023 Nachtrag 6,
-// die Leinwandfarbe seit ADR-0059 Punkt 6, die Skala seit ADR-0059 Nachtrag 3). Die Objekte bekommen neue Kennungen;
-// es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen, SetzeKante und SetzeSkala.
-func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala int) error {
+// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform, Leinwandfarbe, Ausgabeskala und Bildeffekte in einem
+// einzigen Rückgängig-Schritt (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023
+// Nachtrag 6, die Leinwandfarbe seit ADR-0059 Punkt 6, die Skala seit ADR-0059 Nachtrag 3, die Effekte seit ADR-0060).
+// Die Objekte bekommen neue Kennungen; es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen,
+// SetzeKante, SetzeSkala und SetzeBildeffekte.
+func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala int,
+	e Bildeffekte) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
 	}
@@ -95,6 +100,9 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		return err
 	}
 	if err := pruefeSkala(skala); err != nil {
+		return err
+	}
+	if err := PruefeBildeffekte(e); err != nil {
 		return err
 	}
 	z, st = z.Canon(), sortiert(st)
@@ -121,6 +129,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		altK: d.kante, neuK: k,
 		altL: d.leinwand, neuL: leinwandNorm(l),
 		altS: d.skala, neuS: skalaNorm(skala),
+		altE: d.effekte, neuE: e.norm(),
 	})
 	return nil
 }

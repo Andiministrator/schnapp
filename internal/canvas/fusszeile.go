@@ -95,10 +95,11 @@ func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
 // Deckkraft ist der Alphawert einer Farbe in Prozent (gerundet).
 func Deckkraft(c color.NRGBA) int { return int(math.Round(float64(c.A) * 100 / 255)) }
 
-// ausgabeFeld ist die Ausgabegröße für das Feld Bild, bei 100 % der Nullwert (ADR-0059 Nachtrag 3 Punkt 5).
+// ausgabeFeld ist die Ausgabegröße für das Feld Bild, wenn sie von der Ansicht abweicht (Skala, ADR-0059 Nachtrag 3
+// Punkt 5; Rahmen oder Schatten, ADR-0060 Punkt 3a), sonst der Nullwert.
 func (s *Sitzung) ausgabeFeld() image.Point {
-	if s.D.Skala() == 100 {
-		return image.Point{}
+	if a := s.D.AusgabeGroesse(); a != s.D.Groesse() {
+		return a
 	}
-	return s.D.AusgabeGroesse()
+	return image.Point{}
 }

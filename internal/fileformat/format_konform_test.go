@@ -281,6 +281,16 @@ func beispiele() []beispiel {
 			}
 			return d
 		}, Metadaten{}, false},
+		{"effects", func(t *testing.T) *document.Dokument { // Bildeffekte, Formatversion 8 (ADR-0060)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(8, 6), document.Pt(40, 30)), Strich: beispielRot})
+			if err := d.SetzeBildeffekte(document.Bildeffekte{Rahmen: 3, RahmenFarbe: color.NRGBA{0x33, 0x33, 0x33, 255},
+				Ecken: 8, Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 3, Weich: 4,
+					Farbe: color.NRGBA{A: 128}}}); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),
@@ -325,9 +335,17 @@ func ohneKanteSVG(t *testing.T, svg string) string {
 }
 
 // sichtbarOhneBeschriftung ist das sichtbare Bild eines Beispiels: die Ansicht in der Ausgabegröße
-// (docs/format.md 2.3), mit einer Skala über nächste Nachbarn verkleinert (der Filter gehört nicht zum Format).
+// (docs/format.md 2.3), mit einer Skala über nächste Nachbarn verkleinert (der Filter gehört nicht zum Format). Mit
+// Bildeffekten liegt sie an ihrem Versatz in einem durchsichtigen Bild der Effektgröße; die Effekte selbst sind
+// Darstellung (7.6) und fehlen wie die Beschriftungen.
 func sichtbarOhneBeschriftung(d *document.Dokument) image.Image {
-	a := d.Ansichtsbild()
+	var a image.Image = d.Ansichtsbild()
+	if e := d.EffektRahmen(); e.Min != (image.Point{}) || e.Size() != d.Groesse() {
+		mit := image.NewNRGBA(image.Rectangle{Max: e.Size()})
+		v := d.EffektVersatz()
+		xdraw.Draw(mit, a.Bounds().Add(v), a, a.Bounds().Min, xdraw.Src)
+		a = mit
+	}
 	g := d.AusgabeGroesse()
 	if a.Bounds().Size() == g {
 		return a
@@ -826,6 +844,8 @@ func TestFormatSpezifikationKonstanten(t *testing.T) {
 		"max_number":           document.MaxNummer,
 		"min_scale":            document.MinSkala,
 		"max_scale":            document.MaxSkala,
+		"max_border":           document.MaxRahmen,
+		"max_corner_radius":    document.MaxEcken,
 	}
 	for k, soll := range zahlen {
 		s, ok := werte[k]
@@ -880,7 +900,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)

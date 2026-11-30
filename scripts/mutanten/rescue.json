@@ -73,7 +73,7 @@
     "name": "R12 kein Probelauf am Abzug",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "if err := probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala); err != nil {\n\t\treturn err\n\t}",
+    "alt": "if err := probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {\n\t\treturn err\n\t}",
     "neu": "_ = probe"
   },
   {

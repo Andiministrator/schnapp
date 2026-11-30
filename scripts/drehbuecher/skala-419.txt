@@ -7,7 +7,7 @@
 #  03 noch einmal verkleinert: „Bildgröße 67 % (804 × 536 px)“.
 #  04 Menü Bild: „Originalgröße“ jetzt an.
 #  05 Strg+Z: Feld „Bild 1200 × 800 → 900 × 600“.
-#  06 Originalgröße: „Bildgröße 100 % (1200 × 800 px)“, Feld wieder „Bild 1200 × 800“.
+#  06 Originalgröße (seit ADR-0060 drei Einträge über dem Ende): „Bildgröße 100 % (1200 × 800 px)“, Feld wieder „Bild 1200 × 800“.
 warte 800
 taste Strg+Umschalt+B
 warte 200
@@ -47,6 +47,9 @@ taste Rechts
 taste Rechts
 taste Rechts
 taste Ende
+taste Hoch
+taste Hoch
+taste Hoch
 taste Enter
 warte 500
 foto 06-originalgroesse

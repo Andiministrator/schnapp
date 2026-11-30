@@ -130,10 +130,10 @@ func TestAusgabeFaktor(t *testing.T) {
 // SetzeAngaben setzt die Skala, prüft sie und nimmt sie mit Rückgängig zurück (Rettungskopie).
 func TestSetzeAngabenSkala(t *testing.T) {
 	d := neu(t, 40, 30)
-	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 500); err == nil {
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 500, Bildeffekte{}); err == nil {
 		t.Error("Skala 500 angenommen")
 	}
-	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 67); err != nil || d.Skala() != 67 {
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 67, Bildeffekte{}); err != nil || d.Skala() != 67 {
 		t.Fatalf("Skala %d, %v", d.Skala(), err)
 	}
 	if err := d.Rueckgaengig(); err != nil || d.Skala() != 100 {

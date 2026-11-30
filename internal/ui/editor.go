@@ -419,9 +419,10 @@ type editor struct {
 	einst tafel
 
 	// Doppelklick erkennen (ADR-0021: Text bearbeiten): Zeit und Ort des letzten Drucks der linken Taste.
-	bildStand    uint64      // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
-	bildOrt      image.Point // Lage des Leinwandbilds in Ansichtskoordinaten (Vollansicht beim Zuschneiden)
-	kantenStand  kantenBild  // Stand der Nähte beim letzten bildNeu: liegen Fasersaum und Abdunklung im Bild (F-407)
+	bildStand    uint64         // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
+	bildOrt      image.Point    // Lage des Leinwandbilds in Ansichtskoordinaten (Vollansicht beim Zuschneiden)
+	kantenStand  kantenBild     // Stand der Nähte beim letzten bildNeu: liegen Fasersaum und Abdunklung im Bild (F-407)
+	effekt       effektVorschau // Rahmen und Schatten um die Leinwand (ADR-0060 Punkt 9, bildeffekte.go)
 	letzterDruck time.Duration
 	letzterOrt   document.Punkt
 	hatDruck     bool
@@ -1663,6 +1664,7 @@ func (e *editor) leinwand(gtx layout.Context) {
 	e.zeiger(gtx)
 	e.ocrBereichPruefen() // Bereich gewählt (Loslassen hier, Enter in tasten): Erkennung starten (ADR-0035)
 	e.bildPruefen()
+	e.effektPruefen()
 
 	c := clip.Rect(image.Rectangle{Max: groesse}).Push(gtx.Ops)
 	paint.Fill(gtx.Ops, farbeGrund)
@@ -1673,6 +1675,8 @@ func (e *editor) leinwand(gtx layout.Context) {
 	if a.Zoom >= 2 {
 		b.Filter = paint.FilterNearest // einzelne Pixel sichtbar
 	}
+	// Bildeffekte (ADR-0060 Punkt 9): Rahmen und Schatten darunter, Ansicht und Objekte an der inneren Kontur.
+	konturEnde := e.zeichneEffektrand(gtx, b.Filter)
 	// Das Bild liegt bei bildOrt (beim Zuschneiden die Vollansicht, ADR-0023 Nachtrag 5) und ist auf sich selbst
 	// begrenzt.
 	for _, rb := range e.randBretter {
@@ -1689,6 +1693,7 @@ func (e *editor) leinwand(gtx layout.Context) {
 	e.zeichneObjekte(gtx)
 	e.zeichneNaehte(gtx)
 	bc.Pop()
+	konturEnde()
 	af.Pop()
 	e.zeichneAuswahl(gtx)
 	e.zeichneRahmen(gtx)
