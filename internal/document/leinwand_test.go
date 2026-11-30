@@ -82,6 +82,10 @@ func TestRandGrenzen(t *testing.T) {
 	if err := d.SetzeZuschnitt(image.Rect(-MaxSeite-1, 0, 10, 10)); err == nil || !strings.Contains(err.Error(), "zu weit") {
 		t.Errorf("zu weit links: %v", err)
 	}
+	// Die Ansicht meldet sich vor der Vollansicht (deren Grenze die der Ansicht einschließt).
+	if err := d.SetzeZuschnitt(image.Rect(-MaxSeite, 0, 40, 30)); err == nil || !strings.Contains(err.Error(), ": Ansicht ") {
+		t.Errorf("Ansicht zu breit: %v", err)
+	}
 	// Genau an der Grenze: MaxSeite breit geht.
 	if err := d.SetzeZuschnitt(image.Rect(-(MaxSeite - 40), 0, 40, 30)); err != nil {
 		t.Errorf("Ansicht genau MaxSeite breit: %v", err)
@@ -302,5 +306,22 @@ func TestRandOhneBildAbgelehnt(t *testing.T) {
 	}
 	if b := d.BildInAnsicht(); b != image.Rect(10, 5, 11, 35) {
 		t.Errorf("BildInAnsicht mit Streifen %v", b)
+	}
+}
+
+// Prüfung 0d0ac9e V-3/V-5 (F-1227, F-1229): BildInAnsicht mit Rand unten und rechts; die Vollansicht über eine Ecke
+// bleibt in den Grenzen eines Originals.
+func TestBildInAnsichtUndVollansichtGrenze(t *testing.T) {
+	d := neu(t, 40, 30)
+	if err := d.SetzeZuschnitt(image.Rect(5, 2, 47, 39)); err != nil { // rechts 7, unten 9 Rand
+		t.Fatal(err)
+	}
+	if b := d.BildInAnsicht(); b != image.Rect(0, 0, 35, 28) {
+		t.Errorf("BildInAnsicht %v", b)
+	}
+	e := neu(t, 16384, 4)
+	// Ansicht 16384×16384 (gültig), Vollansicht 32767×16384 — zu groß
+	if err := e.SetzeZuschnitt(image.Rect(16383, 0, 32767, 16384)); err == nil || !strings.Contains(err.Error(), "Vollansicht") {
+		t.Errorf("Vollansicht über die Ecke: %v", err)
 	}
 }

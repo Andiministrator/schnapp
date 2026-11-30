@@ -1138,6 +1138,12 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1222 | [K] | P3 | Sprint 14 | **Winzige Datei öffnet eine 1-GiB-Ansicht** (K-6, abgeleitet): 1×1-Original mit Zuschnitt 16384². | bewusste Grenze (ADR-0059 Nachtrag 1 Punkt 4): dieselbe Grenze wie ein großes Original, das als einfarbiges PNG ebenso klein ist |
 | F-1223 | [V] | P3 | Sprint 14 | **Leinwandfarbe ohne Rand ging beim Speichern verloren** (K-7). | behoben: `s:leinwand` immer bei nicht durchsichtiger Farbe, dann Version 6; Test `TestLeinwandOhneRand`, Mutanten LW24, LW60 |
 | F-1224 | [V] | P3 | Sprint 14 | **Zuschnittrahmen ganz im Rand scheiterte still** (K-7). | behoben: Meldung `AnsichtOhneBild`; Test `TestZuschnittGanzImRandMeldet`, Mutanten LW56, LW57 |
+| F-1225 | [S] | P2 | Sprint 14 | **Schwärzen vom Rand über eine Naht an der Bildkante ließ den verborgenen Streifen stehen** (Prüfung 0d0ac9e V-1, Regression aus F-1217): Der aufs Bild geschnittene Rahmen begann genau an der Naht. | behoben (ADR-0059 Nachtrag 2): Bereich aus dem ganzen Rahmen, aufs Original begrenzt, Maße am Bildanteil; Test `TestSchwaerzenUeberNahtAmRand`, Mutanten LW62, LW63 |
+| F-1226 | [K] | P3 | Sprint 14 | **Menü „Gestauchtes zurückholen“ zeigte „zu groß“ nicht** (V-2). | behoben: `meldeAnsicht` auch ohne Änderung; Test `TestLeinwandMeldungenErscheinen`, Mutant LW64 |
+| F-1227 | [K] | P3 | Sprint 14 | **Vollansicht des Zuschneidens mit Rand unbegrenzt** (V-3): bis 4 × `MaxPixel` über eine Ecke. | behoben: `pruefeVollansicht` in `pruefeAnsicht` und `MitRand`, §7.1; Test `TestBildInAnsichtUndVollansichtGrenze`, Mutant LW65 |
+| F-1228 | [V] | P3 | Sprint 14 | **Leinwandfarbe ohne Rand nicht zurücksetzbar, Datei blieb Version 6** (V-4). | behoben: „Canvas“ an, solange die Farbe nicht durchsichtig ist; Test `TestLeinwandOhneRandZuruecksetzbar`, Mutanten LW35, LW67 |
+| F-1229 | [V] | P3 | Sprint 14 | **Tests und Mutanten der Behebung einseitig** (V-5): rechts/unten, Meldungen in der Fußzeile, Fehlerzuordnung. | behoben: Tests `TestStauchenMitRandRechtsUndUnten`, `TestLeinwandMeldungenErscheinen`, Mutanten LW68–LW70; Fehlerzuordnung beim Zuschneiden entfallen (nur „ohne Bild“ möglich), beim Zurückholen gleichwertig (ADR-0059 Nachtrag 2 Punkt 5) |
+| F-1230 | [D] | P3 | Sprint 14 | **Doku-Nachzug Leinwand** (V-6): README en/de, CLAUDE.md ADR-Bereich, ADR-0059 Punkt 6, Leerzeilen ADR-0022/0058, Glossar, agents.md. | behoben; `--annotate` meldet einen Bereich ganz im Rand eigens |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 

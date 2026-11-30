@@ -206,7 +206,8 @@ The *view* is what the visible image shows. It is derived from the original in t
 The rectangle MUST be non-empty. In a file below format version 6 it MUST lie within the original (a reader treats
 the file as damaged otherwise). From version 6 on it MUST overlap the original with positive area and may reach beyond
 it, by at most `max_side` on each side; the view (7.3) MUST NOT be wider or higher than `max_side` nor larger than
-`max_pixels`. A reader canonicalises reversed corners (`x0 > x1`); writers MUST write the smaller value first.
+`max_pixels`, and neither MUST the *full view*: the smallest rectangle around the original and the crop, with the same
+strips removed (what an editor shows while cropping). A reader canonicalises reversed corners (`x0 > x1`); writers MUST write the smaller value first.
 
 `s:kante` is presentation of the document, not of a single seam. If it is missing (files written before the attribute
 existed) or holds any other value (including other letter case or an empty value, or a style of a later version), a

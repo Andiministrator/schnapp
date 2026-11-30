@@ -5,6 +5,8 @@
 | Begriff | Bedeutung |
 |---|---|
 | **Aufnahme** | Ein Screenshot (Bereich, Fenster, Bildschirm). Landet sofort in der Bibliothek. |
+| **Rand** | Englisch „margin“. Teil der Ansicht außerhalb des Originals, wenn der Zuschnitt darüber hinausreicht: Platz für Beschriftungen, gefüllt mit der **Leinwandfarbe**. Menü Bild → „Add margin“; Zuschneiden verkleinert ihn, „Ganzes Bild“ nimmt ihn weg; Schwärzen reicht nie hinein. ADR-0059, `internal/document/leinwand.go`. |
+| **Leinwandfarbe** | Englisch „canvas“ (Menü Bild → „Canvas: …“). Farbe des **Rands**, durchsichtig, weiß oder schwarz; gespeichert als `s:leinwand`. Nicht: die **Leinwand** des Editors (die Zeichenfläche, `internal/ui` `leinwand`). ADR-0059. |
 | **Aufnahmeschicht** | Austauschbare Schnittstelle, über die Schnapp Aufnahmen holt (KWin, später Portal). ADR-0007. |
 | **Overlay** | Vollbildfenster über allen Monitoren zur Bereichsauswahl, mit Lupe, Pixelraster und Maßanzeige. |
 | **Haltende Meldung** | Meldung der Fußzeile, die sagt, was die nächste Schließen-Anfrage tut (Verwerfen-Warnung, Fenster hält die Kopie, Hinweis beim Speichern); späte Meldungen verdrängen sie nicht (`meldeHaltend`, `meldeNebenbei`, F-356). |

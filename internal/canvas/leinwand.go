@@ -78,10 +78,12 @@ func (s *Sitzung) ErweitereRand() bool {
 	return true
 }
 
-// KannLeinwandWechseln meldet, ob WechsleLeinwand etwas tut: nur mit Rand (sonst gälte ein nur angesehenes Bild als
-// geändert, ohne dass sich etwas Sichtbares ändert, wie F-426), nicht während eines Zugs oder des Speicherns.
+// KannLeinwandWechseln meldet, ob WechsleLeinwand etwas tut: mit Rand, oder ohne Rand, solange die Farbe nicht
+// durchsichtig ist — sonst bliebe sie stehen und hielte die Datei auf Version 6 (ADR-0059 Nachtrag 2, F-1228). Ohne
+// Rand und durchsichtig grau: Ein nur angesehenes Bild gälte sonst als geändert (wie F-426). Nicht während eines Zugs
+// oder des Speicherns.
 func (s *Sitzung) KannLeinwandWechseln() bool {
-	return s.zug == keinZug && !s.gesperrt() && s.D.HatRand()
+	return s.zug == keinZug && !s.gesperrt() && (s.D.HatRand() || s.D.Leinwand().A > 0)
 }
 
 // NaechsteLeinwand ist die Farbe nach c in Leinwandfarben; eine andere Farbe (aus einer Datei) führt auf die erste.

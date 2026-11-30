@@ -77,13 +77,6 @@
     "neu": "\tif true {\n\t\tn.Max.Y += s"
   },
   {
-    "name": "LW12 Grenze ohne neuen Rand gerechnet",
-    "datei": "internal/document/leinwand.go",
-    "paket": "./internal/document",
-    "alt": "pruefeAnsichtsGroesse(g.X+dx, g.Y+dy) == nil",
-    "neu": "pruefeAnsichtsGroesse(g.X, g.Y) == nil"
-  },
-  {
     "name": "LW13 Rand ohne Leinwandfarbe",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
@@ -115,8 +108,8 @@
     "name": "LW17 Ansicht ohne Größenprüfung",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\treturn pruefeAnsichtsGroesse(gx, gy)",
-    "neu": "\treturn nil"
+    "alt": "\tif err := pruefeAnsichtsGroesse(gx, gy); err != nil {",
+    "neu": "\tif err := error(nil); err != nil {"
   },
   {
     "name": "LW18 SetzeAngaben ohne Leinwand",
@@ -238,11 +231,11 @@
     "neu": "lo, hi := 0, 1"
   },
   {
-    "name": "LW35 Leinwandfarbe ohne Rand",
+    "name": "LW35 Leinwandfarbe ohne Rand und durchsichtig wählbar",
     "datei": "internal/canvas/leinwand.go",
     "paket": "./internal/canvas",
-    "alt": "return s.zug == keinZug && !s.gesperrt() && s.D.HatRand()",
-    "neu": "return s.zug == keinZug && !s.gesperrt()"
+    "alt": "(s.D.HatRand() || s.D.Leinwand().A > 0)",
+    "neu": "true"
   },
   {
     "name": "LW36 Farbwechsel baut das Bild nicht neu",
@@ -332,8 +325,8 @@
     "name": "LW48 Schwärzbereich samt Rand gemessen",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "k(math.Ceil(r.Max.Y), g.Y)).Intersect(d.BildInAnsicht())",
-    "neu": "k(math.Ceil(r.Max.Y), g.Y))"
+    "alt": "a := ganz.Intersect(d.BildInAnsicht())",
+    "neu": "a := ganz"
   },
   {
     "name": "LW49 Ansicht ohne Bildpixel erlaubt",
@@ -388,15 +381,8 @@
     "name": "LW56 Zuschnitt im Rand still",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "\t\ts.ansichtMeldung = ansichtFehler(err) // nicht still (Kritik K-7, F-1224)\n",
-    "neu": "\t\t_ = err\n"
-  },
-  {
-    "name": "LW57 jeder Zuschnittfehler heißt zu groß",
-    "datei": "internal/canvas/zuschnitt.go",
-    "paket": "./internal/canvas",
-    "alt": "\tif errors.Is(err, document.ErrBildGroesse) {\n\t\treturn AnsichtZuGross",
-    "neu": "\tif true {\n\t\treturn AnsichtZuGross"
+    "alt": "\t\ts.ansichtMeldung = AnsichtOhneBild\n",
+    "neu": ""
   },
   {
     "name": "LW58 Zurückholen über die Grenze still",
@@ -425,5 +411,54 @@
     "paket": "./internal/document",
     "alt": "g.X-max(0, z.Max.X-o.Max.X),",
     "neu": "g.X,"
+  },
+  {
+    "name": "LW62 Schwärzbereich nur aus dem Bildanteil",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "x0, x1 := originalBereich(d, ganz.Min.X, ganz.Max.X, false)",
+    "neu": "x0, x1 := originalBereich(d, a.Min.X, a.Max.X, false)"
+  },
+  {
+    "name": "LW63 Schwärzbereich nicht aufs Original begrenzt",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "px = image.Rect(x0, y0, x1, y1).Intersect(image.Rectangle{Max: d.OriginalGroesse()})",
+    "neu": "px = image.Rect(x0, y0, x1, y1)"
+  },
+  {
+    "name": "LW64 Menü Zurückholen meldet nur Erfolg",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.meldeAnsicht() // auch ohne Änderung: „zu groß“ (ADR-0059 Nachtrag 1 Punkt 2, F-1226)\n",
+    "neu": ""
+  },
+  {
+    "name": "LW65 Vollansicht unbegrenzt",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\treturn d.pruefeVollansicht(z, st)",
+    "neu": "\treturn nil"
+  },
+  {
+    "name": "LW67 Farbe ohne Rand nicht zurücksetzbar",
+    "datei": "internal/canvas/leinwand.go",
+    "paket": "./internal/canvas",
+    "alt": "(s.D.HatRand() || s.D.Leinwand().A > 0)",
+    "neu": "s.D.HatRand()"
+  },
+  {
+    "name": "LW69 Mindestrest rechts fehlt",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif ok && b1-bis < halb {",
+    "neu": "\tif false && ok && b1-bis < halb {"
+  },
+  {
+    "name": "LW70 Bildanteil ohne unteren Rand",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "g.Y-max(0, z.Max.Y-o.Max.Y))",
+    "neu": "g.Y)"
   }
 ]

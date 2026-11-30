@@ -106,6 +106,18 @@ func (d *Dokument) pruefeRand(z image.Rectangle) error {
 	return nil
 }
 
+// pruefeVollansicht prüft die Vollansicht des Zuschneidens (Original und Zuschnitt, mit den Streifen st) gegen die
+// Grenzen der Ansicht; sonst fordert ein Zuschnitt über eine Ecke hinaus bis zum Vierfachen an (ADR-0059 Nachtrag 2,
+// F-1227). Ohne Rand ist sie das Original selbst und immer in den Grenzen.
+func (d *Dokument) pruefeVollansicht(z image.Rectangle, st []Streifen) error {
+	u := d.original.Rect.Union(z)
+	x, y := baueAbbildung(u, st, false).groesse(), baueAbbildung(u, st, true).groesse()
+	if pruefeAnsichtsGroesse(x, y) != nil {
+		return fmt.Errorf("%w: Vollansicht %dx%d", ErrBildGroesse, x, y)
+	}
+	return nil
+}
+
 // pruefeAnsichtsGroesse prüft die Größe der Ansicht gegen die Grenzen eines Originals (ADR-0059 Punkt 1).
 func pruefeAnsichtsGroesse(x, y int) error {
 	if x > MaxSeite || y > MaxSeite || x*y > MaxPixel {
@@ -120,26 +132,20 @@ func pruefeAnsichtsGroesse(x, y int) error {
 func (d *Dokument) MitRand(s int) (image.Rectangle, bool) {
 	o, z := d.original.Rect, d.zuschnitt
 	n := z
-	var dx, dy int
 	if z.Min.X <= o.Min.X {
 		n.Min.X -= s
-		dx += s
 	}
 	if z.Max.X >= o.Max.X {
 		n.Max.X += s
-		dx += s
 	}
 	if z.Min.Y <= o.Min.Y {
 		n.Min.Y -= s
-		dy += s
 	}
 	if z.Max.Y >= o.Max.Y {
 		n.Max.Y += s
-		dy += s
 	}
-	if s < 1 || n == z || d.pruefeRand(n) != nil {
+	if s < 1 || n == z {
 		return n, false
 	}
-	g := d.Groesse()
-	return n, pruefeAnsichtsGroesse(g.X+dx, g.Y+dy) == nil
+	return n, d.pruefeAnsicht(n, d.streifen) == nil // dieselben Grenzen wie SetzeZuschnitt
 }

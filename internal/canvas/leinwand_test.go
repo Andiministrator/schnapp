@@ -287,3 +287,71 @@ func TestZurueckholenUeberDieGrenzeMeldet(t *testing.T) {
 		t.Error("Naht entfernen über die Grenze ohne Meldung")
 	}
 }
+
+// Prüfung 0d0ac9e V-1 (F-1225): Ein Schwärz-, Verpixel- oder Weichzeichnen-Rahmen vom Rand über eine Naht an der
+// Bildkante schwärzt den verborgenen Streifen dahinter mit (F-223) — der Bildanteil bestimmt nur die Maße.
+func TestSchwaerzenUeberNahtAmRand(t *testing.T) {
+	for _, w := range []Werkzeug{WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugWeichzeichnen} {
+		s := leinwandSitzung(t)
+		if err := s.D.SetzeAnsicht(image.Rect(-50, 0, 200, 200), []document.Streifen{{Von: 0, Bis: 60}}); err != nil {
+			t.Fatal(err)
+		}
+		s.SetzeFenster(image.Pt(400, 400))
+		vorher := s.D.OriginalBild().NRGBAAt(30, 100)
+		// Ansicht: Rand 0..50, Naht bei 50, Bild (Original ab 60) 50..190
+		px, _, _, ok := SchwaerzBereich(s.D, document.R(document.Pt(10, 60), document.Pt(120, 140)), schwaerzArt(w))
+		if !ok || px != image.Rect(0, 60, 130, 140) {
+			t.Errorf("Werkzeug %v: Bereich %v %v", w, px, ok)
+		}
+		s.SetzeWerkzeug(w)
+		zieh(s, s.Abb.ZuFenster(document.Pt(10, 60)), s.Abb.ZuFenster(document.Pt(120, 140)))
+		if s.D.OriginalBild().NRGBAAt(30, 100) == vorher {
+			t.Errorf("Werkzeug %v: verborgener Streifen nicht überschrieben", w)
+		}
+	}
+}
+
+// Prüfung 0d0ac9e V-4 (F-1228): Eine Farbe ohne Rand lässt sich zurück auf durchsichtig schalten.
+func TestLeinwandOhneRandZuruecksetzbar(t *testing.T) {
+	s := leinwandSitzung(t)
+	s.ErweitereRand()
+	s.WechsleLeinwand() // weiß
+	s.HebeZuschnittAuf()
+	if s.D.HatRand() || !s.KannLeinwandWechseln() {
+		t.Fatalf("Rand %v, wechselbar %v", s.D.HatRand(), s.KannLeinwandWechseln())
+	}
+	s.WechsleLeinwand() // schwarz
+	if c, ok := s.WechsleLeinwand(); !ok || c != (color.NRGBA{}) || s.KannLeinwandWechseln() {
+		t.Errorf("zurück auf durchsichtig: %v %v, danach wechselbar %v", c, ok, s.KannLeinwandWechseln())
+	}
+}
+
+// Prüfung 0d0ac9e V-5 (F-1229): Stauchen mit Rand rechts und unten endet an der Bildkante wie links und oben.
+func TestStauchenMitRandRechtsUndUnten(t *testing.T) {
+	s := leinwandSitzung(t)
+	for i := 0; i < 4; i++ {
+		s.ErweitereRand()
+	}
+	rand := float64(-s.D.Zuschnitt().Min.X) // 106 an jeder Seite
+	g := s.D.Groesse()
+	s.SetzeWerkzeug(WerkzeugStauchen)
+	mitte := float64(g.Y) / 2
+	// waagerecht: von 140 im Bild bis in den rechten Rand → Streifen bis zur rechten Bildkante
+	zieh(s, s.Abb.ZuFenster(document.Pt(rand+140, mitte)), s.Abb.ZuFenster(document.Pt(float64(g.X)-30, mitte)))
+	if st := s.D.Streifen(); len(st) != 1 || st[0].Zeilen || st[0].Von != 140 || st[0].Bis != 200 {
+		t.Errorf("rechts: %v, Meldung %v", st, s.NimmAnsichtMeldung())
+	}
+	s.Rueckgaengig()
+	// knapp vor der rechten Bildkante: Mindestrest ab der Bildkante
+	zieh(s, s.Abb.ZuFenster(document.Pt(rand+140, mitte)), s.Abb.ZuFenster(document.Pt(rand+190, mitte)))
+	if st := s.D.Streifen(); len(st) != 1 || st[0].Bis != 200 {
+		t.Errorf("knapp vor rechts: %v", st)
+	}
+	s.Rueckgaengig()
+	// senkrecht in den unteren Rand
+	x := float64(g.X) / 2
+	zieh(s, s.Abb.ZuFenster(document.Pt(x, rand+140)), s.Abb.ZuFenster(document.Pt(x, float64(g.Y)-30)))
+	if st := s.D.Streifen(); len(st) != 1 || !st[0].Zeilen || st[0].Von != 140 || st[0].Bis != 200 {
+		t.Errorf("unten: %v, Meldung %v", st, s.NimmAnsichtMeldung())
+	}
+}

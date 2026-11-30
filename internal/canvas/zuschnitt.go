@@ -254,19 +254,13 @@ func (s *Sitzung) zuschneideRahmen() {
 		return
 	}
 	verborgen := s.vorAnsicht()
-	if err := s.D.SetzeZuschnitt(z); err != nil {
-		s.ansichtMeldung = ansichtFehler(err) // nicht still (Kritik K-7, F-1224)
+	// Der Rahmen liegt in der Vollansicht, die die Grenzen hält (F-1227): Scheitern kann er nur, wenn er das Bild nicht
+	// trifft (ganz im Rand). Nicht still (Kritik K-7, F-1224).
+	if s.D.SetzeZuschnitt(z) != nil {
+		s.ansichtMeldung = AnsichtOhneBild
 		return
 	}
 	s.ansichtGeaendert(verborgen)
-}
-
-// ansichtFehler ordnet einen abgelehnten Zuschnitt einer Meldung zu: zu groß (ADR-0059 Punkt 1) oder ohne Bild.
-func ansichtFehler(err error) AnsichtMeldung {
-	if errors.Is(err, document.ErrBildGroesse) {
-		return AnsichtZuGross
-	}
-	return AnsichtOhneBild
 }
 
 // HebeZuschnittAuf zeigt wieder das ganze Bild (Knopf „Ganzes Bild“, Doppelklick mit dem Werkzeug Zuschneiden;

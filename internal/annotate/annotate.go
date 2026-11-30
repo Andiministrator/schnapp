@@ -640,8 +640,11 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			}
 			r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
 			px, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))
-			if !ok || r.Breite() <= 0 || r.Hoehe() <= 0 {
+			if r.Breite() <= 0 || r.Hoehe() <= 0 {
 				return erg, f("the area is empty")
+			}
+			if !ok { // ganz im Rand (ADR-0059): dort ist nichts zu verbergen
+				return erg, f("the area lies only in the margin, outside the image")
 			}
 			if err := d.Schwaerzen(px, sw); err != nil {
 				return erg, f("cannot %s this area", e.Type)

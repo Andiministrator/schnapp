@@ -362,7 +362,10 @@ func (d *Dokument) pruefeAnsicht(z image.Rectangle, st []Streifen) error {
 	if b := z.Intersect(d.original.Rect); baueAbbildung(b, st, false).groesse() < 1 || baueAbbildung(b, st, true).groesse() < 1 {
 		return fmt.Errorf("document: Ansicht ohne Pixel des Bilds")
 	}
-	return pruefeAnsichtsGroesse(gx, gy)
+	if err := pruefeAnsichtsGroesse(gx, gy); err != nil {
+		return err
+	}
+	return d.pruefeVollansicht(z, st)
 }
 
 func sortiert(st []Streifen) []Streifen {

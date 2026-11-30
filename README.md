@@ -88,6 +88,9 @@ remove rows, horizontally for columns; the seam shows a transparent gap between 
 reaching the edge of the image is cropped off instead and comes back with *Whole image*). Both only hide: the original stays complete in the working
 file, so redact anything secret before cropping it away — exports and the clipboard contain only the visible part.
 Annotations lying entirely in a hidden part are hidden too (the footer says how many) and come back with it.
+*Image → Add margin* puts room around the screenshot for annotations (a tenth of the shorter side on every side that
+is not cropped; choose it again for more), *Image → Canvas: …* switches the margin between transparent, white and
+black. Crop makes the margin smaller again, *Whole image* removes it; redacting never reaches into the margin.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
 colour field in the footer or of the colour swatch below the tools; it recolours the selected annotation. The swatches
 below the hex and opacity fields are your own palette: **+** adds the current colour (at most 24), a right-click or

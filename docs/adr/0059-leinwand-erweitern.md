@@ -58,10 +58,11 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
      Rand hell neben dem abgedunkelten Bild.
    - Die **Pipette** auf dem Bild liest im Rand die Leinwandfarbe, wie sie die Ansicht zeigt.
    - Der **Kantenfaktor** (Maße der Naht, Voreinstellungen) folgt weiter dem Original.
-6. **Format (FormatVersion 6, `versionLeinwand`; Farbe ohne Rand siehe Nachtrag 1 Punkt 5):** `s:zuschnitt` darf über das Original hinausreichen; in einer Datei
+6. **Format (FormatVersion 6, `versionLeinwand`):** `s:zuschnitt` darf über das Original hinausreichen; in einer Datei
    der Versionen 1 bis 5 ist das beschädigt. Neues Attribut `s:leinwand="#RRGGBBAA"` an `s:ansicht`: Schreiber setzen es
-   nur bei einem Rand und einer nicht durchsichtigen Farbe; fehlt es, ist es ungültig oder steht es in einer älteren
-   Version, gilt durchsichtig (Darstellung, kein Schaden). Geschrieben wird Version 6 nur mit Rand (`schreibVersion`).
+   bei jeder nicht durchsichtigen Farbe (auch ohne Rand, Nachtrag 1 Punkt 5); fehlt es, ist es ungültig oder steht es
+   in einer älteren Version, gilt durchsichtig (Darstellung, kein Schaden). Geschrieben wird Version 6 nur mit Rand oder
+   Leinwandfarbe (`dokumentVersion`).
    Beispiel `testdata/format/canvas`, Spezifikation docs/format.md §7.1 und §12.
    - **SVG-Export:** je Kachel ein `<rect>` in der Leinwandfarbe unter dem eingebetteten Bild (nur bei nicht
      durchsichtiger Farbe), das Bild nur aus dem Schnitt der Kachel mit dem Original.
@@ -83,8 +84,8 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
 - Eine Aufnahme kann ohne Bildbearbeitung Platz für Beschriftungen bekommen, nicht zerstörend und rückgängig.
 - Jede Stelle, die annahm, der Zuschnitt liege im Original, muss den Rand kennen: `bildAus`, Vollansicht, Lupe,
   Spotlight, SVG-Export, Pipette, Prüfungen beim Laden. Ältere Leser melden eine Datei mit Rand als neuere Fassung.
-- Ein großer Rand vergrößert die Ansicht und damit das Rechenbudget; die Grenzen der Ansicht (Punkt 1) halten es so
-  klein wie ein großes Original.
+- Ein großer Rand vergrößert die Ansicht und damit das Rechenbudget; die Grenzen der Ansicht und der Vollansicht
+  (Punkt 1, Nachtrag 2) halten es so klein wie ein großes Original.
 
 ## Umsetzung (Teil 1)
 - `internal/document/leinwand.go` (Rand, Grenzen, Farbe, `MitRand`, `Raender`), `bildAus` und Vollansicht in
@@ -118,3 +119,25 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
    Version 6), damit ein späterer Rand nach dem Laden dieselbe Farbe hat wie in der Sitzung. Punkt 6 oben ist insoweit
    ersetzt.
 6. **Zuschnitt ganz im Rand** (F-1224): meldet „Der Zuschnitt muss einen Teil des Bilds enthalten.“
+
+## Nachtrag 2 (30.11.2026): Prüfung von 0d0ac9e (Fable; F-1225 bis F-1230)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Schwärzen über eine Naht an der Bildkante** (F-1225, Regression aus Nachtrag 1 Punkt 1): Der Bereich im Original
+   kommt wieder aus dem ganzen Rahmen, aufs Original begrenzt; nur Mindestgröße, Blockgröße und σ messen am Bildanteil.
+   Beginnt ein Rahmen im Rand vor einer Naht an der Bildkante, wird der verborgene Streifen dahinter mitgeschwärzt
+   (F-223).
+2. **Meldung „zu groß“ im Menü** (F-1226): „Gestauchtes zurückholen“ zeigt sie sofort, auch wenn nichts geändert wurde.
+3. **Vollansicht begrenzt** (F-1227): Auch die Vollansicht des Zuschneidens (kleinstes Rechteck um Original und
+   Zuschnitt, ohne die Streifen) hält `MaxSeite`/`MaxPixel` (`pruefeVollansicht`, docs/format.md §7.1). Ein Rahmen des
+   Werkzeugs Zuschneiden liegt in ihr und kann deshalb nur scheitern, wenn er das Bild nicht trifft.
+4. **Farbe ohne Rand zurücksetzbar** (F-1228): „Canvas: …“ ist auch ohne Rand an, solange die Farbe nicht durchsichtig
+   ist; so lässt sich eine Datei zurück auf eine niedrigere Version bringen.
+5. **Tests und Mutanten** (F-1229) für rechts und unten, die Meldungen in der Fußzeile und die Vollansicht. Gleichwertig
+   und nicht als Mutant geführt: „jeder Fehler beim Zurückholen bzw. Naht entfernen heißt zu groß“ — weniger Streifen
+   können nur an der Größe scheitern. Ebenso gestrichen: LW12 („Add margin“ rechnet die Ansicht selbst — `MitRand`
+   prüft jetzt über `pruefeAnsicht`) und LW68 (ein Band in den rechten Rand landet über den Mindestrest ohnehin an
+   der Bildkante); LW57 entfiel mit der Fehlerzuordnung beim Zuschneiden.
+6. **Doku** (F-1230): README en/de, Glossar („Rand“, „Leinwandfarbe“), docs/agents.md (Rand und Schwärzen;
+   `--annotate` meldet einen Bereich ganz im Rand als „the area lies only in the margin, outside the image“), CLAUDE.md.

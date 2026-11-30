@@ -1730,3 +1730,9 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
   galt mit dem Saum von 1 px auch am Original gemessen als sichtbar; der Mutant überlebte.
 - **Gio glättet Kanten von Ausschnitten**: Mehrere aneinanderstoßende Clip-Flächen zeigen bei gebrochenem Zoom
   Haarlinien des Grunds; die Flächen um 1 px überlappen lassen und auf die Bildfläche begrenzen.
+- **Maß und Ort trennen** (F-1225): Die Behebung von F-1217 schnitt den Rahmen aufs Bild und rechnete daraus auch den
+  Bereich — damit begann er an einer Naht an der Bildkante, und der verborgene Streifen fiel heraus (F-223). Wo eine
+  Rechnung zwei Fragen beantwortet (wie groß? welche Pixel?), jede aus ihrer eigenen Größe rechnen. Ein Verify nach der
+  Behebung durch ein anderes Modell hat das gefunden.
+- **Abgeleitete Flächen brauchen dieselbe Grenze wie die Hauptfläche** (F-1227): Die Ansicht war begrenzt, die
+  Vollansicht des Zuschneidens (Rechteck um Original und Zuschnitt) nicht — bis zum Vierfachen.

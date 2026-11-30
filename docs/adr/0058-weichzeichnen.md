@@ -114,8 +114,6 @@ Mosaik liegt in `internal/document`.
 5. **Mosaik über einer Naht** (F-1212, aus ADR-0022, nicht aus dieser Karte): Das Mittel des Mosaiks nimmt nur noch
    die sichtbaren Teile (`mittelSichtbar`), wie das Weichzeichnen. Mutant WZ45.
 
-
-
 ## Nachtrag 3 (30.11.2026): Prüfung von 0cdf621 (Fable; F-1213 bis F-1216)
 
 **Status:** Akzeptiert (Claude Opus 5.5).

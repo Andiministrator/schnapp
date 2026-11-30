@@ -123,6 +123,10 @@ a Schnapp working file in the library is updated in place; any other file (PNG, 
 stays unchanged and the result becomes a new screenshot in the library. `LIST` is a file or `-` for standard input
 (at most 1 MiB).
 
+Coordinates are pixels of the visible image. If the screenshot has a margin (*Image → Add margin* in the editor),
+the margin is part of the visible image: annotations may lie in it, but `redact`, `pixelate` and `blur` only change
+pixels of the screenshot — an area entirely in the margin is refused (“the area lies only in the margin”).
+
 ```json
 {"annotations":[
   {"type":"arrow","from":[40,40],"to":[200,120]},

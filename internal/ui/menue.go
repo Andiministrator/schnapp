@@ -354,8 +354,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) {
 			if e.s.HoleGestauchtesZurueck() {
 				e.bildNeu()
-				e.meldeAnsicht()
 			}
+			e.meldeAnsicht() // auch ohne Änderung: „zu groß“ (ADR-0059 Nachtrag 1 Punkt 2, F-1226)
 		}
 	case aktRandErweitern:
 		// Rand an allen Seiten, ein Rückgängig-Schritt (ADR-0059 Punkt 3); neues Bild, neu eingepasst.

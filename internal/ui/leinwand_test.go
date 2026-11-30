@@ -144,3 +144,38 @@ func TestEditorZeichnetRand(t *testing.T) {
 		t.Errorf("Spotlight im Rand: %v, Soll rund halbes Grau", p)
 	}
 }
+
+// Prüfung 0d0ac9e V-2/V-5 (F-1226, F-1229): Das Menü „Gestauchtes zurückholen“ zeigt „zu groß“ sofort, und ein
+// Zuschnitt ganz im Rand meldet sich in der Fußzeile.
+func TestLeinwandMeldungenErscheinen(t *testing.T) {
+	e := testEditor(t)
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, document.MaxSeite, 16)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeAnsicht(image.Rect(-2000, 0, document.MaxSeite+2000, 16),
+		[]document.Streifen{{Von: 1000, Bis: 11000}}); err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(d)
+	e.s.SetzeFenster(image.Pt(800, 600))
+	e.fuehreAus(layout.Context{}, aktZurueckholen, true)
+	if e.meldung.Text != "The image would become too large; remove some margin first." {
+		t.Errorf("Zurückholen: Meldung %q", e.meldung.Text)
+	}
+	f := testEditor(t)
+	f.s.SetzeFenster(image.Pt(400, 300))
+	for range 3 {
+		f.fuehreAus(layout.Context{}, aktRandErweitern, true) // 40×30: dreimal Rand 8, zusammen 24
+	}
+	f.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+	// Zoom höchstens 1: Der Rahmen hält mehr als Toleranz (6 px) Abstand zu den Griffen am Rand.
+	a, b := f.s.Abb.ZuFenster(document.Pt(8, 30)), f.s.Abb.ZuFenster(document.Pt(18, 50))
+	f.s.Druecken(a, canvas.TastePrimaer)
+	f.s.Ziehen(b)
+	f.s.Loslassen(b)
+	f.meldeAnsicht()
+	if f.meldung.Text != "The crop must include part of the image." {
+		t.Errorf("Zuschnitt im Rand: Meldung %q, Zuschnitt %v", f.meldung.Text, f.s.D.Zuschnitt())
+	}
+}

@@ -788,16 +788,19 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt)
 	sw document.Schwaerzung, ersatz, ok bool) {
 	g := d.Groesse()
 	k := func(v float64, m int) int { return max(0, min(m, int(v))) }
-	// Nur der Bildanteil der Ansicht: Im Rand gibt es nichts zu verbergen, und Mindestgröße und Stärke messen am
-	// Bild, sonst lehnte das Dokument einen Rahmen über die Bildkante still ab (ADR-0059 Punkt 5, Kritik K-1, F-1217).
-	a := image.Rect(k(math.Floor(r.Min.X), g.X), k(math.Floor(r.Min.Y), g.Y), k(math.Ceil(r.Max.X), g.X),
-		k(math.Ceil(r.Max.Y), g.Y)).Intersect(d.BildInAnsicht())
+	ganz := image.Rect(k(math.Floor(r.Min.X), g.X), k(math.Floor(r.Min.Y), g.Y), k(math.Ceil(r.Max.X), g.X),
+		k(math.Ceil(r.Max.Y), g.Y))
+	// Mindestgröße und Stärke messen am Bildanteil der Ansicht: Im Rand gibt es nichts zu verbergen, und ein Rahmen über
+	// die Bildkante wäre sonst im Dokument still abgelehnt worden (ADR-0059 Punkt 5, F-1217). Den Bereich im Original
+	// rechnet der ganze Rahmen, aufs Original begrenzt: Beginnt er im Rand vor einer Naht an der Bildkante, gehört der
+	// verborgene Streifen dahinter dazu und wird mitgeschwärzt (F-223, ADR-0059 Nachtrag 2, F-1225).
+	a := ganz.Intersect(d.BildInAnsicht())
 	if a.Empty() {
 		return image.Rectangle{}, sw, false, false
 	}
-	x0, x1 := originalBereich(d, a.Min.X, a.Max.X, false)
-	y0, y1 := originalBereich(d, a.Min.Y, a.Max.Y, true)
-	px = image.Rect(x0, y0, x1, y1)
+	x0, x1 := originalBereich(d, ganz.Min.X, ganz.Max.X, false)
+	y0, y1 := originalBereich(d, ganz.Min.Y, ganz.Max.Y, true)
+	px = image.Rect(x0, y0, x1, y1).Intersect(image.Rectangle{Max: d.OriginalGroesse()})
 	sw = document.Schwaerzung{Farbe: Schwaerzfarbe}
 	// Mindestgröße am Sichtbaren (F-1210, F-1215): über einem verborgenen Streifen ist der Bereich im Original breiter
 	// als das, was man sieht.

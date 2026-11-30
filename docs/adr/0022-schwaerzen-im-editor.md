@@ -112,7 +112,6 @@ ihn mit demselben Raster und vergleichen die Blockfarben.
   Objekt- und Zuschnittschritte, die vor dem verworfenen Pixelschritt liegen, denn der Verlauf ist eine Folge; ein
   Test hält fest, dass Rückgängig danach nur echte frühere Stände erreicht (`TestVerlaufGrenzeGemischteFolge`, F-323).
 
-
 ## Nachtrag 4 (30.11.2026): Verpixeln über einer Naht (F-1212, F-1213, F-1215, F-1216)
 
 **Status:** Akzeptiert (Claude Opus 5.5, Kritiken zu Karte #331, ADR-0058 Nachträge 2 und 3).
