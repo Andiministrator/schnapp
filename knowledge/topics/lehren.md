@@ -1714,3 +1714,6 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
 - **Ein Schutz macht Mutanten gleichwertig:** Nach dem Gürtel `if r.Empty()` waren die Kanten-Mutanten WZ42/WZ43
   wirkungslos — streichen und im ADR sagen, warum, statt einen Test zu erzwingen, der den Schutz umgeht.
 
+- **Nachträge an ADRs mit Edit anhängen, nie mit Write** (30.11.2026, gefunden beim Sitzungsstart): Commit 636b5f4 hatte
+  ADR-0022 und ADR-0058 mit nur dem neuen Nachtrag überschrieben, über 200 Zeilen Entscheidung waren weg und die Prüfung
+  sah es nicht. Vor jedem Doku-Commit `git diff --numstat` lesen: Ein Nachtrag löscht keine Zeilen.
