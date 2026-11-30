@@ -42,14 +42,15 @@ func mitEffekten(b *image.NRGBA, e document.Bildeffekte) *image.NRGBA {
 	r := document.EffektRahmenVon(b.Rect.Size(), e)
 	ko := neueKontur(b, e)
 	out := image.NewNRGBA(r)
-	var loch image.Rectangle // deckende Bildpixel: kein Schatten darunter
 	if e.Schatten.Sichtbar() {
-		// Unter deckenden Bildpixeln bleibt vom Schatten nichts (Over mit Deckkraft 255 ergibt das Bildpixel): diese
-		// Fläche rechnet der Renderer nicht.
+		// Unter deckenden Bildpixeln bleibt vom Schatten nichts (Over mit Deckkraft 255 ergibt das Bildpixel): eine
+		// Kachel im glatten Teil, deren Bildpixel alle deckend sind, rechnet der Renderer nicht (F-1254). Der glatte
+		// Balken bekommt eigene Kacheln, damit keine Kachel halb über den Rand der Ansicht reicht.
 		es := neuerEffektSchatten(e.Schatten, r)
 		f := e.Schatten.Farbe
-		loch = ko.deckendesInneres()
-		es.kacheln(ohne(r, loch), ko.zeile, func(y, x0 int, a []uint8) {
+		balken := ko.glatterBalken()
+		auslassen := func(k image.Rectangle) bool { return k.In(balken) && ko.deckend(k) }
+		es.kacheln(append(ohne(r, balken), balken), auslassen, ko.zeile, func(y, x0 int, a []uint8) {
 			i := out.PixOffset(x0, y)
 			for j, al := range a {
 				if al == 0 {
@@ -60,7 +61,7 @@ func mitEffekten(b *image.NRGBA, e document.Bildeffekte) *image.NRGBA {
 			}
 		})
 	}
-	ko.ueber(out, e.Schatten.Sichtbar(), loch)
+	ko.ueber(out, e.Schatten.Sichtbar())
 	out.Rect = out.Rect.Sub(r.Min) // dieselben Pixel, Lage ab (0, 0)
 	return out
 }
@@ -152,28 +153,32 @@ func (ko kontur) zeile(y, x0 int, z []uint8) {
 	}
 }
 
-// deckendesInneres ist ein Rechteck im glatten Teil der Ansicht, in dem jedes Bildpixel deckend ist (der größere der
-// beiden Balken des Kreuzes ohne die Eckquadrate), sonst leer.
-func (ko kontur) deckendesInneres() image.Rectangle {
+// glatterBalken ist der größere der beiden Balken des glatten Teils der Ansicht (Ansicht ohne die Eckquadrate der
+// inneren Kontur), sonst leer.
+func (ko kontur) glatterBalken() image.Rectangle {
 	a, n := ko.ansicht, ko.innen
 	waag := image.Rect(a.Min.X, a.Min.Y+n, a.Max.X, a.Max.Y-n)
 	senk := image.Rect(a.Min.X+n, a.Min.Y, a.Max.X-n, a.Max.Y)
-	r := waag
 	if rechtFlaeche(senk) > rechtFlaeche(waag) {
-		r = senk
+		return senk
 	}
-	if r.Empty() {
+	if rechtFlaeche(waag) == 0 {
 		return image.Rectangle{}
 	}
+	return waag
+}
+
+// deckend meldet, ob jedes Bildpixel im Rechteck r (in der Ansicht) deckend ist.
+func (ko kontur) deckend(r image.Rectangle) bool {
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		i := ko.b.PixOffset(ko.b.Rect.Min.X+r.Min.X, ko.b.Rect.Min.Y+y)
 		for x := 0; x < r.Dx(); x++ {
 			if ko.b.Pix[i+4*x+3] != 255 {
-				return image.Rectangle{}
+				return false
 			}
 		}
 	}
-	return r
+	return true
 }
 
 func rechtFlaeche(r image.Rectangle) int {
@@ -185,9 +190,9 @@ func rechtFlaeche(r image.Rectangle) int {
 
 // ueber legt Bild und Rahmen der Kontur auf out (Ansichtskoordinaten), mit Schatten darunter per draw.Over, sonst
 // unverändert (draw.Src): der glatte Teil direkt aus dem Bild, das Übrige zeilenweise über einen Zeilenpuffer —
-// pixelweise dasselbe wie ein Zwischenbild der ganzen Kontur. In deckend (nur deckende Bildpixel im glatten Teil)
-// kopiert es: draw.Over mit Deckkraft 255 ergibt genau das Bildpixel, gleich was darunter liegt.
-func (ko kontur) ueber(out *image.NRGBA, over bool, deckend image.Rectangle) {
+// pixelweise dasselbe wie ein Zwischenbild der ganzen Kontur. Deckende Bildpixel kopiert es auch mit Schatten: draw.Over
+// mit Deckkraft 255 ergibt genau das Bildpixel, gleich was darunter liegt (F-1254).
+func (ko kontur) ueber(out *image.NRGBA, over bool) {
 	op := draw.Src
 	if over {
 		op = draw.Over
@@ -218,13 +223,24 @@ func (ko kontur) ueber(out *image.NRGBA, over bool, deckend image.Rectangle) {
 				draw.Draw(out, image.Rect(x0, y, x1, y+1), ko.b, ko.b.Rect.Min.Add(image.Pt(x0, y)), op)
 			}
 		}
-		if y >= deckend.Min.Y && y < deckend.Max.Y {
-			d0, d1 := max(g0, deckend.Min.X), min(g1, deckend.Max.X)
-			bild(g0, min(d0, g1), op)
-			bild(d0, d1, draw.Src)
-			bild(max(d1, g0), g1, op)
+		if !over {
+			bild(g0, g1, draw.Src)
 		} else {
-			bild(g0, g1, op)
+			// Läufe deckender Pixel kopieren, die übrigen mischen.
+			i := ko.b.PixOffset(ko.b.Rect.Min.X+g0, ko.b.Rect.Min.Y+y)
+			for x := g0; x < g1; {
+				deckt := ko.b.Pix[i+4*(x-g0)+3] == 255
+				x1 := x + 1
+				for x1 < g1 && (ko.b.Pix[i+4*(x1-g0)+3] == 255) == deckt {
+					x1++
+				}
+				if deckt {
+					bild(x, x1, draw.Src)
+				} else {
+					bild(x, x1, op)
+				}
+				x = x1
+			}
 		}
 		stueck(y, g1, ko.k.Max.X)
 	}
@@ -271,7 +287,7 @@ func Effektrand(g image.Point, e document.Bildeffekte) *image.NRGBA {
 			}
 		}
 		es := neuerEffektSchatten(e.Schatten, r)
-		es.kacheln(ohne(r, innen), ko.zeile, func(y, x0 int, a []uint8) {
+		es.kacheln(ohne(r, innen), nil, ko.zeile, func(y, x0 int, a []uint8) {
 			i := out.PixOffset(x0, y)
 			for j, al := range a {
 				if al == 0 {

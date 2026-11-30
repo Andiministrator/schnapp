@@ -69,7 +69,11 @@ func TestEffektMessung(t *testing.T) {
 		b := deckendesBild(g.X, g.Y)
 		t0 = time.Now()
 		_ = mitEffekten(b, e)
-		t.Logf("mitEffekten %v: %v", g, time.Since(t0))
+		t.Logf("mitEffekten %v deckend: %v", g, time.Since(t0))
+		b.Pix[3] = 0 // ein durchsichtiges Pixel (F-1254)
+		t0 = time.Now()
+		_ = mitEffekten(b, e)
+		t.Logf("mitEffekten %v ein Pixel durchsichtig: %v", g, time.Since(t0))
 	}
 	heap := func() uint64 {
 		var m runtime.MemStats
@@ -77,7 +81,8 @@ func TestEffektMessung(t *testing.T) {
 		return m.HeapSys >> 20
 	}
 	g := image.Pt(16384, 16384)
-	d, err := document.Neu(image.NewNRGBA(image.Rectangle{Max: g}))
+	// Deckend (der Normalfall eines Bildschirmfotos); ganz durchsichtig rechnet den Schatten über die ganze Fläche.
+	d, err := document.Neu(deckendesBild(g.X, g.Y))
 	if err != nil {
 		t.Fatal(err)
 	}

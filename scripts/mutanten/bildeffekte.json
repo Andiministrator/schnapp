@@ -476,11 +476,11 @@
     "neu": "\tcase sigma < 0: //"
   },
   {
-    "name": "BE69 Loch ohne Prüfung der Deckung",
+    "name": "BE69 Kachel ohne Prüfung der Deckung",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\t\t\tif ko.b.Pix[i+4*x+3] != 255 {\n\t\t\t\treturn image.Rectangle{}",
-    "neu": "\t\t\tif ko.b.Pix[i+4*x+3] != 255 && false {\n\t\t\t\treturn image.Rectangle{}"
+    "alt": "\t\tauslassen := func(k image.Rectangle) bool { return k.In(balken) && ko.deckend(k) }",
+    "neu": "\t\tauslassen := func(k image.Rectangle) bool { return k.In(balken) }"
   },
   {
     "name": "BE70 Inneres des Effektrands halb gedeckt",
@@ -511,11 +511,11 @@
     "neu": "if r.Dx()*r.Dy() < effektSofort {"
   },
   {
-    "name": "BE75 neuer Schlüssel behält alte Rechnung",
+    "name": "BE75 überholtes Bild übernommen",
     "datei": "internal/ui/bildeffekte.go",
     "paket": "./internal/ui",
-    "alt": "\te.effekt = effektVorschau{schluessel: k, gebaut: true}\n",
-    "neu": "\te.effekt = effektVorschau{schluessel: k, gebaut: true, antwort: e.effekt.antwort}\n"
+    "alt": "\t\tif a.schluessel == e.effekt.schluessel {\n\t\t\te.effektSetze(a.bild, a.schluessel)",
+    "neu": "\t\tif true {\n\t\t\te.effektSetze(a.bild, a.schluessel)"
   },
   {
     "name": "BE76 RundDeckung voll zu früh",
@@ -565,5 +565,54 @@
     "paket": "./internal/render",
     "alt": "\tvar summe uint32\n\tfor i := 0; i <= min(p.r, n-1); i++ {",
     "neu": "\tvar summe uint32\n\tfor i := 0; i < min(p.r, n-1); i++ {"
+  },
+  {
+    "name": "BE83 Ende der Rechnung weckt nicht",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif wecker != nil {\n\t\t\twecker.Anfordern()\n\t\t}\n\t}()",
+    "neu": "\t\tif wecker != nil && false {\n\t\t\twecker.Anfordern()\n\t\t}\n\t}()"
+  },
+  {
+    "name": "BE84 nachEreignis holt Vorschau nicht ab",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.effektAbholen() { // Vorschau der Bildeffekte",
+    "neu": "\tif false { // Vorschau der Bildeffekte"
+  },
+  {
+    "name": "BE85 Rechnungen stapeln sich",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.effekt.antwort != nil {\n\t\treturn\n\t}\n\tk := e.effekt.schluessel",
+    "neu": "\tif false {\n\t\treturn\n\t}\n\tk := e.effekt.schluessel"
+  },
+  {
+    "name": "BE86 altes Bild nicht gehalten",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\te.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse",
+    "neu": "\te.effekt.da = false"
+  },
+  {
+    "name": "BE87 überholte Rechnung startet keine neue",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif e.effektImHintergrund() {\n\t\t\te.effektStarten()",
+    "neu": "\t\tif false {\n\t\t\te.effektStarten()"
+  },
+  {
+    "name": "BE88 halbdurchsichtige Läufe kopiert",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tif deckt {\n\t\t\t\t\tbild(x, x1, draw.Src)",
+    "neu": "\t\t\t\tif true {\n\t\t\t\t\tbild(x, x1, draw.Src)"
+  },
+  {
+    "name": "BE89 Bild über andere Größe gehalten",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\te.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse",
+    "neu": "\te.effekt.da = e.effekt.hat"
   }
 ]

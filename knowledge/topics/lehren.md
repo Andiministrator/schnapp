@@ -1790,7 +1790,12 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
   ganze Fläche gegen Kacheln verschiedener Größe und gegen eine direkte 2D-Faltung ohne laufende Summen.
 - **Over mit Deckkraft 255 ist eine Kopie** (#421): `draw.Over` auf `*image.NRGBA` läuft über den langsamen
   Allgemeinweg; unter geprüft deckenden Pixeln ergibt `draw.Src` dieselben Bits (8K 0,52 s → 0,07 s). Ohne Schatten
-  darunter aber nie Over statt Src: der Umweg über vormultipliziert ändert durchscheinende Pixel.
+  darunter aber nie Over statt Src: der Umweg über vormultipliziert ändert durchscheinende Pixel. Und nie „alles oder
+  nichts“ prüfen (F-1254): Ein einziges durchsichtiges Pixel (Naht-Spalt, Rand) kippte den schnellen Weg; je Kachel
+  und je Lauf entscheiden, und Messungen mit dem Normalfall statt dem Bestfall nennen.
+- **Eine Rechnung im Hintergrund je Ergebnis, nicht je Auslöser** (F-1253): Startet jede Änderung eine Goroutine,
+  stapeln Tastenwiederholung und Regler sie ohne Grenze. Eine läuft, der jüngste Wunsch wartet, das alte Bild bleibt
+  bis zum neuen stehen.
 - **Mutantendateien nur über den Namen ändern, nie über die Stelle in der Liste** (Sitzungs-QA 30.11.): Ein
   Python-Nachzug über `m[49]` statt über den Namen überschrieb „Rettung ohne Effekte“ mit dem Muster von „export
   ohne offset“; erst der Trockenlauf fiel auf. Nach jedem Nachzug `-trocken` und `git diff` der JSON-Datei ansehen.

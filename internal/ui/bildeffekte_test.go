@@ -6,7 +6,9 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"os"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -240,4 +242,144 @@ func TestEffektVorschauSchwelle(t *testing.T) {
 				e.effekt.antwort != nil, e.effekt.da)
 		}
 	}
+}
+
+// F-1253 (Kritik f4691c24 K-1): Schnelle Schlüsselwechsel stapeln keine Rechnungen — höchstens eine läuft, danach kommt
+// nur der zuletzt aktuelle Schlüssel dran —, und das alte Bild bleibt stehen, bis das neue da ist.
+func TestEffektVorschauStapeltNicht(t *testing.T) {
+	e := testEditor(t)
+	alt, altRechnen := effektSofort, effektRechnen
+	t.Cleanup(func() { effektSofort, effektRechnen = alt, altRechnen })
+	effektSofort = 0
+	var mu sync.Mutex
+	laufend, hoechst, gerechnet := 0, 0, []document.Bildeffekte{}
+	los := make(chan struct{}, 100)
+	effektRechnen = func(g image.Point, ef document.Bildeffekte) *image.NRGBA {
+		mu.Lock()
+		laufend++
+		hoechst = max(hoechst, laufend)
+		gerechnet = append(gerechnet, ef)
+		mu.Unlock()
+		<-los
+		mu.Lock()
+		laufend--
+		mu.Unlock()
+		return render.Effektrand(g, ef)
+	}
+	abholen := func() bool {
+		frist := time.Now().Add(10 * time.Second)
+		for time.Now().Before(frist) {
+			if e.effektAbholen() {
+				return true
+			}
+			time.Sleep(time.Millisecond)
+		}
+		return false
+	}
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+	e.effektPruefen()
+	los <- struct{}{}
+	if !abholen() {
+		t.Fatal("erstes Bild kommt nicht")
+	}
+	erstes := e.effekt.fuer
+	// 20-mal Zuschneiden an und aus, dann der Schatten: keine neue Rechnung, solange eine läuft; das Bild bleibt.
+	e.fuehreAus(layout.Context{}, aktBildEcken, true)
+	e.effektPruefen()
+	for range 20 {
+		e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+		e.effektPruefen()
+		e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+		e.effektPruefen()
+	}
+	e.fuehreAus(layout.Context{}, aktBildSchatten, true)
+	e.effektPruefen()
+	if !e.effekt.da || e.effekt.fuer != erstes {
+		t.Error("altes Bild nicht gehalten, während die neue Rechnung läuft")
+	}
+	for range 3 {
+		los <- struct{}{}
+	}
+	frist := time.Now().Add(10 * time.Second)
+	for e.effekt.fuer.effekte != e.s.D.Bildeffekte() && time.Now().Before(frist) {
+		e.effektPruefen()
+		time.Sleep(time.Millisecond)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if e.effekt.fuer.effekte != e.s.D.Bildeffekte() {
+		t.Fatal("Bild des letzten Schlüssels kommt nicht")
+	}
+	// Gerechnet: Rahmen, Rahmen+Ecken (lief schon), dann nur der letzte Stand.
+	if hoechst != 1 || len(gerechnet) != 3 || gerechnet[2] != e.s.D.Bildeffekte() {
+		t.Errorf("zugleich höchstens %d, gerechnet %d: %+v", hoechst, len(gerechnet), gerechnet)
+	}
+}
+
+// F-1255 (Kritik f4691c24 K-3): Das Ende einer Rechnung im Hintergrund weckt die Ereignisschleife, und nachEreignis holt
+// ihr Bild ab — ohne Bild der Oberfläche dazwischen (F-231).
+func TestEffektVorschauWecktUndHoltAb(t *testing.T) {
+	e := testEditor(t)
+	alt := effektSofort
+	t.Cleanup(func() { effektSofort = alt })
+	effektSofort = 0
+	var geweckt atomic.Int32
+	e.wecker = canvas.NeuerWecker(func() { geweckt.Add(1) }, 5*time.Millisecond, time.Second)
+	t.Cleanup(e.wecker.Ende)
+	sig := make(chan os.Signal)
+	e.wache = canvas.NeueSignalwache(sig, func() {}, func(os.Signal, bool) {})
+	t.Cleanup(e.wache.Ende)
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+	e.effektPruefen()
+	frist := time.Now().Add(10 * time.Second)
+	for geweckt.Load() == 0 && time.Now().Before(frist) {
+		time.Sleep(time.Millisecond)
+	}
+	if geweckt.Load() == 0 {
+		t.Fatal("Ende der Rechnung weckt nicht")
+	}
+	e.wecker.Quittieren()
+	e.nachEreignis()
+	if !e.effekt.da || e.effekt.antwort != nil {
+		t.Errorf("nachEreignis holt nicht ab: da %v, läuft %v", e.effekt.da, e.effekt.antwort != nil)
+	}
+	if !e.wecker.Offen() {
+		t.Error("nach dem Abholen kein neues Bild angefordert")
+	}
+}
+
+// F-1253: Das alte Bild bleibt nur bei gleicher Größe der Ansicht stehen; bei anderer Größe säße es falsch.
+func TestEffektVorschauAndereGroesse(t *testing.T) {
+	e := testEditor(t)
+	alt, altRechnen := effektSofort, effektRechnen
+	t.Cleanup(func() { effektSofort, effektRechnen = alt, altRechnen })
+	effektSofort = 0
+	los := make(chan struct{}, 2)
+	effektRechnen = func(g image.Point, ef document.Bildeffekte) *image.NRGBA {
+		<-los
+		return render.Effektrand(g, ef)
+	}
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+	e.effektPruefen()
+	los <- struct{}{}
+	frist := time.Now().Add(10 * time.Second)
+	for !e.effektAbholen() && time.Now().Before(frist) {
+		time.Sleep(time.Millisecond)
+	}
+	if !e.effekt.da {
+		t.Fatal("erstes Bild kommt nicht")
+	}
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 50, 30)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeBildeffekte(e.s.D.Bildeffekte()); err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(d)
+	e.effektPruefen()
+	if e.effekt.da {
+		t.Error("Bild der alten Größe gezeigt")
+	}
+	los <- struct{}{}
 }

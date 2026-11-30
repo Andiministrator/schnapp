@@ -169,7 +169,9 @@ func (es effektSchatten) stueckIn(st image.Rectangle, form func(y, x0 int, zeile
 }
 
 // falte32 und falte64 wenden einen Durchgang auf z an, außerhalb 0: Kasten als laufende Summe (ohne Teilen) oder
-// Faltung mit dem ganzzahligen Kern.
+// Faltung mit dem ganzzahligen Kern. falte32 trägt die waagerechten Durchgänge: höchstens 255 · 199 · 199 · 201 ≈ 2,03e9
+// bei Weich 200 (47 % von 2³²); ab Weich 257 liefe es über — wer MaxSchattenWeich anhebt, rechnet waagerecht in uint64
+// (TestEffektSchattenGroessteUnschaerfe hängt an der Grenze).
 func falte32(z []uint32, p achsPass, puffer []uint32) {
 	n := len(z)
 	copy(puffer, z)
@@ -237,8 +239,9 @@ var (
 )
 
 // kacheln rechnet die Rechtecke rs in Kacheln auf bis zu kachelKerne Kernen; schreibe wird je Zeile einer Kachel
-// aufgerufen, nebenläufig für verschiedene Kacheln (die Zeilenstücke überlappen sich nie).
-func (es effektSchatten) kacheln(rs []image.Rectangle, form func(y, x0 int, zeile []uint8),
+// aufgerufen, nebenläufig für verschiedene Kacheln (die Zeilenstücke überlappen sich nie). Eine Kachel, für die
+// auslassen (nil: keine) wahr meldet, bleibt ungerechnet.
+func (es effektSchatten) kacheln(rs []image.Rectangle, auslassen func(image.Rectangle) bool, form func(y, x0 int, zeile []uint8),
 	schreibe func(y, x0 int, a []uint8)) {
 	var ks []image.Rectangle
 	breite := max(kachelMin, kachelSpeicher/4/(kachelHoehe+2*es.reich))
@@ -246,7 +249,10 @@ func (es effektSchatten) kacheln(rs []image.Rectangle, form func(y, x0 int, zeil
 		r = r.Intersect(es.ziel)
 		for y := r.Min.Y; y < r.Max.Y; y += kachelHoehe {
 			for x := r.Min.X; x < r.Max.X; x += breite {
-				ks = append(ks, image.Rect(x, y, min(x+breite, r.Max.X), min(y+kachelHoehe, r.Max.Y)))
+				k := image.Rect(x, y, min(x+breite, r.Max.X), min(y+kachelHoehe, r.Max.Y))
+				if auslassen == nil || !auslassen(k) {
+					ks = append(ks, k)
+				}
 			}
 		}
 	}

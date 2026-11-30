@@ -23,17 +23,20 @@ import (
 type effektVorschau struct {
 	schluessel effektSchluessel
 	gebaut     bool
-	da         bool          // es gibt Rahmen oder Schatten
-	bild       paint.ImageOp // Rahmen und Schatten, Fläche ab (0, 0)
-	ort        image.Point   // Lage des Bilds in Ansichtskoordinaten (oben links des Effektrahmens)
-	innen      int           // Radius der inneren Kontur, 0 = eckig
+	da         bool             // bild wird gezeigt
+	hat        bool             // bild ist gesetzt (auch wenn es gerade nicht gezeigt wird, etwa beim Zuschneiden)
+	bild       paint.ImageOp    // Rahmen und Schatten, Fläche ab (0, 0)
+	ort        image.Point      // Lage des Bilds in Ansichtskoordinaten (oben links des Effektrahmens)
+	fuer       effektSchluessel // Schlüssel, zu dem bild gehört
+	innen      int              // Radius der inneren Kontur, 0 = eckig
 	// bretter: Schachbrett unter der ganzen Effektfläche, damit Schatten und runde Ecken auf dem dunklen Grund zu sehen
 	// sind (durchsichtig wie ein durchsichtiger Rand, ADR-0059 Punkt 4).
 	bretter []randBrett
-	// Große Flächen rechnet eine Goroutine (ADR-0060 Nachtrag 3, F-1240); bis ihr Bild da ist, fehlen Rahmen und
-	// Schatten. Jede Rechnung hat ihren eigenen gepufferten Kanal: Eine überholte legt ihr Bild dort ab und endet, niemand
-	// wartet auf sie, und sie verdrängt keine neuere Antwort.
-	antwort chan *image.NRGBA
+	// Große Flächen rechnet eine Goroutine (ADR-0060 Nachtrag 3, F-1240), höchstens eine zugleich (F-1253): Ändert sich
+	// der Schlüssel, während sie läuft, startet beim Abholen ihres (überholten) Bilds die Rechnung des dann aktuellen
+	// Schlüssels — Zwischenstände eines schnellen Wechsels werden nie gerechnet. Bis das neue Bild da ist, bleibt das
+	// alte stehen, solange die Ansicht gleich groß ist.
+	antwort chan effektAntwort
 }
 
 // effektSchluessel ist alles, wovon das Bild abhängt: Größe der Ansicht, Effekte und ob gerade zugeschnitten wird.
@@ -41,6 +44,12 @@ type effektSchluessel struct {
 	groesse   image.Point
 	effekte   document.Bildeffekte
 	zuschnitt bool
+}
+
+// effektAntwort ist das Bild einer Rechnung im Hintergrund mit dem Schlüssel, für den sie lief.
+type effektAntwort struct {
+	schluessel effektSchluessel
+	bild       *image.NRGBA
 }
 
 // effektSofort ist die größte Effektfläche (Pixel), deren Vorschau der Editor im Bild rechnet; darüber rechnet eine
@@ -59,7 +68,9 @@ func (e *editor) effektPruefen() {
 		e.effektAbholen()
 		return
 	}
-	e.effekt = effektVorschau{schluessel: k, gebaut: true}
+	alt := e.effekt
+	e.effekt = effektVorschau{schluessel: k, gebaut: true, antwort: alt.antwort, hat: alt.hat, bild: alt.bild,
+		ort: alt.ort, fuer: alt.fuer}
 	if k.zuschnitt || k.effekte.Leer() {
 		return
 	}
@@ -70,43 +81,72 @@ func (e *editor) effektPruefen() {
 		return
 	}
 	if r.Dx()*r.Dy() <= effektSofort {
-		e.effektSetze(effektRechnen(k.groesse, k.effekte))
+		e.effektSetze(effektRechnen(k.groesse, k.effekte), k)
 		return
 	}
-	ch, wecker, rechne := make(chan *image.NRGBA, 1), e.wecker, effektRechnen
+	// Das zuletzt gerechnete Bild bleibt bis zum neuen stehen, solange die Ansicht gleich groß ist (F-1253).
+	e.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse
+	e.effektStarten()
+}
+
+// effektImHintergrund meldet, ob der aktuelle Schlüssel ein Bild aus dem Hintergrund braucht, das noch fehlt.
+func (e *editor) effektImHintergrund() bool {
+	k := e.effekt.schluessel
+	if k.zuschnitt || (!k.effekte.MitRahmen() && !k.effekte.Schatten.Sichtbar()) {
+		return false
+	}
+	r := document.EffektRahmenVon(k.groesse, k.effekte)
+	return r.Dx()*r.Dy() > effektSofort && !(e.effekt.hat && e.effekt.fuer == k)
+}
+
+// effektStarten startet die Rechnung des aktuellen Schlüssels, wenn keine läuft; sonst kommt sie nach deren Ende dran.
+func (e *editor) effektStarten() {
+	if e.effekt.antwort != nil {
+		return
+	}
+	k := e.effekt.schluessel
+	ch, wecker, rechne := make(chan effektAntwort, 1), e.wecker, effektRechnen
 	e.effekt.antwort = ch
 	go func() {
-		ch <- rechne(k.groesse, k.effekte)
+		ch <- effektAntwort{schluessel: k, bild: rechne(k.groesse, k.effekte)}
 		if wecker != nil {
 			wecker.Anfordern()
 		}
 	}()
 }
 
-// effektAbholen nimmt das Bild der laufenden Rechnung im Hintergrund an; liefert, ob eines da war.
+// effektAbholen nimmt das Bild der laufenden Rechnung im Hintergrund an; liefert, ob eines übernommen wurde. Ein
+// überholtes Bild verwirft es und startet die Rechnung des aktuellen Schlüssels, wenn er eine braucht.
 func (e *editor) effektAbholen() bool {
 	if e.effekt.antwort == nil {
 		return false
 	}
 	select {
-	case b := <-e.effekt.antwort:
+	case a := <-e.effekt.antwort:
 		e.effekt.antwort = nil
-		e.effektSetze(b)
-		return true
+		if a.schluessel == e.effekt.schluessel {
+			e.effektSetze(a.bild, a.schluessel)
+			return true
+		}
+		if e.effektImHintergrund() {
+			e.effektStarten()
+		}
+		return false
 	default:
 		return false
 	}
 }
 
-// effektSetze übernimmt das Bild von Rahmen und Schatten in die Vorschau.
-func (e *editor) effektSetze(b *image.NRGBA) {
+// effektSetze übernimmt das Bild von Rahmen und Schatten zum Schlüssel k in die Vorschau.
+func (e *editor) effektSetze(b *image.NRGBA, k effektSchluessel) {
 	if b == nil {
 		return
 	}
 	e.effekt.ort = b.Rect.Min
 	b.Rect = b.Rect.Sub(b.Rect.Min)
 	e.effekt.bild = paint.NewImageOp(b)
-	e.effekt.da = true
+	e.effekt.da, e.effekt.hat = true, true
+	e.effekt.fuer = k
 }
 
 // zeichneEffektrand malt Rahmen und Schatten (in Ansichtskoordinaten, also innerhalb der Abbildung der Leinwand) und

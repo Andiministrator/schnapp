@@ -137,7 +137,7 @@ func TestEffektSchattenStueckweiseUndReferenz(t *testing.T) {
 			stuecke := map[image.Point]uint8{}
 			loch := image.Rect(4, 3, 15, 9)
 			var mu sync.Mutex
-			es.kacheln(ohne(ziel, loch), f, func(y, x0 int, a []uint8) {
+			es.kacheln(ohne(ziel, loch), nil, f, func(y, x0 int, a []uint8) {
 				mu.Lock()
 				defer mu.Unlock()
 				for i, v := range a {
@@ -314,8 +314,14 @@ func TestMitEffektenWieZwischenbilder(t *testing.T) {
 	for _, kacheln := range []struct{ h, b, kerne int }{{1024, 64, 8}, {3, 4, 3}} {
 		kleineKacheln(t, kacheln.h, kacheln.b, kacheln.kerne)
 		for _, e := range effektFaelle {
-			for _, deckend := range []bool{true, false} {
+			for art, deckend := range []bool{true, false, true} {
 				b := zufallsBild(r, 37, 29, deckend)
+				if art == 2 { // fast deckend (F-1254): ein durchsichtiges Pixel und eine halbdurchsichtige Spalte
+					b.Pix[4*(5*37+30)+3] = 0
+					for y := range 29 {
+						b.Pix[4*(y*37+12)+3] = 128
+					}
+				}
 				soll := referenzEffekte(b, e)
 				ist := mitEffekten(b, e)
 				if ist.Rect != soll.Rect {

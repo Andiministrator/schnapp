@@ -125,7 +125,9 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
    Zahlen ohne Teilen zwischen den Durchgängen; geteilt wird einmal am Ende (`effektSchatten.deckung`, gerundet). Eine
    Summe ganzer Zahlen hängt nicht von der Reihenfolge ab: Jedes Rechteck lässt sich für sich rechnen (mit der
    Reichweite als Rand) und ergibt dieselben Bits wie die ganze Fläche. Die Gleitkomma-Fassung (`schattenUnter`) wich
-   davon um höchstens eine Stufe der Deckkraft ab; die Bildeffekte rechnen ab jetzt nur noch ganzzahlig, die
+   davon um höchstens eine Stufe der Deckkraft des Schattens ab (unter durchscheinenden Bildpixeln können die
+   Farbkanäle des gemischten Pixels bei kleiner Deckkraft stärker abweichen, gemessen bis 13 Stufen bei Deckkraft
+   16 bis 45, F-1256); die Bildeffekte rechnen ab jetzt nur noch ganzzahlig, die
    Ebenenschatten bleiben bei `schattenUnter`. Größte Werte (Weich 200, Kästen 199/199/201) bleiben unter 2⁶⁴.
    Gewählt statt eines Rings in Gleitkomma: Eine laufende Summe in Gleitkomma hängt von ihrem Anfang ab, ein Ring wäre
    nicht bitgleich zur ganzen Fläche zu bekommen (Widerlegungsbedingung von F-1240).
@@ -153,3 +155,28 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
    wählbar werden.
 6. **Mutanten** BE21 bis BE24 und BE29 auf den neuen Code nachgezogen, neu BE66 bis BE82 ohne BE73 (gleichwertig,
    gestrichen mit dem Schnitt); 81/81 rot.
+
+## Nachtrag 4 (30.11.2026): Kritik f4691c24 (Fable; F-1253 bis F-1256)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Höchstens eine Rechnung im Hintergrund** (F-1253): Ändert sich der Schlüssel, während eine Rechnung läuft, startet
+   keine weitere; beim Abholen ihres überholten Bilds startet die Rechnung des dann aktuellen Schlüssels. Das zuletzt
+   gerechnete Bild bleibt stehen, bis das neue da ist, solange die Ansicht gleich groß ist (auch über Zuschneiden
+   hinweg, dort nur nicht gezeigt). Vorher stapelten 20 Wechsel 21 Goroutinen, und die Vorschau verschwand bis zur
+   Antwort — mit Karte #420 (Regler) je Bild. Tests `TestEffektVorschauStapeltNicht`, `TestEffektVorschauAndereGroesse`.
+2. **Deckung je Kachel** (F-1254): Statt eines deckenden Inneren für die ganze Ansicht prüft der Renderer jede Kachel
+   im größeren glatten Balken (eigene Kacheln, damit keine über den Rand der Ansicht reicht); `ueber` kopiert Läufe
+   deckender Pixel und mischt nur die übrigen. 8K mit einem durchsichtigen Pixel 567 → 86 ms; ganz durchsichtig oder
+   überall Deckkraft 254 bleibt bei rund 0,55 s (der Schatten ist dort unter jedem Pixel sichtbar). Die Zahlen in
+   Nachtrag 3 Punkt 2 galten nur für ganz deckende Ansichten. Neu gemessen (16 Kerne, `TestEffektMessung`, deckend):
+   8K 85 ms, 16384² mit den größten Effekten 5,6 s, HeapSys 4915 MiB bei 3623 MiB ohne Effekte.
+3. **Wecken und Abholen getestet** (F-1255): `TestEffektVorschauWecktUndHoltAb` verlangt ein Wecken am Ende der
+   Rechnung und das Abholen in `nachEreignis`; Mutanten BE83, BE84.
+4. **Doku** (F-1256): Nachtrag 3 Punkt 1 nennt die Schranke für die Deckkraft des Schattens, nicht für das gemischte
+   Pixel. `falte32` nennt seine Reserve (47 % von 2³² bei Weich 200, Überlauf ab Weich 257).
+5. **Bewusst offen:** `Effektrand` legt weiter ein Vollbild der Effektfläche an (8K 137 MiB, größte Effekte 233 MiB);
+   vier Ringstreifen als eigene Bilder brächten an den Stoßkanten Haarlinien bei gebrochenem Zoom (wie die Bretter,
+   `randBretter`). Die Schwelle `effektSofort` misst Fläche, nicht Arbeit: Rahmen 500 mit Ecken 4000 auf 1000×1000
+   rechnet 65 ms im Bild — mit #420 (Regler) neu zu bewerten.
+6. **Mutanten** BE69 und BE75 auf den neuen Code umgestellt, neu BE83 bis BE89.
