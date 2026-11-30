@@ -642,5 +642,12 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\te.effekt.da = false\n\t\t\t\treturn true",
     "neu": "\t\t\t\treturn true"
+  },
+  {
+    "name": "BE95 Vorschau meldet Fortschritt des Speicherns",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "\tif es.puls {\n\t\tsaveprogress.Puls()\n\t}",
+    "neu": "\tif true {\n\t\tsaveprogress.Puls()\n\t}"
   }
 ]

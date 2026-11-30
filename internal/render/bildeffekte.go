@@ -47,6 +47,7 @@ func mitEffekten(b *image.NRGBA, e document.Bildeffekte) *image.NRGBA {
 		// Kachel im glatten Teil, deren Bildpixel alle deckend sind, rechnet der Renderer nicht (F-1254). Der glatte
 		// Balken bekommt eigene Kacheln, damit keine Kachel halb über den Rand der Ansicht reicht.
 		es := neuerEffektSchatten(e.Schatten, r)
+		es.puls = true
 		f := e.Schatten.Farbe
 		balken := ko.glatterBalken()
 		auslassen := func(k image.Rectangle) bool { return k.In(balken) && ko.deckend(k) }
@@ -278,8 +279,7 @@ func Effektrand(g image.Point, e document.Bildeffekte) *image.NRGBA {
 	out := image.NewNRGBA(r)
 	if e.Schatten.Sichtbar() {
 		f := e.Schatten.Farbe
-		for y := innen.Min.Y; y < innen.Max.Y; y++ {
-			saveprogress.Puls()
+		for y := innen.Min.Y; y < innen.Max.Y; y++ { // ohne saveprogress.Puls: Vorschau, nicht Speichern (F-1273)
 			i := out.PixOffset(innen.Min.X, y)
 			for x := 0; x < innen.Dx(); x++ {
 				p := out.Pix[i+4*x : i+4*x+4 : i+4*x+4]

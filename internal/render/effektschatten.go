@@ -36,6 +36,9 @@ type effektSchatten struct {
 	pass    []achsPass
 	reich   int    // Reichweite aller Durchgänge einer Achse
 	nenner  uint64 // 255 · (Gewicht aller Durchgänge einer Achse)²
+	// puls: meldet Fortschritt an saveprogress (Rendern fürs Speichern). Die Vorschau des Editors läuft daneben in einer
+	// Goroutine und meldet nichts, sonst hielte sie die Frist eines gleichzeitigen Speicherns am Leben (F-1273).
+	puls bool
 }
 
 // neuerEffektSchatten bereitet den Schatten s auf der Fläche ziel vor.
@@ -96,7 +99,8 @@ func laenge[T any](b []T, n int) []T {
 
 // stueck rechnet die Deckkraft des Schattens im Rechteck st (innerhalb von ziel). form füllt zeile mit der Deckung der
 // Form (0 bis 255) in der Zeile y ab x0, unversetzt; zeile kommt genullt. schreibe bekommt je Zeile von st die
-// Deckkräfte ab st.Min.X. Das Ergebnis hängt nicht davon ab, wie die Fläche in Stücke geteilt wird.
+// Deckkräfte ab st.Min.X. Das Ergebnis hängt nicht davon ab, wie die Fläche in Stücke geteilt wird. Nur Tests rufen
+// stueck; die Kacheln gehen über stueckIn.
 func (es effektSchatten) stueck(st image.Rectangle, form func(y, x0 int, zeile []uint8), schreibe func(y int, a []uint8)) {
 	es.stueckIn(st, form, schreibe, nil)
 }
@@ -119,7 +123,7 @@ func (es effektSchatten) stueckIn(st image.Rectangle, form func(y, x0 int, zeile
 	pu.quer = laenge(pu.quer, h*sw) // nach den waagerechten Durchgängen, nur die Spalten von st
 	quer := pu.quer
 	clear(quer)
-	pu.zeile, pu.z32, pu.p32 = laenge(pu.zeile, w), laenge(pu.z32, w), laenge(pu.p32, max(w, h))
+	pu.zeile, pu.z32, pu.p32 = laenge(pu.zeile, w), laenge(pu.z32, w), laenge(pu.p32, w)
 	zeile, z32, puffer32 := pu.zeile, pu.z32, pu.p32
 	for y := e.Min.Y; y < e.Max.Y; y++ {
 		clear(zeile)
@@ -139,7 +143,9 @@ func (es effektSchatten) stueckIn(st image.Rectangle, form func(y, x0 int, zeile
 		}
 		copy(quer[(y-e.Min.Y)*sw:(y-e.Min.Y+1)*sw], z32[st.Min.X-e.Min.X:st.Max.X-e.Min.X])
 	}
-	saveprogress.Puls()
+	if es.puls {
+		saveprogress.Puls()
+	}
 	pu.spalte, pu.p64 = laenge(pu.spalte, h), laenge(pu.p64, h)
 	spalte, puffer64 := pu.spalte, pu.p64
 	pu.aus = laenge(pu.aus, st.Dy()*sw) // Ergebnis spaltenweise gesammelt, zeilenweise ausgegeben

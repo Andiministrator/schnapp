@@ -4,7 +4,6 @@ package canvas
 
 import (
 	"image"
-	"image/color"
 	"math"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -36,7 +35,7 @@ type FussFeld struct {
 	Ungesichert bool        // FeldStand
 	Klickbar    bool        // Zoom: klappt eine Liste auf
 	Schalter    bool        // Ansichtsschalter (Symbolknopf)
-	An          bool        // Schalter: eingeschaltet
+	An          bool        // Schalter: eingeschaltet (für die Oberfläche maßgeblich ist der Menüeintrag, editor.fussFelder)
 }
 
 // ZeigerOrt rechnet einen Zeigerort in Ansichtskoordinaten in den Ort im Original um (die Koordinaten der Objekte und
@@ -99,9 +98,6 @@ func (s *Sitzung) auswahlRahmen() (document.Rechteck, bool) {
 	}
 	return r, da
 }
-
-// Deckkraft ist der Alphawert einer Farbe in Prozent (gerundet).
-func Deckkraft(c color.NRGBA) int { return int(math.Round(float64(c.A) * 100 / 255)) }
 
 // ausgabeFeld ist die Ausgabegröße für das Feld Bild, wenn sie von der Ansicht abweicht (Skala, ADR-0059 Nachtrag 3
 // Punkt 5; Rahmen oder Schatten, ADR-0060 Punkt 3a), sonst der Nullwert.

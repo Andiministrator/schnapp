@@ -1782,7 +1782,8 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
   bestimmen.
 - **Was im Frame rechnet, braucht eine Obergrenze wie das Speichern** (F-1240, behoben in #421): Die Vorschau lief durchs
   Budget, das nur für das Rendern im Hintergrund gedacht ist; eine präparierte Datei fror das Fenster 24 s ein. Heute:
-  über 4 Mi Pixel rechnet eine Goroutine, jede Rechnung mit eigenem Kanal (eine überholte verdrängt keine neuere).
+  über 4 Mi Pixel rechnet eine Goroutine, höchstens eine zugleich; das alte Bild bleibt bis zum neuen stehen (siehe
+  „Eine Rechnung im Hintergrund je Ergebnis“).
 - **Stückweise rechnen und bitgleich bleiben geht mit ganzen Zahlen, nicht mit laufenden Summen in Gleitkomma** (#421,
   ADR-0060 Nachtrag 3): Ein Kastenfilter als laufende Summe in float32 hängt von ihrem Anfang ab — ein Ring oder eine
   Kachel ergibt andere Bits als die ganze Zeile. Ohne Teilen zwischen den Durchgängen bleibt alles ganzzahlig (Weich 200
@@ -1796,6 +1797,10 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
 - **Ein neuer Knopf erbt keine Sperren** (Kritik #319, F-1261/F-1262): Die Schalter der Fußzeile wirkten hinter der
   Übersicht F1 und während des Speicherns, weil die Sperren am Menü hingen, nicht an der Handlung. Gio bedient die
   Leertaste am fokussierten Knopf selbst — die Sperre gehört in die Auswertung des Klicks, für alle Wege zugleich.
+- **`go run ./scripts/testsprung` ohne die Build-Tags starten** (30.11. abends): Mit `GOFLAGS=-tags=novulkan,nox11` in
+  der Umgebung lief es ohne Ausgabe durch, die Suite schien leer. `GOFLAGS= go run ./scripts/testsprung …` setzen.
+- **Vorschau-Rechnungen melden keinen Speicherfortschritt** (F-1273): `saveprogress.Puls` gehört nur in Rechnungen fürs
+  Speichern; eine Goroutine daneben hielte die Frist eines gleichzeitigen Speicherns künstlich am Leben.
 - **Zwei Wege eines Umschalters nie ohne Prüfung dazwischen** (#319, Mutant FS8): Leertaste und Enter nacheinander auf
   denselben Schalter — schalten beide, steht er wieder wie vorher, und der Test ist grün. Nach jedem Weg prüfen.
 - **Während ein Prüf-Agent läuft, keinen anderen Strang im selben Baum umbauen** (Verify 72db1250, F-790): Der Umbau der

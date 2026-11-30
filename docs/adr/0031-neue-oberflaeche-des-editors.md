@@ -503,7 +503,8 @@ Farbpaar links (unsichtbar, wenn die Leiste offen ist); Richtung als Liste von a
 
 **Vorbilder:** Paint.NET legt links den Hinweis des Werkzeugs, rechts Bildgröße, Zeigerort (mit Einheit), Auswahl und
 Zoom ab; Krita zeigt Auswahlmodus, Pinselvorgabe, Farbraum, Bildgröße und Zoom; GIMP Zeigerort, Einheit, Zoom und
-Meldung; Snagit unten die Leiste der letzten Aufnahmen und den Zoom. Keines zeigt die Zeichenfarbe in der Statusleiste;
+Meldung; Snagit unten die Leiste der letzten Aufnahmen und den Zoom (GIMP und Snagit aus der Erinnerung, nicht
+nachgeschlagen; belegt sind Paint.NET und Krita, `knowledge/sources-visited.md`). Keines zeigt die Zeichenfarbe in der Statusleiste;
 Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Rand.
 
 1. **Reihenfolge** von links: Meldung bzw. Hinweis des Werkzeugs; rechtsbündig die Angaben **Bild** (Ansicht → Ausgabe),

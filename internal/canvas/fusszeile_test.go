@@ -154,7 +154,7 @@ func TestFussFeldZeigerImOriginal(t *testing.T) {
 	}
 }
 
-// TestFussFelderAuswahlBildSchrift (F-514, Mutanten U10 bis U12): Die Auswahlgröße trägt Breite und Höhe getrennt, das
+// TestFussFelderAuswahlBild (F-514, Mutanten U10, U11; U12 entfiel mit dem Schriftfeld, ADR-0031 Nachtrag 14; FS6): Die Auswahlgröße trägt Breite und Höhe getrennt, das
 // Bildfeld nennt „gestaucht“ nach einem Stauchen; mehrere gewählte Objekte zeigen ihren gemeinsamen Rahmen.
 func TestFussFelderAuswahlBild(t *testing.T) {
 	s, _, _ := sitzung(t)

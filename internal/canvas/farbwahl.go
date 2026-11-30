@@ -328,3 +328,6 @@ func (s *Sitzung) pipetteKlick(p document.Punkt) {
 	s.TextBestaetigen()
 	s.setzeEigeneFarbe(c)
 }
+
+// Deckkraft ist der Alphawert einer Farbe in Prozent (gerundet).
+func Deckkraft(c color.NRGBA) int { return int(math.Round(float64(c.A) * 100 / 255)) }

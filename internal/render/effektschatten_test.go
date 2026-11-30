@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/saveprogress"
 )
 
 // Ganzzahliger Schatten der Bildeffekte (ADR-0060 Nachtrag 3, F-1240, F-1241).
@@ -435,5 +436,24 @@ func TestEffektrandInnenGross(t *testing.T) {
 	}
 	if r := document.EffektRahmenVon(g, e); !in.In(r) {
 		t.Errorf("Inneres %v nicht in der Effektfläche %v", in, r)
+	}
+}
+
+// F-1273 (Sitzungs-QA 30.11. Q-9): Die Vorschau des Editors meldet keinen Fortschritt des Speicherns; mitEffekten
+// (Rendern fürs Speichern) meldet ihn.
+func TestEffektrandPulstNicht(t *testing.T) {
+	g := image.Pt(300, 200)
+	e := document.Bildeffekte{Rahmen: 4, RahmenFarbe: color.NRGBA{A: 255}, Ecken: 12,
+		Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 6, Weich: 16, Farbe: color.NRGBA{A: 128}}}
+	p := saveprogress.Pulse()
+	if Effektrand(g, e) == nil {
+		t.Fatal("kein Effektrand")
+	}
+	if saveprogress.Pulse() != p {
+		t.Error("Effektrand meldet Fortschritt des Speicherns")
+	}
+	_ = mitEffekten(deckendesBild(g.X, g.Y), e)
+	if saveprogress.Pulse() == p {
+		t.Error("mitEffekten meldet keinen Fortschritt")
 	}
 }

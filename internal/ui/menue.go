@@ -556,7 +556,7 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 func (e *editor) menueOeffne(i int, perTaste bool) {
 	m := &e.menue
 	if e.bibl.offen && (i == listeFarbe || i == listeZoom) {
-		// Die volle Ansicht der Bibliothek sperrt den Zoom der Fußzeile auf jedem Weg, auch per F10, Tab und
+		// Die volle Ansicht der Bibliothek sperrt die Farbliste des Farbpaars und den Zoom der Fußzeile auf jedem Weg, auch per F10, Tab und
 		// Enter (ADR-0036 Teil 2 Punkt 5, ADR-0026 Nachtrag 10, F-674).
 		return
 	}
