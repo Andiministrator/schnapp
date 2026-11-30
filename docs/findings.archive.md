@@ -1100,6 +1100,16 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1184 | [K] | P3 | Sprint 14 | **Orientation `reverse_landscape` mit Unterstrich nicht als quer erkannt (Kritik 3245c15 K-7).** | behoben 666bf46a (`TestDruckwahlUnterstrich`) |
 | F-1185 | [V] | P3 | Sprint 14 | **Druck-Meldungen: Dialog offen, innere Fehlertexte, Papier über MaxSeite (Kritik 3245c15 K-8).** | behoben 666bf46a |
 | F-1186 | [D] | P3 | Sprint 14 | **ADR-0057: „keine Datei auf der Platte“ gilt nur für Schnapp (KDE kopiert für lpr) (Kritik 3245c15 K-9).** | behoben 666bf46a |
+| F-1187 | [V] | P2 | Sprint 14 | **`druckAbwarten` in `zerstoert` ungetestet (Verdrahtung und Reihenfolge) (Sitzungs-QA 30.11. Q-1).** | behoben 6783a970 (`TestZerstoertSpeichertVorDemDruck`, DR42) |
+| F-1188 | [V] | P2 | Sprint 14 | **Dialogsperre Druck ↔ Öffnen/Export mehrerer nur ohne Bibliothek getestet (Sitzungs-QA 30.11. Q-2).** | behoben 6783a970 (`TestEinDateidialogZugleich`) |
+| F-1189 | [K] | P3 | Sprint 14 | **Dialogsperre uneinheitlich: Menüs nicht grau bei Ordnerdialog, Export bei offenem Öffnen-Dialog, Kontextmenü (Sitzungs-QA 30.11. Q-3).** | behoben 6783a970 (`editor.dateidialogOffen`, DR43, DR44) |
+| F-1190 | [V] | P3 | Sprint 14 | **Überlebende Mutanten: Drucken im Zug/Speichern, Export mehrerer im Zug, Esc der Schlagworte vieler (Sitzungs-QA 30.11. Q-4).** | behoben 6783a970 (`TestGrauWaehrendEinesZugs`, `TestSchlagworteVieleEscLaesstHaltendeMeldung`, DR45–DR47) |
+| F-1191 | [K] | P3 | Sprint 14 | **Export mehrerer: „Could not export 1 of 5 capture“ (Mehrzahl nach dem Verb) (Sitzungs-QA 30.11. Q-5).** | behoben 6783a970 |
+| F-1192 | [D] | P3 | Sprint 14 | **README beider Sprachen ohne Export markierter Aufnahmen (Sitzungs-QA 30.11. Q-6).** | behoben 6783a970 |
+| F-1193 | [D] | P3 | Sprint 14 | **Mutantennummern in Archiv (F-1166, F-1168) und ADR-0036 falsch bzw. Lücken ohne Vermerk (Sitzungs-QA 30.11. Q-7).** | behoben 6783a970 |
+| F-1194 | [D] | P3 | Sprint 14 | **CLAUDE.md: ADR-Bereich 0001–0054, PDF/Drucken im Überblick, Schlagworte und Export mehrerer unvollständig (Sitzungs-QA 30.11. Q-8).** | behoben 6783a970 |
+| F-1195 | [D] | P3 | Sprint 14 | **ADR-0055/0056/0036 und Lehren-Kopf veraltet (PDF im Format, Anfrage.Ordner, Letter, „offen, F-1147“) (Sitzungs-QA 30.11. Q-9).** | behoben 6783a970 |
+| F-1196 | [V] | P3 | Sprint 14 | **Zwei Budget-Nähte, toter Zweig in URIZuOrdner, deutscher Text auf stderr, Glossar (Sitzungs-QA 30.11. Q-10).** | behoben 6783a970 |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
