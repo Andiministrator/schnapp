@@ -401,7 +401,7 @@ func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 	}
 	var gesamt color.NRGBA
 	if s.Mosaik > 0 {
-		gesamt = mittel(o, r)
+		gesamt = d.mittelSichtbar(r)
 		// Auch das Gesamtmittel trägt etwas Information (Tintenmenge); einmal verschieben (Schritt 2 unten je Block).
 		gesamt = verschoben(gesamt, zufall(2*s.Mosaik+1)-s.Mosaik)
 	}
@@ -426,6 +426,47 @@ func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 			fuelle(o, blk, color.NRGBA{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n), uint8(sum[3] / n)})
 		}
 	}
+}
+
+// mittelSichtbar liefert die mittlere Farbe der sichtbaren Teile von r: ohne die Pixel verborgener Stauch-Streifen,
+// damit das Mosaik über einer Naht nichts vom Herausgestauchten trägt (F-1212, wie das Weichzeichnen, ADR-0058
+// Nachtrag 2). Liegt r ganz in Streifen, das Mittel des ganzen Bereichs.
+func (d *Dokument) mittelSichtbar(r image.Rectangle) color.NRGBA {
+	var sum [4]int
+	n := 0
+	for _, ys := range streifenTeile(r.Min.Y, r.Max.Y, d.streifen, true) {
+		if imStreifen(ys[0], d.streifen, true) {
+			continue
+		}
+		for _, xs := range streifenTeile(r.Min.X, r.Max.X, d.streifen, false) {
+			if imStreifen(xs[0], d.streifen, false) {
+				continue
+			}
+			for y := ys[0]; y < ys[1]; y++ {
+				for x := xs[0]; x < xs[1]; x++ {
+					i := d.original.PixOffset(x, y)
+					for k := 0; k < 4; k++ {
+						sum[k] += int(d.original.Pix[i+k])
+					}
+				}
+			}
+			n += (xs[1] - xs[0]) * (ys[1] - ys[0])
+		}
+	}
+	if n == 0 {
+		return mittel(d.original, r)
+	}
+	return color.NRGBA{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n), uint8(sum[3] / n)}
+}
+
+// imStreifen meldet, ob v in einem Streifen der Achse liegt.
+func imStreifen(v int, st []Streifen, zeilen bool) bool {
+	for _, s := range st {
+		if s.Zeilen == zeilen && v >= s.Von && v < s.Bis {
+			return true
+		}
+	}
+	return false
 }
 
 // mittel liefert die mittlere Farbe von r in o.

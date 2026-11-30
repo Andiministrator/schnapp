@@ -141,3 +141,19 @@ func TestSchwaerzBereichArten(t *testing.T) {
 		t.Errorf("schmal: %+v ersatz %v", sw, ersatz)
 	}
 }
+
+// F-1210 (Sitzungskritik Q-5): Die Mindestgröße gilt am Sichtbaren — ein in der Ansicht 5 Pixel schmaler Rahmen über
+// einem verborgenen Spaltenstreifen ist im Original breiter, wird aber geschwärzt.
+func TestSchwaerzBereichWeichMindestAmSichtbaren(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 200, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Zeilen: false, Von: 50, Bis: 90}}); err != nil {
+		t.Fatal(err)
+	}
+	px, sw, ersatz, ok := SchwaerzBereich(d, document.R(document.Pt(48, 10), document.Pt(53, 60)), SchwaerzWeich)
+	if !ok || px.Dx() < document.MinBlock || !ersatz || sw.Weich != 0 {
+		t.Errorf("schmal über der Naht: %v %+v ersatz %v", px, sw, ersatz)
+	}
+}

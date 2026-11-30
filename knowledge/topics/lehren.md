@@ -1706,3 +1706,11 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
 - **Ein neues Werkzeug kostet eine Zeile in F1 und Platz in der Werkzeugleiste:** `TestHilfeZeigtImStartfensterAlleZeilen`
   verlangt ein neues Paar (`hilfePaare`), `werkzeugKnopfMinDp` sinkt (jetzt 12), Tests mit festen Fensterhöhen für die
   Farbliste rücken nach (#223 soll das mit Werkzeug-Gruppen beenden).
+- **Was Pixel aus der Nachbarschaft mischt, teilt an Streifenkanten** (F-1198, F-1212): Ein Rahmen über einer Naht ist
+  im Original breiter als das Gezeigte; Weichzeichnen und das Mittel des Mosaiks rechnen je sichtbarem Stück. Größen
+  für Stärke und Mindestmaß kommen aus der Ansicht, die Pixeldichte aus dem Original (F-1197, F-1210).
+- **Hängt eine Schwärzung von den Angaben ab, ist die Reihenfolge in der Rettung Teil der Sicherheit** (F-1198,
+  ADR-0029 Nachtrag 14): erst Angaben, dann Schwärzungen.
+- **Ein Schutz macht Mutanten gleichwertig:** Nach dem Gürtel `if r.Empty()` waren die Kanten-Mutanten WZ42/WZ43
+  wirkungslos — streichen und im ADR sagen, warum, statt einen Test zu erzwingen, der den Schutz umgeht.
+

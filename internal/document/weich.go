@@ -76,9 +76,10 @@ func streifenTeile(von, bis int, st []Streifen, zeilen bool) [][2]int {
 	return res
 }
 
-// weichBandBytes begrenzt den Zwischenspeicher eines Bands (8 Bytes je Pixel): So viele Zeilen gibt
-// weichzeichneStueck zugleich aus, mindestens 128; dazu kommen oben und unten je die Reichweite der drei Kästen (F-1200).
-// 4K-Breite: rund 1000 Zeilen je Band; 32768 Pixel breit: 128 Zeilen und rund 130 MiB samt Rand.
+// weichBandBytes begrenzt den Zwischenspeicher eines Bands ohne Rand (8 Bytes je Pixel): So viele Zeilen gibt
+// weichzeichneStueck zugleich aus; dazu kommen oben und unten je die Reichweite der drei Kästen (bei σ 64: 190 Zeilen)
+// und die Kopie der Randzeilen (F-1200, F-1208). Gemessen: 3840 breit 2184 Zeilen je Band (4K in einem Band, rund
+// 75 MiB samt Rand); 32767 breit 256 Zeilen, rund 158 MiB samt Rand und 47 MiB Kopie, Spitze rund 220 MiB.
 const weichBandBytes = 64 << 20
 
 // weichBand setzt die Bandhöhe fest (Tests); 0 rechnet sie aus weichBandBytes.
@@ -89,6 +90,9 @@ var weichBand = 0
 // genau das des ganzen Bereichs. Die Zeilen über dem Band, die das vorige Band schon überschrieben hat, kommen aus
 // einer Kopie (vorher).
 func (d *Dokument) weichzeichneStueck(r image.Rectangle, sigma int) {
+	if r.Empty() { // Gürtel: streifenTeile liefert keine leeren Stücke (F-1209)
+		return
+	}
 	o := d.original
 	w := r.Dx()
 	reich := 0
@@ -98,7 +102,7 @@ func (d *Dokument) weichzeichneStueck(r image.Rectangle, sigma int) {
 	var vorher []uint16 // vormultipliziert: Zeilen [y0-len/4w, y0) des Originals vor dem Überschreiben
 	band := weichBand
 	if band <= 0 {
-		band = max(128, weichBandBytes/(8*w))
+		band = max(1, weichBandBytes/(8*w))
 	}
 	for y0 := r.Min.Y; y0 < r.Max.Y; y0 += band {
 		y1 := min(r.Max.Y, y0+band)

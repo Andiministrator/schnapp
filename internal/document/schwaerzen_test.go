@@ -153,3 +153,44 @@ func TestSchwaerzStandMitRueckgaengig(t *testing.T) {
 		t.Errorf("Schwärzung C nach Rückgängig B hat alte Kennung %d", c)
 	}
 }
+
+// F-1212 (Sitzungskritik V-1): Das Mosaik über einer Naht nimmt sein Mittel nur aus dem Sichtbaren — zwei Bilder, die
+// sich nur im verborgenen Streifen unterscheiden, ergeben bei gleichem Zufall außerhalb des Streifens dasselbe.
+func TestMosaikOhneVerborgenenStreifen(t *testing.T) {
+	alt := zufall
+	defer func() { zufall = alt }()
+	zufall = func(n int) int { return n / 2 }
+	mk := func(rot bool) *image.NRGBA {
+		b := image.NewNRGBA(image.Rect(0, 0, 80, 80))
+		for i := 0; i < len(b.Pix); i += 4 {
+			b.Pix[i], b.Pix[i+1], b.Pix[i+2], b.Pix[i+3] = 0x40, 0x80, 0xC0, 0xFF
+		}
+		if rot {
+			for y := 30; y < 50; y++ {
+				for x := 0; x < 80; x++ {
+					b.SetNRGBA(x, y, color.NRGBA{0xFF, 0, 0, 0xFF})
+				}
+			}
+		}
+		d, err := Neu(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := d.SetzeStreifen([]Streifen{{Zeilen: true, Von: 30, Bis: 50}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.Schwaerzen(image.Rect(10, 10, 70, 70), Schwaerzung{Block: 12, Mosaik: 24}); err != nil {
+			t.Fatal(err)
+		}
+		return d.Original()
+	}
+	a, b := mk(false), mk(true)
+	for y := 10; y < 70; y++ {
+		if y >= 30 && y < 50 {
+			continue
+		}
+		if a.NRGBAAt(20, y) != b.NRGBAAt(20, y) {
+			t.Fatalf("Zeile %d: %v gegen %v — das Mittel trägt den verborgenen Streifen", y, a.NRGBAAt(20, y), b.NRGBAAt(20, y))
+		}
+	}
+}

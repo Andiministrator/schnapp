@@ -95,3 +95,22 @@ Mosaik liegt in `internal/document`.
 8. Kleineres (F-1201, F-1203, F-1205): Testlücken geschlossen (Rundung der Vormultiplikation, Grenze genau `MinBlock`,
    Kehrwert über alle σ), Musterblatt `icons.Gruppen` mit allen Werkzeugen, Fehlertext von `--annotate` nennt
    `spotlight`. Mutanten WZ30 bis WZ40.
+
+## Nachtrag 2 (30.11.2026): Sitzungskritik (Fable; F-1206 bis F-1212)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Rettungskopie nach geänderten Streifen** (F-1206, F-1207): bewusste Grenze, festgehalten in ADR-0029 Nachtrag 14;
+   Kommentar von `rescue.Anwenden` nennt die neue Reihenfolge.
+2. **Zahlen zu den Bändern** (F-1208): Nachtrag 1 Punkt 4 meinte 64 MiB je Band **ohne** Rand. Gemessen: 4K liegt in
+   einem Band (rund 75 MiB samt Rand); bei 32767 Pixeln Breite 256 Zeilen je Band, Spitze rund 220 MiB samt Rand und
+   Kopie der Randzeilen. Die Untergrenze von 128 Zeilen griff bei keiner zulässigen Breite und ist weg.
+3. **Streifen beider Achsen, Kanten am Bereichsrand** (F-1209): Test gegen die Rechnung je Feld; `weichzeichneStueck`
+   übergeht ein leeres Stück. Mutant WZ41; WZ42/WZ43 (Kante gleich Rand) sind seitdem gleichwertig und gestrichen.
+4. **Mindestgröße am Sichtbaren** (F-1210): Zu schmal heißt beim Weichzeichnen: die kürzere Seite **in der Ansicht**
+   unter `MinBlock` — über einem verborgenen Streifen ist der Bereich im Original breiter. Mutant WZ44. Ein sichtbares
+   Stück neben der Naht kann trotzdem schmaler sein; es wird dann in dieser Richtung kaum gemittelt, in der anderen
+   voll. Das bleibt so.
+5. **Mosaik über einer Naht** (F-1212, aus ADR-0022, nicht aus dieser Karte): Das Mittel des Mosaiks nimmt nur noch
+   die sichtbaren Teile (`mittelSichtbar`), wie das Weichzeichnen. Mutant WZ45.
+

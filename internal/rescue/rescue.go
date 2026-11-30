@@ -347,8 +347,8 @@ func Aufraeumen(ort string, jetzt time.Time) (entfernt int, fehler error) {
 	return entfernt, errors.Join(fehlerListe...)
 }
 
-// Anwenden wendet kp auf d an (ADR-0029 Punkt 6): erst die Schwärzungen in ihrer Reihenfolge, dann die Angaben in
-// einem Schritt. Rückgängig führt zurück auf den Stand vor dem Anwenden. pruefe (etwa render.Pruefe) bekommt vorher
+// Anwenden wendet kp auf d an (ADR-0029 Punkt 6, Nachtrag 14): erst die Angaben in einem Schritt, dann die
+// Schwärzungen in ihrer Reihenfolge (Weichzeichnen teilt an den Streifen, ADR-0058 Nachtrag 1). Rückgängig führt zurück auf den Stand vor dem Anwenden. pruefe (etwa render.Pruefe) bekommt vorher
 // einen Abzug mit den angewendeten Angaben; lehnt es ab, bleibt d unverändert. Passt die Kopie nicht (Größe, Grenzen),
 // bleibt d ebenso unverändert.
 //

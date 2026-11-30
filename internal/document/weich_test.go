@@ -9,6 +9,7 @@ import (
 	"math"
 	"math/rand/v2"
 	"runtime"
+	"slices"
 	"testing"
 )
 
@@ -412,6 +413,62 @@ func TestWeichzeichnenBaenderGleich(t *testing.T) {
 			if !bytes.Equal(ergebnis[0], ergebnis[i]) {
 				t.Errorf("σ %d: Band Nr. %d weicht vom ganzen Bereich ab", sigma, i)
 			}
+		}
+	}
+}
+
+// F-1209 (Sitzungskritik Q-4): Mit Streifen beider Achsen, mehreren, anliegenden und solchen, deren Kante genau auf dem
+// Rand des Bereichs liegt, ist das Ergebnis die Rechnung je Feld zwischen den Kanten — kein Feld hängt vom anderen ab,
+// und kein leeres Stück entsteht.
+func TestWeichzeichnenStreifenZellen(t *testing.T) {
+	zufall := rand.New(rand.NewPCG(5, 6))
+	r := image.Rect(20, 20, 120, 120)
+	for nr, st := range [][]Streifen{
+		{{Zeilen: true, Von: 40, Bis: 60}, {Zeilen: false, Von: 50, Bis: 70}},
+		{{Zeilen: true, Von: 0, Bis: 30}, {Zeilen: true, Von: 30, Bis: 45}, {Zeilen: true, Von: 100, Bis: 150}},
+		{{Zeilen: false, Von: 10, Bis: 25}, {Zeilen: false, Von: 25, Bis: 26}, {Zeilen: true, Von: 20, Bis: 21}, {Zeilen: true, Von: 119, Bis: 150}},
+		{{Zeilen: true, Von: 20, Bis: 120}},
+		{{Zeilen: false, Von: 20, Bis: 30}, {Zeilen: false, Von: 110, Bis: 120}, {Zeilen: true, Von: 60, Bis: 61}},
+		{{Zeilen: true, Von: 90, Bis: 100}, {Zeilen: false, Von: 80, Bis: 90}, {Zeilen: true, Von: 30, Bis: 40}, {Zeilen: false, Von: 30, Bis: 31}},
+	} {
+		b := image.NewNRGBA(image.Rect(0, 0, 150, 150))
+		for i := range b.Pix {
+			b.Pix[i] = uint8(zufall.IntN(256))
+		}
+		d, err := Neu(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := d.SetzeStreifen(st); err != nil {
+			t.Fatal(nr, err)
+		}
+		if err := d.Schwaerzen(r, Schwaerzung{Weich: 13}); err != nil {
+			t.Fatal(err)
+		}
+		kanten := func(zeilen bool) []int {
+			k := []int{20, 120}
+			for _, s := range st {
+				for _, v := range []int{s.Von, s.Bis} {
+					if s.Zeilen == zeilen && v > 20 && v < 120 && !slices.Contains(k, v) {
+						k = append(k, v)
+					}
+				}
+			}
+			slices.Sort(k)
+			return k
+		}
+		xs, ys := kanten(false), kanten(true)
+		soll, err := Neu(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 1; i < len(ys); i++ {
+			for j := 1; j < len(xs); j++ {
+				soll.weichzeichneStueck(image.Rect(xs[j-1], ys[i-1], xs[j], ys[i]), 13)
+			}
+		}
+		if !bytes.Equal(d.Original().Pix, soll.Original().Pix) {
+			t.Errorf("Fall %d: nicht die Rechnung je Feld (xs %v ys %v)", nr, xs, ys)
 		}
 	}
 }

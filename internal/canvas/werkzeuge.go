@@ -800,7 +800,9 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt)
 	kurz := min(px.Dx(), px.Dy())
 	switch art {
 	case SchwaerzWeich:
-		if kurz >= document.MinBlock {
+		// Mindestgröße am Sichtbaren (F-1210): über einem verborgenen Streifen ist der Bereich im Original breiter als
+		// das, was man sieht.
+		if min(a.Dx(), a.Dy()) >= document.MinBlock {
 			sw = document.Schwaerzung{Weich: WeichSigma(d, a.Size())}
 		} else {
 			ersatz = true // zu schmal zum Weichzeichnen: schwärzen (ADR-0058 Punkt 4)

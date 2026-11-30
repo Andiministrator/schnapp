@@ -289,3 +289,18 @@ Was eine Bearbeitung ausmacht, ist dagegen klein und ohne Pixel beschreibbar:
 - Ist die Datei nach dem Schreiben weg oder unlesbar, bleibt die Kopie mit der alten Kennung, der Fehler kommt durch (K-2).
 - Restrisiko wie beim Erfolg (Nachtrag 11): Ersetzt ein anderer Schreiber die Datei zwischen dem eigenen Umbenennen und `KennungVon`, trägt die Kopie dessen Kennung; das Fenster sind Mikrosekunden nach dem Umbenennen, wie im Erfolgsfall.
 - Tests `internal/rescue/umdatei_fehler_test.go`, `cmd/schnapp/rettung_schlagworte_indexfehler_test.go`; Mutanten N16 bis N20 in `scripts/mutanten/rescue.json` (N9 auf den neuen Code nachgezogen).
+
+## Nachtrag 14 (30.11.2026): Erst die Angaben, dann die Schwärzungen (ADR-0058 Nachträge 1 und 2, F-1198, F-1206, F-1207)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+- **Punkt 6 geändert:** `Anwenden` setzt zuerst die Angaben (Objekte, Zuschnitt, Streifen, Kante) und wiederholt
+  danach die Schwärzungen. Grund: Weichzeichnen und das Mittel des Mosaiks teilen an den Streifen, die gelten; nur so
+  trägt auch der wiederhergestellte Stand nichts aus einem verborgenen Streifen ins Sichtbare.
+- **Bewusste Grenze (F-1206):** Hat der Nutzer nach dem Weichzeichnen die Streifen geändert, teilt die Wiederholung an
+  den Streifen des wiederhergestellten Stands, nicht an denen von damals — die sichtbaren Pixel weichen dann von den
+  zuletzt gesehenen ab (Kanten im Weichgezeichneten an den jetzigen Nähten), es läuft aber nichts Verborgenes ins
+  Sichtbare. Pixelgleich wäre es nur, wenn die Kopie die damalige Teilung trüge; dafür ist der seltene Fall (Absturz
+  nach Weichzeichnen und anschließendem Stauchen) den Aufwand nicht wert. Beim Mosaik weicht das Bild ohnehin ab
+  (neuer Zufall).
+
