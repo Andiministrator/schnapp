@@ -318,10 +318,10 @@ func TestDruckenRandfaelle(t *testing.T) {
 	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
 	mitDruckAttrappe(t, a)
 	// Budget: über der Grenze wird nicht gedruckt.
-	altP := druckPruefe
-	druckPruefe = func(*document.Dokument) error { return errors.New("render: zu teuer") }
+	altP := pruefeBudget
+	pruefeBudget = func(*document.Dokument) error { return errors.New("render: zu teuer") }
 	druckeUndWarte(t, l)
-	druckPruefe = altP
+	pruefeBudget = altP
 	if len(a.titel) != 0 || !strings.Contains(l.e.meldung.Text, "too many or too large") {
 		t.Errorf("Budget: Dialoge %d, Meldung %q", len(a.titel), l.e.meldung.Text)
 	}

@@ -24,7 +24,7 @@ muss.
 - **Bauen und Testen** im Wurzelmodul immer mit `GOFLAGS=-tags=novulkan,nox11` (Gio; sonst fehlt `vulkan/vulkan.h`),
   Programme mit `-trimpath`. Pakete unter `internal/` (ADR-0027): `i18n`, `po`, `document`, `fileformat`,
   `capture`, `library`, `settings`, `selection`, `canvas`, `render`, `ui`, `wlclip` (Zwischenablage-Halter), `portal`
-  (Dateidialog), `export`, `wlwire`, `probeguard`, `saveprogress`, `raster16` (Rasterkern, BSD, ADR-0028); dazu `cmd/schnapp`, `cmd/schnapp-fernbedienung` (nur mit Tag `probe`; Tests dann
+  (Datei-, Ordner- und Druckdialog), `export`, `pdf` (eigener PDF-Schreiber, ADR-0056), `wlwire`, `probeguard`, `saveprogress`, `raster16` (Rasterkern, BSD, ADR-0028); dazu `cmd/schnapp`, `cmd/schnapp-fernbedienung` (nur mit Tag `probe`; Tests dann
   `GOFLAGS=-tags=novulkan,nox11,probe go test ./cmd/schnapp-fernbedienung ./cmd/schnapp ./internal/probeguard`). Probeläufe nur über
   `scripts/probe.sh` (virtueller KWin), nie ein Programm aus `tmp/probe/` von Hand starten. Eigene Module `draw/` (früher `zeichnen/`), `ocr/` (schnapp-ocr, ADR-0035 Nachtrag 1), `third_party/gio/`, `scripts/mutanten/`, `brand/werkzeug/`, `tmp/` (trennt den Arbeitsordner ab).
 - **Pfade und eigene Dateinamen:** `schnapp` immer klein (`~/Bilder/schnapp/`, `schnapp.desktop`), im Text „Schnapp“.
@@ -51,6 +51,7 @@ muss.
 - **Board-Checkpoints:** Board neu lesen bei Sitzungsstart, nach Kartenabschluss, vor „los", beim Sprint-Abschluss.
 - **AKTION VOR ANTWORT:** Hook-Blöcke dieses Namens zuerst ausführen.
 - **Dateien:** Arbeitsdateien nach `tmp/<lauf>/` im Projekt, nie `/tmp`. Kein `rm` außer mit ausgeschriebenem Pfad.
-  Testdaten nie per Heredoc. Vor jedem Push auch Binärdateien mit `strings` prüfen (F-16); Python mit `-B`.
+  Tests: jedes Warten mit Frist (`select` mit `time.After`), Goroutinen vor dem Zurücksetzen der Nähte beenden, Bus-Tests
+  mit eigenem `dbus-daemon` auf abstraktem Socket (Lehren 29.11.). Testdaten nie per Heredoc. Vor jedem Push auch Binärdateien mit `strings` prüfen (F-16); Python mit `-B`.
 - **Remotes:** GitHub `origin` (öffentlich) + privates Zweit-Repo als zweite Push-URL (Einzelheiten nur in
   `CLAUDE.local.md`).

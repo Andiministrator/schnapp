@@ -86,7 +86,7 @@ func (e *editor) exportMehrereGrau() string {
 	if e.mexp.dialog || e.mexp.laeuft {
 		return i18n.T("An export is still running. Please wait a moment, then try again.")
 	}
-	if e.exportOffen || e.oeffnenOffen || e.unter.offen || e.druckDialogOffen() { // ein Dateidialog zugleich (Kritik 7eb99f1 K-5, 3245c15 K-2)
+	if e.dateidialogOffen() { // ein Dateidialog zugleich (Kritik 7eb99f1 K-5, 3245c15 K-2, Sitzungs-QA Q-3)
 		return i18n.T("Another file dialog is open. Close it first.")
 	}
 	if e.bib == nil || e.bib.Bibliothek == nil {
@@ -293,7 +293,8 @@ func exportiereEine(a mehrExportAuftrag, ordner string, f export.Format) error {
 	return fmt.Errorf("%w: %s", fs.ErrExist, a.name+f.Endung())
 }
 
-// pruefeBudget ist render.Pruefe; Naht für Tests (ein Dokument über dem Budget wäre teuer zu bauen).
+// pruefeBudget ist render.Pruefe; Naht für Tests (ein Dokument über dem Budget wäre teuer zu bauen). Export mehrerer
+// und Drucken teilen sie.
 var pruefeBudget = render.Pruefe
 
 // schreibeNeu legt eine Datei exklusiv neu an (nie ersetzen, ADR-0055 Punkt 3); Naht für Tests.
@@ -327,7 +328,7 @@ func (e *editor) exportMehrereFertig(r mehrExportEnde) {
 	}
 	if r.fehlgeschlagen > 0 {
 		teile = append(teile, fmt.Sprintf(i18n.N("Could not export %d of %d capture: %v.", "Could not export %d of %d captures: %v.",
-			r.fehlgeschlagen), r.fehlgeschlagen, r.n, strings.TrimRight(exportFehlerText(r.err, ""), "."))) // Zahl des Verbs (K-8)
+			r.n), r.fehlgeschlagen, r.n, strings.TrimRight(exportFehlerText(r.err, ""), "."))) // Mehrzahl nach n (Sitzungs-QA Q-5)
 	}
 	e.meldeNebenbei(strings.Join(teile, " "), r.fehlgeschlagen > 0 || r.zuGross > 0)
 }

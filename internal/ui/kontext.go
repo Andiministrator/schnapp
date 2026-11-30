@@ -102,7 +102,7 @@ func (e *editor) bildEintraege() []menueEintrag {
 	s := e.s
 	en := []menueEintrag{
 		{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !e.einf.laeuft},
-		{akt: aktExport, text: i18n.T("Export…"), an: !e.exportOffen},
+		{akt: aktExport, text: i18n.T("Export…"), an: !e.dateidialogOffen()},
 		{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau()},
 		{akt: aktEinpassen, text: i18n.T("Fit"), an: true, gruppe: true},
 		{akt: aktEins, text: "1:1", an: true},

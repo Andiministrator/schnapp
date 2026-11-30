@@ -89,8 +89,8 @@
     "name": "SU13 zweites Speichern unter während des Schreibens",
     "datei": "internal/ui/speichernunter.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.unter.offen || e.unter.laeuft || e.exportOffen",
-    "neu": "\tif e.unter.offen || e.exportOffen"
+    "alt": "\tif e.unter.laeuft || e.dateidialogOffen()",
+    "neu": "\tif e.dateidialogOffen()"
   },
   {
     "name": "SU14 Schließen wartet nicht",
@@ -192,24 +192,24 @@
   },
   {
     "name": "SU23 Export-Dialog neben Speichern unter",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während",
-    "neu": "\tif e.exportOffen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während"
+    "alt": "\treturn e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()",
+    "neu": "\treturn e.exportOffen || e.oeffnenOffen || e.mexp.dialog || e.druckDialogOffen()"
   },
   {
     "name": "SU24 Öffnen-Dialog neben Speichern unter",
-    "datei": "internal/ui/oeffnen.go",
+    "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "e.oeffnenOffen || e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht()",
-    "neu": "e.oeffnenOffen || e.exportOffen || e.mexp.dialog || e.druckDialogOffen() || e.s.Zieht()"
+    "alt": "\treturn e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()",
+    "neu": "\treturn e.exportOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()"
   },
   {
     "name": "SU25 Speichern unter neben Export-Dialog",
-    "datei": "internal/ui/speichernunter.go",
+    "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.unter.offen || e.unter.laeuft || e.exportOffen || e.oeffnenOffen",
-    "neu": "\tif e.unter.offen || e.unter.laeuft || e.oeffnenOffen"
+    "alt": "\treturn e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()",
+    "neu": "\treturn e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()"
   },
   {
     "name": "SU26 große Endung bekommt .png angehängt",

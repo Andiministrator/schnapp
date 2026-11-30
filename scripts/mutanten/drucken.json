@@ -59,8 +59,8 @@
     "name": "DR9 anderer Dialog sperrt nicht",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog:",
-    "neu": "\tcase false:"
+    "alt": "\tcase e.dateidialogOffen():\n",
+    "neu": "\tcase false:\n"
   },
   {
     "name": "DR10 zweiter Druck nicht gesperrt",
@@ -162,10 +162,10 @@
   },
   {
     "name": "DR24 Export ignoriert Druckdialog (Kritik K-2)",
-    "datei": "internal/ui/oberflaeche.go",
+    "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "an: !e.exportOffen && !e.unter.offen && !e.druckDialogOffen(), gruppe: true},",
-    "neu": "an: !e.exportOffen && !e.unter.offen, gruppe: true},"
+    "alt": "\treturn e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()",
+    "neu": "\treturn e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog"
   },
   {
     "name": "DR25 Zerstören wartet nicht auf den Druck (Kritik K-3)",
@@ -185,8 +185,8 @@
     "name": "DR27 Budget nicht geprüft (Kritik K-4)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tif err := druckPruefe(e.s.D); err != nil && !e.ohneGrenze {",
-    "neu": "\tif err := druckPruefe(e.s.D); false && err != nil && !e.ohneGrenze {"
+    "alt": "\tif err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {",
+    "neu": "\tif err := pruefeBudget(e.s.D); false && err != nil && !e.ohneGrenze {"
   },
   {
     "name": "DR28 lebendes Dokument statt Abzug (Kritik K-4)",
@@ -285,5 +285,47 @@
     "paket": "./internal/portal",
     "alt": "CallWithContext(ctx, druckSchnittstelle+\".\"+methode, 0, append([]any{\"\"}, args...)...)",
     "neu": "CallWithContext(ctx, druckSchnittstelle+\".\"+methode, 0, args...)"
+  },
+  {
+    "name": "DR42 Zerstören ohne druckAbwarten (Sitzungs-QA Q-1)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.druckAbwarten(druckFrist)",
+    "neu": "\t_ = druckFrist"
+  },
+  {
+    "name": "DR43 Menü Öffnen ohne Dialogsperre (Sitzungs-QA Q-3)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: e.oeffnenGrau() == \"\" && !e.dateidialogOffen(),",
+    "neu": "an: e.oeffnenGrau() == \"\","
+  },
+  {
+    "name": "DR44 Menü Speichern unter ohne Dialogsperre (Sitzungs-QA Q-3)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: !e.unter.laeuft && !e.dateidialogOffen()},",
+    "neu": "an: !e.unter.laeuft},"
+  },
+  {
+    "name": "DR45 Drucken im Zug nicht grau (Sitzungs-QA Q-4)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():",
+    "neu": "\tcase e.wechsel.laedt || e.s.SpeichernLaeuft():"
+  },
+  {
+    "name": "DR46 Export mehrerer im Zug (Sitzungs-QA Q-4)",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.Zieht() { // wie der Export eines Bilds",
+    "neu": "\tif false { // wie der Export eines Bilds"
+  },
+  {
+    "name": "DR47 Esc der Schlagworte verdrängt haltende Meldung (Sitzungs-QA Q-4)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.meldeNebenbei(i18n.T(\"Stopping after the current capture…\"), false)",
+    "neu": "\t\te.melde(i18n.T(\"Stopping after the current capture…\"), false)"
   }
 ]

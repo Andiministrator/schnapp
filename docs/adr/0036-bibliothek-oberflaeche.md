@@ -499,7 +499,7 @@ selbstständig“).
    trash.“, `rueckfrageAblauf`). Das ✕ gilt immer nur seiner Vorschau und fragt nie. **Nach dem Verify:** Jedes
    Auslösen in der Sperre beginnt sie neu (eine gehaltene Taste bestätigt nie, F-1143), und der Ablauf läuft in jedem
    Bild des Editors, auch ohne Leiste und Ansicht (F-1144). Die haltende Rückfrage verdrängt eine andere haltende
-   Meldung (offen, F-1147). Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
+   Meldung (*behoben mit F-1147, Punkt 9: sie kommt zurück*). Ist der Papierkorb gerade gesperrt (Speichern, Laden, Arbeit der Ansicht), wird nicht
    gefragt, sondern die Sperre gemeldet. Warum kein Dialog: Der Papierkorb ist rückholbar, ein modaler Dialog wäre für
    eine rückholbare Handlung zu schwer; die Schwelle fängt das versehentliche Strg+A, Entf über der ganzen Bibliothek ab,
    unter ihr bleibt es beim einen Tastendruck. Die Zahl 20 liegt über dem, was man in der Leiste oder einem Monat
@@ -532,7 +532,7 @@ selbstständig“).
    confirmed; no keywords were changed.“; Esc im Feld vergisst die Rückfrage. Beide Rückfragen teilen den Zustand
    (`bibl.rueckfrage.worte`), die eine bestätigt die andere nie. Ab der Schwelle meldet der Start „Saving keywords for N
    captures… Press Esc to stop.“; Esc während der Arbeit hält zwischen zwei Aufnahmen an (`bibl.abbruch`), die übrigen
-   bleiben unberührt, die Meldung nennt den Zwischenstand („Stopped. Keywords saved for k of N captures; …“). Einen
+   bleiben unberührt, die Meldung nennt den Zwischenstand (*seit Punkt 8: „Stopped after k of N captures; …“*). Einen
    laufenden Zähler gibt es nicht: Die Startmeldung nennt die Zahl, Esc und die Schlussmeldung geben den Stand.
    **Nach der Kritik (Fable):** Während dieser Arbeit schließt die Ansicht nicht (Esc hält nur dort an; die Fußzeile
    sagt es); das Schließen des Fensters setzt den Abbruch vor dem Warten (`bibliothekArbeitAbwarten`), die Arbeit endet
@@ -558,7 +558,7 @@ selbstständig“).
      Ist beim Enter nur noch die offene übrig, schreibt nichts, das Feld schließt mit dem Hinweis wie beim Öffnen. Der
      Hinweis unter dem Feld zählt ohne die offene.
    - Tests `TestAendereSchlagworte` (library, Präfix und `ErrIndex`), `TestSchlagworteMehrereKlickInsFeld`,
-     `…OffeneBeimEnter`, `…MarkierungWeg`, `…ErrIndex`, `…FertigZaehlt`; Mutanten VX1–VX12 in
+     `…OffeneBeimEnter`, `…MarkierungWeg`, `…ErrIndex`, `…FertigZaehlt`; Mutanten VX1–VX12 (ohne VX5; VX20 trägt das Präfix von `SetzeSchlagworte`) in
      `scripts/mutanten/schlagworte-mehrere.json`.
 9. **Reste der Prüfung 29.11. (F-1147; Entscheidungen Claude im Auftrag Andis).**
    - **Rad bei offenem Feld (K-5):** Das Rad rollt die Ansicht weiter (wer nachsehen will, was er markiert hat, soll
@@ -582,7 +582,7 @@ selbstständig“).
      nach dem Fehlergrund und Einzahl bei einer Aufnahme (K-4, `i18n.N`); die Enter-Zweige ohne verbleibende Aufnahme
      schließen das Feld über `feldSchliessen` und vergessen so auch die Rückfrage (K-5). Mutanten QK12–QK15.
    - Testlücken QK2–QK6 geschlossen (Eintrag grau, Weg über `UmDatei`, Vorschauen vergessen, Ziel Raster, „2 of 2“ bei
-     allen gescheitert). Tests `internal/ui/schlagworte_reste_test.go`, Mutanten QK2–QK11.
+     allen gescheitert). Tests `internal/ui/schlagworte_reste_test.go`, Mutanten QK2–QK15 (ohne QK6: „2 of 2“ deckt ein Test ohne eigenen Mutanten).
 
 Tests `internal/library/papierkorb_mehrere_test.go`, `internal/ui/papierkorb_viele_test.go`; Mutanten
 `scripts/mutanten/papierkorb-viele.json` (PV1–PV20 ohne PV5, gleich BA24), BA24, HB8, HB14 nachgezogen.

@@ -22,7 +22,7 @@ der Ansicht) mit Schlagworten versehen. Offen aus Karte #373 ist Teil b: **expor
 ## Entscheidung
 1. **Export mehrerer in einen Ordner.** Kontextmenü einer markierten Vorschau (Leiste und Ansicht) und Menü
    Bearbeiten der Ansicht: „Export N captures…“ (ohne Tastenkürzel; im Menü grau, solange nichts markiert ist). Der Dialog wählt einen Ordner (`portal.Dialog.Ordner`, OpenFile mit
-   `directory`), dazu eine Auswahl „Format“ PNG/JPEG/SVG (`choices`, Voreinstellung PNG). Liefert das Portal keine
+   `directory`), dazu eine Auswahl „Format“ PNG/JPEG/SVG, seit ADR-0056 auch PDF (`choices`, Voreinstellung PNG). Liefert das Portal keine
    Wahl, gilt PNG; die Schlussmeldung nennt das Format.
 2. **Inhalt wie `--export`.** Jede Aufnahme wird aus ihrer Datei geladen (`fileformat.Oeffne`), gegen das Rechenbudget
    geprüft (`render.Pruefe`, beim SVG auch `fileformat.PruefeSVGExport`) und gerendert (`export.Schreibe`). Über dem
@@ -71,7 +71,7 @@ der Ansicht) mit Schlagworten versehen. Offen aus Karte #373 ist Teil b: **expor
 - **Ersetzen gleichnamiger Dateien**: verworfen, ein Export soll nichts vernichten; „-2“ ist leicht umzubenennen.
 
 ## Konsequenzen
-- `internal/portal`: `Anfrage.Ordner`, `Anfrage.Auswahl`, `Ergebnis.Auswahl`; `Dialog.Ordner`.
+- `internal/portal`: `Dialog.Ordner`, `Anfrage.Auswahl`, `Ergebnis.Auswahl`, `URIZuOrdner`.
 - `internal/ui/export_mehrere.go`: Ablauf, Nähte `mehrExportDialog`, `schreibeNeu`, `pruefeBudget`, Meldungen; Tests
   `internal/ui/export_mehrere_test.go`, `internal/portal/portal_test.go` (`TestOrdnerMitAuswahl`); Mutanten
   `scripts/mutanten/export-mehrere.json` und OR1–OR3 in `oeffnen.json`.

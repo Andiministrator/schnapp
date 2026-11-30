@@ -34,6 +34,13 @@ type druckZustand struct {
 	fertig  chan struct{}
 }
 
+// dateidialogOffen meldet, ob irgendein Dateidialog des Portals offen ist: Export, Öffnen, Speichern unter, Ordner des
+// Exports mehrerer, Druck. Alle Starts und Menüeinträge fragen diese eine Funktion (Sitzungs-QA 30.11. Q-3, ADR-0055
+// und ADR-0057: ein Dateidialog zugleich).
+func (e *editor) dateidialogOffen() bool {
+	return e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()
+}
+
 // druckDialogOffen meldet, ob gerade der Druckdialog offen ist (Sperre der übrigen Dateidialoge, Kritik 3245c15 K-2).
 func (e *editor) druckDialogOffen() bool {
 	return e.druck.laeuft && e.druck.dialog != nil && e.druck.dialog.Load()
@@ -59,9 +66,6 @@ var druckSenden = func(ctx context.Context, titel string, fd int, token uint32) 
 	return d.Drucke(ctx, titel, fd, token)
 }
 
-// druckPruefe ist render.Pruefe; Naht für Tests (ein Dokument über dem Budget wäre teuer zu bauen).
-var druckPruefe = render.Pruefe
-
 // druckGrau sagt, warum Drucken gerade nicht geht (leer: es geht).
 // Ein laufender Zug, Laden oder Speichern machen den Eintrag grau, wie ADR-0057 Punkt 1 sagt (Kritik 3245c15 K-6).
 func (e *editor) druckGrau() string {
@@ -70,7 +74,7 @@ func (e *editor) druckGrau() string {
 		return i18n.T("The print dialog is open.")
 	case e.druck.laeuft:
 		return i18n.T("Printing is still being prepared. Please wait a moment.")
-	case e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog:
+	case e.dateidialogOffen():
 		return i18n.T("Another file dialog is open. Close it first.")
 	case e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():
 		return i18n.T("Finish the current action first.")
@@ -85,7 +89,7 @@ func (e *editor) druckStarten() {
 		return
 	}
 	e.s.TextBestaetigen() // per Menü; per Taste kommt Strg+P in der Texteingabe nicht an (wie Strg+Umschalt+E)
-	if err := druckPruefe(e.s.D); err != nil && !e.ohneGrenze {
+	if err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {
 		diagnoseEditor("Drucken: %v", err)
 		e.meldeNebenbei(i18n.T("Could not print: the image has too many or too large annotations. Remove some first."), true)
 		return
@@ -217,7 +221,7 @@ func (e *editor) druckAbwarten(frist time.Duration) {
 	select {
 	case <-e.druck.fertig:
 		if err := <-e.druck.antwort; err != nil && !errors.Is(err, portal.ErrAbgebrochen) && !errors.Is(err, portal.ErrDruckUnbestaetigt) {
-			fmt.Fprintf(fehlerAusgabe, i18n.T("Could not print: %v")+"\n", ohnePaketpraefix(err.Error()))
+			fmt.Fprintf(fehlerAusgabe, i18n.T("Could not print: %v")+"\n", strings.TrimRight(exportFehlerText(err, ""), ".")) // übersetzt (Q-10)
 		}
 	case <-time.After(frist):
 		fmt.Fprintln(fehlerAusgabe, i18n.T("Printing was not finished when the window closed; the print job may be lost."))

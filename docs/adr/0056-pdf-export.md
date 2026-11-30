@@ -26,7 +26,7 @@ Wege:
    bei gleichem Bild bytegleich (prüfbar, keine Spur des Rechners).
 3. **Seitengröße.** Export: die Seite ist so groß wie das Bild bei 96 dpi mal `document.KantenFaktor` (ein
    4K-Bildschirmfoto mit Faktor 2 wird so groß wie dasselbe Bild in Full HD; 1 px = 0,75 pt / Faktor), ohne Rand.
-   Für das Drucken (#327) gibt es `pdf.Seite` mit fester Größe (A4, Letter), Rand und Hoch/Quer; das Bild wird
+   Für das Drucken (#327) gibt es `pdf.Seite` mit fester Größe (`pdf.A4`; andere Papiere und die Ausrichtung liefert der Druckdialog, `ui.druckSeite`) und Rand; das Bild wird
    eingepasst und zentriert, nie vergrößert über 96 dpi hinaus. Grenzen: PDF-Seiten dürfen höchstens 14 400 pt lang sein
    (Acrobat-Grenze, ISO 32000 Anhang C); ein längeres Bild wird auf diese Seite verkleinert (UserUnit nicht genutzt).
 4. **Inhalt wie PNG:** gerendert von `render` (`export.Schreibe` mit `Format PDF`), also mit endgültigen Schwärzungen,

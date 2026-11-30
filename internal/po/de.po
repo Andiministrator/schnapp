@@ -2526,8 +2526,8 @@ msgstr "Ein Export läuft noch. Bitte einen Moment warten und dann erneut versuc
 
 msgid "Could not export %d of %d capture: %v."
 msgid_plural "Could not export %d of %d captures: %v."
-msgstr[0] "%d von %d Aufnahmen ließ sich nicht exportieren: %v."
-msgstr[1] "%d von %d Aufnahmen ließen sich nicht exportieren: %v."
+msgstr[0] "Nicht exportiert: %d von %d Aufnahme: %v."
+msgstr[1] "Nicht exportiert: %d von %d Aufnahmen: %v."
 
 msgid "Could not export: choose a folder outside the library."
 msgstr "Export nicht möglich: Bitte einen Ordner außerhalb der Bibliothek wählen."
