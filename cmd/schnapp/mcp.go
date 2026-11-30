@@ -1127,7 +1127,7 @@ func (an mcpAnschluesse) exportiere(ctx context.Context, args json.RawMessage, _
 		return mcp.FehlerErgebnis("Could not write " + p.Target + ": " + mcpSchreibFehler(err))
 	}
 	gr := g.Dokument.AusgabeGroesse() // Größe der geschriebenen Datei (ADR-0059 Nachtrag 4, F-1231)
-	e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y}
+	e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y, Scale: skalaFeld(g.Dokument)}
 	text, _ := json.Marshal(e)
 	return mcp.Ergebnis{Inhalt: []mcp.Inhalt{mcp.TextInhalt(string(text))}, Strukturiert: e}
 }

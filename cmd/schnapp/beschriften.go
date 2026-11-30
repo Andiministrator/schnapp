@@ -94,7 +94,7 @@ func beschrifte(a Aufruf, aus, fehler io.Writer, kante document.Kante) int {
 		}
 		return code
 	}
-	gibPfadAus(aus, fehler, false, b.erg.Path, image.Pt(b.erg.Width, b.erg.Height))
+	gibPfadAus(aus, fehler, false, b.erg.Path, image.Pt(b.erg.Width, b.erg.Height), 0)
 	return code
 }
 

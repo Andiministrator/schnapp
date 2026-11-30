@@ -93,13 +93,7 @@ func AusgabeGroesseVon(g image.Point, p int) image.Point {
 	}
 	gx, gy := float64(g.X), float64(g.Y)
 	f := min(float64(p)/100, MaxSeite/gx, MaxSeite/gy, math.Sqrt(MaxPixel/(gx*gy)))
-	x, y = min(MaxSeite, max(1, int(math.Floor(gx*f)))), min(MaxSeite, max(1, int(math.Floor(gy*f))))
-	for x*y > MaxPixel { // Rundung am Rand der Fläche
-		if x >= y {
-			x--
-		} else {
-			y--
-		}
-	}
-	return image.Pt(x, y)
+	// Abgerundet bleibt x·y ≤ gx·gy·f² ≤ MaxPixel; ein Fehler der Gleitkommarechnung bliebe weit unter einem Pixel.
+	// Hebt max(1, …) eine Achse auf 1, ist die andere höchstens MaxSeite: auch dann in der Grenze.
+	return image.Pt(min(MaxSeite, max(1, int(math.Floor(gx*f)))), min(MaxSeite, max(1, int(math.Floor(gy*f)))))
 }

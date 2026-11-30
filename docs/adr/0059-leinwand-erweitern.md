@@ -200,3 +200,7 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    Texterkennung, Einfügen) — zur sicheren Seite. (b) `AusgabeFaktor` nimmt die Breite: Bei winzigen Ansichten (eine
    Achse wenige Pixel) weicht die PDF-Seite in der anderen Achse ab. (c) Die Vorschau der Bibliothek entsteht aus dem
    sichtbaren Bild und wird bei kleiner Skala entsprechend gröber.
+5. **Skala auch beim Export** (Prüfung cc46e89, F-1235): `--export --json` und MCP `export` nennen neben der
+   Dateigröße das Feld `scale`. So erfährt auch ein Agent ohne `library_read` die Skala vor dem Beschriften;
+   docs/agents.md sagt, dass Koordinaten aus einem exportierten Bild oder dem sichtbaren Bild der Arbeitsdatei durch
+   `scale / 100` zu teilen sind.

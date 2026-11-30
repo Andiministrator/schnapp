@@ -280,13 +280,6 @@
     "neu": "x, y := max(1, (g.X*p+49)/100), max(1, (g.Y*p+49)/100)"
   },
   {
-    "name": "SK41 Begrenzung ohne Flächenschleife (F-1233)",
-    "datei": "internal/document/skala.go",
-    "paket": "./internal/document",
-    "alt": "\tfor x*y > MaxPixel { // Rundung am Rand der Fläche",
-    "neu": "\tfor false && x*y > MaxPixel { // Rundung am Rand der Fläche"
-  },
-  {
     "name": "SK42 Rettung ohne Skala",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
@@ -297,8 +290,8 @@
     "name": "SK43 --export meldet die Ansicht (F-1231)",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse())\n\treturn exitOK",
-    "neu": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse())\n\treturn exitOK"
+    "alt": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument))\n\treturn exitOK",
+    "neu": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse(), skalaFeld(g.Dokument))\n\treturn exitOK"
   },
   {
     "name": "SK44 MCP export meldet die Ansicht (F-1231)",
@@ -339,7 +332,21 @@
     "name": "SK49 Band liest zu wenig Quellzeilen (F-1232)",
     "datei": "internal/render/skala.go",
     "paket": "./internal/render",
-    "alt": "\t\tbis = max(bis, gy.start[y]+len(gy.w[y]))",
-    "neu": "\t\tbis = max(bis, gy.start[y]+len(gy.w[y])-1)"
+    "alt": "\tfor sy := von; sy < bis; sy++ {",
+    "neu": "\tfor sy := von + 1; sy < bis; sy++ {"
+  },
+  {
+    "name": "SK50 --export ohne scale (F-1235)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "json.Marshal(ergebnis{Path: pfad, Width: g.X, Height: g.Y, Scale: skala})",
+    "neu": "json.Marshal(ergebnis{Path: pfad, Width: g.X, Height: g.Y})"
+  },
+  {
+    "name": "SK51 MCP export ohne scale (F-1235)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y, Scale: skalaFeld(g.Dokument)}",
+    "neu": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y}"
   }
 ]

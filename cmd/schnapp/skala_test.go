@@ -67,7 +67,7 @@ func TestExportJSONMitSkala(t *testing.T) {
 	if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
-	if g := pngGroesse(t, ziel); g != image.Pt(100, 50) || e.Width != g.X || e.Height != g.Y {
+	if g := pngGroesse(t, ziel); g != image.Pt(100, 50) || e.Width != g.X || e.Height != g.Y || e.Scale != 50 {
 		t.Errorf("Datei %v, gemeldet %dx%d", g, e.Width, e.Height)
 	}
 }
@@ -107,7 +107,7 @@ func TestMcpSkala(t *testing.T) {
 		t.Fatal(text(x))
 	}
 	var ex ergebnis
-	if err := json.Unmarshal([]byte(text(x)), &ex); err != nil || ex.Width != 100 || ex.Height != 50 ||
+	if err := json.Unmarshal([]byte(text(x)), &ex); err != nil || ex.Width != 100 || ex.Height != 50 || ex.Scale != 50 ||
 		pngGroesse(t, ziel) != image.Pt(100, 50) {
 		t.Errorf("export: %s, Datei %v", text(x), pngGroesse(t, ziel))
 	}

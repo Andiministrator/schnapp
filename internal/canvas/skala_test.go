@@ -77,3 +77,13 @@ func feldBild(s *Sitzung) FussFeld {
 	}
 	return FussFeld{}
 }
+
+// Wie bei der Kantenform: Eine Skalierung nach einem gescheiterten Speichern hebt die Verwerfen-Marke auf, sonst
+// verlöre das nächste Schließen die neue Skala still.
+func TestSkaliereHebtVerwerfenMarkeAuf(t *testing.T) {
+	s, _, _ := sitzung(t)
+	s.verwerfen, s.verwerfenBei = true, s.D.Stand()
+	if !s.Skaliere(-1) || s.verwerfen {
+		t.Errorf("Verwerfen-Marke nach dem Skalieren: %v", s.verwerfen)
+	}
+}

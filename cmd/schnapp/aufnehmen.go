@@ -301,11 +301,11 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 			diagnose(fehler, "Ursache: %v", err)
 			meldeSchreibFehler(fehler, t.Ausgabe, err)
 			if errors.Is(err, errNachSchreiben) {
-				gibPfadAus(aus, fehler, t.JSON, abs, d.Groesse()) // die Datei liegt vor (F-441)
+				gibPfadAus(aus, fehler, t.JSON, abs, d.Groesse(), 0) // die Datei liegt vor (F-441)
 			}
 			return exitFehler, nil
 		}
-		gibPfadAus(aus, fehler, t.JSON, abs, d.Groesse()) // Exit 0 auch ohne Zeile, wie unten (F-180)
+		gibPfadAus(aus, fehler, t.JSON, abs, d.Groesse(), 0) // Exit 0 auch ohne Zeile, wie unten (F-180)
 		return exitOK, nil
 	}
 	pfad, stand, err := an.ablegen(d)
@@ -332,7 +332,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	// Pipe, beendet SIGPIPE das Programm wie jedes Go-Programm schon beim Schreiben (Go-Standard, bewusst so gelassen):
 	// Wer die Ausgabe nicht mehr liest, will auch keinen Editor. Mit --json steht dieselbe Angabe als JSON-Zeile da
 	// (ADR-0030 Punkt 1).
-	gibPfadAus(aus, fehler, t.JSON, pfad, d.Groesse())
+	gibPfadAus(aus, fehler, t.JSON, pfad, d.Groesse(), 0)
 	an.raeumeAuf(t.Aufraeumen, time.Now(), fehler)
 	return exitOK, &abgelegt{pfad: pfad, d: d, stand: stand, kante: t.Kante}
 }

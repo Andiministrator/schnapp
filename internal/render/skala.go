@@ -25,7 +25,7 @@ func Ansicht(d *document.Dokument) (b *image.NRGBA, fehler error) {
 // einem Kern gemessen (BenchmarkSkalierenEinKern, 30.11.2026, 4K auf 25 bis 150 %: rund 9 bis 13 ns je Pixel; auf
 // 8 Kernen rund 2 bis 3 ns), bei rund 0,28 ns je Einheit wie die Füllungen (fuellGewicht) also rund 46, aufgerundet
 // 50. Ganzzahliges Vergrößern kostet rund 1 ns je Pixel und zählt mit 4. Gezählt wird auch,
-// wo nicht skaliert wird (SVG-Export, Texterkennung): zur sicheren Seite (ADR-0059 Nachtrag 4 Punkt 5).
+// wo nicht skaliert wird (SVG-Export, Texterkennung): zur sicheren Seite (ADR-0059 Nachtrag 4 Punkt 4 a).
 const (
 	skalierGewicht   = 50.0
 	wiederholGewicht = 4.0

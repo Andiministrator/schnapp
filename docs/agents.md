@@ -128,8 +128,10 @@ Coordinates are pixels of the visible image. If the screenshot has a margin (*Im
 the margin is part of the visible image: annotations may lie in it, but `redact`, `pixelate` and `blur` only change
 pixels of the screenshot — an area entirely in the margin is refused (“the area lies only in the margin”).
 If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view: the
-`width` and `height` that `library_read`, `library_search` and `--annotate` report, which then also report `scale` (the
-percentage). Only exported, copied or printed pictures have the scaled size.
+`width` and `height` that `library_read`, `library_search` and `--annotate` report. `library_read`, `--annotate`,
+`export` and `--export --json` then also report `scale` (the percentage). Exported, copied or printed pictures — and
+the working file itself when opened as a plain picture — have the scaled size: divide their coordinates by
+`scale / 100` before annotating, or read the screenshot with `library_read`.
 
 ```json
 {"annotations":[
