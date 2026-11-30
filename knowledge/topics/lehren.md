@@ -1793,6 +1793,10 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
   darunter aber nie Over statt Src: der Umweg über vormultipliziert ändert durchscheinende Pixel. Und nie „alles oder
   nichts“ prüfen (F-1254): Ein einziges durchsichtiges Pixel (Naht-Spalt, Rand) kippte den schnellen Weg; je Kachel
   und je Lauf entscheiden, und Messungen mit dem Normalfall statt dem Bestfall nennen.
+- **Während ein Prüf-Agent läuft, keinen anderen Strang im selben Baum umbauen** (Verify 72db1250, F-790): Der Umbau der
+  Fußzeile (#319) entfernte `canvas.FeldFarbe`, während der Verify `./internal/ui` im Hauptbaum testen wollte — der
+  Baum baute nicht, der Prüfer musste eine Kopie per `git archive` anlegen. Entweder warten oder die zweite Karte in
+  einem Worktree beginnen; Doku darf parallel laufen.
 - **Eine Rechnung im Hintergrund je Ergebnis, nicht je Auslöser** (F-1253): Startet jede Änderung eine Goroutine,
   stapeln Tastenwiederholung und Regler sie ohne Grenze. Eine läuft, der jüngste Wunsch wartet, das alte Bild bleibt
   bis zum neuen stehen.

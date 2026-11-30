@@ -383,3 +383,71 @@ func TestEffektVorschauAndereGroesse(t *testing.T) {
 	}
 	los <- struct{}{}
 }
+
+// V-1 bis V-3 (Verify 72db1250): Ein Schlüssel, dessen Bild schon da ist, wird nicht neu gerechnet — weder nach
+// Zuschneiden an/aus noch wenn ein überholtes Bild eines anderen Schlüssels ankommt —, und ohne Rahmen und Schatten gibt
+// die Vorschau ihr Bild frei.
+func TestEffektVorschauRechnetNichtDoppelt(t *testing.T) {
+	e := testEditor(t)
+	alt, altRechnen := effektSofort, effektRechnen
+	t.Cleanup(func() { effektSofort, effektRechnen = alt, altRechnen })
+	effektSofort = 0
+	var mu sync.Mutex
+	gerechnet := 0
+	los := make(chan struct{}, 10)
+	effektRechnen = func(g image.Point, ef document.Bildeffekte) *image.NRGBA {
+		mu.Lock()
+		gerechnet++
+		mu.Unlock()
+		<-los
+		return render.Effektrand(g, ef)
+	}
+	zahl := func() int { mu.Lock(); defer mu.Unlock(); return gerechnet }
+	fertig := func() {
+		t.Helper()
+		frist := time.Now().Add(10 * time.Second)
+		for (e.effekt.antwort != nil || !e.effekt.da) && time.Now().Before(frist) {
+			e.effektPruefen()
+			time.Sleep(time.Millisecond)
+		}
+		if e.effekt.antwort != nil {
+			t.Fatal("Rechnung endet nicht")
+		}
+	}
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true) // K2
+	e.effektPruefen()
+	los <- struct{}{}
+	fertig()
+	k2 := e.effekt.fuer
+	// Zuschneiden an und aus: das Bild von K2 gilt weiter, keine Rechnung.
+	e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+	e.effektPruefen()
+	e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+	e.effektPruefen()
+	if zahl() != 1 || !e.effekt.da || e.effekt.fuer != k2 || e.effekt.antwort != nil {
+		t.Fatalf("nach Zuschneiden an/aus: gerechnet %d, da %v, läuft %v", zahl(), e.effekt.da, e.effekt.antwort != nil)
+	}
+	// K3 startet, zurück zu K2, das überholte Bild von K3 kommt: K2 wird nicht neu gerechnet.
+	e.fuehreAus(layout.Context{}, aktBildSchatten, true)
+	e.effektPruefen()
+	e.fuehreAus(layout.Context{}, aktBildSchatten, true)
+	e.effektPruefen()
+	if !e.effekt.da || e.effekt.fuer != k2 {
+		t.Fatal("zurück zu K2: Bild nicht sofort da")
+	}
+	los <- struct{}{}
+	frist := time.Now().Add(10 * time.Second)
+	for e.effekt.antwort != nil && time.Now().Before(frist) {
+		e.effektAbholen()
+		time.Sleep(time.Millisecond)
+	}
+	if zahl() != 2 || e.effekt.antwort != nil || e.effekt.fuer != k2 {
+		t.Errorf("nach dem überholten Bild: gerechnet %d (soll 2), läuft %v", zahl(), e.effekt.antwort != nil)
+	}
+	// Ohne Effekte gibt die Vorschau ihr Bild frei.
+	e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+	e.effektPruefen()
+	if e.effekt.hat || e.effekt.da {
+		t.Error("Bild ohne Effekte gehalten")
+	}
+}

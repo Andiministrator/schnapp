@@ -591,8 +591,8 @@
     "name": "BE86 altes Bild nicht gehalten",
     "datei": "internal/ui/bildeffekte.go",
     "paket": "./internal/ui",
-    "alt": "\te.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse",
-    "neu": "\te.effekt.da = false"
+    "alt": "\te.effekt.da = e.effekt.hat\n",
+    "neu": "\te.effekt.da = false\n"
   },
   {
     "name": "BE87 überholte Rechnung startet keine neue",
@@ -609,10 +609,24 @@
     "neu": "\t\t\t\tif true {\n\t\t\t\t\tbild(x, x1, draw.Src)"
   },
   {
-    "name": "BE89 Bild über andere Größe gehalten",
+    "name": "BE90 überholtes Bild rechnet den eigenen Schlüssel neu",
     "datei": "internal/ui/bildeffekte.go",
     "paket": "./internal/ui",
-    "alt": "\te.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse",
-    "neu": "\te.effekt.da = e.effekt.hat"
+    "alt": "return r.Dx()*r.Dy() > effektSofort && !(e.effekt.hat && e.effekt.fuer == k)",
+    "neu": "return r.Dx()*r.Dy() > effektSofort"
+  },
+  {
+    "name": "BE91 gleicher Schlüssel wird neu gerechnet",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.effekt.hat && e.effekt.fuer == k {\n\t\treturn\n\t}\n\te.effektStarten()",
+    "neu": "\te.effektStarten()"
+  },
+  {
+    "name": "BE92 Bild ohne Effekte gehalten",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t(k.zuschnitt || k.effekte.MitRahmen() || k.effekte.Schatten.Sichtbar()) {",
+    "neu": "\t\t(true || k.zuschnitt || k.effekte.MitRahmen() || k.effekte.Schatten.Sichtbar()) {"
   }
 ]

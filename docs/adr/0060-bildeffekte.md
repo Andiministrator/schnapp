@@ -180,3 +180,18 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
    `randBretter`). Die Schwelle `effektSofort` misst Fläche, nicht Arbeit: Rahmen 500 mit Ecken 4000 auf 1000×1000
    rechnet 65 ms im Bild — mit #420 (Regler) neu zu bewerten.
 6. **Mutanten** BE69 und BE75 auf den neuen Code umgestellt, neu BE83 bis BE89.
+
+## Nachtrag 5 (30.11.2026): Verify 72db1250 (Fable; F-1257 bis F-1260)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Gleicher Schlüssel ohne Neurechnung** (F-1257): Gehört das gehaltene Bild schon zum neuen Schlüssel (Zuschneiden an
+   und aus, Hin und Her zwischen zwei Effektständen), rechnet die Vorschau nicht neu; kommt danach ein überholtes Bild
+   an, startet keine Rechnung für einen Schlüssel, dessen Bild schon da ist.
+2. **Bild nur halten, wenn es wieder gezeigt werden kann** (F-1258): Das Bild wandert nur bei gleicher Ansichtsgröße und
+   einem Schlüssel mit Rahmen oder Schatten bzw. beim Zuschneiden mit; ohne Effekte oder bei anderer Größe gibt die
+   Vorschau es frei. Während einer Neurechnung liegen altes und neues Bild zugleich im Speicher (16384² mit den größten
+   Effekten rund 2,6 GiB) — bewusst, sonst verschwände die Vorschau bis zur Antwort.
+3. **Tests** (F-1259): `TestEffektVorschauRechnetNichtDoppelt` zählt die Rechnungen; Mutanten BE90 bis BE92. BE89
+   entfällt mit der Größenprüfung bei `da` (doppelt seit Punkt 2).
+4. **Doku** (F-1260): CLAUDE.md nennt den Mutantenbereich und die ganzzahlige Unschärfe statt `schattenUnter`.

@@ -69,8 +69,13 @@ func (e *editor) effektPruefen() {
 		return
 	}
 	alt := e.effekt
-	e.effekt = effektVorschau{schluessel: k, gebaut: true, antwort: alt.antwort, hat: alt.hat, bild: alt.bild,
-		ort: alt.ort, fuer: alt.fuer}
+	e.effekt = effektVorschau{schluessel: k, gebaut: true, antwort: alt.antwort}
+	// Das Bild wandert nur mit, wenn es wieder gezeigt werden kann: gleiche Größe der Ansicht und ein Schlüssel mit Rahmen
+	// oder Schatten bzw. beim Zuschneiden (V-2, Verify 72db1250); sonst gibt es den Speicher frei.
+	if alt.hat && alt.fuer.groesse == k.groesse &&
+		(k.zuschnitt || k.effekte.MitRahmen() || k.effekte.Schatten.Sichtbar()) {
+		e.effekt.hat, e.effekt.bild, e.effekt.ort, e.effekt.fuer = true, alt.bild, alt.ort, alt.fuer
+	}
 	if k.zuschnitt || k.effekte.Leer() {
 		return
 	}
@@ -84,8 +89,12 @@ func (e *editor) effektPruefen() {
 		e.effektSetze(effektRechnen(k.groesse, k.effekte), k)
 		return
 	}
-	// Das zuletzt gerechnete Bild bleibt bis zum neuen stehen, solange die Ansicht gleich groß ist (F-1253).
-	e.effekt.da = e.effekt.hat && e.effekt.fuer.groesse == k.groesse
+	// Das zuletzt gerechnete Bild bleibt bis zum neuen stehen (F-1253; mitgenommen nur bei gleicher Größe, siehe oben);
+	// gehört es schon zu diesem Schlüssel, ist nichts zu rechnen (V-1, Verify 72db1250).
+	e.effekt.da = e.effekt.hat
+	if e.effekt.hat && e.effekt.fuer == k {
+		return
+	}
 	e.effektStarten()
 }
 
