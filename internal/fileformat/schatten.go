@@ -169,13 +169,15 @@ func (s *schreiber) effekteAuf(d *document.Dokument) int {
 		v := document.SchattenVersatz(sch) // ganze Pixel wie im Renderer
 		s.WriteString(`<filter id="bildschatten" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"`)
 		s.WriteString(fmt.Sprintf(` x="%d" y="%d" width="%d" height="%d">`, r.Min.X, r.Min.Y, r.Dx(), r.Dy()))
-		quelle := ""
+		// Erst versetzen, dann weichzeichnen (K-1 aus Kritik 88ed9135): Die Filterfläche ist genau der Effektrahmen;
+		// in umgekehrter Reihenfolge fehlte oben/links, was die Unschärfe außerhalb der Fläche gehabt hätte, und der
+		// Schnitt wanderte mit dem Versatz ins Bild. Der Renderer versetzt ebenfalls zuerst (schattenUnter).
 		if sch.Weich > 0 {
-			s.WriteString(`<feGaussianBlur in="SourceAlpha" stdDeviation="` + zahl(sch.Weich/2) + `"/>`)
+			s.WriteString(fmt.Sprintf(`<feOffset in="SourceAlpha" dx="%d" dy="%d"/>`, v.X, v.Y))
+			s.WriteString(`<feGaussianBlur stdDeviation="` + zahl(sch.Weich/2) + `" result="schatten"/>`)
 		} else {
-			quelle = ` in="SourceAlpha"`
+			s.WriteString(fmt.Sprintf(`<feOffset in="SourceAlpha" dx="%d" dy="%d" result="schatten"/>`, v.X, v.Y))
 		}
-		s.WriteString(fmt.Sprintf(`<feOffset%s dx="%d" dy="%d" result="schatten"/>`, quelle, v.X, v.Y))
 		s.WriteString(fmt.Sprintf(`<feFlood flood-color="#%02x%02x%02x" flood-opacity="%s"/>`, sch.Farbe.R, sch.Farbe.G,
 			sch.Farbe.B, zahl(float64(sch.Farbe.A)/255)))
 		s.WriteString(`<feComposite in2="schatten" operator="in"/>`)

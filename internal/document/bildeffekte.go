@@ -37,10 +37,12 @@ const (
 var StandardRahmenFarbe = color.NRGBA{R: 0x33, G: 0x33, B: 0x33, A: 0xFF}
 
 // StandardBildschatten ist der Schlagschatten beim Einschalten zum Faktor f: nach rechts unten, Länge 6, Weich 16,
-// Schwarz 50 %.
+// Schwarz 50 %, auf die Grenzen des Schattens begrenzt (ab Faktor 13 wäre Weich sonst über MaxSchattenWeich und der
+// Schalter täte still nichts; K-4 aus Kritik 88ed9135).
 func StandardBildschatten(f float64) Schatten {
 	f = max(f, 1)
-	return Schatten{An: true, Winkel: 135, Laenge: 6 * f, Weich: 16 * f, Farbe: color.NRGBA{A: 128}}
+	return Schatten{An: true, Winkel: 135, Laenge: min(6*f, MaxSchattenLaenge), Weich: min(16*f, MaxSchattenWeich),
+		Farbe: color.NRGBA{A: 128}}
 }
 
 // Leer meldet, ob keine Wirkung gesetzt ist.

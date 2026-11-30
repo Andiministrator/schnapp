@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 
@@ -1762,3 +1762,24 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #419 (Bildgröße 
   ohne `--- FAIL`, das Werkzeug meldet FEHLER. Mutanten so wählen, dass sie falsch rechnen statt abzustürzen.
 - **Namen für `-nur` nie per Shell aus der JSON ziehen** (30.11.): Ein leerer Name ließ `scripts/mutanten -nur ""`
   alle 3235 Mutanten starten (13 min, 5,9 GB Laufordner). Namen wörtlich eintragen oder vorher auf leer prüfen.
+
+## Bildeffekte (30.11.2026, Sprint 14, ADR-0060, Karte #336, F-1239 bis F-1246)
+
+- **In rsvg/cairo schneidet `clip-path` jede Ebene für sich geglättet** (88ed9135, vor dem Commit gefunden): Zwei
+  übereinanderliegende Ebenen am Rand einer runden Kontur deckten zusammen 0,55 statt 0,33. Eine `<mask>` wirkt auf
+  die Gruppe als Ganzes. Wer einen SVG-Export gegen den Renderer rastert, legt ein Objekt über die Kante.
+- **Eine Filterfläche schneidet nach jedem Schritt** (F-1239): Erst weichzeichnen, dann versetzen verliert, was die
+  Unschärfe außerhalb der Fläche hatte, und der Schnitt wandert mit dem Versatz ins Bild. Erst versetzen, dann
+  weichzeichnen — wie der Renderer. Ein Vergleichstest mit großer Toleranz und deckendem Rahmen sieht das nicht; ein
+  halbdurchsichtiger Rahmen zeigt den Schatten darunter.
+- **Voreinstellung mal Faktor braucht die Grenze** (F-1242): Was mit dem Faktor des Originals wächst, kommt bei
+  Riesenbildern über die Prüfung, und ein Menüschalter tut dann still nichts. Klemmen und mit Faktor 15 testen.
+- **Neue Menüeinträge verschieben Drehbücher, die mit „Ende“ navigieren** (88ed9135): `leinwand-337` traf seit
+  #419 nicht mehr „Leinwand“, unbemerkt, weil keiner es nach #419 fuhr. Nach jedem neuen Eintrag in einem Menü alle
+  Drehbücher suchen, die dieses Menü mit Pos1/Ende ansteuern, und fahren.
+- **Größe nach außen heißt auch Lage** (F-1243): Wer das Bild nach außen vergrößert (Rahmen, Schatten), muss Agenten
+  neben dem Versatz die Bezugsgröße nennen, sonst lässt sich der wirksame Faktor einer begrenzten Ausgabe nicht
+  bestimmen.
+- **Was im Frame rechnet, braucht eine Obergrenze wie das Speichern** (F-1240, offen): Die Vorschau lief durchs Budget,
+  das nur für das Rendern im Hintergrund gedacht ist; eine präparierte Datei friert das Fenster 24 s ein.
+

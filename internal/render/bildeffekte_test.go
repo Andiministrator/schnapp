@@ -202,3 +202,30 @@ func TestEffektKosten(t *testing.T) {
 		t.Errorf("Ecken kosten %v, soll %v", ecken-ohne, want)
 	}
 }
+
+// Kosten mit Sollwerten (Kritik 88ed9135, Mutanten KM1 und KM20): Der Schatten zählt die ganze Effektfläche, das
+// Skalieren rechnet von der Effektgröße aus.
+func TestEffektKostenSollwerte(t *testing.T) {
+	s := document.Schatten{An: true, Winkel: 180, Laenge: 10, Farbe: color.NRGBA{A: 255}}
+	d := effektDok(t, document.Bildeffekte{Rahmen: 2, RahmenFarbe: effektRot, Schatten: s})
+	ohne := Aufwand(effektDok(t, document.Bildeffekte{}))
+	// Kontur 64×44; Effektfläche: Kontur ∪ (Kontur + (10, 0)) ± 1 = 75×46.
+	if r := d.EffektRahmen(); r.Size() != image.Pt(75, 46) {
+		t.Fatalf("Effektfläche %v", r)
+	}
+	soll := fuellGewicht*64*44 + fuellGewicht*schattenGewicht*75*46
+	if got := Aufwand(d) - ohne; got != soll {
+		t.Errorf("Effekte kosten %v, soll %v", got, soll)
+	}
+	// Mit 50 %: Skalieren von 75×46 auf 38×23 (Catmull-Rom).
+	if err := d.SetzeSkala(50); err != nil {
+		t.Fatal(err)
+	}
+	a := d.AusgabeGroesse()
+	if a != image.Pt(38, 23) {
+		t.Fatalf("Ausgabe %v", a)
+	}
+	if got := skalierKosten(d); got != skalierGewicht*(75*46+38*23) {
+		t.Errorf("Skalieren kostet %v", got)
+	}
+}

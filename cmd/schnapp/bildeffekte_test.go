@@ -65,8 +65,8 @@ func TestExportJSONMitBildeffekten(t *testing.T) {
 	if g != d.EffektGroesse() || g == d.Groesse() || e.Width != g.X || e.Height != g.Y || e.Scale != 0 {
 		t.Errorf("Datei %v, gemeldet %dx%d scale %d", g, e.Width, e.Height, e.Scale)
 	}
-	if e.Offset == nil || *e.Offset != [2]int{4, 4} {
-		t.Errorf("offset %v in %s", e.Offset, aus)
+	if e.Offset == nil || *e.Offset != [2]int{4, 4} || e.EffectSize == nil || *e.EffectSize != [2]int{g.X, g.Y} {
+		t.Errorf("offset %v, effect_size %v in %s", e.Offset, e.EffectSize, aus)
 	}
 	// Ohne Effekte kein offset.
 	if strings.Contains(string(mustJSON(t, exportErgebnis("/x", effektTestDok(t, 100)))), "offset") == false {
@@ -110,7 +110,8 @@ func TestMcpBildeffekte(t *testing.T) {
 	var ex ergebnis
 	a := d.AusgabeGroesse()
 	if err := json.Unmarshal([]byte(text(x)), &ex); err != nil || ex.Width != a.X || ex.Height != a.Y || ex.Scale != 50 ||
-		ex.Offset == nil || *ex.Offset != [2]int{4, 4} || pngGroesse(t, ziel) != a {
+		ex.Offset == nil || *ex.Offset != [2]int{4, 4} || pngGroesse(t, ziel) != a ||
+		ex.EffectSize == nil || *ex.EffectSize != [2]int{d.EffektGroesse().X, d.EffektGroesse().Y} {
 		t.Errorf("export: %s, Datei %v, soll %v", text(x), pngGroesse(t, ziel), a)
 	}
 	besch := ""

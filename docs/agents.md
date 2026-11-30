@@ -75,7 +75,7 @@ the image in pixels — for `--export` the size of the written file, which follo
 (*Image → Scale down/up* in the editor); the line then also carries `"scale"`, the output scale in percent (not the
 monitor factor of `--list-screens`). If the screenshot has image effects (*Image → Border* or *Drop shadow*), the
 written file is larger than the view and the line carries `"offset":[x,y]`: where the view starts in the file, in
-pixels at 100 %.
+pixels at 100 %, and `"effect_size":[w,h]`, the size of the picture with effects at 100 %.
 
 ```json
 {"screens":[{"name":"DP-1","width":2560,"height":1440,"scale":1.25},{"name":"HDMI-A-1","width":1920,"height":1080,"scale":1}]}
@@ -135,11 +135,13 @@ If the screenshot has an output scale (*Image → Scale down/up*), coordinates s
 `export` and `--export --json` then also report `scale` (the percentage). Exported, copied or printed pictures — and
 the working file itself when opened as a plain picture — have the scaled size. `scale` is the stored percentage;
 very large screenshots are limited to 32768 pixels per side and 2^28 pixels, so compute the factor as exported width
-divided by the `width` of `library_read`, or simply read the screenshot with `library_read` and annotate in its pixels.
+divided by the `width` of `library_read` (with image effects: divided by `effect_size[0]`), or simply read the
+screenshot with `library_read` and annotate in its pixels.
 Image effects (*Image → Border*, *Rounded corners*, *Drop shadow*) also apply only to the outside: `library_read`
 returns the view without them, but an exported picture is larger by the border and the shadow. `export` and
-`--export --json` then report `offset` `[x, y]`, so a point of an exported file maps to `(point / (scale / 100)) -
-offset` (with `scale` 100 when it is missing). `annotate` sets no effects.
+`--export --json` then report `offset` `[x, y]` and `effect_size` `[w, h]` (both at 100 %), so a point of an exported
+file maps to `point × effect_size[0] / width - offset`, where `width` is the size of the exported file (without a
+size limit this equals `point / (scale / 100) - offset`). `annotate` sets no effects.
 
 ```json
 {"annotations":[
@@ -221,7 +223,7 @@ Tools (names and JSON keys are stable):
 Captures and `library_read` return `structuredContent` `{"path","width","height"}` (plus `"scale"` in percent when the
 screenshot has an output scale), the same JSON as text and — with `image = yes` — the visible image as a PNG (at most
 8 MiB), always at 100 % so that its pixels are the coordinates of `annotate`. `export` reports the size of the written
-file and, if not 100, `scale`, and with image effects `offset`. There is no overlay over MCP: picking an area needs a person.
+file and, if not 100, `scale`, and with image effects `offset` and `effect_size`. There is no overlay over MCP: picking an area needs a person.
 
 `output` and `target` must be new files: the server never replaces an existing file (the call fails with "already
 exists") and refuses targets inside the Schnapp library or its preview cache, also through a symbolic link to the

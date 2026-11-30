@@ -123,7 +123,7 @@ func (e *editor) druckStarten() {
 // druckeDokument zeigt den Dialog, rendert nach der Wahl das PDF in eine anonyme Speicherdatei und sendet es. Läuft in
 // einer Goroutine, ohne Zustand des Editors.
 func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool) error {
-	gr := d.Groesse()
+	gr := d.EffektGroesse() // Ausrichtung nach dem gedruckten Bild, mit Rahmen und Schatten (K-7, ADR-0060)
 	wahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)
 	dialog.Store(false)
 	if err != nil {

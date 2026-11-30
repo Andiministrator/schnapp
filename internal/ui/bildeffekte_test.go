@@ -3,11 +3,15 @@
 package ui
 
 import (
+	"image"
+	"image/color"
+	"math"
 	"testing"
 
 	"gioui.org/layout"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 )
 
 // ADR-0060 Punkt 10: „Border“, „Rounded corners“ und „Drop shadow“ stehen als Schalter im Menü Bild; jeder Schalter
@@ -76,5 +80,48 @@ func TestMenueBildeffekte(t *testing.T) {
 	e.effektPruefen()
 	if e.effekt.da || e.effekt.innen != 0 || len(e.effekt.bretter) != 0 {
 		t.Error("Vorschau beim Zuschneiden")
+	}
+}
+
+// K-8 (Kritik 88ed9135): Die Leinwand zeichnet Rahmen und Schatten der Effekte am richtigen Ort, das Schachbrett unter
+// der Effektfläche, und schneidet Ansicht samt Objekten an der inneren Kontur ab (Gio headless).
+func TestEditorZeichnetBildeffekte(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	// Ein deckend roter Kasten über die ganze Ansicht und darüber hinaus: In den runden Ecken darf er nicht stehen.
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(-5, -5), document.Pt(45, 35)),
+		Fuellung: color.NRGBA{R: 255, A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	for _, w := range []canvas.Bildeffekt{canvas.EffektRahmen, canvas.EffektEcken, canvas.EffektSchatten} {
+		if _, ok := l.e.s.SchalteBildeffekt(w); !ok {
+			t.Fatalf("%v nicht geschaltet", w)
+		}
+	}
+	flaeche := image.Pt(240, 200)
+	b := headlessBild(t, flaeche, func(gtx layout.Context) { l.e.leinwand(gtx) })
+	am := func(x, y float64) color.RGBA {
+		p := l.e.s.Abb.ZuFenster(document.Pt(x, y))
+		return b.RGBAAt(int(math.Floor(p.X)), int(math.Floor(p.Y)))
+	}
+	nah := func(p color.RGBA, c color.NRGBA) bool {
+		d := func(a, b uint8) int { return max(int(a)-int(b), int(b)-int(a)) }
+		return d(p.R, c.R) <= 8 && d(p.G, c.G) <= 8 && d(p.B, c.B) <= 8
+	}
+	// Rahmen links neben der Ansicht (Rahmen 4: −4 … 0).
+	if p := am(-2, 15); !nah(p, document.StandardRahmenFarbe) {
+		t.Errorf("Rahmen links: %v", p)
+	}
+	// Ansicht innen: der rote Kasten.
+	if p := am(20, 15); !nah(p, color.NRGBA{R: 255}) {
+		t.Errorf("Mitte: %v", p)
+	}
+	// Ecke der Ansicht außerhalb der inneren Rundung (Radius 8): kein Rot, dort liegt der Rahmen.
+	if p := am(0.5, 0.5); p.R > 150 && p.G < 60 {
+		t.Errorf("Kasten ragt in die runde Ecke: %v", p)
+	}
+	// Oben links in der Effektfläche, weit vom Schatten: Schachbrett, nicht der Grund des Editors.
+	r := l.e.s.D.EffektRahmen()
+	if p := am(float64(r.Min.X)+1.5, float64(r.Min.Y)+1.5); nah(p, farbeGrund) {
+		t.Errorf("kein Schachbrett unter der Effektfläche: %v", p)
 	}
 }

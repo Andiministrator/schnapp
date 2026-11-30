@@ -222,3 +222,28 @@ func TestBildeffekteLeerUndMitRahmen(t *testing.T) {
 		t.Error("MitRahmen prüft die Deckkraft nicht")
 	}
 }
+
+// K-4 (Kritik 88ed9135): Die Voreinstellung des Schattens bleibt bei jedem Faktor in den Grenzen (ab Faktor 13 lag
+// Weich 16·f über MaxSchattenWeich, der Schalter tat still nichts).
+func TestStandardBildschattenGrenzen(t *testing.T) {
+	for _, f := range []float64{1, 2, 12, 13, 15, 30, 1000} {
+		s := StandardBildschatten(f)
+		if err := PruefeBildeffekte(Bildeffekte{Schatten: s}); err != nil {
+			t.Errorf("Faktor %v: %+v: %v", f, s, err)
+		}
+	}
+	if s := StandardBildschatten(2); s.Laenge != 12 || s.Weich != 32 {
+		t.Errorf("Faktor 2: %+v", s)
+	}
+}
+
+// SchattenVersatz rundet (nicht abschneiden): 0°, Länge 2,6 ist (−2,6; 0) → (−3, 0); 200°, Länge 2,7 ist
+// (2,54; −0,92) → (3, −1), abgeschnitten wäre es (2, 0).
+func TestSchattenVersatzRundet(t *testing.T) {
+	if v := SchattenVersatz(Schatten{Winkel: 0, Laenge: 2.6}); v != image.Pt(-3, 0) {
+		t.Errorf("0°: %v", v)
+	}
+	if v := SchattenVersatz(Schatten{Winkel: 200, Laenge: 2.7}); v != image.Pt(3, -1) {
+		t.Errorf("200°: %v", v)
+	}
+}

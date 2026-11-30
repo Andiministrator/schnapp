@@ -97,6 +97,7 @@ func TestBildeffekteLesenUngueltig(t *testing.T) {
 		{`s:rahmen="3"`, document.Bildeffekte{}},
 		{`s:rahmen="3 rot"`, document.Bildeffekte{}},
 		{`s:rahmen="+3 #334455ff"`, document.Bildeffekte{}},
+		{`s:rahmen="3 #334455ff 9"`, document.Bildeffekte{}},
 		{`s:ecken="4000"`, document.Bildeffekte{Ecken: 4000}},
 		{`s:ecken="4001"`, document.Bildeffekte{}},
 		{`s:ecken="-1"`, document.Bildeffekte{}},
@@ -202,5 +203,66 @@ func TestExportSVGBildeffekteGerastert(t *testing.T) {
 				t.Errorf("Fall %d, Skala %d: größte Abweichung %d bei %v, Mittel %.2f", i, skala, schlimmst, bei, mittel)
 			}
 		}
+	}
+}
+
+// K-1 (Kritik 88ed9135): Der Schatten des SVG-Exports wird erst versetzt, dann weichgezeichnet; sonst fehlt oben und
+// links, was die Unschärfe außerhalb der Filterfläche hätte. Ein halbdurchsichtiger Rahmen zeigt den Schatten darunter.
+func TestExportSVGBildschattenUntenLinks(t *testing.T) {
+	rsvg, err := exec.LookPath("rsvg-convert")
+	if err != nil {
+		t.Skip("rsvg-convert nicht installiert")
+	}
+	d := beispielDok(t, 200, 120)
+	if err := d.SetzeBildeffekte(document.Bildeffekte{Rahmen: 20, RahmenFarbe: color.NRGBA{R: 255, G: 255, B: 255, A: 100},
+		Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 12, Weich: 4, Farbe: color.NRGBA{A: 255}}}); err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := ExportiereSVG(&buf, d); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Index(buf.String(), "<feOffset") > strings.Index(buf.String(), "<feGaussianBlur") {
+		t.Error("feOffset steht hinter feGaussianBlur")
+	}
+	ordner := t.TempDir()
+	svg, pngPfad := filepath.Join(ordner, "a.svg"), filepath.Join(ordner, "a.png")
+	if err := os.WriteFile(svg, buf.Bytes(), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec.Command(rsvg, "-o", pngPfad, svg).CombinedOutput(); err != nil {
+		t.Fatalf("rsvg-convert: %v %s", err, out)
+	}
+	f, err := os.Open(pngPfad)
+	if err != nil {
+		t.Fatal(err)
+	}
+	gerastert, err := png.Decode(f)
+	f.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	soll, err := render.Bild(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ansicht := image.Rectangle{Max: d.Groesse()}.Add(d.EffektVersatz())
+	ab := 0
+	for y := 0; y < soll.Bounds().Dy(); y++ {
+		for x := 0; x < soll.Bounds().Dx(); x++ {
+			if (image.Point{x, y}).In(ansicht) {
+				continue
+			}
+			g := color.NRGBAModel.Convert(gerastert.At(x, y)).(color.NRGBA)
+			s := soll.NRGBAAt(x, y)
+			for _, dd := range []int{int(g.A) - int(s.A), int(g.R) - int(s.R)} {
+				if max(dd, -dd) > 32 {
+					ab++
+				}
+			}
+		}
+	}
+	if ab > 0 {
+		t.Errorf("%d Werte außerhalb der Ansicht weichen über 32 ab", ab)
 	}
 }

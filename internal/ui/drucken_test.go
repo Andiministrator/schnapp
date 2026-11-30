@@ -433,3 +433,28 @@ func TestDruckenTexteingabeUndGrau(t *testing.T) {
 	}
 	l.e.wechsel.laedt = false
 }
+
+// K-7 (Kritik 88ed9135, ADR-0060): Die Ausrichtung richtet sich nach dem gedruckten Bild mit Effekten. Eine hohe
+// Ansicht (90×100) mit langem Schatten nach rechts ist als Bild breiter als hoch (121×102): quer.
+func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 90, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeBildeffekte(document.Bildeffekte{Schatten: document.Schatten{An: true, Winkel: 180, Laenge: 30,
+		Farbe: color.NRGBA{A: 255}}}); err != nil {
+		t.Fatal(err)
+	}
+	if g := d.EffektGroesse(); g != image.Pt(121, 102) {
+		t.Fatalf("Effektgröße %v", g)
+	}
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	var dialog atomic.Bool
+	if err := druckeDokument(context.Background(), d, "t", &dialog); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.quer) != 1 || !a.quer[0] {
+		t.Errorf("quer %v", a.quer)
+	}
+}

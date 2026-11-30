@@ -312,7 +312,8 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Beschreibung: "Writes the visible image of a Schnapp file, PNG or JPEG (file) to target (both absolute paths; " +
 				"target ends in .png, .jpg, .svg or .pdf). width and height are the size of the written file, which follows the " +
 				"output scale (scale, in percent, if not 100) and grows by image effects (border, drop shadow): then offset " +
-				"[x, y] is where the 100 % image starts, so a point of the file is (file point / (scale/100)) - offset. " +
+				"[x, y] is where the 100 % image starts and effect_size its size with effects at 100 %; a point of the file is " +
+				"(file point * effect_size[0] / width) - offset. " +
 				"A file from the library needs consent ([agents] library = yes).",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},"target":{"type":"string"}},` +
 				`"required":["file","target"],"additionalProperties":false}`),

@@ -269,8 +269,8 @@
     "name": "BE39 SVG Schatten falsch herum",
     "datei": "internal/fileformat/schatten.go",
     "paket": "./internal/fileformat",
-    "alt": "`<feOffset%s dx=\"%d\" dy=\"%d\" result=\"schatten\"/>`, quelle, v.X, v.Y)",
-    "neu": "`<feOffset%s dx=\"%d\" dy=\"%d\" result=\"schatten\"/>`, quelle, -v.X, -v.Y)"
+    "alt": "`<feOffset in=\"SourceAlpha\" dx=\"%d\" dy=\"%d\"/>`, v.X, v.Y)",
+    "neu": "`<feOffset in=\"SourceAlpha\" dx=\"%d\" dy=\"%d\"/>`, -v.X, -v.Y)"
   },
   {
     "name": "BE40 SVG ohne Rahmen",
@@ -348,5 +348,96 @@
     "paket": "./internal/rescue",
     "alt": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte)",
     "neu": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{})"
+  },
+  {
+    "name": "BE51 Skalieren an der Ansicht (KM1)",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "g, a := d.EffektGroesse(), d.AusgabeGroesse()",
+    "neu": "g, a := d.Groesse(), d.AusgabeGroesse()"
+  },
+  {
+    "name": "BE52 Schattenkosten an der Ansicht (KM20)",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t\tr := document.EffektRahmenVon(g, e)\n\t\tkosten",
+    "neu": "\t\tr := image.Rectangle{Max: g}\n\t\tkosten"
+  },
+  {
+    "name": "BE53 Rettung prüft ohne Effekte (KM10)",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte)",
+    "neu": "probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{})"
+  },
+  {
+    "name": "BE54 Vorschau ohne innere Kontur (KM7)",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.effekt.innen <= 0 {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "BE55 Effektrand am Ursprung (KM8)",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "o := op.Offset(v.ort).Push(gtx.Ops)",
+    "neu": "o := op.Offset(image.Point{}).Push(gtx.Ops)"
+  },
+  {
+    "name": "BE56 kein Schachbrett unter den Effekten (KM16)",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\tfor _, rb := range e.effekt.bretter {\n\t\trb.male(gtx.Ops)\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE57 Objekte nicht in der Kontur (KM17)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tkonturEnde := e.zeichneEffektrand(gtx, b.Filter)\n",
+    "neu": "\tkonturEnde := e.zeichneEffektrand(gtx, b.Filter)\n\tkonturEnde()\n\tkonturEnde = func() {}\n"
+  },
+  {
+    "name": "BE58 s:rahmen mit Anhängsel gelesen (KM18)",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "len(teile) == 2 {",
+    "neu": "len(teile) >= 2 {"
+  },
+  {
+    "name": "BE59 Versatz abgeschnitten (KM15)",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "return image.Pt(int(math.Round(v.X)), int(math.Round(v.Y)))",
+    "neu": "return image.Pt(int(v.X), int(v.Y))"
+  },
+  {
+    "name": "BE60 SVG weichzeichnen vor dem Versatz (K-1)",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\ts.WriteString(fmt.Sprintf(`<feOffset in=\"SourceAlpha\" dx=\"%d\" dy=\"%d\"/>`, v.X, v.Y))\n\t\t\ts.WriteString(`<feGaussianBlur stdDeviation=\"` + zahl(sch.Weich/2) + `\" result=\"schatten\"/>`)",
+    "neu": "\t\t\ts.WriteString(`<feGaussianBlur in=\"SourceAlpha\" stdDeviation=\"` + zahl(sch.Weich/2) + `\"/>`)\n\t\t\ts.WriteString(fmt.Sprintf(`<feOffset dx=\"%d\" dy=\"%d\" result=\"schatten\"/>`, v.X, v.Y))"
+  },
+  {
+    "name": "BE61 Voreinstellung Schatten ungeklemmt (K-4)",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "Weich: min(16*f, MaxSchattenWeich)",
+    "neu": "Weich: 16 * f"
+  },
+  {
+    "name": "BE62 Drucken nach der Ansicht (K-7)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tgr := d.EffektGroesse()",
+    "neu": "\tgr := d.Groesse()"
+  },
+  {
+    "name": "BE63 export ohne effect_size (K-5)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\te.EffectSize = &[2]int{g.X, g.Y}\n",
+    "neu": "\t\t_ = g\n"
   }
 ]

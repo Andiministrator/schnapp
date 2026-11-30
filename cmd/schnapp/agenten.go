@@ -35,6 +35,9 @@ type ergebnis struct {
 	// Punkt 6): Koordinaten aus der Datei erst durch scale/100 teilen, dann offset abziehen. Ohne Rahmen und Schatten
 	// weggelassen.
 	Offset *[2]int `json:"offset,omitempty"`
+	// EffectSize ist die Größe des Bilds mit Effekten vor der Skala (Ansichtspixel), nur mit offset: Der wirksame
+	// Faktor einer begrenzten Ausgabe ist width / effect_size[0] (K-5 aus Kritik 88ed9135).
+	EffectSize *[2]int `json:"effect_size,omitempty"`
 }
 
 // exportErgebnis ist das Ergebnis eines Exports von d nach pfad: Größe der geschriebenen Datei, Skala und Versatz der
@@ -44,6 +47,8 @@ func exportErgebnis(pfad string, d *document.Dokument) ergebnis {
 	e := ergebnis{Path: pfad, Width: a.X, Height: a.Y, Scale: skalaFeld(d)}
 	if v := d.EffektVersatz(); v != (image.Point{}) {
 		e.Offset = &[2]int{v.X, v.Y}
+		g := d.EffektGroesse()
+		e.EffectSize = &[2]int{g.X, g.Y}
 	}
 	return e
 }
