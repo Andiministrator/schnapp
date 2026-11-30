@@ -27,6 +27,18 @@ type ergebnis struct {
 	Path   string `json:"path"`
 	Width  int    `json:"width"`
 	Height int    `json:"height"`
+	// Scale ist die Ausgabeskala des Dokuments in Prozent, nur wenn sie nicht 100 ist (ADR-0059 Nachtrag 4): Dann sind
+	// width/height eines gelieferten Bilds die Ansicht (Koordinaten für annotate), eine exportierte Datei aber kleiner
+	// oder größer.
+	Scale int `json:"scale,omitempty"`
+}
+
+// skalaFeld ist die Skala von d für das Feld scale: 0 (weggelassen) bei 100 %.
+func skalaFeld(d *document.Dokument) int {
+	if p := d.Skala(); p != 100 {
+		return p
+	}
+	return 0
 }
 
 // gibJSONAus schreibt v als eine Zeile JSON nach aus. Scheitert das Schreiben, ist das ein Fehler: Ein Skript mit
@@ -154,11 +166,12 @@ func exportiere(a Aufruf, aus, fehler io.Writer) int {
 		diagnose(fehler, "Ursache des Exports: %v", err)
 		meldeSchreibFehler(fehler, a.Ziel, err)
 		if errors.Is(err, errNachSchreiben) {
-			gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse()) // die Datei liegt vor (F-441)
+			gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse()) // die Datei liegt vor (F-441)
 		}
 		return exitFehler
 	}
 	// Wie bei der Aufnahme (F-180): Die Datei liegt vor; eine verlorene Ergebniszeile ist nur gemeldet.
-	gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse())
+	// Größe der geschriebenen Datei: die Ausgabegröße (ADR-0059 Nachtrag 4, F-1231).
+	gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse())
 	return exitOK
 }

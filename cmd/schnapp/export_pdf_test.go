@@ -36,7 +36,7 @@ func TestExportPDF(t *testing.T) {
 	ziel := filepath.Join(dir, "aus.pdf")
 	code, aus, fehler := fuehre(t, keineMonitore, "--export="+ziel, "--json", quelle)
 	var e ergebnis
-	if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{ziel, 40, 30}) {
+	if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{Path: ziel, Width: 40, Height: 30}) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	b, err := os.ReadFile(ziel)

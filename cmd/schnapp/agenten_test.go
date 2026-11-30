@@ -132,7 +132,7 @@ func TestAufnahmeMitOutput(t *testing.T) {
 		code, aus, fehler := l.fuehre(Auftrag{Modus: ModusFenster, Ausgabe: ziel, JSON: true, Editor: true,
 			Aufraeumen: library.Einstellung{An: true, Tage: 7}})
 		var e ergebnis
-		if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{ziel, 2, 2}) {
+		if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{Path: ziel, Width: 2, Height: 2}) {
 			t.Fatalf("%s: Code %d, aus %q, fehler %q", fall.name, code, aus, fehler)
 		}
 		if len(l.abgelegt) != 0 || bearbeitet != 0 || aufgeraeumt != 0 {
@@ -209,7 +209,7 @@ func TestExportOhneFenster(t *testing.T) {
 	ziel := filepath.Join(dir, "aus.png")
 	code, aus, fehler := fuehre(t, keineMonitore, "--export="+ziel, "--json", quelle)
 	var e ergebnis
-	if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{ziel, 20, 20}) {
+	if code != exitOK || fehler != "" || json.Unmarshal([]byte(aus), &e) != nil || e != (ergebnis{Path: ziel, Width: 20, Height: 20}) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	b, err := os.ReadFile(ziel)

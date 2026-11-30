@@ -31,6 +31,7 @@ type beschriftet struct {
 	Path        string `json:"path"`
 	Width       int    `json:"width"`
 	Height      int    `json:"height"`
+	Scale       int    `json:"scale,omitempty"` // Ausgabeskala, nur wenn nicht 100 % (ADR-0059 Nachtrag 4)
 	Annotations int    `json:"annotations"`
 	Redactions  int    `json:"redactions"`
 	Warning     bool   `json:"warning"`
@@ -275,9 +276,9 @@ func beschrifteDatei(ctx context.Context, datei string, es []annotate.Eintrag, o
 			gesp.Hinweis, gesp.Warnung = text, true
 		}
 	}
-	gr := d.Groesse()
-	return beschriftung{erg: beschriftet{Path: ziel, Width: gr.X, Height: gr.Y, Annotations: erg.Beschriftungen,
-		Redactions: erg.Schwaerzungen, Warning: gesp.Warnung}, hinweis: gesp.Hinweis}, nil
+	gr := d.Groesse() // Ansicht: die Koordinaten der Liste (ADR-0059 Nachtrag 4)
+	return beschriftung{erg: beschriftet{Path: ziel, Width: gr.X, Height: gr.Y, Scale: skalaFeld(d),
+		Annotations: erg.Beschriftungen, Redactions: erg.Schwaerzungen, Warning: gesp.Warnung}, hinweis: gesp.Hinweis}, nil
 }
 
 // liesListe liest die Liste aus der Datei spez oder, bei „-“, von stdin. Ungültig: exitAufruf mit Meldung; nicht

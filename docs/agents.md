@@ -71,7 +71,8 @@ depend on the language of the system.
 ```
 
 for a capture (with or without `--output`) and for `--export`. `path` is absolute; `width` and `height` are the size of
-the image in pixels.
+the image in pixels — for `--export` the size of the written file, which follows the output scale of the screenshot
+(*Image → Scale down/up* in the editor).
 
 ```json
 {"screens":[{"name":"DP-1","width":2560,"height":1440,"scale":1.25},{"name":"HDMI-A-1","width":1920,"height":1080,"scale":1}]}
@@ -126,8 +127,9 @@ stays unchanged and the result becomes a new screenshot in the library. `LIST` i
 Coordinates are pixels of the visible image. If the screenshot has a margin (*Image → Add margin* in the editor),
 the margin is part of the visible image: annotations may lie in it, but `redact`, `pixelate` and `blur` only change
 pixels of the screenshot — an area entirely in the margin is refused (“the area lies only in the margin”).
-If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view; only the
-exported, copied or returned picture has the scaled size.
+If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view: the
+`width` and `height` that `library_read`, `library_search` and `--annotate` report, which then also report `scale` (the
+percentage). Only exported, copied or printed pictures have the scaled size.
 
 ```json
 {"annotations":[
@@ -161,7 +163,8 @@ light comes from, degrees, 0 = from the right, counter-clockwise, default 135), 
 `softness` (blur radius, 0 to 200, default 8; both in pixels and, like widths, larger on large screenshots) and `color`
 (`#RRGGBB` or `#RRGGBBAA`).
 
-Points are `[x, y]` in pixels of the **visible** image (the `width` and `height` that `--json` reports), origin top
+Points are `[x, y]` in pixels of the **visible** image at 100 % (the `width` and `height` that `library_read` and
+`--annotate --json` report; with an output scale, not the size of an exported file), origin top
 left, and must lie inside it. Colours are `#RRGGBB` or `#RRGGBBAA`; `fill` may also be `"none"`. Missing values take
 the defaults of the editor: red lines, rectangles without fill, text in white on a red label, sizes that grow with
 large screenshots. Unknown keys or types, keys that do not belong to the type, keys in another spelling
@@ -205,8 +208,10 @@ Tools (names and JSON keys are stable):
 | `export` | `file`, `target` (absolute paths) | `library` if `file` is in the library or its preview cache |
 | `annotate` | `file` (absolute path), `annotations` (the list above) | `edit`; also `library` if `file` is in the library or its preview cache |
 
-Captures and `library_read` return `structuredContent` `{"path","width","height"}`, the same JSON as text and — with
-`image = yes` — the visible image as a PNG (at most 8 MiB). There is no overlay over MCP: picking an area needs a person.
+Captures and `library_read` return `structuredContent` `{"path","width","height"}` (plus `"scale"` in percent when the
+screenshot has an output scale), the same JSON as text and — with `image = yes` — the visible image as a PNG (at most
+8 MiB), always at 100 % so that its pixels are the coordinates of `annotate`. `export` reports the size of the written
+file. There is no overlay over MCP: picking an area needs a person.
 
 `output` and `target` must be new files: the server never replaces an existing file (the call fails with "already
 exists") and refuses targets inside the Schnapp library or its preview cache, also through a symbolic link to the

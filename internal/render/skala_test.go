@@ -6,7 +6,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"runtime"
+	"slices"
 	"testing"
+
+	xdraw "golang.org/x/image/draw"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 )
@@ -161,5 +165,94 @@ func TestSkalierKostenImAufwand(t *testing.T) {
 	// Eine größte Ansicht mit Skala bleibt unter dem Budget (Fläche allein).
 	if k := skalierGewicht * 2 * document.MaxPixel; k > grenzen.gesamt/2 {
 		t.Errorf("Skalieren der größten Ansicht kostet %v, über der Hälfte des Budgets %v", k, grenzen.gesamt)
+	}
+}
+
+// BenchmarkSkalierenEinKern misst Catmull-Rom auf einem Kern (Grundlage von skalierGewicht).
+func BenchmarkSkalierenEinKern(b *testing.B) {
+	q := skalaTestbild(3840, 2160)
+	for _, p := range []int{25, 50, 67, 150} {
+		g := document.AusgabeGroesseVon(q.Bounds().Size(), p)
+		b.Run(fmt.Sprintf("%d", p), func(b *testing.B) {
+			for b.Loop() {
+				skalierenCR(q, g, 1)
+			}
+			flaeche := float64(3840*2160 + g.X*g.Y)
+			b.ReportMetric(float64(b.Elapsed().Nanoseconds())/float64(b.N)/flaeche, "ns/px")
+		})
+	}
+}
+
+// F-1232: Das Ergebnis hängt weder von der Zahl der Kerne noch von der Größe der Bänder ab (bitgleich).
+func TestSkalierenBaenderBitgleich(t *testing.T) {
+	q := skalaTestbild(301, 173)
+	for _, g := range []image.Point{{75, 43}, {451, 259}, {100, 58}, {30, 17}, {301, 50}, {40, 173}} {
+		ref := skalierenCRBand(q, g, 1, 1<<30)
+		for _, f := range []struct{ kerne, band int }{{1, 1}, {8, 1}, {3, 16 * 451 * 7}, {8, 1 << 20}} {
+			if z := skalierenCRBand(q, g, f.kerne, f.band); !slices.Equal(ref.Pix, z.Pix) {
+				t.Errorf("%v mit %d Kernen, Band %d: weicht ab", g, f.kerne, f.band)
+			}
+		}
+	}
+}
+
+// F-1232: Der Speicher bleibt begrenzt: 4K auf 150 % fordert weniger als 200 MiB an (vorher 522 MiB), davon rund
+// 71 MiB das Ergebnis.
+func TestSkalierenSpeicher(t *testing.T) {
+	q := skalaTestbild(3840, 2160)
+	g := document.AusgabeGroesseVon(q.Bounds().Size(), 150)
+	runtime.GC()
+	var vor, nach runtime.MemStats
+	runtime.ReadMemStats(&vor)
+	skalieren(q, g)
+	runtime.ReadMemStats(&nach)
+	if mib := (nach.TotalAlloc - vor.TotalAlloc) >> 20; mib >= 200 {
+		t.Errorf("angefordert %d MiB", mib)
+	}
+}
+
+// Ein deckendes Bild bleibt nach Catmull-Rom in jedem Pixel deckend, ein durchsichtiges durchsichtig.
+func TestSkalierenDeckend(t *testing.T) {
+	q := skalaTestbild(97, 61)
+	for i := 3; i < len(q.Pix); i += 4 {
+		q.Pix[i] = 255
+	}
+	for _, g := range []image.Point{{65, 41}, {145, 91}, {24, 15}} {
+		z := skalieren(q, g)
+		for i := 3; i < len(z.Pix); i += 4 {
+			if z.Pix[i] != 255 {
+				t.Fatalf("%v: Pixel %d Alpha %d", g, i/4, z.Pix[i])
+			}
+		}
+	}
+	leer := image.NewNRGBA(image.Rect(0, 0, 50, 30))
+	if z := skalieren(leer, image.Pt(33, 20)); slices.ContainsFunc(z.Pix, func(b uint8) bool { return b != 0 }) {
+		t.Error("durchsichtiges Bild nicht durchsichtig")
+	}
+}
+
+// Das Ergebnis liegt nahe an x/image/draw (Catmull-Rom als Bezug, ADR-0059 Nachtrag 3 Punkt 2): im Inneren höchstens
+// 2 Stufen je Kanal Abweichung.
+func TestSkalierenWieXDraw(t *testing.T) {
+	q := skalaTestbild(200, 120)
+	for i := 3; i < len(q.Pix); i += 4 {
+		q.Pix[i] = 255
+	}
+	for _, g := range []image.Point{{100, 60}, {67, 40}, {300, 180}, {150, 90}} {
+		ref := image.NewRGBA(image.Rectangle{Max: g})
+		xdraw.CatmullRom.Scale(ref, ref.Bounds(), q, q.Bounds(), xdraw.Src, nil)
+		z := skalieren(q, g)
+		schlimmst := 0
+		for y := 3; y < g.Y-3; y++ {
+			for x := 3; x < g.X-3; x++ {
+				i := z.PixOffset(x, y)
+				for c := range 4 {
+					schlimmst = max(schlimmst, abs(int(z.Pix[i+c])-int(ref.Pix[i+c])))
+				}
+			}
+		}
+		if schlimmst > 2 {
+			t.Errorf("%v: Abweichung %d", g, schlimmst)
+		}
 	}
 }

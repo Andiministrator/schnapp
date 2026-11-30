@@ -178,3 +178,25 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    neue Version verhindert, dass ein älteres Schnapp die Skala beim Speichern still verliert (es meldet die Datei als
    neuer). Konstanten `min_scale`/`max_scale` in docs/format.md §10, Beispiel `testdata/format/scale`.
 7. **Rettungskopie** (`fileformat.Angaben.Skala`, `document.SetzeAngaben`) und `Abzug` tragen die Skala mit.
+
+## Nachtrag 4 (30.11.2026): Kritik 8d09c20 (Fable; F-1231 bis F-1234)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Agenten und Skala** (F-1231): Agenten beschriften in Ansichtspixeln. Deshalb liefert MCP `library_read` das Bild
+   in Ansichtspixeln (`render.Ansicht`) mit `width`/`height` der Ansicht und, bei einer Skala außer 100 %, dem Feld
+   `scale` (Prozent); ebenso `--annotate --json` und das MCP-Werkzeug `annotate`. Wo eine Datei entsteht
+   (`--export --json`, MCP `export`), nennen `width`/`height` die Größe der geschriebenen Datei, also die
+   Ausgabegröße. Der Index der Bibliothek (`library_search`, Leiste der letzten Aufnahmen) bleibt bei der Ansicht —
+   dieselbe Zahl wie `library_read`; im Dateimanager zeigt das sichtbare Bild die Ausgabegröße.
+2. **Speicher beim Skalieren** (F-1232): Statt `x/image/draw` rechnet ein eigener, trennbarer Catmull-Rom
+   (`render.skalierenCR`) in waagerechten Bändern mit einem Zwischenpuffer von rund 8 MiB je Band auf bis zu 8 Kernen,
+   bitgleich unabhängig von Bandgröße und Kernzahl; Ergebnis im Inneren höchstens 2 Stufen von `x/image/draw` entfernt
+   (Test). 4K auf 150 % fordert unter 200 MiB an (vorher 522 MiB), die größte Ansicht rund 1 GiB Ergebnis plus
+   64 MiB Puffer statt bis zu 8 GiB. Auf einem Kern rund 9 bis 13 ns je Pixel, `skalierGewicht` damit 50.
+3. **Rundung** (F-1233): Die Ausgabegröße rechnet ganzzahlig, Halbe aufwärts (`(g·p + 50) / 100`, docs/format.md §7.5);
+   auch eine nach dem Runden über `MaxPixel` liegende Größe wird auf die Grenze verkleinert.
+4. **Bewusste Grenzen** (F-1234): (a) `Pruefe` zählt das Skalieren auch für Wege ohne Skalieren (SVG-Export,
+   Texterkennung, Einfügen) — zur sicheren Seite. (b) `AusgabeFaktor` nimmt die Breite: Bei winzigen Ansichten (eine
+   Achse wenige Pixel) weicht die PDF-Seite in der anderen Achse ab. (c) Die Vorschau der Bibliothek entsteht aus dem
+   sichtbaren Bild und wird bei kleiner Skala entsprechend gröber.

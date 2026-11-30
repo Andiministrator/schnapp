@@ -38,15 +38,15 @@
     "name": "SK6 Ausgabe ohne Mindestpixel",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "return image.Pt(max(1, int(math.Round(gx*f))), max(1, int(math.Round(gy*f))))",
-    "neu": "return image.Pt(int(math.Round(gx*f)), int(math.Round(gy*f)))"
+    "alt": "x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
+    "neu": "x, y := (g.X*p+50)/100, (g.Y*p+50)/100"
   },
   {
     "name": "SK7 keine Begrenzung",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "; f > gr {",
-    "neu": "; false && f > gr {"
+    "alt": "if x <= MaxSeite && y <= MaxSeite && x*y <= MaxPixel {",
+    "neu": "if true {"
   },
   {
     "name": "SK8 AusgabeFaktor immer 1",
@@ -147,11 +147,11 @@
     "neu": "a.X/q.X == a.Y/q.Y"
   },
   {
-    "name": "SK22 nicht entmultipliziert",
+    "name": "SK22 Farbe nicht auf Alpha begrenzt",
     "datei": "internal/render/skala.go",
     "paket": "./internal/render",
-    "alt": "n.Pix[i+c] = uint8(min(255, (uint32(r.Pix[i+c])*255+uint32(a)/2)/uint32(a)))",
-    "neu": "n.Pix[i+c] = r.Pix[i+c]"
+    "alt": "\tp[0] = uint8(min(255, max(0, min(r, a))*f) + 0.5)",
+    "neu": "\tp[0] = uint8(min(255, max(0, r)*f*0.98) + 0.5)"
   },
   {
     "name": "SK23 Zeilen nicht wiederholt",
@@ -200,7 +200,7 @@
     "datei": "internal/canvas/skala.go",
     "paket": "./internal/canvas",
     "alt": "\ts.merkeAenderung(vor)\n\treturn true",
-    "neu": "\treturn true"
+    "neu": "\t_ = vor\n\treturn true"
   },
   {
     "name": "SK30 Feld immer mit Ausgabe",
@@ -250,5 +250,96 @@
     "paket": "./internal/ui",
     "alt": "\t\t\tif e.s.Skaliere(dir) {\n\t\t\t\te.melde(skalaMeldung(e.s.Ausgabe()), false)\n\t\t\t}",
     "neu": "\t\t\te.s.Skaliere(dir)"
+  },
+  {
+    "name": "SK37 KannSkalieren ohne Sperre",
+    "datei": "internal/canvas/skala.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug != keinZug || s.gesperrt() {\n\t\treturn false\n\t}\n\tif dir == 0 {",
+    "neu": "\tif dir == 0 {"
+  },
+  {
+    "name": "SK38 Rückgängig nimmt die Skala nicht zurück",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "func (b skalaAendern) zuruecknehmen(d *Dokument) { d.skala = b.alt }",
+    "neu": "func (b skalaAendern) zuruecknehmen(d *Dokument) {}"
+  },
+  {
+    "name": "SK39 SetzeAngaben-Rückgängig ohne Skala",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "\td.skala = b.altS\n",
+    "neu": ""
+  },
+  {
+    "name": "SK40 Halbe abwärts (F-1233)",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
+    "neu": "x, y := max(1, (g.X*p+49)/100), max(1, (g.Y*p+49)/100)"
+  },
+  {
+    "name": "SK41 Begrenzung ohne Flächenschleife (F-1233)",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tfor x*y > MaxPixel { // Rundung am Rand der Fläche",
+    "neu": "\tfor false && x*y > MaxPixel { // Rundung am Rand der Fläche"
+  },
+  {
+    "name": "SK42 Rettung ohne Skala",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala); err != nil {",
+    "neu": "if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, 0); err != nil {"
+  },
+  {
+    "name": "SK43 --export meldet die Ansicht (F-1231)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse())\n\treturn exitOK",
+    "neu": "\tgibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse())\n\treturn exitOK"
+  },
+  {
+    "name": "SK44 MCP export meldet die Ansicht (F-1231)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "gr := g.Dokument.AusgabeGroesse() // Größe",
+    "neu": "gr := g.Dokument.Groesse() // Größe"
+  },
+  {
+    "name": "SK45 library_read skaliert (F-1231)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "sichtbar, err := render.Ansicht(g.Dokument)",
+    "neu": "sichtbar, err := render.Bild(g.Dokument)"
+  },
+  {
+    "name": "SK46 scale fehlt (F-1231)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif p := d.Skala(); p != 100 {\n\t\treturn p\n\t}\n\treturn 0",
+    "neu": "\treturn 0"
+  },
+  {
+    "name": "SK47 Kern beim Verkleinern nicht verbreitert (F-1232)",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "breite := max(1, skala)",
+    "neu": "breite := 1.0"
+  },
+  {
+    "name": "SK48 Gewichte nicht normiert (F-1232)",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tws[k] = float32(float64(ws[k]) / summe)",
+    "neu": "\t\t\t\tws[k] = float32(float64(ws[k]) / summe * 0.99)"
+  },
+  {
+    "name": "SK49 Band liest zu wenig Quellzeilen (F-1232)",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "\t\tbis = max(bis, gy.start[y]+len(gy.w[y]))",
+    "neu": "\t\tbis = max(bis, gy.start[y]+len(gy.w[y])-1)"
   }
 ]

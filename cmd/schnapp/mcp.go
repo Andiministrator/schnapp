@@ -541,10 +541,11 @@ func maskiere(s string, max int) string {
 }
 
 // ergebnisMitBild baut die Antwort einer Aufnahme oder eines Lesens: structuredContent, dasselbe als Text und mit
-// [agents] image = yes das sichtbare Bild als PNG (höchstens maxBildBytes).
-func ergebnisMitBild(pfad string, sichtbar image.Image, mitBild bool) mcp.Ergebnis {
+// [agents] image = yes das sichtbare Bild als PNG (höchstens maxBildBytes). sichtbar ist in Ansichtspixeln, damit
+// die Koordinaten für annotate zum Bild passen; skala ist die Ausgabeskala für das Feld scale (ADR-0059 Nachtrag 4).
+func ergebnisMitBild(pfad string, sichtbar image.Image, skala int, mitBild bool) mcp.Ergebnis {
 	g := sichtbar.Bounds().Size()
-	e := ergebnis{Path: pfad, Width: g.X, Height: g.Y}
+	e := ergebnis{Path: pfad, Width: g.X, Height: g.Y, Scale: skala}
 	text, _ := json.Marshal(e)
 	res := mcp.Ergebnis{Inhalt: []mcp.Inhalt{mcp.TextInhalt(string(text))}, Strukturiert: e}
 	if !mitBild {
@@ -807,7 +808,7 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 			return an.verwirfAblage(ab)
 		}
 	}
-	return ergebnisMitBild(pfad, sichtbar, e.Agenten.Bild)
+	return ergebnisMitBild(pfad, sichtbar, 0, e.Agenten.Bild) // neue Aufnahme: 100 %
 }
 
 // nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt.
@@ -1059,14 +1060,15 @@ func (an mcpAnschluesse) liesAusBibliothek(ctx context.Context, args json.RawMes
 	if ctx.Err() != nil {
 		return abgebrochenErgebnis
 	}
-	sichtbar, err := render.Bild(g.Dokument)
+	// In Ansichtspixeln: Der Agent beschriftet in diesen Koordinaten (ADR-0059 Nachtrag 4, F-1231).
+	sichtbar, err := render.Ansicht(g.Dokument)
 	if err != nil {
 		return mcp.FehlerErgebnis("The screenshot could not be rendered.")
 	}
 	if ctx.Err() != nil {
 		return abgebrochenErgebnis
 	}
-	return ergebnisMitBild(pfad, sichtbar, e.Agenten.Bild)
+	return ergebnisMitBild(pfad, sichtbar, skalaFeld(g.Dokument), e.Agenten.Bild)
 }
 
 func (an mcpAnschluesse) exportiere(ctx context.Context, args json.RawMessage, _ mcp.Kunde) mcp.Ergebnis {
@@ -1124,7 +1126,7 @@ func (an mcpAnschluesse) exportiere(ctx context.Context, args json.RawMessage, _
 		diagnose(an.fehler, "Export: %v", err)
 		return mcp.FehlerErgebnis("Could not write " + p.Target + ": " + mcpSchreibFehler(err))
 	}
-	gr := g.Dokument.Groesse()
+	gr := g.Dokument.AusgabeGroesse() // Größe der geschriebenen Datei (ADR-0059 Nachtrag 4, F-1231)
 	e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y}
 	text, _ := json.Marshal(e)
 	return mcp.Ergebnis{Inhalt: []mcp.Inhalt{mcp.TextInhalt(string(text))}, Strukturiert: e}

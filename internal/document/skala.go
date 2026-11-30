@@ -79,26 +79,27 @@ func (d *Dokument) AusgabeFaktor() float64 {
 	return float64(d.AusgabeGroesse().X) / float64(g.X)
 }
 
-// AusgabeGroesseVon rechnet die Ansichtsgröße g mit der Skala p in Prozent um: je Achse gerundet, mindestens 1 Pixel.
-// Überschritte das MaxSeite oder MaxPixel, wird es unter Erhalt des Seitenverhältnisses auf die Grenze verkleinert
-// (ADR-0059 Nachtrag 3 Punkt 1): Jede Ansicht bleibt so mit jeder Skala erlaubt.
+// AusgabeGroesseVon rechnet die Ansichtsgröße g mit der Skala p in Prozent um: je Achse ganzzahlig gerundet, Halbe
+// aufwärts ((g·p + 50) / 100, docs/format.md 7.5), mindestens 1 Pixel. Überschritte das MaxSeite oder MaxPixel, wird es
+// unter Erhalt des Seitenverhältnisses auf die größte Größe in den Grenzen verkleinert (ADR-0059 Nachtrag 3 Punkt 1,
+// Nachtrag 4 Punkt 3): Jede Ansicht bleibt so mit jeder Skala erlaubt.
 func AusgabeGroesseVon(g image.Point, p int) image.Point {
 	if p == 100 || g.X <= 0 || g.Y <= 0 {
 		return g
 	}
-	f := float64(p) / 100
-	gx, gy := float64(g.X), float64(g.Y)
-	if gr := min(MaxSeite/gx, MaxSeite/gy, math.Sqrt(MaxPixel/(gx*gy))); f > gr {
-		f = gr
-		x, y := max(1, int(math.Floor(gx*f))), max(1, int(math.Floor(gy*f)))
-		for x*y > MaxPixel { // Rundung am Rand der Fläche
-			if x >= y {
-				x--
-			} else {
-				y--
-			}
-		}
-		return image.Pt(min(x, MaxSeite), min(y, MaxSeite))
+	x, y := max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)
+	if x <= MaxSeite && y <= MaxSeite && x*y <= MaxPixel {
+		return image.Pt(x, y)
 	}
-	return image.Pt(max(1, int(math.Round(gx*f))), max(1, int(math.Round(gy*f))))
+	gx, gy := float64(g.X), float64(g.Y)
+	f := min(float64(p)/100, MaxSeite/gx, MaxSeite/gy, math.Sqrt(MaxPixel/(gx*gy)))
+	x, y = min(MaxSeite, max(1, int(math.Floor(gx*f)))), min(MaxSeite, max(1, int(math.Floor(gy*f))))
+	for x*y > MaxPixel { // Rundung am Rand der Fläche
+		if x >= y {
+			x--
+		} else {
+			y--
+		}
+	}
+	return image.Pt(x, y)
 }

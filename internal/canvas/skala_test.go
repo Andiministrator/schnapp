@@ -55,6 +55,12 @@ func TestSkaliere(t *testing.T) {
 	if p, a := s.Ausgabe(); p != 25 || a != image.Pt(50, 25) {
 		t.Errorf("Ausgabe %d %v", p, a)
 	}
+	// Während eines Zugs grau (wie „Add margin“).
+	s.Druecken(f(30, 30), TastePrimaer)
+	if !s.Zieht() || s.KannSkalieren(1) || s.Skaliere(1) {
+		t.Errorf("im Zug skaliert: zieht %v", s.Zieht())
+	}
+	s.Loslassen(f(30, 30))
 	for range 9 {
 		s.Skaliere(1)
 	}

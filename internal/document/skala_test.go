@@ -74,6 +74,8 @@ func TestAusgabeGroesseVon(t *testing.T) {
 		{image.Pt(1, 1), 400, image.Pt(4, 4)},
 		{image.Pt(100, 100), 100, image.Pt(100, 100)},
 		{image.Pt(MaxSeite, 10), 200, image.Pt(MaxSeite, 10)},
+		{image.Pt(50, 50), 29, image.Pt(15, 15)}, // 14,5: Halbe aufwärts, ganzzahlig (F-1233)
+		{image.Pt(150, 2), 33, image.Pt(50, 1)},  // 49,5 → 50; 0,66 → 1
 	} {
 		if got := AusgabeGroesseVon(f.g, f.p); got != f.soll {
 			t.Errorf("%v · %d %% = %v, erwartet %v", f.g, f.p, got, f.soll)
@@ -90,5 +92,51 @@ func TestAusgabeGroesseVon(t *testing.T) {
 	}
 	if a.X*a.Y < MaxPixel*99/100 {
 		t.Errorf("zu stark verkleinert: %v", a)
+	}
+	// Knapp unter der Grenze gerechnet, nach dem Runden darüber (F-1233): auch dann höchstens MaxPixel.
+	for _, f := range []struct {
+		g image.Point
+		p int
+	}{{image.Pt(24879, 10577), 101}, {image.Pt(8471, 31063), 101}} {
+		if a := AusgabeGroesseVon(f.g, f.p); a.X*a.Y > MaxPixel || a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y < MaxPixel*99/100 {
+			t.Errorf("%v · %d %%: %v (Fläche %d)", f.g, f.p, a, a.X*a.Y)
+		}
+	}
+	// Alle Skalen und viele Größen: nie über den Grenzen, mindestens 1 Pixel.
+	for p := MinSkala; p <= MaxSkala; p += 7 {
+		for _, g := range []image.Point{{1, 1}, {7, 3}, {1920, 1080}, {MaxSeite, 1}, {MaxSeite, MaxPixel / MaxSeite}} {
+			a := AusgabeGroesseVon(g, p)
+			if a.X < 1 || a.Y < 1 || a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y > MaxPixel {
+				t.Errorf("%v · %d %%: %v", g, p, a)
+			}
+		}
+	}
+}
+
+// AusgabeFaktor ist die wirksame Skala in der Breite (PDF und Drucken rechnen damit die Auflösung).
+func TestAusgabeFaktor(t *testing.T) {
+	d := neu(t, 200, 100)
+	if d.AusgabeFaktor() != 1 {
+		t.Errorf("100 %%: %v", d.AusgabeFaktor())
+	}
+	if err := d.SetzeSkala(25); err != nil {
+		t.Fatal(err)
+	}
+	if d.AusgabeFaktor() != 0.25 {
+		t.Errorf("25 %%: %v", d.AusgabeFaktor())
+	}
+}
+
+// SetzeAngaben setzt die Skala, prüft sie und nimmt sie mit Rückgängig zurück (Rettungskopie).
+func TestSetzeAngabenSkala(t *testing.T) {
+	d := neu(t, 40, 30)
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 500); err == nil {
+		t.Error("Skala 500 angenommen")
+	}
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 67); err != nil || d.Skala() != 67 {
+		t.Fatalf("Skala %d, %v", d.Skala(), err)
+	}
+	if err := d.Rueckgaengig(); err != nil || d.Skala() != 100 {
+		t.Errorf("Rückgängig: %d %v", d.Skala(), err)
 	}
 }

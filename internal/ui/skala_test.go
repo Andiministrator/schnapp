@@ -45,7 +45,8 @@ func TestMenueSkala(t *testing.T) {
 	}
 	e.fuehreAus(layout.Context{}, aktGroesser, true)
 	e.fuehreAus(layout.Context{}, aktGroesser, true)
-	if e.s.D.Skala() != 150 {
+	e.fuehreAus(layout.Context{}, aktGroesser, true)
+	if e.s.D.Skala() != 200 {
 		t.Errorf("größer: %d", e.s.D.Skala())
 	}
 	e.fuehreAus(layout.Context{}, aktOriginalgroesse, true)
