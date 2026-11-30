@@ -220,8 +220,8 @@
     "name": "DR32 Faktor aus der Ansicht (Kritik K-4)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "float64(document.KantenFaktor(d.OriginalGroesse())))",
-    "neu": "float64(d.KantenFaktor()))"
+    "alt": "float64(document.KantenFaktor(d.OriginalGroesse())) *",
+    "neu": "float64(d.KantenFaktor()) *"
   },
   {
     "name": "DR33 Ledger gedreht (Kritik K-5)",

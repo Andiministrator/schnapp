@@ -141,3 +141,40 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
    der Bildkante); LW57 entfiel mit der Fehlerzuordnung beim Zuschneiden.
 6. **Doku** (F-1230): README en/de, Glossar („Rand“, „Leinwandfarbe“), docs/agents.md (Rand und Schwärzen;
    `--annotate` meldet einen Bereich ganz im Rand als „the area lies only in the margin, outside the image“), CLAUDE.md.
+
+## Nachtrag 3 (30.11.2026): Bildgröße ändern — Teil 2 umgesetzt (Karte #419)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Andi 30.11.: „arbeite selbstständig und ziehe auch selbstständig karten usw.“).
+Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
+
+1. **Modell:** `document.Dokument` trägt die **Ausgabeskala** in ganzen Prozent (`Skala()`, Nullwert = 100 %),
+   `SetzeSkala` ist ein Rückgängig-Schritt, gültig sind `MinSkala` = 10 bis `MaxSkala` = 400. Die Ausgabegröße
+   (`AusgabeGroesse`) ist die Ansicht mal Skala, je Achse gerundet, mindestens 1 Pixel; überschritte sie `MaxSeite`
+   oder `MaxPixel`, wird sie unter Erhalt des Seitenverhältnisses auf die Grenze verkleinert (die Skala bleibt
+   gespeichert; ein späterer Zuschnitt kann sie wieder voll wirken lassen). So bleibt jede Änderung der Ansicht
+   unabhängig von der Skala erlaubt.
+2. **Filter:** Verkleinern und nicht ganzzahliges Vergrößern über Catmull-Rom aus `golang.org/x/image/draw` (schon
+   Abhängigkeit, ADR-0011; der Kern wird beim Verkleinern verbreitert, also flächentreu, und rechnet vormultipliziert,
+   der durchsichtige Spalt färbt nicht ab). Ganzzahliges Vergrößern (200 %, 300 %, 400 %) wiederholt die Pixel:
+   Screenshots bleiben scharf. Kein Zufall, bitgleich bei gleichem Eingang. Skalieren zeigt nichts Verborgenes: Es
+   arbeitet auf dem fertig gerenderten, geschwärzten Bild.
+3. **Wo es wirkt:** `render.Bild` skaliert am Ende (`render.Ansicht` liefert das Bild in Ansichtspixeln, für die
+   Texterkennung, die an der vollen Auflösung besser liest). Damit folgen sichtbares Bild der Arbeitsdatei, Export
+   PNG/JPG/PDF, Kopieren des Bilds, Drucken, „Save As…“, `--export` und MCP. **SVG-Export:** nur `width`/`height` der
+   Wurzel, die `viewBox` bleibt. **PDF und Drucken:** Die Seite bleibt so groß wie die Ansicht bei 96 dpi mal Faktor
+   des Originals; die Auflösung folgt der Skala (dpi mal Skala). Bildgröße ändert die Pixel, nicht die Seite.
+   Unverändert: Editor (Ansichtspixel), Objekte in der Zwischenablage (`render.ObjektePNG`), Koordinaten von
+   `--annotate`/MCP (Ansicht).
+4. **Budget:** `render.Pruefe` zählt das Skalieren als Fläche (Ansicht plus Ausgabe) mal `skalierGewicht`, gemessen
+   mit `BenchmarkSkalieren`.
+5. **Bedienung:** Menü Bild → „Scale down“, „Scale up“ (eine Stufe aus `canvas.SkalaStufen` = 25, 33, 50, 67, 75,
+   100, 150, 200, 300, 400 %; ein Wert aus einer Datei zwischen zwei Stufen springt auf die nächste in der Richtung)
+   und „Original size“ (zurück auf 100 %, grau bei 100 %); grau am Ende der Stufen und während Zug oder Speichern.
+   Die Fußzeile meldet nach jeder Änderung Prozent und Ausgabegröße; das Feld Bildgröße zeigt bei einer anderen Skala
+   „Ansicht → Ausgabe“. 33 und 67 % sind für Aufnahmen mit Skalierung 300 % bzw. 150 % (logische Größe).
+6. **Format (FormatVersion 7, `versionSkala`):** Attribut `s:skala` an `s:ansicht`, ganze Zahl in Prozent, nur
+   geschrieben, wenn es nicht 100 ist; dann `s:format="7"`. Fehlt es, ist es keine ganze Zahl, liegt es außerhalb
+   10 bis 400 oder steht es in einer Datei unter Version 7, gilt 100 (Darstellung, kein Schaden, wie `s:kante`). Die
+   neue Version verhindert, dass ein älteres Schnapp die Skala beim Speichern still verliert (es meldet die Datei als
+   neuer). Konstanten `min_scale`/`max_scale` in docs/format.md §10, Beispiel `testdata/format/scale`.
+7. **Rettungskopie** (`fileformat.Angaben.Skala`, `document.SetzeAngaben`) und `Abzug` tragen die Skala mit.

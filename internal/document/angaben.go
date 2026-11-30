@@ -58,6 +58,7 @@ type angabenSetzen struct {
 	altSt, neuSt []Streifen
 	altK, neuK   Kante
 	altL, neuL   color.NRGBA
+	altS, neuS   int
 }
 
 func (b angabenSetzen) ausfuehren(d *Dokument) {
@@ -65,6 +66,7 @@ func (b angabenSetzen) ausfuehren(d *Dokument) {
 	d.setzeAnsicht(b.neuZ, b.neuSt)
 	d.kante = b.neuK
 	d.leinwand = b.neuL
+	d.skala = b.neuS
 }
 
 func (b angabenSetzen) zuruecknehmen(d *Dokument) {
@@ -72,14 +74,14 @@ func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 	d.setzeAnsicht(b.altZ, b.altSt)
 	d.kante = b.altK
 	d.leinwand = b.altL
+	d.skala = b.altS
 }
 
-// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform und Leinwandfarbe in einem einzigen Rückgängig-Schritt
-// (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023 Nachtrag 6, die Leinwandfarbe
-// seit ADR-0059 Punkt 6). Die Objekte
-// bekommen neue Kennungen; es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen und
-// SetzeKante.
-func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA) error {
+// SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform, Leinwandfarbe und Ausgabeskala in einem einzigen
+// Rückgängig-Schritt (Wiederherstellen einer Rettungskopie, ADR-0029 Punkt 6; die Kantenform seit ADR-0023 Nachtrag 6,
+// die Leinwandfarbe seit ADR-0059 Punkt 6, die Skala seit ADR-0059 Nachtrag 3). Die Objekte bekommen neue Kennungen;
+// es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen, SetzeKante und SetzeSkala.
+func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala int) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
 	}
@@ -90,6 +92,9 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		return fmt.Errorf("%w: %d Punkte", ErrFreihandVoll, n)
 	}
 	if err := pruefeKante(k); err != nil {
+		return err
+	}
+	if err := pruefeSkala(skala); err != nil {
 		return err
 	}
 	z, st = z.Canon(), sortiert(st)
@@ -115,6 +120,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		altSt: append([]Streifen(nil), d.streifen...), neuSt: st,
 		altK: d.kante, neuK: k,
 		altL: d.leinwand, neuL: leinwandNorm(l),
+		altS: d.skala, neuS: skalaNorm(skala),
 	})
 	return nil
 }

@@ -23,9 +23,9 @@ import (
 // dessen Spitzen von der Voreinstellung abweichen (ADR-0021 Nachtrag 20), einem gemusterten Strich (ADR-0021
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
 // 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053), 6 nur mit
-// einem Rand (Zuschnitt über das Original hinaus, ADR-0059); die vollständige Liste steht an den Konstanten
-// darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 6
+// einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
+// Nachtrag 3); die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
+const FormatVersion = 7
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -36,7 +36,8 @@ const FormatVersion = 6
 // die erste mit dem Objekttyp „freihand“ (ADR-0049 Punkt 6): Version 3. versionStempel ist die erste mit dem
 // Objekttyp „stempel“ (ADR-0052 Punkt 4): Version 4. versionSpotlight ist die erste mit s:aussen am Kasten (ADR-0053
 // Punkt 8): Version 5. versionLeinwand ist die erste, in der s:zuschnitt über das Original hinausreichen darf, mit
-// s:leinwand an s:ansicht (ADR-0059 Punkt 6): Version 6.
+// s:leinwand an s:ansicht (ADR-0059 Punkt 6): Version 6. versionSkala ist die erste mit s:skala an s:ansicht (ADR-0059
+// Nachtrag 3 Punkt 6): Version 7.
 const (
 	versionLupe        = 2
 	versionSpitze      = 2
@@ -50,14 +51,19 @@ const (
 	versionStempel     = 4
 	versionSpotlight   = 5
 	versionLeinwand    = 6
+	versionSkala       = 7
 )
 
 // dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand oder
-// Leinwandfarbe mindestens versionLeinwand (ADR-0059 Punkt 6, Nachtrag 1).
+// Leinwandfarbe mindestens versionLeinwand (ADR-0059 Punkt 6, Nachtrag 1), mit einer Ausgabeskala außer 100 %
+// versionSkala (Nachtrag 3).
 func dokumentVersion(d *document.Dokument) int {
 	v := schreibVersion(d.ObjekteOhneZug())
 	if d.HatRand() || d.Leinwand().A > 0 { // die Farbe gehört zum Inhalt, auch ohne Rand (F-1223)
 		v = max(v, versionLeinwand)
+	}
+	if d.Skala() != 100 {
+		v = max(v, versionSkala)
 	}
 	return v
 }
@@ -719,6 +725,9 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	if l := d.Leinwand(); l.A > 0 {     // auch ohne Rand: ein späterer Rand bekommt sie (ADR-0059 Nachtrag 1, F-1223)
 		s.attr("s:leinwand", fmt.Sprintf("#%02x%02x%02x%02x", l.R, l.G, l.B, l.A))
 	}
+	if p := d.Skala(); p != 100 { // Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 6)
+		s.attr("s:skala", strconv.Itoa(p))
+	}
 	s.WriteString(`>`)
 	for _, st := range d.Streifen() {
 		s.WriteString(`<s:streifen`)
@@ -748,6 +757,7 @@ type inhalt struct {
 	streifen      []document.Streifen
 	kante         document.Kante // s:kante; fehlt es oder ist es unbekannt, KanteZacken (ADR-0023 Nachtrag 6)
 	leinwand      color.NRGBA    // s:leinwand ab Version 6; fehlt es oder ist es ungültig, durchsichtig (ADR-0059)
+	skala         int            // s:skala ab Version 7; fehlt es oder ist es ungültig, 0 = 100 % (ADR-0059 Nachtrag 3)
 	objekte       []document.Objekt
 	meta          Metadaten
 }
@@ -1175,6 +1185,11 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 				// gilt durchsichtig.
 				if version >= versionLeinwand {
 					in.leinwand, _ = farbeAusText(l.a["leinwand"])
+				}
+				// Ausgabeskala ist ebenso Darstellung (ADR-0059 Nachtrag 3 Punkt 6): fehlt sie, ist sie ungültig oder
+				// steht sie in einer älteren Version, gilt 100 %.
+				if p, ok := parseGanz(l.a["skala"]); ok && version >= versionSkala && document.SkalaGueltig(p) {
+					in.skala = p
 				}
 				// Form der Kante: Fehlt sie (ältere Dateien) oder ist sie unbekannt (neuere Form), gilt zigzag — kein
 				// Schaden, die Kante ist Darstellung (docs/format.md 7.1, Regel 3 in 11).

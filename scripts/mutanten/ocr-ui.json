@@ -108,8 +108,8 @@
     "name": "U1 Erkennung auf dem Original statt dem sichtbaren Bild (Karte #195, Kernprinzip 2)",
     "datei": "internal/ui/ocr.go",
     "paket": "./internal/ui",
-    "alt": "\tb, err := render.Bild(d)\n",
-    "neu": "\tb, err := d.Original(), error(nil)\n\t_ = render.Bild\n"
+    "alt": "\tb, err := render.Ansicht(d)\n",
+    "neu": "\tb, err := d.Original(), error(nil)\n\t_ = render.Ansicht\n"
   },
   {
     "name": "U2 Bild nicht auf Weiß gelegt (Karte #195)",

@@ -94,6 +94,12 @@ func leinwandMeldung(c color.NRGBA) string {
 	return i18n.T("Canvas: custom color")
 }
 
+// skalaMeldung ist die Meldung der Fußzeile nach einer Änderung der Ausgabeskala: Prozent und Ausgabegröße
+// (ADR-0059 Nachtrag 3 Punkt 5).
+func skalaMeldung(p int, a image.Point) string {
+	return fmt.Sprintf(i18n.T("Image size %d %% (%d × %d px)"), p, a.X, a.Y)
+}
+
 // schliessenEintrag ist der Knopf des Menüeintrags „Schließen“ (nil, wenn es ihn nicht gibt).
 func (e *editor) schliessenEintrag() *widget.Clickable {
 	for i, en := range e.menueEintraege() {
@@ -370,6 +376,15 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) {
 			if c, ok := e.s.WechsleLeinwand(); ok {
 				e.melde(leinwandMeldung(c), false)
+			}
+		}
+	case aktKleiner, aktGroesser, aktOriginalgroesse:
+		// Ausgabeskala eine Stufe kleiner, größer oder zurück auf 100 %, ein Rückgängig-Schritt (ADR-0059 Nachtrag 3
+		// Punkt 5); die Leinwand zeigt weiter die Ansicht, die Fußzeile nennt Skala und Ausgabegröße.
+		dir := map[aktion]int{aktKleiner: -1, aktGroesser: 1, aktOriginalgroesse: 0}[a]
+		return func(layout.Context) {
+			if e.s.Skaliere(dir) {
+				e.melde(skalaMeldung(e.s.Ausgabe()), false)
 			}
 		}
 	case aktKantenform:

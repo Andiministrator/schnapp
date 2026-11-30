@@ -252,8 +252,10 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	var s schreiber
 	s.WriteString(`<?xml version="1.0" encoding="UTF-8"?>` + "\n" + `<svg xmlns="http://www.w3.org/2000/svg"`)
 	s.attr("xmlns:s", ns)
-	s.attr("width", strconv.Itoa(g.X))
-	s.attr("height", strconv.Itoa(g.Y))
+	// Ausgabeskala: nur die Größe der Wurzel, die viewBox bleibt in Ansichtspixeln (ADR-0059 Nachtrag 3 Punkt 3).
+	a := d.AusgabeGroesse()
+	s.attr("width", strconv.Itoa(a.X))
+	s.attr("height", strconv.Itoa(a.Y))
 	s.attr("viewBox", fmt.Sprintf("0 0 %d %d", g.X, g.Y))
 	z := d.Zuschnitt()
 	st := d.Streifen()

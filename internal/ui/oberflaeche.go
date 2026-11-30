@@ -161,6 +161,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			// Leinwand erweitern (ADR-0059 Punkt 3)
 			{akt: aktRandErweitern, text: i18n.T("Add margin"), an: s.KannRandErweitern(), gruppe: true},
 			{akt: aktLeinwand, text: leinwandMeldung(s.D.Leinwand()), an: s.KannLeinwandWechseln()},
+			// Bildgröße ändern (ADR-0059 Nachtrag 3 Punkt 5)
+			{akt: aktKleiner, text: i18n.T("Scale down"), an: s.KannSkalieren(-1), gruppe: true},
+			{akt: aktGroesser, text: i18n.T("Scale up"), an: s.KannSkalieren(1)},
+			{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: s.KannSkalieren(0)},
 		}
 	case menueWerkzeuge:
 		var en []menueEintrag
@@ -698,10 +702,14 @@ func fussText(f canvas.FussFeld) string {
 	case canvas.FeldSchrift:
 		return fmt.Sprintf(i18n.TK("status bar", "%d px"), f.Grad)
 	case canvas.FeldBild:
+		t := fmt.Sprintf(i18n.TK("status bar", "Image %d × %d"), f.Groesse.X, f.Groesse.Y)
 		if f.Gestaucht {
-			return fmt.Sprintf(i18n.TK("status bar", "Image %d × %d (cut out)"), f.Groesse.X, f.Groesse.Y)
+			t = fmt.Sprintf(i18n.TK("status bar", "Image %d × %d (cut out)"), f.Groesse.X, f.Groesse.Y)
 		}
-		return fmt.Sprintf(i18n.TK("status bar", "Image %d × %d"), f.Groesse.X, f.Groesse.Y)
+		if f.Ausgabe != (image.Point{}) { // Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 5)
+			t = fmt.Sprintf(i18n.TK("status bar", "%s → %d × %d"), t, f.Ausgabe.X, f.Ausgabe.Y)
+		}
+		return t
 	case canvas.FeldZoom:
 		return fmt.Sprintf(i18n.TK("status bar", "%d%%"), f.Zoom)
 	case canvas.FeldStand:

@@ -185,8 +185,8 @@
     "name": "PD28 Seite nach gedeckeltem Faktor (Kritik K-1)",
     "datei": "internal/export/export.go",
     "paket": "./internal/export",
-    "alt": "pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse())))",
-    "neu": "pdf.BildSeite(96*float64(d.KantenFaktor()))"
+    "alt": "pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*",
+    "neu": "pdf.BildSeite(96*float64(d.KantenFaktor())*"
   },
   {
     "name": "PD29 Editor ohne PDF-Filter (Kritik K-2)",

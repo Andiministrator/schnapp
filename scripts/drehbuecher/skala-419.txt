@@ -1,0 +1,52 @@
+# Sichtprobe ADR-0059 Nachtrag 3 (Karte #419): Bildgröße ändern — Menü Bild, Meldung und Feld Bild der Fußzeile,
+# Rückgängig.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/skala-419.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Erwartet:
+#  01 Menü Bild offen: unten „Bild verkleinern“ und „Bild vergrößern“ an, „Originalgröße“ grau.
+#  02 Fußzeile „Bildgröße 75 % (900 × 600 px)“, Feld „Bild 1200 × 800 → 900 × 600“; die Leinwand unverändert.
+#  03 noch einmal verkleinert: „Bildgröße 67 % (804 × 536 px)“.
+#  04 Menü Bild: „Originalgröße“ jetzt an.
+#  05 Strg+Z: Feld „Bild 1200 × 800 → 900 × 600“.
+#  06 Originalgröße: „Bildgröße 100 % (1200 × 800 px)“, Feld wieder „Bild 1200 × 800“.
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 01-menue-bild
+taste Pos1
+taste Runter
+taste Enter
+warte 500
+foto 02-skala-75
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Pos1
+taste Runter
+taste Enter
+warte 500
+foto 03-skala-67
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 04-menue-original-an
+taste Escape
+warte 200
+taste Strg+Z
+warte 400
+foto 05-rueckgaengig
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Enter
+warte 500
+foto 06-originalgroesse

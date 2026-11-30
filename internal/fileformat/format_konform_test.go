@@ -20,6 +20,8 @@ import (
 	"testing"
 	"time"
 
+	xdraw "golang.org/x/image/draw"
+
 	"github.com/Andiministrator/schnapp/internal/document"
 )
 
@@ -271,6 +273,14 @@ func beispiele() []beispiel {
 			}
 			return d
 		}, Metadaten{}, false},
+		{"scale", func(t *testing.T) *document.Dokument { // Ausgabeskala 50 %, Formatversion 7 (ADR-0059 Nachtrag 3)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(8, 6), document.Pt(40, 30)), Strich: beispielRot})
+			if err := d.SetzeSkala(50); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}, Metadaten{}, false},
 		{"magnifier", func(t *testing.T) *document.Dokument { // Lupe, Formatversion 2 (ADR-0033)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Lupe{Quelle: document.R(document.Pt(6, 30), document.Pt(16.5, 38)),
@@ -314,13 +324,26 @@ func ohneKanteSVG(t *testing.T, svg string) string {
 	return strings.Replace(svg, attr, "", 1)
 }
 
+// sichtbarOhneBeschriftung ist das sichtbare Bild eines Beispiels: die Ansicht in der Ausgabegröße
+// (docs/format.md 2.3), mit einer Skala über nächste Nachbarn verkleinert (der Filter gehört nicht zum Format).
+func sichtbarOhneBeschriftung(d *document.Dokument) image.Image {
+	a := d.Ansichtsbild()
+	g := d.AusgabeGroesse()
+	if a.Bounds().Size() == g {
+		return a
+	}
+	z := image.NewNRGBA(image.Rectangle{Max: g})
+	xdraw.NearestNeighbor.Scale(z, z.Bounds(), a, a.Bounds(), xdraw.Src, nil)
+	return z
+}
+
 func beispielDatei(t *testing.T, b beispiel) (d *document.Dokument, png []byte) {
 	t.Helper()
 	d = b.bau(t)
 	var buf bytes.Buffer
 	// Sichtbar ist hier die Ansicht ohne Beschriftungen: Das Rendern der Schrift hängt von Fließkomma-Details ab und
 	// gehört nicht zum Format (docs/format.md, „visible image“).
-	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), b.meta); err != nil {
+	if err := SchreibeArbeitsdatei(&buf, d, sichtbarOhneBeschriftung(d), b.meta); err != nil {
 		t.Fatal(err)
 	}
 	if b.ohneKante {
@@ -396,8 +419,10 @@ func TestFormatBeispieleLesen(t *testing.T) {
 			t.Errorf("%s: Objekte\n got %#v\nwant %#v", b.name, g.Dokument.Objekte(), soll.Objekte())
 		}
 		if g.Dokument.Zuschnitt() != soll.Zuschnitt() || !reflect.DeepEqual(g.Dokument.Streifen(), soll.Streifen()) ||
-			g.Dokument.Kante() != soll.Kante() {
-			t.Errorf("%s: Ansicht %v %v %v", b.name, g.Dokument.Zuschnitt(), g.Dokument.Streifen(), g.Dokument.Kante())
+			g.Dokument.Kante() != soll.Kante() || g.Dokument.Leinwand() != soll.Leinwand() ||
+			g.Dokument.Skala() != soll.Skala() {
+			t.Errorf("%s: Ansicht %v %v %v %v %d", b.name, g.Dokument.Zuschnitt(), g.Dokument.Streifen(),
+				g.Dokument.Kante(), g.Dokument.Leinwand(), g.Dokument.Skala())
 		}
 		if !bytes.Equal(g.Dokument.Original().Pix, soll.Original().Pix) {
 			t.Errorf("%s: Original weicht ab", b.name)
@@ -405,13 +430,13 @@ func TestFormatBeispieleLesen(t *testing.T) {
 		if !reflect.DeepEqual(g.Meta, b.meta) {
 			t.Errorf("%s: Metadaten\n got %#v\nwant %#v", b.name, g.Meta, b.meta)
 		}
-		// Das sichtbare Bild ist ein gewöhnliches PNG in der Größe der Ansicht.
+		// Das sichtbare Bild ist ein gewöhnliches PNG in der Ausgabegröße (Ansicht mal Skala, docs/format.md 2.3).
 		bild, err := LeseBild(bytes.NewReader(daten))
 		if err != nil {
 			t.Fatalf("%s: %v", b.name, err)
 		}
-		if bild.Bounds().Size() != soll.Groesse() {
-			t.Errorf("%s: sichtbares Bild %v, Ansicht %v", b.name, bild.Bounds().Size(), soll.Groesse())
+		if bild.Bounds().Size() != soll.AusgabeGroesse() {
+			t.Errorf("%s: sichtbares Bild %v, Ausgabe %v", b.name, bild.Bounds().Size(), soll.AusgabeGroesse())
 		}
 		// Die Datei trägt außer den zwei privaten Blöcken nur IHDR, IDAT und IEND (keine Spuren, Kernprinzip 3).
 		bl, err := leseBloecke(bytes.NewReader(daten))
@@ -799,6 +824,8 @@ func TestFormatSpezifikationKonstanten(t *testing.T) {
 		"max_size":             document.MaxGroesse,
 		"max_font_size":        document.MaxSchrift,
 		"max_number":           document.MaxNummer,
+		"min_scale":            document.MinSkala,
+		"max_scale":            document.MaxSkala,
 	}
 	for k, soll := range zahlen {
 		s, ok := werte[k]
@@ -853,7 +880,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)

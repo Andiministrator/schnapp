@@ -102,6 +102,10 @@ const (
 	// reihum; beide ohne Kürzel.
 	aktRandErweitern
 	aktLeinwand
+	// Menü Bild (ADR-0059 Nachtrag 3 Punkt 5): Ausgabeskala eine Stufe kleiner, größer, zurück auf 100 %; ohne Kürzel.
+	aktKleiner
+	aktGroesser
+	aktOriginalgroesse
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)

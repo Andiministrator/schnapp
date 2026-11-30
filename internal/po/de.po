@@ -2661,3 +2661,19 @@ msgstr "Der Zuschnitt muss einen Teil des Bilds enthalten."
 
 msgid "The image would become too large; remove some margin first."
 msgstr "Das Bild würde zu groß; erst etwas Rand entfernen."
+
+msgid "Scale down"
+msgstr "Bild verkleinern"
+
+msgid "Scale up"
+msgstr "Bild vergrößern"
+
+msgid "Original size"
+msgstr "Originalgröße"
+
+msgid "Image size %d %% (%d × %d px)"
+msgstr "Bildgröße %d %% (%d × %d px)"
+
+msgctxt "status bar"
+msgid "%s → %d × %d"
+msgstr "%s → %d × %d"

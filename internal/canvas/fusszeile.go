@@ -32,6 +32,7 @@ type FussFeld struct {
 	Grad        int         // FeldSchrift (Pixel des Originals)
 	Zoom        int         // FeldZoom, Prozent
 	Gestaucht   bool        // FeldBild
+	Ausgabe     image.Point // FeldBild: Ausgabegröße, wenn die Ausgabeskala nicht 100 % ist (ADR-0059 Nachtrag 3), sonst 0
 	Ungesichert bool        // FeldStand
 	Klickbar    bool        // Farbe und Zoom
 }
@@ -84,7 +85,7 @@ func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
 		f = append(f, FussFeld{Art: FeldSchrift, Grad: int(math.Round(s.Stil.Schriftgrad))})
 	}
 	f = append(f,
-		FussFeld{Art: FeldBild, Groesse: bild, Gestaucht: s.KannZurueckholen()},
+		FussFeld{Art: FeldBild, Groesse: bild, Gestaucht: s.KannZurueckholen(), Ausgabe: s.ausgabeFeld()},
 		FussFeld{Art: FeldZoom, Zoom: int(math.Round(s.Abb.Zoom * 100)), Klickbar: true},
 		FussFeld{Art: FeldStand, Ungesichert: s.Ungesichert()},
 	)
@@ -93,3 +94,11 @@ func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
 
 // Deckkraft ist der Alphawert einer Farbe in Prozent (gerundet).
 func Deckkraft(c color.NRGBA) int { return int(math.Round(float64(c.A) * 100 / 255)) }
+
+// ausgabeFeld ist die Ausgabegröße für das Feld Bild, bei 100 % der Nullwert (ADR-0059 Nachtrag 3 Punkt 5).
+func (s *Sitzung) ausgabeFeld() image.Point {
+	if s.D.Skala() == 100 {
+		return image.Point{}
+	}
+	return s.D.AusgabeGroesse()
+}

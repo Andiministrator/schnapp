@@ -1,0 +1,254 @@
+[
+  {
+    "name": "SK1 Skala Nullwert 0",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif d.skala == 0 {\n\t\treturn 100\n\t}\n\treturn d.skala",
+    "neu": "\treturn d.skala"
+  },
+  {
+    "name": "SK2 keine obere Grenze",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "p >= MinSkala && p <= MaxSkala",
+    "neu": "p >= MinSkala"
+  },
+  {
+    "name": "SK3 100 nicht Nullwert",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif p == 100 {\n\t\treturn 0\n\t}\n\treturn p",
+    "neu": "\treturn p"
+  },
+  {
+    "name": "SK4 gleiche Skala ist ein Schritt",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif p == d.skala {\n\t\treturn nil\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "SK5 SetzeSkala ohne Prüfung",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif err := pruefeSkala(p); err != nil {\n\t\treturn err\n\t}\n\tp = skalaNorm(p)",
+    "neu": "\tp = skalaNorm(p)"
+  },
+  {
+    "name": "SK6 Ausgabe ohne Mindestpixel",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "return image.Pt(max(1, int(math.Round(gx*f))), max(1, int(math.Round(gy*f))))",
+    "neu": "return image.Pt(int(math.Round(gx*f)), int(math.Round(gy*f)))"
+  },
+  {
+    "name": "SK7 keine Begrenzung",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "; f > gr {",
+    "neu": "; false && f > gr {"
+  },
+  {
+    "name": "SK8 AusgabeFaktor immer 1",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "return float64(d.AusgabeGroesse().X) / float64(g.X)",
+    "neu": "return 1"
+  },
+  {
+    "name": "SK9 Abzug ohne Skala",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\tskala:             d.skala,\n",
+    "neu": ""
+  },
+  {
+    "name": "SK10 SetzeAngaben ohne Skala",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "\td.skala = b.neuS\n",
+    "neu": ""
+  },
+  {
+    "name": "SK11 SetzeAngaben ohne Prüfung",
+    "datei": "internal/document/angaben.go",
+    "paket": "./internal/document",
+    "alt": "\tif err := pruefeSkala(skala); err != nil {\n\t\treturn err\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "SK12 s:skala nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if p := d.Skala(); p != 100 {",
+    "neu": "if p := d.Skala(); false && p != 100 {"
+  },
+  {
+    "name": "SK13 Version ohne Skala",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif d.Skala() != 100 {\n\t\tv = max(v, versionSkala)",
+    "neu": "\tif false {\n\t\tv = max(v, versionSkala)"
+  },
+  {
+    "name": "SK14 Lesen ohne Versionsprüfung",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "ok && version >= versionSkala && document.SkalaGueltig(p)",
+    "neu": "ok && document.SkalaGueltig(p)"
+  },
+  {
+    "name": "SK15 Lesen ohne Bereichsprüfung",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "ok && version >= versionSkala && document.SkalaGueltig(p)",
+    "neu": "ok && version >= versionSkala"
+  },
+  {
+    "name": "SK16 Laden setzt die Skala nicht",
+    "datei": "internal/fileformat/arbeitsdatei.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := d.SetzeSkala(in.skala); err != nil {",
+    "neu": "if err := d.SetzeSkala(0); err != nil {"
+  },
+  {
+    "name": "SK17 Angaben ohne Skala",
+    "datei": "internal/fileformat/angaben.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tSkala: in.skala, Objekte: in.objekte}",
+    "neu": "\t\tObjekte: in.objekte}"
+  },
+  {
+    "name": "SK18 SVG-Export width der Ansicht",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "\ts.attr(\"width\", strconv.Itoa(a.X))",
+    "neu": "\ts.attr(\"width\", strconv.Itoa(g.X))"
+  },
+  {
+    "name": "SK19 Bild skaliert nicht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "return skalieren(b, d.AusgabeGroesse()), nil",
+    "neu": "return b, nil"
+  },
+  {
+    "name": "SK20 Ansicht skaliert",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "\tb, _, err := bildMitAufwandOpt(d, true)\n\treturn b, err",
+    "neu": "\tb, _, err := bildMitAufwandOpt(d, true)\n\treturn skalieren(b, d.AusgabeGroesse()), err"
+  },
+  {
+    "name": "SK21 ganzzahlig zu weit",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "a.X%q.X == 0 && a.Y%q.Y == 0 && a.X/q.X == a.Y/q.Y",
+    "neu": "a.X/q.X == a.Y/q.Y"
+  },
+  {
+    "name": "SK22 nicht entmultipliziert",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "n.Pix[i+c] = uint8(min(255, (uint32(r.Pix[i+c])*255+uint32(a)/2)/uint32(a)))",
+    "neu": "n.Pix[i+c] = r.Pix[i+c]"
+  },
+  {
+    "name": "SK23 Zeilen nicht wiederholt",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "copy(z.Pix[(y*k+j)*z.Stride:], zeile)",
+    "neu": "_ = zeile"
+  },
+  {
+    "name": "SK24 Kosten fehlen im Trockenlauf",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "z.auf.flaeche += skalierKosten(d)",
+    "neu": "z.auf.flaeche += 0"
+  },
+  {
+    "name": "SK25 Wiederholen kostet wie Catmull-Rom",
+    "datei": "internal/render/skala.go",
+    "paket": "./internal/render",
+    "alt": "return wiederholGewicht * f",
+    "neu": "return skalierGewicht * f"
+  },
+  {
+    "name": "SK26 größer bleibt stehen",
+    "datei": "internal/canvas/skala.go",
+    "paket": "./internal/canvas",
+    "alt": "if s > p {",
+    "neu": "if s >= p {"
+  },
+  {
+    "name": "SK27 kleiner bleibt stehen",
+    "datei": "internal/canvas/skala.go",
+    "paket": "./internal/canvas",
+    "alt": "if SkalaStufen[i] < p {",
+    "neu": "if SkalaStufen[i] <= p {"
+  },
+  {
+    "name": "SK28 Original immer an",
+    "datei": "internal/canvas/skala.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.D.Skala() != 100\n",
+    "neu": "return true\n"
+  },
+  {
+    "name": "SK29 Skaliere ungesichert vergessen",
+    "datei": "internal/canvas/skala.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.merkeAenderung(vor)\n\treturn true",
+    "neu": "\treturn true"
+  },
+  {
+    "name": "SK30 Feld immer mit Ausgabe",
+    "datei": "internal/canvas/fusszeile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.D.Skala() == 100 {\n\t\treturn image.Point{}",
+    "neu": "\tif false {\n\t\treturn image.Point{}"
+  },
+  {
+    "name": "SK31 Original verkleinert",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "aktOriginalgroesse: 0}",
+    "neu": "aktOriginalgroesse: -1}"
+  },
+  {
+    "name": "SK32 Feldtext ohne Ausgabe",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if f.Ausgabe != (image.Point{}) {",
+    "neu": "if false {"
+  },
+  {
+    "name": "SK33 OCR mit Skala",
+    "datei": "internal/ui/ocr.go",
+    "paket": "./internal/ui",
+    "alt": "b, err := render.Ansicht(d)",
+    "neu": "b, err := render.Bild(d)"
+  },
+  {
+    "name": "SK34 Druck ohne Skala",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "* d.AusgabeFaktor()\n",
+    "neu": "\n"
+  },
+  {
+    "name": "SK35 PDF ohne Skala",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "*d.AusgabeFaktor()))",
+    "neu": "))"
+  },
+  {
+    "name": "SK36 Meldung fehlt",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.s.Skaliere(dir) {\n\t\t\t\te.melde(skalaMeldung(e.s.Ausgabe()), false)\n\t\t\t}",
+    "neu": "\t\t\te.s.Skaliere(dir)"
+  }
+]

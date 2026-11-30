@@ -6,6 +6,7 @@
 |---|---|
 | **Aufnahme** | Ein Screenshot (Bereich, Fenster, Bildschirm). Landet sofort in der Bibliothek. |
 | **Rand** | Englisch „margin“. Teil der Ansicht außerhalb des Originals, wenn der Zuschnitt darüber hinausreicht: Platz für Beschriftungen, gefüllt mit der **Leinwandfarbe**. Menü Bild → „Add margin“; Zuschneiden verkleinert ihn, „Ganzes Bild“ nimmt ihn weg; Schwärzen reicht nie hinein. ADR-0059, `internal/document/leinwand.go`. |
+| **Ausgabeskala** | Englisch „image size“/„scale“ (Menü Bild → „Scale down“, „Scale up“, „Original size“). Bildgröße nach außen in Prozent der **Ansicht** (10 bis 400, Stufen 25 bis 400): sichtbares Bild der Arbeitsdatei, Export, Kopie, Druck. Der Editor zeigt weiter die Ansicht; gespeichert als `s:skala` (Formatversion 7). ADR-0059 Nachtrag 3, `internal/document/skala.go`. |
 | **Leinwandfarbe** | Englisch „canvas“ (Menü Bild → „Canvas: …“). Farbe des **Rands**, durchsichtig, weiß oder schwarz; gespeichert als `s:leinwand`. Nicht: die **Leinwand** des Editors (die Zeichenfläche, `internal/ui` `leinwand`). ADR-0059. |
 | **Aufnahmeschicht** | Austauschbare Schnittstelle, über die Schnapp Aufnahmen holt (KWin, später Portal). ADR-0007. |
 | **Overlay** | Vollbildfenster über allen Monitoren zur Bereichsauswahl, mit Lupe, Pixelraster und Maßanzeige. |

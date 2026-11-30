@@ -162,7 +162,8 @@ func schreibe(d *document.Dokument, f Format, w io.Writer, ohneGrenze bool) erro
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).
-		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))))
+		// Mit Ausgabeskala wächst die Auflösung mit, die Seite bleibt so groß wie bei 100 % (ADR-0059 Nachtrag 3 Punkt 3).
+		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*d.AusgabeFaktor()))
 	}
 	return fileformat.ExportierePNG(w, b)
 }

@@ -673,3 +673,22 @@ func TestOcrLeinwandZeichnetBereich(t *testing.T) {
 		t.Errorf("Leinwand unverändert (%v): kein Bereich gezeichnet", nachher)
 	}
 }
+
+// ADR-0059 Nachtrag 3 Punkt 3: Die Texterkennung liest die Ansicht in voller Auflösung, nicht die Ausgabegröße —
+// der Bereich ist in Ansichtspixeln.
+func TestOCRBildOhneSkala(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 80, 60)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeSkala(25); err != nil {
+		t.Fatal(err)
+	}
+	b, err := ocrBild(d, image.Rect(40, 30, 80, 60))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Bounds().Size() != image.Pt(40, 30) {
+		t.Errorf("Bereich %v, erwartet 40×30 in Ansichtspixeln", b.Bounds())
+	}
+}

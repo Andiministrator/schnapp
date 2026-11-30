@@ -39,6 +39,7 @@ type Dokument struct {
 	abbX, abbY abbildung   // aus zuschnitt und streifen abgeleitet, nur über setzeAnsicht ändern
 	kante      Kante       // Form der Stauch-Kante (ADR-0023 Nachtrag 6)
 	leinwand   color.NRGBA // Farbe des Rands, Nullwert durchsichtig (ADR-0059 Punkt 2)
+	skala      int         // Ausgabeskala in Prozent, Nullwert 100 % (ADR-0059 Nachtrag 3)
 	verlauf    verlauf
 	zug        *zug
 	// geschwaerzt zählt die wirksamen Schwärzungen seit Neu bzw. dem Laden (Rückgängig zieht ab); VergissVerlauf

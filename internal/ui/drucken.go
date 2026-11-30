@@ -139,7 +139,7 @@ func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dia
 	}
 	f := os.NewFile(uintptr(fd), "schnapp-druck")
 	defer f.Close()
-	seite := druckSeite(wahl, gr.X > gr.Y, float64(document.KantenFaktor(d.OriginalGroesse())))
+	seite := druckSeite(wahl, gr.X > gr.Y, druckFaktor(d))
 	if err := pdf.SchreibeBild(f, bild, seite); err != nil {
 		return fmt.Errorf("%w: %v", errDruckSeite, err)
 	}
@@ -231,3 +231,9 @@ func (e *editor) druckAbwarten(frist time.Duration) {
 
 // druckFrist: so lange wartet das Zerstören auf einen bestätigten Druck.
 var druckFrist = 10 * time.Second
+
+// druckFaktor ist der Faktor der Auflösung (mal 96 dpi): Faktor des Originals mal wirksamer Ausgabeskala. So bleibt die
+// Seite so groß wie bei 100 % (ADR-0056 Punkt 3, ADR-0059 Nachtrag 3 Punkt 3).
+func druckFaktor(d *document.Dokument) float64 {
+	return float64(document.KantenFaktor(d.OriginalGroesse())) * d.AusgabeFaktor()
+}

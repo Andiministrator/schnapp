@@ -209,6 +209,9 @@ func LeseArbeitsdatei(r io.Reader) (_ *Gelesen, fehler error) {
 	if err := d.SetzeLeinwand(in.leinwand); err != nil { // vor VergissVerlauf: kein Schritt danach (ADR-0059)
 		return nil, err
 	}
+	if err := d.SetzeSkala(in.skala); err != nil { // ADR-0059 Nachtrag 3
+		return nil, err
+	}
 	if err := d.VergissVerlauf(); err != nil {
 		return nil, err
 	}

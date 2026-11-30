@@ -39,11 +39,15 @@ import (
 // langsam ist besser als verloren. Gegen präparierte Dateien prüft der Editor beim Öffnen mit Pruefe (ADR-0020
 // Nachtrag 1). Das Ergebnis trägt Alpha: Der Spalt jeder Stauch-Naht ist durchsichtig, ihr Schatten halbdurchsichtig
 // (ADR-0023 Nachtrag 7). PNG, Zwischenablage, Arbeitsdatei und Vorschau behalten das; JPEG legt es auf Weiß
-// (fileformat.ExportiereJPG).
+// (fileformat.ExportiereJPG). Zuletzt rechnet es das Bild auf die Ausgabegröße um (document.Dokument.AusgabeGroesse,
+// ADR-0059 Nachtrag 3); Ansicht liefert es ohne.
 func Bild(d *document.Dokument) (b *image.NRGBA, fehler error) {
 	defer errprefix.Defer("render", &fehler) // ADR-0019 Nachtrag 2: auch Schrift- und Rasterfehler tragen das Präfix (F-379)
 	b, _, err := bildMitAufwandOpt(d, true)
-	return b, err
+	if err != nil {
+		return nil, err
+	}
+	return skalieren(b, d.AusgabeGroesse()), nil
 }
 
 // PNG rendert das Dokument wie Bild und kodiert es als reines PNG für die Zwischenablage: nur IHDR, IDAT und IEND,
@@ -185,7 +189,8 @@ func Aufwand(d *document.Dokument) float64 { return trockenlauf(d, false).summe(
 // (Pruefe, F-418); die Summe ist dann nur ein Teil, aber schon zu groß.
 func trockenlauf(d *document.Dokument, abbrechen bool) aufwand {
 	z := zeichner{d: d, rand: image.Rectangle{Max: d.Groesse()}, auf: &aufwand{}, abbrechen: abbrechen}
-	_ = z.alles() // ohne Schrift kein Fehler
+	z.auf.flaeche += skalierKosten(d) // zuerst: billig, und Bild skaliert immer (ADR-0059 Nachtrag 3 Punkt 4)
+	_ = z.alles()                     // ohne Schrift kein Fehler
 	return *z.auf
 }
 

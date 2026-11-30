@@ -91,6 +91,10 @@ Annotations lying entirely in a hidden part are hidden too (the footer says how 
 *Image → Add margin* puts room around the screenshot for annotations (a tenth of the shorter side on every side that
 is not cropped; choose it again for more), *Image → Canvas: …* switches the margin between transparent, white and
 black. Crop makes the margin smaller again, *Whole image* removes it; redacting never reaches into the margin.
+*Image → Scale down* / *Scale up* change the size of everything the screenshot gives to the outside — saved image,
+export, copy and print — in steps from 25 % to 400 % (33 % and 67 % give a screenshot taken at 300 % or 150 % display
+scaling its logical size); *Original size* goes back to 100 %. The editor keeps showing the full resolution, the status
+bar shows the output size. A PDF keeps its page size, only its resolution changes.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
 colour field in the footer or of the colour swatch below the tools; it recolours the selected annotation. The swatches
 below the hex and opacity fields are your own palette: **+** adds the current colour (at most 24), a right-click or

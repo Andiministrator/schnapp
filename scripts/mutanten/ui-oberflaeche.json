@@ -143,8 +143,8 @@
     "name": "U11 Fußfeld Bild nie „gestaucht“",
     "datei": "internal/canvas/fusszeile.go",
     "paket": "./internal/canvas",
-    "alt": "Gestaucht: s.KannZurueckholen()}",
-    "neu": "Gestaucht: false}"
+    "alt": "Gestaucht: s.KannZurueckholen(), Ausgabe",
+    "neu": "Gestaucht: false, Ausgabe"
   },
   {
     "name": "U12 Fußfeld Schrift nimmt bei gewähltem Text den Grad des Werkzeugs",

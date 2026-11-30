@@ -19,6 +19,7 @@ type Angaben struct {
 	Streifen  []document.Streifen
 	Kante     document.Kante // fehlt s:kante (ältere Rettungskopie), KanteZacken wie beim Laden einer Arbeitsdatei
 	Leinwand  color.NRGBA    // Farbe des Rands (ADR-0059); fehlt s:leinwand, durchsichtig
+	Skala     int            // Ausgabeskala in Prozent (ADR-0059 Nachtrag 3); fehlt s:skala, 0 = 100 %
 	Objekte   []document.Objekt
 }
 
@@ -39,7 +40,7 @@ func LeseAngaben(r io.Reader) (_ *Angaben, fehler error) {
 		return nil, err
 	}
 	return &Angaben{Groesse: g, Zuschnitt: in.zuschnitt, Streifen: in.streifen, Kante: in.kante, Leinwand: in.leinwand,
-		Objekte: in.objekte}, nil
+		Skala: in.skala, Objekte: in.objekte}, nil
 }
 
 // LeseObjekte liest Objekte aus der Zwischenablage (AngabenSVG eines Dokuments ohne Pixel, ADR-0045 Punkt 2) mit den

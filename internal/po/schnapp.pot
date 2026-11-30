@@ -2709,6 +2709,10 @@ msgid "Canvas: custom color"
 msgstr ""
 
 #: internal/ui/menue.go
+msgid "Image size %d %% (%d × %d px)"
+msgstr ""
+
+#: internal/ui/menue.go
 msgid "Schnapp %s — screenshots and annotations for Linux. Free software under the GPL 3.0 or later."
 msgstr ""
 
@@ -2817,6 +2821,18 @@ msgid "Add margin"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
+msgid "Scale down"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Scale up"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Original size"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
 msgid "Select layer above"
 msgstr ""
 
@@ -2894,12 +2910,17 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgctxt "status bar"
+msgid "Image %d × %d"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgctxt "status bar"
 msgid "Image %d × %d (cut out)"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgctxt "status bar"
-msgid "Image %d × %d"
+msgid "%s → %d × %d"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

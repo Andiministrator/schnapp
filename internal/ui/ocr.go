@@ -199,11 +199,12 @@ func (e *editor) ocrStarten(bereich image.Rectangle) {
 	}()
 }
 
-// ocrBild ist das sichtbare Bild wie beim Export (render.Bild: Ansicht mit Zuschnitt, Stauchung, Schwärzungen und
-// Beschriftungen; nie das Original, Kernprinzip 2), ausgeschnitten auf bereich und auf Weiß gelegt: Der Spalt einer
+// ocrBild ist das sichtbare Bild wie beim Export, aber in Ansichtspixeln ohne Ausgabeskala (render.Ansicht: Ansicht
+// mit Zuschnitt, Stauchung, Schwärzungen und Beschriftungen; nie das Original, Kernprinzip 2; ADR-0059 Nachtrag 3
+// Punkt 3 — der Bereich ist in Ansichtspixeln, die volle Auflösung liest besser), ausgeschnitten auf bereich und auf Weiß gelegt: Der Spalt einer
 // Stauch-Naht ist durchsichtig, tesseract sähe ihn sonst je nach Leser schwarz.
 func ocrBild(d *document.Dokument, bereich image.Rectangle) (image.Image, error) {
-	b, err := render.Bild(d)
+	b, err := render.Ansicht(d)
 	if err != nil {
 		return nil, err
 	}

@@ -126,6 +126,8 @@ stays unchanged and the result becomes a new screenshot in the library. `LIST` i
 Coordinates are pixels of the visible image. If the screenshot has a margin (*Image → Add margin* in the editor),
 the margin is part of the visible image: annotations may lie in it, but `redact`, `pixelate` and `blur` only change
 pixels of the screenshot — an area entirely in the margin is refused (“the area lies only in the margin”).
+If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view; only the
+exported, copied or returned picture has the scaled size.
 
 ```json
 {"annotations":[

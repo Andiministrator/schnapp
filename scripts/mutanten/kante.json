@@ -3,8 +3,8 @@
     "name": "KA1 F-419 wende übergibt die Form des Ziels statt der Kopie",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug",
-    "neu": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, d.Kante(), a.Leinwand); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug"
+    "alt": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug",
+    "neu": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, d.Kante(), a.Leinwand, a.Skala); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug"
   },
   {
     "name": "KA2 F-419 Rettungskopie schreibt s:kante nicht",
