@@ -1465,6 +1465,10 @@ msgid "Freehand strokes in this image have reached the limit of %d points. Delet
 msgstr ""
 
 #: internal/ui/editor.go
+msgid "Too narrow to blur; the area was blacked out instead."
+msgstr ""
+
+#: internal/ui/editor.go
 msgid "Too narrow to pixelate; the area was blacked out instead."
 msgstr ""
 
@@ -1544,6 +1548,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Pixelate"
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Blur"
 msgstr ""
 
 #: internal/ui/editor.go
@@ -1630,6 +1638,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Drag over the area to pixelate. The pixels are overwritten for good once saved."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Drag over the area to blur. Overwritten for good once saved; for secrets use Redact."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2378,6 +2390,10 @@ msgstr ""
 
 #: internal/ui/hilfe.go
 msgid "Swap colors / pick color from screen"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Library / settings"
 msgstr ""
 
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
@@ -3209,6 +3225,10 @@ msgstr ""
 
 #: internal/ui/seitenleiste.go
 msgid "Removed parts stay in the working file; redact what must go."
+msgstr ""
+
+#: internal/ui/seitenleiste.go
+msgid "The pixels are overwritten for good once saved. Blurred text can sometimes be guessed back — use Redact for secrets."
 msgstr ""
 
 #: internal/ui/seitenleiste.go

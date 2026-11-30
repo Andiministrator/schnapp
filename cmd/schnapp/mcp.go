@@ -314,14 +314,15 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Aufruf: an.exportiere},
 		{Name: "annotate", Titel: "Annotate or redact a file",
 			Beschreibung: "Adds arrows, highlighter and freehand strokes, rectangles, ellipses, text, step numbers, stamps and spotlights to a Schnapp file, PNG or JPEG (file, absolute " +
-				"path) and redacts or pixelates areas for good, then saves like the Schnapp editor: a library screenshot " +
+				"path) and redacts, pixelates or blurs areas for good (blurred text can sometimes be guessed back; redact secrets), " +
+				"then saves like the Schnapp editor: a library screenshot " +
 				"is updated, any other file stays unchanged and the result becomes a new library screenshot. Coordinates " +
 				"are pixels of the visible image (width and height as export reports them). All or nothing: one invalid " +
 				"entry saves nothing. Needs consent ([agents] edit = yes); a file from the library also needs " +
 				"[agents] library = yes.",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},` +
 				`"annotations":{"type":"array","items":{"type":"object","properties":{` +
-				`"type":{"enum":["arrow","highlight","freehand","rect","ellipse","text","step","stamp","spotlight","redact","pixelate"]},` +
+				`"type":{"enum":["arrow","highlight","freehand","rect","ellipse","text","step","stamp","spotlight","redact","pixelate","blur"]},` +
 				`"stamp":{"enum":["check","cross","warning","info","question","exclamation","star","plus","minus","heart","idea","flag"],"description":"stamp only: the symbol; at is its centre, size its edge length, fill its badge (none: symbol only)"},` +
 				`"from":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
 				`"to":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +

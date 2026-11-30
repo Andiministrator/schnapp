@@ -368,6 +368,9 @@ type Schwaerzung struct {
 	// aussieht und nicht nach Konfetti). Das Blockmittel je Block (Mosaik = 0) lässt sich bei mittlerer Schriftgröße
 	// zurückrechnen, auch mit Rauschen je Block (Kritik Fable zu Karte #37, F-163).
 	Mosaik int
+	// Weich > 0 zeichnet weich mit σ = Weich Pixeln (ADR-0058); Block muss dann 0 sein. Weichzeichnen ist endgültig,
+	// aber keine sichere Unkenntlichmachung: Vermuteter Text lässt sich durch Vergleich manchmal zurückraten.
+	Weich int
 }
 
 // MaxMosaik begrenzt Schwaerzung.Mosaik.
@@ -388,6 +391,10 @@ const MinBlock = 8
 // schwaerze überschreibt die Pixel im Bereich r des Originals (r liegt schon im Bild).
 func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 	o := d.original
+	if s.Weich > 0 {
+		d.weichzeichne(r, s.Weich)
+		return
+	}
 	if s.Block <= 0 {
 		fuelle(o, r, s.Farbe)
 		return

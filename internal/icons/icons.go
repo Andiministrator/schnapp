@@ -151,6 +151,9 @@ var (
 	Verpixeln  = Symbol{"pixelate", teile(
 		flaeche(4, 4, 4, 4), flaeche(12, 4, 4, 4), flaeche(8, 8, 4, 4), flaeche(16, 8, 4, 4),
 		flaeche(4, 12, 4, 4), flaeche(12, 12, 4, 4), flaeche(8, 16, 4, 4), flaeche(16, 16, 4, 4))}
+	// Weichzeichnen (ADR-0058): Rahmen, darin nach rechts dünner werdende Balken — ein Verlauf ins Unscharfe.
+	Weichzeichnen = Symbol{"blur", teile(rahmen(2, 4, 20, 16), flaeche(5, 7, 4, 10), flaeche(10, 8, 3, 8),
+		flaeche(14, 9, 2, 6), flaeche(17, 10, 1, 4))}
 	Zuschneiden = Symbol{"crop", teile(zug(7, 2, 7, 17, 22, 17), zug(2, 7, 17, 7, 17, 22))}
 	Stauchen    = Symbol{"cut-out", teile(flaeche(4, 3, 16, 5), flaeche(4, 16, 16, 5),
 		akzent(zug(3, 12, 7, 10, 11, 12, 15, 10, 19, 12, 21, 11)...))}

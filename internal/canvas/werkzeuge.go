@@ -18,22 +18,23 @@ import (
 type Werkzeug int
 
 const (
-	WerkzeugAuswahl     Werkzeug = iota // auswählen, verschieben, Griffe
-	WerkzeugPfeil                       // Ziehen vom Anfang zur Spitze
-	WerkzeugKasten                      // Ziehen von Ecke zu Ecke
-	WerkzeugText                        // Klick setzt ein Textfeld
-	WerkzeugNummer                      // Klick setzt eine Schritt-Nummer
-	WerkzeugSchwaerzen                  // Rahmen ziehen: Pixel schwarz überschreiben (ADR-0022)
-	WerkzeugVerpixeln                   // Rahmen ziehen: Mosaik ohne Bezug zum Inhalt (ADR-0022 Nachtrag 1)
-	WerkzeugZuschneiden                 // Rahmen ziehen: sichtbarer Ausschnitt (ADR-0023)
-	WerkzeugStauchen                    // Band ziehen: Zeilen oder Spalten herausnehmen (ADR-0023)
-	WerkzeugLupe                        // Quelle aufziehen, das Ziel erscheint vergrößert daneben (ADR-0033)
-	WerkzeugSprechblase                 // Spitze setzen, zum Ort des Texts ziehen, tippen (ADR-0021 Nachtrag 13)
-	WerkzeugEllipse                     // Ziehen von Ecke zu Ecke, Umschalt = Kreis (ADR-0047)
-	WerkzeugTextmarker                  // Ziehen wie der Pfeil, multiplizierend, Umschalt = waagerecht (ADR-0048)
-	WerkzeugFreihand                    // freier Strich, beim Loslassen geglättet, Umschalt = gerade (ADR-0049)
-	WerkzeugStempel                     // Druck setzt einen Stempel, Ziehen verschiebt ihn (ADR-0052)
-	WerkzeugSpotlight                   // Ziehen wie der Kasten, außen abgedunkelt; Umschalt = Quadrat bzw. Kreis (ADR-0053)
+	WerkzeugAuswahl       Werkzeug = iota // auswählen, verschieben, Griffe
+	WerkzeugPfeil                         // Ziehen vom Anfang zur Spitze
+	WerkzeugKasten                        // Ziehen von Ecke zu Ecke
+	WerkzeugText                          // Klick setzt ein Textfeld
+	WerkzeugNummer                        // Klick setzt eine Schritt-Nummer
+	WerkzeugSchwaerzen                    // Rahmen ziehen: Pixel schwarz überschreiben (ADR-0022)
+	WerkzeugVerpixeln                     // Rahmen ziehen: Mosaik ohne Bezug zum Inhalt (ADR-0022 Nachtrag 1)
+	WerkzeugZuschneiden                   // Rahmen ziehen: sichtbarer Ausschnitt (ADR-0023)
+	WerkzeugStauchen                      // Band ziehen: Zeilen oder Spalten herausnehmen (ADR-0023)
+	WerkzeugLupe                          // Quelle aufziehen, das Ziel erscheint vergrößert daneben (ADR-0033)
+	WerkzeugSprechblase                   // Spitze setzen, zum Ort des Texts ziehen, tippen (ADR-0021 Nachtrag 13)
+	WerkzeugEllipse                       // Ziehen von Ecke zu Ecke, Umschalt = Kreis (ADR-0047)
+	WerkzeugTextmarker                    // Ziehen wie der Pfeil, multiplizierend, Umschalt = waagerecht (ADR-0048)
+	WerkzeugFreihand                      // freier Strich, beim Loslassen geglättet, Umschalt = gerade (ADR-0049)
+	WerkzeugStempel                       // Druck setzt einen Stempel, Ziehen verschiebt ihn (ADR-0052)
+	WerkzeugSpotlight                     // Ziehen wie der Kasten, außen abgedunkelt; Umschalt = Quadrat bzw. Kreis (ADR-0053)
+	WerkzeugWeichzeichnen                 // Rahmen ziehen: Pixel weichzeichnen, endgültig, nicht sicher (ADR-0058)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -43,11 +44,45 @@ const (
 	VerpixelnMosaik = 24
 )
 
+// SchwaerzArt ist die Art, in der ein Rahmen unkenntlich gemacht wird (ADR-0022, ADR-0058).
+type SchwaerzArt int
+
+const (
+	SchwaerzSchwarz SchwaerzArt = iota // deckend schwarz füllen
+	SchwaerzMosaik                     // Mosaik ohne Bezug zum Inhalt (ADR-0022 Nachtrag 1)
+	SchwaerzWeich                      // weichzeichnen (ADR-0058)
+)
+
+// schwaerzArt liefert die Art des Werkzeugs w (Schwärzen, wenn w keines der drei ist).
+func schwaerzArt(w Werkzeug) SchwaerzArt {
+	switch w {
+	case WerkzeugVerpixeln:
+		return SchwaerzMosaik
+	case WerkzeugWeichzeichnen:
+		return SchwaerzWeich
+	}
+	return SchwaerzSchwarz
+}
+
+// Weichzeichnen (ADR-0058 Punkt 3): σ = max(WeichGrund · Faktor, kürzere Seite / WeichTeiler), höchstens
+// document.MaxWeich, in Pixeln des Originals.
+const (
+	WeichGrund  = 6
+	WeichTeiler = 6
+)
+
+// WeichSigma liefert σ für einen Bereich px des Originals von d (ADR-0058 Punkt 3).
+func WeichSigma(d *document.Dokument, px image.Rectangle) int {
+	return min(document.MaxWeich, max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler))
+}
+
 // Schwaerzfarbe füllt beim Schwärzen.
 var Schwaerzfarbe = color.NRGBA{A: 0xFF}
 
 // schwaerzt meldet, ob w ein Werkzeug ist, das Pixel überschreibt statt ein Objekt anzulegen.
-func schwaerzt(w Werkzeug) bool { return w == WerkzeugSchwaerzen || w == WerkzeugVerpixeln }
+func schwaerzt(w Werkzeug) bool {
+	return w == WerkzeugSchwaerzen || w == WerkzeugVerpixeln || w == WerkzeugWeichzeichnen
+}
 
 // MinObjekt ist die Mindestgröße eines neuen Pfeils (Länge) oder Kastens (jede Seite) in Fensterpixeln: Kleiner
 // bleibt beim Loslassen nichts liegen — ein versehentlicher Klick legt kein leeres Objekt an (ADR-0021).
@@ -381,7 +416,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 	case WerkzeugPfeil, WerkzeugKasten, WerkzeugEllipse, WerkzeugSpotlight, WerkzeugLupe, WerkzeugSprechblase, WerkzeugTextmarker,
 		WerkzeugFreihand:
 		s.zug = zugNeu
-	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugZuschneiden, WerkzeugStauchen:
+	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugWeichzeichnen, WerkzeugZuschneiden, WerkzeugStauchen:
 		s.zug, s.rahmen = zugNeu, false
 	case WerkzeugStempel: // wie die Nummer: sofort da, Ziehen verschiebt (ADR-0052 Punkt 6)
 		st := s.mitStilSchatten(neuerStempel(s.Stil, q)).(document.Stempel)
@@ -520,7 +555,7 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 		d, linien := s.rasteRechteck(s.startObj.Grenzen(), b.Minus(a), s.neuID)
 		s.linien = linien
 		o = Verschiebe(s.startObj, d)
-	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugZuschneiden, WerkzeugStauchen:
+	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugWeichzeichnen, WerkzeugZuschneiden, WerkzeugStauchen:
 		s.rahmen = true
 		s.rahmenA = s.klemmeAnsicht(s.Abb.ZuAnsicht(s.start))
 		s.rahmenB = s.klemmeAnsicht(s.Abb.ZuAnsicht(p))
@@ -728,7 +763,7 @@ func (s *Sitzung) schwaerzeRahmen() {
 	// Nach außen auf ganze Ansichtspixel, auf die Ansicht begrenzt (ADR-0023 Punkt 8), dann je Achse wie beim
 	// Zuschneiden ins Original: vom ersten bis hinter das letzte Pixel. So endet der Rahmen an einer Naht oder an der
 	// Kante der Ansicht vor dem verborgenen Streifen dahinter (F-223); ein Streifen mitten im Rahmen wird mitgeschwärzt.
-	px, sw, ersatz, ok := SchwaerzBereich(s.D, r, s.neuArt == WerkzeugVerpixeln)
+	px, sw, ersatz, ok := SchwaerzBereich(s.D, r, schwaerzArt(s.neuArt))
 	if !ok {
 		return
 	}
@@ -742,9 +777,10 @@ func (s *Sitzung) schwaerzeRahmen() {
 // sie Editor und Kommandozeile (ADR-0030 Nachtrag 10) gleich anwenden: nach außen auf ganze Ansichtspixel, auf die
 // Ansicht begrenzt (ADR-0023 Punkt 8), dann je Achse wie beim Zuschneiden ins Original — vom ersten bis hinter das
 // letzte Pixel. So endet der Rahmen an einer Naht oder an der Kante der Ansicht vor dem verborgenen Streifen dahinter
-// (F-223); ein Streifen mitten im Rahmen wird mitgeschwärzt. verpixeln wählt das Mosaik; ist der Bereich dafür zu
-// schmal, wird geschwärzt und ersatz gemeldet (ADR-0022 Punkt 2). ok ist false, wenn nichts von r im Bild liegt.
-func SchwaerzBereich(d *document.Dokument, r document.Rechteck, verpixeln bool) (px image.Rectangle,
+// (F-223); ein Streifen mitten im Rahmen wird mitgeschwärzt. art wählt Schwärzen, Mosaik oder Weichzeichnen; ist der
+// Bereich für Mosaik oder Weichzeichnen zu schmal, wird geschwärzt und ersatz gemeldet (ADR-0022 Punkt 2, ADR-0058
+// Punkt 4). ok ist false, wenn nichts von r im Bild liegt.
+func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt) (px image.Rectangle,
 	sw document.Schwaerzung, ersatz, ok bool) {
 	g := d.Groesse()
 	k := func(v float64, m int) int { return max(0, min(m, int(v))) }
@@ -757,8 +793,15 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, verpixeln bool) 
 	y0, y1 := originalBereich(d, a.Min.Y, a.Max.Y, true)
 	px = image.Rect(x0, y0, x1, y1)
 	sw = document.Schwaerzung{Farbe: Schwaerzfarbe}
-	if verpixeln {
-		kurz := min(px.Dx(), px.Dy())
+	kurz := min(px.Dx(), px.Dy())
+	switch art {
+	case SchwaerzWeich:
+		if kurz >= document.MinBlock {
+			sw = document.Schwaerzung{Weich: WeichSigma(d, px)}
+		} else {
+			ersatz = true // zu schmal zum Weichzeichnen: schwärzen (ADR-0058 Punkt 4)
+		}
+	case SchwaerzMosaik:
 		switch {
 		case kurz >= VerpixelnBlock:
 			sw = document.Schwaerzung{Block: VerpixelnBlock, Mosaik: VerpixelnMosaik}
@@ -771,8 +814,8 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, verpixeln bool) 
 	return px, sw, ersatz, true
 }
 
-// NimmVerpixelnErsetzt meldet einmal, dass der letzte Rahmen zu schmal zum Verpixeln war und geschwärzt wurde; danach
-// ist die Marke gelöscht (sonst zeigte jedes weitere Loslassen die Meldung erneut, F-170).
+// NimmVerpixelnErsetzt meldet einmal, dass der letzte Rahmen zu schmal zum Verpixeln bzw. Weichzeichnen war und
+// geschwärzt wurde; danach ist die Marke gelöscht (sonst zeigte jedes weitere Loslassen die Meldung erneut, F-170).
 func (s *Sitzung) NimmVerpixelnErsetzt() bool {
 	e := s.ersatzSchwarz
 	s.ersatzSchwarz = false

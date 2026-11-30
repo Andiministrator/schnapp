@@ -490,6 +490,21 @@ msgstr "Verpixeln"
 msgid "Too narrow to pixelate; the area was blacked out instead."
 msgstr "Zu schmal zum Verpixeln; der Bereich wurde stattdessen geschwärzt."
 
+msgid "Blur"
+msgstr "Weichzeichnen"
+
+msgid "Library / settings"
+msgstr "Bibliothek / Einstellungen"
+
+msgid "Too narrow to blur; the area was blacked out instead."
+msgstr "Zu schmal zum Weichzeichnen; der Bereich wurde stattdessen geschwärzt."
+
+msgid "Drag over the area to blur. Overwritten for good once saved; for secrets use Redact."
+msgstr "Über den Bereich ziehen, der weichgezeichnet werden soll. Nach dem Speichern endgültig überschrieben; für Geheimes Schwärzen nehmen."
+
+msgid "The pixels are overwritten for good once saved. Blurred text can sometimes be guessed back — use Redact for secrets."
+msgstr "Die Pixel werden beim Speichern endgültig überschrieben. Weichgezeichneter Text lässt sich manchmal zurückraten — für Geheimes Schwärzen nehmen."
+
 msgid "Drag over the area to black out. The pixels are overwritten for good once saved."
 msgstr "Über den Bereich ziehen, der geschwärzt werden soll. Nach dem Speichern sind die Pixel endgültig überschrieben."
 

@@ -135,14 +135,15 @@ func TestWerkzeugleisteKlick(t *testing.T) {
 	if (r.Min.Y < farbe.Max.Y && letzte.Max.Y > farbe.Min.Y) || r.Min.X != farbe.Min.X {
 		t.Errorf("Farbliste hängt nicht am Farbfeld: %v bis %v, Farbfeld %v", r, letzte, farbe)
 	}
-	{ // oben nur, weil unten der Platz fehlt — in einem höheren Fenster hängt sie immer unten (Verify #329)
+	{ // oben nur, weil unten der Platz fehlt — in einem höheren Fenster hängt sie immer unten (Verify #329; seit dem
+		// Weichzeichnen, ADR-0058, liegt das Farbfeld auch in 700 × 1000 zu tief, deshalb 1100)
 		l.taste(key.NameEscape, 0)
-		l.fenst = image.Pt(700, 1000)
+		l.fenst = image.Pt(700, 1100)
 		l.setle()
 		_, hoch := werkzeugRahmen(l.gtx(), ws)
 		l.klick(mittenPunkt(vornVon(hoch)))
 		if r := l.e.menue.rahmen[0]; !l.e.menue.offen || r.Min.Y < hoch.Max.Y || r.Min.X != hoch.Min.X {
-			t.Errorf("700 × 1000: Farbliste hängt nicht unter dem Farbfeld: %v, Farbfeld %v", r, hoch)
+			t.Errorf("700 × 1100: Farbliste hängt nicht unter dem Farbfeld: %v, Farbfeld %v", r, hoch)
 		}
 	}
 	l.e.s.Auswahl = 0

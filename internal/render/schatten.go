@@ -73,28 +73,9 @@ func schattenUnter(obj *image.NRGBA, s document.Schatten, ziel image.Rectangle, 
 	return out
 }
 
-// kastenBreiten sind die Breiten dreier Kastenfilter, deren Folge eine Gauß-Unschärfe mit σ annähert (Kovarianz gleich,
-// ungerade Breiten).
-func kastenBreiten(sigma float64) [3]int {
-	const n = 3
-	ideal := math.Sqrt(12*sigma*sigma/n + 1)
-	wl := int(math.Floor(ideal))
-	if wl%2 == 0 {
-		wl--
-	}
-	wl = max(wl, 1)
-	wu := wl + 2
-	m := int(math.Round((12*sigma*sigma - n*float64(wl*wl) - 4*n*float64(wl) - 3*n) / (-4*float64(wl) - 4)))
-	var b [3]int
-	for i := range b {
-		if i < m {
-			b[i] = wl
-		} else {
-			b[i] = wu
-		}
-	}
-	return b
-}
+// kastenBreiten sind die Breiten dreier Kastenfilter, deren Folge eine Gauß-Unschärfe mit σ annähert; dieselbe
+// Rechnung wie das Weichzeichnen der Schwärzung (document.KastenBreiten, ADR-0058).
+func kastenBreiten(sigma float64) [3]int { return document.KastenBreiten(sigma) }
 
 // weichzeichnen zeichnet die Maske m (Breite w, Höhe h) mit σ weich; außerhalb gilt 0.
 func weichzeichnen(m []float32, w, h int, sigma float64) {

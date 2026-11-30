@@ -1,0 +1,33 @@
+# Sichtprobe ADR-0058 (Karte #331): Werkzeug Weichzeichnen neben Verpixeln, Hinweise, zu schmaler Bereich, Übersicht.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/weichzeichnen-331.txt --bild scripts/drehbuecher/ocr-testbild-1200x800.png --breite 1200 --hoehe 800
+# Erwartet:
+#  01 Werkzeug Weichzeichnen aktiv (Knopf nach Verpixeln grün, Symbol: Rahmen mit nach rechts dünner werdenden
+#     Balken); rechte Leiste: Kopf „Weichzeichnen“, Hinweis „… endgültig überschrieben. Weichgezeichneter Text lässt
+#     sich manchmal zurückraten — für Geheimes Schwärzen nehmen.“; Fußzeile „… für Geheimes Schwärzen nehmen.“ ganz.
+#  02 Zeile „Serial number …“ weich und unlesbar, ohne Rand nach außen (Weiß ringsum bleibt weiß, keine dunkle Kante
+#     über den Bereich hinaus); „Error 404“ darüber mit P verpixelt zum Vergleich.
+#  03 Zoom 1:1 (Strg+1), ein Rahmen 7 Pixel breit: schwarzer Streifen, Fußzeile „Zu schmal zum Weichzeichnen; der
+#     Bereich wurde stattdessen geschwärzt.“ (bei 67 % wäre er unter der Mindestgröße und täte nichts)
+#  04 Übersicht F1: Werkzeuge mit „Weichzeichnen U“, „Bibliothek / Einstellungen“ als eine Zeile; keine Rollleiste.
+warte 800
+taste U
+warte 300
+foto 01-werkzeug
+ziehe 105 300 500 345
+warte 400
+taste P
+warte 200
+ziehe 105 250 410 290
+warte 400
+foto 02-weich-und-mosaik
+taste U
+warte 200
+taste Strg+1
+warte 400
+ziehe 600 330 607 420
+warte 400
+foto 03-schmal
+taste F1
+warte 500
+foto 04-uebersicht
+taste Escape

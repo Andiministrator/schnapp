@@ -203,7 +203,8 @@ func tastenTabelle() []taste {
 		wz("L", canvas.WerkzeugSpotlight), // L wie light; allein frei, Strg+L bleibt Sperren (ADR-0053 Punkt 7)
 		wz("B", canvas.WerkzeugSchwaerzen),
 		wz("P", canvas.WerkzeugVerpixeln),
-		wz("C", canvas.WerkzeugZuschneiden), // ohne Strg; Strg+C bleibt Kopieren
+		wz("U", canvas.WerkzeugWeichzeichnen), // U wie unscharf; allein frei, B ist Schwärzen (ADR-0058 Punkt 1)
+		wz("C", canvas.WerkzeugZuschneiden),   // ohne Strg; Strg+C bleibt Kopieren
 		wz("X", canvas.WerkzeugStauchen),
 	}
 }

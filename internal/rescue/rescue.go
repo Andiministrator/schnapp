@@ -130,6 +130,7 @@ type Schwaerzung struct {
 	Block   int    `json:"block,omitempty"`
 	Farbe   string `json:"farbe"` // #rrggbbaa
 	Mosaik  int    `json:"mosaik,omitempty"`
+	Weich   int    `json:"weich,omitempty"` // σ beim Weichzeichnen (ADR-0058 Punkt 6)
 }
 
 // Kopie ist eine Rettungskopie.
@@ -180,7 +181,7 @@ func Erzeuge(d *document.Dokument, k Kennung, jetzt time.Time) (_ Kopie, fehler 
 	for _, s := range liste {
 		r, c := s.Bereich, s.Art.Farbe
 		kp.Schwaerzungen = append(kp.Schwaerzungen, Schwaerzung{
-			Bereich: [4]int{r.Min.X, r.Min.Y, r.Max.X, r.Max.Y}, Block: s.Art.Block, Mosaik: s.Art.Mosaik,
+			Bereich: [4]int{r.Min.X, r.Min.Y, r.Max.X, r.Max.Y}, Block: s.Art.Block, Mosaik: s.Art.Mosaik, Weich: s.Art.Weich,
 			Farbe: fmt.Sprintf("#%02x%02x%02x%02x", c.R, c.G, c.B, c.A),
 		})
 	}
@@ -369,7 +370,8 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 			return fmt.Errorf("%w: Farbe %q", ErrFormat, s.Farbe)
 		}
 		r := image.Rect(s.Bereich[0], s.Bereich[1], s.Bereich[2], s.Bereich[3])
-		liste = append(liste, document.SchwaerzAngabe{Bereich: r, Art: document.Schwaerzung{Block: s.Block, Farbe: c, Mosaik: s.Mosaik}})
+		liste = append(liste, document.SchwaerzAngabe{Bereich: r, Art: document.Schwaerzung{Block: s.Block, Farbe: c, Mosaik: s.Mosaik,
+			Weich: s.Weich}})
 	}
 	// Schwärzungen vorab ohne Pixel prüfen und gegen den Platz im Verlauf rechnen (F-412).
 	if err := pruefeBudget(d, liste, d.VerlaufPlatz()); err != nil {

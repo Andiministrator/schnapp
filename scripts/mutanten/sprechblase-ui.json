@@ -297,7 +297,7 @@
     "name": "UB43 Werkzeugleiste schrumpft nur bis 18 dp",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "werkzeugKnopfMinDp = 13",
+    "alt": "werkzeugKnopfMinDp = 12",
     "neu": "werkzeugKnopfMinDp = 18"
   },
   {

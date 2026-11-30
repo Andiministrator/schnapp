@@ -443,10 +443,10 @@ func TestTafelOeffnenUndSchliessen(t *testing.T) {
 	if l.e.einst.offen {
 		t.Error("Abbrechen schließt nicht")
 	}
-	// Die Hilfe (F1) nennt das Kürzel.
+	// Die Hilfe (F1) nennt das Kürzel, seit dem Weichzeichnen (ADR-0058) im Paar mit der Bibliothek.
 	gefunden := false
 	for _, z := range l.e.hilfeZeilen() {
-		gefunden = gefunden || (z.text == "Settings…" && z.taste == "Ctrl+,")
+		gefunden = gefunden || (z.text == "Library / settings" && strings.HasSuffix(z.taste, " / Ctrl+,"))
 	}
 	if !gefunden {
 		t.Error("Hilfe nennt Strg+, nicht")

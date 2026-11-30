@@ -115,6 +115,8 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktDoppeln: {aktLoeschen, func() string { return i18n.T("Duplicate / delete") }},
 	// Farbe vom Bildschirm (ADR-0054): noch eine Zeile, noch ein Paar.
 	aktFarbenTauschen: {aktBildschirmFarbe, func() string { return i18n.T("Swap colors / pick color from screen") }},
+	// Werkzeug Weichzeichnen (ADR-0058): noch eine Zeile, noch ein Paar.
+	aktBibliothek: {aktEinstellungen, func() string { return i18n.T("Library / settings") }},
 }
 
 // hilfePaarZweite sind die zweiten Handlungen der Paare.

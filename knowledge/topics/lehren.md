@@ -1691,3 +1691,18 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
 - **Testgoroutinen enden vor dem Zurücksetzen der Nähte**: Startet ein Test eine Goroutine, die eine Naht erst später
   liest, und kehrt vorher zurück, ruft sie nach dem `Cleanup` die echte Funktion (hier: das echte Druck-Portal, Panic
   „nil context“). Auf ihr Ende warten (`<-fertig`).
+
+## Weichzeichnen (30.11.2026, Sprint 14, ADR-0058, Karte #331)
+
+- **Rechenkerne gegen eine einfache Referenz prüfen, nicht gegen Eigenschaften.** Die Tests „außen unverändert, innen
+  grau, gleichmäßige Fläche bleibt gleich, mehrere Kerne wie einer“ ließen acht Mutanten durch, darunter eine
+  senkrechte Summe, die schon überschriebene Zeilen abzog. Erst `referenzWeich` (je Wert das Fenster neu aus einer
+  Kopie) mit Gleichheit auf Zufallswerten fängt sie.
+- **Toleranz-Tests prüfen das Optimum, nicht nur „nah genug“.** `|σ_Kästen − σ| ≤ 0,6` hielt auch die falschen
+  Kastenbreiten aus; der Vergleich mit allen Mischungen aus `wl` und `wl+2` fängt sie — die Basisbreite dafür im Test
+  unabhängig rechnen, sonst prüft er den Fehler gegen sich selbst.
+- **Ganzzahldivision je Wert ist teuer:** Kasten-Mittel über den Kehrwert (`teiler`, exakt für Breiten < 256 und
+  16-Bit-Summen, Test über alle Zähler) und senkrecht zeilenweise mit Ring statt spaltenweise: 4K von 0,53 s auf 0,11 s.
+- **Ein neues Werkzeug kostet eine Zeile in F1 und Platz in der Werkzeugleiste:** `TestHilfeZeigtImStartfensterAlleZeilen`
+  verlangt ein neues Paar (`hilfePaare`), `werkzeugKnopfMinDp` sinkt (jetzt 12), Tests mit festen Fensterhöhen für die
+  Farbliste rücken nach (#223 soll das mit Werkzeug-Gruppen beenden).

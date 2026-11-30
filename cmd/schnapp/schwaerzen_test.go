@@ -73,8 +73,9 @@ var datenURI = regexp.MustCompile(`data:image/png;base64,([A-Za-z0-9+/=]+)`)
 // nicht nur deshalb grün ist, weil er nichts findet.
 func TestSchwaerzenInKeinemAusgang(t *testing.T) {
 	for name, sw := range map[string]document.Schwaerzung{
-		"schwärzen": {Farbe: color.NRGBA{A: 255}},
-		"verpixeln": {Block: 12, Mosaik: 24},
+		"schwärzen":     {Farbe: color.NRGBA{A: 255}},
+		"verpixeln":     {Block: 12, Mosaik: 24},
+		"weichzeichnen": {Weich: canvas.WeichGrund}, // ADR-0058 Punkt 9: Magenta und Grün mitteln sich zu Grau
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := testBibliothek(t)

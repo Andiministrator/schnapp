@@ -343,17 +343,17 @@ type editor struct {
 	// knoepfe: Werkzeugleiste links, Farbfeld und die anklickbaren Felder der Fußzeile (ADR-0031). Alle übrigen
 	// Handlungen stehen in der Menüzeile.
 	knoepfe struct {
-		auswahl, pfeil, kasten, text, nummer, farbe  widget.Clickable
-		sprechblase                                  widget.Clickable // Werkzeug Sprechblase (ADR-0021 Nachtrag 13)
-		lupe                                         widget.Clickable // Werkzeug Lupe (ADR-0033)
-		ellipse                                      widget.Clickable // Werkzeug Ellipse (ADR-0047)
-		textmarker                                   widget.Clickable // Werkzeug Textmarker (ADR-0048)
-		freihand                                     widget.Clickable // Werkzeug Freihand (ADR-0049)
-		stempel                                      widget.Clickable // Werkzeug Stempel (ADR-0052)
-		spotlight                                    widget.Clickable // Werkzeug Spotlight (ADR-0053)
-		fuellung, tausch                             widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
-		schwaerzen, verpixeln, zuschneiden, stauchen widget.Clickable
-		fussFarbe, fussZoom                          widget.Clickable
+		auswahl, pfeil, kasten, text, nummer, farbe         widget.Clickable
+		sprechblase                                         widget.Clickable // Werkzeug Sprechblase (ADR-0021 Nachtrag 13)
+		lupe                                                widget.Clickable // Werkzeug Lupe (ADR-0033)
+		ellipse                                             widget.Clickable // Werkzeug Ellipse (ADR-0047)
+		textmarker                                          widget.Clickable // Werkzeug Textmarker (ADR-0048)
+		freihand                                            widget.Clickable // Werkzeug Freihand (ADR-0049)
+		stempel                                             widget.Clickable // Werkzeug Stempel (ADR-0052)
+		spotlight                                           widget.Clickable // Werkzeug Spotlight (ADR-0053)
+		fuellung, tausch                                    widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
+		schwaerzen, verpixeln, weich, zuschneiden, stauchen widget.Clickable
+		fussFarbe, fussZoom                                 widget.Clickable
 	}
 	// seiteZu: Die rechte Leiste ist eingeklappt (Ansicht → Seitenleiste, Strg+Umschalt+B; ADR-0031 Punkt 3). Der
 	// Nullwert zeigt sie, sofern das Fenster breit genug ist (seiteSichtbar).
@@ -1841,7 +1841,11 @@ func (e *editor) zeiger(gtx layout.Context) {
 		case pointer.Release:
 			e.s.Loslassen(p)
 			if e.s.NimmVerpixelnErsetzt() {
-				e.melde(i18n.T("Too narrow to pixelate; the area was blacked out instead."), false)
+				if e.s.Werkzeug == canvas.WerkzeugWeichzeichnen {
+					e.melde(i18n.T("Too narrow to blur; the area was blacked out instead."), false)
+				} else {
+					e.melde(i18n.T("Too narrow to pixelate; the area was blacked out instead."), false)
+				}
 			}
 			if e.s.NimmRahmenZuKlein() {
 				e.melde(i18n.T("The area is too small to redact at this zoom; zoom in or draw a larger area."), false)
@@ -3222,7 +3226,8 @@ func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(d
 }
 
 // werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, K, N, S, M,
-// L, B, P, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053).
+// L, B, P, U, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053,
+// ADR-0058).
 func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 	k := &e.knoepfe
 	return []werkzeugKnopf{
@@ -3240,6 +3245,7 @@ func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 		{&k.spotlight, canvas.WerkzeugSpotlight, i18n.T("Spotlight")},
 		{&k.schwaerzen, canvas.WerkzeugSchwaerzen, i18n.T("Redact")},
 		{&k.verpixeln, canvas.WerkzeugVerpixeln, i18n.T("Pixelate")},
+		{&k.weich, canvas.WerkzeugWeichzeichnen, i18n.T("Blur")},
 		{&k.zuschneiden, canvas.WerkzeugZuschneiden, i18n.T("Crop")},
 		{&k.stauchen, canvas.WerkzeugStauchen, i18n.T("Cut out")},
 	}
@@ -3340,6 +3346,8 @@ func (e *editor) hinweis() string {
 		return i18n.T("Drag over the area to black out. The pixels are overwritten for good once saved.")
 	case canvas.WerkzeugVerpixeln:
 		return i18n.T("Drag over the area to pixelate. The pixels are overwritten for good once saved.")
+	case canvas.WerkzeugWeichzeichnen:
+		return i18n.T("Drag over the area to blur. Overwritten for good once saved; for secrets use Redact.")
 	case canvas.WerkzeugZuschneiden:
 		// Zuschneiden ist kein Schwärzen: Das Weggeschnittene bleibt im Original der Arbeitsdatei (ADR-0023 Punkt 8).
 		return i18n.T("Drag the edges or corners inwards, or drag a new frame. Double-click: whole image again. Cropped parts stay in the working file; redact what must go.")

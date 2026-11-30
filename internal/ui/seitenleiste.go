@@ -139,6 +139,8 @@ func seitenHinweisText(h canvas.SeitenHinweis) string {
 		return i18n.T("The pixels are overwritten for good once saved.")
 	case canvas.SeitenHinweisOriginal:
 		return i18n.T("Removed parts stay in the working file; redact what must go.")
+	case canvas.SeitenHinweisWeich:
+		return i18n.T("The pixels are overwritten for good once saved. Blurred text can sometimes be guessed back — use Redact for secrets.")
 	case canvas.SeitenHinweisKeineNaht:
 		return i18n.T("The seam style applies once a part is cut out.")
 	}

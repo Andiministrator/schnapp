@@ -16,6 +16,7 @@ const (
 	SeitenHinweisEndgueltig               // Schwärzen, Verpixeln: Pixel werden beim Speichern endgültig überschrieben
 	SeitenHinweisOriginal                 // Zuschneiden, Stauchen: das Weggenommene bleibt in der Arbeitsdatei
 	SeitenHinweisKeineNaht                // Stauchen ohne Naht: die Kantenform wirkt erst mit einer Naht
+	SeitenHinweisWeich                    // Weichzeichnen: endgültig, aber nicht sicher; für Geheimes Schwärzen (ADR-0058)
 )
 
 // SeitenInhalt beschreibt die rechte Leiste.
@@ -141,6 +142,8 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 		i.Hinweis = SeitenHinweisNichts
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln:
 		i.Hinweis = SeitenHinweisEndgueltig
+	case WerkzeugWeichzeichnen:
+		i.Hinweis = SeitenHinweisWeich
 	case WerkzeugZuschneiden:
 		i.Hinweis = SeitenHinweisOriginal
 	case WerkzeugStauchen:

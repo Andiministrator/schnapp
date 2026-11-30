@@ -1,0 +1,205 @@
+[
+  {
+    "name": "WZ1 Weichzeichnen nie ausgeführt",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\tif s.Weich > 0 {\n\t\td.weichzeichne(r, s.Weich)",
+    "neu": "\tif false {\n\t\td.weichzeichne(r, s.Weich)"
+  },
+  {
+    "name": "WZ2 Obergrenze für σ fehlt",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\tif s.Weich < 0 || s.Weich > MaxWeich {",
+    "neu": "\tif s.Weich < 0 {"
+  },
+  {
+    "name": "WZ3 Weich mit Block erlaubt",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\tif s.Weich > 0 && s.Block != 0 {",
+    "neu": "\tif false && s.Block != 0 {"
+  },
+  {
+    "name": "WZ4 zu schmaler Bereich wird weichgezeichnet",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\tif s.Weich > 0 && (r.Dx() < MinBlock || r.Dy() < MinBlock) {",
+    "neu": "\tif false && (r.Dx() < MinBlock || r.Dy() < MinBlock) {"
+  },
+  {
+    "name": "WZ5 Weichzeichnen verlangt eine deckende Farbe",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\tif s.Weich == 0 && s.Block <= 0 && s.Farbe.A != 255 {",
+    "neu": "\tif s.Block <= 0 && s.Farbe.A != 255 {"
+  },
+  {
+    "name": "WZ6 nicht vormultipliziert",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tq[k] = uint16((uint32(p[k])*0x101*a + 0x7FFF) / 0xFFFF)",
+    "neu": "\t\tq[k] = uint16(uint32(p[k]) * 0x101)"
+  },
+  {
+    "name": "WZ7 Rückrechnung ohne Rundung",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tp[k] = uint8(min(255, (uint32(q[k])*255+a/2)/a))",
+    "neu": "\t\tp[k] = uint8(min(255, (uint32(q[k])*255)/a))"
+  },
+  {
+    "name": "WZ8 Deckung ohne Rundung zurück",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\tp[3] = uint8((a*255 + 0x7FFF) / 0xFFFF)",
+    "neu": "\tp[3] = uint8(a / 0x101)"
+  },
+  {
+    "name": "WZ9 nur ein Kasten statt drei",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\tfor _, b := range KastenBreiten(float64(sigma)) {",
+    "neu": "\tfor _, b := range [1]int{KastenBreiten(float64(sigma))[0]} {"
+  },
+  {
+    "name": "WZ10 Kastenbreiten ohne kleinere",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif i < m {\n\t\t\tb[i] = wl",
+    "neu": "\t\tif i < m-3 {\n\t\t\tb[i] = wl"
+  },
+  {
+    "name": "WZ11 Kehrwert ohne +1",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "inv: 1<<32/uint64(b) + 1,",
+    "neu": "inv: 1<<32/uint64(b),"
+  },
+  {
+    "name": "WZ12 Kasten ohne Rundung",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "halb: uint64(b / 2)}",
+    "neu": "halb: 0}"
+  },
+  {
+    "name": "WZ13 Spaltenstreifen lassen eine Spalte aus",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "kastenSenkrecht(buf, w, h, 4*(k*w/kerne), 4*((k+1)*w/kerne), rad)",
+    "neu": "kastenSenkrecht(buf, w, h, 4*(k*w/kerne), 4*((k+1)*w/kerne)-4, rad)"
+  },
+  {
+    "name": "WZ14 senkrecht zieht die überschriebene Zeile ab",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif y-rad > 0 {\n\t\t\traus = platz(y - rad)",
+    "neu": "\t\tif y-rad > 0 {\n\t\t\traus = zeile(y - rad)"
+  },
+  {
+    "name": "WZ15 waagerecht ohne Rand-Klemme beim Hinzunehmen",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif rein >= n {\n\t\t\trein = n - 1",
+    "neu": "\t\tif rein >= n {\n\t\t\trein = 0"
+  },
+  {
+    "name": "WZ16 Werkzeug macht ein Mosaik",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase WerkzeugWeichzeichnen:\n\t\treturn SchwaerzWeich",
+    "neu": "\tcase WerkzeugWeichzeichnen:\n\t\treturn SchwaerzMosaik"
+  },
+  {
+    "name": "WZ17 σ ohne Faktor",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler)",
+    "neu": "max(WeichGrund, min(px.Dx(), px.Dy())/WeichTeiler)"
+  },
+  {
+    "name": "WZ18 σ nach der längeren Seite",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler)",
+    "neu": "max(WeichGrund*d.KantenFaktor(), max(px.Dx(), px.Dy())/WeichTeiler)"
+  },
+  {
+    "name": "WZ19 schmaler Bereich nicht geschwärzt",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif kurz >= document.MinBlock {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, px)}",
+    "neu": "\t\tif true {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, px)}"
+  },
+  {
+    "name": "WZ20 Weichzeichnen überschreibt keine Pixel",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn w == WerkzeugSchwaerzen || w == WerkzeugVerpixeln || w == WerkzeugWeichzeichnen",
+    "neu": "\treturn w == WerkzeugSchwaerzen || w == WerkzeugVerpixeln"
+  },
+  {
+    "name": "WZ21 Leiste ohne ehrlichen Hinweis",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ti.Hinweis = SeitenHinweisWeich",
+    "neu": "\t\ti.Hinweis = SeitenHinweisEndgueltig"
+  },
+  {
+    "name": "WZ22 annotate blur schwärzt",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\tcase \"blur\":\n\t\treturn canvas.SchwaerzWeich",
+    "neu": "\tcase \"blur\":\n\t\treturn canvas.SchwaerzSchwarz"
+  },
+  {
+    "name": "WZ23 annotate blur zählt nicht zum Budget",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "func schwaerzTyp(t string) bool { return t == \"redact\" || t == \"pixelate\" || t == \"blur\" }",
+    "neu": "func schwaerzTyp(t string) bool { return t == \"redact\" || t == \"pixelate\" }"
+  },
+  {
+    "name": "WZ24 Rettungskopie ohne σ",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "Mosaik: s.Art.Mosaik, Weich: s.Art.Weich,",
+    "neu": "Mosaik: s.Art.Mosaik,"
+  },
+  {
+    "name": "WZ25 Rettungskopie wendet σ nicht an",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tWeich: s.Weich}",
+    "neu": "\t\t\tWeich: 0}"
+  },
+  {
+    "name": "WZ26 Taste U fehlt",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\twz(\"U\", canvas.WerkzeugWeichzeichnen),",
+    "neu": "\t\twz(\"Q\", canvas.WerkzeugWeichzeichnen),"
+  },
+  {
+    "name": "WZ27 Symbol des Verpixelns",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn icons.Weichzeichnen",
+    "neu": "\t\treturn icons.Verpixeln"
+  },
+  {
+    "name": "WZ28 Meldung „zu schmal“ spricht vom Verpixeln",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif e.s.Werkzeug == canvas.WerkzeugWeichzeichnen {",
+    "neu": "\t\t\t\tif false {"
+  },
+  {
+    "name": "WZ29 Fußzeile ohne Hinweis zum Weichzeichnen",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugWeichzeichnen:\n\t\treturn i18n.T(\"Drag over the area to blur.",
+    "neu": "\tcase -1:\n\t\treturn i18n.T(\"Drag over the area to blur."
+  }
+]

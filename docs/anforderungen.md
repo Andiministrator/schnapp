@@ -28,7 +28,7 @@ das auch als einfaches Bildbearbeitungsprogramm taugt. ksnip und Spectacle sind 
 - **A-20** Pfeile gerade und **gebogen** (um etwas herum), Kästen, Ellipsen, Linien, Textmarker, Freihand. (Linien: umgesetzt als Pfeil ohne Spitze, ADR-0021 Nachträge 19 und 20. Ellipse: umgesetzt, ADR-0047. Textmarker gerade/gebogen: umgesetzt, ADR-0048; Freihand und freier Textmarker: umgesetzt, ADR-0049.)
 - **A-21** Schritt-Nummern, die selbst hochzählen; Sprechblasen; Text mit Hintergrund.
 - **A-22** Lupe (Ausschnitt vergrößert daneben), Spotlight (Rest abdunkeln), Schnellstile (gespeicherte Farb- und
-  Strichsätze). (Lupe: umgesetzt, ADR-0033/0050. Schnellstile: umgesetzt, ADR-0037. Spotlight: umgesetzt als Abdunkeln, ADR-0053; Weichzeichnen außerhalb offen.)
+  Strichsätze). (Lupe: umgesetzt, ADR-0033/0050. Schnellstile: umgesetzt, ADR-0037. Spotlight: umgesetzt als Abdunkeln, ADR-0053; Weichzeichnen außerhalb offen; Weichzeichnen als Schwärzungsart: umgesetzt, ADR-0058.)
 - **A-23** **Stauchen:** aus der Mitte einen Teil herausschneiden (lange Website: Header und Footer zeigen), nicht
   zerstörend (Original bleibt, Schnitt ist eine Angabe), mit Zackenkante.
 

@@ -548,10 +548,16 @@ func pruefeSchwaerzung(bild, r image.Rectangle, s Schwaerzung) (image.Rectangle,
 	if s.Mosaik < 0 || s.Mosaik > MaxMosaik {
 		return r, s, fmt.Errorf("document: Mosaik %d außerhalb 0..%d", s.Mosaik, MaxMosaik)
 	}
+	if s.Weich < 0 || s.Weich > MaxWeich {
+		return r, s, fmt.Errorf("document: Weichzeichnen %d außerhalb 0..%d", s.Weich, MaxWeich)
+	}
+	if s.Weich > 0 && s.Block != 0 {
+		return r, s, fmt.Errorf("document: Weichzeichnen und Verpixeln zugleich")
+	}
 	if s.Block > 0 && s.Block < MinBlock {
 		return r, s, fmt.Errorf("document: Blockgröße %d kleiner als %d", s.Block, MinBlock)
 	}
-	if s.Block <= 0 && s.Farbe.A != 255 {
+	if s.Weich == 0 && s.Block <= 0 && s.Farbe.A != 255 {
 		// Eine durchsichtige Füllung (etwa der Nullwert) hinterließe ein Loch statt einer Schwärzung.
 		return r, s, fmt.Errorf("document: Schwärzungsfarbe muss deckend sein")
 	}
@@ -562,6 +568,10 @@ func pruefeSchwaerzung(bild, r image.Rectangle, s Schwaerzung) (image.Rectangle,
 	if s.Block > 0 && (r.Dx() < MinBlock || r.Dy() < MinBlock) {
 		// Ein schmaler Bereich lässt sich nicht wirksam verpixeln (ein Block über 1 Pixel ändert nichts).
 		return r, s, fmt.Errorf("document: Bereich zum Verpixeln kleiner als %d Pixel — schwärzen statt verpixeln", MinBlock)
+	}
+	if s.Weich > 0 && (r.Dx() < MinBlock || r.Dy() < MinBlock) {
+		// Ein schmaler Bereich wird nur in einer Richtung gemittelt (ADR-0058 Punkt 4).
+		return r, s, fmt.Errorf("document: Bereich zum Weichzeichnen kleiner als %d Pixel — schwärzen statt weichzeichnen", MinBlock)
 	}
 	if s.Block > max(r.Dx(), r.Dy()) {
 		// Ein Block größer als der Bereich ist ein einziger Block; ohne Klemme liefe bloecke bei riesigen Werten (etwa aus

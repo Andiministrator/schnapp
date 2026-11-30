@@ -118,12 +118,13 @@ var (
 		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
 		"redact":    {"from", "to"},
 		"pixelate":  {"from", "to"},
+		"blur":      {"from", "to"}, // ADR-0058 Punkt 8
 	}
 	pflicht = map[string][]string{
 		"arrow": {"from", "to"}, "rect": {"from", "to"}, "ellipse": {"from", "to"}, "freehand": {"points"},
 		"spotlight": {"from", "to"},
 		"text":      {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
-		"redact": {"from", "to"}, "pixelate": {"from", "to"},
+		"redact": {"from", "to"}, "pixelate": {"from", "to"}, "blur": {"from", "to"},
 	}
 )
 
@@ -193,7 +194,7 @@ func Lies(r io.Reader) ([]Eintrag, error) {
 		}
 		ok, bekannt := erlaubt[e.Type]
 		if !bekannt {
-			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, stamp, redact, pixelate)", e.Type)}
+			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, stamp, redact, pixelate, blur)", e.Type)}
 		}
 		for k, v := range schluessel {
 			if k == "type" {
@@ -305,6 +306,20 @@ func imBild(d *document.Dokument, p *Punkt) bool {
 	return endlich(p[0]) && endlich(p[1]) && p[0] >= 0 && p[1] >= 0 && p[0] <= float64(g.X) && p[1] <= float64(g.Y)
 }
 
+// schwaerzTyp meldet, ob t ein Typ ist, der Pixel überschreibt (Schwärzen, Verpixeln, Weichzeichnen).
+func schwaerzTyp(t string) bool { return t == "redact" || t == "pixelate" || t == "blur" }
+
+// schwaerzArt liefert die Art der Schwärzung zum Typ t (ADR-0058 Punkt 8).
+func schwaerzArt(t string) canvas.SchwaerzArt {
+	switch t {
+	case "pixelate":
+		return canvas.SchwaerzMosaik
+	case "blur":
+		return canvas.SchwaerzWeich
+	}
+	return canvas.SchwaerzSchwarz
+}
+
 // pruefeSchwaerzFlaeche summiert vorab die Fläche aller Schwärzungen und Verpixelungen der Liste im Original und lehnt
 // die Liste ab, wenn sie mehr Pixelkopien in den Rückgängig-Verlauf legte, als er ohne Verwerfen aufnimmt (4 Bytes je
 // Pixel ≤ d.VerlaufPlatz(), derselbe Maßstab wie beim Anwenden einer Rettungskopie, F-412). Das begrenzt zugleich die
@@ -314,11 +329,11 @@ func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
 	platz := d.VerlaufPlatz()
 	var bedarf int64
 	for i, e := range es {
-		if e.Type != "redact" && e.Type != "pixelate" || e.From == nil || e.To == nil || !imBild(d, e.From) || !imBild(d, e.To) {
+		if !schwaerzTyp(e.Type) || e.From == nil || e.To == nil || !imBild(d, e.From) || !imBild(d, e.To) {
 			continue
 		}
 		r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
-		px, sw, _, ok := canvas.SchwaerzBereich(d, r, e.Type == "pixelate")
+		px, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))
 		if !ok {
 			continue
 		}
@@ -327,7 +342,7 @@ func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
 			continue
 		}
 		if bedarf += 4 * int64(q.Dx()) * int64(q.Dy()); bedarf > platz { // q liegt im Bild: kein Überlauf
-			return &Fehler{i, fmt.Sprintf("the redacted and pixelated areas of this list together exceed %d megapixels; "+
+			return &Fehler{i, fmt.Sprintf("the redacted, pixelated and blurred areas of this list together exceed %d megapixels; "+
 				"use several lists", platz/4/1_000_000)}
 		}
 	}
@@ -614,7 +629,7 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			}
 			h := document.Pt(k/2, k/2)
 			o = document.Stempel{Name: z.Name, Bereich: document.R(p.Minus(h), p.Plus(h)), Farbe: c, Grund: g}
-		case "redact", "pixelate":
+		case "redact", "pixelate", "blur":
 			for _, q := range []struct {
 				name string
 				p    *Punkt
@@ -624,7 +639,7 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				}
 			}
 			r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
-			px, sw, _, ok := canvas.SchwaerzBereich(d, r, e.Type == "pixelate")
+			px, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))
 			if !ok || r.Breite() <= 0 || r.Hoehe() <= 0 {
 				return erg, f("the area is empty")
 			}

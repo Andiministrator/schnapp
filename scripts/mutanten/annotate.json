@@ -45,8 +45,8 @@
     "name": "A202-7 Verpixeln schwärzt immer",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\t\tpx, sw, _, ok := canvas.SchwaerzBereich(d, r, e.Type == \"pixelate\")",
-    "neu": "\t\t\tpx, sw, _, ok := canvas.SchwaerzBereich(d, r, false)"
+    "alt": "\t\t\tpx, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))",
+    "neu": "\t\t\tpx, sw, _, ok := canvas.SchwaerzBereich(d, r, canvas.SchwaerzSchwarz)"
   },
   {
     "name": "A202-8 Punkt mit einer Zahl angenommen",
