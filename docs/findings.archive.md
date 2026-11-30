@@ -1126,6 +1126,10 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1210 | [B] | P3 | Sprint 14 | **„Zu schmal“ beim Weichzeichnen am Bereich samt verborgenem Streifen gemessen** (Q-5). | behoben 0cdf621: kürzere Seite in der Ansicht, Test, Mutant WZ44 |
 | F-1211 | [D] | P3 | Sprint 14 | **Lehren ohne die Lehre aus der Kritik zu #331** (Q-6). | behoben 0cdf621 |
 | F-1212 | [S] | P3 | Sprint 14 | **Mosaik über einer Naht nahm den verborgenen Streifen ins Gesamtmittel** (Sitzungskritik V-1; Stand aus ADR-0022). | behoben 0cdf621: `mittelSichtbar`, Test, Mutant WZ45 (ADR-0058 Nachtrag 2 Punkt 5) |
+| F-1213 | [V] | P2 | Sprint 14 | **Mosaik-Mittel: Spaltenstreifen und Sollwert ungetestet** (Prüfung 0cdf621, Fable, R-1): fünf Mutationen überlebten, zwei öffneten F-1212 für Spaltenstreifen wieder. | behoben 636b5f4: Test beider Achsen mit absolutem Sollwert, Mutanten WZ46–WZ48, WZ51 (ADR-0058 Nachtrag 3) |
+| F-1214 | [V] | P3 | Sprint 14 | **Rückfall „Bereich ganz im Streifen“ ungetestet** (R-2). | behoben 636b5f4: Test, Mutant WZ49 |
+| F-1215 | [K] | P3 | Sprint 14 | **Mosaik maß „zu schmal“ am Bereich im Original, Weichzeichnen an der Ansicht** (R-3). | behoben 636b5f4: beide an der Ansicht, Test (ADR-0022 Nachtrag 4) |
+| F-1216 | [S] | P3 | Sprint 14 | **Blockmittel ohne Mosaik teilte nicht an Streifenkanten** (R-4, Vermutung; nur über Rettungskopie oder Beispiel-Daten erreichbar). | behoben 636b5f4: `mittelSichtbar` je Block, Test, Mutant WZ50 |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
