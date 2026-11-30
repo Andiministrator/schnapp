@@ -33,71 +33,200 @@ func effektKosten(d *document.Dokument) float64 {
 }
 
 // mitEffekten legt die Effekte e um das Ansichtsbild b (Fläche ab (0, 0)) und liefert das Bild der Effektgröße mit
-// Fläche ab (0, 0); ohne Effekte b selbst.
+// Fläche ab (0, 0); ohne Effekte b selbst. Neben b entsteht nur das Ergebnis: Bild und Rahmen kommen pixelweise aus
+// kontur, der Schatten in Kacheln (ADR-0060 Nachtrag 3, F-1241).
 func mitEffekten(b *image.NRGBA, e document.Bildeffekte) *image.NRGBA {
 	if e.Leer() {
 		return b
 	}
-	g := b.Rect.Size()
-	r := document.EffektRahmenVon(g, e)
-	out := gerahmt(b, e)
+	r := document.EffektRahmenVon(b.Rect.Size(), e)
+	ko := neueKontur(b, e)
+	out := image.NewNRGBA(r)
+	var loch image.Rectangle // deckende Bildpixel: kein Schatten darunter
 	if e.Schatten.Sichtbar() {
-		out = schattenUnter(out, e.Schatten, r, true)
+		// Unter deckenden Bildpixeln bleibt vom Schatten nichts (Over mit Deckkraft 255 ergibt das Bildpixel): diese
+		// Fläche rechnet der Renderer nicht.
+		es := neuerEffektSchatten(e.Schatten, r)
+		f := e.Schatten.Farbe
+		loch = ko.deckendesInneres()
+		es.kacheln(ohne(r, loch), ko.zeile, func(y, x0 int, a []uint8) {
+			i := out.PixOffset(x0, y)
+			for j, al := range a {
+				if al == 0 {
+					continue
+				}
+				p := out.Pix[i+4*j : i+4*j+4 : i+4*j+4]
+				p[0], p[1], p[2], p[3] = f.R, f.G, f.B, al
+			}
+		})
 	}
+	ko.ueber(out, e.Schatten.Sichtbar(), loch)
 	out.Rect = out.Rect.Sub(r.Min) // dieselben Pixel, Lage ab (0, 0)
 	return out
 }
 
-// gerahmt liefert Bild und Rahmen auf der Kontur (Fläche EffektKontur in Ansichtskoordinaten): das Bild an der inneren
-// Kontur abgeschnitten, der Rahmen im Band bis zur äußeren (ADR-0060 Punkt 2).
-func gerahmt(b *image.NRGBA, e document.Bildeffekte) *image.NRGBA {
-	g := b.Rect.Size()
-	k := document.EffektKontur(g, e)
-	ansicht := image.Rectangle{Max: g}
-	aussen, innen := document.EckRadien(g, e)
-	out := image.NewNRGBA(k)
-	draw.Draw(out, ansicht, b, b.Rect.Min, draw.Src)
-	rahmen := e.MitRahmen()
-	// Rahmen: das Band außerhalb der Ansicht, an den äußeren Ecken nach der Deckung.
-	if rahmen {
-		for y := k.Min.Y; y < k.Max.Y; y++ {
-			saveprogress.Puls()
-			for x := k.Min.X; x < k.Max.X; x++ {
-				if (image.Point{x, y}).In(ansicht) {
-					x = ansicht.Max.X - 1 // die Zeile im Bild überspringen
-					continue
-				}
-				if co := document.RundDeckung(k, aussen, x, y); co > 0 {
-					setze(out, x, y, mische(color.NRGBA{}, 0, e.RahmenFarbe, co))
-				}
-			}
-		}
-	}
-	// Ecken der inneren Kontur: Bild nach der inneren Deckung, darunter der Rahmen nach dem Rest der äußeren.
-	if innen > 0 {
-		for _, q := range eckQuadrate(ansicht, innen) {
-			for y := q.Min.Y; y < q.Max.Y; y++ {
-				for x := q.Min.X; x < q.Max.X; x++ {
-					ci := document.RundDeckung(ansicht, innen, x, y)
-					rest := 0.0
-					if rahmen {
-						rest = max(document.RundDeckung(k, aussen, x, y)-ci, 0)
-					}
-					setze(out, x, y, mische(b.NRGBAAt(b.Rect.Min.X+x, b.Rect.Min.Y+y), ci, e.RahmenFarbe, rest))
-				}
-			}
-		}
-	}
-	return out
+// kontur sind Bild und Rahmen auf der äußeren Kontur (Fläche EffektKontur in Ansichtskoordinaten): das Bild an der
+// inneren Kontur abgeschnitten, der Rahmen im Band bis zur äußeren (ADR-0060 Punkt 2). Ohne Bild (b nil, Editor) gilt
+// die Kontur als deckend.
+type kontur struct {
+	b             *image.NRGBA
+	e             document.Bildeffekte
+	k, ansicht    image.Rectangle
+	aussen, innen int
+	rahmen        bool
 }
 
-// eckQuadrate sind die vier Eckquadrate der Seite rad in r.
-func eckQuadrate(r image.Rectangle, rad int) []image.Rectangle {
-	return []image.Rectangle{
-		image.Rect(r.Min.X, r.Min.Y, r.Min.X+rad, r.Min.Y+rad),
-		image.Rect(r.Max.X-rad, r.Min.Y, r.Max.X, r.Min.Y+rad),
-		image.Rect(r.Min.X, r.Max.Y-rad, r.Min.X+rad, r.Max.Y),
-		image.Rect(r.Max.X-rad, r.Max.Y-rad, r.Max.X, r.Max.Y),
+func neueKontur(b *image.NRGBA, e document.Bildeffekte) kontur {
+	return konturFuer(b.Rect.Size(), e, b)
+}
+
+func konturFuer(g image.Point, e document.Bildeffekte, b *image.NRGBA) kontur {
+	aussen, innen := document.EckRadien(g, e)
+	return kontur{b: b, e: e, k: document.EffektKontur(g, e), ansicht: image.Rectangle{Max: g}, aussen: aussen,
+		innen: innen, rahmen: e.MitRahmen()}
+}
+
+// glatt ist der Teil der Zeile y, in dem das Bild unverändert steht (Ansicht ohne die Eckquadrate der inneren
+// Kontur); leer außerhalb der Ansicht.
+func (ko kontur) glatt(y int) (x0, x1 int) {
+	a := ko.ansicht
+	if y < a.Min.Y || y >= a.Max.Y {
+		return 0, 0
+	}
+	if ko.innen > 0 && (y < a.Min.Y+ko.innen || y >= a.Max.Y-ko.innen) {
+		return a.Min.X + ko.innen, a.Max.X - ko.innen
+	}
+	return a.Min.X, a.Max.X
+}
+
+// pixel ist das Pixel von Bild und Rahmen an (x, y) außerhalb des glatten Teils: im Band der Rahmen nach der äußeren
+// Deckung, in den inneren Ecken das Bild nach der inneren Deckung und darunter der Rahmen nach dem Rest.
+func (ko kontur) pixel(x, y int) color.NRGBA {
+	p := image.Point{x, y}
+	if !p.In(ko.k) {
+		return color.NRGBA{}
+	}
+	if !p.In(ko.ansicht) {
+		if !ko.rahmen {
+			return color.NRGBA{}
+		}
+		if co := document.RundDeckung(ko.k, ko.aussen, x, y); co > 0 {
+			return mische(color.NRGBA{}, 0, ko.e.RahmenFarbe, co)
+		}
+		return color.NRGBA{}
+	}
+	ci := document.RundDeckung(ko.ansicht, ko.innen, x, y)
+	rest := 0.0
+	if ko.rahmen {
+		rest = max(document.RundDeckung(ko.k, ko.aussen, x, y)-ci, 0)
+	}
+	return mische(ko.b.NRGBAAt(ko.b.Rect.Min.X+x, ko.b.Rect.Min.Y+y), ci, ko.e.RahmenFarbe, rest)
+}
+
+// zeile füllt z mit der Deckkraft von Bild und Rahmen in der Zeile y ab x0 (die Form, die den Schatten wirft); ohne Bild
+// die Deckung der äußeren Kontur.
+func (ko kontur) zeile(y, x0 int, z []uint8) {
+	if y < ko.k.Min.Y || y >= ko.k.Max.Y {
+		return
+	}
+	von, bis := max(x0, ko.k.Min.X), min(x0+len(z), ko.k.Max.X)
+	if ko.b == nil {
+		for x := von; x < bis; x++ {
+			if co := document.RundDeckung(ko.k, ko.aussen, x, y); co > 0 {
+				z[x-x0] = uint8(co*255 + 0.5)
+			}
+		}
+		return
+	}
+	g0, g1 := ko.glatt(y)
+	for x := von; x < bis; x++ {
+		if x >= g0 && x < g1 {
+			i := ko.b.PixOffset(ko.b.Rect.Min.X+x, ko.b.Rect.Min.Y+y)
+			for ; x < min(g1, bis); x, i = x+1, i+4 {
+				z[x-x0] = ko.b.Pix[i+3]
+			}
+			x--
+			continue
+		}
+		z[x-x0] = ko.pixel(x, y).A
+	}
+}
+
+// deckendesInneres ist ein Rechteck im glatten Teil der Ansicht, in dem jedes Bildpixel deckend ist (der größere der
+// beiden Balken des Kreuzes ohne die Eckquadrate), sonst leer.
+func (ko kontur) deckendesInneres() image.Rectangle {
+	a, n := ko.ansicht, ko.innen
+	waag := image.Rect(a.Min.X, a.Min.Y+n, a.Max.X, a.Max.Y-n)
+	senk := image.Rect(a.Min.X+n, a.Min.Y, a.Max.X-n, a.Max.Y)
+	r := waag
+	if rechtFlaeche(senk) > rechtFlaeche(waag) {
+		r = senk
+	}
+	if r.Empty() {
+		return image.Rectangle{}
+	}
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		i := ko.b.PixOffset(ko.b.Rect.Min.X+r.Min.X, ko.b.Rect.Min.Y+y)
+		for x := 0; x < r.Dx(); x++ {
+			if ko.b.Pix[i+4*x+3] != 255 {
+				return image.Rectangle{}
+			}
+		}
+	}
+	return r
+}
+
+func rechtFlaeche(r image.Rectangle) int {
+	if r.Empty() {
+		return 0
+	}
+	return r.Dx() * r.Dy()
+}
+
+// ueber legt Bild und Rahmen der Kontur auf out (Ansichtskoordinaten), mit Schatten darunter per draw.Over, sonst
+// unverändert (draw.Src): der glatte Teil direkt aus dem Bild, das Übrige zeilenweise über einen Zeilenpuffer —
+// pixelweise dasselbe wie ein Zwischenbild der ganzen Kontur. In deckend (nur deckende Bildpixel im glatten Teil)
+// kopiert es: draw.Over mit Deckkraft 255 ergibt genau das Bildpixel, gleich was darunter liegt.
+func (ko kontur) ueber(out *image.NRGBA, over bool, deckend image.Rectangle) {
+	op := draw.Src
+	if over {
+		op = draw.Over
+	}
+	puffer := make([]uint8, 4*ko.k.Dx())
+	stueck := func(y, x0, x1 int) {
+		if x1 <= x0 {
+			return
+		}
+		z := &image.NRGBA{Pix: puffer[:4*(x1-x0)], Stride: 4 * (x1 - x0), Rect: image.Rect(x0, y, x1, y+1)}
+		for x := x0; x < x1; x++ {
+			c := ko.pixel(x, y)
+			i := 4 * (x - x0)
+			z.Pix[i], z.Pix[i+1], z.Pix[i+2], z.Pix[i+3] = c.R, c.G, c.B, c.A
+		}
+		draw.Draw(out, z.Rect, z, z.Rect.Min, op)
+	}
+	for y := ko.k.Min.Y; y < ko.k.Max.Y; y++ {
+		saveprogress.Puls()
+		g0, g1 := ko.glatt(y)
+		if g1 <= g0 {
+			stueck(y, ko.k.Min.X, ko.k.Max.X)
+			continue
+		}
+		stueck(y, ko.k.Min.X, g0)
+		bild := func(x0, x1 int, op draw.Op) {
+			if x1 > x0 {
+				draw.Draw(out, image.Rect(x0, y, x1, y+1), ko.b, ko.b.Rect.Min.Add(image.Pt(x0, y)), op)
+			}
+		}
+		if y >= deckend.Min.Y && y < deckend.Max.Y {
+			d0, d1 := max(g0, deckend.Min.X), min(g1, deckend.Max.X)
+			bild(g0, min(d0, g1), op)
+			bild(d0, d1, draw.Src)
+			bild(max(d1, g0), g1, op)
+		} else {
+			bild(g0, g1, op)
+		}
+		stueck(y, g1, ko.k.Max.X)
 	}
 }
 
@@ -121,57 +250,97 @@ func setze(b *image.NRGBA, x, y int, c color.NRGBA) {
 
 // Effektrand liefert Rahmen und Schatten der Effekte e um eine Ansicht der Größe g, ohne das Bild (für den Editor,
 // ADR-0060 Punkt 9): Fläche EffektRahmenVon in Ansichtskoordinaten. Den Schatten wirft die ganze Kontur, als wäre das
-// Bild deckend. nil ohne Rahmen und Schatten.
+// Bild deckend. nil ohne Rahmen und Schatten. Gerechnet wird nur der Ring um EffektrandInnen; dort steht die Farbe des
+// voll gedeckten Schattens bzw. nichts (ADR-0060 Nachtrag 3, F-1240).
 func Effektrand(g image.Point, e document.Bildeffekte) *image.NRGBA {
 	if !e.MitRahmen() && !e.Schatten.Sichtbar() {
 		return nil
 	}
-	k := document.EffektKontur(g, e)
-	aussen, innen := document.EckRadien(g, e)
-	ansicht := image.Rectangle{Max: g}
-	voll := image.NewNRGBA(k) // Deckung der Kontur, deckend weiß
-	for y := k.Min.Y; y < k.Max.Y; y++ {
-		saveprogress.Puls()
-		for x := k.Min.X; x < k.Max.X; x++ {
-			if co := document.RundDeckung(k, aussen, x, y); co > 0 {
-				setze(voll, x, y, color.NRGBA{R: 255, G: 255, B: 255, A: uint8(co*255 + 0.5)})
-			}
-		}
-	}
+	ko := konturFuer(g, e, nil)
 	r := document.EffektRahmenVon(g, e)
-	var out *image.NRGBA
+	innen := EffektrandInnen(g, e)
+	out := image.NewNRGBA(r)
 	if e.Schatten.Sichtbar() {
-		out = schattenUnter(voll, e.Schatten, r, false)
-	} else {
-		out = image.NewNRGBA(r)
-	}
-	if e.MitRahmen() {
-		// Rahmen mit dem Anteil w über den Schatten (Over): im Band außerhalb der Ansicht und in den inneren Ecken.
-		male := func(x, y int, ci float64) {
-			if w := max(document.RundDeckung(k, aussen, x, y)-ci, 0); w > 0 {
-				setze(out, x, y, effektUeber(mische(color.NRGBA{}, 0, e.RahmenFarbe, w), out.NRGBAAt(x, y)))
+		f := e.Schatten.Farbe
+		for y := innen.Min.Y; y < innen.Max.Y; y++ {
+			saveprogress.Puls()
+			i := out.PixOffset(innen.Min.X, y)
+			for x := 0; x < innen.Dx(); x++ {
+				p := out.Pix[i+4*x : i+4*x+4 : i+4*x+4]
+				p[0], p[1], p[2], p[3] = f.R, f.G, f.B, f.A
 			}
 		}
-		for y := k.Min.Y; y < k.Max.Y; y++ {
-			for x := k.Min.X; x < k.Max.X; x++ {
-				if (image.Point{x, y}).In(ansicht) {
-					x = ansicht.Max.X - 1
+		es := neuerEffektSchatten(e.Schatten, r)
+		es.kacheln(ohne(r, innen), ko.zeile, func(y, x0 int, a []uint8) {
+			i := out.PixOffset(x0, y)
+			for j, al := range a {
+				if al == 0 {
 					continue
 				}
-				male(x, y, 0)
+				p := out.Pix[i+4*j : i+4*j+4 : i+4*j+4]
+				p[0], p[1], p[2], p[3] = f.R, f.G, f.B, al
 			}
-		}
-		if innen > 0 {
-			for _, q := range eckQuadrate(ansicht, innen) {
-				for y := q.Min.Y; y < q.Max.Y; y++ {
-					for x := q.Min.X; x < q.Max.X; x++ {
-						male(x, y, document.RundDeckung(ansicht, innen, x, y))
-					}
+		})
+	}
+	if ko.rahmen {
+		// Rahmen mit dem Anteil w über den Schatten (Over): im Band außerhalb der Ansicht und in den inneren Ecken, auch
+		// wo beides im einfarbigen Inneren liegt.
+		for y := ko.k.Min.Y; y < ko.k.Max.Y; y++ {
+			g0, g1 := ko.glatt(y)
+			for x := ko.k.Min.X; x < ko.k.Max.X; x++ {
+				if x >= g0 && x < g1 {
+					x = g1 - 1
+					continue
+				}
+				ci := 0.0
+				if (image.Point{x, y}).In(ko.ansicht) {
+					ci = document.RundDeckung(ko.ansicht, ko.innen, x, y)
+				}
+				if w := max(document.RundDeckung(ko.k, ko.aussen, x, y)-ci, 0); w > 0 {
+					setze(out, x, y, effektUeber(mische(color.NRGBA{}, 0, e.RahmenFarbe, w), out.NRGBAAt(x, y)))
 				}
 			}
 		}
 	}
 	return out
+}
+
+// EffektrandInnen ist das Rechteck im Inneren des Effektrands, dessen Schatten Effektrand nicht einzeln rechnet: so
+// weit innen, dass die Unschärfe nur voll gedeckte Pixel der Kontur sieht — dort hat jedes Pixel die Farbe des
+// Schattens; ohne Schatten der glatte Teil der Ansicht, in dem nichts liegt. Der Rahmen kommt danach pixelweise darüber,
+// auch wo er im Rechteck liegt. Leer, wenn es kein solches Rechteck gibt.
+func EffektrandInnen(g image.Point, e document.Bildeffekte) image.Rectangle {
+	ko := konturFuer(g, e, nil)
+	a, n := ko.ansicht, ko.innen
+	glatt := []image.Rectangle{image.Rect(a.Min.X, a.Min.Y+n, a.Max.X, a.Max.Y-n),
+		image.Rect(a.Min.X+n, a.Min.Y, a.Max.X-n, a.Max.Y)}
+	kandidaten := glatt
+	if e.Schatten.Sichtbar() {
+		// Voll gedeckt ist die Kontur ohne ihre Eckquadrate: ein Kreuz aus zwei Balken. Ein Fenster der Unschärfe, das
+		// ganz im Kreuz liegt, liegt ganz in einem Balken.
+		k, m := ko.k, ko.aussen
+		es := neuerEffektSchatten(e.Schatten, document.EffektRahmenVon(g, e))
+		v := es.versatz
+		kandidaten = nil
+		for _, balken := range []image.Rectangle{image.Rect(k.Min.X, k.Min.Y+m, k.Max.X, k.Max.Y-m),
+			image.Rect(k.Min.X+m, k.Min.Y, k.Max.X-m, k.Max.Y)} {
+			if rechtFlaeche(balken) == 0 {
+				continue
+			}
+			voll := balken.Inset(es.reich).Add(v)
+			if rechtFlaeche(voll) == 0 || voll.Dx() != balken.Dx()-2*es.reich || voll.Dy() != balken.Dy()-2*es.reich {
+				continue // Inset liefert bei zu kleinem Balken ein Stück in der Mitte, nicht leer
+			}
+			kandidaten = append(kandidaten, voll)
+		}
+	}
+	var beste image.Rectangle
+	for _, r := range kandidaten {
+		if rechtFlaeche(r) > rechtFlaeche(beste) {
+			beste = r
+		}
+	}
+	return beste
 }
 
 // effektUeber legt o über u (Porter-Duff Over, nicht vormultipliziert, gerundet).

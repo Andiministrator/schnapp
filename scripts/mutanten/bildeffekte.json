@@ -143,29 +143,29 @@
     "name": "BE21 Bild ohne Schatten",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\tif e.Schatten.Sichtbar() {\n\t\tout = schattenUnter(out, e.Schatten, r, true)\n\t}",
-    "neu": "\tif false {\n\t\tout = schattenUnter(out, e.Schatten, r, true)\n\t}"
+    "alt": "\tif e.Schatten.Sichtbar() {\n\t\t// Unter deckenden",
+    "neu": "\tif false {\n\t\t// Unter deckenden"
   },
   {
     "name": "BE22 Bild ohne Rahmenband",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\trahmen := e.MitRahmen()\n\t// Rahmen: das Band",
-    "neu": "\trahmen := false\n\t// Rahmen: das Band"
+    "alt": "\t\tif !ko.rahmen {\n\t\t\treturn color.NRGBA{}",
+    "neu": "\t\tif true {\n\t\t\treturn color.NRGBA{}"
   },
   {
     "name": "BE23 Bild ohne innere Ecken",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\t// Ecken der inneren Kontur: Bild nach der inneren Deckung, darunter der Rahmen nach dem Rest der äußeren.\n\tif innen > 0 {",
-    "neu": "\tif false {"
+    "alt": "\tif ko.innen > 0 && (y < a.Min.Y+ko.innen",
+    "neu": "\tif false && (y < a.Min.Y+ko.innen"
   },
   {
     "name": "BE24 Ecke ohne Rahmenrest",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\t\t\t\t\t\trest = max(document.RundDeckung(k, aussen, x, y)-ci, 0)",
-    "neu": "\t\t\t\t\t\trest = 0"
+    "alt": "\t\trest = max(document.RundDeckung(ko.k, ko.aussen, x, y)-ci, 0)",
+    "neu": "\t\trest = 0"
   },
   {
     "name": "BE25 Kosten ohne Schatten",
@@ -199,7 +199,7 @@
     "name": "BE29 Effektrand ohne Rahmen",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\tif e.MitRahmen() {\n\t\t// Rahmen mit dem Anteil w",
+    "alt": "\tif ko.rahmen {\n\t\t// Rahmen mit dem Anteil w",
     "neu": "\tif false {\n\t\t// Rahmen mit dem Anteil w"
   },
   {
@@ -453,5 +453,117 @@
     "paket": "./internal/ui",
     "alt": "wahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)",
     "neu": "wahl, err := druckVorbereiten(ctx, titel, true)"
+  },
+  {
+    "name": "BE66 Deckung abgerundet",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "(2*v*es.a+es.nenner)/(2*es.nenner)",
+    "neu": "(v*es.a)/es.nenner"
+  },
+  {
+    "name": "BE67 Kachel mit halber Reichweite",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "e := st.Inset(-es.reich).Intersect(es.ziel)",
+    "neu": "e := st.Inset(-es.reich/2).Intersect(es.ziel)"
+  },
+  {
+    "name": "BE68 kein Gaußkern unter Sigma 2",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "\tcase sigma < 2: //",
+    "neu": "\tcase sigma < 0: //"
+  },
+  {
+    "name": "BE69 Loch ohne Prüfung der Deckung",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tif ko.b.Pix[i+4*x+3] != 255 {\n\t\t\t\treturn image.Rectangle{}",
+    "neu": "\t\t\tif ko.b.Pix[i+4*x+3] != 255 && false {\n\t\t\t\treturn image.Rectangle{}"
+  },
+  {
+    "name": "BE70 Inneres des Effektrands halb gedeckt",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "p[0], p[1], p[2], p[3] = f.R, f.G, f.B, f.A\n",
+    "neu": "p[0], p[1], p[2], p[3] = f.R, f.G, f.B, f.A/2\n"
+  },
+  {
+    "name": "BE71 Inneres ohne Reichweite",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "voll := balken.Inset(es.reich).Add(v)",
+    "neu": "voll := balken.Add(v)"
+  },
+  {
+    "name": "BE72 Inneres ohne Versatz",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "voll := balken.Inset(es.reich).Add(v)",
+    "neu": "voll := balken.Inset(es.reich).Add(v.Mul(0))"
+  },
+  {
+    "name": "BE74 Schwelle der Vorschau ausschließend",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "if r.Dx()*r.Dy() <= effektSofort {",
+    "neu": "if r.Dx()*r.Dy() < effektSofort {"
+  },
+  {
+    "name": "BE75 neuer Schlüssel behält alte Rechnung",
+    "datei": "internal/ui/bildeffekte.go",
+    "paket": "./internal/ui",
+    "alt": "\te.effekt = effektVorschau{schluessel: k, gebaut: true}\n",
+    "neu": "\te.effekt = effektVorschau{schluessel: k, gebaut: true, antwort: e.effekt.antwort}\n"
+  },
+  {
+    "name": "BE76 RundDeckung voll zu früh",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "if fx*fx+fy*fy <= rr {",
+    "neu": "if fx*fx+fy*fy <= rr+1 {"
+  },
+  {
+    "name": "BE77 RundDeckung leer zu früh",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "if nx*nx+ny*ny > rr {",
+    "neu": "if nx*nx+ny*ny > rr-1 {"
+  },
+  {
+    "name": "BE78 Kachel über den Bereich",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "image.Rect(x, y, min(x+breite, r.Max.X), min(y+kachelHoehe, r.Max.Y))",
+    "neu": "image.Rect(x, y, x+breite, min(y+kachelHoehe, r.Max.Y))"
+  },
+  {
+    "name": "BE79 Kasten ohne letzten Startwert",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "\tvar summe uint64\n\tfor i := 0; i <= min(p.r, n-1); i++ {",
+    "neu": "\tvar summe uint64\n\tfor i := 0; i < min(p.r, n-1); i++ {"
+  },
+  {
+    "name": "BE80 ohne Schatten mit Over",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\top := draw.Src\n\tif over {",
+    "neu": "\top := draw.Src\n\tif true {"
+  },
+  {
+    "name": "BE81 glatter Teil der Form deckend",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tz[x-x0] = ko.b.Pix[i+3]",
+    "neu": "\t\t\t\tz[x-x0] = 255"
+  },
+  {
+    "name": "BE82 Kasten 32 ohne letzten Startwert",
+    "datei": "internal/render/effektschatten.go",
+    "paket": "./internal/render",
+    "alt": "\tvar summe uint32\n\tfor i := 0; i <= min(p.r, n-1); i++ {",
+    "neu": "\tvar summe uint32\n\tfor i := 0; i < min(p.r, n-1); i++ {"
   }
 ]

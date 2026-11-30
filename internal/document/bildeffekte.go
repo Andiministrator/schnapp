@@ -171,6 +171,27 @@ func RundDeckung(r image.Rectangle, rad, x, y int) float64 {
 		return 1
 	}
 	rr := float64(rad) * float64(rad)
+	// Abkürzung ohne anderes Ergebnis (ADR-0060 Nachtrag 3): Liegt der fernste Abtastpunkt im Kreis, liegen alle
+	// darin; liegt schon der nächste außerhalb, keiner. Nur Pixel auf dem Bogen tasten ab.
+	nah := func(p, c float64) (fern, nahe float64) {
+		a, b := p+1.0/16-c, p+15.0/16-c
+		fern = max(math.Abs(a), math.Abs(b))
+		switch {
+		case a > 0:
+			nahe = a
+		case b < 0:
+			nahe = -b
+		}
+		return fern, nahe
+	}
+	fx, nx := nah(float64(x), cx)
+	fy, ny := nah(float64(y), cy)
+	if fx*fx+fy*fy <= rr {
+		return 1
+	}
+	if nx*nx+ny*ny > rr {
+		return 0
+	}
 	n := 0
 	for j := range 8 {
 		py := float64(y) + (float64(j)+0.5)/8 - cy

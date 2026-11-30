@@ -6,12 +6,15 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"sync"
 	"testing"
+	"time"
 
 	"gioui.org/layout"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/render"
 )
 
 // ADR-0060 Punkt 10: „Border“, „Rounded corners“ und „Drop shadow“ stehen als Schalter im Menü Bild; jeder Schalter
@@ -123,5 +126,118 @@ func TestEditorZeichnetBildeffekte(t *testing.T) {
 	r := l.e.s.D.EffektRahmen()
 	if p := am(float64(r.Min.X)+1.5, float64(r.Min.Y)+1.5); nah(p, farbeGrund) {
 		t.Errorf("kein Schachbrett unter der Effektfläche: %v", p)
+	}
+}
+
+// ADR-0060 Nachtrag 3 (F-1240): Über effektSofort rechnet eine Goroutine die Vorschau; bis dahin fehlt das Bild, das
+// Bild kommt beim Abholen, und eine überholte Rechnung setzt ihr Bild nie.
+func TestEffektVorschauImHintergrund(t *testing.T) {
+	e := testEditor(t)
+	alt, altRechnen := effektSofort, effektRechnen
+	t.Cleanup(func() { effektSofort, effektRechnen = alt, altRechnen })
+	effektSofort = 0
+	type lauf struct {
+		los    chan struct{}
+		fertig chan struct{}
+	}
+	// Jede Rechnung wartet auf den Lauf ihrer Effekte (die Goroutinen starten in beliebiger Reihenfolge).
+	var mu sync.Mutex
+	laeufe := map[document.Bildeffekte]lauf{}
+	effektRechnen = func(g image.Point, ef document.Bildeffekte) *image.NRGBA {
+		mu.Lock()
+		l := laeufe[ef]
+		mu.Unlock()
+		<-l.los
+		defer close(l.fertig)
+		return render.Effektrand(g, ef)
+	}
+	neuerLauf := func(nach aktion) lauf {
+		l := lauf{los: make(chan struct{}), fertig: make(chan struct{})}
+		mu.Lock()
+		defer mu.Unlock()
+		e.fuehreAus(layout.Context{}, nach, true)
+		laeufe[e.s.D.Bildeffekte()] = l
+		return l
+	}
+	warte := func(l lauf) {
+		select {
+		case <-l.fertig:
+		case <-time.After(10 * time.Second):
+			t.Fatal("Rechnung endet nicht")
+		}
+	}
+	abholen := func() bool {
+		frist := time.Now().Add(10 * time.Second)
+		for time.Now().Before(frist) {
+			if e.effektAbholen() {
+				return true
+			}
+			time.Sleep(time.Millisecond)
+		}
+		return false
+	}
+
+	// Erste Rechnung: Rahmen. Solange sie läuft, keine Vorschau, aber Schachbrett und innerer Radius stehen.
+	l1 := neuerLauf(aktBildRahmen)
+	e.effektPruefen()
+	if e.effekt.da || e.effekt.antwort == nil || len(e.effekt.bretter) != 1 {
+		t.Fatalf("während der Rechnung: da %v, läuft %v, Bretter %d", e.effekt.da, e.effekt.antwort != nil,
+			len(e.effekt.bretter))
+	}
+	if e.effektAbholen() {
+		t.Fatal("abgeholt, bevor die Rechnung fertig ist")
+	}
+	// Überholt: Schatten dazu, bevor die erste fertig ist. Ihr Bild (ohne Schatten) darf nie erscheinen.
+	l2 := neuerLauf(aktBildSchatten)
+	e.effektPruefen()
+	close(l1.los)
+	warte(l1)
+	if e.effektAbholen() || e.effekt.da {
+		t.Fatal("Bild der überholten Rechnung übernommen")
+	}
+	close(l2.los)
+	if !abholen() {
+		t.Fatal("Bild der aktuellen Rechnung kommt nicht an")
+	}
+	soll := render.Effektrand(e.s.D.Groesse(), e.s.D.Bildeffekte())
+	if !e.effekt.da || e.effekt.ort != soll.Rect.Min || e.effekt.bild.Size() != soll.Rect.Size() ||
+		e.effekt.antwort != nil {
+		t.Errorf("Vorschau da %v, Ort %v, Größe %v; soll %v", e.effekt.da, e.effekt.ort, e.effekt.bild.Size(), soll.Rect)
+	}
+	// Gleicher Schlüssel: keine neue Rechnung.
+	e.effektPruefen()
+	if e.effekt.antwort != nil {
+		t.Error("neue Rechnung ohne Änderung")
+	}
+	// Eine Rechnung, während der Zuschneiden beginnt (keine Vorschau): Ihr Bild erscheint auch danach nicht.
+	l3 := neuerLauf(aktBildEcken)
+	e.effektPruefen()
+	e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+	e.effektPruefen()
+	close(l3.los)
+	warte(l3)
+	if e.effektAbholen() || e.effekt.da {
+		t.Error("Bild einer verlassenen Rechnung beim Zuschneiden übernommen")
+	}
+}
+
+// Die Schwelle effektSofort gilt für die ganze Effektfläche: knapp darunter im Bild, knapp darüber im Hintergrund
+// (ADR-0060 Nachtrag 3, F-1240).
+func TestEffektVorschauSchwelle(t *testing.T) {
+	alt := effektSofort
+	t.Cleanup(func() { effektSofort = alt })
+	for _, f := range []struct {
+		delta       int
+		hintergrund bool
+	}{{0, false}, {-1, true}} {
+		e := testEditor(t)
+		e.fuehreAus(layout.Context{}, aktBildRahmen, true)
+		r := e.s.D.EffektRahmen()
+		effektSofort = r.Dx()*r.Dy() + f.delta
+		e.effektPruefen()
+		if (e.effekt.antwort != nil) != f.hintergrund || e.effekt.da == f.hintergrund {
+			t.Errorf("Schwelle %d bei Fläche %d: Hintergrund %v, da %v", effektSofort, r.Dx()*r.Dy(),
+				e.effekt.antwort != nil, e.effekt.da)
+		}
 	}
 }

@@ -247,3 +247,44 @@ func TestSchattenVersatzRundet(t *testing.T) {
 		t.Errorf("200°: %v", v)
 	}
 }
+
+// Die Abkürzung von RundDeckung (ADR-0060 Nachtrag 3) ändert kein Ergebnis: Vergleich mit dem Abtasten aller 64
+// Punkte über viele Radien und alle Pixel um die Ecken.
+func TestRundDeckungAbkuerzungGleich(t *testing.T) {
+	voll := func(r image.Rectangle, rad, x, y int) float64 {
+		if !(image.Point{x, y}).In(r) {
+			return 0
+		}
+		cx, cy := float64(r.Min.X+rad), float64(r.Min.Y+rad)
+		if x >= r.Max.X-rad {
+			cx = float64(r.Max.X - rad)
+		}
+		if y >= r.Max.Y-rad {
+			cy = float64(r.Max.Y - rad)
+		}
+		if !(x < r.Min.X+rad || x >= r.Max.X-rad) || !(y < r.Min.Y+rad || y >= r.Max.Y-rad) {
+			return 1
+		}
+		rr, n := float64(rad)*float64(rad), 0
+		for j := range 8 {
+			py := float64(y) + (float64(j)+0.5)/8 - cy
+			for i := range 8 {
+				px := float64(x) + (float64(i)+0.5)/8 - cx
+				if px*px+py*py <= rr {
+					n++
+				}
+			}
+		}
+		return float64(n) / 64
+	}
+	for _, rad := range []int{1, 2, 3, 5, 8, 13, 40, 97, 250} {
+		r := image.Rect(-7, 3, 2*rad+11, 2*rad+20)
+		for y := r.Min.Y - 1; y <= r.Max.Y; y++ {
+			for x := r.Min.X - 1; x <= r.Max.X; x++ {
+				if a, b := RundDeckung(r, rad, x, y), voll(r, rad, x, y); a != b {
+					t.Fatalf("Radius %d bei %d,%d: %v, abgetastet %v", rad, x, y, a, b)
+				}
+			}
+		}
+	}
+}

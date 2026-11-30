@@ -1780,8 +1780,17 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
 - **Größe nach außen heißt auch Lage** (F-1243): Wer das Bild nach außen vergrößert (Rahmen, Schatten), muss Agenten
   neben dem Versatz die Bezugsgröße nennen, sonst lässt sich der wirksame Faktor einer begrenzten Ausgabe nicht
   bestimmen.
-- **Was im Frame rechnet, braucht eine Obergrenze wie das Speichern** (F-1240, offen): Die Vorschau lief durchs Budget,
-  das nur für das Rendern im Hintergrund gedacht ist; eine präparierte Datei friert das Fenster 24 s ein.
+- **Was im Frame rechnet, braucht eine Obergrenze wie das Speichern** (F-1240, behoben in #421): Die Vorschau lief durchs
+  Budget, das nur für das Rendern im Hintergrund gedacht ist; eine präparierte Datei fror das Fenster 24 s ein. Heute:
+  über 4 Mi Pixel rechnet eine Goroutine, jede Rechnung mit eigenem Kanal (eine überholte verdrängt keine neuere).
+- **Stückweise rechnen und bitgleich bleiben geht mit ganzen Zahlen, nicht mit laufenden Summen in Gleitkomma** (#421,
+  ADR-0060 Nachtrag 3): Ein Kastenfilter als laufende Summe in float32 hängt von ihrem Anfang ab — ein Ring oder eine
+  Kachel ergibt andere Bits als die ganze Zeile. Ohne Teilen zwischen den Durchgängen bleibt alles ganzzahlig (Weich 200
+  passt in uint64), geteilt wird einmal am Ende; dann ist jedes Rechteck mit der Reichweite als Rand exakt. Testen:
+  ganze Fläche gegen Kacheln verschiedener Größe und gegen eine direkte 2D-Faltung ohne laufende Summen.
+- **Over mit Deckkraft 255 ist eine Kopie** (#421): `draw.Over` auf `*image.NRGBA` läuft über den langsamen
+  Allgemeinweg; unter geprüft deckenden Pixeln ergibt `draw.Src` dieselben Bits (8K 0,52 s → 0,07 s). Ohne Schatten
+  darunter aber nie Over statt Src: der Umweg über vormultipliziert ändert durchscheinende Pixel.
 - **Mutantendateien nur über den Namen ändern, nie über die Stelle in der Liste** (Sitzungs-QA 30.11.): Ein
   Python-Nachzug über `m[49]` statt über den Namen überschrieb „Rettung ohne Effekte“ mit dem Muster von „export
   ohne offset“; erst der Trockenlauf fiel auf. Nach jedem Nachzug `-trocken` und `git diff` der JSON-Datei ansehen.

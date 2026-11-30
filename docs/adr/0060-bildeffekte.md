@@ -115,3 +115,41 @@ Bilds) — eigene Karte; Effekte in Schnellstilen oder Voreinstellungen je Aufna
 3. **Drucken hochkant** (F-1251) mit Test; Drehbuch `stauchkante-formen-96` auf die längere Liste im Menü Bild
    umgestellt (F-1247); Doku-Nachzug (F-1248, F-1252). Mutanten BE64, BE65.
 
+
+## Nachtrag 3 (30.11.2026): Vorschau nur als Ring, Rendern ohne Zwischenbilder (Karte #421; F-1240, F-1241)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Ganzzahliger Schatten der Bildeffekte** (`internal/render/effektschatten.go`): dieselben Durchgänge wie bisher
+   (drei Kastenfilter aus `KastenBreiten`, unter σ = 2 ein Gaußkern, hier auf die Summe 4096 gerundet), aber in ganzen
+   Zahlen ohne Teilen zwischen den Durchgängen; geteilt wird einmal am Ende (`effektSchatten.deckung`, gerundet). Eine
+   Summe ganzer Zahlen hängt nicht von der Reihenfolge ab: Jedes Rechteck lässt sich für sich rechnen (mit der
+   Reichweite als Rand) und ergibt dieselben Bits wie die ganze Fläche. Die Gleitkomma-Fassung (`schattenUnter`) wich
+   davon um höchstens eine Stufe der Deckkraft ab; die Bildeffekte rechnen ab jetzt nur noch ganzzahlig, die
+   Ebenenschatten bleiben bei `schattenUnter`. Größte Werte (Weich 200, Kästen 199/199/201) bleiben unter 2⁶⁴.
+   Gewählt statt eines Rings in Gleitkomma: Eine laufende Summe in Gleitkomma hängt von ihrem Anfang ab, ein Ring wäre
+   nicht bitgleich zur ganzen Fläche zu bekommen (Widerlegungsbedingung von F-1240).
+2. **Renderer** (F-1241): `mitEffekten` legt nur das Ergebnis an. Bild und Rahmen kommen pixelweise aus der Kontur
+   (`kontur.pixel`, `kontur.zeile`, dieselbe Rechnung wie das frühere Zwischenbild), der Schatten in Kacheln (höchstens
+   1024 Zeilen, Zwischenspeicher rund 8 MiB je Kachel, bis zu 8 Kerne, Puffer je Kern wiederverwendet); unter dem
+   größeren Balken des Kreuzes aus deckenden Bildpixeln rechnet er keinen Schatten und kopiert das Bild (Over mit
+   Deckkraft 255 ergibt genau das Bildpixel). Gemessen (16 Kerne): 8K mit den Voreinstellungen 0,52 s → 0,07 s;
+   16384² mit den größten Effekten 20 s → 9,6 s, HeapSys 7843 → 4867 MiB bei 3575 MiB ohne Effekte. Neben dem
+   Ergebnis legt ein Aufruf auf einem Kern höchstens 3 × 8 MiB an (`TestMitEffektenSpeicher`).
+3. **Editor** (F-1240): `render.Effektrand` rechnet den Schatten nur im Ring um `EffektrandInnen` (so weit innen,
+   dass die Unschärfe nur voll gedeckte Pixel der Kontur sieht), füllt das Innere mit der Farbe des Schattens und legt
+   den Rahmen danach pixelweise darüber, auch wo er im Inneren liegt (ein Schnitt mit dem glatten Teil war gleichwertig
+   und entfiel mit dem Mutanten BE73); bitgleich zur ganzen Fläche (`TestEffektrandWieGanzeFlaeche`). Ab einer Effektfläche über
+   `effektSofort` (4 Mi Pixel) rechnet eine Goroutine; bis ihr Bild da ist, zeigt die Leinwand Schachbrett und
+   Kontur ohne Rahmen und Schatten. Jede Rechnung hat einen eigenen Kanal; eine überholte endet, ohne ihr Bild zu
+   setzen. Abgeholt wird im Bild (`effektPruefen`) und nach jedem Ereignis (`nachEreignis`). Gemessen: 1080p 8 ms
+   (vorher 43 ms), 4K 22 ms, 8K 72 ms im Hintergrund (vorher 746 ms im Bild), 16384² mit den größten Effekten 2,3 s im
+   Hintergrund (vorher 24 s im Bild). Eine Rechnung im Hintergrund läuft beim Schließen zu Ende; sie schreibt nichts.
+4. **`RundDeckung`** tastet nur noch Pixel auf dem Bogen ab: Liegt der fernste der 64 Abtastpunkte im Kreis, ist das
+   Pixel voll, liegt schon der nächste draußen, leer — dasselbe Ergebnis (`TestRundDeckungAbkuerzungGleich`).
+5. **Budget unverändert:** Die Kosten der Effekte (Punkt 11) zählen weiter die ganze Effektfläche; die Rechnung ist
+   jetzt billiger, die Schätzung damit vorsichtig. Der Nebenbefund aus F-1241 (32768×8192 mit den größten Effekten:
+   `Pruefe` lehnt ab, `SetzeBildeffekte` nimmt an) bleibt für Teil 2 (Karte #420), wo die Werte in der Leiste frei
+   wählbar werden.
+6. **Mutanten** BE21 bis BE24 und BE29 auf den neuen Code nachgezogen, neu BE66 bis BE82 ohne BE73 (gleichwertig,
+   gestrichen mit dem Schnitt); 81/81 rot.

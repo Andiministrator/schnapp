@@ -615,6 +615,9 @@ func (e *editor) nachEreignis() {
 	if e.bildschirmFarbeAbholen() {
 		e.wecker.Anfordern()
 	}
+	if e.effektAbholen() { // Vorschau der Bildeffekte aus dem Hintergrund (ADR-0060 Nachtrag 3)
+		e.wecker.Anfordern()
+	}
 	if e.wechselAbholen() || e.leisteIndexAbholen() || e.bibliothekAbholen() { // Wechsel, Index der Leiste und der Ansicht (ADR-0036)
 		e.wecker.Anfordern()
 	}
