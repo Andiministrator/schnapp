@@ -1119,6 +1119,13 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1203 | [D] | P3 | Sprint 14 | **Kleinere Reste** (Kritik #331 K-7): CLAUDE.md nannte noch 13 dp, Musterblatt ohne neuere Werkzeuge, Fehlertext von `--annotate` ohne `spotlight`, Kommentar zu `ersatzSchwarz`. | behoben 07a545f |
 | F-1204 | [B] | P3 | Sprint 14 | **Meldung „zu schmal“ nach dem Werkzeug beim Abholen statt nach der Art des Zugs** (Kritik #331 V-2). | behoben 07a545f: `NimmErsetzt` liefert die Art, Mutant WZ39 (Nachtrag 1 Punkt 7) |
 | F-1205 | [S] | P3 | Sprint 14 | **Weichzeichnen an der Untergrenze womöglich lesbar** (Kritik #331 V-1, Vermutung). | behoben 07a545f: Messung (tesseract erkennt nichts; große Schrift bei /6 mit dem Auge zu erahnen), Teiler 4 (Nachtrag 1 Punkt 3) |
+| F-1206 | [K] | P3 | Sprint 14 | **Rettungskopie stellt nach geänderten Streifen andere sichtbare Pixel her** (Sitzungskritik 30.11., Fable, Q-1): Wiederholt wird an den Streifen des wiederhergestellten Stands; kein Leck. | akzeptiert 0cdf621 (Entscheidung Claude, ADR-0029 Nachtrag 14): bewusste Grenze, seltener Fall |
+| F-1207 | [D] | P3 | Sprint 14 | **Kommentar von `rescue.Anwenden` und ADR-0029 Punkt 6 nannten die alte Reihenfolge** (Q-2). | behoben 0cdf621: Kommentar, ADR-0029 Nachtrag 14 |
+| F-1208 | [D] | P3 | Sprint 14 | **Zahlen zu Bandhöhe und Speicher des Weichzeichnens falsch, tote Untergrenze 128** (Q-3). | behoben 0cdf621: Kommentar, ADR-0058 Nachtrag 2, CLAUDE.md nach Messung; Untergrenze weg |
+| F-1209 | [V] | P3 | Sprint 14 | **Mutationen an `streifenTeile` überlebten** (Q-4): Achsfilter, Kanten genau am Bereichsrand. | behoben 0cdf621: Test gegen die Rechnung je Feld (beide Achsen, Kanten am Rand), Gürtel gegen leere Stücke, Mutant WZ41 (WZ42/WZ43 gleichwertig) |
+| F-1210 | [B] | P3 | Sprint 14 | **„Zu schmal“ beim Weichzeichnen am Bereich samt verborgenem Streifen gemessen** (Q-5). | behoben 0cdf621: kürzere Seite in der Ansicht, Test, Mutant WZ44 |
+| F-1211 | [D] | P3 | Sprint 14 | **Lehren ohne die Lehre aus der Kritik zu #331** (Q-6). | behoben 0cdf621 |
+| F-1212 | [S] | P3 | Sprint 14 | **Mosaik über einer Naht nahm den verborgenen Streifen ins Gesamtmittel** (Sitzungskritik V-1; Stand aus ADR-0022). | behoben 0cdf621: `mittelSichtbar`, Test, Mutant WZ45 (ADR-0058 Nachtrag 2 Punkt 5) |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
