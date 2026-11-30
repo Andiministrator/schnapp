@@ -41,24 +41,89 @@ func KastenBreiten(sigma float64) [3]int {
 }
 
 // weichzeichne überschreibt die Pixel im Bereich r des Originals (r liegt im Bild) mit ihrer weichgezeichneten Fassung.
+// Stauch-Streifen teilen r: Jedes Stück zwischen den Kanten der Streifen wird für sich weichgezeichnet, damit nichts
+// aus einem verborgenen Streifen ins Sichtbare läuft und umgekehrt (ADR-0058 Nachtrag 1, F-1198).
 func (d *Dokument) weichzeichne(r image.Rectangle, sigma int) {
-	o := d.original
-	w, h := r.Dx(), r.Dy()
-	if w <= 0 || h <= 0 || sigma <= 0 {
+	if r.Empty() || sigma <= 0 {
 		return
 	}
-	buf := make([]uint16, 4*w*h)
-	for y := 0; y < h; y++ {
-		i := o.PixOffset(r.Min.X, r.Min.Y+y)
-		for x := 0; x < w; x++ {
-			vormultipliziert(o.Pix[i+4*x:i+4*x+4], buf[4*(y*w+x):4*(y*w+x)+4])
+	for _, ys := range streifenTeile(r.Min.Y, r.Max.Y, d.streifen, true) {
+		for _, xs := range streifenTeile(r.Min.X, r.Max.X, d.streifen, false) {
+			d.weichzeichneStueck(image.Rect(xs[0], ys[0], xs[1], ys[1]), sigma)
 		}
 	}
-	weichPuffer(buf, w, h, sigma)
-	for y := 0; y < h; y++ {
-		i := o.PixOffset(r.Min.X, r.Min.Y+y)
-		for x := 0; x < w; x++ {
-			zurueck(buf[4*(y*w+x):4*(y*w+x)+4], o.Pix[i+4*x:i+4*x+4])
+}
+
+// streifenTeile teilt [von, bis) an den Kanten der Streifen der Achse (zeilen) in Abschnitte; sichtbare und verborgene
+// Abschnitte wechseln sich ab.
+func streifenTeile(von, bis int, st []Streifen, zeilen bool) [][2]int {
+	kanten := []int{von}
+	for _, s := range st {
+		if s.Zeilen != zeilen {
+			continue
+		}
+		for _, k := range []int{s.Von, s.Bis} {
+			if k > kanten[len(kanten)-1] && k < bis {
+				kanten = append(kanten, k)
+			}
+		}
+	}
+	kanten = append(kanten, bis)
+	res := make([][2]int, 0, len(kanten)-1)
+	for i := 1; i < len(kanten); i++ {
+		res = append(res, [2]int{kanten[i-1], kanten[i]})
+	}
+	return res
+}
+
+// weichBandBytes begrenzt den Zwischenspeicher eines Bands (8 Bytes je Pixel): So viele Zeilen gibt
+// weichzeichneStueck zugleich aus, mindestens 128; dazu kommen oben und unten je die Reichweite der drei Kästen (F-1200).
+// 4K-Breite: rund 1000 Zeilen je Band; 32768 Pixel breit: 128 Zeilen und rund 130 MiB samt Rand.
+const weichBandBytes = 64 << 20
+
+// weichBand setzt die Bandhöhe fest (Tests); 0 rechnet sie aus weichBandBytes.
+var weichBand = 0
+
+// weichzeichneStueck zeichnet den Bereich r des Originals weich, in Bändern aus weichBand Zeilen. Jedes Band liest
+// oben und unten die Reichweite der Kästen (Summe ihrer Radien) mit: Weiter reicht keine Zeile, also ist das Ergebnis
+// genau das des ganzen Bereichs. Die Zeilen über dem Band, die das vorige Band schon überschrieben hat, kommen aus
+// einer Kopie (vorher).
+func (d *Dokument) weichzeichneStueck(r image.Rectangle, sigma int) {
+	o := d.original
+	w := r.Dx()
+	reich := 0
+	for _, b := range KastenBreiten(float64(sigma)) {
+		reich += (b - 1) / 2
+	}
+	var vorher []uint16 // vormultipliziert: Zeilen [y0-len/4w, y0) des Originals vor dem Überschreiben
+	band := weichBand
+	if band <= 0 {
+		band = max(128, weichBandBytes/(8*w))
+	}
+	for y0 := r.Min.Y; y0 < r.Max.Y; y0 += band {
+		y1 := min(r.Max.Y, y0+band)
+		a, b := max(r.Min.Y, y0-reich), min(r.Max.Y, y1+reich)
+		h := b - a
+		buf := make([]uint16, 4*w*h)
+		alt := (y0 - a) // Zeilen aus vorher
+		copy(buf, vorher[len(vorher)-4*w*alt:])
+		for y := y0; y < b; y++ {
+			i := o.PixOffset(r.Min.X, y)
+			for x := 0; x < w; x++ {
+				j := 4 * ((y-a)*w + x)
+				vormultipliziert(o.Pix[i+4*x:i+4*x+4], buf[j:j+4])
+			}
+		}
+		// Ursprüngliche Zeilen [y1-reich, y1) für das nächste Band sichern, bevor sie überschrieben werden.
+		s := max(a, y1-reich)
+		vorher = append(vorher[:0], buf[4*w*(s-a):4*w*(y1-a)]...)
+		weichPuffer(buf, w, h, sigma)
+		for y := y0; y < y1; y++ {
+			i := o.PixOffset(r.Min.X, y)
+			for x := 0; x < w; x++ {
+				j := 4 * ((y-a)*w + x)
+				zurueck(buf[j:j+4], o.Pix[i+4*x:i+4*x+4])
+			}
 		}
 	}
 }

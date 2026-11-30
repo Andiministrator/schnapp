@@ -218,8 +218,8 @@ func BenchmarkWeichzeichnen4K(b *testing.B) {
 
 // Der Kehrwert teilt für alle vorkommenden Breiten und Zähler exakt wie die Ganzzahldivision.
 func TestTeilerExakt(t *testing.T) {
-	for _, s := range []float64{1, 3, 6, 17, MaxWeich} {
-		for _, b := range KastenBreiten(s) {
+	for s := 1; s <= MaxWeich; s++ { // alle vorkommenden Breiten (Kritik #331 K-5)
+		for _, b := range KastenBreiten(float64(s)) {
 			tl := neuerTeiler(b)
 			for n := uint32(0); n <= uint32(b)*0xFFFF; n++ {
 				if g, w := tl.gerundet(n), uint16((n+uint32(b/2))/uint32(b)); g != w {
@@ -318,6 +318,11 @@ func TestVormultipliziertZurueck(t *testing.T) {
 			}
 		}
 	}
+	// Vormultiplikation rundet: 64 · 257 · 257 / 65535 = 64,502 ergibt 65 (abgeschnitten 64; Kritik #331 K-5).
+	vormultipliziert([]uint8{64, 0, 0, 1}, q)
+	if q[0] != 65 || q[3] != 257 {
+		t.Errorf("vormultipliziert %v, want [65 0 0 257]", q)
+	}
 	// 33096 = 128,78 · 257: gerundet 129, abgeschnitten 128.
 	zurueck([]uint16{0, 0, 0, 33096}, p)
 	if p[3] != 129 {
@@ -326,5 +331,87 @@ func TestVormultipliziertZurueck(t *testing.T) {
 	zurueck([]uint16{100, 100, 100, 0}, p)
 	if p[0] != 0 || p[3] != 0 {
 		t.Errorf("ohne Deckung: %v", p)
+	}
+}
+
+// F-1198 (Kritik #331 K-2): Ein Rahmen über einer Naht mittelt nicht über die Streifenkante — zwei Bilder, die sich nur
+// im verborgenen Streifen unterscheiden, ergeben außerhalb des Streifens dieselben Pixel.
+func TestWeichzeichnenUeberNahtTrenntStreifen(t *testing.T) {
+	for _, zeilen := range []bool{true, false} {
+		mk := func(hell bool) *image.NRGBA {
+			b := weichBild(300, 300, image.Rect(0, 0, 300, 300))
+			if hell {
+				for i := 100; i < 200; i++ {
+					for j := 0; j < 300; j++ {
+						x, y := j, i
+						if !zeilen {
+							x, y = i, j
+						}
+						b.SetNRGBA(x, y, color.NRGBA{0xFF, 0, 0xFF, 0xFF})
+					}
+				}
+			}
+			d, err := Neu(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := d.SetzeStreifen([]Streifen{{Zeilen: zeilen, Von: 100, Bis: 200}}); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.Schwaerzen(image.Rect(80, 80, 220, 220), Schwaerzung{Weich: 20}); err != nil {
+				t.Fatal(err)
+			}
+			return d.Original()
+		}
+		a, b, roh := mk(false), mk(true), weichBild(300, 300, image.Rect(0, 0, 300, 300))
+		geglaettet := false
+		for y := 0; y < 300; y++ {
+			for x := 0; x < 300; x++ {
+				k := y
+				if !zeilen {
+					k = x
+				}
+				if k >= 100 && k < 200 {
+					continue
+				}
+				if a.NRGBAAt(x, y) != b.NRGBAAt(x, y) {
+					t.Fatalf("Zeilen %v: Pixel (%d,%d) hängt vom verborgenen Streifen ab", zeilen, x, y)
+				}
+				geglaettet = geglaettet || a.NRGBAAt(x, y) != roh.NRGBAAt(x, y)
+			}
+		}
+		if !geglaettet {
+			t.Errorf("Zeilen %v: sichtbarer Teil über der Naht nicht weichgezeichnet", zeilen)
+		}
+	}
+}
+
+// F-1200 (Kritik #331 K-4): In Bändern ergibt das Weichzeichnen genau dasselbe wie in einem Stück, auch wenn das Band
+// kürzer ist als die Reichweite der Kästen.
+func TestWeichzeichnenBaenderGleich(t *testing.T) {
+	zufall := rand.New(rand.NewPCG(1200, 331))
+	b := image.NewNRGBA(image.Rect(0, 0, 90, 230))
+	for i := range b.Pix {
+		b.Pix[i] = uint8(zufall.IntN(256))
+	}
+	r := image.Rect(5, 3, 83, 227)
+	for _, sigma := range []int{2, 9, 30} {
+		var ergebnis [][]byte
+		for _, band := range []int{1 << 20, 1, 7, 40} {
+			alt := weichBand
+			weichBand = band
+			d, err := Neu(b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			d.weichzeichne(r, sigma)
+			weichBand = alt
+			ergebnis = append(ergebnis, d.Original().Pix)
+		}
+		for i := 1; i < len(ergebnis); i++ {
+			if !bytes.Equal(ergebnis[0], ergebnis[i]) {
+				t.Errorf("σ %d: Band Nr. %d weicht vom ganzen Bereich ab", sigma, i)
+			}
+		}
 	}
 }

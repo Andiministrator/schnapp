@@ -27,8 +27,13 @@ import (
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 )
 
-// Format ist die Fassung des JSON. Eine neuere Fassung wird nicht angewendet.
-const Format = 1
+// Format ist die höchste Fassung des JSON, die diese Fassung von Schnapp liest; eine neuere wird nicht angewendet.
+// Fassung 2 kam mit dem Weichzeichnen (Feld „weich“, ADR-0058 Nachtrag 1, F-1202): Nur eine Kopie, die es trägt, wird
+// als 2 geschrieben, alle anderen bleiben 1 und gehen auch in älteren Fassungen von Schnapp.
+const Format = 2
+
+// FormatOhneWeich ist die Fassung einer Kopie ohne Weichzeichnen.
+const FormatOhneWeich = 1
 
 // Grenzen beim Lesen: Eine Rettungskopie ist klein (wenige KiB); größere oder längere werden nicht gelesen.
 const (
@@ -176,7 +181,7 @@ func Erzeuge(d *document.Dokument, k Kennung, jetzt time.Time) (_ Kopie, fehler 
 	if err := budgetPruefer(d, liste, document.VerlaufGrenze()); err != nil {
 		return Kopie{}, err
 	}
-	kp := Kopie{Format: Format, Datei: k, Gesichert: jetzt.UTC(), Angaben: string(fileformat.AngabenSVG(d)),
+	kp := Kopie{Format: FormatOhneWeich, Datei: k, Gesichert: jetzt.UTC(), Angaben: string(fileformat.AngabenSVG(d)),
 		Schwaerzungen: make([]Schwaerzung, 0, len(liste))}
 	for _, s := range liste {
 		r, c := s.Bereich, s.Art.Farbe
@@ -184,6 +189,9 @@ func Erzeuge(d *document.Dokument, k Kennung, jetzt time.Time) (_ Kopie, fehler 
 			Bereich: [4]int{r.Min.X, r.Min.Y, r.Max.X, r.Max.Y}, Block: s.Art.Block, Mosaik: s.Art.Mosaik, Weich: s.Art.Weich,
 			Farbe: fmt.Sprintf("#%02x%02x%02x%02x", c.R, c.G, c.B, c.A),
 		})
+		if s.Art.Weich != 0 {
+			kp.Format = Format
+		}
 	}
 	return kp, nil
 }
@@ -391,12 +399,18 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 			return err
 		}
 	}
+	// Erst die Angaben, dann die Schwärzungen: Weichzeichnen teilt seinen Bereich an den Streifen, die dann gelten
+	// (ADR-0058 Nachtrag 1, F-1198) — so läuft auch im wiederhergestellten Stand nichts aus einem verborgenen Streifen
+	// ins Sichtbare.
+	if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante); err != nil {
+		return err // nicht erreichbar: am Abzug mit denselben Angaben gelungen
+	}
 	for _, s := range liste {
 		if err := d.Schwaerzen(s.Bereich, s.Art); err != nil {
 			return err // nicht erreichbar: geprüft wie oben, ohne Zug (sonst schon Abzug gescheitert)
 		}
 	}
-	return d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante)
+	return nil
 }
 
 // budgetPruefer ist die Naht für Tests (F-451): ein Fehler aus document.PruefeSchwaerzung ist sonst nicht herzustellen.

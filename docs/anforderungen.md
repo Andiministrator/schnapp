@@ -10,7 +10,8 @@ das auch als einfaches Bildbearbeitungsprogramm taugt. ksnip und Spectacle sind 
 
 ## Wichtig, leicht übersehen
 
-- **A-01** Schwärzen und Verpixeln überschreiben die Pixel im mitgespeicherten Original; Weitergeben wahlweise ohne
+- **A-01** Schwärzen, Verpixeln und Weichzeichnen überschreiben die Pixel im mitgespeicherten Original (Weichzeichnen
+  lässt eine Spur und gilt nicht als sicher, ADR-0058); Weitergeben wahlweise ohne
   Bearbeitungsdaten. Sonst steht das Geschwärzte im eingebetteten Original im Klartext. (ADR-0008)
 - **A-02** Jede Aufnahme sofort automatisch in einer Bibliothek (Vorschau, Datum, Quellprogramm, Suche, Schlagworte).
 - **A-03** Keine Metadaten mit lokalen Pfaden, Programm- oder Rechnernamen; Autor einstellbar.

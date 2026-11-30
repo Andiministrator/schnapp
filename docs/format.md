@@ -638,9 +638,12 @@ file is damaged; a writer emits `s:format="4"` if the document contains one (sec
 
 ## 9. Redaction
 
-Redacting (blacking out or pixelating) is **not** an object. It overwrites pixels of the original, and the result is
-what `snAO` holds; the visible image is derived from the same pixels. After a redaction no part of the file, neither
-the visible image, `snAO` nor `snAP`, contains the covered content, and no undo information is stored.
+Redacting (blacking out, pixelating or blurring) is **not** an object. It overwrites pixels of the original, and the
+result is what `snAO` holds; the visible image is derived from the same pixels. After a redaction no part of the file,
+neither the visible image, `snAO` nor `snAP`, contains the original pixels, and no undo information is stored. After
+blacking out or pixelating nothing of the covered content remains; a blur is a deliberate exception: it keeps a
+softened trace, and blurred text can sometimes be guessed back by comparing candidates. Use it for appearance, not
+for secrets.
 
 Consequences for implementations:
 
@@ -650,6 +653,9 @@ Consequences for implementations:
   *whole* redacted area, shifted by a random offset per block (the same offset for R, G and B), so that no block
   carries information about the pixels it covers. The example `redaction` uses plain block means so that it can be
   generated reproducibly, and is not a model for a real redaction.
+* A blur SHOULD use only pixels inside the blurred area and SHOULD NOT mix pixels across the edge of a squeeze strip
+  (section 7), so that nothing squeezed away bleeds into the visible image. The reference editor blurs each piece
+  between strip edges separately.
 * A reader has nothing to interpret: a redaction is indistinguishable from ordinary pixels. Programs MUST NOT try to
   reconstruct covered content.
 

@@ -14,7 +14,8 @@ request.
 ## Ground rules
 
 - **Wayland only.** No X11 code paths (`docs/adr/0007-*`).
-- **Redaction is final.** Redacted or pixelated content must not be recoverable from any saved or exported file.
+- **Redaction is final.** Redacted or pixelated content must not be recoverable from any saved or exported file;
+  blurring overwrites the pixels for good too, but is documented as guessable (ADR-0058).
   Changes in this area need a test that proves it.
 - **No traces.** Generated files must not contain local paths, user, host or program names.
 - **No real screenshots** in tests or documentation — they show private data. Generate test images instead.

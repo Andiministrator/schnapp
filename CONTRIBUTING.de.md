@@ -15,7 +15,8 @@ Pull Request.
 
 - **Nur Wayland.** Keine X11-Wege (`docs/adr/0007-*`).
 - **Schwärzen ist endgültig.** Geschwärzte oder verpixelte Inhalte dürfen aus keiner gespeicherten oder exportierten
-  Datei wiederherstellbar sein. Änderungen hier brauchen einen Test, der das belegt.
+  Datei wiederherstellbar sein; Weichzeichnen überschreibt ebenfalls endgültig, gilt aber ausdrücklich als
+  zurückratbar (ADR-0058). Änderungen hier brauchen einen Test, der das belegt.
 - **Keine Spuren.** Erzeugte Dateien enthalten keine lokalen Pfade, Benutzer-, Rechner- oder Programmnamen.
 - **Keine echten Screenshots** in Tests oder Doku — sie zeigen private Daten. Testbilder synthetisch erzeugen.
 - **Testdateien heißen nach dem, was sie prüfen** (`rand_streifen_test.go`), nicht nach Karte oder Arbeitsschritt;

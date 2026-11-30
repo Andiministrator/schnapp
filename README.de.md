@@ -80,7 +80,8 @@ neue Zeile, **Esc** verwirft; Doppelklick auf einen Text bearbeitet ihn), **K** 
 **P** Verpixeln (ziehen; ein Mosaik nur aus der Durchschnittsfarbe des Bereichs und Zufall, es trägt nichts vom
 Inhalt), **U** Weichzeichnen (ziehen; weich nur aus den Pixeln im Bereich — das sieht ruhiger aus, aber
 weichgezeichneter Text lässt sich manchmal durch Ausprobieren zurückraten, Geheimes also schwärzen). Alle drei überschreiben die Pixel des Bildes selbst: Bis zum Speichern lässt es sich zurücknehmen (der Rückgängig-Verlauf hält höchstens 512 MiB Pixelkopien, ältere Schritte fallen still weg), danach ist es
-endgültig, und keine gespeicherte oder exportierte Datei enthält den verdeckten Inhalt. Ein vor dem Schwärzen mit
+endgültig: Die alten Pixel stehen in keiner gespeicherten oder exportierten Datei. Nach Schwärzen und Verpixeln bleibt
+nichts vom verdeckten Inhalt; Weichzeichnen lässt eine verwischte Spur davon stehen. Ein vor dem Schwärzen mit
 **Strg+C** kopiertes Bild bleibt, wie es war, in der Zwischenablage. **C** Zuschneiden (das ganze Bild erscheint mit einem Rahmen;
 Kanten oder Ecken nach innen ziehen oder einen neuen Rahmen ziehen — der Teil außerhalb bleibt abgedunkelt sichtbar,
 eine Kante lässt sich also wieder hinausschieben; *Bild → Ganzes Bild* oder ein Doppelklick mit dem Werkzeug zeigt

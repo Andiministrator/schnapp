@@ -194,7 +194,7 @@ func Lies(r io.Reader) ([]Eintrag, error) {
 		}
 		ok, bekannt := erlaubt[e.Type]
 		if !bekannt {
-			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, stamp, redact, pixelate, blur)", e.Type)}
+			return nil, &Fehler{i, fmt.Sprintf("unknown type %q (arrow, highlight, freehand, rect, ellipse, text, step, stamp, spotlight, redact, pixelate, blur)", e.Type)}
 		}
 		for k, v := range schluessel {
 			if k == "type" {

@@ -9,7 +9,7 @@ Schritt.
 - [ ] Architektur-konform: Aufnahme nur über die Aufnahmeschicht, Zeichnen über die Zeichenpakete?
 
 ## 2. Datenschutz im Produkt ([S]-Pfad)
-- [ ] Berührt der Schritt Schwärzen/Verpixeln, das eingebettete Original, einen Export, die Zwischenablage oder die
+- [ ] Berührt der Schritt Schwärzen/Verpixeln/Weichzeichnen, das eingebettete Original, einen Export, die Zwischenablage oder die
       Bibliothek? Dann: Test, dass geschwärzte Pixel in **keinem** Teil der Ausgabe überleben.
 - [ ] Keine Metadaten mit Pfaden, Benutzer-, Rechner- oder Programmnamen in erzeugten Dateien?
 

@@ -1840,8 +1840,8 @@ func (e *editor) zeiger(gtx layout.Context) {
 			e.s.Ziehen(p)
 		case pointer.Release:
 			e.s.Loslassen(p)
-			if e.s.NimmVerpixelnErsetzt() {
-				if e.s.Werkzeug == canvas.WerkzeugWeichzeichnen {
+			if art, ok := e.s.NimmErsetzt(); ok {
+				if art == canvas.SchwaerzWeich {
 					e.melde(i18n.T("Too narrow to blur; the area was blacked out instead."), false)
 				} else {
 					e.melde(i18n.T("Too narrow to pixelate; the area was blacked out instead."), false)

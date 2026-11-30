@@ -138,9 +138,9 @@ type Sitzung struct {
 	// Schwärzen (ADR-0022): Rahmen in Ansichtspunkten, solange gezogen wird.
 	rahmen           bool
 	rahmenA, rahmenB document.Punkt
-	ersatzSchwarz    bool   // letzter Verpixeln-Rahmen war zu schmal und wurde geschwärzt
-	rahmenZuKlein    bool   // letzter Schwärzungsrahmen lag unter der Mindestgröße und tat nichts (F-227)
-	bildAenderung    uint64 // zählt Änderungen am Ansichtsbild: Schwärzungen, Zuschnitt, Streifen
+	ersatzArt        SchwaerzArt // gewollte Art des letzten Rahmens, der zu schmal war und geschwärzt wurde (sonst Schwarz)
+	rahmenZuKlein    bool        // letzter Schwärzungsrahmen lag unter der Mindestgröße und tat nichts (F-227)
+	bildAenderung    uint64      // zählt Änderungen am Ansichtsbild: Schwärzungen, Zuschnitt, Streifen
 	ansichtMeldung   AnsichtMeldung
 	// hg ist das Speichern im Hintergrund (hintergrund.go, ADR-0020 Nachtrag 6).
 	hg hintergrund
@@ -269,7 +269,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	if s.gesperrt() {
 		return
 	}
-	s.abgelehnt, s.ersatzSchwarz, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, false, false, AnsichtKeine
+	s.abgelehnt, s.ersatzArt, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, SchwaerzSchwarz, false, AnsichtKeine
 	if s.pan {
 		return
 	}

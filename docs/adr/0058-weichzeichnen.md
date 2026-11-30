@@ -61,3 +61,37 @@ Mosaik liegt in `internal/document`.
 - Die Kastenbreiten (`document.KastenBreiten`) teilt das Weichzeichnen mit dem Schatten des Renderers; vorher stand
   dieselbe Rechnung in `render` allein.
 - Wer Weichzeichnen für Geheimes nimmt, verlässt sich auf etwas, das Schnapp ausdrücklich nicht verspricht.
+
+## Nachtrag 1 (30.11.2026): Nacharbeit aus der Kritik (Fable, Commit 6a3410e; F-1197 bis F-1205)
+
+**Status:** Akzeptiert (Claude Opus 5.5, nach dem Kritiker-Lauf Fable zu Karte #331).
+
+1. **σ folgt der Pixeldichte des Originals** (F-1197): Faktor `document.KantenFaktor(d.OriginalGroesse())`, nicht der
+   der Ansicht — auf einen kleinen Ausschnitt zugeschnitten halbierte sich σ auf einem 4K-Bild.
+2. **Nichts aus einem verborgenen Streifen ins Sichtbare** (F-1198): Ein Rahmen über einer Naht ergibt im Original
+   einen Bereich samt Streifen (wie beim Schwärzen, F-223). Das Weichzeichnen teilt ihn an den Kanten der Streifen und
+   zeichnet jedes Stück für sich weich (`streifenTeile`); der verborgene Teil wird ebenfalls für sich weichgezeichnet.
+   Die kürzere Seite für σ ist die der Ansicht. Die Rettungskopie setzt deshalb erst die Angaben (Streifen) und dann
+   die Schwärzungen; sie teilt an den Streifen des wiederhergestellten Stands. Waren die Streifen beim Weichzeichnen
+   andere, weichen die Pixel dort ab, es läuft aber auch dann nichts aus einem Streifen des gezeigten Stands ins
+   Sichtbare. Wer erst ohne Naht weichzeichnet und danach staucht, hat den später verborgenen Teil sichtbar
+   eingemischt — das ist sein eigener, gesehener Stand.
+3. **Stärke** (V-1, Messung mit tesseract und Sichtprobe): σ = max(6 · Faktor, kürzere Seite / **4**) statt / 6. Bei
+   / 6 erkannte tesseract nichts mehr, große Schrift (rund 30 px) war mit dem Auge aber noch zu erahnen; bei / 4
+   nicht mehr.
+4. **Speicher begrenzt** (F-1200): Gerechnet wird in Bändern aus höchstens 64 MiB (mindestens 128 Zeilen), jedes Band
+   liest oben und unten die Reichweite der drei Kästen mit (Summe der Radien); die schon überschriebenen Zeilen über
+   einem Band kommen aus einer Kopie. Das Ergebnis ist bitgleich zum Rechnen in einem Stück (Test). 4K ganzflächig
+   rund 0,1 s.
+5. **Doku** (F-1199): Weichzeichnen überschreibt endgültig, ist aber die benannte Ausnahme vom
+   Rekonstruktionsverbot — README (beide Sprachen), `docs/format.md` §9 (normativ: SHOULD nur Pixel im Bereich, SHOULD
+   NOT über eine Streifenkante mischen), CONTRIBUTING (beide Sprachen), Kernprinzip 2 in der CLAUDE.md, Glossar,
+   Anforderung A-01, Schritt-QA.
+6. **Rettungskopie Fassung 2** (F-1202): Punkt 6 oben irrte im Mechanismus — eine ältere Fassung scheitert schon am
+   unbekannten Feld (`DisallowUnknownFields`) und meldete „unlesbar“. Jetzt trägt eine Kopie mit Weichzeichnen
+   `format` 2, eine ältere Fassung meldet „neuer“; Kopien ohne Weichzeichnen bleiben 1.
+7. **Meldung „zu schmal“ nach der Art des Zugs** (F-1204): `canvas.Sitzung.NimmErsetzt` liefert die gewollte Art,
+   nicht das Werkzeug beim Abholen.
+8. Kleineres (F-1201, F-1203, F-1205): Testlücken geschlossen (Rundung der Vormultiplikation, Grenze genau `MinBlock`,
+   Kehrwert über alle σ), Musterblatt `icons.Gruppen` mit allen Werkzeugen, Fehlertext von `--annotate` nennt
+   `spotlight`. Mutanten WZ30 bis WZ40.

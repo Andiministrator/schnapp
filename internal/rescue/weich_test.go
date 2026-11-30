@@ -31,6 +31,13 @@ func TestRundlaufWeich(t *testing.T) {
 	if len(kp.Schwaerzungen) != 1 || kp.Schwaerzungen[0].Weich != 6 || kp.Schwaerzungen[0].Block != 0 {
 		t.Fatalf("Schwärzungen %+v", kp.Schwaerzungen)
 	}
+	// F-1202: Mit Weichzeichnen Fassung 2 (eine ältere Fassung von Schnapp meldet „neuer“), sonst bleibt es 1.
+	if kp.Format != Format || Format != 2 {
+		t.Errorf("Fassung %d", kp.Format)
+	}
+	if ohne, _ := Erzeuge(neuDok(t), k, time.Now()); ohne.Format != FormatOhneWeich {
+		t.Errorf("Fassung ohne Weichzeichnen %d, want %d", ohne.Format, FormatOhneWeich)
+	}
 	if err := Schreibe(ort, kp); err != nil {
 		t.Fatal(err)
 	}
@@ -72,5 +79,66 @@ func TestAnwendenPraepariertesWeich(t *testing.T) {
 		if string(d.OriginalBild().Pix) != vorher {
 			t.Errorf("%+v: Dokument verändert", s)
 		}
+	}
+}
+
+func neuDok(t *testing.T) *document.Dokument {
+	t.Helper()
+	d, err := document.Neu(bild(64, 64))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Schwaerzen(image.Rect(4, 4, 20, 20), document.Schwaerzung{Block: 8, Mosaik: 4}); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// F-1198: Die Rettungskopie wendet das Weichzeichnen erst nach den Streifen an — über einer Naht hängt dann nichts
+// außerhalb des Streifens vom verborgenen Inhalt ab, wie im Editor.
+func TestAnwendenWeichNachStreifen(t *testing.T) {
+	_, k := ausgang(t, "datei")
+	ergebnis := func(rot bool) []byte {
+		b := bild(64, 64)
+		if rot {
+			for y := 20; y < 40; y++ {
+				for x := 0; x < 64; x++ {
+					b.Pix[b.PixOffset(x, y)] = 0xFF
+				}
+			}
+		}
+		quelle, err := document.Neu(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := quelle.SetzeStreifen([]document.Streifen{{Zeilen: true, Von: 20, Bis: 40}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := quelle.Schwaerzen(image.Rect(4, 10, 60, 50), document.Schwaerzung{Weich: 8}); err != nil {
+			t.Fatal(err)
+		}
+		kp, err := Erzeuge(quelle, k, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		d, err := document.Neu(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := Anwenden(d, &kp, nil); err != nil {
+			t.Fatal(err)
+		}
+		o := d.OriginalBild()
+		var aussen []byte
+		for y := 0; y < 64; y++ {
+			if y >= 20 && y < 40 {
+				continue
+			}
+			aussen = append(aussen, o.Pix[o.PixOffset(0, y):o.PixOffset(0, y)+4*64]...)
+		}
+		return aussen
+	}
+	if string(ergebnis(false)) != string(ergebnis(true)) {
+		t.Error("sichtbare Zeilen hängen vom verborgenen Streifen ab")
 	}
 }

@@ -59,8 +59,8 @@
     "name": "WZ9 nur ein Kasten statt drei",
     "datei": "internal/document/weich.go",
     "paket": "./internal/document",
-    "alt": "\tfor _, b := range KastenBreiten(float64(sigma)) {",
-    "neu": "\tfor _, b := range [1]int{KastenBreiten(float64(sigma))[0]} {"
+    "alt": "\tfor _, b := range KastenBreiten(float64(sigma)) {\n\t\trad := (b - 1) / 2\n\t\tparallel(",
+    "neu": "\tfor _, b := range [1]int{KastenBreiten(float64(sigma))[0]} {\n\t\trad := (b - 1) / 2\n\t\tparallel("
   },
   {
     "name": "WZ10 Kastenbreiten ohne kleinere",
@@ -115,22 +115,22 @@
     "name": "WZ17 σ ohne Faktor",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler)",
-    "neu": "max(WeichGrund, min(px.Dx(), px.Dy())/WeichTeiler)"
+    "alt": "max(WeichGrund*document.KantenFaktor(d.OriginalGroesse()), min(g.X, g.Y)/WeichTeiler)",
+    "neu": "max(WeichGrund, min(g.X, g.Y)/WeichTeiler)"
   },
   {
     "name": "WZ18 σ nach der längeren Seite",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler)",
-    "neu": "max(WeichGrund*d.KantenFaktor(), max(px.Dx(), px.Dy())/WeichTeiler)"
+    "alt": "max(WeichGrund*document.KantenFaktor(d.OriginalGroesse()), min(g.X, g.Y)/WeichTeiler)",
+    "neu": "max(WeichGrund*document.KantenFaktor(d.OriginalGroesse()), max(g.X, g.Y)/WeichTeiler)"
   },
   {
     "name": "WZ19 schmaler Bereich nicht geschwärzt",
     "datei": "internal/canvas/werkzeuge.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif kurz >= document.MinBlock {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, px)}",
-    "neu": "\t\tif true {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, px)}"
+    "alt": "\t\tif kurz >= document.MinBlock {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, a.Size())}",
+    "neu": "\t\tif true {\n\t\t\tsw = document.Schwaerzung{Weich: WeichSigma(d, a.Size())}"
   },
   {
     "name": "WZ20 Weichzeichnen überschreibt keine Pixel",
@@ -192,8 +192,8 @@
     "name": "WZ28 Meldung „zu schmal“ spricht vom Verpixeln",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tif e.s.Werkzeug == canvas.WerkzeugWeichzeichnen {",
-    "neu": "\t\t\t\tif false {"
+    "alt": "\t\t\t\tif art == canvas.SchwaerzWeich {",
+    "neu": "\t\t\t\tif art == canvas.SchwaerzMosaik {"
   },
   {
     "name": "WZ29 Fußzeile ohne Hinweis zum Weichzeichnen",
@@ -201,5 +201,82 @@
     "paket": "./internal/ui",
     "alt": "\tcase canvas.WerkzeugWeichzeichnen:\n\t\treturn i18n.T(\"Drag over the area to blur.",
     "neu": "\tcase -1:\n\t\treturn i18n.T(\"Drag over the area to blur."
+  },
+  {
+    "name": "WZ30 σ-Faktor aus der Ansicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "WeichGrund*document.KantenFaktor(d.OriginalGroesse())",
+    "neu": "WeichGrund*d.KantenFaktor()"
+  },
+  {
+    "name": "WZ31 σ aus dem Bereich im Original",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "sw = document.Schwaerzung{Weich: WeichSigma(d, a.Size())}",
+    "neu": "sw = document.Schwaerzung{Weich: WeichSigma(d, px.Size())}"
+  },
+  {
+    "name": "WZ32 Zeilen-Streifen nicht getrennt",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\tfor _, ys := range streifenTeile(r.Min.Y, r.Max.Y, d.streifen, true) {",
+    "neu": "\tfor _, ys := range [][2]int{{r.Min.Y, r.Max.Y}} {"
+  },
+  {
+    "name": "WZ33 Spalten-Streifen nicht getrennt",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tfor _, xs := range streifenTeile(r.Min.X, r.Max.X, d.streifen, false) {",
+    "neu": "\t\tfor _, xs := range [][2]int{{r.Min.X, r.Max.X}} {"
+  },
+  {
+    "name": "WZ34 Bänder ohne Rand",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "a, b := max(r.Min.Y, y0-reich), min(r.Max.Y, y1+reich)",
+    "neu": "a, b := max(r.Min.Y, y0-reich), y1"
+  },
+  {
+    "name": "WZ35 Band liest überschriebene Zeilen",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\tfor y := y0; y < b; y++ {",
+    "neu": "\t\tfor y := a; y < b; y++ {"
+  },
+  {
+    "name": "WZ36 Vormultiplikation ohne Rundung",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "q[k] = uint16((uint32(p[k])*0x101*a + 0x7FFF) / 0xFFFF)",
+    "neu": "q[k] = uint16((uint32(p[k]) * 0x101 * a) / 0xFFFF)"
+  },
+  {
+    "name": "WZ37 genau MinBlock wird geschwärzt",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif kurz >= document.MinBlock {\n\t\t\tsw = document.Schwaerzung{Weich:",
+    "neu": "\t\tif kurz > document.MinBlock {\n\t\t\tsw = document.Schwaerzung{Weich:"
+  },
+  {
+    "name": "WZ38 Rettungskopie mit σ bleibt Fassung 1",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\tif s.Art.Weich != 0 {\n\t\t\tkp.Format = Format",
+    "neu": "\t\tif false {\n\t\t\tkp.Format = Format"
+  },
+  {
+    "name": "WZ39 Ersatzmeldung nach falscher Art",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.ersatzArt = schwaerzArt(s.neuArt)",
+    "neu": "\t\ts.ersatzArt = SchwaerzMosaik"
+  },
+  {
+    "name": "WZ40 Rettungskopie schwärzt vor den Streifen",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\tif err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante); err != nil {\n\t\treturn err // nicht erreichbar: am Abzug mit denselben Angaben gelungen\n\t}\n\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err // nicht erreichbar: geprüft wie oben, ohne Zug (sonst schon Abzug gescheitert)\n\t\t}\n\t}\n\treturn nil",
+    "neu": "\tfor _, s := range liste {\n\t\tif err := d.Schwaerzen(s.Bereich, s.Art); err != nil {\n\t\t\treturn err\n\t\t}\n\t}\n\treturn d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante)"
   }
 ]

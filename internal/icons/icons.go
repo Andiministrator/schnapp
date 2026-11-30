@@ -243,7 +243,8 @@ var (
 // Gruppen liefert alle Symbole in Gruppen (Musterblatt, Doku, Test).
 func Gruppen() []Gruppe {
 	return []Gruppe{
-		{"tools", []Symbol{Auswahl, Pfeil, Kasten, Text, Sprechblase, Nummer, LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Zuschneiden, Stauchen}},
+		{"tools", []Symbol{Auswahl, Pfeil, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
+			LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Weichzeichnen, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},
 		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken}},

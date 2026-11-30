@@ -68,12 +68,14 @@ func schwaerzArt(w Werkzeug) SchwaerzArt {
 // document.MaxWeich, in Pixeln des Originals.
 const (
 	WeichGrund  = 6
-	WeichTeiler = 6
+	WeichTeiler = 4
 )
 
-// WeichSigma liefert σ für einen Bereich px des Originals von d (ADR-0058 Punkt 3).
-func WeichSigma(d *document.Dokument, px image.Rectangle) int {
-	return min(document.MaxWeich, max(WeichGrund*d.KantenFaktor(), min(px.Dx(), px.Dy())/WeichTeiler))
+// WeichSigma liefert σ für einen Rahmen, der in der Ansicht von d die Größe g hat (ADR-0058 Punkt 3, Nachtrag 1): Der
+// Faktor folgt der Pixeldichte des Originals, nicht dem Zuschnitt (F-1197), die kürzere Seite dem, was man sieht —
+// ein verborgener Streifen im Rahmen zählt nicht mit (F-1198).
+func WeichSigma(d *document.Dokument, g image.Point) int {
+	return min(document.MaxWeich, max(WeichGrund*document.KantenFaktor(d.OriginalGroesse()), min(g.X, g.Y)/WeichTeiler))
 }
 
 // Schwaerzfarbe füllt beim Schwärzen.
@@ -767,7 +769,9 @@ func (s *Sitzung) schwaerzeRahmen() {
 	if !ok {
 		return
 	}
-	s.ersatzSchwarz = s.ersatzSchwarz || ersatz
+	if ersatz {
+		s.ersatzArt = schwaerzArt(s.neuArt)
+	}
 	if s.D.Schwaerzen(px, sw) == nil {
 		s.bildAenderung++
 	}
@@ -797,7 +801,7 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt)
 	switch art {
 	case SchwaerzWeich:
 		if kurz >= document.MinBlock {
-			sw = document.Schwaerzung{Weich: WeichSigma(d, px)}
+			sw = document.Schwaerzung{Weich: WeichSigma(d, a.Size())}
 		} else {
 			ersatz = true // zu schmal zum Weichzeichnen: schwärzen (ADR-0058 Punkt 4)
 		}
@@ -814,12 +818,13 @@ func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt)
 	return px, sw, ersatz, true
 }
 
-// NimmVerpixelnErsetzt meldet einmal, dass der letzte Rahmen zu schmal zum Verpixeln bzw. Weichzeichnen war und
-// geschwärzt wurde; danach ist die Marke gelöscht (sonst zeigte jedes weitere Loslassen die Meldung erneut, F-170).
-func (s *Sitzung) NimmVerpixelnErsetzt() bool {
-	e := s.ersatzSchwarz
-	s.ersatzSchwarz = false
-	return e
+// NimmErsetzt meldet einmal, dass der letzte Rahmen zu schmal zum Verpixeln bzw. Weichzeichnen war und geschwärzt
+// wurde, mit der Art, die gewollt war (die Art des Zugs, nicht das Werkzeug beim Abholen, F-1204); danach ist die
+// Marke gelöscht (sonst zeigte jedes weitere Loslassen die Meldung erneut, F-170).
+func (s *Sitzung) NimmErsetzt() (SchwaerzArt, bool) {
+	a := s.ersatzArt
+	s.ersatzArt = SchwaerzSchwarz
+	return a, a != SchwaerzSchwarz
 }
 
 // NimmRahmenZuKlein meldet einmal, dass der letzte Schwärzungs- oder Verpixelungsrahmen unter der Mindestgröße lag und
@@ -1029,7 +1034,7 @@ func (s *Sitzung) Doppelklick(p document.Punkt) {
 		return
 	}
 	s.TextBestaetigen()
-	s.abgelehnt, s.ersatzSchwarz, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, false, false, AnsichtKeine
+	s.abgelehnt, s.ersatzArt, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, SchwaerzSchwarz, false, AnsichtKeine
 	switch {
 	case s.Werkzeug == WerkzeugZuschneiden && s.HebeZuschnittAuf():
 		return

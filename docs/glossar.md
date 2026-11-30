@@ -26,6 +26,7 @@
 | **Ebene** | Jede Beschriftung ist eine Ebene über dem Bild, mit Name, Sichtbarkeit, Sperre und Deckkraft; das Bild ist die unterste, Schwärzungen gehören zu ihm. Ausgeblendete Ebenen fehlen in Export und kopiertem Bild, bleiben aber in der Arbeitsdatei (kein Schwärzen); eine Objekt-Kopie (ADR-0045) trägt eine ausgeblendete, die selbst gewählt ist. Leiste „Ebenen“ und Menü „Ebene“, ADR-0032. |
 | **Schwärzen** | Bereich deckend überdecken; überschreibt die Pixel auch im Original. Endgültig. |
 | **Verpixeln** | Bereich grob aufrastern; überschreibt ebenfalls das Original. |
+| **Weichzeichnen** | Bereich unscharf machen (Taste U, „Blur“); überschreibt ebenfalls das Original, nur aus den Pixeln im Bereich und je Stück zwischen Stauch-Nähten, lässt aber eine Spur — für Geheimes Schwärzen (ADR-0058). |
 | **Stauchen** | Aus der Mitte eines Bildes einen Streifen ausblenden (Header und Footer bleiben), nicht zerstörend, mit Kante an der Naht (Kantenform). Snagit: „Cut Out". |
 | **Stauchnaht** | Die Stelle, an der gestaucht wird; Schnapp kann eine vorschlagen (Bildvergleich). |
 | **Zackenkante** | Gezackter Rand an einer Stauchnaht oder Bildkante, zeigt „hier fehlt etwas"; heute eine der drei Kantenformen (`zigzag`). |

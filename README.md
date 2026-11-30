@@ -79,7 +79,8 @@ double-click a text to edit it), **K** speech bubble (drag from the spot it poin
 **P** pixelate (drag; a mosaic made only from the area's average colour and random noise, so it carries nothing of
 what was there), **U** blur (drag; a soft blur made only from the pixels inside the area — it looks calmer, but blurred
 text can sometimes be guessed back by trying candidates, so black out what is secret). All three overwrite the pixels of the image itself: they can be undone until you save (the undo history keeps at most 512 MiB of pixel copies, older steps fall away silently), after that they are
-final and no saved or exported file contains the hidden content. An image copied with **Ctrl+C** before redacting
+final: the old pixels are in no saved or exported file. For black-out and pixelate nothing of the hidden content
+remains; a blur still carries a softened trace of it. An image copied with **Ctrl+C** before redacting
 stays in the clipboard as it was. **C** crop (the whole image appears with a frame; drag its
 edges or corners inwards, or drag a new frame — the part outside stays visible, darkened, so an edge can be pushed back
 out; *Image → Whole image* or a double-click with the tool shows the whole image again), **X** cut out (drag across the part to remove — vertically to
