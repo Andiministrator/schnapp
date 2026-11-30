@@ -18,13 +18,9 @@ func OhnePixel(groesse image.Point, zuschnitt image.Rectangle, streifen []Streif
 	r := image.Rectangle{Max: groesse}
 	d := &Dokument{original: &image.NRGBA{Rect: r}, naechsteID: 1, kante: KanteAbriss}
 	d.setzeAnsicht(r, nil)
-	if zuschnitt != d.Zuschnitt() {
-		if err := d.SetzeZuschnitt(zuschnitt); err != nil {
-			return nil, err
-		}
-	}
-	if len(streifen) > 0 {
-		if err := d.SetzeStreifen(streifen); err != nil {
+	// Zuschnitt und Streifen zusammen: Mit Rand prüft die Größe der Ansicht nur beides gemeinsam richtig (F-1218).
+	if zuschnitt != d.Zuschnitt() || len(streifen) > 0 {
+		if err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {
 			return nil, err
 		}
 	}

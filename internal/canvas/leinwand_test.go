@@ -170,3 +170,120 @@ func TestZuschneidenMitRand(t *testing.T) {
 		t.Errorf("Ganzes Bild: %v", s.D.Zuschnitt())
 	}
 }
+
+// leinwandSitzung: deckendes Bild 200×200 in einem Fenster 400×400.
+func leinwandSitzung(t *testing.T) *Sitzung {
+	t.Helper()
+	b := image.NewNRGBA(image.Rect(0, 0, 200, 200))
+	for i := range b.Pix {
+		b.Pix[i] = uint8(i * 7)
+		if i%4 == 3 {
+			b.Pix[i] = 255
+		}
+	}
+	d, err := document.Neu(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(400, 400))
+	return s
+}
+
+// Kritik K-1 (F-1217): Ein Rahmen vom Rand knapp über die Bildkante misst Mindestgröße am Bildanteil — schmal wird
+// geschwärzt und gemeldet, nicht still nichts getan; ein Rahmen ganz im Rand tut nichts.
+func TestSchwaerzenUeberDieBildkante(t *testing.T) {
+	for _, w := range []Werkzeug{WerkzeugWeichzeichnen, WerkzeugVerpixeln, WerkzeugSchwaerzen} {
+		s := leinwandSitzung(t)
+		s.ErweitereRand() // Rand 20
+		rand := float64(-s.D.Zuschnitt().Min.X)
+		s.SetzeWerkzeug(w)
+		zieh(s, s.Abb.ZuFenster(document.Pt(2, rand+40)), s.Abb.ZuFenster(document.Pt(rand+3, rand+120)))
+		nachher := s.D.OriginalBild()
+		if nachher.NRGBAAt(1, 60) != (color.NRGBA{A: 255}) || nachher.NRGBAAt(3, 60) == (color.NRGBA{A: 255}) {
+			t.Errorf("Werkzeug %v: Spalte 1 %v, Spalte 3 %v; Soll schwarz bis Spalte 2", w, nachher.NRGBAAt(1, 60),
+				nachher.NRGBAAt(3, 60))
+		}
+		if _, ersetzt := s.NimmErsetzt(); ersetzt != (w != WerkzeugSchwaerzen) {
+			t.Errorf("Werkzeug %v: ersetzt %v", w, ersetzt)
+		}
+		// breit genug im Bild: σ und Blöcke aus dem Bildanteil, nicht aus dem Rahmen samt Rand
+		px, sw, ersatz, ok := SchwaerzBereich(s.D, document.R(document.Pt(0, rand+10), document.Pt(rand+40, rand+50)),
+			schwaerzArt(w))
+		if !ok || ersatz || px != image.Rect(0, 10, 40, 50) {
+			t.Errorf("Werkzeug %v: %v %v %v", w, px, ersatz, ok)
+		}
+		if w == WerkzeugWeichzeichnen && sw.Weich != WeichSigma(s.D, image.Pt(40, 40)) {
+			t.Errorf("σ %d, Soll aus 40×40", sw.Weich)
+		}
+		// ganz im Rand: nichts
+		if _, _, _, ok := SchwaerzBereich(s.D, document.R(document.Pt(1, 1), document.Pt(15, 15)), schwaerzArt(w)); ok {
+			t.Errorf("Werkzeug %v: Rahmen ganz im Rand angenommen", w)
+		}
+	}
+}
+
+// Kritik K-3/K-4 (F-1219, F-1220): Stauchen mit Rand nimmt nie das ganze Bild und nie den Rand; ein Band, das in den
+// Rand reicht, endet an der Bildkante.
+func TestStauchenMitRand(t *testing.T) {
+	s := leinwandSitzung(t)
+	for i := 0; i < 4; i++ {
+		s.ErweitereRand()
+	}
+	rand := float64(-s.D.Zuschnitt().Min.X)
+	g := s.D.Groesse()
+	s.SetzeWerkzeug(WerkzeugStauchen)
+	mitte := float64(g.Y) / 2
+	zieh(s, s.Abb.ZuFenster(document.Pt(rand-5, mitte)), s.Abb.ZuFenster(document.Pt(float64(g.X)-rand+5, mitte)))
+	if m := s.NimmAnsichtMeldung(); len(s.D.Streifen()) != 0 || m != AnsichtLeer {
+		t.Errorf("ganzes Bild gestaucht: %v, Meldung %v", s.D.Streifen(), m)
+	}
+	// ganz im Rand: nichts, keine falsche Meldung „zu viele“
+	zieh(s, s.Abb.ZuFenster(document.Pt(5, mitte)), s.Abb.ZuFenster(document.Pt(rand-10, mitte)))
+	if m := s.NimmAnsichtMeldung(); len(s.D.Streifen()) != 0 || m == AnsichtZuviele {
+		t.Errorf("Band im Rand: %v, Meldung %v", s.D.Streifen(), m)
+	}
+	// knapp hinter der Bildkante: der Mindestrest zählt ab der Bildkante, das Band rückt an sie heran (Spalte 0)
+	zieh(s, s.Abb.ZuFenster(document.Pt(rand+10, mitte)), s.Abb.ZuFenster(document.Pt(rand+60, mitte)))
+	if st := s.D.Streifen(); len(st) != 1 || st[0].Von != 0 || st[0].Bis != 60 {
+		t.Errorf("Band knapp hinter der Bildkante: %v", st)
+	}
+	s.Rueckgaengig()
+	// halb im Rand: Streifen beginnt an der Bildkante (Spalte 0 des Originals)
+	zieh(s, s.Abb.ZuFenster(document.Pt(rand-30, mitte)), s.Abb.ZuFenster(document.Pt(rand+60, mitte)))
+	if st := s.D.Streifen(); len(st) != 1 || st[0].Von != 0 || st[0].Bis != 60 || st[0].Zeilen {
+		t.Errorf("Band halb im Rand: %v, Meldung %v", st, s.NimmAnsichtMeldung())
+	}
+}
+
+// Kritik K-7 (F-1224): Ein Zuschnittrahmen ganz im Rand meldet sich, statt still nichts zu tun.
+func TestZuschnittGanzImRandMeldet(t *testing.T) {
+	s := leinwandSitzung(t)
+	s.ErweitereRand()
+	s.SetzeWerkzeug(WerkzeugZuschneiden)
+	zieh(s, s.Abb.ZuFenster(document.Pt(8, 60)), s.Abb.ZuFenster(document.Pt(16, 150))) // weg von den Griffen
+	if m := s.NimmAnsichtMeldung(); m != AnsichtOhneBild || s.D.Zuschnitt() != image.Rect(-20, -20, 220, 220) {
+		t.Errorf("Meldung %v, Zuschnitt %v", m, s.D.Zuschnitt())
+	}
+}
+
+// Kritik K-2, Gegenrichtung (F-1218): Gestauchtes zurückholen über die Grenze der Ansicht scheitert mit Meldung.
+func TestZurueckholenUeberDieGrenzeMeldet(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, document.MaxSeite, 16)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeAnsicht(image.Rect(-2000, 0, document.MaxSeite+2000, 16),
+		[]document.Streifen{{Von: 1000, Bis: 11000}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(800, 600))
+	if s.HoleGestauchtesZurueck() || s.NimmAnsichtMeldung() != AnsichtZuGross {
+		t.Error("Zurückholen über die Grenze ohne Meldung")
+	}
+	s.SetzeWerkzeug(WerkzeugStauchen)
+	if s.EntferneNaht(s.Abb.ZuFenster(document.Pt(3000, 8))) || s.NimmAnsichtMeldung() != AnsichtZuGross {
+		t.Error("Naht entfernen über die Grenze ohne Meldung")
+	}
+}

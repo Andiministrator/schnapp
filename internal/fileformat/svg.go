@@ -52,11 +52,11 @@ const (
 	versionLeinwand    = 6
 )
 
-// dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand
-// mindestens versionLeinwand (ADR-0059 Punkt 6).
+// dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand oder
+// Leinwandfarbe mindestens versionLeinwand (ADR-0059 Punkt 6, Nachtrag 1).
 func dokumentVersion(d *document.Dokument) int {
 	v := schreibVersion(d.ObjekteOhneZug())
-	if d.HatRand() {
+	if d.HatRand() || d.Leinwand().A > 0 { // die Farbe gehört zum Inhalt, auch ohne Rand (F-1223)
 		v = max(v, versionLeinwand)
 	}
 	return v
@@ -715,8 +715,8 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	s.WriteString(`</s:meta><s:ansicht`)
 	z := d.Zuschnitt()
 	s.attr("s:zuschnitt", fmt.Sprintf("%d %d %d %d", z.Min.X, z.Min.Y, z.Max.X, z.Max.Y))
-	s.attr("s:kante", d.Kante().Name())            // Form der Stauch-Kante (ADR-0023 Nachtrag 6, docs/format.md 7.1)
-	if l := d.Leinwand(); d.HatRand() && l.A > 0 { // nur mit Rand wirksam (ADR-0059 Punkt 6)
+	s.attr("s:kante", d.Kante().Name()) // Form der Stauch-Kante (ADR-0023 Nachtrag 6, docs/format.md 7.1)
+	if l := d.Leinwand(); l.A > 0 {     // auch ohne Rand: ein späterer Rand bekommt sie (ADR-0059 Nachtrag 1, F-1223)
 		s.attr("s:leinwand", fmt.Sprintf("#%02x%02x%02x%02x", l.R, l.G, l.B, l.A))
 	}
 	s.WriteString(`>`)

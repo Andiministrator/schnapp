@@ -157,15 +157,15 @@
     "name": "LW23 Rand ohne Version 6",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\tif d.HatRand() {\n\t\tv = max(v, versionLeinwand)",
-    "neu": "\tif false {\n\t\tv = max(v, versionLeinwand)"
+    "alt": "\tif d.HatRand() || d.Leinwand().A > 0 {",
+    "neu": "\tif false {"
   },
   {
-    "name": "LW24 s:leinwand ohne Rand",
+    "name": "LW24 s:leinwand nur mit Rand",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if l := d.Leinwand(); d.HatRand() && l.A > 0 {",
-    "neu": "if l := d.Leinwand(); l.A > 0 {"
+    "alt": "if l := d.Leinwand(); l.A > 0 {",
+    "neu": "if l := d.Leinwand(); l.A > 0 && d.HatRand() {"
   },
   {
     "name": "LW25 Rand in alter Version angenommen",
@@ -327,5 +327,103 @@
     "paket": "./internal/ui",
     "alt": "bild := e.s.D.LeinwandFlaeche() // Original samt Rand (ADR-0059 Punkt 5)",
     "neu": "bild := document.R(document.Pt(0, 0), document.Pt(float64(e.s.D.OriginalGroesse().X), float64(e.s.D.OriginalGroesse().Y)))"
+  },
+  {
+    "name": "LW48 Schwärzbereich samt Rand gemessen",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "k(math.Ceil(r.Max.Y), g.Y)).Intersect(d.BildInAnsicht())",
+    "neu": "k(math.Ceil(r.Max.Y), g.Y))"
+  },
+  {
+    "name": "LW49 Ansicht ohne Bildpixel erlaubt",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "if b := z.Intersect(d.original.Rect); baueAbbildung(b, st, false).groesse() < 1 ||",
+    "neu": "if b := z.Intersect(d.original.Rect); false && baueAbbildung(b, st, false).groesse() < 1 ||"
+  },
+  {
+    "name": "LW50 Laden: Zuschnitt vor den Streifen",
+    "datei": "internal/fileformat/arbeitsdatei.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := d.SetzeAnsicht(in.zuschnitt, in.streifen); err != nil {",
+    "neu": "if err := d.SetzeZuschnitt(in.zuschnitt); err == nil {\n\t\t\terr = d.SetzeStreifen(in.streifen)\n\t\t}\n\t\tif err := error(nil); err != nil {"
+  },
+  {
+    "name": "LW51 PruefeInhalt: Zuschnitt vor den Streifen",
+    "datei": "internal/document/pruefen.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {",
+    "neu": "if err := d.SetzeZuschnitt(zuschnitt); err != nil {"
+  },
+  {
+    "name": "LW52 OhnePixel: Zuschnitt vor den Streifen",
+    "datei": "internal/document/ohnepixel.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {",
+    "neu": "if err := d.SetzeZuschnitt(zuschnitt); err != nil {"
+  },
+  {
+    "name": "LW53 Stauch-Band reicht in den Rand",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "von = max(b0, min(b1, int(math.Round(lo))))",
+    "neu": "von = max(0, min(b1, int(math.Round(lo))))"
+  },
+  {
+    "name": "LW54 Mindestrest ab der Kante der Ansicht",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif ok && von-b0 < halb {",
+    "neu": "\tif ok && von < halb {"
+  },
+  {
+    "name": "LW55 Stauchen nimmt das ganze Bild",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "if b0, b1 := bildAchse(s.D, zeilen); von <= b0 && bis >= b1 {",
+    "neu": "if b0, b1 := bildAchse(s.D, zeilen); false && von <= b0 && bis >= b1 {"
+  },
+  {
+    "name": "LW56 Zuschnitt im Rand still",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.ansichtMeldung = ansichtFehler(err) // nicht still (Kritik K-7, F-1224)\n",
+    "neu": "\t\t_ = err\n"
+  },
+  {
+    "name": "LW57 jeder Zuschnittfehler heißt zu groß",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif errors.Is(err, document.ErrBildGroesse) {\n\t\treturn AnsichtZuGross",
+    "neu": "\tif true {\n\t\treturn AnsichtZuGross"
+  },
+  {
+    "name": "LW58 Zurückholen über die Grenze still",
+    "datei": "internal/canvas/menue.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.ansichtMeldung = AnsichtZuGross // mit Rand an der Grenze (F-1218)\n",
+    "neu": ""
+  },
+  {
+    "name": "LW59 Naht entfernen über die Grenze still",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.ansichtMeldung = AnsichtZuGross // mit Rand an der Grenze (F-1218)\n",
+    "neu": ""
+  },
+  {
+    "name": "LW60 Farbe ohne Rand ohne Version 6",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif d.HatRand() || d.Leinwand().A > 0 {",
+    "neu": "\tif d.HatRand() {"
+  },
+  {
+    "name": "LW61 Bildanteil ohne rechten Rand",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "g.X-max(0, z.Max.X-o.Max.X),",
+    "neu": "g.X,"
   }
 ]

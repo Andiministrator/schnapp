@@ -24,8 +24,8 @@
     "name": "K96-3 Mindestrest oben fehlt (Karte #96, halbe Bandhöhe 16 seit #183)",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "if ok && von < halb {",
-    "neu": "if false && ok && von < halb {"
+    "alt": "if ok && von-b0 < halb {",
+    "neu": "if false && ok && von-b0 < halb {"
   },
   {
     "name": "K96-4 Trefferweite mit alter halber Bandhöhe 7 (Karte #96)",

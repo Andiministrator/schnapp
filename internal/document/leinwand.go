@@ -41,6 +41,14 @@ func (d *Dokument) VollRaender() []image.Rectangle {
 	return raenderVon(d.original.Rect, d.LeinwandRahmen(), d.VollGroesse())
 }
 
+// BildInAnsicht ist der Bereich der Ansicht, in dem Pixel des Originals liegen: die Ansicht ohne den Rand (ADR-0059).
+// Streifen liegen darin; der Bereich ist nie leer (pruefeAnsicht verlangt sichtbare Pixel des Originals).
+func (d *Dokument) BildInAnsicht() image.Rectangle {
+	g, o, z := d.Groesse(), d.original.Rect, d.zuschnitt
+	return image.Rect(max(0, o.Min.X-z.Min.X), max(0, o.Min.Y-z.Min.Y), g.X-max(0, z.Max.X-o.Max.X),
+		g.Y-max(0, z.Max.Y-o.Max.Y))
+}
+
 // raenderVon: Ausschnitt z des Originals o, Ansicht der Größe g.
 func raenderVon(o, z image.Rectangle, g image.Point) []image.Rectangle {
 	l, r := max(0, o.Min.X-z.Min.X), max(0, z.Max.X-o.Max.X)

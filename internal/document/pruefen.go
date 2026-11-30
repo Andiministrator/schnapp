@@ -9,7 +9,7 @@ import (
 
 // PruefeInhalt prüft Objekte, Zuschnitt und Streifen gegen ein Original der Größe groesse, ohne dass Pixel
 // vorliegen, und liefert die Größe der Ansicht. Es nimmt dieselben Wege wie das Laden einer Arbeitsdatei (Neu,
-// Hinzufuegen, SetzeZuschnitt, SetzeStreifen), also dieselben Grenzen; wer das Dokument nicht braucht (Index einer
+// Hinzufuegen, SetzeAnsicht), also dieselben Grenzen; wer das Dokument nicht braucht (Index einer
 // Bibliothek, fileformat.LeseMetadaten), bekommt so dasselbe Urteil und dieselbe Größe wie beim vollen Lesen
 // (F-272). Die Bildgröße unterliegt denselben Grenzen wie Neu.
 func PruefeInhalt(groesse image.Point, zuschnitt image.Rectangle, streifen []Streifen, objekte []Objekt) (image.Point, error) {
@@ -28,13 +28,9 @@ func PruefeInhalt(groesse image.Point, zuschnitt image.Rectangle, streifen []Str
 			return image.Point{}, err
 		}
 	}
-	if zuschnitt != d.Zuschnitt() {
-		if err := d.SetzeZuschnitt(zuschnitt); err != nil {
-			return image.Point{}, err
-		}
-	}
-	if len(streifen) > 0 {
-		if err := d.SetzeStreifen(streifen); err != nil {
+	// Zuschnitt und Streifen zusammen: Mit Rand prüft die Größe der Ansicht nur beides gemeinsam richtig (F-1218).
+	if zuschnitt != d.Zuschnitt() || len(streifen) > 0 {
+		if err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {
 			return image.Point{}, err
 		}
 	}

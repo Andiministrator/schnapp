@@ -74,6 +74,10 @@ func TestRandGrenzen(t *testing.T) {
 	if d.KannRueckgaengig() {
 		t.Error("abgelehnter Zuschnitt im Verlauf")
 	}
+	// Ein Zuschnitt neben dem Bild sagt, warum (nicht nur „ohne Pixel des Bilds“).
+	if err := d.SetzeZuschnitt(image.Rect(40, 0, 60, 30)); err == nil || !strings.Contains(err.Error(), "trifft das Bild") {
+		t.Errorf("neben dem Bild: %v", err)
+	}
 	// Die Begrenzung der Koordinaten meldet sich mit eigenem Text, bevor eine Größe gerechnet wird.
 	if err := d.SetzeZuschnitt(image.Rect(-MaxSeite-1, 0, 10, 10)); err == nil || !strings.Contains(err.Error(), "zu weit") {
 		t.Errorf("zu weit links: %v", err)
@@ -271,5 +275,32 @@ func TestLeinwandAbzugUndAngaben(t *testing.T) {
 	}
 	if err := e.Rueckgaengig(); err != nil || e.Leinwand() != (color.NRGBA{}) || e.HatRand() {
 		t.Errorf("Rückgängig: %v %v", e.Leinwand(), err)
+	}
+}
+
+// Kritik K-3 (F-1219): Streifen dürfen mit Rand nicht das ganze Original herausnehmen; BildInAnsicht ist der
+// Bildanteil der Ansicht.
+func TestRandOhneBildAbgelehnt(t *testing.T) {
+	d := neu(t, 40, 30)
+	if err := d.SetzeZuschnitt(image.Rect(-10, -5, 50, 30)); err != nil {
+		t.Fatal(err)
+	}
+	if b := d.BildInAnsicht(); b != image.Rect(10, 5, 50, 35) {
+		t.Errorf("BildInAnsicht %v", b)
+	}
+	for name, st := range map[string][]Streifen{
+		"alle Spalten": {{Von: 0, Bis: 40}},
+		"alle Zeilen":  {{Zeilen: true, Von: 0, Bis: 30}},
+		"zwei Stücke":  {{Von: 0, Bis: 20}, {Von: 20, Bis: 40}},
+	} {
+		if err := d.SetzeStreifen(st); err == nil || !strings.Contains(err.Error(), "ohne Pixel des Bilds") {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if err := d.SetzeStreifen([]Streifen{{Von: 0, Bis: 39}}); err != nil {
+		t.Errorf("eine Spalte bleibt: %v", err)
+	}
+	if b := d.BildInAnsicht(); b != image.Rect(10, 5, 11, 35) {
+		t.Errorf("BildInAnsicht mit Streifen %v", b)
 	}
 }

@@ -143,8 +143,8 @@
     "name": "D6 Zuschnitt fehlt",
     "datei": "internal/document/ohnepixel.go",
     "paket": "./internal/document",
-    "alt": "\tif zuschnitt != d.Zuschnitt() {\n\t\tif err := d.SetzeZuschnitt(zuschnitt); err != nil {",
-    "neu": "\tif false {\n\t\tif err := d.SetzeZuschnitt(zuschnitt); err != nil {"
+    "alt": "\tif zuschnitt != d.Zuschnitt() || len(streifen) > 0 {\n\t\tif err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {",
+    "neu": "\tif false {\n\t\tif err := d.SetzeAnsicht(zuschnitt, streifen); err != nil {"
   },
   {
     "name": "W1 leere Teile angenommen",

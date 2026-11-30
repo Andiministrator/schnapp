@@ -58,7 +58,7 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
      Rand hell neben dem abgedunkelten Bild.
    - Die **Pipette** auf dem Bild liest im Rand die Leinwandfarbe, wie sie die Ansicht zeigt.
    - Der **Kantenfaktor** (Maße der Naht, Voreinstellungen) folgt weiter dem Original.
-6. **Format (FormatVersion 6, `versionLeinwand`):** `s:zuschnitt` darf über das Original hinausreichen; in einer Datei
+6. **Format (FormatVersion 6, `versionLeinwand`; Farbe ohne Rand siehe Nachtrag 1 Punkt 5):** `s:zuschnitt` darf über das Original hinausreichen; in einer Datei
    der Versionen 1 bis 5 ist das beschädigt. Neues Attribut `s:leinwand="#RRGGBBAA"` an `s:ansicht`: Schreiber setzen es
    nur bei einem Rand und einer nicht durchsichtigen Farbe; fehlt es, ist es ungültig oder steht es in einer älteren
    Version, gilt durchsichtig (Darstellung, kein Schaden). Geschrieben wird Version 6 nur mit Rand (`schreibVersion`).
@@ -96,3 +96,25 @@ eine andere Frage: Sie betrifft nur das gerenderte Ergebnis, nicht die Lage von 
 - Tests `internal/{document,fileformat,canvas,render,ui}/leinwand_test.go` (Export gegen Renderer gerastert mit
   rsvg-convert, Editor über Gio headless), Mutanten `scripts/mutanten/leinwand.json`, Sichtprobe
   `scripts/drehbuecher/leinwand-337.txt`.
+
+## Nachtrag 1 (30.11.2026): Kritik cd4bc0d (Fable; F-1217 bis F-1224)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Schwärzen über die Bildkante** (F-1217): Ein Rahmen zum Schwärzen, Verpixeln oder Weichzeichnen gilt nur im
+   Bildanteil der Ansicht (`document.Dokument.BildInAnsicht`); Mindestgröße, Blockgröße und σ messen dort. Ein Rahmen
+   ganz im Rand tut nichts.
+2. **Ansicht mit Rand und Streifen** (F-1218): Alle Lesewege setzen Zuschnitt und Streifen in einem Schritt
+   (`SetzeAnsicht`); nur so prüft die Größe der Ansicht das, was gilt. Was die Grenze überschritte (Gestauchtes
+   zurückholen, Naht entfernen), meldet „Das Bild würde zu groß; erst etwas Rand entfernen.“
+3. **Kein Bild ohne Bild** (F-1219, F-1220): Streifen müssen mindestens eine Spalte und eine Zeile des Originals
+   sichtbar lassen (`pruefeAnsicht`, docs/format.md §7.4). Das Stauch-Band liegt nur im Bildanteil, sein Mindestrest
+   zählt ab der Bildkante; ein Band über das ganze Bild meldet „nichts übrig“. Ein Band, das an der Bildkante neben
+   einem Rand endet, wird ein Streifen an der Kante des Originals (mit Naht zum Rand); „Ganzes Bild“ nimmt ihn mit dem
+   Rand zurück.
+4. **Große Ansicht aus kleiner Datei** (F-1222): Eine Datei mit winzigem Original und großem Rand öffnet eine Ansicht
+   bis `MaxPixel`. Das bleibt: Ein einfarbiges PNG dieser Größe ist ebenso klein, die Grenze ist dieselbe.
+5. **Farbe ohne Rand** (F-1223): `s:leinwand` steht bei jeder nicht durchsichtigen Farbe, auch ohne Rand (dann
+   Version 6), damit ein späterer Rand nach dem Laden dieselbe Farbe hat wie in der Sitzung. Punkt 6 oben ist insoweit
+   ersetzt.
+6. **Zuschnitt ganz im Rand** (F-1224): meldet „Der Zuschnitt muss einen Teil des Bilds enthalten.“

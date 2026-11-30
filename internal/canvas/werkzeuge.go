@@ -783,13 +783,15 @@ func (s *Sitzung) schwaerzeRahmen() {
 // letzte Pixel. So endet der Rahmen an einer Naht oder an der Kante der Ansicht vor dem verborgenen Streifen dahinter
 // (F-223); ein Streifen mitten im Rahmen wird mitgeschwärzt. art wählt Schwärzen, Mosaik oder Weichzeichnen; ist der
 // Bereich für Mosaik oder Weichzeichnen zu schmal, wird geschwärzt und ersatz gemeldet (ADR-0022 Punkt 2, ADR-0058
-// Punkt 4). ok ist false, wenn nichts von r im Bild liegt.
+// Punkt 4). ok ist false, wenn nichts von r im Bild liegt (auch: ganz im Rand, ADR-0059).
 func SchwaerzBereich(d *document.Dokument, r document.Rechteck, art SchwaerzArt) (px image.Rectangle,
 	sw document.Schwaerzung, ersatz, ok bool) {
 	g := d.Groesse()
 	k := func(v float64, m int) int { return max(0, min(m, int(v))) }
+	// Nur der Bildanteil der Ansicht: Im Rand gibt es nichts zu verbergen, und Mindestgröße und Stärke messen am
+	// Bild, sonst lehnte das Dokument einen Rahmen über die Bildkante still ab (ADR-0059 Punkt 5, Kritik K-1, F-1217).
 	a := image.Rect(k(math.Floor(r.Min.X), g.X), k(math.Floor(r.Min.Y), g.Y), k(math.Ceil(r.Max.X), g.X),
-		k(math.Ceil(r.Max.Y), g.Y))
+		k(math.Ceil(r.Max.Y), g.Y)).Intersect(d.BildInAnsicht())
 	if a.Empty() {
 		return image.Rectangle{}, sw, false, false
 	}

@@ -2,7 +2,11 @@
 
 package canvas
 
-import "github.com/Andiministrator/schnapp/internal/document"
+import (
+	"errors"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
 
 // Aktionen des Menüs ohne eigenes Werkzeug (ADR-0026).
 
@@ -38,7 +42,10 @@ func (s *Sitzung) HoleGestauchtesZurueck() bool {
 	}
 	_, sonst := s.sichtbareStreifen()
 	vor, verborgen := s.D.Stand(), s.vorAnsicht()
-	if s.D.SetzeStreifen(sonst) != nil {
+	if err := s.D.SetzeStreifen(sonst); err != nil {
+		if errors.Is(err, document.ErrBildGroesse) {
+			s.ansichtMeldung = AnsichtZuGross // mit Rand an der Grenze (F-1218)
+		}
 		return false
 	}
 	s.merkeAenderung(vor)

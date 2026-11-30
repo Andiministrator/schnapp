@@ -200,13 +200,9 @@ func LeseArbeitsdatei(r io.Reader) (_ *Gelesen, fehler error) {
 			return nil, fmt.Errorf("%w: %v", ErrBeschaedigt, err)
 		}
 	}
-	if in.zuschnitt != d.Zuschnitt() {
-		if err := d.SetzeZuschnitt(in.zuschnitt); err != nil {
-			return nil, fmt.Errorf("%w: %v", ErrBeschaedigt, err)
-		}
-	}
-	if len(in.streifen) > 0 {
-		if err := d.SetzeStreifen(in.streifen); err != nil {
+	// Zuschnitt und Streifen zusammen: Mit Rand prüft die Größe der Ansicht nur beides gemeinsam richtig (F-1218).
+	if in.zuschnitt != d.Zuschnitt() || len(in.streifen) > 0 {
+		if err := d.SetzeAnsicht(in.zuschnitt, in.streifen); err != nil {
 			return nil, fmt.Errorf("%w: %v", ErrBeschaedigt, err)
 		}
 	}

@@ -2655,3 +2655,9 @@ msgstr "Leinwand: schwarz"
 
 msgid "Canvas: custom color"
 msgstr "Leinwand: eigene Farbe"
+
+msgid "The crop must include part of the image."
+msgstr "Der Zuschnitt muss einen Teil des Bilds enthalten."
+
+msgid "The image would become too large; remove some margin first."
+msgstr "Das Bild würde zu groß; erst etwas Rand entfernen."

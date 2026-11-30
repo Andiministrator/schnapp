@@ -1717,3 +1717,16 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
 - **Nachträge an ADRs mit Edit anhängen, nie mit Write** (30.11.2026, gefunden beim Sitzungsstart): Commit 636b5f4 hatte
   ADR-0022 und ADR-0058 mit nur dem neuen Nachtrag überschrieben, über 200 Zeilen Entscheidung waren weg und die Prüfung
   sah es nicht. Vor jedem Doku-Commit `git diff --numstat` lesen: Ein Nachtrag löscht keine Zeilen.
+
+## Leinwand erweitern (30.11.2026, Sprint 14, ADR-0059, Karte #337, F-1217 bis F-1224)
+
+- **Eine neue Grenze, die von zwei Angaben zusammen abhängt, verlangt einen Schritt für beide** (F-1218): Die Größe
+  der Ansicht hängt an Zuschnitt und Streifen; wer erst den Zuschnitt setzt, prüft einen Zwischenstand, der nie
+  gespeichert war, und lehnt eine gültige Datei ab. Lesewege über `SetzeAnsicht`.
+- **Wo eine Fläche dazukommt, die nicht zum Original gehört, gehören Maße ans Original** (F-1217, F-1219): Mindestgröße,
+  σ und Mindestrest maßen an der Ansicht samt Rand. Jede Rechnung „am Sichtbaren“ hat zwei Teile: ohne Verborgenes
+  (Streifen) und ohne Fremdes (Rand).
+- **Testobjekte brauchen Abstand zu jeder Sichtbarkeitsgrenze** (LW47): Eine Ellipse, die 1 px vor dem Original endete,
+  galt mit dem Saum von 1 px auch am Original gemessen als sichtbar; der Mutant überlebte.
+- **Gio glättet Kanten von Ausschnitten**: Mehrere aneinanderstoßende Clip-Flächen zeigen bei gebrochenem Zoom
+  Haarlinien des Grunds; die Flächen um 1 px überlappen lassen und auf die Bildfläche begrenzen.

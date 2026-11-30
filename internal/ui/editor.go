@@ -2695,6 +2695,10 @@ func (e *editor) meldeAnsicht() {
 		e.melde(i18n.T("Too many cuts; undo or remove one first."), true)
 	case canvas.AnsichtRand:
 		e.melde(i18n.T("The part reached the edge and was cropped off; “Whole image” brings it back."), false)
+	case canvas.AnsichtOhneBild:
+		e.melde(i18n.T("The crop must include part of the image."), true)
+	case canvas.AnsichtZuGross:
+		e.melde(i18n.T("The image would become too large; remove some margin first."), true)
 	}
 }
 

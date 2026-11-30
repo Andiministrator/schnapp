@@ -201,7 +201,7 @@ The *view* is what the visible image shows. It is derived from the original in t
 |---|---|
 | `s:zuschnitt` | rectangle `x0 y0 x1 y1` of the original that stays visible. The whole image is `0 0 <width> <height>`. From format version 6 it may reach beyond the original (a *margin*, 7.4). |
 | `s:kante` | style of the edge drawn at every squeeze seam (7.2): `tear` (torn paper), `wave` or `zigzag`. Writers SHOULD emit it; files without it remain valid version-1 files, and readers treat a missing value as `zigzag`. |
-| `s:leinwand` | OPTIONAL, format version 6 and later: colour (5.2) of the margin (7.4). Missing, invalid or in a file below version 6: transparent. Writers emit it only if the crop reaches beyond the original and the colour is not fully transparent |
+| `s:leinwand` | OPTIONAL, format version 6 and later: colour (5.2) of the margin (7.4). Missing, invalid or in a file below version 6: transparent. Writers emit it if the colour is not fully transparent, also without a margin (a later margin takes it) |
 
 The rectangle MUST be non-empty. In a file below format version 6 it MUST lie within the original (a reader treats
 the file as damaged otherwise). From version 6 on it MUST overlap the original with positive area and may reach beyond
@@ -257,7 +257,8 @@ If the crop reaches beyond the original, the view has a *margin*: the view pixel
 mapping continued outside the image) does not exist. Strips lie within the original and never remove margin. A
 reader fills the margin with the colour `s:leinwand` (transparent if missing); it does not fill the transparent gap
 of a squeeze seam (7.2) nor transparent pixels of the original. Objects in the margin are visible like anywhere else
-in the crop. Redaction (section 9) only changes pixels of the original. Example: `testdata/format/canvas`.
+in the crop. Redaction (section 9) only changes pixels of the original. Strips MUST leave at least one column and
+one row of the original visible (a view of margin only is invalid). Example: `testdata/format/canvas`.
 
 ## 8. Objects
 
@@ -683,7 +684,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 6 | highest value of `s:format` read and written by this version (`6` only with a crop beyond the original, 7.4; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 6 | highest value of `s:format` read and written by this version (`6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -747,7 +748,7 @@ Original width and height are at least 1.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
 7. Write the lowest format version that carries the content: `s:format="6"` if and only if the crop reaches beyond
-   the original (7.4); otherwise `s:format="5"` if and only if the document contains a
+   the original (7.4) or `s:ansicht` carries `s:leinwand`; otherwise `s:format="5"` if and only if the document contains a
    box with `s:aussen="true"` (8.2); otherwise `s:format="4"` if and only if it contains a `stempel` (8.10); otherwise `s:format="3"` if and only if it contains a `freihand` (8.9); otherwise
    `s:format="2"` if and only if the document contains a
    `lupe` (8.7), a text with `s:spitze` (8.3), an arrow with `s:ende` or `s:anfang` (8.1), a box with `s:form` (8.2) or

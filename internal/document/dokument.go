@@ -357,6 +357,11 @@ func (d *Dokument) pruefeAnsicht(z image.Rectangle, st []Streifen) error {
 	if gx < 1 || gy < 1 {
 		return fmt.Errorf("document: Ansicht wäre leer")
 	}
+	// Mit Rand bliebe die Ansicht auch dann nicht leer, wenn Streifen das ganze Original herausnehmen: Ein Bild ohne Bild
+	// gibt es nicht (ADR-0059 Punkt 1, Kritik K-3, F-1219).
+	if b := z.Intersect(d.original.Rect); baueAbbildung(b, st, false).groesse() < 1 || baueAbbildung(b, st, true).groesse() < 1 {
+		return fmt.Errorf("document: Ansicht ohne Pixel des Bilds")
+	}
 	return pruefeAnsichtsGroesse(gx, gy)
 }
 

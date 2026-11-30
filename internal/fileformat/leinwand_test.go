@@ -60,15 +60,27 @@ func TestLeinwandRundlauf(t *testing.T) {
 	}
 }
 
-// Ohne Rand bleibt die Version wie bisher, und eine gesetzte Farbe wird nicht geschrieben (sie wirkt nicht).
-func TestLeinwandOhneRandKeineVersion6(t *testing.T) {
+// Ohne Rand und ohne Farbe bleibt die Version wie bisher. Eine gesetzte Farbe ohne Rand wird geschrieben (Version 6)
+// und überlebt Speichern und Laden, damit ein späterer Rand sie bekommt (ADR-0059 Nachtrag 1, Kritik K-7, F-1223).
+func TestLeinwandOhneRand(t *testing.T) {
 	d := randDok(t, image.Rect(-5, 0, 40, 30), leinwandWeiss)
 	if err := d.SetzeZuschnitt(image.Rect(0, 0, 40, 30)); err != nil {
 		t.Fatal(err)
 	}
 	svg := string(svgArbeitsdatei(d, Metadaten{}))
-	if !strings.Contains(svg, `s:format="1"`) || strings.Contains(svg, "s:leinwand") {
+	if !strings.Contains(svg, `s:format="6"`) || !strings.Contains(svg, `s:leinwand="#ffffffff"`) {
 		t.Errorf("SVG: %s", svg)
+	}
+	a, err := LeseAngaben(strings.NewReader(svg))
+	if err != nil || a.Leinwand != leinwandWeiss {
+		t.Errorf("gelesen: %+v %v", a, err)
+	}
+	if err := d.SetzeLeinwand(color.NRGBA{}); err != nil {
+		t.Fatal(err)
+	}
+	svg = string(svgArbeitsdatei(d, Metadaten{}))
+	if !strings.Contains(svg, `s:format="1"`) || strings.Contains(svg, "s:leinwand") {
+		t.Errorf("ohne Farbe: %s", svg)
 	}
 	// Durchsichtig mit Rand: Version 6, aber kein s:leinwand.
 	d = randDok(t, image.Rect(-5, 0, 40, 30), color.NRGBA{})
@@ -216,5 +228,39 @@ func TestExportSVGMitRandGerastert(t *testing.T) {
 		if c := soll.NRGBAAt(0, 0); l.A > 0 && (c.R > 140 || c.R < 115 || c.A != 255) || l.A == 0 && c.A != 128 {
 			t.Errorf("Leinwand %v: Ecke im Rand %v", l, c)
 		}
+	}
+}
+
+// Kritik K-2 (F-1218): Rand und Streifen zusammen halten die Grenzen nur gemeinsam; alle Lesewege setzen beides in
+// einem Schritt und lesen, was geschrieben wurde.
+func TestRandMitStreifenRundlauf(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, document.MaxSeite, 16)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := []document.Streifen{{Von: 1000, Bis: 11000}}
+	z := image.Rect(-2000, 0, document.MaxSeite+2000, 16)
+	if err := d.SetzeAnsicht(z, st); err != nil {
+		t.Fatal(err)
+	}
+	fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(-1500, 2), document.Pt(-1000, 12)), Strich: beispielRot})
+	var buf bytes.Buffer
+	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), Metadaten{}); err != nil {
+		t.Fatal(err)
+	}
+	daten := buf.Bytes()
+	g, err := LeseArbeitsdatei(bytes.NewReader(daten))
+	if err != nil || g.Dokument.Zuschnitt() != z || g.Dokument.Groesse() != d.Groesse() {
+		t.Fatalf("LeseArbeitsdatei: %v", err)
+	}
+	m, err := LeseMetadaten(bytes.NewReader(daten))
+	if err != nil || image.Pt(m.Breite, m.Hoehe) != d.Groesse() {
+		t.Errorf("LeseMetadaten: %+v %v", m, err)
+	}
+	if _, err := LeseAngaben(bytes.NewReader(svgArbeitsdatei(d, Metadaten{}))); err != nil {
+		t.Errorf("LeseAngaben: %v", err)
+	}
+	if _, err := d.NurObjekte([]int{1}); err != nil {
+		t.Errorf("NurObjekte: %v", err)
 	}
 }

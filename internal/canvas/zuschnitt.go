@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"errors"
 	"image"
 	"math"
 	"slices"
@@ -22,6 +23,8 @@ const (
 	AnsichtLeer                     // das Band hätte die ganze Ansicht genommen; nichts geändert
 	AnsichtZuviele                  // zu viele Streifen (document.MaxStreifen, document.MaxKacheln); nichts geändert
 	AnsichtRand                     // das Band reichte bis an den Rand und wurde zum Zuschnitt (F-222, E-21)
+	AnsichtOhneBild                 // der Zuschnitt läge ganz im Rand (ADR-0059, F-1224); nichts geändert
+	AnsichtZuGross                  // die Ansicht würde größer als erlaubt (ADR-0059 Punkt 1, F-1218); nichts geändert
 )
 
 // rahmenWerkzeug meldet, ob w mit einem gezogenen Rahmen arbeitet statt ein Objekt anzulegen.
@@ -251,9 +254,19 @@ func (s *Sitzung) zuschneideRahmen() {
 		return
 	}
 	verborgen := s.vorAnsicht()
-	if s.D.SetzeZuschnitt(z) == nil {
-		s.ansichtGeaendert(verborgen)
+	if err := s.D.SetzeZuschnitt(z); err != nil {
+		s.ansichtMeldung = ansichtFehler(err) // nicht still (Kritik K-7, F-1224)
+		return
 	}
+	s.ansichtGeaendert(verborgen)
+}
+
+// ansichtFehler ordnet einen abgelehnten Zuschnitt einer Meldung zu: zu groß (ADR-0059 Punkt 1) oder ohne Bild.
+func ansichtFehler(err error) AnsichtMeldung {
+	if errors.Is(err, document.ErrBildGroesse) {
+		return AnsichtZuGross
+	}
+	return AnsichtOhneBild
 }
 
 // HebeZuschnittAuf zeigt wieder das ganze Bild (Knopf „Ganzes Bild“, Doppelklick mit dem Werkzeug Zuschneiden;
@@ -308,26 +321,37 @@ func (s *Sitzung) stauchBand() (zeilen bool, von, bis int, ok bool) {
 	d := s.rahmenB.Minus(s.rahmenA)
 	zeilen = math.Abs(d.Y) > math.Abs(d.X)
 	lo, hi := math.Min(s.rahmenA.X, s.rahmenB.X), math.Max(s.rahmenA.X, s.rahmenB.X)
-	g := s.D.Groesse().X
 	if zeilen {
 		lo, hi = math.Min(s.rahmenA.Y, s.rahmenB.Y), math.Max(s.rahmenA.Y, s.rahmenB.Y)
-		g = s.D.Groesse().Y
 	}
-	von = max(0, min(g, int(math.Round(lo))))
-	bis = max(0, min(g, int(math.Round(hi))))
+	// Nur im Bildanteil: Ein Rand lässt sich nicht stauchen (Streifen liegen im Original, ADR-0059 Punkt 1, F-1220).
+	b0, b1 := bildAchse(s.D, zeilen)
+	von = max(b0, min(b1, int(math.Round(lo))))
+	bis = max(b0, min(b1, int(math.Round(hi))))
 	ok = hi-lo >= MinObjekt/s.Abb.Zoom && bis > von
 	// Mindestrest je Seite (ADR-0023 Nachträge 4 und 8, F-226, F-445): Zwischen Naht und Bildrand müssen mindestens die
 	// halbe Bandhöhe plus KantenSichtRest sichtbare Pixel bleiben, sonst bestünde die Seite nur aus der Kante. Ein kleinerer Rest ginge ohnehin im Band unter; das Band
 	// reicht dann bis an den Rand (und wird, wie jedes Band am Rand, zum Zuschnitt, F-222). Vorschau (bandRahmen) und
 	// Ergebnis (staucheRahmen) lesen dasselbe Band (F-240).
 	halb := s.D.KantenFaktor() * (document.KantenBandHalb + document.KantenSichtRest) // F-445, ADR-0023 Nachtrag 8
-	if ok && von < halb {
-		von = 0
+	// Mit Rand zählt der Rest ab der Bildkante, nicht ab der Kante der Ansicht (Kritik K-3, F-1219); ohne Rand ist
+	// beides dasselbe.
+	if ok && von-b0 < halb {
+		von = b0
 	}
-	if ok && g-bis < halb {
-		bis = g
+	if ok && b1-bis < halb {
+		bis = b1
 	}
 	return zeilen, von, bis, ok
+}
+
+// bildAchse ist der Bildanteil der Ansicht auf einer Achse (document.Dokument.BildInAnsicht).
+func bildAchse(d *document.Dokument, zeilen bool) (int, int) {
+	b := d.BildInAnsicht()
+	if zeilen {
+		return b.Min.Y, b.Max.Y
+	}
+	return b.Min.X, b.Max.X
 }
 
 // bandRahmen ist das Band als Rechteck der Ansicht über die ganze Breite bzw. Höhe (Vorschau beim Ziehen).
@@ -357,6 +381,12 @@ func (s *Sitzung) staucheRahmen() {
 	// beginnen (F-150) und trifft die erste Zeile selten genau; ein Rest von 4 Pixeln war kein gewolltes Ergebnis
 	// (Echtlauf #92).
 	if laenge := map[bool]int{false: g.X, true: g.Y}[zeilen]; float64(laenge-(bis-von)) < MinObjekt/s.Abb.Zoom {
+		s.ansichtMeldung = AnsichtLeer
+		return
+	}
+	// Mit Rand bliebe die Ansicht nicht leer, wenn das Band das ganze Bild nimmt — vom Bild bliebe trotzdem nichts
+	// (ADR-0059 Punkt 1, Kritik K-3, F-1219).
+	if b0, b1 := bildAchse(s.D, zeilen); von <= b0 && bis >= b1 {
 		s.ansichtMeldung = AnsichtLeer
 		return
 	}
@@ -467,7 +497,10 @@ func (s *Sitzung) EntferneNaht(p document.Punkt) bool {
 		bleiben = append(bleiben, st)
 	}
 	vor, verborgen := s.D.Stand(), s.vorAnsicht()
-	if s.D.SetzeStreifen(bleiben) != nil {
+	if err := s.D.SetzeStreifen(bleiben); err != nil {
+		if errors.Is(err, document.ErrBildGroesse) {
+			s.ansichtMeldung = AnsichtZuGross // mit Rand an der Grenze (F-1218)
+		}
 		return false
 	}
 	s.merkeAenderung(vor)
