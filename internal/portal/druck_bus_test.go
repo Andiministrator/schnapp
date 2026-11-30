@@ -153,8 +153,11 @@ func TestDruckAufEigenemBus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w != (Druckwahl{BreiteMM: 210, HoeheMM: 297, Quer: true, Token: 77}) || p.quer != "landscape" {
-		t.Errorf("Wahl %+v, Ausrichtung %q", w, p.quer)
+	p.mu.Lock() // die Attrappe schreibt in der Goroutine des Busses (Datenwettlauf unter -race, CI)
+	quer := p.quer
+	p.mu.Unlock()
+	if w != (Druckwahl{BreiteMM: 210, HoeheMM: 297, Quer: true, Token: 77}) || quer != "landscape" {
+		t.Errorf("Wahl %+v, Ausrichtung %q", w, quer)
 	}
 	fd, err := unix.MemfdCreate("test-druck", unix.MFD_CLOEXEC)
 	if err != nil {
