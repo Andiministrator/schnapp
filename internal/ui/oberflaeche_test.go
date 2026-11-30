@@ -604,6 +604,22 @@ func TestFussSchalterGesperrt(t *testing.T) {
 	if l.e.hilfeOffen || !l.e.s.EinrastenAn() {
 		t.Errorf("Schalter wirkt hinter der Übersicht F1: Übersicht offen %v, Einrasten %v", l.e.hilfeOffen, l.e.s.EinrastenAn())
 	}
+	if !l.fokus(&l.e.knoepfe.fussEinrasten) {
+		t.Errorf("Fokus nach der Übersicht nicht mehr am Schalter (Verify 0066146a V-1): %s", menueFokusName(l))
+	}
+	// Einstellungstafel offen (Verify 0066146a V-2): auch ein Klick per Click() wirkt nicht.
+	l.e.einstellungenOeffnen(l.gtx())
+	l.setle()
+	if !l.e.einst.offen {
+		t.Fatal("Vorbedingung: Einstellungstafel offen")
+	}
+	l.e.knoepfe.fussEinrasten.Click()
+	l.setle()
+	if !l.e.s.EinrastenAn() {
+		t.Error("Schalter wirkt hinter der Einstellungstafel")
+	}
+	l.taste(key.NameEscape, 0)
+	l.setle()
 	// Während des Speicherns.
 	if _, err := l.e.s.SpeichernJetzt(); err != nil {
 		t.Fatal(err)

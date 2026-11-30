@@ -287,10 +287,10 @@
     "neu": "\t\t\t\treturn \"\"\n"
   },
   {
-    "name": "FS17 grauer Schalter nicht erreichbar",
+    "name": "FS18 Schalter hinter der Einstellungstafel",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "if bedienbar || en.erklaerung != \"\" {",
-    "neu": "if bedienbar {"
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
+    "neu": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.bibl.offen"
   }
 ]

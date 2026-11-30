@@ -1182,6 +1182,9 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1266 | [D] | P3 | Sprint 14 | **Veraltete Kommentare zum Farbfeld der Fußzeile** (Kritik 7df0392b K-6). | behoben in Karte #319 |
 | F-1267 | [D] | P3 | Sprint 14 | **README en/de: „zwölf Werkzeuge“ statt siebzehn** (Kritik 7df0392b N-1, Altlast). | behoben in Karte #319 |
 | F-1268 | [K] | P3 | Sprint 14 | **Bildeffekt-Vorschau verwirft eine Rechnung, die während des Zuschneidens ankommt** (Verify 85018d14 V-1): danach dieselbe Rechnung noch einmal. | behoben in Karte #421 (ADR-0060 Nachtrag 6): Bild gehalten, nicht gezeigt; `TestEffektVorschauZuschneidenWaehrendRechnung`, Mutanten BE93, BE94 |
+| F-1269 | [V] | P3 | Sprint 14 | **Fokus am gesperrten Ansichtsschalter ging bei F1 und beim Speichern verloren** (Verify 0066146a V-1): nicht angemeldeter Knopf verlor den Fokus, danach lag er nirgends. | behoben in Karte #319 (ADR-0031 Nachtrag 16): Schalter immer angemeldet, Sperre allein in `fussAuswerten`; Prüfung in `TestFussSchalterGesperrt` |
+| F-1270 | [V] | P3 | Sprint 14 | **Sperre der Schalter hinter der Einstellungstafel ohne Test und Mutant** (Verify 0066146a V-2). | behoben in Karte #319: Fall in `TestFussSchalterGesperrt`, Mutant FS18 |
+| F-1271 | [D] | P3 | Sprint 14 | **CLAUDE.md Bildeffekte ohne ADR-0060 Nachtrag 6 und F-1268** (Verify 0066146a V-3). | behoben in Karte #421 |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 

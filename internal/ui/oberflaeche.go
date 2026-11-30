@@ -812,6 +812,7 @@ func (e *editor) fussSchalterText(gtx layout.Context) string {
 // schalterBedienbar meldet, ob ein Schalter der Fußzeile wirken darf: sein Menüeintrag ist bedienbar, und es gelten
 // dieselben Sperren wie für das Menü (kein Speichern) und für modale Tafeln (Übersicht F1, Einstellungen, volle Ansicht
 // der Bibliothek) — Kritik #319 K-1, K-2.
+// !e.bibl.offen ist doppelte Sicherung: In der vollen Ansicht ist der Menüeintrag ohnehin grau.
 func (e *editor) schalterBedienbar(en menueEintrag) bool {
 	return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen
 }
@@ -898,9 +899,9 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 				vorn, akz = farbeNebentext, farbeNebentext
 			}
 			zeichneSymbol(gtx, sym, image.Pt(r.Min.X+(breite-seite)/2, y0+(h-seite)/2), seite, vorn, akz)
-			if bedienbar || en.erklaerung != "" { // grau mit Erklärung: erreichbar, aber ohne Wirkung (wie im Menü)
-				klicks = append(klicks, fussKlick{r, k})
-			}
+			// Immer angemeldet (Verify 0066146a V-1): Ein grauer Schalter behält so den Tastaturfokus über F1 und das
+			// Speichern hinweg und zeigt seine Erklärung; wirken lässt ihn nur fussAuswerten (schalterBedienbar).
+			klicks = append(klicks, fussKlick{r, k})
 			x = r.Min.X
 			continue
 		}

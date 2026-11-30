@@ -535,3 +535,15 @@ Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Ra
    Eine Meldung oder ein Fehler weicht nie (`fussLinks`).
 4. **Tests und Mutanten** (F-1265): `TestFussSchalterGesperrt`, `TestFussSchalterLeisteMitBibliothek`, erweiterter
    `TestFussSchalter`; Mutanten FS8 bis FS17. Doku-Reste (F-1266) und die Zahl der Werkzeuge in den README (F-1267).
+
+## Nachtrag 16 (30.11.2026): Verify 0066146a (Fable; F-1269 bis F-1271)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Schalter immer angemeldet** (F-1269): Auch ein gesperrter oder grauer Schalter bleibt als Knopf angemeldet; so
+   behält er den Tastaturfokus über F1 und das Speichern hinweg. Wirken lässt ihn allein `fussAuswerten` über
+   `schalterBedienbar`; ein grauer Schalter ohne Erklärung zeigt links keinen Hinweis. Nachtrag 15 Punkt 2 („erreichbar,
+   wenn sein Menüeintrag eine Erklärung trägt“) gilt damit für jeden Schalter; Mutant FS17 entfällt mit der Bedingung.
+2. **Sperre hinter der Einstellungstafel getestet** (F-1270): `TestFussSchalterGesperrt`, Mutant FS18. `!e.bibl.offen`
+   ist doppelte Sicherung (Menüeintrag dort grau), kommentiert.
+3. CLAUDE.md nennt ADR-0060 Nachtrag 6 und F-1268 (F-1271).
