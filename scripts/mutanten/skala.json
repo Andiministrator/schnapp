@@ -348,5 +348,19 @@
     "paket": "./cmd/schnapp",
     "alt": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y, Scale: skalaFeld(g.Dokument)}",
     "neu": "e := ergebnis{Path: abs, Width: gr.X, Height: gr.Y}"
+  },
+  {
+    "name": "SK52 --export nach Signal meldet die Ansicht (F-1237)",
+    "datei": "cmd/schnapp/agenten.go",
+    "paket": "./cmd/schnapp",
+    "alt": "gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.AusgabeGroesse(), skalaFeld(g.Dokument)) // die Datei liegt vor (F-441)",
+    "neu": "gibPfadAus(aus, fehler, a.JSON, abs, g.Dokument.Groesse(), 0) // die Datei liegt vor (F-441)"
+  },
+  {
+    "name": "SK53 annotate verweist auf export (F-1236)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "(width and height as library_read and annotate report them, not the",
+    "neu": "(width and height as export reports them, not the"
   }
 ]

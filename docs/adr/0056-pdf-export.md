@@ -59,3 +59,9 @@ Wege:
 - Neue Texte: Filtername „PDF document“.
 - `TestSVGWieEingecheckt`/Formattests unberührt; das PDF ist kein Arbeitsformat und trägt keine `snAP`-Daten.
 - Drucken (#327) baut auf `pdf.SchreibeBild` mit `pdf.Seite` auf.
+
+## Hinweis (30.11.2026): Ausgabeskala (ADR-0059 Nachträge 3 und 4)
+
+Punkt 3 bezieht sich auf die **Ansicht**: Die Seite ist so groß wie die Ansicht bei 96 dpi mal Faktor des Originals.
+Hat das Dokument eine Ausgabeskala, trägt das PDF das skalierte Bild, und die Auflösung wächst mit der wirksamen Skala
+(`document.Dokument.AusgabeFaktor`); die Seitengröße bleibt.

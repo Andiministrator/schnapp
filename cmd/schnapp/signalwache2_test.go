@@ -101,8 +101,12 @@ func TestExportSignalNachSchreiben(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Mit Ausgabeskala: Auch hier nennt die Zeile die Dateigröße und die Skala (ADR-0059 Nachtrag 4, F-1237).
+	if err := d.SetzeSkala(50); err != nil {
+		t.Fatal(err)
+	}
 	var a bytes.Buffer
-	if err := fileformat.SchreibeArbeitsdatei(&a, d, testbild(20, 10, 3), fileformat.Metadaten{}); err != nil {
+	if err := fileformat.SchreibeArbeitsdatei(&a, d, testbild(10, 5, 3), fileformat.Metadaten{}); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(quelle, a.Bytes(), 0o600); err != nil {
@@ -121,7 +125,7 @@ func TestExportSignalNachSchreiben(t *testing.T) {
 	ziel := filepath.Join(dir, "aus.png")
 	code, aus, fehler := fuehre(t, keineMonitore, "--export="+ziel, "--json", quelle)
 	if code != exitFehler || !strings.Contains(fehler, "written completely") || strings.Contains(fehler, "Could not write") ||
-		!strings.Contains(aus, `"path"`) {
+		!strings.Contains(aus, `"path"`) || !strings.Contains(aus, `"width":10,"height":5,"scale":50`) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	if st, err := os.Stat(ziel); err != nil || st.Size() == 0 {

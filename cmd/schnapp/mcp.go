@@ -303,12 +303,15 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"agents":{"type":"boolean","description":"Include screenshots taken for agents (default true)"}},"additionalProperties":false}`),
 			Aufruf: an.sucheInBibliothek},
 		{Name: "library_read", Titel: "Read a screenshot from the library",
-			Beschreibung: "Returns the visible image of a library screenshot (path from library_search). Needs consent ([agents] library = yes).",
-			Eingabe:      schema(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`),
-			Aufruf:       an.liesAusBibliothek},
+			Beschreibung: "Returns the visible image of a library screenshot (path from library_search), always at 100 %: its pixels are " +
+				"the coordinates of annotate. scale, if present, is the output scale in percent of exports, copies and prints. " +
+				"Needs consent ([agents] library = yes).",
+			Eingabe: schema(`{"type":"object","properties":{"path":{"type":"string"}},"required":["path"],"additionalProperties":false}`),
+			Aufruf:  an.liesAusBibliothek},
 		{Name: "export", Titel: "Export a file",
 			Beschreibung: "Writes the visible image of a Schnapp file, PNG or JPEG (file) to target (both absolute paths; " +
-				"target ends in .png, .jpg, .svg or .pdf). A file from the library needs consent ([agents] library = yes).",
+				"target ends in .png, .jpg, .svg or .pdf). width and height are the size of the written file, which follows the " +
+				"output scale (scale, in percent, if not 100). A file from the library needs consent ([agents] library = yes).",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},"target":{"type":"string"}},` +
 				`"required":["file","target"],"additionalProperties":false}`),
 			Aufruf: an.exportiere},
@@ -317,7 +320,8 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				"path) and redacts, pixelates or blurs areas for good (blurred text can sometimes be guessed back; redact secrets), " +
 				"then saves like the Schnapp editor: a library screenshot " +
 				"is updated, any other file stays unchanged and the result becomes a new library screenshot. Coordinates " +
-				"are pixels of the visible image (width and height as export reports them). All or nothing: one invalid " +
+				"are pixels of the visible image at 100 % (width and height as library_read and annotate report them, not the " +
+				"size of an exported picture when scale is set). All or nothing: one invalid " +
 				"entry saves nothing. Needs consent ([agents] edit = yes); a file from the library also needs " +
 				"[agents] library = yes.",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},` +

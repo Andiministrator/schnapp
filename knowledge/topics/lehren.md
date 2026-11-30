@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 
@@ -1736,3 +1736,29 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karten #373, #339, #327 
   Behebung durch ein anderes Modell hat das gefunden.
 - **Abgeleitete Flächen brauchen dieselbe Grenze wie die Hauptfläche** (F-1227): Die Ansicht war begrenzt, die
   Vollansicht des Zuschneidens (Rechteck um Original und Zuschnitt) nicht — bis zum Vierfachen.
+
+## Bildgröße ändern (30.11.2026, Sprint 14, ADR-0059 Nachträge 3 und 4, Karte #419, F-1231 bis F-1238)
+
+- **Eine zweite Größe desselben Bilds verlangt, jede Zahl nach außen zu benennen** (F-1231, F-1235): Mit der
+  Ausgabeskala gibt es Ansicht und Ausgabe. Jede Stelle, die width/height nennt oder Koordinaten erklärt (JSON,
+  MCP-Ergebnis, MCP-Werkzeugbeschreibung, agents.md), braucht die Antwort „welche der beiden?“ — sonst trifft eine
+  Schwärzung die falsche Stelle. Nach dem Verhalten suchen („width“, „visible image“, „reports“), nicht nach dem Feld.
+- **Texte, die ein Agent liest, sind Schnittstelle** (F-1236): Die Beschreibung von `annotate` verwies auf die Größe
+  von `export`, nachdem `export` auf die Ausgabegröße umgestellt war. Werkzeugbeschreibungen stehen im Code, nicht in
+  docs/ — beim Doku-Nachzug mit durchsuchen und durch einen Test halten (`TestMcpBeschreibungenSkala`).
+- **Eine Angabe, die begrenzt wirkt, hat zwei Werte** (F-1236): Die gespeicherte Skala (400 %) und die wirksame
+  (363 % bei 6K) unterscheiden sich; wer zum Umrechnen einlädt, nennt den Weg über die wirklichen Größen.
+- **Fremdbibliothek am Speicher messen, nicht nur an der Zeit** (F-1232): x/image/draw legte 32 Byte × Zielbreite ×
+  Quellhöhe an; das Budget zählte Zeit, nicht Speicher. Eigener Filter in Bändern, bitgleich unabhängig von Band und
+  Kernzahl, Fremdbibliothek als Bezug im Test. Bänder mit voller Quelle an x/image/draw zu geben spart nichts: es
+  rechnet den waagerechten Durchgang je Band ganz.
+- **Größen ganzzahlig rechnen, wenn eine Spezifikation sie nennt** (F-1233): Gleitkomma-Runden ergab 14 statt 15; die
+  Formel `(g·p + 50) / 100` gehört wörtlich in die Spezifikation (Rundungsart nennen, nicht „round“).
+- **Unerreichbaren Schutz entfernen und den Beweis in den Kommentar schreiben** (SK41): Die Abzugsschleife war nicht
+  rot zu bekommen; statt eines erzwungenen Tests die Schranke beweisen (x·y ≤ gx·gy·f²) und zufällig nachprüfen.
+- **Jede Aufrufstelle einer erweiterten Signatur braucht ihren Test** (F-1237): `gibPfadAus` bekam `skala`; der
+  Fehlerpfad nach dem Schreiben (F-441) blieb ohne Test, ein Mutant dort überlebte.
+- **Mutant, der abstürzt, ist kein roter Mutant** (SK49): Ein Indexfehler in einer Goroutine beendet das Testprogramm
+  ohne `--- FAIL`, das Werkzeug meldet FEHLER. Mutanten so wählen, dass sie falsch rechnen statt abzustürzen.
+- **Namen für `-nur` nie per Shell aus der JSON ziehen** (30.11.): Ein leerer Name ließ `scripts/mutanten -nur ""`
+  alle 3235 Mutanten starten (13 min, 5,9 GB Laufordner). Namen wörtlich eintragen oder vorher auf leer prüfen.

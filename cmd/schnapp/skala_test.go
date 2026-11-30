@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -68,12 +69,12 @@ func TestExportJSONMitSkala(t *testing.T) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	if g := pngGroesse(t, ziel); g != image.Pt(100, 50) || e.Width != g.X || e.Height != g.Y || e.Scale != 50 {
-		t.Errorf("Datei %v, gemeldet %dx%d", g, e.Width, e.Height)
+		t.Errorf("Datei %v, gemeldet %dx%d scale %d", g, e.Width, e.Height, e.Scale)
 	}
 }
 
 // F-1231: library_read liefert das Bild in Ansichtspixeln (die Koordinaten von annotate) und nennt die Skala; export
-// meldet die Größe der geschriebenen Datei; library_search nennt die Ansicht wie library_read.
+// meldet die Größe der geschriebenen Datei; library_search nennt die Ansicht wie library_read (F-1237).
 func TestMcpSkala(t *testing.T) {
 	l := neuerMcpLauf(t)
 	d, err := document.Neu(testbild(200, 100, 3))
@@ -101,6 +102,9 @@ func TestMcpSkala(t *testing.T) {
 	if b := bild(t, r); b == nil || b.Bounds().Size() != image.Pt(200, 100) {
 		t.Errorf("Bild in Ansichtspixeln erwartet: %v", b)
 	}
+	if s := text(l.rufe(t, "library_search", `{}`)); !strings.Contains(s, `"width":200,"height":100`) {
+		t.Errorf("library_search: %s", s)
+	}
 	ziel := filepath.Join(l.heim, "ziel.png")
 	x := l.rufe(t, "export", `{"file":"`+pfad+`","target":"`+ziel+`"}`)
 	if x.Fehler {
@@ -110,5 +114,24 @@ func TestMcpSkala(t *testing.T) {
 	if err := json.Unmarshal([]byte(text(x)), &ex); err != nil || ex.Width != 100 || ex.Height != 50 || ex.Scale != 50 ||
 		pngGroesse(t, ziel) != image.Pt(100, 50) {
 		t.Errorf("export: %s, Datei %v", text(x), pngGroesse(t, ziel))
+	}
+}
+
+// F-1236: Die Werkzeugbeschreibungen, die ein Agent liest, nennen den richtigen Koordinatenraum: annotate verweist auf
+// library_read (100 %), nicht auf die Größe von export.
+func TestMcpBeschreibungenSkala(t *testing.T) {
+	l := neuerMcpLauf(t)
+	besch := map[string]string{}
+	for _, w := range l.an.werkzeuge() {
+		besch[w.Name] = w.Beschreibung
+	}
+	if b := besch["annotate"]; strings.Contains(b, "as export reports") || !strings.Contains(b, "library_read") {
+		t.Errorf("annotate: %s", b)
+	}
+	if b := besch["library_read"]; !strings.Contains(b, "100 %") || !strings.Contains(b, "scale") {
+		t.Errorf("library_read: %s", b)
+	}
+	if b := besch["export"]; !strings.Contains(b, "scale") {
+		t.Errorf("export: %s", b)
 	}
 }

@@ -497,3 +497,9 @@ laufende Anfrage bleibt wirkungslos.
 - **Ändert Nachtrag 15.** `normID` rechnete Zahlen über `big.Rat` aus: `1e1000000` kostete 80 ms und 13 MiB, 64 wartende Anfragen mit solchen Kennungen und ein Abbruch hielten die Leseschleife 7,8 s auf. Zahlen werden jetzt ohne Ausmultiplizieren kanonisiert (`kanonZahl`): Vorzeichen, Mantisse ohne führende und abschließende Nullen, Exponent als ganze Zahl (`big.Int`, nur Addition). `1`, `1.0` und `10e-1` bleiben gleich, Kennungen über 2^53 verschieden, eine Zeichenkette `"1"` von der Zahl 1 verschieden; Zahlen über 64 Zeichen bleiben Text.
 - `schlange.streiche` normalisiert die gesuchte Kennung einmal vor der Schleife, nicht je wartender Zeile.
 - Tests `internal/mcp/kennung_kosten_test.go` (Zeitgrenze 50 bzw. 500 ms, hält unter `-race`); Mutanten MW4 bis MW9 in `scripts/mutanten/cmd-mcp.json`.
+
+## Hinweis (30.11.2026): Ausgabeskala (ADR-0059 Nachträge 3 und 4)
+
+Hat eine Aufnahme eine Ausgabeskala, schreibt `--export` (Punkt 3) und MCP `export` das Bild in der Ausgabegröße und
+meldet diese Größe samt `scale` (Prozent). `library_read` liefert das sichtbare Bild dagegen immer in Ansichtspixeln
+(100 %), den Koordinaten von `--annotate`/`annotate`, und nennt `scale`. Einzelheiten: docs/agents.md.

@@ -153,7 +153,8 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    oder `MaxPixel`, wird sie unter Erhalt des Seitenverhältnisses auf die Grenze verkleinert (die Skala bleibt
    gespeichert; ein späterer Zuschnitt kann sie wieder voll wirken lassen). So bleibt jede Änderung der Ansicht
    unabhängig von der Skala erlaubt.
-2. **Filter:** Verkleinern und nicht ganzzahliges Vergrößern über Catmull-Rom aus `golang.org/x/image/draw` (schon
+2. **Filter** (Umsetzung ersetzt durch Nachtrag 4 Punkt 2: eigener Catmull-Rom in Bändern): Verkleinern und nicht
+   ganzzahliges Vergrößern über Catmull-Rom aus `golang.org/x/image/draw` (schon
    Abhängigkeit, ADR-0011; der Kern wird beim Verkleinern verbreitert, also flächentreu, und rechnet vormultipliziert,
    der durchsichtige Spalt färbt nicht ab). Ganzzahliges Vergrößern (200 %, 300 %, 400 %) wiederholt die Pixel:
    Screenshots bleiben scharf. Kein Zufall, bitgleich bei gleichem Eingang. Skalieren zeigt nichts Verborgenes: Es
@@ -204,3 +205,8 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    Dateigröße das Feld `scale`. So erfährt auch ein Agent ohne `library_read` die Skala vor dem Beschriften;
    docs/agents.md sagt, dass Koordinaten aus einem exportierten Bild oder dem sichtbaren Bild der Arbeitsdatei durch
    `scale / 100` zu teilen sind.
+6. **Sitzungs-QA** (Fable, F-1236 bis F-1238): Die MCP-Beschreibungen von `annotate`, `library_read` und `export`
+   nennen den Koordinatenraum (100 %) und `scale`; ein Test hält sie (F-1236). docs/agents.md erklärt, dass `scale` die
+   gespeicherte Skala ist und eine begrenzte Ausgabegröße davon abweicht: Faktor = exportierte Breite / `width` aus
+   `library_read`. Der Signalweg von `--export` meldet ebenfalls Dateigröße und `scale` (F-1237). §7.5 nennt die
+   Rundung ausdrücklich, ADR-0030, ADR-0035, ADR-0056 und ADR-0057 tragen einen Hinweis auf die Ausgabeskala (F-1238).

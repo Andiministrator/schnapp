@@ -266,8 +266,9 @@ one row of the original visible (a view of margin only is invalid). Example: `te
 ### 7.5 Output scale (format version 7)
 
 `s:skala` sets the size of every picture of the document given to the outside (visible image, exports, clipboard,
-print) as a percentage of the view, without changing the view or any coordinate: output width = `round(view width x
-s:skala / 100)`, output height likewise, each at least 1. If that exceeds `max_side` or `max_pixels`, the output is
+print) as a percentage of the view, without changing the view or any coordinate: output width = `floor((view width x
+s:skala + 50) / 100)` (halves round up), output height likewise, each at least 1.
+If that exceeds `max_side` or `max_pixels`, the output is
 reduced to the largest size within the limits with the same aspect ratio (the attribute stays as stored). The scale is
 presentation: an invalid value is not damage. The resampling filter is not part of the format (informative: Schnapp
 repeats pixels for integer enlargement and uses Catmull-Rom otherwise). An SVG export keeps the `viewBox` in view

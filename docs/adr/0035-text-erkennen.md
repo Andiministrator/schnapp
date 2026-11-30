@@ -185,3 +185,9 @@ Befunde der Sitzungs-QA vom 24.11. nachmittags (F-640 bis F-650 ohne F-644). Erg
 9. **Tests (F-643):** `ocr/main_test.go` fährt das Programm als eigenen Prozess (`TestMain` spielt schnapp-ocr):
    Exit-Codes, stdout nur Text, ohne `--progress` keine Fortschrittszeilen. Die Mutanten liegen in
    `scripts/mutanten/ocr-eigenes.json` (Gruppe mit Feld `modul` für das Modul `ocr/`).
+
+## Hinweis (30.11.2026): Ausgabeskala (ADR-0059 Nachträge 3 und 4)
+
+Punkt 4 gilt mit einer Einschränkung: Erkannt wird das sichtbare Bild in **Ansichtspixeln** (`render.Ansicht`), also
+ohne die Ausgabeskala, die ein Export anwenden würde. Inhalt (Zuschnitt, Stauchung, Schwärzungen, Beschriftungen) wie
+bisher; die volle Auflösung liest besser, und der Bereich ist in Ansichtspixeln.

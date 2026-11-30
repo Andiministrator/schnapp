@@ -72,7 +72,8 @@ depend on the language of the system.
 
 for a capture (with or without `--output`) and for `--export`. `path` is absolute; `width` and `height` are the size of
 the image in pixels — for `--export` the size of the written file, which follows the output scale of the screenshot
-(*Image → Scale down/up* in the editor).
+(*Image → Scale down/up* in the editor); the line then also carries `"scale"`, the output scale in percent (not the
+monitor factor of `--list-screens`).
 
 ```json
 {"screens":[{"name":"DP-1","width":2560,"height":1440,"scale":1.25},{"name":"HDMI-A-1","width":1920,"height":1080,"scale":1}]}
@@ -130,8 +131,9 @@ pixels of the screenshot — an area entirely in the margin is refused (“the a
 If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view: the
 `width` and `height` that `library_read`, `library_search` and `--annotate` report. `library_read`, `--annotate`,
 `export` and `--export --json` then also report `scale` (the percentage). Exported, copied or printed pictures — and
-the working file itself when opened as a plain picture — have the scaled size: divide their coordinates by
-`scale / 100` before annotating, or read the screenshot with `library_read`.
+the working file itself when opened as a plain picture — have the scaled size. `scale` is the stored percentage;
+very large screenshots are limited to 32768 pixels per side and 2^28 pixels, so compute the factor as exported width
+divided by the `width` of `library_read`, or simply read the screenshot with `library_read` and annotate in its pixels.
 
 ```json
 {"annotations":[
@@ -213,7 +215,7 @@ Tools (names and JSON keys are stable):
 Captures and `library_read` return `structuredContent` `{"path","width","height"}` (plus `"scale"` in percent when the
 screenshot has an output scale), the same JSON as text and — with `image = yes` — the visible image as a PNG (at most
 8 MiB), always at 100 % so that its pixels are the coordinates of `annotate`. `export` reports the size of the written
-file. There is no overlay over MCP: picking an area needs a person.
+file and, if not 100, `scale`. There is no overlay over MCP: picking an area needs a person.
 
 `output` and `target` must be new files: the server never replaces an existing file (the call fails with "already
 exists") and refuses targets inside the Schnapp library or its preview cache, also through a symbolic link to the

@@ -78,3 +78,8 @@ Vorschau im Editor ist nicht Teil dieser Entscheidung.
 ## Konsequenzen
 - Neue Texte: „Print…“, Meldungen; neue Taste Strg+P in `tastenTabelle` und Übersicht F1.
 - Echtprobe gehört auf die Liste an Karte #309.
+
+## Hinweis (30.11.2026): Ausgabeskala (ADR-0059 Nachträge 3 und 4)
+
+„Nie größer als bei 96 dpi mal Faktor des Originals“ gilt für die Ansicht: Mit Ausgabeskala druckt Schnapp das
+skalierte Bild bei 96 dpi mal Faktor mal wirksamer Skala (`druckFaktor`), die größte Druckgröße bleibt also gleich.
