@@ -100,6 +100,8 @@ type Sitzung struct {
 	// textZieht: Der Druck, der eben einen neuen Text gesetzt hat, wird noch gehalten; Ziehen macht ein Textfeld daraus
 	// (ADR-0021 Nachtrag 30 Punkt 2). Loslassen beendet es.
 	textZieht bool
+	// farbAlpha merkt je Werkzeug und Feld die Deckkraft vor dem Ausschalten per Kästchen (ADR-0031 Nachtrag 17 Punkt 3).
+	farbAlpha map[farbAlphaSchluessel]uint8
 	pan       bool      // mittlere Taste verschiebt die Ansicht, während die Texteingabe weiterläuft (F-154)
 	leertaste bool      // Leertaste gehalten: ein Druck verschiebt die Ansicht (ADR-0039 Nachtrag 1, SetzeLeertaste)
 	lupenTeil LupenTeil // beim Verschieben einer Lupe: Quelle, Ziel oder beide (ADR-0033 Punkt 8)
