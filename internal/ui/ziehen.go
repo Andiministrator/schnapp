@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+// Ziehen und Ablegen nach außen (ADR-0061 Teil b, Karte #340): Eine Vorschau der Leiste oder der vollen Ansicht, die
+// über ziehSchwelleDp gezogen wird, geht als gerendertes Bild an ein anderes Programm — als image/png (nur eine) und
+// als text/uri-list auf PNG-Kopien unter $XDG_CACHE_HOME/schnapp/drag/. Nie die Arbeitsdatei: Sie trägt das Original
+// ohne Zuschnitt (ADR-0055 Punkt 6).
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"time"
+
+	"gioui.org/app"
+	"gioui.org/f32"
+
+	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/fileformat"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+)
+
+// ziehSchwelleDp: So weit muss der Zeiger bei gedrückter Taste wandern, bis aus einem Klick ein Ziehen wird.
+const ziehSchwelleDp = 8
+
+// ziehWarten: So lange wartet die Antwort an das Ziel höchstens auf das Rendern (ADR-0061 Punkt 4).
+var ziehWarten = 20 * time.Second
+
+// ziehAlter: Kopien unter drag/, die älter sind, räumt der Start des Editors (ADR-0061 Punkt 5).
+const ziehAlter = 24 * time.Hour
+
+// mimePNG und mimeURIListe sind die angebotenen Typen.
+const (
+	mimePNG      = "image/png"
+	mimeURIListe = "text/uri-list"
+)
+
+// starteZiehen ist Window.StartDrag; Naht für Tests (ohne Fenster und Compositor).
+var starteZiehen = func(w *app.Window, src app.DragSource) error {
+	if w == nil {
+		return app.ErrDragUnsupported
+	}
+	return w.StartDrag(src)
+}
+
+// ziehDruck merkt einen Druck auf einer Vorschau, bis er losgelassen wird oder über die Schwelle zum Ziehen wird.
+type ziehDruck struct {
+	an     bool // ein Druck läuft (Nullwert: keiner)
+	stelle int  // Vorschau des Drucks
+	start  f32.Point
+	// leeren: Der Druck traf ohne Umschalter eine markierte Vorschau der vollen Ansicht; erst ein Loslassen ohne
+	// Ziehen hebt die Markierung auf, sonst nimmt das Ziehen sie mit (ADR-0061 Punkt 2).
+	leeren bool
+}
+
+// ueberSchwelle meldet, ob p um mehr als die Schwelle (in Pixeln) vom Druckpunkt entfernt ist.
+func (z ziehDruck) ueberSchwelle(p f32.Point, schwellePx float32) bool {
+	if !z.an {
+		return false
+	}
+	d := p.Sub(z.start)
+	return d.X*d.X+d.Y*d.Y > schwellePx*schwellePx
+}
+
+// ziehZustand gehört dem Editor: der Ordner der Kopien, die Kopien des letzten Ziehens (das nächste ersetzt sie) und
+// die Meldung aus der Goroutine.
+type ziehZustand struct {
+	ordner  string   // $XDG_CACHE_HOME/schnapp/drag; leer: ohne Bibliothek kein Ziehen
+	kopien  []string // Dateien des letzten Ziehens
+	antwort chan ziehEnde
+}
+
+// ziehEnde meldet das Ergebnis des Renderns an das Fenster.
+type ziehEnde struct {
+	zuGross, gescheitert int
+	kopien               []string
+}
+
+// ziehInhalt ist das Ergebnis des Renderns eines Ziehens: das PNG (nur bei einer Aufnahme) und die Liste der Kopien.
+type ziehInhalt struct {
+	fertig chan struct{}
+	png    []byte
+	uris   []byte
+}
+
+// daten liefert den Inhalt des Typs mime, sobald er gerendert ist, höchstens nach ziehWarten.
+func (z *ziehInhalt) daten(mime string) ([]byte, error) {
+	select {
+	case <-z.fertig:
+	case <-time.After(ziehWarten):
+		return nil, errors.New("ui: Rendern für das Ziehen dauert zu lange")
+	}
+	switch {
+	case mime == mimePNG && z.png != nil:
+		return z.png, nil
+	case mime == mimeURIListe && len(z.uris) > 0:
+		return z.uris, nil
+	}
+	return nil, fmt.Errorf("ui: kein Inhalt für %s", mime)
+}
+
+// ziehenVorschauen beginnt das Ziehen der Aufnahmen rels (relativ zur Ablage); die offene geht als Abzug des
+// Fensterstands mit. Liefert, ob das Ziehen begann.
+func (e *editor) ziehenVorschauen(rels []string) bool {
+	if len(rels) == 0 || e.bib == nil || e.bib.Bibliothek == nil || e.zieh.ordner == "" || e.s.Zieht() {
+		return false
+	}
+	ablage := e.bib.Bibliothek.Orte.Ablage
+	auftraege := make([]mehrExportAuftrag, 0, len(rels))
+	for _, rel := range rels {
+		abs := filepath.Join(ablage, filepath.FromSlash(rel))
+		a := mehrExportAuftrag{name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), abs: abs}
+		if e.istOffen(abs) {
+			e.s.TextBestaetigen()
+			if d, err := e.s.D.Abzug(); err != nil {
+				a.err = err
+			} else {
+				a.d = d
+			}
+		}
+		auftraege = append(auftraege, a)
+	}
+	mimes := []string{mimeURIListe}
+	if len(auftraege) == 1 {
+		mimes = []string{mimeURIListe, mimePNG}
+	}
+	inhalt := &ziehInhalt{fertig: make(chan struct{})}
+	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten}); err != nil {
+		diagnoseEditor("Ziehen: %v", err)
+		return false
+	}
+	alt := e.zieh.kopien
+	e.zieh.kopien = nil
+	if e.zieh.antwort == nil {
+		e.zieh.antwort = make(chan ziehEnde, 1)
+	}
+	ordner, ch, wecker := e.zieh.ordner, e.zieh.antwort, e.wecker
+	go func() {
+		raeumeKopien(ordner, alt)
+		ende := rendereZiehen(auftraege, ordner, inhalt)
+		close(inhalt.fertig)
+		ch <- ende
+		if wecker != nil {
+			wecker.Anfordern()
+		}
+	}()
+	return true
+}
+
+// rendereZiehen rendert die Aufträge in Kopien unter ordner (eine Goroutine, ohne Zustand des Editors) und füllt
+// inhalt; bei genau einer Aufnahme auch das PNG selbst.
+func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInhalt) ziehEnde {
+	var r ziehEnde
+	if err := os.MkdirAll(ordner, 0o700); err != nil {
+		r.gescheitert = len(auftraege)
+		diagnoseEditor("Ziehen: %v", err)
+		return r
+	}
+	var uris strings.Builder
+	for _, a := range auftraege {
+		png, err := ziehPNG(a)
+		switch {
+		case errors.Is(err, errZuGross):
+			r.zuGross++
+			continue
+		case err != nil:
+			r.gescheitert++
+			diagnoseEditor("Ziehen %s: %v", a.name, err)
+			continue
+		}
+		pfad, err := schreibeZiehKopie(ordner, a.name, png)
+		if err != nil {
+			r.gescheitert++
+			diagnoseEditor("Ziehen %s: %v", a.name, err)
+			continue
+		}
+		r.kopien = append(r.kopien, pfad)
+		uris.WriteString((&url.URL{Scheme: "file", Path: pfad}).String())
+		uris.WriteString("\r\n")
+		if len(auftraege) == 1 {
+			inhalt.png = png
+		}
+	}
+	inhalt.uris = []byte(uris.String())
+	return r
+}
+
+// ziehPNG rendert einen Auftrag als PNG wie der Export (Budget wie --export).
+func ziehPNG(a mehrExportAuftrag) ([]byte, error) {
+	if a.err != nil {
+		return nil, a.err
+	}
+	d := a.d
+	if d == nil {
+		g, err := fileformat.Oeffne(a.abs)
+		if err != nil {
+			return nil, err
+		}
+		d = g.Dokument
+	}
+	if err := pruefeBudget(d); err != nil {
+		return nil, errZuGross
+	}
+	var buf bytes.Buffer
+	if err := export.Schreibe(d, export.PNG, &buf); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// schreibeZiehKopie legt name.png (bei Belegung name-2.png …) neu und nur für den Benutzer lesbar unter ordner an.
+func schreibeZiehKopie(ordner, name string, png []byte) (string, error) {
+	for i := 1; i <= maxNamensVersuche; i++ {
+		n := name
+		if i > 1 {
+			n += "-" + strconv.Itoa(i)
+		}
+		pfad := filepath.Join(ordner, n+".png")
+		err := export.SchreibeOhneErsetzenPrivat(pfad, func(w io.Writer) error {
+			_, err := w.Write(png)
+			return err
+		})
+		if err == nil {
+			return pfad, nil
+		}
+		if !errors.Is(err, export.ErrZielVorhanden) && !errors.Is(err, fs.ErrExist) {
+			return "", err
+		}
+	}
+	return "", fmt.Errorf("%w: %s.png", fs.ErrExist, name)
+}
+
+// raeumeKopien entfernt die Kopien eines früheren Ziehens: nur Dateien direkt in ordner mit Endung .png.
+func raeumeKopien(ordner string, kopien []string) {
+	for _, p := range kopien {
+		if filepath.Dir(p) == ordner && strings.HasSuffix(p, ".png") {
+			_ = os.Remove(p)
+		}
+	}
+}
+
+// raeumeAlteKopien entfernt reguläre .png-Dateien in ordner, die älter als alter sind (Start des Editors). Andere
+// Dateien und Unterordner bleiben.
+func raeumeAlteKopien(ordner string, alter time.Duration, jetzt time.Time) {
+	eintraege, err := os.ReadDir(ordner)
+	if err != nil {
+		return
+	}
+	for _, en := range eintraege {
+		if !en.Type().IsRegular() || !strings.HasSuffix(en.Name(), ".png") {
+			continue
+		}
+		if info, err := en.Info(); err == nil && jetzt.Sub(info.ModTime()) > alter {
+			_ = os.Remove(filepath.Join(ordner, en.Name()))
+		}
+	}
+}
+
+// ziehenAbholen nimmt das Ergebnis des Renderns an; über dem Budget oder gescheitert sagt es die Fußzeile.
+func (e *editor) ziehenAbholen() bool {
+	select {
+	case r := <-e.zieh.antwort: // nil-Kanal: default
+		e.zieh.kopien = append(e.zieh.kopien, r.kopien...)
+		switch {
+		case r.zuGross > 0:
+			e.meldeNebenbei(fmt.Sprintf(i18n.N("%d capture is too large to drag.", "%d captures are too large to drag.",
+				r.zuGross), r.zuGross), true)
+		case r.gescheitert > 0:
+			e.meldeNebenbei(fmt.Sprintf(i18n.N("Could not prepare %d capture for dragging.",
+				"Could not prepare %d captures for dragging.", r.gescheitert), r.gescheitert), true)
+		}
+		return true
+	default:
+		return false
+	}
+}
+
+// ziehOrdnerFuer liefert den Ordner der Kopien neben dem Vorschau-Cache der Bibliothek.
+func ziehOrdnerFuer(vorschau string) string {
+	if vorschau == "" {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(vorschau), "drag")
+}
+
+// leisteZiehPfade liefert die Aufnahmen, die ein Ziehen an der Vorschau i der Leiste mitnimmt: alle markierten, wenn
+// sie markiert ist, sonst nur sie (ADR-0061 Punkt 2).
+func (e *editor) leisteZiehPfade(i int) []string {
+	k := &e.unten
+	if k.l == nil || i < 0 || i >= len(k.gezeigt) || k.gezeigt[i] == "" {
+		return nil
+	}
+	return ziehPfade(k.gezeigt[i], k.l.Markierung().Enthaelt(k.gezeigt[i]), func() []string {
+		return k.l.Markierung().Pfade(k.l.Eintraege())
+	})
+}
+
+// bibZiehPfade ist leisteZiehPfade für die Kachel stelle der vollen Ansicht.
+func (e *editor) bibZiehPfade(stelle int) []string {
+	b := &e.bibl
+	if b.r == nil || stelle < 0 || stelle >= len(b.r.Eintraege()) {
+		return nil
+	}
+	rel := b.r.Eintraege()[stelle].Pfad
+	return ziehPfade(rel, b.r.Markierung().Enthaelt(rel), func() []string {
+		return b.r.Markierung().Pfade(b.r.Eintraege())
+	})
+}
+
+// ziehPfade: die Markierung, wenn rel markiert ist, sonst rel allein.
+func ziehPfade(rel string, markiert bool, markierung func() []string) []string {
+	if markiert {
+		if m := markierung(); len(m) > 0 {
+			return m
+		}
+	}
+	return []string{rel}
+}

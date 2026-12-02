@@ -2194,6 +2194,9 @@ func (w *window) startDrag(src DragSource) error {
 		}
 	}
 	C.wl_data_device_start_drag(s.dataDev, source, w.surf, nil, s.pressSerial)
+	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
+	// the window would keep it pressed with no release to come.
+	w.inCompositor = true
 	return nil
 }
 

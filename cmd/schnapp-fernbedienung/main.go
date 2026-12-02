@@ -9,7 +9,7 @@
 //
 // Befehle: warte MS | zeiger X Y | klick [X Y] | doppelklick X Y | rechtsklick [X Y] | mittelklick [X Y] |
 // ziehe X1 Y1 X2 Y2 [SCHRITTE] | ziehe-mitte … | taste KOMBI | druecke[-rechts|-mitte] [X Y] | bewege X Y [SCHRITTE] |
-// loslassen | taste-halten KOMBI | taste-loslassen KOMBI (Halten, F-599; am Ende des Drehbuchs wird alles Gehaltene
+// loslassen | empfaenger X Y B H (Ablagefläche für Ziehen, Ablagen nach $FOTOS/empfangen-N.*) | taste-halten KOMBI | taste-loslassen KOMBI (Halten, F-599; am Ende des Drehbuchs wird alles Gehaltene
 // gelöst, auch nach einem Fehler; klick/ziehe/taste verweigern sich bei gehaltener eigener Taste, F-614) | schreibe TEXT | rad X Y SCHRITTE | foto NAME [BILDSCHIRM]
 // Fotos landen als PNG in $FOTOS (Ordner wird angelegt). Exit: 0 durch, 1 Laufzeitfehler, 2 Fehler im Drehbuch.
 package main
@@ -248,6 +248,8 @@ func (a *abspieler) fuehreAus(b *Befehl) error {
 		return a.tasteLoslassen(b.Kombi)
 	case "foto":
 		return a.foto(b.Rest, b.Extra)
+	case "empfaenger":
+		return starteEmpfaenger(z[0], z[1], z[2], z[3], a.fotos, a.aus, new(sync.Mutex))
 	default:
 		return fmt.Errorf("Befehl %q nicht umgesetzt", b.Art)
 	}

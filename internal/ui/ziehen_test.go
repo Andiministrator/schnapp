@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+import (
+	"bytes"
+	"errors"
+	"image"
+	"image/color"
+	"image/png"
+	"net/url"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"gioui.org/app"
+	"gioui.org/f32"
+	"gioui.org/io/key"
+	"gioui.org/io/pointer"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
+
+// Ziehen nach außen (ADR-0061 Teil b, Karte #340).
+
+// mitZiehen ersetzt StartDrag: merkt jede Quelle; err != nil lehnt ab.
+func mitZiehen(t *testing.T, err error) *[]app.DragSource {
+	t.Helper()
+	var quellen []app.DragSource
+	alt := starteZiehen
+	starteZiehen = func(_ *app.Window, src app.DragSource) error {
+		if err != nil {
+			return err
+		}
+		quellen = append(quellen, src)
+		return nil
+	}
+	t.Cleanup(func() { starteZiehen = alt })
+	return &quellen
+}
+
+// ziehe drückt an p, zieht um d und lässt (bei los) los.
+func (l *leistenLauf) zieheVon(p image.Point, d f32.Point, los bool) {
+	pos := f32.Pt(float32(p.X), float32(p.Y))
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: pos})
+	l.r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos.Add(d)})
+	if los {
+		l.r.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: pos.Add(d)})
+	} else {
+		l.r.Queue(pointer.Event{Kind: pointer.Cancel, Source: pointer.Mouse}) // der Compositor nimmt den Zeiger
+	}
+	l.setle()
+}
+
+// uriPfade liest eine text/uri-list.
+func uriPfade(t *testing.T, b []byte) []string {
+	t.Helper()
+	var pfade []string
+	for _, z := range strings.Split(strings.TrimSpace(string(b)), "\r\n") {
+		u, err := url.Parse(z)
+		if err != nil || u.Scheme != "file" {
+			t.Fatalf("keine Datei-Adresse %q: %v", z, err)
+		}
+		pfade = append(pfade, u.Path)
+	}
+	return pfade
+}
+
+// Ziehen an einer Vorschau der Leiste über die Schwelle: StartDrag mit uri-list und PNG, gerendert als Kopie 0600
+// unter drag/, ohne die Aufnahme zu öffnen; das nächste Ziehen räumt die Kopie.
+func TestZiehenLeiste(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false)
+	if len(*quellen) != 1 {
+		t.Fatalf("%d Ziehen begonnen", len(*quellen))
+	}
+	q := (*quellen)[0]
+	if !slices.Equal(q.MIMETypes, []string{mimeURIListe, mimePNG}) {
+		t.Errorf("Typen %q", q.MIMETypes)
+	}
+	uris, err := q.Data(mimeURIListe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pfade := uriPfade(t, uris)
+	if len(pfade) != 1 || filepath.Dir(pfade[0]) != l.e.zieh.ordner || filepath.Base(pfade[0]) != basis(l.pfade[0])+".png" {
+		t.Fatalf("Kopien %q", pfade)
+	}
+	st, err := os.Stat(pfade[0])
+	if err != nil || st.Mode().Perm() != 0o600 {
+		t.Fatalf("Kopie %v %v", st, err)
+	}
+	roh, err := q.Data(mimePNG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := png.Decode(bytes.NewReader(roh)); err != nil {
+		t.Errorf("kein PNG: %v", err)
+	}
+	if datei, _ := os.ReadFile(pfade[0]); !bytes.Equal(datei, roh) {
+		t.Error("Kopie und PNG verschieden")
+	}
+	if _, err := q.Data("text/plain"); err == nil {
+		t.Error("Inhalt für einen nicht angebotenen Typ")
+	}
+	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	if len(l.aufrufe()) != 0 {
+		t.Errorf("Ziehen öffnete %q", l.aufrufe())
+	}
+	// Das nächste Ziehen ersetzt die Kopien.
+	l.zieheVon(l.kachel(2), f32.Pt(-30, 0), false)
+	if len(*quellen) != 2 {
+		t.Fatal("zweites Ziehen nicht begonnen")
+	}
+	if _, err := (*quellen)[1].Data(mimeURIListe); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(pfade[0]); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("alte Kopie liegt noch: %v", err)
+	}
+}
+
+// Unter der Schwelle bleibt es ein Klick (öffnet), ein abgelehntes StartDrag tut nichts.
+func TestZiehenUnterSchwelle(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	l.zieheVon(l.kachel(2), f32.Pt(3, 3), true)
+	l.ruhig()
+	if len(*quellen) != 0 || len(l.aufrufe()) != 1 {
+		t.Fatalf("Ziehen %d, geöffnet %q", len(*quellen), l.aufrufe())
+	}
+	l2 := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l2.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	mitZiehen(t, app.ErrDragUnsupported)
+	l2.zieheVon(l2.kachel(0), f32.Pt(40, 0), false)
+	if l2.e.zieh.antwort != nil || len(l2.aufrufe()) != 0 {
+		t.Error("abgelehntes Ziehen rendert oder öffnet")
+	}
+	l3 := neuerLeistenLauf(t, image.Pt(1200, 800), 3) // ohne Ordner (ohne Bibliothek) kein Ziehen
+	q3 := mitZiehen(t, nil)
+	l3.zieheVon(l3.kachel(0), f32.Pt(40, 0), false)
+	if len(*q3) != 0 {
+		t.Error("Ziehen ohne Ordner der Kopien")
+	}
+}
+
+// Volle Ansicht: Ziehen an einer markierten Kachel nimmt alle markierten mit (nur uri-list), die offene als Abzug des
+// Fensterstands; über dem Budget fällt eine weg und die Fußzeile sagt es.
+func TestZiehenAnsichtMarkierung(t *testing.T) {
+	l := bibLauf(t, 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	l.bibDruck(l.bibKachel(0), 0)
+	l.r.Queue(key.Event{Name: key.NameSpace, Modifiers: key.ModShortcut, State: key.Press})
+	l.setle()
+	pos := f32.Pt(float32(l.bibKachel(1).X), float32(l.bibKachel(1).Y))
+	l.r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos,
+		Modifiers: key.ModShortcut, Time: time.Second})
+	l.r.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: pos, Time: time.Second})
+	l.setle()
+	if n := l.e.bibl.r.Markierung().Anzahl(); n != 2 {
+		t.Fatalf("%d markiert", n)
+	}
+	// Die offene (Stelle 1) zeigt einen ungespeicherten Kasten; die Kopie trägt ihn.
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(1, 1), document.Pt(9, 9)),
+		Fuellung: color.NRGBA{R: 255, A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	altBudget := pruefeBudget
+	pruefeBudget = func(d *document.Dokument) error {
+		if len(d.Objekte()) == 0 {
+			return errors.New("zu groß")
+		}
+		return nil
+	}
+	t.Cleanup(func() { pruefeBudget = altBudget })
+	l.zieheVon(l.bibKachel(1), f32.Pt(0, 50), false)
+	if len(*quellen) != 1 || !slices.Equal((*quellen)[0].MIMETypes, []string{mimeURIListe}) {
+		t.Fatalf("Ziehen %v", *quellen)
+	}
+	uris, err := (*quellen)[0].Data(mimeURIListe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pfade := uriPfade(t, uris)
+	if len(pfade) != 1 || filepath.Base(pfade[0]) != basis(l.pfade[1])+".png" {
+		t.Fatalf("Kopien %q", pfade)
+	}
+	l.warte(func() bool { return strings.Contains(l.e.meldung.Text, "too large to drag") })
+	if !l.e.meldung.Fehler {
+		t.Error("Meldung nicht als Fehler")
+	}
+	if _, err := (*quellen)[0].Data(mimePNG); err == nil {
+		t.Error("PNG bei mehreren")
+	}
+	if n := l.e.bibl.r.Markierung().Anzahl(); n != 2 {
+		t.Errorf("Markierung nach dem Ziehen %d", n)
+	}
+	// Ein Klick ohne Ziehen auf eine markierte Kachel hebt die Markierung beim Loslassen auf.
+	l.bibDruck(l.bibKachel(0), 5*time.Second)
+	if n := l.e.bibl.r.Markierung().Anzahl(); n != 0 {
+		t.Errorf("Markierung nach dem Klick %d", n)
+	}
+}
+
+// Die Antwort wartet höchstens ziehWarten aufs Rendern; der Start räumt nur alte .png-Dateien.
+func TestZiehenFristUndAufraeumen(t *testing.T) {
+	alt := ziehWarten
+	ziehWarten = 10 * time.Millisecond
+	t.Cleanup(func() { ziehWarten = alt })
+	z := &ziehInhalt{fertig: make(chan struct{})}
+	if _, err := z.daten(mimePNG); err == nil {
+		t.Error("Antwort ohne Rendern")
+	}
+	ordner := t.TempDir()
+	jetzt := time.Now()
+	schreib := func(name string, alter time.Duration) string {
+		p := filepath.Join(ordner, name)
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, jetzt.Add(-alter), jetzt.Add(-alter)); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	alt1 := schreib("alt.png", 25*time.Hour)
+	neu := schreib("neu.png", time.Hour)
+	fremd := schreib("fremd.txt", 48*time.Hour)
+	if err := os.Mkdir(filepath.Join(ordner, "unter.png"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	raeumeAlteKopien(ordner, ziehAlter, jetzt)
+	for p, soll := range map[string]bool{alt1: false, neu: true, fremd: true, filepath.Join(ordner, "unter.png"): true} {
+		if _, err := os.Stat(p); (err == nil) != soll {
+			t.Errorf("%s: vorhanden %v, soll %v", filepath.Base(p), err == nil, soll)
+		}
+	}
+	// raeumeKopien nimmt nur Dateien direkt im Ordner.
+	draussen := filepath.Join(t.TempDir(), "x.png")
+	if err := os.WriteFile(draussen, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	raeumeKopien(ordner, []string{draussen, neu})
+	if _, err := os.Stat(draussen); err != nil {
+		t.Error("Datei außerhalb des Ordners geräumt")
+	}
+	if _, err := os.Stat(neu); err == nil {
+		t.Error("Kopie nicht geräumt")
+	}
+	if ziehOrdnerFuer("/c/schnapp/vorschau") != "/c/schnapp/drag" || ziehOrdnerFuer("") != "" {
+		t.Error("Ordner der Kopien")
+	}
+}

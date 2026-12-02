@@ -68,6 +68,7 @@ type untenLeiste struct {
 	langDruck    int               // Stelle, deren ✕ ein langer Druck zeigt; -1: keine
 	// rechts sind die Zeigerziele des Rechtsklicks je Vorschau (Kontextmenü, ADR-0038 Punkt 3; nur die Adresse zählt).
 	rechts [libview.MaxEintraege]byte
+	druck  ziehDruck // Druck mit der linken Taste auf einer Vorschau, bis er losgelassen oder zum Ziehen wird (ADR-0061)
 	// bibKnopf ist der Knopf „Library“ links in der Leiste: öffnet die volle Ansicht (ADR-0036 Punkte 1 und 3).
 	bibKnopf widget.Clickable
 	rad      int // Ziel der Mausrad-Ereignisse (nur die Adresse zählt)
@@ -352,13 +353,29 @@ func (e *editor) leisteAuswerten(gtx layout.Context) {
 		e.bibliothekOeffnen(gtx)
 	}
 	for i := range k.gezeigt {
-		for { // Rechtsklick: Kontextmenü der Vorschau am Klickpunkt (ADR-0038 Punkt 3)
-			ev, ok := gtx.Event(pointer.Filter{Target: &k.rechts[i], Kinds: pointer.Press})
+		for { // Rechtsklick: Kontextmenü der Vorschau am Klickpunkt (ADR-0038 Punkt 3); Ziehen nach außen (ADR-0061)
+			ev, ok := gtx.Event(pointer.Filter{Target: &k.rechts[i], Kinds: pointer.Press | pointer.Drag | pointer.Release |
+				pointer.Cancel})
 			if !ok {
 				break
 			}
-			if pe, ok := ev.(pointer.Event); ok && pe.Buttons == pointer.ButtonSecondary && i-k.von >= 0 && i-k.von < len(k.kacheln) {
+			pe, ok := ev.(pointer.Event)
+			if !ok {
+				continue
+			}
+			switch {
+			case pe.Kind == pointer.Press && pe.Buttons == pointer.ButtonSecondary && i-k.von >= 0 && i-k.von < len(k.kacheln):
 				e.leisteKontext(i, k.kacheln[i-k.von].Min.Add(pe.Position.Round()), false)
+			case pe.Kind == pointer.Press && pe.Buttons == pointer.ButtonPrimary:
+				k.druck = ziehDruck{an: true, stelle: i, start: pe.Position}
+			case pe.Kind == pointer.Drag && k.druck.an && k.druck.stelle == i &&
+				k.druck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))):
+				k.druck = ziehDruck{}
+				if e.leisteAn() && !e.loeschRuht() {
+					e.ziehenVorschauen(e.leisteZiehPfade(i))
+				}
+			case pe.Kind == pointer.Release || pe.Kind == pointer.Cancel:
+				k.druck = ziehDruck{}
 			}
 		}
 		if k.loesch[i].Clicked(gtx) && e.leisteAn() && !e.loeschRuht() {

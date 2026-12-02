@@ -1,0 +1,26 @@
+# Probe ADR-0061 Punkt 8 (Karte #340): eine Vorschau der Leiste per Ziehen und Ablegen an ein anderes Programm geben.
+# Vorbereitung wie scripts/drehbuecher/bibliothek-174-leiste.txt (frische Probe-Umgebung, aus der Wurzel des Repos):
+#   bild=$(go run ./scripts/probelibrary -heim tmp/probe/home)
+#   scripts/probe.sh --drehbuch scripts/drehbuecher/ziehen-340.txt --ende 30 --bild "$bild"
+# Bei 1600 × 1000, Skala 1: Mitte der Vorschau i der Leiste bei x = 174 + 132·i, y = 908. Der Empfänger der
+# Fernbedienung steht als hellgrüne Fläche 200 × 200 bei (1380, 120) über der rechten Leiste.
+# Erwartet:
+#  01 Leiste unten. Die hellgrüne Fläche des Empfängers fehlt auf den Fotos: die Aufnahme nimmt Flächen der Ebene
+#     overlay nicht mit (Lauf 02.12.2026); Beleg sind die Protokollzeilen und Dateien.
+#  Protokoll der Fernbedienung: „empfangen: text/uri-list … → empfangen-1.uri“ und „empfangen: image/png … →
+#  empfangen-1.png“; im Fotoordner empfangen-1.uri mit einer file://-Adresse unter
+#  tmp/probe/home/.cache/schnapp/drag/ und empfangen-1.png, das die erste Vorschau als ganzes Bild zeigt.
+#  02 nach dem Ablegen: Schnapp unverändert, die erste Vorschau nicht geöffnet (Titel wie vorher).
+#  Zweites Ziehen (dritte Vorschau): empfangen-2.*, die Kopie des ersten Ziehens ist geräumt.
+warte 1500
+taste Strg+Umschalt+R
+warte 2500
+empfaenger 1380 120 200 200
+warte 500
+foto 01-leiste-und-empfaenger
+ziehe 174 908 1480 220 25
+warte 3000
+foto 02-nach-dem-ablegen
+ziehe 438 908 1470 210 25
+warte 3000
+foto 03-zweites-ablegen

@@ -79,3 +79,27 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
   `third_party/gio-patch.sh erzeugen`).
 - `internal/ui`: Schwelle und Auslöser an den Vorschauen, Ziehen im Hintergrund, Kopien unter `XDG_CACHE_HOME`.
 - Upstream-Vorschlag an Gio möglich (Karte #157), nach dem Echtlauf.
+
+## Nachtrag 1 (02.12.2026): Umsetzung der Teile a und b
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Gio-Patch** (`third_party/gio/app/drag.go`, `os_wayland.go`): `Window.StartDrag(DragSource{MIMETypes, Data,
+   Ended})`, Buchführung `dragState` (Schlüssel ist die `wl_data_source`, ein Ende nur einmal, eine ersetzte Quelle
+   endet als abgebrochen), `wlSeat.pressSerial` (gesetzt beim Drücken der linken Taste, gelöscht beim Loslassen und
+   beim Verlassen). Nach `start_drag` setzt der Treiber `inCompositor` wie beim Verschieben des Fensters: Das folgende
+   `wl_pointer.leave` meldet `pointer.Cancel`, sonst bliebe der Druck im Router ohne Loslassen stehen.
+2. **Auslöser** (`internal/ui/ziehen.go`): Leiste über das Zeigerziel `rechts` je Vorschau (Druck, Ziehen, Loslassen,
+   Abbruch; `untenLeiste.druck`), volle Ansicht über `bibliothekZeiger` (`bibAnsicht.zdruck`). Schwelle
+   `ziehSchwelleDp` = 8. In der vollen Ansicht hebt ein Druck ohne Umschalter auf eine **markierte** Kachel die
+   Markierung erst beim Loslassen ohne Ziehen auf (`ziehDruck.leeren`), damit sich eine Markierung ziehen lässt; die
+   Leiste markiert ohnehin erst beim Loslassen.
+3. **Inhalt** (`ziehenVorschauen`, `rendereZiehen`): Aufträge wie beim Export mehrerer (`mehrExportAuftrag`, die
+   offene als Abzug), gerendert in einer Goroutine nach `$XDG_CACHE_HOME/schnapp/drag/` (`ziehOrdnerFuer`, 0700,
+   Kopien 0600 über `export.SchreibeOhneErsetzenPrivat`, bei Belegung `-2` …); `ziehInhalt.daten` wartet höchstens
+   `ziehWarten` = 20 s. Das nächste Ziehen räumt die Kopien des vorigen (`raeumeKopien`, nur `.png` direkt im Ordner),
+   der Start des Editors solche älter als `ziehAlter` (`raeumeAlteKopien`). Über dem Budget oder gescheitert: Meldung
+   in der Fußzeile (`ziehenAbholen`). Naht `starteZiehen` für Tests.
+4. **Offen in Teil b:** der Empfänger für die Probe im virtuellen KWin (Punkt 8) und die Echtprobe gegen Dolphin,
+   Thunderbird und einen Browser. Tests `internal/ui/ziehen_test.go`, `third_party/gio/app/drag_test.go`; Mutanten
+   `scripts/mutanten/ziehen.json` (Z1–Z17).

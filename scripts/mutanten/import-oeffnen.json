@@ -215,8 +215,8 @@
     "name": "UE-F832-9 Start merkt Aussen nicht",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.aussenSetzen(g.Aussen)\n\treturn e",
-    "neu": "\treturn e"
+    "alt": "\te.aussenSetzen(g.Aussen)\n",
+    "neu": "\n"
   },
   {
     "name": "IO-F831-1 Summe beim Öffnen nicht gemerkt",

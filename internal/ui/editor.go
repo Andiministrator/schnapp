@@ -146,6 +146,9 @@ func editorFuer(g Geoeffnet, bib *Anbindung) *editor {
 	e := neuerEditor(g.Titel, g.Dokument, g.Speichern, g.Rettung)
 	e.pfad, e.stand, e.bib = g.Pfad, g.Stand, bib
 	e.aussenSetzen(g.Aussen)
+	if bib != nil && bib.Bibliothek != nil {
+		e.zieh.ordner = ziehOrdnerFuer(bib.Bibliothek.Orte.Vorschau) // Kopien für das Ziehen (ADR-0061 Punkt 3)
+	}
 	return e
 }
 
@@ -172,6 +175,9 @@ func EditorMit(g Geoeffnet, bib *Anbindung) error {
 	wecker := e.wecker // der Rückruf liest nur diese Kopie, nie e.wecker (Datenwettlauf)
 	zwischenablageRueckrufSetzen(wecker.Anfordern)
 	e.ocrSucheStarten() // tesseract einmal im Hintergrund suchen (ADR-0035 Punkt 1)
+	if e.zieh.ordner != "" {
+		go raeumeAlteKopien(e.zieh.ordner, ziehAlter, time.Now()) // Kopien früherer Ziehen (ADR-0061 Punkt 5)
+	}
 	ctx, abbruch := context.WithCancel(context.Background())
 	defer abbruch() // schließt einen offenen Exportdialog mit dem Fenster
 	e.exportCtx = ctx
@@ -258,6 +264,7 @@ type editor struct {
 	exportAntwort chan exportErgebnis
 	// Export mehrerer markierter Aufnahmen in einen Ordner (ADR-0055).
 	mexp mehrExport
+	zieh ziehZustand // Ziehen nach außen (ADR-0061)
 	// Drucken über das Druck-Portal (ADR-0057).
 	druck druckZustand
 	// Dialog Öffnen (Karte #326): wie der Export, eigene Antwort; nur die Ereignisschleife liest und setzt es.
@@ -601,6 +608,9 @@ func (e *editor) nachEreignis() {
 		e.wecker.Anfordern()
 	}
 	if e.exportMehrereAbholen() {
+		e.wecker.Anfordern()
+	}
+	if e.ziehenAbholen() {
 		e.wecker.Anfordern()
 	}
 	if e.druckAbholen() {
@@ -1599,6 +1609,7 @@ func (e *editor) frame(gtx layout.Context) {
 	// Ereignis sie annimmt (F-231).
 	_ = e.exportAbholen()
 	_ = e.exportMehrereAbholen()
+	_ = e.ziehenAbholen()
 	_ = e.druckAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()

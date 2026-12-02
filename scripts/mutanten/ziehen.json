@@ -1,0 +1,122 @@
+[
+  {
+    "name": "Z1 Schwelle fehlt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn d.X*d.X+d.Y*d.Y > schwellePx*schwellePx",
+    "neu": "\treturn d.X*d.X+d.Y*d.Y >= 0"
+  },
+  {
+    "name": "Z2 eine Aufnahme ohne PNG (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tmimes = []string{mimeURIListe, mimePNG}",
+    "neu": "\t\tmimes = []string{mimeURIListe}"
+  },
+  {
+    "name": "Z3 Kopie nicht privat (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "export.SchreibeOhneErsetzenPrivat(pfad,",
+    "neu": "export.SchreibeOhneErsetzen(pfad,"
+  },
+  {
+    "name": "Z4 altes Ziehen nicht geräumt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\traeumeKopien(ordner, alt)\n",
+    "neu": "\t\t_ = alt\n"
+  },
+  {
+    "name": "Z5 Alter umgekehrt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "jetzt.Sub(info.ModTime()) > alter",
+    "neu": "jetzt.Sub(info.ModTime()) < alter"
+  },
+  {
+    "name": "Z6 fremde Dateien geräumt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !en.Type().IsRegular() || !strings.HasSuffix(en.Name(), \".png\") {",
+    "neu": "\t\tif !en.Type().IsRegular() {"
+  },
+  {
+    "name": "Z7 Kopien außerhalb geräumt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif filepath.Dir(p) == ordner && strings.HasSuffix(p, \".png\") {",
+    "neu": "\t\tif strings.HasSuffix(p, \".png\") {"
+  },
+  {
+    "name": "Z8 offene aus der Datei (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\ta.d = d\n",
+    "neu": "\t\t\t\t_ = d\n"
+  },
+  {
+    "name": "Z9 Budget ohne Meldung (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase r.zuGross > 0:",
+    "neu": "\t\tcase false && r.zuGross > 0:"
+  },
+  {
+    "name": "Z10 Druck hebt Markierung auf (Karte #340)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "b.zdruck.an && b.r.Markierung().Enthaelt(rel)",
+    "neu": "false && b.r.Markierung().Enthaelt(rel)"
+  },
+  {
+    "name": "Z11 Loslassen lässt Markierung (Karte #340)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tb.r.Markierung().Leere() // Klick ohne Ziehen",
+    "neu": "\t\t\t\t// Klick ohne Ziehen"
+  },
+  {
+    "name": "Z12 Leiste startet nicht (Karte #340)",
+    "datei": "internal/ui/leiste_unten.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\te.ziehenVorschauen(e.leisteZiehPfade(i))",
+    "neu": "\t\t\t\t\t_ = i"
+  },
+  {
+    "name": "Z13 Ansicht startet nicht (Karte #340)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\te.ziehenVorschauen(e.bibZiehPfade(z.stelle))",
+    "neu": "\t\t\t\t\t_ = z"
+  },
+  {
+    "name": "Z14 Markierung nicht mitgenommen (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif markiert {\n\t\tif m := markierung(); len(m) > 0 {",
+    "neu": "\tif false && markiert {\n\t\tif m := markierung(); len(m) > 0 {"
+  },
+  {
+    "name": "Z15 ohne Ordner (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "|| e.zieh.ordner == \"\" ||",
+    "neu": "||"
+  },
+  {
+    "name": "Z16 Kopien nicht gemerkt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.zieh.kopien = append(e.zieh.kopien, r.kopien...)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z17 Frist fehlt (Karte #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase <-time.After(ziehWarten):\n\t\treturn nil, errors.New(\"ui: Rendern für das Ziehen dauert zu lange\")\n",
+    "neu": "",
+    "timeout": "2m"
+  }
+]

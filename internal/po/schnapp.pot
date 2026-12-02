@@ -3542,3 +3542,15 @@ msgstr ""
 #: internal/ui/wechsel.go
 msgid "The other capture was not opened: this one was changed meanwhile."
 msgstr ""
+
+#: internal/ui/ziehen.go
+msgid "%d capture is too large to drag."
+msgid_plural "%d captures are too large to drag."
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/ziehen.go
+msgid "Could not prepare %d capture for dragging."
+msgid_plural "Could not prepare %d captures for dragging."
+msgstr[0] ""
+msgstr[1] ""

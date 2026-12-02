@@ -39,6 +39,8 @@ var zahlenBefehle = map[string][2]int{
 	"druecke-mitte":  {0, 2},
 	"bewege":         {2, 3},
 	"loslassen":      {0, 0},
+	// Ablagefläche für Ziehen und Ablegen (ADR-0061 Punkt 8): X Y BREITE HÖHE.
+	"empfaenger": {4, 4},
 }
 
 var fotoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)

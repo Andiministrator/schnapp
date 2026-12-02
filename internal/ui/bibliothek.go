@@ -132,6 +132,7 @@ type bibAnsicht struct {
 	loesch                       []image.Rectangle // ✕ je gezeichneter Stelle von bis bis, leer ohne ✕ (Karte #312)
 	langDruck                    int               // Stelle, deren ✕ ein langer Druck zeigt; -1: keine
 	druckStelle                  int               // Stelle des laufenden Drucks (langer Druck)
+	zdruck                       ziehDruck         // Druck, der zum Ziehen nach außen werden kann (ADR-0061)
 	druckZeit                    time.Duration
 	// loeschRuheBis: Nach einem ✕ (oder Entf) rückt die nächste Aufnahme an dieselbe Stelle; bis dahin gilt kein ✕,
 	// sonst legte der zweite Klick eines Doppelklicks sie gleich mit in den Papierkorb (Kritik K-2). Gilt für Leiste und
@@ -896,7 +897,8 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 	b := &e.bibl
 	for {
 		ev, ok := gtx.Event(pointer.Filter{Target: &b.flaeche, Kinds: pointer.Press | pointer.Release | pointer.Scroll |
-			pointer.Move | pointer.Enter | pointer.Leave, ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20}})
+			pointer.Move | pointer.Enter | pointer.Leave | pointer.Drag | pointer.Cancel,
+			ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20}})
 		if !ok {
 			return
 		}
@@ -915,7 +917,22 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 			}
 		case pointer.Leave:
 			b.ueber = -1
+		case pointer.Drag:
+			if b.zdruck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))) {
+				z := b.zdruck
+				b.zdruck, b.druckStelle, b.letzteKachel = ziehDruck{}, -1, -1
+				if !e.loeschRuht() {
+					e.ziehenVorschauen(e.bibZiehPfade(z.stelle))
+				}
+			}
+		case pointer.Cancel:
+			b.zdruck, b.druckStelle = ziehDruck{}, -1
 		case pointer.Release:
+			if z := b.zdruck; z.leeren && z.stelle < len(b.r.Eintraege()) {
+				b.r.Markierung().Leere() // Klick ohne Ziehen auf eine markierte Kachel
+				b.r.Markierung().SetzeAnker(b.r.Eintraege()[z.stelle].Pfad)
+			}
+			b.zdruck = ziehDruck{}
 			// Langer Druck auf derselben Kachel zeigt ihr ✕ (Finger: kein Zeiger, der darüber steht; Karte #312).
 			if stelle >= 0 && stelle == b.druckStelle && pe.Time-b.druckZeit >= langDruckZeit {
 				b.langDruck = stelle
@@ -936,6 +953,9 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 				continue
 			}
 			b.druckStelle, b.druckZeit = stelle, pe.Time
+			if stelle >= 0 && b.bearbeite == "" && pe.Modifiers&(key.ModShortcut|key.ModShift) == 0 {
+				b.zdruck = ziehDruck{an: true, stelle: stelle, start: pe.Position}
+			}
 			if b.bearbeite != "" && stelle >= 0 && b.r.Eintraege()[stelle].Pfad == b.bearbeite &&
 				pe.Modifiers&(key.ModShortcut|key.ModShift) == 0 {
 				// Klick auf die Kachel mit dem Feld (auch ins Feld): Fokus, sonst nichts — die Markierung, für die das
@@ -957,7 +977,9 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 				}
 				continue
 			}
-			if markiereKlick(b.r.Markierung(), b.r.Eintraege(), b.r.Eintraege()[stelle].Pfad, pe.Modifiers) {
+			if rel := b.r.Eintraege()[stelle].Pfad; b.zdruck.an && b.r.Markierung().Enthaelt(rel) {
+				b.zdruck.leeren = true // die Markierung bleibt bis zum Loslassen (ADR-0061 Punkt 2)
+			} else if markiereKlick(b.r.Markierung(), b.r.Eintraege(), rel, pe.Modifiers) {
 				// Strg/Umschalt markiert und öffnet nie, auch nicht als zweiter Druck (Karte #361 Punkt 2).
 				b.r.SetzeFokus(stelle)
 				b.letzteKachel = -1

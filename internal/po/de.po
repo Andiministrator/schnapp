@@ -2727,3 +2727,13 @@ msgstr "Bildgröße %d %% (%d × %d px)"
 msgctxt "status bar"
 msgid "%s → %d × %d"
 msgstr "%s → %d × %d"
+
+msgid "%d capture is too large to drag."
+msgid_plural "%d captures are too large to drag."
+msgstr[0] "%d Aufnahme ist zu groß zum Ziehen."
+msgstr[1] "%d Aufnahmen sind zu groß zum Ziehen."
+
+msgid "Could not prepare %d capture for dragging."
+msgid_plural "Could not prepare %d captures for dragging."
+msgstr[0] "%d Aufnahme konnte nicht zum Ziehen vorbereitet werden."
+msgstr[1] "%d Aufnahmen konnten nicht zum Ziehen vorbereitet werden."

@@ -266,7 +266,7 @@ index 4db5b0b..e3b37fc 100644
  
  const struct wl_seat_listener gio_seat_listener = {
 diff --git a/app/os_wayland.go b/app/os_wayland.go
-index 3c893a7..b88991f 100644
+index 3c893a7..466ddd3 100644
 --- a/app/os_wayland.go
 +++ b/app/os_wayland.go
 @@ -10,11 +10,14 @@ import (
@@ -964,7 +964,7 @@ index 3c893a7..b88991f 100644
  }
  
  //export gio_onDataSourceDNDDropPerformed
-@@ -1815,6 +2162,53 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
+@@ -1815,6 +2162,56 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
  
  //export gio_onDataSourceDNDFinished
  func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
@@ -1000,6 +1000,9 @@ index 3c893a7..b88991f 100644
 +		}
 +	}
 +	C.wl_data_device_start_drag(s.dataDev, source, w.surf, nil, s.pressSerial)
++	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
++	// the window would keep it pressed with no release to come.
++	w.inCompositor = true
 +	return nil
 +}
 +
@@ -1018,7 +1021,7 @@ index 3c893a7..b88991f 100644
  }
  
  //export gio_onDataSourceAction
-@@ -1863,8 +2257,8 @@ func (w *window) flushScroll() {
+@@ -1863,8 +2260,8 @@ func (w *window) flushScroll() {
  func (w *window) onPointerMotion(x, y C.wl_fixed_t, t C.uint32_t) {
  	w.flushScroll()
  	w.lastPos = f32.Point{
@@ -1029,7 +1032,7 @@ index 3c893a7..b88991f 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -1941,7 +2335,12 @@ func (w *window) updateOutputs() {
+@@ -1941,7 +2338,12 @@ func (w *window) updateOutputs() {
  	}
  	if found && scale != w.scale {
  		w.scale = scale
@@ -1043,7 +1046,7 @@ index 3c893a7..b88991f 100644
  		w.draw(true)
  	}
  	if found {
-@@ -1950,10 +2349,42 @@ func (w *window) updateOutputs() {
+@@ -1950,10 +2352,42 @@ func (w *window) updateOutputs() {
  }
  
  func (w *window) getConfig() (image.Point, unit.Metric) {
@@ -1089,7 +1092,7 @@ index 3c893a7..b88991f 100644
  	}
  }
  
-@@ -1966,6 +2397,9 @@ func (w *window) draw(sync bool) {
+@@ -1966,6 +2400,9 @@ func (w *window) draw(sync bool) {
  	if cfg == (unit.Metric{}) {
  		return
  	}
@@ -1099,7 +1102,7 @@ index 3c893a7..b88991f 100644
  	if size != w.config.Size {
  		w.config.Size = size
  		w.ProcessEvent(ConfigEvent{Config: w.config})
-@@ -2198,6 +2632,14 @@ func (d *wlDisplay) destroy() {
+@@ -2198,6 +2635,14 @@ func (d *wlDisplay) destroy() {
  	if d.wm != nil {
  		C.xdg_wm_base_destroy(d.wm)
  	}
