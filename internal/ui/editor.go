@@ -747,7 +747,7 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Ebenso der Export mehrerer: er schreibt nur außerhalb der Ablage, sein Warten kommt nach dem Notspeichern
 	// (ADR-0055 Punkt 5, Kritik 7eb99f1 K-3).
 	e.exportMehrereAbwarten(exportMehrereFrist)
-	e.zieh.letzter.schliesse()  // die Übergabe über das Portal endet mit dem Fenster (ADR-0061 Nachtrag 5)
+	e.zieh.letzter.schliesse()  // endet mit dem Fenster, ohne auf das Portal zu warten (ADR-0061 Nachträge 5 und 6)
 	e.druckAbwarten(druckFrist) // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }
@@ -1159,6 +1159,7 @@ func (e *editor) kopieren(gtx layout.Context) {
 		e.melde(i18n.T("Copying is already in progress."), false)
 		return
 	}
+	e.s.RahmenUebernehmen() // Kopieren übernimmt einen offenen Rahmen wie Speichern (ADR-0023 Nachtrag 23 Punkt 4, Kritik K-2)
 	abzug, err := e.s.D.Abzug()
 	if err != nil {
 		e.melde(i18n.T("Could not copy: finish the current action first."), true)
@@ -1872,6 +1873,9 @@ func (e *editor) zeiger(gtx layout.Context) {
 		case pointer.Drag:
 			e.s.Ziehen(p)
 		case pointer.Release:
+			if p.Minus(e.letzterOrt).Laenge() > doppelklickAbstand {
+				e.hatDruck = false // ein Zug dazwischen: der nächste Druck ist kein Doppelklick (Kritik #422 K-7)
+			}
 			e.s.Loslassen(p)
 			if art, ok := e.s.NimmErsetzt(); ok {
 				if art == canvas.SchwaerzWeich {

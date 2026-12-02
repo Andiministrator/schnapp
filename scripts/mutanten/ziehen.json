@@ -101,8 +101,8 @@
     "name": "Z15 ohne Ordner (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "|| e.zieh.ordner == \"\" ||",
-    "neu": "||"
+    "alt": "e.bib.Bibliothek == nil || e.zieh.ordner == \"\" {",
+    "neu": "e.bib.Bibliothek == nil {"
   },
   {
     "name": "Z16 Kopien nicht gemerkt (Karte #340)",
@@ -235,8 +235,8 @@
     "name": "Z34 Ablage gilt als Abbruch (Kritik #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\tif !abgelegt {\n\t\tz.abgebrochen.Store(true)",
-    "neu": "\tif true {\n\t\tz.abgebrochen.Store(true)"
+    "alt": "\tif !abgelegt && z.anfragen.Load() == 0 {",
+    "neu": "\tif z.anfragen.Load() == 0 {"
   },
   {
     "name": "Z35 Frist nicht gemerkt (Kritik #340)",
@@ -312,8 +312,8 @@
     "name": "Z45 Räumen folgt Verweis (Kritik #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\tif info, err := os.Lstat(ordner); err != nil || !info.IsDir() {",
-    "neu": "\tif info, err := os.Stat(ordner); err != nil || !info.IsDir() {"
+    "alt": "\tif info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik #340 K-4)",
+    "neu": "\tif info, err := os.Stat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik #340 K-4)"
   },
   {
     "name": "Z46 Leiste ohne Pfadvergleich (Kritik #340)",
@@ -333,15 +333,8 @@
     "name": "ZP2 Schlüssel ohne NUL (ADR-0061 Nachtrag 5)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "return append([]byte(z.uebergabe.Schluessel), 0), nil",
-    "neu": "return []byte(z.uebergabe.Schluessel), nil"
-  },
-  {
-    "name": "ZP3 Übergabe je Anfrage neu (ADR-0061 Nachtrag 5)",
-    "datei": "internal/ui/ziehen.go",
-    "paket": "./internal/ui",
-    "alt": "\tif !z.uebergeben {\n\t\tz.uebergeben = true",
-    "neu": "\tif true {\n\t\tz.uebergeben = true"
+    "alt": "\treturn append([]byte(u.Schluessel), 0), nil",
+    "neu": "\treturn []byte(u.Schluessel), nil"
   },
   {
     "name": "ZP4 nächstes Ziehen beendet nicht (ADR-0061 Nachtrag 5)",

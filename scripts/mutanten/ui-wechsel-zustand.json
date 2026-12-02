@@ -3,7 +3,7 @@
     "name": "WZ1 Zug der Ebenenliste überlebt den Wechsel",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\te.ebenen.druck = ebenenDruck{} // ein Zug in der Ebenenliste gehört der alten Aufnahme (F-706)\n",
+    "alt": "\te.ebenen.druck = ebenenDruck{}                       // ein Zug in der Ebenenliste gehört der alten Aufnahme (F-706)\n",
     "neu": ""
   },
   {

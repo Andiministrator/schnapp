@@ -47,6 +47,7 @@ func (s *Sitzung) KannSkalieren(dir int) bool {
 // Skaliere setzt die Ausgabeskala eine Stufe größer (dir > 0), kleiner (dir < 0) oder zurück auf 100 % (dir = 0) als
 // einen Rückgängig-Schritt. Zurück kommt, ob sich etwas geändert hat.
 func (s *Sitzung) Skaliere(dir int) bool {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	if !s.KannSkalieren(dir) {
 		return false
 	}

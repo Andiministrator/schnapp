@@ -24,7 +24,7 @@
     "name": "KM4 Texteingabe nicht bestätigt",
     "datei": "internal/canvas/kontext.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.TextBestaetigen()\n\t// Pipette und Bereichsmodus",
+    "alt": "\ts.textBestaetigen()\n\t// Pipette und Bereichsmodus",
     "neu": "\t// Pipette und Bereichsmodus"
   },
   {

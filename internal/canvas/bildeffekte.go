@@ -40,6 +40,7 @@ func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.Zieht() 
 // SchalteBildeffekt schaltet den Effekt w um als einen Rückgängig-Schritt. Zurück kommen, ob er danach an ist, und ob
 // sich etwas geändert hat.
 func (s *Sitzung) SchalteBildeffekt(w Bildeffekt) (an, ok bool) {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	an = s.BildeffektAn(w)
 	if !s.KannBildeffekt() {
 		return an, false

@@ -150,3 +150,48 @@ func TestStauchenOffen(t *testing.T) {
 		t.Errorf("%d Schritte, Soll 1", n)
 	}
 }
+
+// Kritik #422 K-3/K-5/K-6: Kantenform übernimmt ein offenes Band, statt es still zu verlieren; ein Rechtsklick lässt
+// den Rahmen offen; Übernehmen im laufenden Zug lässt ihn ebenfalls offen.
+func TestZuschnittOffenRandwege(t *testing.T) {
+	s := verlaufSitzung(t)
+	s.SetzeWerkzeug(WerkzeugStauchen)
+	ziehOffen(s, f(30, 40), f(35, 55))
+	if !s.RahmenOffen() || !s.SetzeKante(document.KanteWelle) {
+		t.Fatal("Ausgang")
+	}
+	if len(s.D.Streifen()) != 1 || s.D.Kante() != document.KanteWelle {
+		t.Errorf("Band nicht übernommen: Streifen %v, Kante %v", s.D.Streifen(), s.D.Kante())
+	}
+	s2 := verlaufSitzung(t)
+	s2.SetzeWerkzeug(WerkzeugZuschneiden)
+	ziehOffen(s2, fv(s2, 20, 10), fv(s2, 120, 60))
+	s2.KontextBei(fv(s2, 70, 35))
+	if !s2.RahmenOffen() {
+		t.Error("Rechtsklick hat den Rahmen übernommen")
+	}
+	s2.Druecken(fv(s2, 120, 35), TastePrimaer) // Griff rechts: Zug läuft
+	s2.Ziehen(fv(s2, 100, 35))
+	if s2.RahmenUebernehmen() {
+		t.Error("im Zug übernommen")
+	}
+	s2.Loslassen(fv(s2, 100, 35))
+	if a, b, ok := s2.ZuschnittRahmen(); !ok || a != fv(s2, 20, 10) || b != fv(s2, 100, 60) {
+		t.Errorf("Rahmen nach dem Zug %v %v %v", a, b, ok)
+	}
+}
+
+// Kritik #422 K-4: Ein schmales Band, gezogen bei hohem Zoom, gilt nach dem Herauszoomen weiter.
+func TestStauchenOffenNachZoom(t *testing.T) {
+	s := verlaufSitzung(t)
+	s.SetzeWerkzeug(WerkzeugStauchen)
+	s.SetzeZoom(800)
+	ziehOffen(s, fv(s, 30, 50), fv(s, 31, 52))
+	if !s.RahmenOffen() {
+		t.Fatal("kein offenes Band")
+	}
+	s.SetzeZoom(100)
+	if !s.Enter(false) || len(s.D.Streifen()) != 1 {
+		t.Errorf("Band nach dem Zoom verworfen: Streifen %v", s.D.Streifen())
+	}
+}

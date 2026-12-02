@@ -1816,3 +1816,29 @@ Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte,
 - **Ein Feld, das „mit Effekten“ verspricht, braucht die Bedingung „Größe weicht ab“, nicht „Lage weicht ab“**
   (F-1249): Ein Schatten nach rechts unten vergrößert das Bild, ohne die Ansicht zu verschieben.
 
+## Ziehen nach außen, Zuschneiden mit Enter, Ebenenliste (02.12.2026, Sprint 14, ADR-0061, ADR-0023 Nachtrag 23, ADR-0032 Nachtrag 1, Karten #340, #422, #314)
+
+- **Flatpak-Programme lesen keine Datei-Adressen außerhalb ihrer Freigaben** (Echtprobe #340): Gmail in Chrome/Vivaldi
+  (Flatpak) bekam eine `text/uri-list` auf `~/.cache/…` und meldete 0 Bytes. Der Weg ist die Dateiübergabe des
+  Dokumenten-Portals (`org.freedesktop.portal.FileTransfer`, MIME `application/vnd.portal.filetransfer`, Schlüssel mit
+  NUL wie GTK). Vor einer Fehlersuche „andere Partition“ fragen: Läuft das Ziel als Flatpak (`flatpak list --app`)?
+- **Gio setzt die Wayland-Kennung auf den Namen der Programmdatei** (Echtprobe #340): Ein Bau nach `tmp/schnapp-340`
+  zeigte in KDE das Wayland-Ersatzsymbol. `app.ID` fest setzen und gegen den Namen der Desktop-Datei testen.
+- **Nach `start_drag` gibt es kein Loslassen** (Kritik #340 K-1): Der Compositor nimmt den Zeiger; Gio behielt die
+  gedrückte Taste in `pointerBtns`, der nächste Rechtsklick trug `Primary|Secondary`, Kontextmenüs blieben aus. Jeder
+  Weg, der den Zeiger abgibt, vergisst die Tasten.
+- **Ein Druck merkt seinen Gegenstand, nicht seine Stelle** (K-8): Zwischen Drücken und Ziehen kann eine Liste
+  nachrücken; der Index trifft dann eine andere Aufnahme.
+- **Ein Ordner im Cache kann ein Verweis sein** (K-4): Vor Schreiben und Räumen `Lstat`, eigener Benutzer, 0700 —
+  sonst räumt ein Start fremde Dateien hinter einem Symlink.
+- **Gruppen in einer Liste brauchen zusammenhängende Mitglieder** (#314): Ein Kasten pro Gruppe geht nur, wenn die
+  Mitglieder im Stapel beieinander liegen; Strg+G holt sie zusammen (ein Schritt mit `document.Neuordnen`), und weil das
+  die Stapelfolge ändert, sagt es die Fußzeile (Andi: „dezent, aber sichtbar“). Getrennte Teile (ältere Dateien) bekommen
+  je einen Kasten statt einer Sonderregel.
+- **Muster als SVG mit den echten Symbolen** (#314, #317): Die Pfade aus `internal/icons` über einen Overlay-Test
+  (`go test -overlay`) holen, das Muster in Python als SVG setzen, mit `rsvg-convert` rastern — schnell, nichts im Repo,
+  und Andi sieht die echten Symbole.
+- **Mutanten mit „unbenutzter Variable“ bauen nicht** (#314): `if i == oben` → `if true` lässt `oben` unbenutzt; der
+  Lauf meldet FEHLER statt ROT. Den Ausdruck erweitern (`if i == oben || i >= 0`), nicht ersetzen.
+- **Ein offener Zustand gilt nur für den Stand, an dem er entstand** (#422): Der offene Zuschnittrahmen merkt den
+  Dokumentstand; jede Änderung (Rückgängig, Wiederholen) macht ihn ungültig, statt ihn auf ein anderes Bild anzuwenden.

@@ -313,7 +313,7 @@ func (s *Sitzung) UebernimmFarbe(c color.NRGBA) bool {
 		return false
 	}
 	s.pipette = false
-	s.TextBestaetigen()
+	s.textBestaetigen() // nur Text, nicht den offenen Rahmen (Kritik K-5)
 	return s.setzeEigeneFarbe(c)
 }
 
@@ -339,7 +339,7 @@ func (s *Sitzung) pipetteKlick(p document.Punkt) {
 		return
 	}
 	c.A = 255
-	s.TextBestaetigen()
+	s.textBestaetigen() // nur Text, nicht den offenen Rahmen (Kritik K-5)
 	s.setzeEigeneFarbe(c)
 }
 

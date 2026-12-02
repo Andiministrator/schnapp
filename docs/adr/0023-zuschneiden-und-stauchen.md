@@ -919,3 +919,22 @@ ging nur über Rückgängig und neu Ziehen.
 7. Tests `internal/canvas/zuschnitt_offen_test.go`, `internal/ui/zuschnitt_offen_test.go`; die Testhilfe `zieh`
    übernimmt danach wie Enter (`ziehOffen` nicht). Mutanten `scripts/mutanten/zuschnitt-offen.json` (ZO1–ZO13).
 
+
+## Nachtrag 24 (02.12.2026): Kritik zu Nachtrag 23 (Karte #422)
+
+**Status:** Akzeptiert (Kritik Claude Fable 5.2, Umsetzung Claude Opus 5.5).
+
+1. **Menü und Schalter per Maus** bestätigen nur eine Texteingabe (`Sitzung.EingabeBestaetigen`), nicht den offenen
+   Rahmen; was den Stand braucht (Speichern, Export, Drucken, Kopieren, Wechsel), übernimmt ihn selbst. Vorher schnitt
+   etwa „Wiederholen“ per Maus erst zu und verlor den Wiederholen-Schritt (K-1). „Rückgängig“ ist auch mit nur einem
+   offenen Rahmen an.
+2. **Kopieren** (Strg+C, Strg+Umschalt+C) übernimmt den offenen Rahmen wie Punkt 4 es sagt (K-2).
+3. **Änderungen am Stand ohne Bestätigung** übernehmen den Rahmen zuerst, statt ihn still zu verlieren: Kantenform,
+   Rand, Leinwand, Skala, Bildeffekte, Einfügen (K-3). Wiederholen verwirft ihn weiter (Punkt 5).
+4. **Band und Zoom:** Die Mindestgröße eines offenen Bands gilt für den Zoom beim Loslassen (`offenerRahmen.zoom`), auch
+   in der Vorschau (K-4).
+5. **Rechtsklick und Pipette** bestätigen nur eine Texteingabe (K-5).
+6. **Übernehmen im Zug oder in der Sperre** lässt den Rahmen offen, statt ihn zu leeren (K-6).
+7. **Doppelklick:** Ein Druck nach einem Zug über `doppelklickAbstand` ist kein Doppelklick mehr (K-7).
+8. Bewusste Grenze (K-8): Enter übernimmt nur mit Fokus auf der Leinwand; nach einem Klick in die rechte Leiste wirkt
+   Enter am fokussierten Knopf. Der Zug am Rahmen holt den Fokus zurück.

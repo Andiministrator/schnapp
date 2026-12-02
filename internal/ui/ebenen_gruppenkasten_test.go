@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"gioui.org/f32"
+	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
@@ -156,7 +157,7 @@ func TestEbenenZeigenUndFolgen(t *testing.T) {
 	l.r.Queue(pointer.Event{Kind: pointer.Leave, Source: pointer.Mouse, Position: f32.Pt(0, 0)})
 	l.setle()
 	if eb.inhaltH <= eb.liste.Dy() {
-		t.Skipf("Liste blättert nicht (Inhalt %d, Höhe %d)", eb.inhaltH, eb.liste.Dy())
+		t.Fatalf("Kontrolle: Liste blättert nicht (Inhalt %d, Höhe %d)", eb.inhaltH, eb.liste.Dy())
 	}
 	eb.versatz = 0
 	l.e.s.WaehleEbene(ids[0]) // ganz unten in der Liste, wie ein Klick auf der Leinwand
@@ -189,5 +190,31 @@ func TestEbenenAufbau(t *testing.T) {
 	ein2, _, h2 := ebenenAufbau(z, map[int]bool{2: true}, m)
 	if len(ein2) != 5 || h2 >= h {
 		t.Errorf("eingeklappt %d Einträge, Höhe %d", len(ein2), h2)
+	}
+}
+
+// Kritik #314 B-3, B-6: F2 an einem Mitglied klappt dessen Kasten auf, damit das Feld eine Zeile hat; eingeklappt gilt
+// nicht für eine später neu vergebene Kennung.
+func TestEbenenEingeklapptUmbenennenUndKennung(t *testing.T) {
+	l, ids := gruppenLauf(t)
+	l.e.s.WaehleEbene(ids[0])
+	l.e.s.WaehleEbeneMehr(ids[1], true)
+	l.e.gruppieren()
+	l.setle()
+	g := l.e.s.GruppeVon(ids[0])
+	l.e.ebenen.eingeklappt = map[int]bool{g: true}
+	l.setle()
+	l.e.s.WaehleEbene(ids[0])
+	l.taste(key.NameF2, 0)
+	if l.e.ebenen.eingeklappt[g] || l.e.ebenen.name.rahmen.Empty() {
+		t.Fatalf("F2: eingeklappt %v, Feld %v", l.e.ebenen.eingeklappt[g], l.e.ebenen.name.rahmen)
+	}
+	l.taste(key.NameEscape, 0)
+	l.e.ebenen.eingeklappt = map[int]bool{g: true}
+	l.e.s.WaehleGruppe(g)
+	l.e.s.GruppierungAufheben()
+	l.setle()
+	if l.e.ebenen.eingeklappt[g] {
+		t.Error("eingeklappt bleibt für eine Gruppe, die es nicht mehr gibt")
 	}
 }

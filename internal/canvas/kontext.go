@@ -13,10 +13,11 @@ import "github.com/Andiministrator/schnapp/internal/document"
 // objekt: es gilt einem Objekt. Zuschneiden und Stauchen wählen keine Objekte (ohneGriffe), dort gilt es dem Bild und
 // die Auswahl bleibt.
 func (s *Sitzung) KontextBei(p document.Punkt) (offen, objekt bool) {
+	// Kritik K-5: ein Druck auf die Leinwand bestätigt nur eine Texteingabe, nicht den offenen Rahmen.
 	if s.Zieht() || s.gesperrt() {
 		return false, false
 	}
-	s.TextBestaetigen()
+	s.textBestaetigen()
 	// Pipette und Bereichsmodus der Texterkennung enden wie mit Esc: Sonst wirkte der nächste Linksklick als Pipette auf
 	// das per Rechtsklick gewählte Objekt bzw. zöge einen Bereich hinter dem Menü (Kritik K-3 #313a).
 	s.pipette = false

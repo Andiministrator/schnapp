@@ -1,0 +1,100 @@
+[
+  {
+    "name": "KP1 Übergabe nur einmal (Kritik 02.12.)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tz.uebergaben = append(z.uebergaben, u)\n\treturn append([]byte(u.Schluessel), 0), nil",
+    "neu": "\tif len(z.uebergaben) > 0 {\n\t\treturn append([]byte(z.uebergaben[0].Schluessel), 0), nil\n\t}\n\tz.uebergaben = append(z.uebergaben, u)\n\treturn append([]byte(u.Schluessel), 0), nil"
+  },
+  {
+    "name": "KP2 Schliessen bricht Anmeldung nicht ab (Kritik 02.12.)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tfor _, a := range abs {\n\t\ta()\n\t}",
+    "neu": "\tfor _, a := range abs {\n\t\t_ = a\n\t}"
+  },
+  {
+    "name": "KP3 Ende bricht trotz Anfrage ab (Kritik 02.12.)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !abgelegt && z.anfragen.Load() == 0 {",
+    "neu": "\tif !abgelegt {"
+  },
+  {
+    "name": "KP4 Räumen folgt Verweis (Kritik 02.12.)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)",
+    "neu": "\tif info, err := os.Stat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)"
+  },
+  {
+    "name": "KP5 kein PNG ohne Ordner (Kritik 02.12.)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tordner = \"\" // eine Aufnahme",
+    "neu": "\t\t\treturn r // eine Aufnahme"
+  },
+  {
+    "name": "KE1 fremde Gruppe bleibt zerrissen (Kritik 02.12.)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !war || nachher[g] {",
+    "neu": "\t\tif !war || nachher[g] || true {"
+  },
+  {
+    "name": "KE2 Einzelschritt in den Block (Kritik 02.12.)",
+    "datei": "internal/canvas/ebenen.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.GruppeVon(s.Auswahl) == 0 {\n\t\tif folge, ok := s.einzelSchrittUeberBlock(dir); ok {",
+    "neu": "\tif s.GruppeVon(s.Auswahl) == 0 && false {\n\t\tif folge, ok := s.einzelSchrittUeberBlock(dir); ok {"
+  },
+  {
+    "name": "KE3 Kopf wählt gesperrtes oberstes (Kritik 02.12.)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif obenWaehlbar != 0 {\n\t\toben = obenWaehlbar",
+    "neu": "\tif obenWaehlbar != 0 && false {\n\t\toben = obenWaehlbar"
+  },
+  {
+    "name": "KE4 F2 klappt nicht auf (Kritik 02.12.)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\tdelete(k.eingeklappt, e.s.GruppeVon(e.s.Auswahl))",
+    "neu": "\t_ = e.s.GruppeVon(e.s.Auswahl)"
+  },
+  {
+    "name": "KZ1 Kantenform verliert offenes Band (Kritik 02.12.)",
+    "datei": "internal/canvas/menue.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) SetzeKante(k document.Kante) bool {\n\ts.RahmenUebernehmen()",
+    "neu": "func (s *Sitzung) SetzeKante(k document.Kante) bool {\n\t_ = s.RahmenOffen()"
+  },
+  {
+    "name": "KZ2 Band am jetzigen Zoom (Kritik 02.12.)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.stauchenAnwenden(o.a, o.b, o.zoom)",
+    "neu": "\t\ts.stauchenAnwenden(o.a, o.b, s.Abb.Zoom)"
+  },
+  {
+    "name": "KZ3 Übernehmen im Zug leert (Kritik 02.12.)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.gesperrt() || s.zug != keinZug { // erst prüfen, dann leeren: der Rahmen bleibt offen (Kritik K-6)\n",
+    "neu": "\tif s.gesperrt() || s.zug != keinZug { // erst prüfen, dann leeren: der Rahmen bleibt offen (Kritik K-6)\n\t\ts.offen = offenerRahmen{}\n"
+  },
+  {
+    "name": "KZ4 Rechtsklick übernimmt (Kritik 02.12.)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.textBestaetigen()",
+    "neu": "\ts.TextBestaetigen()"
+  },
+  {
+    "name": "KZ5 Menü per Maus übernimmt (Kritik 02.12.)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.s.EingabeBestaetigen() // nur Text",
+    "neu": "\t\te.s.TextBestaetigen() // nur Text"
+  }
+]

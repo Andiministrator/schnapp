@@ -3580,6 +3580,10 @@ msgid "At most %d captures can be dragged at once."
 msgstr ""
 
 #: internal/ui/ziehen.go
+msgid "Dragging is not possible right now; wait until saving or loading has finished."
+msgstr ""
+
+#: internal/ui/ziehen.go
 msgid "%d capture is too large to drag."
 msgid_plural "%d captures are too large to drag."
 msgstr[0] ""

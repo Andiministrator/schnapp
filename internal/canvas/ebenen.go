@@ -225,6 +225,11 @@ func (s *Sitzung) EbeneSchritt(dir int) bool {
 		folge, ok := blockSchritt(s.D.Objekte(), es, b, dir)
 		return ok && s.neuordnenAlsSchritt(folge)
 	}
+	if s.GruppeVon(s.Auswahl) == 0 {
+		if folge, ok := s.einzelSchrittUeberBlock(dir); ok {
+			return s.ebenenBereit() && s.neuordnenAlsSchritt(folge)
+		}
+	}
 	i := s.D.Stelle(s.Auswahl)
 	if i < 0 {
 		return false

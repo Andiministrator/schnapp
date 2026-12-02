@@ -133,3 +133,18 @@ jede Ebene als eigene Zeile mit fester Spaltenordnung, Miniatur, Kennzeichen der
    (über der Kopfzeile alle Mitglieder). Wählt ein Klick auf der Leinwand ein anderes Objekt, rollt die Liste zu
    dessen Zeile (bei eingeklappter Gruppe zur Kopfzeile).
 9. Abgespalten nach Karte #424: Rechtsklick auf eine Zeile (Kontextmenü), Einfügelinie, Ablegen in eine Gruppe.
+
+## Nachtrag 2 (02.12.2026): Kritik zu Nachtrag 1 (Karte #314)
+
+**Status:** Akzeptiert (Kritik Claude Fable 5.2, Umsetzung Claude Opus 5.5).
+
+1. Strg+G mitten in einer fremden Gruppe holt deren Rest im selben Schritt wieder zusammen (B-1,
+   `zusammenholenMitResten`).
+2. ↑/↓ an einem Objekt außerhalb von Gruppen springt über einen benachbarten Gruppenblock ganz hinweg; ein Zeilenzug
+   bietet keine Stellen im Inneren fremder Kästen an (B-2).
+3. F2 klappt den Kasten der gewählten Ebene auf (B-3). Der Kopf wählt mit dem obersten wählbaren Mitglied als
+   Hauptauswahl (B-4).
+4. „Zeigen“ wird nach jedem Aufbau aus der letzten Zeigerlage neu bestimmt (B-5); eingeklappte Kästen gelten nur für
+   Gruppen, die es gibt, und nicht über einen Wechsel der Aufnahme (B-6); jede Wahl aus der Liste blättert nicht weg
+   vom Zeiger (P-1); der Kopf liest denselben Stand wie die Zeilen (P-3).
+5. Offen: Einfügelinie eines Blockzugs (B-7) mit Karte #424; Speicher des Neuordnens im Verlauf (P-2) als F-1285.

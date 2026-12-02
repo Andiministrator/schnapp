@@ -157,3 +157,59 @@ func TestGruppeKopfzeile(t *testing.T) {
 		t.Error("Gruppe 0 geschaltet")
 	}
 }
+
+// gruppiereIDs macht ids zur Gruppe (ohne Fußzeile), Hauptauswahl die erste.
+func gruppiereIDs(t *testing.T, s *Sitzung, ids ...int) {
+	t.Helper()
+	s.setzeAuswahl(ids[0], ids)
+	if !s.Gruppieren() {
+		t.Fatalf("Gruppieren %v", ids)
+	}
+	s.waehleNur(0)
+}
+
+// Kritik #314 B-1: Strg+G mitten in einer fremden Gruppe holt deren Rest im selben Schritt wieder zusammen.
+func TestGruppierenHeiltFremdeGruppe(t *testing.T) {
+	s := fuenfKaesten(t)
+	gruppiereIDs(t, s, 2, 4, 5) // holt 2 unter 4: [1 3 2 4 5]
+	if f := folge(s); !slices.Equal(f, []int{1, 3, 2, 4, 5}) {
+		t.Fatalf("Ausgang %v", f)
+	}
+	h := s.GruppeVon(2)
+	s.setzeAuswahl(3, []int{4})
+	if !s.Gruppieren() {
+		t.Fatal("Gruppieren")
+	}
+	if z := zusammenhaengend(s.D.Objekte()); !z[h] || !z[s.GruppeVon(3)] {
+		t.Errorf("zerrissen: Folge %v, zusammen %v", folge(s), z)
+	}
+	if s.Rueckgaengig(); !slices.Equal(folge(s), []int{1, 3, 2, 4, 5}) {
+		t.Errorf("nicht ein Schritt: %v", folge(s))
+	}
+}
+
+// Kritik #314 B-2: ↑ an einem Objekt außerhalb von Gruppen springt über einen ganzen Block.
+func TestEinzelschrittUeberBlock(t *testing.T) {
+	s := fuenfKaesten(t)
+	gruppiereIDs(t, s, 2, 3, 4) // [1 2 3 4 5]
+	s.waehleNur(1)
+	if !s.KannEbeneSchritt(1) || !s.EbeneSchritt(1) || !slices.Equal(folge(s), []int{2, 3, 4, 1, 5}) {
+		t.Fatalf("über den Block: %v", folge(s))
+	}
+	if !s.EbeneSchritt(1) || !slices.Equal(folge(s), []int{2, 3, 4, 5, 1}) {
+		t.Errorf("danach eine Stelle: %v", folge(s))
+	}
+}
+
+// Kritik #314 B-4: Der Kopf wählt die Gruppe auch, wenn ihr oberstes Mitglied gesperrt ist.
+func TestWaehleGruppeObenGesperrt(t *testing.T) {
+	s := fuenfKaesten(t)
+	gruppiereIDs(t, s, 1, 2, 3)
+	o, _ := s.D.Objekt(3)
+	e := o.Ebenenwerte()
+	e.Gesperrt = true
+	_ = s.D.Ersetzen(document.MitEbene(o, e))
+	if !s.WaehleGruppe(s.GruppeVon(1)) || s.Auswahl != 2 || !s.IstGewaehlt(1) {
+		t.Errorf("Auswahl %d, gewählt %v", s.Auswahl, s.Gewaehlt())
+	}
+}

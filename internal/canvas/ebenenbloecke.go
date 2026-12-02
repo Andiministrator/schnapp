@@ -59,6 +59,50 @@ func zusammengeholt(os []document.Objekt, mitglied map[int]bool, ersetzt map[int
 	return folge
 }
 
+// zusammenholenMitResten holt die Mitglieder zusammen und danach jede andere Gruppe, die vorher zusammenlag und dadurch
+// zerrissen wurde (Kritik B-1: der Block landete mitten in einer fremden Gruppe).
+func zusammenholenMitResten(os []document.Objekt, mitglied map[int]bool, ersetzt map[int]document.Objekt) []document.Objekt {
+	vorher := zusammenhaengend(os)
+	folge := zusammengeholt(os, mitglied, ersetzt)
+	nachher := zusammenhaengend(folge)
+	for g, war := range vorher {
+		if !war || nachher[g] {
+			continue
+		}
+		rest := map[int]bool{}
+		for _, o := range folge {
+			if o.Ebenenwerte().Gruppe == g {
+				rest[o.Kennung()] = true
+			}
+		}
+		folge = zusammengeholt(folge, rest, nil)
+	}
+	return folge
+}
+
+// zusammenhaengend meldet je Gruppe (ab zwei Mitgliedern), ob ihre Mitglieder in os unmittelbar aufeinander folgen.
+func zusammenhaengend(os []document.Objekt) map[int]bool {
+	zahl, laeufe := map[int]int{}, map[int]int{}
+	vorige := 0
+	for _, o := range os {
+		g := o.Ebenenwerte().Gruppe
+		if g != 0 {
+			zahl[g]++
+			if g != vorige {
+				laeufe[g]++
+			}
+		}
+		vorige = g
+	}
+	z := map[int]bool{}
+	for g, n := range zahl {
+		if n >= 2 {
+			z[g] = laeufe[g] == 1
+		}
+	}
+	return z
+}
+
 // gleicheFolge meldet, ob a und b dieselben Kennungen in derselben Reihenfolge tragen.
 func gleicheFolge(a, b []document.Objekt) bool {
 	if len(a) != len(b) {
@@ -102,7 +146,7 @@ func (s *Sitzung) GruppierenZusammen() (ok, umgestellt bool) {
 		ersetzt[o.Kennung()] = o
 	}
 	os := s.D.Objekte()
-	folge := zusammengeholt(os, mitglied, ersetzt)
+	folge := zusammenholenMitResten(os, mitglied, ersetzt)
 	if gleicheFolge(os, folge) {
 		var liste []document.Objekt
 		for _, o := range ersetzt {
@@ -129,6 +173,28 @@ func (s *Sitzung) blockDerAuswahl() (einheit, []einheit, bool) {
 		}
 	}
 	return einheit{}, nil, false
+}
+
+// einzelSchrittUeberBlock liefert die Folge, in der ein einzelnes Objekt außerhalb einer Gruppe an einem benachbarten
+// Gruppenblock ganz vorbeirückt (Kritik B-2: sonst stünde es mitten im fremden Kasten und zerrisse ihn).
+func (s *Sitzung) einzelSchrittUeberBlock(dir int) ([]document.Objekt, bool) {
+	os := s.D.Objekte()
+	i := s.D.Stelle(s.Auswahl)
+	if i < 0 {
+		return nil, false
+	}
+	es := einheiten(os, s.gruppenGroesse())
+	for k, e := range es {
+		if e.von != i || e.bis != i+1 {
+			continue
+		}
+		n := k + dir
+		if n < 0 || n >= len(es) || es[n].bis-es[n].von < 2 {
+			return nil, false
+		}
+		return blockSchritt(os, es, e, dir)
+	}
+	return nil, false
 }
 
 // blockSchritt liefert die Folge, in der der Block b an der benachbarten Einheit in Richtung dir vorbeigerückt ist.
@@ -211,11 +277,17 @@ func (s *Sitzung) OrdneEbenen(ids []int, slot int) bool {
 
 // WaehleGruppe wählt die ganze Gruppe g (Kopfzeile des Kastens); Hauptauswahl wird das oberste Mitglied.
 func (s *Sitzung) WaehleGruppe(g int) bool {
-	var oben int
+	var oben, obenWaehlbar int // Hauptauswahl: das oberste wählbare Mitglied (Kritik B-4), sonst das oberste
 	for _, o := range s.D.Objekte() {
 		if o.Ebenenwerte().Gruppe == g {
 			oben = o.Kennung()
+			if s.waehlbar(oben) {
+				obenWaehlbar = oben
+			}
 		}
+	}
+	if obenWaehlbar != 0 {
+		oben = obenWaehlbar
 	}
 	if oben == 0 || s.gruppenGroesse()[g] < 2 || !s.WaehleEbene(oben) {
 		return false
@@ -258,7 +330,7 @@ func (s *Sitzung) SchalteGruppenEbene(g int, a Ebenenschalter) bool {
 // GruppeAlleAn meldet, ob der Schalter a an allen Mitgliedern der Gruppe g an ist (Kopfzeile).
 func (s *Sitzung) GruppeAlleAn(g int, a Ebenenschalter) bool {
 	n := 0
-	for _, o := range s.D.Objekte() {
+	for _, o := range s.D.ObjekteOhneZug() { // derselbe Stand wie die Zeilen der Liste (Kritik P-3)
 		if o.Ebenenwerte().Gruppe != g {
 			continue
 		}

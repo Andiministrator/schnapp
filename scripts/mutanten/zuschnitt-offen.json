@@ -3,15 +3,15 @@
     "name": "ZO1 Loslassen schneidet sofort zu (Karte #422)",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}\n\tif a := s.ganzzahlig(r)",
+    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand(), zoom: s.Abb.Zoom}\n\tif a := s.ganzzahlig(r)",
     "neu": "\ts.zuschneidenAnwenden(r)\n\tif a := s.ganzzahlig(r)"
   },
   {
     "name": "ZO2 Stauchen nimmt sofort heraus (Karte #422)",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}\n",
-    "neu": "\ts.stauchenAnwenden(s.rahmenA, s.rahmenB)\n"
+    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand(), zoom: s.Abb.Zoom}\n",
+    "neu": "\ts.stauchenAnwenden(s.rahmenA, s.rahmenB, s.Abb.Zoom)\n"
   },
   {
     "name": "ZO3 Klick verwirft offenen Rahmen (Karte #422)",

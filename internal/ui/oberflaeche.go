@@ -131,7 +131,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		}
 	case menueBearbeiten:
 		return []menueEintrag{
-			{akt: aktRueckgaengig, text: i18n.T("Undo"), an: s.D.KannRueckgaengig()},
+			{akt: aktRueckgaengig, text: i18n.T("Undo"), an: s.D.KannRueckgaengig() || s.RahmenOffen()},
 			{akt: aktWiederholen, text: i18n.T("Redo"), an: s.D.KannWiederholen()},
 			{akt: aktAusschneiden, text: i18n.T("Cut"), an: s.KannAusschneiden(), gruppe: true},
 			{akt: aktKopieren, text: i18n.T("Copy"), an: s.KopierenErlaubt()},

@@ -366,7 +366,8 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	e.objEbene.frei() // die Objektebene gehört der alten Aufnahme (F-799)
 	e.ebenen.umbenennen, e.ebenen.umbenennenFokus, e.ebenen.nameHatteFokus = 0, false, false
 	e.hatDruck, e.letzterDruck = false, 0
-	e.ebenen.druck = ebenenDruck{} // ein Zug in der Ebenenliste gehört der alten Aufnahme (F-706)
+	e.ebenen.druck = ebenenDruck{}                       // ein Zug in der Ebenenliste gehört der alten Aufnahme (F-706)
+	e.ebenen.eingeklappt, e.ebenen.ueberHat = nil, false // Gruppenkennungen gelten je Datei (Kritik #314 B-6)
 	e.nav = navigatorZustand{}
 	e.rett = rettungZustand{}
 	e.stileLaden() // eigene Schnellstile gehören der Sitzung (ADR-0037)

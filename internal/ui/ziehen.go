@@ -115,59 +115,80 @@ type ziehInhalt struct {
 	frist       atomic.Bool
 	pfade       []string // die Kopien, für die Übergabe über das Portal
 
-	mu         sync.Mutex // schützt die Übergabe: Anfragen des Ziels und Schliessen laufen nebenläufig
-	uebergabe  *portal.Uebergabe
-	uebergeben bool // StarteUebergabe lief (auch gescheitert)
+	anfragen atomic.Int32 // begonnene Anfragen des Ziels: danach bricht ein Ende ohne Ablage das Rendern nicht mehr ab
+
+	mu         sync.Mutex // schützt die Übergaben; nie über einen Aufruf des Portals gehalten (Kritik K-A1)
+	uebergaben []*portal.Uebergabe
+	abbrueche  []context.CancelFunc // laufende Anmeldungen, Schliessen bricht sie ab
 	zu         bool
 }
 
 // starteUebergabe meldet die Kopien beim Portal an; Naht für Tests.
 var starteUebergabe = portal.StarteUebergabe
 
-// portalSchluessel liefert den Schlüssel der Übergabe der Kopien, beim ersten Aufruf angelegt (danach derselbe).
+// portalSchluessel meldet die Kopien je Anfrage neu beim Portal an und liefert den Schlüssel (mit NUL wie GTK): Mit
+// autostop endet eine Übergabe nach dem ersten Abholen, ein überstrichenes Programm verbraucht sie sonst für das Ziel
+// (Kritik K-A2, K-A3). Der Aufruf läuft ohne Sperre, Schliessen bricht ihn ab (K-A1).
 func (z *ziehInhalt) portalSchluessel() ([]byte, error) {
 	z.mu.Lock()
-	defer z.mu.Unlock()
 	if z.zu || len(z.pfade) == 0 {
+		z.mu.Unlock()
 		return nil, errors.New("ui: keine Kopien für die Übergabe")
 	}
-	if !z.uebergeben {
-		z.uebergeben = true
-		ctx, abbruch := context.WithTimeout(context.Background(), ziehWarten)
-		defer abbruch()
-		u, err := starteUebergabe(ctx, z.pfade)
-		if err != nil {
-			diagnoseEditor("Ziehen: Übergabe über das Portal: %v", err)
-		}
-		z.uebergabe = u
-	}
-	if z.uebergabe == nil {
+	ctx, abbruch := context.WithTimeout(context.Background(), ziehWarten)
+	z.abbrueche = append(z.abbrueche, abbruch)
+	pfade := z.pfade
+	z.mu.Unlock()
+	u, err := starteUebergabe(ctx, pfade)
+	abbruch()
+	if err != nil {
+		diagnoseEditor("Ziehen: Übergabe über das Portal: %v", err)
 		return nil, errors.New("ui: keine Übergabe über das Portal")
 	}
-	return append([]byte(z.uebergabe.Schluessel), 0), nil // mit NUL wie GTK
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	if z.zu { // inzwischen geschlossen: diese Übergabe gleich wieder beenden
+		go u.Schliesse()
+		return nil, errors.New("ui: Ziehen beendet")
+	}
+	z.uebergaben = append(z.uebergaben, u)
+	return append([]byte(u.Schluessel), 0), nil
 }
 
-// schliesse beendet eine Übergabe über das Portal; danach entsteht keine neue.
+// schliesse beendet alle Übergaben über das Portal und bricht laufende Anmeldungen ab; danach entsteht keine neue.
+// Das Beenden selbst läuft im Hintergrund, damit das Schließen des Fensters nicht auf das Portal wartet.
 func (z *ziehInhalt) schliesse() {
 	if z == nil {
 		return
 	}
 	z.mu.Lock()
-	defer z.mu.Unlock()
 	z.zu = true
-	z.uebergabe.Schliesse()
-	z.uebergabe = nil
+	us, abs := z.uebergaben, z.abbrueche
+	z.uebergaben, z.abbrueche = nil, nil
+	z.mu.Unlock()
+	for _, a := range abs {
+		a()
+	}
+	if len(us) > 0 {
+		go func() {
+			for _, u := range us {
+				u.Schliesse()
+			}
+		}()
+	}
 }
 
-// ende ist DragSource.Ended: ohne Ablage braucht niemand die übrigen Kopien.
+// ende ist DragSource.Ended: ohne Ablage braucht niemand die übrigen Kopien — es sei denn, das Ziel hat schon
+// angefragt und wartet (Kritik C-1: sonst bekäme es still eine halbe Liste).
 func (z *ziehInhalt) ende(abgelegt bool) {
-	if !abgelegt {
+	if !abgelegt && z.anfragen.Load() == 0 {
 		z.abgebrochen.Store(true)
 	}
 }
 
 // daten liefert den Inhalt des Typs mime, sobald er gerendert ist, höchstens nach ziehWarten.
 func (z *ziehInhalt) daten(mime string) ([]byte, error) {
+	z.anfragen.Add(1)
 	select {
 	case <-z.fertig:
 	case <-time.After(ziehWarten):
@@ -188,7 +209,11 @@ func (z *ziehInhalt) daten(mime string) ([]byte, error) {
 // ziehenVorschauen beginnt das Ziehen der Aufnahmen rels (relativ zur Ablage); die offene geht als Abzug des
 // Fensterstands mit. Liefert, ob das Ziehen begann.
 func (e *editor) ziehenVorschauen(rels []string) bool {
-	if len(rels) == 0 || e.bib == nil || e.bib.Bibliothek == nil || e.zieh.ordner == "" || e.ziehenGesperrt() {
+	if len(rels) == 0 || e.bib == nil || e.bib.Bibliothek == nil || e.zieh.ordner == "" {
+		return false
+	}
+	if e.ziehenGesperrt() {
+		e.meldeZiehenGesperrt()
 		return false
 	}
 	if len(rels) > ziehGrenze {
@@ -219,6 +244,11 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 	return e.ziehenAuftraege(auftraege, symbol)
 }
 
+// meldeZiehenGesperrt sagt in der Fußzeile, warum ein Ziehen nicht beginnt (Kritik C-3, wie gesperrte Klicks F-759).
+func (e *editor) meldeZiehenGesperrt() {
+	e.meldeNebenbei(i18n.T("Dragging is not possible right now; wait until saving or loading has finished."), false)
+}
+
 // ziehenGesperrt gilt für jeden Auslöser eines Ziehens (Kritik #340 K-7): nicht während eines Zugs, des Ladens oder
 // Speicherns, der Einstellungstafel, einer Arbeit der Bibliothek und der Ruhe nach dem Löschen.
 func (e *editor) ziehenGesperrt() bool {
@@ -229,7 +259,11 @@ func (e *editor) ziehenGesperrt() bool {
 // ziehenBild beginnt das Ziehen des offenen Bilds am Griff der Fußzeile (ADR-0061 Teil c): ein Abzug des
 // Fensterstands, auch ungespeichert; ohne Bibliothek nur als image/png.
 func (e *editor) ziehenBild() bool {
-	if e.ziehenGesperrt() || e.bibl.offen {
+	if e.bibl.offen {
+		return false
+	}
+	if e.ziehenGesperrt() {
+		e.meldeZiehenGesperrt()
 		return false
 	}
 	e.s.TextBestaetigen()
@@ -295,7 +329,17 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 // inhalt; bei genau einer Aufnahme auch das PNG selbst.
 func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInhalt) ziehEnde {
 	var r ziehEnde
-	if ordner == "" { // ohne Bibliothek: nur das PNG
+	if ordner != "" {
+		if err := ziehOrdnerBereit(ordner); err != nil {
+			diagnoseEditor("Ziehen: %v", err)
+			if len(auftraege) != 1 {
+				r.gescheitert = len(auftraege)
+				return r
+			}
+			ordner = "" // eine Aufnahme: das angebotene PNG gibt es auch ohne Ordner (Kritik C-2)
+		}
+	}
+	if ordner == "" { // ohne Bibliothek oder Ordner: nur das PNG
 		for _, a := range auftraege {
 			png, err := ziehPNG(a)
 			switch {
@@ -308,11 +352,6 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 				inhalt.png = png
 			}
 		}
-		return r
-	}
-	if err := ziehOrdnerBereit(ordner); err != nil {
-		r.gescheitert = len(auftraege)
-		diagnoseEditor("Ziehen: %v", err)
 		return r
 	}
 	var uris strings.Builder
@@ -417,6 +456,9 @@ func schreibeZiehKopie(ordner, name string, png []byte) (string, error) {
 
 // raeumeKopien entfernt die Kopien eines früheren Ziehens: nur Dateien direkt in ordner mit Endung .png.
 func raeumeKopien(ordner string, kopien []string) {
+	if info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)
+		return
+	}
 	for _, p := range kopien {
 		if filepath.Dir(p) == ordner && strings.HasSuffix(p, ".png") {
 			_ = os.Remove(p)
@@ -617,7 +659,9 @@ func verkleinere(bild *image.NRGBA, grenze int) *image.NRGBA {
 		for x := 0; x < w; x++ {
 			x0, x1 := x*sw/w, max((x+1)*sw/w, x*sw/w+1)
 			var r, g, b, a, n uint64
-			sy, sx := max(1, (y1-y0)/symbolProben), max(1, (x1-x0)/symbolProben)
+			// aufgerundet: höchstens symbolProben Proben je Achse (Verify C)
+			sy := max(1, (y1-y0+symbolProben-1)/symbolProben)
+			sx := max(1, (x1-x0+symbolProben-1)/symbolProben)
 			for yy := y0; yy < y1; yy += sy {
 				for xx := x0; xx < x1; xx += sx {
 					c := bild.NRGBAAt(bild.Rect.Min.X+xx, bild.Rect.Min.Y+yy)

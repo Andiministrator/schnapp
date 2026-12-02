@@ -79,6 +79,7 @@ func (s *Sitzung) WechsleKante() (document.Kante, bool) {
 // unter denselben Bedingungen wie WechsleKante. Ist k schon gesetzt, ändert sich nichts (kein leerer Schritt). Zurück
 // kommt, ob sich das Dokument geändert hat.
 func (s *Sitzung) SetzeKante(k document.Kante) bool {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	if !s.KannKanteWechseln() || s.D.Kante() == k {
 		return false
 	}

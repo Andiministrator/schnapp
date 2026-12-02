@@ -161,3 +161,13 @@ Gio-Quelltext im Go-Modulcache (`go list -m -f '{{.Dir}}' gioui.org`) und eigene
 - **Klipper-Verlauf (Meta+V):** Klipper übernimmt ein reines Bild (ohne Text) nur mit „Image data copied explicitly“
   (`SaveImages`, Voreinstellung aus) oder wenn der Inhalt zusätzlich den leeren MIME-Typ `x-kde-force-image-copy`
   anbietet — so macht es Spectacle. Der Halter bietet ihn an (ADR-0024 Nachtrag 2).
+
+## Ziehen nach außen (Patch, ADR-0061)
+
+- `app.Window.StartDrag(DragSource)` im Patch (`third_party/gio/app/drag.go`): eigene `wl_data_source`, Aktion copy,
+  Serial des gehaltenen Drückens; danach `inCompositor = true` (das Verlassen kommt als `pointer.Cancel`) und
+  `pointerBtns = 0` (kein Loslassen folgt). Ziehsymbol: eigene `wl_surface` mit `wl_shm`-Puffer ARGB8888 aus memfd.
+- Gio kennt sonst nur `io/transfer` innerhalb eines Fensters; `pointer.Drag` lässt sich im Router nicht einspeisen —
+  Tests schicken Move mit gedrückter Taste.
+- Ziele in einer Sandbox (Flatpak) brauchen die Portal-Dateiübergabe (`internal/portal/uebergabe.go`).
+- `app.ID` ist ohne Vorgabe der Name der Programmdatei; Schnapp setzt `schnapp` (`internal/ui/appid.go`).

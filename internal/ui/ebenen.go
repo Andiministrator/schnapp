@@ -135,6 +135,9 @@ type ebenenLeiste struct {
 	// ueber: der Eintrag unter dem Zeiger; die Leinwand zeigt sein Objekt bzw. seine Mitglieder (Punkt 8).
 	ueber    ebenenZeileLage
 	ueberHat bool
+	// zeiger: letzte Lage des Zeigers über der Liste; ueber wird nach jedem Aufbau daraus neu bestimmt (Kritik B-5).
+	zeiger   image.Point
+	zeigerDa bool
 }
 
 // ebenenDruck ist ein laufender Druck auf eine Zeile oder einen Gruppenkopf: Wählen, bei Bewegung Ziehen zum Umordnen.
@@ -143,6 +146,7 @@ type ebenenDruck struct {
 	id     int   // gedrückte Zeile (beim Kopf: das oberste Mitglied)
 	ids    []int // was das Ziehen bewegt: die Zeile bzw. alle Mitglieder des Kastens
 	block  bool  // Gruppenkopf: nur an Grenzen von Einheiten ablegen
+	gruppe int   // Gruppe der gezogenen Zeile (0 ohne): in ihrem eigenen Kasten darf sie umgeordnet werden
 	startY float32
 	zieht  bool
 	slot   int // Einfügestelle in der Liste (0 = über der obersten Zeile), nur beim Ziehen
@@ -255,6 +259,7 @@ func (e *editor) umbenennenBeginnen(gtx layout.Context) {
 	}
 	e.seiteZu, e.ebenen.zu = false, false
 	k := &e.ebenen
+	delete(k.eingeklappt, e.s.GruppeVon(e.s.Auswahl)) // sonst stünde das Feld an keiner Zeile (Kritik B-3)
 	k.umbenennen, k.umbenennenFokus, k.zeigeGewaehlte, k.nameHatteFokus = e.s.Auswahl, true, true, false
 	k.name.neu, k.name.text, k.name.fehler = true, "", false
 }
@@ -319,6 +324,11 @@ func (e *editor) ebenenAuswerten(gtx layout.Context) {
 func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 	k := &e.ebenen
 	p := pe.Position.Round()
+	if pe.Kind == pointer.Press {
+		// Jede Wahl aus der Liste (auch Auge, Schloss, Strg-Klick) blättert nicht weg vom Zeiger (Kritik P-1).
+		defer func() { k.letzteAuswahl = e.s.Auswahl }()
+	}
+	k.zeiger, k.zeigerDa = p, pe.Kind != pointer.Leave && pe.Kind != pointer.Cancel
 	switch pe.Kind {
 	case pointer.Scroll:
 		k.versatz, k.rest = rollRad(k.versatz, k.rest, pe.Scroll.Y, max(0, k.inhaltH-k.liste.Dy()))
@@ -362,7 +372,7 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 				e.umbenennenBeginnen(gtx)
 				return
 			}
-			k.druck = ebenenDruck{aktiv: true, id: z.id, ids: []int{z.id}, startY: pe.Position.Y}
+			k.druck = ebenenDruck{aktiv: true, id: z.id, ids: []int{z.id}, gruppe: z.gruppe, startY: pe.Position.Y}
 		}
 	case pointer.Drag:
 		if !k.druck.aktiv {
@@ -450,6 +460,8 @@ func (k *ebenenLeiste) slotBei(y, n int, d ebenenDruck) (int, int) {
 			continue
 		case d.block && z.art == eintragZeile && z.gruppe != 0:
 			continue
+		case !d.block && z.art == eintragZeile && z.gruppe != 0 && z.gruppe != d.gruppe:
+			continue // nicht ins Innere eines fremden Kastens (Kritik B-2; Ablegen in eine Gruppe folgt mit #424)
 		}
 		top := z.rahmen.Min.Y
 		for _, ka := range k.kaesten { // über einem Kasten: die Linie über dem Kasten
@@ -634,6 +646,22 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 			e.zeichneGruppenKopf(gtx, z)
 		case eintragBild:
 			e.zeichneBildZeile(gtx, z.rahmen)
+		}
+	}
+	if k.zeigerDa { // Zeigen nach dem Aufbau neu bestimmen: Rad, Umordnen, Einklappen verschieben die Zeilen (B-5)
+		k.ueber, k.ueberHat = k.zeileBei(k.zeiger)
+		if k.ueberHat && k.ueber.art == eintragBild {
+			k.ueberHat = false
+		}
+	}
+	// eingeklappt nur für Gruppen, die es in diesem Bild gibt (Kritik B-6: Kennungen werden wieder vergeben)
+	for g := range k.eingeklappt {
+		da := false
+		for _, ka := range kaesten {
+			da = da || ka.gruppe == g
+		}
+		if !da {
+			delete(k.eingeklappt, g)
 		}
 	}
 	if k.druck.zieht { // Einfügestelle

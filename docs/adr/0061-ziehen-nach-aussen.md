@@ -169,3 +169,20 @@ reicht dort nicht.
    Sitzung (bestanden 02.12.2026). Echtprobe Andi 02.12.2026: Gmail in Chrome und Vivaldi (beide Flatpak) nimmt das
    Bild an und zeigt es; Dolphin, Ziehsymbol, Rechtsklick danach, volle Ansicht mit Markierung und Feld „Bild“ ebenso.
    Nicht geprüft: Thunderbird (nicht installiert), damit auch F-1283 offen.
+
+## Nachtrag 6 (02.12.2026): Kritik zu Nachtrag 5 und Verify von Nachtrag 4
+
+**Status:** Akzeptiert (Kritik Claude Fable 5.2, Umsetzung Claude Opus 5.5).
+
+1. **Je Anfrage eine Übergabe:** Mit `autostop` endet eine Übergabe beim ersten Abholen; ein überstrichenes Programm
+   verbrauchte sie sonst für das Ziel. Jede Anfrage meldet neu an, eine gescheiterte Anmeldung blockiert die nächste
+   nicht (A-2, A-3).
+2. **Keine Sperre über dem Portal-Aufruf:** Schließen bricht laufende Anmeldungen ab und beendet die Übergaben im
+   Hintergrund; das Fenster wartet nicht auf ein hängendes Portal (A-1).
+3. `O_NOFOLLOW` beim Anmelden der Kopien (A-4). Bewusste Grenze: Wayland erlaubt `receive` vor der Ablage — ein
+   überstrichenes Programm kann den Schlüssel (wie bisher das PNG) bekommen, nur für gerenderte Kopien, nie die
+   Arbeitsdatei. Zufallsordner je Ziehen gegen eine dauerhafte Portal-Freigabe desselben Pfads: mit F-1283 (Karte #423).
+4. Ein Ende ohne Ablage bricht das Rendern nicht ab, wenn das Ziel schon angefragt hat (C-1). Der Ordner wird vor dem
+   Räumen geprüft; ohne brauchbaren Ordner gibt es das PNG einer Aufnahme trotzdem (C-2). Ein gesperrtes Ziehen sagt
+   es in der Fußzeile (C-3). Das Ziehsymbol rundet die Schrittweite auf (höchstens 4 × 4 Proben).
+5. Verify Nachtrag 4: alle sieben Behebungen tragen.

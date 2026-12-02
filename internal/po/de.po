@@ -2769,3 +2769,6 @@ msgstr "Hintergrund"
 
 msgid "Grouped. The members now lie together under the topmost one; Ctrl+Z undoes it."
 msgstr "Gruppiert. Die Mitglieder liegen jetzt zusammen unter dem obersten; Strg+Z nimmt es zurück."
+
+msgid "Dragging is not possible right now; wait until saving or loading has finished."
+msgstr "Ziehen geht gerade nicht; warte, bis Speichern oder Laden fertig ist."

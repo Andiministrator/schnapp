@@ -65,6 +65,7 @@ func (s *Sitzung) KannRandErweitern() bool {
 // ErweitereRand erweitert den Zuschnitt an den Seiten am Bildrand (randErweitert) als einen Rückgängig-Schritt. Liefert, ob
 // sich etwas geändert hat.
 func (s *Sitzung) ErweitereRand() bool {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	if !s.KannRandErweitern() {
 		return false
 	}
@@ -99,6 +100,7 @@ func NaechsteLeinwand(c color.NRGBA) color.NRGBA {
 // WechsleLeinwand setzt die Farbe des Rands reihum (NaechsteLeinwand) als einen Rückgängig-Schritt. Zurück kommen die
 // neue Farbe und ob sie gesetzt wurde.
 func (s *Sitzung) WechsleLeinwand() (color.NRGBA, bool) {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	if !s.KannLeinwandWechseln() {
 		return s.D.Leinwand(), false
 	}

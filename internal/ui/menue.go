@@ -301,7 +301,7 @@ func (e *editor) menueSchliesse(gtx layout.Context, zuKnopf bool) {
 // bestätigt (wie die Knöpfe); per Taste wirken Kopieren und Export in der Texteingabe nicht (wie bisher).
 func (e *editor) fuehreAus(gtx layout.Context, a aktion, vonMaus bool) {
 	if vonMaus {
-		e.s.TextBestaetigen()
+		e.s.EingabeBestaetigen() // nur Text: was den Stand braucht, übernimmt den offenen Rahmen selbst (Kritik #422 K-1)
 	}
 	if w := e.wirkung(a); w != nil {
 		w(gtx)

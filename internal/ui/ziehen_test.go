@@ -574,8 +574,9 @@ func TestZiehenUebergabePortal(t *testing.T) {
 	if err != nil || string(k1) != "schluessel-1\x00" {
 		t.Fatalf("Schlüssel %q %v", k1, err)
 	}
-	if k2, _ := q.Data(mimePortalAlt); string(k2) != string(k1) || len(angemeldet) != 1 {
-		t.Errorf("zweiter Name %q, %d Anmeldungen", k2, len(angemeldet))
+	// je Anfrage eine eigene Übergabe (autostop verbraucht sie beim ersten Abholen, Kritik K-A2)
+	if k2, _ := q.Data(mimePortalAlt); string(k2) != "schluessel-2\x00" || len(angemeldet) != 2 {
+		t.Errorf("zweite Anfrage %q, %d Anmeldungen", k2, len(angemeldet))
 	}
 	uris, _ := q.Data(mimeURIListe)
 	if !slices.Equal(angemeldet[0], uriPfade(t, uris)) {
@@ -584,7 +585,11 @@ func TestZiehenUebergabePortal(t *testing.T) {
 	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
 	erstes := l.e.zieh.letzter
 	l.zieheVon(l.kachel(1), f32.Pt(30, -40), false)
-	l.warte(func() bool { erstes.mu.Lock(); defer erstes.mu.Unlock(); return erstes.zu })
+	l.warte(func() bool {
+		erstes.mu.Lock()
+		defer erstes.mu.Unlock()
+		return erstes.zu && len(erstes.uebergaben) == 0
+	})
 	if _, err := q.Data(mimePortal); err == nil {
 		t.Error("Übergabe nach dem nächsten Ziehen")
 	}
@@ -595,5 +600,93 @@ func TestZiehenUebergabePortal(t *testing.T) {
 	close(in.fertig)
 	if _, err := in.daten(mimePortal); err == nil {
 		t.Error("Schlüssel ohne Portal")
+	}
+}
+
+// Kritik K-A1/K-A3/C-1/C-2: Schliessen wartet nicht auf eine hängende Anmeldung und bricht sie ab; eine gescheiterte
+// Anmeldung lässt die nächste Anfrage neu versuchen; ein Ende ohne Ablage nach einer Anfrage rendert weiter; ein
+// Verweis als Ordner wird nicht geräumt; ohne Ordner gibt es das PNG einer Aufnahme trotzdem.
+func TestZiehenUebergabeRandfaelle(t *testing.T) {
+	alt := starteUebergabe
+	t.Cleanup(func() { starteUebergabe = alt })
+	gestartet := make(chan struct{})
+	starteUebergabe = func(ctx context.Context, _ []string) (*portal.Uebergabe, error) {
+		close(gestartet)
+		<-ctx.Done() // hängendes Portal
+		return nil, ctx.Err()
+	}
+	in := &ziehInhalt{fertig: make(chan struct{}), pfade: []string{"/x.png"}}
+	close(in.fertig)
+	fehler := make(chan error, 1)
+	go func() { _, err := in.daten(mimePortal); fehler <- err }()
+	<-gestartet
+	start := time.Now()
+	in.schliesse()
+	if d := time.Since(start); d > 200*time.Millisecond {
+		t.Errorf("Schliessen wartete %v auf das Portal", d)
+	}
+	select {
+	case err := <-fehler:
+		if err == nil {
+			t.Error("Schlüssel nach dem Schliessen")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Anmeldung nicht abgebrochen")
+	}
+	// gescheitert, dann neu versucht
+	n := 0
+	starteUebergabe = func(context.Context, []string) (*portal.Uebergabe, error) {
+		n++
+		if n == 1 {
+			return nil, portal.ErrKeineUebergabe
+		}
+		return &portal.Uebergabe{Schluessel: "k"}, nil
+	}
+	in2 := &ziehInhalt{fertig: make(chan struct{}), pfade: []string{"/x.png"}}
+	close(in2.fertig)
+	if _, err := in2.daten(mimePortal); err == nil {
+		t.Error("erste Anmeldung sollte scheitern")
+	}
+	if k, err := in2.daten(mimePortal); err != nil || string(k) != "k\x00" {
+		t.Errorf("kein zweiter Versuch: %q %v", k, err)
+	}
+	// Ende ohne Ablage nach einer Anfrage: kein Abbruch
+	in3 := &ziehInhalt{fertig: make(chan struct{})}
+	go func() { _, _ = in3.daten(mimeURIListe) }()
+	for in3.anfragen.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	in3.ende(false)
+	if in3.abgebrochen.Load() {
+		t.Error("Ende nach einer Anfrage bricht das Rendern ab")
+	}
+	close(in3.fertig)
+	// Verweis als Ordner: raeumeKopien rührt nichts an
+	basis := t.TempDir()
+	ziel := filepath.Join(basis, "echt")
+	if err := os.Mkdir(ziel, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	datei := filepath.Join(ziel, "a.png")
+	if err := os.WriteFile(datei, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	verweis := filepath.Join(basis, "verweis")
+	if err := os.Symlink(ziel, verweis); err != nil {
+		t.Fatal(err)
+	}
+	raeumeKopien(verweis, []string{filepath.Join(verweis, "a.png")})
+	if _, err := os.Stat(datei); err != nil {
+		t.Error("durch den Verweis geräumt")
+	}
+	// Ordner unbrauchbar, eine Aufnahme: PNG trotzdem
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 4, 4)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	in4 := &ziehInhalt{fertig: make(chan struct{})}
+	r := rendereZiehen([]mehrExportAuftrag{{name: "a", d: d}}, verweis, in4)
+	if in4.png == nil || r.gescheitert != 0 {
+		t.Errorf("ohne Ordner kein PNG: %+v", r)
 	}
 }

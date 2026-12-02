@@ -150,7 +150,7 @@
     "name": "BF23 Texteingabe nicht bestätigt (Kritik M3)",
     "datei": "internal/canvas/farbwahl.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.pipette = false\n\ts.TextBestaetigen()\n\treturn s.setzeEigeneFarbe(c)",
+    "alt": "\ts.pipette = false\n\ts.textBestaetigen() // nur Text, nicht den offenen Rahmen (Kritik K-5)\n\treturn s.setzeEigeneFarbe(c)",
     "neu": "\ts.pipette = false\n\treturn s.setzeEigeneFarbe(c)"
   },
   {

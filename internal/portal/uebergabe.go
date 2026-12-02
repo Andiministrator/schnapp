@@ -68,7 +68,7 @@ var uebergabeVerbinde = func() (uebergabeBus, error) {
 
 // oeffnePfad öffnet eine Datei als Verweis ohne Lese- oder Schreibrecht (O_PATH); Naht für Tests.
 var oeffnePfad = func(pfad string) (int, error) {
-	return unix.Open(pfad, unix.O_PATH|unix.O_CLOEXEC, 0)
+	return unix.Open(pfad, unix.O_PATH|unix.O_CLOEXEC|unix.O_NOFOLLOW, 0) // nie einen Verweis anmelden (Kritik A-4)
 }
 
 // StarteUebergabe meldet die Dateien pfade (absolut) beim Portal an, nur lesbar und mit autostop (nach dem ersten

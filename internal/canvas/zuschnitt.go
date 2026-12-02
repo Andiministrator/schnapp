@@ -251,7 +251,7 @@ func (s *Sitzung) zuschneideRahmen() {
 	if r.Breite() < grenze || r.Hoehe() < grenze {
 		return // ein Klick lässt einen offenen Rahmen stehen (Doppelklick übernimmt ihn, ADR-0023 Nachtrag 23)
 	}
-	s.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}
+	s.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand(), zoom: s.Abb.Zoom}
 	if a := s.ganzzahlig(r); a.Empty() || a == (image.Rectangle{Max: s.D.Groesse()}) {
 		s.offen = offenerRahmen{} // Rahmen über die ganze Ansicht: nichts offen
 	}
@@ -331,7 +331,7 @@ func (s *Sitzung) ganzesBild() (image.Rectangle, []document.Streifen, bool) {
 // stauchBand liefert das Band des laufenden Stauchen-Zugs in ganzen Ansichtspixeln (ADR-0023 Punkt 3): die Achse aus
 // der Zugrichtung (mehr senkrecht gezogen: Zeilen), den Bereich [von, bis) auf dieser Achse und ob es die Mindestgröße
 // erreicht.
-func (s *Sitzung) stauchBand(ra, rb document.Punkt) (zeilen bool, von, bis int, ok bool) {
+func (s *Sitzung) stauchBand(ra, rb document.Punkt, zoom float64) (zeilen bool, von, bis int, ok bool) {
 	d := rb.Minus(ra)
 	zeilen = math.Abs(d.Y) > math.Abs(d.X)
 	lo, hi := math.Min(ra.X, rb.X), math.Max(ra.X, rb.X)
@@ -342,7 +342,7 @@ func (s *Sitzung) stauchBand(ra, rb document.Punkt) (zeilen bool, von, bis int, 
 	b0, b1 := bildAchse(s.D, zeilen)
 	von = max(b0, min(b1, int(math.Round(lo))))
 	bis = max(b0, min(b1, int(math.Round(hi))))
-	ok = hi-lo >= MinObjekt/s.Abb.Zoom && bis > von
+	ok = hi-lo >= MinObjekt/zoom && bis > von
 	// Mindestrest je Seite (ADR-0023 Nachträge 4 und 8, F-226, F-445): Zwischen Naht und Bildrand müssen mindestens die
 	// halbe Bandhöhe plus KantenSichtRest sichtbare Pixel bleiben, sonst bestünde die Seite nur aus der Kante. Ein kleinerer Rest ginge ohnehin im Band unter; das Band
 	// reicht dann bis an den Rand (und wird, wie jedes Band am Rand, zum Zuschnitt, F-222). Vorschau (bandRahmen) und
@@ -370,7 +370,7 @@ func bildAchse(d *document.Dokument, zeilen bool) (int, int) {
 
 // bandRahmen ist das Band als Rechteck der Ansicht über die ganze Breite bzw. Höhe (Vorschau beim Ziehen).
 func (s *Sitzung) bandRahmen(ra, rb document.Punkt) (document.Punkt, document.Punkt) {
-	zeilen, von, bis, _ := s.stauchBand(ra, rb)
+	zeilen, von, bis, _ := s.stauchBand(ra, rb, s.bandZoom())
 	g := s.D.Groesse()
 	if zeilen {
 		return document.Pt(0, float64(von)), document.Pt(float64(g.X), float64(bis))
@@ -385,15 +385,15 @@ func (s *Sitzung) staucheRahmen() {
 		return
 	}
 	s.rahmen = false
-	if _, _, _, ok := s.stauchBand(s.rahmenA, s.rahmenB); !ok {
+	if _, _, _, ok := s.stauchBand(s.rahmenA, s.rahmenB, s.Abb.Zoom); !ok {
 		return // ein Klick lässt ein offenes Band stehen (ADR-0023 Nachtrag 23)
 	}
-	s.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}
+	s.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand(), zoom: s.Abb.Zoom}
 }
 
 // stauchenAnwenden nimmt das Band zwischen ra und rb (Ansicht) als Streifen heraus (ADR-0023 Punkt 3).
-func (s *Sitzung) stauchenAnwenden(ra, rb document.Punkt) {
-	zeilen, von, bis, ok := s.stauchBand(ra, rb)
+func (s *Sitzung) stauchenAnwenden(ra, rb document.Punkt, zoom float64) {
+	zeilen, von, bis, ok := s.stauchBand(ra, rb, zoom)
 	if !ok {
 		return
 	}
@@ -402,7 +402,7 @@ func (s *Sitzung) stauchenAnwenden(ra, rb document.Punkt) {
 	// Bleibt weniger als die Mindestgröße eines Rahmens übrig, gilt das wie „nichts übrig“: Ein Zug kann nur im Bild
 	// beginnen (F-150) und trifft die erste Zeile selten genau; ein Rest von 4 Pixeln war kein gewolltes Ergebnis
 	// (Echtlauf #92).
-	if laenge := map[bool]int{false: g.X, true: g.Y}[zeilen]; float64(laenge-(bis-von)) < MinObjekt/s.Abb.Zoom {
+	if laenge := map[bool]int{false: g.X, true: g.Y}[zeilen]; float64(laenge-(bis-von)) < MinObjekt/zoom {
 		s.ansichtMeldung = AnsichtLeer
 		return
 	}
@@ -538,6 +538,7 @@ type offenerRahmen struct {
 	art   Werkzeug // WerkzeugZuschneiden oder WerkzeugStauchen
 	a, b  document.Punkt
 	stand uint64
+	zoom  float64 // Zoom beim Loslassen: die Mindestgröße des Bands gilt für ihn, nicht für einen späteren (Kritik K-4)
 }
 
 // offenGilt liefert den offenen Rahmen, wenn er zum Werkzeug und zum Stand passt.
@@ -555,15 +556,19 @@ func (s *Sitzung) RahmenOffen() bool {
 // RahmenUebernehmen übernimmt den offenen Rahmen als einen Rückgängig-Schritt; liefert, ob einer offen war.
 func (s *Sitzung) RahmenUebernehmen() bool {
 	o, ok := s.offenGilt()
-	s.offen = offenerRahmen{}
-	if !ok || s.gesperrt() || s.zug != keinZug {
+	if !ok {
+		s.offen = offenerRahmen{}
 		return false
 	}
+	if s.gesperrt() || s.zug != keinZug { // erst prüfen, dann leeren: der Rahmen bleibt offen (Kritik K-6)
+		return false
+	}
+	s.offen = offenerRahmen{}
 	vor := s.D.Stand()
 	if o.art == WerkzeugZuschneiden {
 		s.zuschneidenAnwenden(document.R(o.a, o.b))
 	} else {
-		s.stauchenAnwenden(o.a, o.b)
+		s.stauchenAnwenden(o.a, o.b, o.zoom)
 	}
 	s.merkeAenderung(vor)
 	return true
@@ -575,3 +580,15 @@ func (s *Sitzung) RahmenVerwerfen() bool {
 	s.offen = offenerRahmen{}
 	return ok
 }
+
+// bandZoom ist der Zoom, mit dem die Vorschau ein Band misst: beim offenen Band der beim Loslassen, im Zug der jetzige.
+func (s *Sitzung) bandZoom() float64 {
+	if o, ok := s.offenGilt(); ok && s.zug == keinZug && o.zoom > 0 {
+		return o.zoom
+	}
+	return s.Abb.Zoom
+}
+
+// EingabeBestaetigen bestätigt nur eine laufende Texteingabe, nicht einen offenen Rahmen: für Menü und Schalter per
+// Maus, deren Aktion den Rahmen nicht braucht (Kritik K-1; was den Stand braucht, übernimmt selbst).
+func (s *Sitzung) EingabeBestaetigen() bool { return s.textBestaetigen() }

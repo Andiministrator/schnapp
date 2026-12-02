@@ -45,8 +45,8 @@
     "name": "F189-8 Pipette übernimmt die Deckkraft des Bildpunkts",
     "datei": "internal/canvas/farbwahl.go",
     "paket": "./internal/canvas",
-    "alt": "\tc.A = 255\n\ts.TextBestaetigen()",
-    "neu": "\ts.TextBestaetigen()"
+    "alt": "\tc.A = 255\n\ts.textBestaetigen() // nur Text, nicht den offenen Rahmen (Kritik K-5)",
+    "neu": "\ts.textBestaetigen() // nur Text, nicht den offenen Rahmen (Kritik K-5)"
   },
   {
     "name": "F189-9 Pipette wirkt neben dem Bild",

@@ -84,6 +84,7 @@ func (s *Sitzung) Ausschneiden(ids []int, stand uint64) bool {
 // mit allen Objekten danach — die Oberfläche prüft damit das Budget des Öffnens (render.Pruefe); ein Fehler daraus
 // verhindert das Einfügen.
 func (s *Sitzung) Einfuegen(q *document.Dokument, pruefe func(*document.Dokument) error) ([]int, error) {
+	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
 	if !s.zwischenablageBereit() || s.TextLaeuft() {
 		return nil, ErrNichtJetzt
 	}
