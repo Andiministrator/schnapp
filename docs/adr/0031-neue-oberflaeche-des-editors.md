@@ -554,7 +554,7 @@ Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Ra
 **Status:** Akzeptiert (Andi, 02.12.2026, nach zwei Mustern: „Eine Mischung aus A und C: also die Haken rechts wie bei
 C, aber … das Vorschaubild in form des gewählten werkzeugs“, dann „M2“, „nur die farben …, die beim werkzeug gesetzt
 werden können“, Namensregel „ja“, Schatten-Einzelheiten „einklappbar und standardmäßig eingeklappt“, Vignette am
-Schachbrett; Ausgestaltung Claude Opus 5.5). Offen: Punkt 8 (Farbpaar links).
+Schachbrett; Ausgestaltung Claude Opus 5.5). Punkt 8 (Farbpaar links) am selben Tag entschieden.
 
 Ändert Nachtrag 13 (Reiter der Farbziele, eigener Abschnitt „Shadow“) und ADR-0021 Nachtrag 29 Punkt 2 (Namen). Vorher
 nahm der Farbabschnitt mit offenem Wähler rund 380 dp ein, der Schatten weitere 120 dp, auch wenn man nur die Farbe
@@ -583,7 +583,11 @@ sehen wollte.
    Zeilen auf, Voreinstellung zu, Zustand je Fenster. Der eigene Abschnitt „Shadow“ entfällt.
 6. Farbe, Füllung und Schatten mehrerer gewählter Objekte wie bisher (gemischt: geteiltes Farbfeld, Kästchen halb).
 7. Fokusfahrt: Zeilen (Kästchen, Zeile), ⇄, „▸“, dann der Wähler, wenn offen. Leertaste/Enter wie Klick.
-8. **Offen — Farbpaar links unter der Werkzeugleiste** (Andis Frage „brauchen wir dann das farbfeld … noch?“):
-   bleibt bis zur Antwort unverändert.
-9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; danach die
+8. **Farbpaar links unter der Werkzeugleiste entfällt** (Andi, 02.12.2026, auf Claudes Empfehlung: „ok, ich folge
+   deiner empfehlung“): Es doppelt den Abschnitt, passt mit zwei Feldern nicht zu drei Farbzielen (Text) und nimmt der
+   Werkzeugleiste in niedrigen Fenstern Platz (F-1034). Ist die rechte Leiste eingeklappt (Strg+Umschalt+B oder unter
+   752 dp Fensterbreite), steht unten in der Werkzeugleiste stattdessen eine kleine Vorschau (wie Punkt 1); ein Klick
+   öffnet die Leiste mit dem Farbabschnitt. Die Farbliste am Paar (`listeFarbe`) entfällt; Tauschen bleibt über ⇄ und
+   Strg+Umschalt+X. Ändert ADR-0021 Nachträge 11 und 29 Punkt 1.
+9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; (d) Punkt 8; danach die
    Drehbücher mit Leistenkoordinaten neu fahren.
