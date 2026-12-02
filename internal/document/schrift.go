@@ -269,7 +269,7 @@ func (t Text) striche(zeilen []zeilenTinte) []Rechteck {
 	if !t.Unterstrichen && !t.Durchgestrichen {
 		return nil
 	}
-	grad, block := t.Schriftgrad, blockBreite(zeilen)
+	grad, block := t.Schriftgrad, t.block(zeilen)
 	d := max(1, StrichDicke*grad)
 	var r []Rechteck
 	for _, z := range zeilen {
@@ -299,7 +299,7 @@ func (t Text) Striche() []Rechteck {
 	if s == nil {
 		return nil
 	}
-	return t.striche(textZeilen(s, t.Inhalt, t.Schriftgrad))
+	return t.striche(textZeilen(s, t.gesetzt(s), t.Schriftgrad))
 }
 
 // TextZeile ist die Lage einer Zeile: sichtbarer Text (Zeichenbar), Anfang nach der Ausrichtung, Grundlinie und
@@ -314,16 +314,18 @@ func (t Text) Zeilen() []TextZeile {
 	schriftMu.Lock()
 	defer schriftMu.Unlock()
 	var gemessen []zeilenTinte
+	inhalt := t.Inhalt
 	if s := textSchrift(t); s != nil {
-		gemessen = textZeilen(s, t.Inhalt, t.Schriftgrad)
+		inhalt = t.gesetzt(s)
+		gemessen = textZeilen(s, inhalt, t.Schriftgrad)
 	}
-	block := blockBreite(gemessen)
+	block := t.block(gemessen)
 	vor := map[int]float64{}
 	for _, z := range gemessen {
 		vor[z.i] = z.vorschub
 	}
 	var r []TextZeile
-	for i, z := range strings.Split(t.Inhalt, "\n") {
+	for i, z := range strings.Split(inhalt, "\n") {
 		v := vor[i]
 		r = append(r, TextZeile{Text: Zeichenbar(z), X: t.Ort.X + versatz(t.Ausrichtung, block, v), Grundlinie: t.Grundlinie(i),
 			Vorschub: v})
@@ -355,8 +357,8 @@ func textTinte(t Text) (r Rechteck, ok, geschaetzt bool) {
 	if s == nil {
 		return Rechteck{}, false, true
 	}
-	zeilen := textZeilen(s, t.Inhalt, t.Schriftgrad)
-	block := blockBreite(zeilen)
+	zeilen := textZeilen(s, t.gesetzt(s), t.Schriftgrad)
+	block := t.block(zeilen)
 	dazu := func(g Rechteck) {
 		if ok {
 			r = r.Vereint(g)
@@ -436,13 +438,14 @@ func textFlaeche(t Text) (Rechteck, bool) {
 		return Rechteck{}, false
 	}
 	grad := t.Schriftgrad
-	zeilen := strings.Count(t.Inhalt, "\n") + 1
+	inhalt := t.gesetzt(s)
+	zeilen := strings.Count(inhalt, "\n") + 1
 	r := Rechteck{
 		Min: Pt(t.Ort.X, t.Grundlinie(0)+s.refOben*grad),
-		Max: Pt(t.Ort.X, t.Grundlinie(zeilen-1)+s.refUnten*grad),
+		Max: Pt(t.Ort.X+max(0, t.BreiteGrenze), t.Grundlinie(zeilen-1)+s.refUnten*grad), // Textfeld: ganze Breite (Nachtrag 30 Punkt 6)
 	}
-	gemessen := textZeilen(s, t.Inhalt, grad)
-	block := blockBreite(gemessen)
+	gemessen := textZeilen(s, inhalt, grad)
+	block := t.block(gemessen)
 	for _, z := range gemessen {
 		x := t.Ort.X + versatz(t.Ausrichtung, block, z.vorschub)
 		g := Pt(x, t.Grundlinie(z.i))

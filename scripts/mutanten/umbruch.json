@@ -1,0 +1,100 @@
+[
+  {
+    "name": "UM1 leere harte Zeile verschwindet",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "\t\treturn []string{\"\"}\n",
+    "neu": "\t\treturn nil\n"
+  },
+  {
+    "name": "UM2 Zeichen zählt erst nach dem Umbruch",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "if !leer && i > start && x+adv > breite {",
+    "neu": "if !leer && i > start && x > breite {"
+  },
+  {
+    "name": "UM3 Leerzeichen wandern in die nächste Zeile",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tstart = lE\n",
+    "neu": "\t\t\t\t\tstart = lA\n"
+  },
+  {
+    "name": "UM4 nie an Leerzeichen",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "if lE > start && lA > start {",
+    "neu": "if false {"
+  },
+  {
+    "name": "UM5 Einrückung als Umbruchstelle",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "if lE > start && lA > start {",
+    "neu": "if lE > start {"
+  },
+  {
+    "name": "UM6 Umbruch ohne Wirkung",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "if t.BreiteGrenze <= 0 || s == nil {\n\t\treturn t.Inhalt",
+    "neu": "if true {\n\t\treturn t.Inhalt"
+  },
+  {
+    "name": "UM7 Ausrichtung an der längsten Zeile",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.BreiteGrenze > 0 {\n\t\treturn t.BreiteGrenze\n\t}\n\treturn blockBreite",
+    "neu": "\tif false {\n\t\treturn t.BreiteGrenze\n\t}\n\treturn blockBreite"
+  },
+  {
+    "name": "UM8 Schild nicht über das Feld",
+    "datei": "internal/document/schrift.go",
+    "paket": "./internal/document",
+    "alt": "Max: Pt(t.Ort.X+max(0, t.BreiteGrenze), ",
+    "neu": "Max: Pt(t.Ort.X, "
+  },
+  {
+    "name": "UM9 Unterschneidung beim Umbrechen vergessen",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tadv += float64(k) / 64\n",
+    "neu": "\t\t\t\t\t_ = k\n"
+  },
+  {
+    "name": "UM10 Merker ohne Breite",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/document",
+    "alt": "k := umbruchSchluessel{s.f, t.Inhalt, t.Schriftgrad, t.BreiteGrenze}",
+    "neu": "k := umbruchSchluessel{s.f, t.Inhalt, t.Schriftgrad, 0}"
+  },
+  {
+    "name": "UM11 Striche ohne Umbruch",
+    "datei": "internal/document/schrift.go",
+    "paket": "./internal/document",
+    "alt": "\treturn t.striche(textZeilen(s, t.gesetzt(s), t.Schriftgrad))",
+    "neu": "\treturn t.striche(textZeilen(s, t.Inhalt, t.Schriftgrad))"
+  },
+  {
+    "name": "UM12 alte Version mit Wirkung",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if l.version < versionUmbruch {",
+    "neu": "if false {"
+  },
+  {
+    "name": "UM13 Version 9 nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if t, ok := o.(document.Text); ok && t.BreiteGrenze > 0 {",
+    "neu": "if t, ok := o.(document.Text); ok && t.BreiteGrenze > 1e12 {"
+  },
+  {
+    "name": "UM14 annotate ohne Breite",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "Hintergrund: fuellung, BreiteGrenze: feld}",
+    "neu": "Hintergrund: fuellung, BreiteGrenze: 0 * feld}"
+  }
+]

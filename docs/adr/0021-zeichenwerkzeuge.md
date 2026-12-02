@@ -1132,3 +1132,40 @@ färbt, und die Farbfelder waren eine einzige Liste ohne Auswahl.
     und „Gut sichtbar hier“ rechnen im Ansichtsbild (ohne Streifen und Rand); die Leertaste öffnet „Palette“, „⋯“,
     Strichart und Pfeil-Stil wie Enter; das Namensfeld endet, wenn es verschwindet. Offen: Menülisten rollen nicht
     (F-1296).
+
+## Nachtrag 30 (02.12.2026): Textfeld mit fester Breite, Text und Sprechblase in einem Werkzeug (Karte #320)
+
+**Status:** Akzeptiert (Andi, 02.12.2026, nach einem Muster: „1.) A (und auch C?). 2.) H (und auch U?)“; Ausgestaltung
+Claude Opus 5.5).
+
+Ändert Nachtrag 13 (Sprechblase als eigenes Werkzeug K) und setzt das seit Nachtrag 10 gespeicherte, aber nicht
+angewendete `BreiteGrenze` (`s:umbruch`) um. Vorher ließ sich ein Text nur über Enter umbrechen, und Text und
+Sprechblase standen als zwei Knöpfe nebeneinander, obwohl die Sprechblase ein Text mit Spitze ist.
+
+1. **Ein Werkzeug „Text“ (T).** Die Sprechblase ist ein Text mit Spitze; die Werkzeugleiste zeigt dafür keinen eigenen
+   Knopf mehr (17 → 16 Werkzeuge). Die Taste K wählt das Textwerkzeug mit eingeschalteter Spitze; das Kästchen
+   „Spitze“ der rechten Leiste schaltet ohne gewählten Text zwischen beiden Arten um (für neue Texte), mit gewähltem
+   Text wie bisher an diesem. Intern bleiben `WerkzeugText` und `WerkzeugSprechblase` zwei Werte (Stil, Farbziele,
+   Schnellstile und `tools.ini` teilen sie schon über `paarSchluessel`); der Knopf „Text“ gilt für beide als gewählt.
+2. **Ohne Spitze:** Ein Klick setzt freien Text wie bisher (Breite 0, Zeilen nur mit Enter). **Ziehen** über die
+   Schwelle (`MinObjekt`) zieht ein **Textfeld** auf: Ort = linke obere Ecke des Rahmens, feste Breite = seine Breite
+   (mindestens ein Schriftgrad), die gezogene Höhe zählt nicht — die Höhe wächst mit dem Text (H). Nach dem Loslassen
+   beginnt die Texteingabe wie nach einem Klick.
+3. **Mit Spitze (C):** Ziehen von der Spitze zum Ort wie bisher (Nachtrag 13 Punkt 5), ein Klick setzt die
+   Standard-Spitze. Die feste Breite bekommt eine Sprechblase danach über die Seitengriffe (Punkt 4) oder die Leiste.
+4. **Seitengriffe:** Jeder gewählte Text (auch eine Sprechblase) hat links und rechts in der Mitte seines Schilds
+   einen Griff. Ziehen setzt die feste Breite: rechts ändert nur die Breite, links verschiebt den Ort und hält die
+   rechte Kante. Ein freier Text wird damit zum Textfeld. Der Griff der Spitze bleibt.
+5. **Kästchen „Feste Breite“** im Abschnitt Schrift der Leiste, nur mit gewähltem Text: an zeigt die Breite in
+   Pixeln; Ausschalten macht den Text wieder frei (Breite 0, U); Einschalten setzt die Breite des Blocks (längste
+   Zeile). Ein Rückgängig-Schritt je Schalten bzw. je Griff-Zug.
+6. **Umbruch (eine Rechnung in `document`)** für Renderer, Editor, SVG-Export, Treffer und Schild: harte Zeilenumbrüche
+   bleiben; jede Zeile bricht an Leerzeichen, sobald der Vorschub über die feste Breite ginge; die Leerzeichen an einer
+   Umbruchstelle entfallen; ein Wort, das allein nicht passt, bricht zwischen zwei Zeichen; jede Zeile trägt
+   mindestens ein Zeichen. Die Ausrichtung gilt in der festen Breite (zentriert = Mitte des Felds). Das Schild reicht
+   waagerecht über das ganze Feld (feste Breite plus Innenabstand, dazu überstehende Tinte), senkrecht wie bisher.
+7. **Format:** `s:umbruch` wird ab **FormatVersion 9** angewendet (`versionUmbruch`); der Schreiber gibt 9 an, sobald
+   ein Text eine feste Breite hat. In Dateien älterer Version ist der Wert ohne Wirkung und wird als 0 gelesen
+   (bisher hat Schnapp ihn nie gesetzt). Beispiel `testdata/format/text-wrap`.
+8. **Agenten:** `--annotate`/MCP `width` beim Typ `text` (Pixel der Ansicht wie `at`; ohne: frei).
+9. Umsetzung in drei Teilen: (a) Punkte 6 bis 8, (b) Punkte 2, 4 und 5, (c) Punkte 1 und 3.

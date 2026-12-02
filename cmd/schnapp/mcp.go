@@ -343,7 +343,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
 				`"text":{"type":"string"},"color":{"type":"string","description":"#RRGGBB or #RRGGBBAA"},` +
 				`"fill":{"type":"string","description":"#RRGGBB, #RRGGBBAA or none"},` +
-				`"width":{"type":"number"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +
+				`"width":{"type":"number","description":"line width; text: fixed width of a text field (lines wrap, height grows)"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +
 				`"bold":{"type":"boolean"},"italic":{"type":"boolean"},"underline":{"type":"boolean"},` +
 				`"strikethrough":{"type":"boolean"},"align":{"enum":["left","center","right"]}},` +
 				`"required":["type"],"additionalProperties":false}}},` +

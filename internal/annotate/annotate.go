@@ -112,7 +112,7 @@ var (
 		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow"},   // ADR-0047 Punkt 7
 		"highlight": {"from", "to", "points", "color", "width", "line_style", "shadow"}, // ADR-0048 Punkt 8, ADR-0049 Punkt 7
 		"freehand":  {"points", "color", "width", "line_style", "shadow"},               // ADR-0049 Punkt 7
-		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "shadow"},
+		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow"},
 		"step":      {"at", "color", "radius", "shadow"},
 		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},              // ADR-0052 Punkt 8
 		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
@@ -554,7 +554,12 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			if err != nil {
 				return erg, err
 			}
-			t := document.Text{Ort: p, Inhalt: *e.Text, Schriftgrad: grad, Farbe: c, Hintergrund: fuellung}
+			// "width": Textfeld mit fester Breite, ohne: freier Text (ADR-0021 Nachtrag 30 Punkt 8).
+			feld, err := groesse("width", e.Width, 0)
+			if err != nil {
+				return erg, err
+			}
+			t := document.Text{Ort: p, Inhalt: *e.Text, Schriftgrad: grad, Farbe: c, Hintergrund: fuellung, BreiteGrenze: feld}
 			if e.Font != nil {
 				t.Schrift = *e.Font
 			}

@@ -131,6 +131,13 @@ func beispiele() []beispiel {
 				Fett: true, Kursiv: true, Unterstrichen: true, Durchgestrichen: true, Ausrichtung: document.AusrichtungMitte})
 			return d
 		}, Metadaten{}, false},
+		{"text-wrap", func(t *testing.T) *document.Dokument { // Textfeld mit fester Breite, Version 9 (ADR-0021 Nachtrag 30)
+			d := beispielDok(t, 160, 80)
+			fuege(t, d, document.Text{Ort: document.Pt(10, 8), Inhalt: "A sentence that wraps inside a fixed width.",
+				Schriftgrad: 12, BreiteGrenze: 120, Farbe: color.NRGBA{0, 0, 0, 255},
+				Hintergrund: color.NRGBA{255, 230, 40, 255}, Ausrichtung: document.AusrichtungMitte})
+			return d
+		}, Metadaten{}, false},
 		{"layers", func(t *testing.T) *document.Dokument { // Angaben der Ebenen (ADR-0032 Punkt 9)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Kasten{Ebene: document.Ebene{Name: "Frame"}.MitDeckkraft(50),
@@ -927,5 +934,39 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		if !strings.Contains(spez, `"`+n+`"`) {
 			t.Errorf("docs/format.md nennt den Objekttyp %q nicht", n)
 		}
+	}
+}
+
+// s:umbruch wirkt erst ab Version 9 (ADR-0021 Nachtrag 30 Punkt 7): ein Text mit fester Breite hebt die Version auf 9,
+// und in einer Datei älterer Version liest der Leser die Breite als 0.
+func TestUmbruchVersion(t *testing.T) {
+	d := beispielDok(t, 64, 48)
+	fuege(t, d, document.Text{Ort: document.Pt(4, 4), Inhalt: "a b c", Schriftgrad: 9, BreiteGrenze: 20})
+	if v := dokumentVersion(d); v != versionUmbruch {
+		t.Fatalf("Version %d, Soll %d", v, versionUmbruch)
+	}
+	var buf bytes.Buffer
+	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), Metadaten{}); err != nil {
+		t.Fatal(err)
+	}
+	g, err := LeseArbeitsdatei(bytes.NewReader(buf.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tx := g.Dokument.Objekte()[0].(document.Text); tx.BreiteGrenze != 20 {
+		t.Fatalf("Breite nach dem Lesen %v, Soll 20", tx.BreiteGrenze)
+	}
+	alt := ersetzeSVG(t, buf.Bytes(), func(s string) string { return strings.Replace(s, `s:format="9"`, `s:format="8"`, 1) })
+	g, err = LeseArbeitsdatei(bytes.NewReader(alt))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tx := g.Dokument.Objekte()[0].(document.Text); tx.BreiteGrenze != 0 {
+		t.Fatalf("Version 8: Breite %v, Soll 0 (ohne Wirkung)", tx.BreiteGrenze)
+	}
+	ohne := beispielDok(t, 64, 48)
+	fuege(t, ohne, document.Text{Ort: document.Pt(4, 4), Inhalt: "a b c", Schriftgrad: 9})
+	if v := dokumentVersion(ohne); v != 1 {
+		t.Fatalf("freier Text: Version %d, Soll 1", v)
 	}
 }

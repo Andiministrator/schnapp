@@ -208,7 +208,7 @@ type Text struct {
 	Schriftgrad  float64 // in Pixeln des Originals
 	Farbe        color.NRGBA
 	Hintergrund  color.NRGBA
-	BreiteGrenze float64 // Zeilenumbruch ab dieser Breite; 0 = ohne Umbruch
+	BreiteGrenze float64 // feste Breite des Textfelds, Umbruch darin (ADR-0021 Nachtrag 30); 0 = freier Text
 	// Schrift ist der Familienname (leer = Go); fehlt die Familie, setzen alle in Go, der Name bleibt (ADR-0021
 	// Nachtrag 10).
 	Schrift         string
@@ -257,8 +257,8 @@ func (t Text) Kennung() int { return t.ID }
 
 // Grenzen ist das Schild des Textes: die gemessene Tinte der Glyphen (Schriftdatei, textFlaeche) mit
 // TextInnenabstand Schriftgraden Rand. Renderer, Editor und SVG füllen den Hintergrund genau hier, Treffer,
-// Auswahlrahmen und Verschieben nutzen dieselbe Fläche (F-108, F-149, F-172). Der Umbruch bei BreiteGrenze ist nicht
-// umgesetzt, die Fläche kappt deshalb nicht. Nur wenn die Schrift nicht zu laden ist, gilt die grobe Schätzung: je Zeile
+// Auswahlrahmen und Verschieben nutzen dieselbe Fläche (F-108, F-149, F-172). Ein Textfeld (BreiteGrenze > 0) bricht um
+// und reicht waagerecht über die ganze feste Breite (ADR-0021 Nachtrag 30 Punkt 6). Nur wenn die Schrift nicht zu laden ist, gilt die grobe Schätzung: je Zeile
 // Schriftgrad × 1,3, je Zeichen Schriftgrad × 0,6, mit demselben Rand.
 //
 // Bei einer Sprechblase mit runder Form (ADR-0051 Punkt 2) ist es der Rahmen des Körpers, der das Schild einschließt.

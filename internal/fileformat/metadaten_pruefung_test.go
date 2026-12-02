@@ -107,7 +107,7 @@ func TestLeseMetadatenSVGInhaltWieVollesLesen(t *testing.T) {
 	zuschnitt := regexp.MustCompile(`zuschnitt="[^"]*"`)
 	streifen := regexp.MustCompile(`von="\d+"`)
 	for name, kaputt := range map[string][]byte{
-		"Zuschnitt außerhalb": ersetzeSVG(t, gut, func(s string) string { return zuschnitt.ReplaceAllString(s, `zuschnitt="0 0 9999 9999"`) }),
+		"Zuschnitt außerhalb": ersetzeSVG(t, gut, func(s string) string { return zuschnitt.ReplaceAllString(s, `zuschnitt="9000 9000 9999 9999"`) }),
 		"Zuschnitt leer":      ersetzeSVG(t, gut, func(s string) string { return zuschnitt.ReplaceAllString(s, `zuschnitt="5 5 5 5"`) }),
 		"Streifen ungültig":   ersetzeSVG(t, gut, func(s string) string { return streifen.ReplaceAllString(s, `von="-3"`) }),
 	} {

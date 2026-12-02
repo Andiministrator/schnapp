@@ -13,8 +13,7 @@ import (
 )
 
 // F-70: Der Filter des SVG-Exports (Dokument.ObjektSichtbar, Reichweite) ist ein Obermaß. Eine Pfeilspitze, die aus
-// der Hülle von A, B, K herausragt, und ein Text, den BreiteGrenze in Grenzen() kappt, der Export aber nicht
-// umbricht, bleiben im Export, sobald ein Stück in die Ansicht reicht; weit außerhalb Liegendes bleibt draußen.
+// der Hülle von A, B, K herausragt, und ein Text, dessen Zeile weit in die Ansicht reicht, bleiben im Export, sobald ein Stück in die Ansicht reicht; weit außerhalb Liegendes bleibt draußen.
 func TestExportSVGFilterObermass(t *testing.T) {
 	d, err := document.Neu(testbild(80, 60))
 	if err != nil {
@@ -28,9 +27,8 @@ func TestExportSVGFilterObermass(t *testing.T) {
 	weit := document.Pfeil{A: document.Pt(2, 30), B: document.Pt(1, 30), K: document.Pt(1.5, 30), Strich: st}
 	for _, o := range []document.Objekt{
 		knapp, weit,
-		// BreiteGrenze 10: der Export umbricht nicht, die Zeile reicht weit in die Ansicht (Grenzen() kappt seit F-172
-		// nicht mehr, die Reichweite ist unabhängig davon ein Obermaß).
-		document.Text{Ort: document.Pt(0, 12), Inhalt: "LANGERTEXTBLEIBT", Schriftgrad: 5, Farbe: schwarz, BreiteGrenze: 10},
+		// Eine lange Zeile ohne Umbruch reicht weit in die Ansicht (die Reichweite ist ein Obermaß, F-172).
+		document.Text{Ort: document.Pt(0, 12), Inhalt: "LANGERTEXTBLEIBT", Schriftgrad: 5, Farbe: schwarz},
 		document.Text{Ort: document.Pt(0, 40), Inhalt: "WEIT", Schriftgrad: 5, Farbe: schwarz},
 	} {
 		if _, err := d.Hinzufuegen(o); err != nil {
@@ -49,7 +47,7 @@ func TestExportSVGFilterObermass(t *testing.T) {
 	}
 	s := buf.String()
 	if !strings.Contains(s, "LANGERTEXTBLEIBT") {
-		t.Error("Text mit BreiteGrenze, der in die Ansicht reicht, fehlt im Export")
+		t.Error("Text, der in die Ansicht reicht, fehlt im Export")
 	}
 	if strings.Contains(s, "WEIT") {
 		t.Error("Text weit außerhalb steht im Export")

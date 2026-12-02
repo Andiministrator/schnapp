@@ -461,3 +461,27 @@ func TestFreihandGesamtgrenze(t *testing.T) {
 		t.Errorf("Fehler %v, %d Objekte (vorher %d)", err, len(d.Objekte()), n)
 	}
 }
+
+// "width" beim Text setzt die feste Breite des Textfelds (ADR-0021 Nachtrag 30 Punkt 8); ohne bleibt der Text frei.
+func TestTextWidth(t *testing.T) {
+	for _, fall := range []struct {
+		liste string
+		soll  float64
+	}{
+		{`{"annotations":[{"type":"text","at":[5,5],"text":"a b c","width":40}]}`, 40},
+		{`{"annotations":[{"type":"text","at":[5,5],"text":"a b c"}]}`, 0},
+	} {
+		d := dokument(t, 100, 80)
+		if _, err := Wende(context.Background(), d, lies(t, fall.liste)); err != nil {
+			t.Fatal(err)
+		}
+		tx := d.Objekte()[len(d.Objekte())-1].(document.Text)
+		if tx.BreiteGrenze != fall.soll {
+			t.Errorf("%s: Breite %v, Soll %v", fall.liste, tx.BreiteGrenze, fall.soll)
+		}
+	}
+	d := dokument(t, 100, 80)
+	if _, err := Wende(context.Background(), d, lies(t, `{"annotations":[{"type":"text","at":[5,5],"text":"a","width":-1}]}`)); err == nil {
+		t.Error("negative Breite angenommen")
+	}
+}

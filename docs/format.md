@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 8**
+**Format version: 9**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -145,7 +145,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1` to `7` (version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `9` (version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -391,7 +391,7 @@ image, wherever the bright area lies. A spotlight casts no shadow: its `s:schatt
 | `s:grad` | font size in original pixels, `0 < grad <= max_font_size` |
 | `s:farbe` | text colour |
 | `s:hintergrund` | colour of the label behind the text; alpha `00` means none |
-| `s:umbruch` | wrap width, number `>= 0`; `0` = no wrapping. Stored, but **not applied** by the current implementation |
+| `s:umbruch` | fixed width of a text field, number `>= 0`; `0` = free text (no wrapping). Applied from format version 9 on (wrapping below); in a file below version 9 a reader MUST treat it as `0` (earlier versions stored it without effect) |
 | `s:schrift` | OPTIONAL. Font family name: 1 to 128 Unicode scalar values, not only white space, no control characters (Unicode category Cc: U+0000 to U+001F, U+007F to U+009F) and none of U+FFFD, U+FFFE, U+FFFF. Missing, empty, `Go`, or not a valid name: the built-in family Go; writers omit it for Go |
 | `s:stil` | OPTIONAL. Words separated by spaces from `bold`, `italic`, `underline`, `strike`; unknown words are ignored. Missing: none |
 | `s:ausrichtung` | OPTIONAL. Alignment of each line: `left`, `center` or `right`. Missing or any other value: `left` |
@@ -417,6 +417,16 @@ of the longest line; a tab is shown as four spaces. `underline` draws a bar from
 `strike` a bar centred `0.3 x grad` above it, both `max(1, 0.06 x grad)` thick and as wide as the line's advance.
 The background label spans the measured text ink and bars plus `0.25 x grad` padding on every side. Example with all
 three attributes: `testdata/format/text-style`.
+
+**Text field (format version 9).** A text with `s:umbruch` greater than `0` is a text field of that fixed width: each
+line of `s:inhalt` is broken into visible lines whose advance does not exceed the width. A line breaks at spaces; the
+spaces at a break are dropped; a word that does not fit on a line of its own breaks between two characters; every
+visible line holds at least one character; spaces never cause a break (they may hang beyond the width); line feeds stay.
+Alignment places each visible line within the fixed width instead of the longest line, and the label spans the whole
+width (`ort.x` to `ort.x + umbruch`) plus padding, besides the ink. The height follows the number of visible lines.
+Informative: Schnapp measures with the advances and kerning described above; a reader with other font metrics may
+break elsewhere. The presentation (section 5) carries the broken lines as written by Schnapp. Example:
+`testdata/format/text-wrap`.
 
 Informative: the reference writer's presentation (section 5) shows the alignment the same way as Schnapp's SVG
 export. A centred or right-aligned text carries `text-anchor="middle"` or `"end"`, and the `x` of each line is the
@@ -725,7 +735,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 8 | highest value of `s:format` read and written by this version (`8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 9 | highest value of `s:format` read and written by this version (`9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -792,7 +802,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="8"` if and only if `s:ansicht` carries
+7. Write the lowest format version that carries the content: `s:format="9"` if and only if a text has `s:umbruch`
+   greater than `0` (8.3); otherwise `s:format="8"` if and only if `s:ansicht` carries
    `s:rahmen`, `s:ecken` or `s:bildschatten` (7.6); otherwise `s:format="7"` if and only if it carries
    `s:skala` (7.5); otherwise `s:format="6"` if and only if the crop reaches beyond
    the original (7.4) or `s:ansicht` carries `s:leinwand`; otherwise `s:format="5"` if and only if the document contains a
@@ -852,6 +863,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
+| `text-wrap` | format version 9: a text field 120 pixels wide (`s:umbruch`, 8.3) whose sentence wraps into several lines, centred in the field, on a label spanning the whole width |
 | `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves; one box |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |
 | `magnifier-shapes` | format version 2: an elliptic magnifier and a rounded one with a dashed line style (`s:form`, 8.7) |

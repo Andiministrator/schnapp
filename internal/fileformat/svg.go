@@ -26,7 +26,7 @@ import (
 // einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
 // Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060); die vollständige Liste steht an den Konstanten darunter und in
 // docs/format.md §12 Regel 7.
-const FormatVersion = 8
+const FormatVersion = 9
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -39,7 +39,8 @@ const FormatVersion = 8
 // Punkt 8): Version 5. versionLeinwand ist die erste, in der s:zuschnitt über das Original hinausreichen darf, mit
 // s:leinwand an s:ansicht (ADR-0059 Punkt 6): Version 6. versionSkala ist die erste mit s:skala an s:ansicht (ADR-0059
 // Nachtrag 3 Punkt 6): Version 7. versionEffekte ist die erste mit s:rahmen, s:ecken und s:bildschatten an s:ansicht
-// (ADR-0060 Punkt 8): Version 8.
+// (ADR-0060 Punkt 8): Version 8. versionUmbruch ist die erste, in der s:umbruch am Text gilt (ADR-0021 Nachtrag 30
+// Punkt 7): Version 9.
 const (
 	versionLupe        = 2
 	versionSpitze      = 2
@@ -55,6 +56,7 @@ const (
 	versionLeinwand    = 6
 	versionSkala       = 7
 	versionEffekte     = 8
+	versionUmbruch     = 9
 )
 
 // dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand oder
@@ -76,6 +78,11 @@ func dokumentVersion(d *document.Dokument) int {
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
+	for _, o := range objekte { // ein Textfeld mit fester Breite braucht Version 9 (ADR-0021 Nachtrag 30 Punkt 7)
+		if t, ok := o.(document.Text); ok && t.BreiteGrenze > 0 {
+			return versionUmbruch
+		}
+	}
 	for _, o := range objekte { // die höchste zuerst: das Spotlight braucht Version 5 (ADR-0053 Punkt 8)
 		if k, ok := o.(document.Kasten); ok && k.Aussen {
 			return versionSpotlight
@@ -1055,6 +1062,9 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 	case "text":
 		t := document.Text{Ort: l.punkt("ort"), Inhalt: l.text("inhalt"), Schriftgrad: l.zahl("grad"),
 			Farbe: l.farbe("farbe"), Hintergrund: l.farbe("hintergrund"), BreiteGrenze: l.zahl("umbruch")}
+		if l.version < versionUmbruch { // vor Version 9 gespeichert, aber ohne Wirkung (ADR-0021 Nachtrag 30 Punkt 7)
+			t.BreiteGrenze = 0
+		}
 		leseTextStil(&t, l.a)
 		// s:spitze gibt es erst ab Version 2 (ADR-0021 Nachtrag 13 Punkt 7); in Version 1 ist es unbekannter Inhalt,
 		// ignoriert (docs/format.md 11, Regel 3).
