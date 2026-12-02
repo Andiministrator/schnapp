@@ -259,3 +259,77 @@ func TestZiehenFristUndAufraeumen(t *testing.T) {
 		t.Error("Ordner der Kopien")
 	}
 }
+
+// zieheGriff zieht am Feld „Bild“ der Fußzeile um d.
+func (l *menueLauf) zieheGriff(d f32.Point) {
+	l.t.Helper()
+	r := l.e.griff.rahmen
+	if r.Empty() {
+		l.t.Fatal("Feld „Bild“ nicht gezeichnet")
+	}
+	p := mitte(r)
+	pos := f32.Pt(float32(p.X), float32(p.Y))
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: pos})
+	l.r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos.Add(d)})
+	l.r.Queue(pointer.Event{Kind: pointer.Cancel, Source: pointer.Mouse})
+	l.setle()
+}
+
+// Teil c: Ziehen am Feld „Bild“ gibt einen Abzug des Fensterstands (auch ungespeichert) als PNG; ohne Bibliothek
+// gibt es keine Datei-Adresse. Über dem Feld sagt die Fußzeile, was es tut; unter der Schwelle geschieht nichts.
+func TestZiehenBildGriff(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.titel = "aufnahme.png"
+	quellen := mitZiehen(t, nil)
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(4, 4)),
+		Fuellung: color.NRGBA{R: 255, A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	l.setle()
+	p := mitte(l.e.griff.rahmen)
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: f32.Pt(float32(p.X), float32(p.Y))})
+	l.setle()
+	if links, _, _ := l.e.fussLinks(l.gtx()); !strings.Contains(links, "into another program") {
+		t.Errorf("Hinweis %q", links)
+	}
+	l.zieheGriff(f32.Pt(3, -3))
+	if len(*quellen) != 0 {
+		t.Fatal("Ziehen unter der Schwelle")
+	}
+	l.zieheGriff(f32.Pt(0, -60))
+	if len(*quellen) != 1 || !slices.Equal((*quellen)[0].MIMETypes, []string{mimePNG}) {
+		t.Fatalf("Ziehen %v", *quellen)
+	}
+	roh, err := (*quellen)[0].Data(mimePNG)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := png.Decode(bytes.NewReader(roh))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, g, _, a := b.At(1, 1).RGBA(); r>>8 != 255 || g != 0 || a>>8 != 255 {
+		t.Errorf("ungespeicherter Kasten fehlt: %v", b.At(1, 1))
+	}
+	// Mit Ordner der Kopien: Datei-Adresse auf <Titel>.png.
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	l.zieheGriff(f32.Pt(50, 0))
+	if len(*quellen) != 2 || !slices.Equal((*quellen)[1].MIMETypes, []string{mimeURIListe, mimePNG}) {
+		t.Fatalf("Ziehen %v", *quellen)
+	}
+	uris, err := (*quellen)[1].Data(mimeURIListe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pf := uriPfade(t, uris); len(pf) != 1 || filepath.Base(pf[0]) != "aufnahme.png" {
+		t.Errorf("Kopien %q", pf)
+	}
+	// Während eines Zugs auf der Leinwand zieht der Griff nicht.
+	l.e.s.SetzeRuhe(true)
+	l.zieheGriff(f32.Pt(50, 0))
+	l.e.s.SetzeRuhe(false)
+	if len(*quellen) != 2 {
+		t.Error("Ziehen während der Ruhe")
+	}
+}

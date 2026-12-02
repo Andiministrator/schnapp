@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"io/fs"
 	"net/url"
@@ -22,6 +23,8 @@ import (
 
 	"gioui.org/app"
 	"gioui.org/f32"
+	"gioui.org/io/pointer"
+	"gioui.org/layout"
 
 	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
@@ -128,9 +131,41 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 		}
 		auftraege = append(auftraege, a)
 	}
-	mimes := []string{mimeURIListe}
+	return e.ziehenAuftraege(auftraege)
+}
+
+// ziehenBild beginnt das Ziehen des offenen Bilds am Griff der Fußzeile (ADR-0061 Teil c): ein Abzug des
+// Fensterstands, auch ungespeichert; ohne Bibliothek nur als image/png.
+func (e *editor) ziehenBild() bool {
+	if e.s.Zieht() || e.s.Ruht() || e.bibl.offen {
+		return false
+	}
+	e.s.TextBestaetigen()
+	a := mehrExportAuftrag{name: strings.TrimSuffix(e.titel, filepath.Ext(e.titel))}
+	if a.name == "" {
+		a.name = "schnapp"
+	}
+	d, err := e.s.D.Abzug()
+	if err != nil {
+		diagnoseEditor("Ziehen: %v", err)
+		return false
+	}
+	a.d = d
+	return e.ziehenAuftraege([]mehrExportAuftrag{a})
+}
+
+// ziehenAuftraege bietet die Aufträge zum Ziehen an und rendert sie im Hintergrund. Ohne Ordner der Kopien gibt es
+// keine text/uri-list, dann nur das PNG einer einzelnen Aufnahme.
+func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag) bool {
+	var mimes []string
+	if e.zieh.ordner != "" {
+		mimes = append(mimes, mimeURIListe)
+	}
 	if len(auftraege) == 1 {
-		mimes = []string{mimeURIListe, mimePNG}
+		mimes = append(mimes, mimePNG)
+	}
+	if len(mimes) == 0 {
+		return false
 	}
 	inhalt := &ziehInhalt{fertig: make(chan struct{})}
 	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten}); err != nil {
@@ -159,6 +194,21 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 // inhalt; bei genau einer Aufnahme auch das PNG selbst.
 func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInhalt) ziehEnde {
 	var r ziehEnde
+	if ordner == "" { // ohne Bibliothek: nur das PNG
+		for _, a := range auftraege {
+			png, err := ziehPNG(a)
+			switch {
+			case errors.Is(err, errZuGross):
+				r.zuGross++
+			case err != nil:
+				r.gescheitert++
+				diagnoseEditor("Ziehen %s: %v", a.name, err)
+			default:
+				inhalt.png = png
+			}
+		}
+		return r
+	}
 	if err := os.MkdirAll(ordner, 0o700); err != nil {
 		r.gescheitert = len(auftraege)
 		diagnoseEditor("Ziehen: %v", err)
@@ -323,4 +373,45 @@ func ziehPfade(rel string, markiert bool, markierung func() []string) []string {
 		}
 	}
 	return []string{rel}
+}
+
+// bildGriff ist das Feld „Bild“ der Fußzeile als Griff: Ziehen über die Schwelle gibt das offene Bild an ein anderes
+// Programm (ADR-0061 Punkt 2, Teil c). Auf der Leinwand gehört Ziehen den Werkzeugen.
+type bildGriff struct {
+	rahmen image.Rectangle // zuletzt gezeichnet, Fensterpixel
+	ueber  bool            // Zeiger darüber (Hervorhebung)
+	druck  ziehDruck
+}
+
+// griffAuswerten verarbeitet die Zeigerereignisse des Griffs.
+func (e *editor) griffAuswerten(gtx layout.Context) {
+	g := &e.griff
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: g, Kinds: pointer.Enter | pointer.Leave | pointer.Press |
+			pointer.Drag | pointer.Release | pointer.Cancel})
+		if !ok {
+			return
+		}
+		pe, ok := ev.(pointer.Event)
+		if !ok {
+			continue
+		}
+		switch pe.Kind {
+		case pointer.Enter:
+			g.ueber = true
+		case pointer.Leave:
+			g.ueber = false
+		case pointer.Press:
+			if pe.Buttons == pointer.ButtonPrimary {
+				g.druck = ziehDruck{an: true, start: pe.Position}
+			}
+		case pointer.Drag:
+			if g.druck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))) {
+				g.druck = ziehDruck{}
+				e.ziehenBild()
+			}
+		case pointer.Release, pointer.Cancel:
+			g.druck = ziehDruck{}
+		}
+	}
 }

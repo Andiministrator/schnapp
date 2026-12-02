@@ -3020,6 +3020,10 @@ msgctxt "status bar"
 msgid "%s: on"
 msgstr ""
 
+#: internal/ui/oberflaeche.go
+msgid "Drag the image size field into another program to hand over the image."
+msgstr ""
+
 #: internal/ui/ocr.go
 msgid "Looking for tesseract…"
 msgstr ""

@@ -103,3 +103,15 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
 4. **Offen in Teil b:** der Empfänger für die Probe im virtuellen KWin (Punkt 8) und die Echtprobe gegen Dolphin,
    Thunderbird und einen Browser. Tests `internal/ui/ziehen_test.go`, `third_party/gio/app/drag_test.go`; Mutanten
    `scripts/mutanten/ziehen.json` (Z1–Z17).
+
+## Nachtrag 2 (02.12.2026): Teil c — Griff im Editor
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. Das Feld „Bild“ der Fußzeile (Größe der Ansicht) ist der Griff: Zeigerziel `editor.griff` mit Greifzeiger,
+   hervorgehoben unter dem Zeiger, Hinweis in der Fußzeile („Drag the image size field into another program …“).
+   Ziehen über `ziehSchwelleDp` gibt einen Abzug des Fensterstands (`ziehenBild`, laufende Texteingabe bestätigt),
+   nicht während Zug, Ruhe (Laden, Speichern) oder offener Bibliothek.
+2. Name der Kopie ist der Titel ohne Endung. Ohne Bibliothek (kein Ordner der Kopien) wird nur `image/png`
+   angeboten (`ziehenAuftraege`, `rendereZiehen` ohne Ordner).
+3. Tests `TestZiehenBildGriff`; Mutanten Z18–Z23.

@@ -12,6 +12,7 @@ import (
 
 	"gioui.org/f32"
 	"gioui.org/io/event"
+	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/op/clip"
@@ -827,6 +828,9 @@ func (e *editor) fussLinks(gtx layout.Context) (links string, fehler, meldung bo
 	if t := e.fussSchalterText(gtx); t != "" && !meldung && !fehler { // Schalter unter Zeiger oder Fokus
 		links = t
 	}
+	if e.griff.ueber && !meldung && !fehler { // Griff „Bild“ (ADR-0061 Teil c)
+		links = i18n.T("Drag the image size field into another program to hand over the image.")
+	}
 	return links, fehler, meldung
 }
 
@@ -932,8 +936,17 @@ func (e *editor) zeichneFusszeile(gtx layout.Context) {
 		}
 		e.fussRahmen = append(e.fussRahmen, r)
 		e.fussFeldRahmen[f.Art] = r
-		if k != nil && f.Klickbar && k.Hovered() {
+		if k != nil && f.Klickbar && k.Hovered() || f.Art == canvas.FeldBild && e.griff.ueber {
 			paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
+		}
+		if f.Art == canvas.FeldBild { // Griff: das Bild an ein anderes Programm ziehen (ADR-0061 Teil c)
+			e.griff.rahmen = r
+			ft := op.Offset(r.Min).Push(gtx.Ops)
+			c := clip.Rect(image.Rectangle{Max: r.Size()}).Push(gtx.Ops)
+			pointer.CursorGrab.Add(gtx.Ops)
+			event.Op(gtx.Ops, &e.griff)
+			c.Pop()
+			ft.Pop()
 		}
 		if k != nil && gtx.Focused(k) {
 			paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: clip.Rect(r.Inset(gtx.Dp(2))).Path(),
@@ -1005,6 +1018,7 @@ func zeichneAufklappPfeil(gtx layout.Context, m image.Point, c color.NRGBA) {
 // selbst bedient, landet hier).
 func (e *editor) fussAuswerten(gtx layout.Context) {
 	an := func() bool { return !e.s.SpeichernLaeuft() && !e.bibl.offen }
+	e.griffAuswerten(gtx)
 	if e.knoepfe.fussZoom.Clicked(gtx) && an() {
 		e.menueOeffne(listeZoom, false)
 	}

@@ -263,8 +263,9 @@ type editor struct {
 	exportOffen   bool // ein Dialog läuft (nur einer zugleich); nur die Ereignisschleife liest und setzt es
 	exportAntwort chan exportErgebnis
 	// Export mehrerer markierter Aufnahmen in einen Ordner (ADR-0055).
-	mexp mehrExport
-	zieh ziehZustand // Ziehen nach außen (ADR-0061)
+	mexp  mehrExport
+	zieh  ziehZustand // Ziehen nach außen (ADR-0061)
+	griff bildGriff   // Feld „Bild“ der Fußzeile als Griff zum Ziehen (ADR-0061 Teil c)
 	// Drucken über das Druck-Portal (ADR-0057).
 	druck druckZustand
 	// Dialog Öffnen (Karte #326): wie der Export, eigene Antwort; nur die Ereignisschleife liest und setzt es.

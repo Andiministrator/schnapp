@@ -118,5 +118,47 @@
     "alt": "\tcase <-time.After(ziehWarten):\n\t\treturn nil, errors.New(\"ui: Rendern für das Ziehen dauert zu lange\")\n",
     "neu": "",
     "timeout": "2m"
+  },
+  {
+    "name": "Z18 Datei-Adresse ohne Ordner (Karte #340 Teil c)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.zieh.ordner != \"\" {\n\t\tmimes = append(mimes, mimeURIListe)",
+    "neu": "\tif true {\n\t\tmimes = append(mimes, mimeURIListe)"
+  },
+  {
+    "name": "Z19 Griff ohne Schwelle (Karte #340 Teil c)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif g.druck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))) {",
+    "neu": "\t\t\tif g.druck.an {"
+  },
+  {
+    "name": "Z20 Griff in der Ruhe (Karte #340 Teil c)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "if e.s.Zieht() || e.s.Ruht() || e.bibl.offen {",
+    "neu": "if e.s.Zieht() || e.bibl.offen {"
+  },
+  {
+    "name": "Z21 Hinweis des Griffs fehlt (Karte #340 Teil c)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.griff.ueber && !meldung && !fehler {",
+    "neu": "\tif false && e.griff.ueber && !meldung && !fehler {"
+  },
+  {
+    "name": "Z22 Griff nicht angemeldet (Karte #340 Teil c)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tevent.Op(gtx.Ops, &e.griff)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z23 ohne Ordner kein PNG (Karte #340 Teil c)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tdefault:\n\t\t\t\tinhalt.png = png\n",
+    "neu": "\t\t\tdefault:\n\t\t\t\t_ = png\n"
   }
 ]
