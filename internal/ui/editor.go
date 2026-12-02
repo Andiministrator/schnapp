@@ -190,7 +190,7 @@ func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettun
 	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 	e := &editor{w: new(app.Window), thema: th, s: canvas.NeueSitzung(d), titel: titel, speichern: speichern, rettung: rettung,
 		ohneGrenze: exportOhneGrenze.Load(), fokusHolen: true}
-	e.s.EffektePassen = render.EffektePassen // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
+	e.s.EffektePassen = render.EffekteAnnehmbar // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
 	// Systemschriften im Hintergrund suchen, damit die Schriftliste sie kennt (ADR-0021 Nachtrag 10 Punkt 3).
 	fonts.StarteSuche(e.w.Invalidate)
 	e.stileLaden()

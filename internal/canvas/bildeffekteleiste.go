@@ -82,8 +82,11 @@ func (s *Sitzung) setzeEffektFeld(f Farbfeld) bool {
 	return true
 }
 
-// mitEffektFarbe liefert e mit der Farbe c im Farbziel f.
+// mitEffektFarbe liefert e mit der Farbe c im Farbziel f. Die Deckkraft ist mindestens 1/255 (ADR-0060 Nachtrag 8
+// Punkt 1): ganz durchsichtig schaltete der Schatten sich ab (norm) und verlöre seine Werte, ein durchsichtiger Rahmen
+// vergrößerte das Bild unsichtbar (Nachtrag 7 Punkt 3, Kritik K-1, D-1).
 func mitEffektFarbe(e document.Bildeffekte, f Farbfeld, c color.NRGBA) document.Bildeffekte {
+	c.A = max(c.A, 1)
 	if f == FeldRahmen {
 		e.RahmenFarbe = c
 	} else {
@@ -92,9 +95,10 @@ func mitEffektFarbe(e document.Bildeffekte, f Farbfeld, c color.NRGBA) document.
 	return e
 }
 
-// effektePassen prüft e gegen das Budget (EffektePassen; ohne Prüfer passt alles).
+// effektePassen prüft den Wechsel zu e gegen das Budget (EffektePassen; ohne Prüfer passt alles): angenommen wird,
+// was passt oder nicht teurer ist als der Stand jetzt — über dem Budget lässt sich noch verkleinern (Kritik K-2).
 func (s *Sitzung) effektePassen(e document.Bildeffekte) bool {
-	return s.EffektePassen == nil || s.EffektePassen(s.D.Groesse(), s.D.Skala(), e)
+	return s.EffektePassen == nil || s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.Bildeffekte(), e)
 }
 
 // EffekteAbgelehnt meldet einmal, dass die letzte Änderung der Bildeffekte über dem Budget lag und nicht übernommen

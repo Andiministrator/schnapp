@@ -311,6 +311,9 @@ func (s *Sitzung) SetzeFeld(f Farbfeld) bool {
 	if f == FeldSchatten {
 		s.feldSchattenID = s.feldZiel()
 	}
+	if s.effektFeld != FeldVordergrund { // ein Feld des Werkzeugs gibt das Farbziel der Bildeffekte auf (Kritik B-1)
+		s.effektFeld, s.hsvGemerkt = FeldVordergrund, false
+	}
 	if s.feld != f {
 		s.feld, s.hsvGemerkt = f, false
 	}

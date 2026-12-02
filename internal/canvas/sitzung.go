@@ -114,6 +114,7 @@ type Sitzung struct {
 	// (ADR-0060 Nachtrag 7 Punkt 4, bildeffekteleiste.go); er beginnt bei breiteZugVor bzw. farbZugVor.
 	breiteZugEffekt bool
 	farbZugEffekt   bool
+	farbZugFeld     Farbfeld // Farbziel eines Farbzugs über die Bildeffekte, fest ab dem Beginn (Kritik K-1)
 	// effektFeld ist das Farbziel der Bildeffekte (FeldRahmen, FeldBildschatten), das zuletzt gewählt wurde; der
 	// Nullwert heißt keines (ADR-0060 Nachtrag 7 Punkt 3). effekteAbgelehnt: die letzte Änderung der Bildeffekte lag
 	// über dem Budget (EffekteAbgelehnt holt es ab).
@@ -121,7 +122,7 @@ type Sitzung struct {
 	effekteAbgelehnt bool
 	// EffektePassen prüft Bildeffekte gegen das Budget des Renderers (ADR-0060 Nachtrag 7 Punkt 5; die Oberfläche setzt
 	// render.EffektePassen); nil: keine Prüfung.
-	EffektePassen func(g image.Point, skala int, e document.Bildeffekte) bool
+	EffektePassen func(g image.Point, skala int, alt, neu document.Bildeffekte) bool
 	farbZugText   document.Objekt // Text der Eingabe vor dem Farbzug (Abbruch stellt ihn her, Verify V-3)
 	// mehrZug: die beteiligten Objekte beim Beginn eines Regler- oder Farbzugs über mehrere gewählte (ADR-0039
 	// Nachtrag 4, mehrfachstil.go), nil sonst; schattenZugBasis ist der Schatten der Leiste beim Beginn eines solchen

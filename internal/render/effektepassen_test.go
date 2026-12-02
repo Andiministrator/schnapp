@@ -45,3 +45,24 @@ func TestEffektePassen(t *testing.T) {
 		t.Error("Kosten weichen ab")
 	}
 }
+
+// Kritik K-2: Über dem Budget nimmt EffekteAnnehmbar nur, was nicht teurer wird.
+func TestEffekteAnnehmbar(t *testing.T) {
+	g := image.Pt(400, 300)
+	gross := document.Bildeffekte{Rahmen: 30, RahmenFarbe: document.StandardRahmenFarbe}
+	klein := gross
+	klein.Rahmen = 20
+	alt := grenzen
+	defer func() { grenzen = alt }()
+	grenzen.gesamt = 1
+	if !EffekteAnnehmbar(g, 100, gross, klein) || !EffekteAnnehmbar(g, 100, gross, gross) {
+		t.Error("Verkleinern über dem Budget abgelehnt")
+	}
+	if EffekteAnnehmbar(g, 100, klein, gross) {
+		t.Error("Vergrößern über dem Budget angenommen")
+	}
+	grenzen = alt
+	if !EffekteAnnehmbar(g, 100, klein, gross) {
+		t.Error("unter dem Budget abgelehnt")
+	}
+}

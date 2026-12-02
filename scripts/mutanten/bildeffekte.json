@@ -710,15 +710,15 @@
     "name": "BE105 EffektePassen ohne Skalieren",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "\treturn effektKostenVon(g, e)+skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt",
-    "neu": "\treturn effektKostenVon(g, e)+0*skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt"
+    "alt": "\treturn effektKostenVon(g, e) + skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala))",
+    "neu": "\treturn effektKostenVon(g, e) + 0*skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala))"
   },
   {
     "name": "BE106 EffektePassen echt kleiner",
     "datei": "internal/render/bildeffekte.go",
     "paket": "./internal/render",
-    "alt": "skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt",
-    "neu": "skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) < grenzen.gesamt"
+    "alt": "\treturn effektKostenMitSkala(g, skala, e) <= grenzen.gesamt",
+    "neu": "\treturn effektKostenMitSkala(g, skala, e) < grenzen.gesamt"
   },
   {
     "name": "BE107 Abschnitt auch mit Auswahl",
@@ -892,15 +892,15 @@
     "name": "BE132 Editor ohne Budget",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.s.EffektePassen = render.EffektePassen // Bildeffekte",
+    "alt": "\te.s.EffektePassen = render.EffekteAnnehmbar // Bildeffekte",
     "neu": "\t// Bildeffekte"
   },
   {
     "name": "BE133 Wechsel ohne Budget",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\te.s.EffektePassen = render.EffektePassen\n",
-    "neu": "\te.s.EffektePassen = nil\n\t_ = render.EffektePassen\n"
+    "alt": "\te.s.EffektePassen = render.EffekteAnnehmbar\n",
+    "neu": "\te.s.EffektePassen = nil\n\t_ = render.EffekteAnnehmbar\n"
   },
   {
     "name": "BE134 Kästchen ohne Wirkung",
@@ -999,5 +999,47 @@
     "paket": "./internal/ui",
     "alt": "\te.effektL.leeren()\n",
     "neu": ""
+  },
+  {
+    "name": "BE148 Annehmbar nur unter dem Budget (Kritik #420)",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\treturn k <= grenzen.gesamt || k <= effektKostenMitSkala(g, skala, alt)",
+    "neu": "\treturn k <= grenzen.gesamt"
+  },
+  {
+    "name": "BE149 Annehmbar auch teurer (Kritik #420)",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\treturn k <= grenzen.gesamt || k <= effektKostenMitSkala(g, skala, alt)",
+    "neu": "\treturn k <= grenzen.gesamt || k >= effektKostenMitSkala(g, skala, alt)"
+  },
+  {
+    "name": "BE150 Effektfarbe ganz durchsichtig (Kritik #420)",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tc.A = max(c.A, 1)\n",
+    "neu": ""
+  },
+  {
+    "name": "BE152 Farbziel überlebt Werkzeugwechsel (Kritik #420)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.effektFeld = FeldVordergrund // ebenso",
+    "neu": "\t\t// ebenso"
+  },
+  {
+    "name": "BE153 Feld des Werkzeugs lässt Farbziel (Kritik #420)",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.effektFeld != FeldVordergrund { // ein Feld des Werkzeugs",
+    "neu": "\tif false { // ein Feld des Werkzeugs"
+  },
+  {
+    "name": "BE154 Budget sieht den Stand nicht (Kritik #420)",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.Bildeffekte(), e)",
+    "neu": "s.EffektePassen(s.D.Groesse(), s.D.Skala(), e, e)"
   }
 ]

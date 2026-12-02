@@ -257,3 +257,21 @@ F-1257 bis F-1260 sind damit abgenommen.
 9. **Tests und Mutanten:** `internal/canvas/bildeffekteleiste_test.go`, `internal/document/effektzug_test.go`,
    `internal/render/effektepassen_test.go`, `TestBildeffekteImZugNichtGeschrieben` (fileformat),
    `internal/ui/bildeffekteleiste_test.go`; Mutanten BE96 bis BE147 ohne BE102 und BE117 in `scripts/mutanten/bildeffekte.json` (gleichwertig: Kennungen beginnen bei 1, und das Dokument prüft `MaxRahmen` ein zweites Mal).
+
+## Nachtrag 8 (02.12.2026): Kritik zu Nachtrag 7 (Fable, F-1275 bis F-1278)
+
+**Status:** Akzeptiert (Claude Opus 5.5, Kritik durch Fable 5.2).
+
+1. **Deckkraft der Effektfarben mindestens 1/255** (F-1275, F-1276): Ganz durchsichtig schaltete sich der
+   Schlagschatten über `norm` ab und verlor Richtung, Länge und Weichheit; im Farbzug sprang das Farbziel dann auf den
+   Rahmen und färbte ihn um. Ein ganz durchsichtiger Rahmen vergrößerte das Bild unsichtbar (gegen Nachtrag 7
+   Punkt 3). `mitEffektFarbe` klemmt die Deckkraft beider Ziele auf mindestens 1; „0 %“ im Feld ergibt 1/255.
+   Zusätzlich hält ein Farbzug sein Ziel ab dem Beginn fest (`Sitzung.farbZugFeld`), als zweite Sicherung.
+2. **Über dem Budget verkleinern** (F-1277): Die Sitzung nimmt einen Wechsel an, wenn die neuen Effekte ins Budget
+   passen oder nicht teurer sind als die jetzigen (`render.EffekteAnnehmbar`, `Sitzung.EffektePassen` mit altem und
+   neuem Stand). Wer über dem Budget steht (größere Ausgabeskala, `--ignore-limit`), kann mit − und Ziehen verkleinern.
+3. **Farbziel nicht kleben lassen** (F-1278): Ein Werkzeugwechsel und die Wahl eines Felds des Werkzeugs (Farbpaar
+   links, Reiter eines Objekts) geben das Farbziel der Bildeffekte auf, wie beim Schatten der Ebenen (Sichtprobe
+   #363). Danach wirken Hex, Pipette und Farbliste wieder auf das Werkzeug.
+4. Tests `internal/canvas/bildeffekte_farbziel_test.go`, `TestEffekteAnnehmbar`; Mutanten BE148 bis BE154 ohne BE151
+   (gleichwertig: mit der Klemme wechselt das Ziel im Zug ohnehin nicht).

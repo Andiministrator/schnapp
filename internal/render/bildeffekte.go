@@ -37,8 +37,21 @@ func effektKostenVon(g image.Point, e document.Bildeffekte) float64 {
 // Budget bleiben: Kosten der Effekte und des Skalierens, nur gerechnet, ohne Trockenlauf (ADR-0060 Nachtrag 7 Punkt 5).
 // Die Leiste nimmt größere Effekte nicht an; was erst mit den Objekten darüber kommt, meldet Pruefe.
 func EffektePassen(g image.Point, skala int, e document.Bildeffekte) bool {
+	return effektKostenMitSkala(g, skala, e) <= grenzen.gesamt
+}
+
+// EffekteAnnehmbar entscheidet über den Wechsel der Bildeffekte von alt zu neu (Sitzung.EffektePassen): angenommen,
+// wenn neu passt oder nicht teurer ist als alt — über dem Budget (größere Skala, --ignore-limit) lässt sich verkleinern
+// (ADR-0060 Nachtrag 8 Punkt 2, Kritik K-2).
+func EffekteAnnehmbar(g image.Point, skala int, alt, neu document.Bildeffekte) bool {
+	k := effektKostenMitSkala(g, skala, neu)
+	return k <= grenzen.gesamt || k <= effektKostenMitSkala(g, skala, alt)
+}
+
+// effektKostenMitSkala sind die Kosten der Effekte e samt Skalieren auf die Ausgabegröße.
+func effektKostenMitSkala(g image.Point, skala int, e document.Bildeffekte) float64 {
 	eg := document.EffektRahmenVon(g, e).Size()
-	return effektKostenVon(g, e)+skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt
+	return effektKostenVon(g, e) + skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala))
 }
 
 // mitEffekten legt die Effekte e um das Ansichtsbild b (Fläche ab (0, 0)) und liefert das Bild der Effektgröße mit

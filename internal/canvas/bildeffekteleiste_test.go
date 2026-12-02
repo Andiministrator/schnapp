@@ -47,10 +47,11 @@ func TestBildeffekteImInhalt(t *testing.T) {
 		t.Error("beim Werkzeug Kasten")
 	}
 	s.SetzeWerkzeug(WerkzeugAuswahl)
-	if s.AktivesFeld() != FeldRahmen {
-		t.Error("das gewählte Farbziel ging verloren")
+	if s.AktivesFeld() == FeldRahmen {
+		t.Error("das Farbziel überlebt den Werkzeugwechsel (Kritik B-1)")
 	}
 	// Rahmen aus, Schatten an: das andere Ziel gilt.
+	s.SetzeFeld(FeldRahmen)
 	s.SchalteBildeffekt(EffektSchatten)
 	s.SchalteBildeffekt(EffektRahmen)
 	if s.AktivesFeld() != FeldBildschatten {
@@ -197,7 +198,7 @@ func TestBildeffekteBereichFaktor(t *testing.T) {
 // Punkt 5: Effekte über dem Budget nimmt die Sitzung nicht an; im Zug bleibt der letzte passende Wert.
 func TestBildeffekteBudget(t *testing.T) {
 	s, _, _ := sitzung(t)
-	s.EffektePassen = func(_ image.Point, _ int, e document.Bildeffekte) bool { return e.Rahmen <= 10 }
+	s.EffektePassen = func(_ image.Point, _ int, _, e document.Bildeffekte) bool { return e.Rahmen <= 10 }
 	if _, ok := s.SchalteBildeffekt(EffektRahmen); !ok || s.EffekteAbgelehnt() {
 		t.Fatal("Rahmen 4 abgelehnt")
 	}
@@ -214,7 +215,7 @@ func TestBildeffekteBudget(t *testing.T) {
 		t.Errorf("Rahmen %d nach zwei +, Meldung einmal", r)
 	}
 	s.SchalteBildeffekt(EffektRahmen)
-	s.EffektePassen = func(image.Point, int, document.Bildeffekte) bool { return false }
+	s.EffektePassen = func(image.Point, int, document.Bildeffekte, document.Bildeffekte) bool { return false }
 	if an, ok := s.SchalteBildeffekt(EffektRahmen); an || ok || !s.EffekteAbgelehnt() {
 		t.Error("Einschalten über dem Budget")
 	}

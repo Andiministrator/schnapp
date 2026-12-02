@@ -243,6 +243,9 @@ func (s *Sitzung) SetzeWerkzeug(w Werkzeug) bool {
 	case w != s.Werkzeug:
 		s.mf.mehr, s.mf.gen = nil, s.mf.gen+1 // ein Wechsel zu Auswählen hebt die weiteren gewählten auf, die Hauptauswahl bleibt (ADR-0039 Punkt 6)
 	}
+	if w != s.Werkzeug {
+		s.effektFeld = FeldVordergrund // ebenso das Farbziel der Bildeffekte (ADR-0060 Nachtrag 8 Punkt 3, Kritik B-1)
+	}
 	if s.feld == FeldSchatten && w != s.Werkzeug {
 		// Das Feld Schatten wählt man bewusst am Farbfeld der Leiste; mit einem anderen Werkzeug färbte die Farbwahl
 		// sonst unerwartet den Schatten statt der Beschriftung (Sichtprobe #363).
