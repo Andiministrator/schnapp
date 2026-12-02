@@ -32,6 +32,10 @@ Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Te
 - **Mutanten bauen nicht, wenn sie eine Variable verwaisen lassen** — dreimal in einer Sitzung (TF9, TF17, TF29, TF31):
   `neu` benutzt jede Variable weiter (`_ = x`, `x+0*y`). Vor dem Lauf immer `-trocken`; erst der echte Lauf zeigt
   „declared and not used“.
+- **`-trocken` über alle Gruppen, nicht nur die eigene.** Teil c von #320 verschob Code, auf den fremde Mutanten
+  (UB39, U9) zeigten; die CI war ab 13eef72a fünf Pushes lang rot (Schritt `scripts/mutanten`), weil nach dem Push nur
+  „in_progress“ zu sehen war. Vor jedem Push `cd scripts/mutanten && go run . -wurzel ../.. -trocken`, und den Ausgang
+  der CI beim nächsten Halt nachsehen.
 - **Eine Sperre im Produkt kann Tests leer laufen lassen.** Nach „letztes Sichtbares gesperrt“ (F-1306) schaltete G5
   nichts mehr aus und blieb grün; erst der überlebende Mutant FZ2 zeigte es. Nach jeder neuen Sperre die Tests des
   Gebiets mit Mutanten nachfahren.
