@@ -17,12 +17,13 @@ import (
 
 // effektKosten sind die Kosten der Bildeffekte im Kostenmodell (ADR-0060 Punkt 11): die Kontur mal fuellGewicht, mit
 // Schatten zusätzlich die ganze Effektfläche wie ein Ebenenschatten.
-func effektKosten(d *document.Dokument) float64 {
-	e := d.Bildeffekte()
+func effektKosten(d *document.Dokument) float64 { return effektKostenVon(d.Groesse(), d.Bildeffekte()) }
+
+// effektKostenVon sind die Kosten der Effekte e um eine Ansicht der Größe g.
+func effektKostenVon(g image.Point, e document.Bildeffekte) float64 {
 	if e.Leer() {
 		return 0
 	}
-	g := d.Groesse()
 	k := document.EffektKontur(g, e)
 	kosten := fuellGewicht * float64(k.Dx()) * float64(k.Dy())
 	if e.Schatten.Sichtbar() {
@@ -30,6 +31,14 @@ func effektKosten(d *document.Dokument) float64 {
 		kosten += fuellGewicht * schattenGewicht * float64(r.Dx()) * float64(r.Dy())
 	}
 	return kosten
+}
+
+// EffektePassen meldet, ob die Effekte e um eine Ansicht der Größe g mit der Ausgabeskala skala (Prozent) allein im
+// Budget bleiben: Kosten der Effekte und des Skalierens, nur gerechnet, ohne Trockenlauf (ADR-0060 Nachtrag 7 Punkt 5).
+// Die Leiste nimmt größere Effekte nicht an; was erst mit den Objekten darüber kommt, meldet Pruefe.
+func EffektePassen(g image.Point, skala int, e document.Bildeffekte) bool {
+	eg := document.EffektRahmenVon(g, e).Size()
+	return effektKostenVon(g, e)+skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt
 }
 
 // mitEffekten legt die Effekte e um das Ansichtsbild b (Fläche ab (0, 0)) und liefert das Bild der Effektgröße mit

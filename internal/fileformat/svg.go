@@ -68,7 +68,7 @@ func dokumentVersion(d *document.Dokument) int {
 	if d.Skala() != 100 {
 		v = max(v, versionSkala)
 	}
-	if !d.Bildeffekte().Leer() {
+	if !d.BildeffekteOhneZug().Leer() { // ein laufender Zug zählt nicht (ADR-0060 Nachtrag 7 Punkt 4)
 		v = max(v, versionEffekte)
 	}
 	return v
@@ -734,7 +734,7 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	if p := d.Skala(); p != 100 { // Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 6)
 		s.attr("s:skala", strconv.Itoa(p))
 	}
-	s.bildeffekte(d.Bildeffekte()) // ADR-0060 Punkt 8
+	s.bildeffekte(d.BildeffekteOhneZug()) // ADR-0060 Punkt 8; ein laufender Zug zählt nicht (Nachtrag 7 Punkt 4)
 	s.WriteString(`>`)
 	for _, st := range d.Streifen() {
 		s.WriteString(`<s:streifen`)

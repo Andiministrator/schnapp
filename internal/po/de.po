@@ -1814,8 +1814,8 @@ msgstr "Füllung"
 msgid "No fill"
 msgstr "Keine Füllung"
 
-msgid "No border"
-msgstr "Kein Rand"
+msgid "No outline"
+msgstr "Kein Umriss"
 
 msgid "the color swatches file cannot be read, so it is left as it is"
 msgstr "die Datei der Farbfelder ist nicht lesbar und bleibt deshalb unverändert"
@@ -2674,6 +2674,25 @@ msgstr "Abgerundete Ecken"
 
 msgid "Drop shadow"
 msgstr "Schlagschatten"
+
+# Abschnitt „Image effects“ der rechten Leiste (ADR-0060 Nachtrag 7, Karte #420)
+msgid "Image effects"
+msgstr "Bildeffekte"
+
+msgctxt "image effects"
+msgid "Width"
+msgstr "Breite"
+
+msgctxt "image effects"
+msgid "Radius"
+msgstr "Radius"
+
+msgctxt "color field"
+msgid "Border"
+msgstr "Rahmen"
+
+msgid "The effects would be too large for this image."
+msgstr "Die Effekte wären für dieses Bild zu groß."
 
 msgid "Border on"
 msgstr "Rahmen an"

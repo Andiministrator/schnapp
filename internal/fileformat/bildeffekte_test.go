@@ -266,3 +266,35 @@ func TestExportSVGBildschattenUntenLinks(t *testing.T) {
 		t.Errorf("%d Werte außerhalb der Ansicht weichen über 32 ab", ab)
 	}
 }
+
+// ADR-0060 Nachtrag 7 Punkt 4: Während eines Zugs über die Bildeffekte tragen Angaben (Rettungskopie) und Version den
+// Stand davor, wie bei ObjekteOhneZug (F-409).
+func TestBildeffekteImZugNichtGeschrieben(t *testing.T) {
+	d := effektDok(t, document.Bildeffekte{})
+	if err := d.BeginneEffektZug(); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.EffektZugSetze(alleEffekte); err != nil {
+		t.Fatal(err)
+	}
+	if v := dokumentVersion(d); v != 1 {
+		t.Errorf("Version %d im Zug", v)
+	}
+	a, err := LeseAngaben(bytes.NewReader(AngabenSVG(d)))
+	if err != nil || !a.Effekte.Leer() {
+		t.Fatalf("Angaben im Zug %+v, %v", a.Effekte, err)
+	}
+	_ = d.BeendeZug()
+	if a, _ := LeseAngaben(bytes.NewReader(AngabenSVG(d))); a.Effekte != alleEffekte {
+		t.Errorf("Angaben nach dem Zug %+v", a.Effekte)
+	}
+	// Mit Effekten vor dem Zug (Version 8 auch ohne ihn): die Werte von davor, nicht die des Zugs.
+	_ = d.BeginneEffektZug()
+	neu := alleEffekte
+	neu.Rahmen++
+	_ = d.EffektZugSetze(neu)
+	if a, _ := LeseAngaben(bytes.NewReader(AngabenSVG(d))); a.Effekte != alleEffekte {
+		t.Errorf("Angaben im zweiten Zug %+v", a.Effekte)
+	}
+	_ = d.BrecheZugAb()
+}

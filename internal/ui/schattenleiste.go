@@ -253,31 +253,39 @@ func (e *editor) zeichneSchattenLeiste(gtx layout.Context, x, y, breite, spalte 
 // meldet den Regler unter ziel und die Knöpfe stufe[nr] an und liefert das neue y.
 func (e *editor) zeichneSchattenRegler(gtx layout.Context, ziel *image.Rectangle, nr int, text string, w, bis float64, x, y, breite, spalte int) int {
 	k := &e.schattenL
+	return e.zeichneWertRegler(gtx, ziel, &k.stufe[nr], &k.stufeRahmen[nr], text, canvas.SchattenReglerLage(w, bis),
+		fmt.Sprintf(i18n.TK("status bar", "%d px"), int(math.Round(w))), x, y, breite, spalte)
+}
+
+// zeichneWertRegler zeichnet eine Zeile der Leiste mit Beschriftung, − , Regler an der Lage lage (0 bis 1), + und dem
+// Wert wert rechts; meldet den Regler unter ziel und die Knöpfe stufe an (Lagen in stufeRahmen) und liefert das neue y.
+// Gemeinsam für den Schatten der Ebenen und die Bildeffekte (ADR-0060 Nachtrag 7 Punkt 1).
+func (e *editor) zeichneWertRegler(gtx layout.Context, ziel *image.Rectangle, stufe *[2]widget.Clickable, stufeRahmen *[2]image.Rectangle,
+	text string, lage float64, wert string, x, y, breite, spalte int) int {
 	hoch, schiene, wertBreite, kb := gtx.Dp(26), gtx.Dp(4), gtx.Dp(44), gtx.Dp(22)
 	e.seiteText(gtx, text, 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
 	minus := image.Rect(x+spalte, y, x+spalte+kb, y+hoch)
 	plus := image.Rect(x+breite-wertBreite-kb, y, x+breite-wertBreite, y+hoch)
 	for j, r := range []image.Rectangle{minus, plus} {
-		k.stufeRahmen[nr][j] = r
+		stufeRahmen[j] = r
 		rnd := farbeLinie
-		if k.stufe[nr][j].Hovered() {
+		if stufe[j].Hovered() {
 			rnd = farbeNebentext
 		}
 		paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
 		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
 		e.textMittig(gtx, [2]string{"−", "+"}[j], 14, farbeText, r)
-		e.knopfAn(gtx, &k.stufe[nr][j], r)
+		e.knopfAn(gtx, &stufe[j], r)
 	}
 	links, rechts := minus.Max.X+gtx.Dp(6), plus.Min.X-gtx.Dp(6)
 	*ziel = image.Rect(links, y+gtx.Dp(5), rechts, y+hoch-gtx.Dp(5))
 	mitte := y + hoch/2
-	px := links + int(math.Round(canvas.SchattenReglerLage(w, bis)*float64(rechts-links)))
+	px := links + int(math.Round(lage*float64(rechts-links)))
 	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(links, mitte-schiene/2, rechts, mitte+schiene/2)).Op())
 	paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(image.Rect(links, mitte-schiene/2, px, mitte+schiene/2)).Op())
 	b := gtx.Dp(3)
 	marke(gtx, image.Rect(max(links, px-b), ziel.Min.Y+gtx.Dp(1), min(rechts, px+b), ziel.Max.Y-gtx.Dp(1)))
 	reglerAnmelden(gtx, ziel, *ziel)
-	wert := fmt.Sprintf(i18n.TK("status bar", "%d px"), int(math.Round(w)))
 	e.textMittig(gtx, wert, 13, farbeText, image.Rect(x+breite-wertBreite, y, x+breite, y+hoch))
 	return y + hoch + gtx.Dp(6)
 }

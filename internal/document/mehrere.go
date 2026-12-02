@@ -210,6 +210,9 @@ func (z *zug) gehoert(id int) bool {
 
 // altVon liefert den Stand vor dem Zug des Objekts id (nil: nicht Teil des Zugs bzw. neues Objekt).
 func (z *zug) altVon(id int) (Objekt, bool) {
+	if z.effekte != nil { // ein Zug über die Bildeffekte berührt kein Objekt
+		return nil, false
+	}
 	if z.mehrere != nil {
 		for _, a := range z.mehrere {
 			if a.Kennung() == id {

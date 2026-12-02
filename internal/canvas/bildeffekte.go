@@ -34,8 +34,8 @@ func (s *Sitzung) BildeffektAn(w Bildeffekt) bool {
 	}
 }
 
-// KannBildeffekt meldet, ob SchalteBildeffekt etwas tun darf: kein Zug, kein Speichern.
-func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.gesperrt() }
+// KannBildeffekt meldet, ob SchalteBildeffekt etwas tun darf: kein Zug (auch an einem Regler), kein Speichern.
+func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.Zieht() && !s.gesperrt() }
 
 // SchalteBildeffekt schaltet den Effekt w um als einen Rückgängig-Schritt. Zurück kommen, ob er danach an ist, und ob
 // sich etwas geändert hat.
@@ -66,11 +66,9 @@ func (s *Sitzung) SchalteBildeffekt(w Bildeffekt) (an, ok bool) {
 			e.Schatten = document.StandardBildschatten(float64(f))
 		}
 	}
-	vor := s.D.Stand()
-	if s.D.SetzeBildeffekte(e) != nil {
+	if !s.setzeEffekte(e) { // über dem Budget nicht (ADR-0060 Nachtrag 7 Punkt 5)
 		return an, false
 	}
-	s.merkeAenderung(vor)
 	return !an, true
 }
 

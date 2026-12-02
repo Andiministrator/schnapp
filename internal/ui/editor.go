@@ -190,6 +190,7 @@ func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettun
 	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 	e := &editor{w: new(app.Window), thema: th, s: canvas.NeueSitzung(d), titel: titel, speichern: speichern, rettung: rettung,
 		ohneGrenze: exportOhneGrenze.Load(), fokusHolen: true}
+	e.s.EffektePassen = render.EffektePassen // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
 	// Systemschriften im Hintergrund suchen, damit die Schriftliste sie kennt (ADR-0021 Nachtrag 10 Punkt 3).
 	fonts.StarteSuche(e.w.Invalidate)
 	e.stileLaden()
@@ -371,6 +372,7 @@ type editor struct {
 	frei   freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
 	// schattenL: Abschnitt „Shadow“ der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, schattenleiste.go).
 	schattenL schattenLeiste
+	effektL   effektLeiste // Abschnitt „Image effects“ (ADR-0060 Nachtrag 7, bildeffekteleiste.go)
 	// kontext: Kontextmenü der Leinwand (ADR-0038, kontext.go); leinwandUrsprung ist die linke obere Ecke der Leinwand im
 	// Fenster beim letzten Zeichnen (Rechtsklicks kommen in Leinwandkoordinaten).
 	kontext          kontextMenue
@@ -3056,6 +3058,9 @@ func (e *editor) tasten(gtx layout.Context) {
 		if !e.s.TextLaeuft() && e.scheibeTaste(gtx, k) {
 			continue // Pfeile an der Richtungsscheibe des Schattens (ADR-0031 Nachtrag 13)
 		}
+		if !e.s.TextLaeuft() && e.effektScheibeTaste(gtx, k) {
+			continue // ebenso an der Scheibe des Schlagschattens der Bildeffekte (ADR-0060 Nachtrag 7)
+		}
 		if !e.s.TextLaeuft() && e.farbfeldTaste(gtx, k) {
 			continue // Entf an einem Farbfeld (Karte #364)
 		}
@@ -3126,6 +3131,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.lupe.alle()...)
 	alle = append(alle, &e.spitze.knopf, &e.frei.knopf)
 	alle = append(alle, e.schattenL.alle()...)
+	alle = append(alle, e.effektL.alle()...)
 	alle = append(alle, e.strichart.alle()...)
 	alle = append(alle, e.lupenform.alle()...)
 	alle = append(alle, e.blasenform.alle()...)

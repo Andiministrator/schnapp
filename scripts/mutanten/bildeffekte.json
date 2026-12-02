@@ -213,8 +213,8 @@
     "name": "BE31 Version ohne Effekte",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\tif !d.Bildeffekte().Leer() {\n\t\tv = max(v, versionEffekte)\n\t}",
-    "neu": "\tif false {\n\t\tv = max(v, versionEffekte)\n\t}"
+    "alt": "\tif !d.BildeffekteOhneZug().Leer() { // ein laufender Zug zählt nicht (ADR-0060 Nachtrag 7 Punkt 4)\n\t\tv = max(v, versionEffekte)",
+    "neu": "\tif false { // ein laufender Zug zählt nicht (ADR-0060 Nachtrag 7 Punkt 4)\n\t\tv = max(v, versionEffekte)"
   },
   {
     "name": "BE32 s:ecken nicht geschrieben",
@@ -297,8 +297,8 @@
     "name": "BE43 Schalten im Zug",
     "datei": "internal/canvas/bildeffekte.go",
     "paket": "./internal/canvas",
-    "alt": "func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.gesperrt() }",
-    "neu": "func (s *Sitzung) KannBildeffekt() bool { return !s.gesperrt() }"
+    "alt": "func (s *Sitzung) KannBildeffekt() bool { return s.zug == keinZug && !s.Zieht() && !s.gesperrt() }",
+    "neu": "func (s *Sitzung) KannBildeffekt() bool { return !s.Zieht() && !s.gesperrt() }"
   },
   {
     "name": "BE44 Fußzeile nur mit Skala",
@@ -353,8 +353,8 @@
     "name": "BE51 Skalieren an der Ansicht (KM1)",
     "datei": "internal/render/skala.go",
     "paket": "./internal/render",
-    "alt": "g, a := d.EffektGroesse(), d.AusgabeGroesse()",
-    "neu": "g, a := d.Groesse(), d.AusgabeGroesse()"
+    "alt": "return skalierKostenVon(d.EffektGroesse(), d.AusgabeGroesse())",
+    "neu": "return skalierKostenVon(d.Groesse(), d.AusgabeGroesse())"
   },
   {
     "name": "BE52 Schattenkosten an der Ansicht (KM20)",
@@ -649,5 +649,355 @@
     "paket": "./internal/render",
     "alt": "\tif es.puls {\n\t\tsaveprogress.Puls()\n\t}",
     "neu": "\tif true {\n\t\tsaveprogress.Puls()\n\t}"
+  },
+  {
+    "name": "BE96 Zug über Effekte bei laufendem Zug",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "func (d *Dokument) BeginneEffektZug() error {\n\tif d.zug != nil {",
+    "neu": "func (d *Dokument) BeginneEffektZug() error {\n\tif false && d.zug != nil {"
+  },
+  {
+    "name": "BE97 EffektZugSetze ohne Prüfung",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif err := PruefeBildeffekte(e); err != nil {\n\t\treturn err\n\t}\n\td.effekte = e.norm()",
+    "neu": "\td.effekte = e.norm()"
+  },
+  {
+    "name": "BE98 EffektZugSetze ohne norm",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\td.effekte = e.norm()\n\treturn nil",
+    "neu": "\td.effekte = e\n\treturn nil"
+  },
+  {
+    "name": "BE99 gleicher Stand wird ein Schritt",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif neu == alt {\n\t\treturn\n\t}\n\td.effekte = alt",
+    "neu": "\td.effekte = alt"
+  },
+  {
+    "name": "BE100 BildeffekteOhneZug zeigt den Zug",
+    "datei": "internal/document/bildeffekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif d.EffektZugLaeuft() {\n\t\treturn *d.zug.effekte",
+    "neu": "\tif false && d.EffektZugLaeuft() {\n\t\treturn *d.zug.effekte"
+  },
+  {
+    "name": "BE101 Abbruch stellt Effekte nicht her",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\tif z.effekte != nil {\n\t\td.effekte = *z.effekte\n\t\treturn nil",
+    "neu": "\tif z.effekte != nil {\n\t\treturn nil"
+  },
+  {
+    "name": "BE103 Angaben schreiben den Zug",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\ts.bildeffekte(d.BildeffekteOhneZug())",
+    "neu": "\ts.bildeffekte(d.Bildeffekte())"
+  },
+  {
+    "name": "BE104 Version zählt den Zug",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif !d.BildeffekteOhneZug().Leer() {",
+    "neu": "\tif !d.Bildeffekte().Leer() {"
+  },
+  {
+    "name": "BE105 EffektePassen ohne Skalieren",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\treturn effektKostenVon(g, e)+skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt",
+    "neu": "\treturn effektKostenVon(g, e)+0*skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt"
+  },
+  {
+    "name": "BE106 EffektePassen echt kleiner",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) <= grenzen.gesamt",
+    "neu": "skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala)) < grenzen.gesamt"
+  },
+  {
+    "name": "BE107 Abschnitt auch mit Auswahl",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.Werkzeug == WerkzeugAuswahl && s.Auswahl == 0 && s.zug != zugText",
+    "neu": "return s.Werkzeug == WerkzeugAuswahl && s.zug != zugText"
+  },
+  {
+    "name": "BE108 Farbziel bleibt bei ausgeschaltetem Effekt",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif an(s.effektFeld) {\n\t\treturn s.effektFeld, true\n\t}",
+    "neu": "\tif true {\n\t\treturn s.effektFeld, true\n\t}"
+  },
+  {
+    "name": "BE109 kein Wechsel zum anderen Ziel",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif an(anders) {\n\t\treturn anders, true\n\t}",
+    "neu": "\tif false && an(anders) {\n\t\treturn anders, true\n\t}"
+  },
+  {
+    "name": "BE110 Farbziel ohne Effekt wählbar",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif f == FeldRahmen && e.Rahmen == 0 || f == FeldBildschatten && !e.Schatten.An {\n\t\treturn false\n\t}",
+    "neu": "\tif false && (f == FeldRahmen && e.Rahmen == 0 || f == FeldBildschatten && !e.Schatten.An) {\n\t\treturn false\n\t}"
+  },
+  {
+    "name": "BE111 Budget nicht geprüft",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.effektePassen(e) {\n\t\ts.effekteAbgelehnt = true\n\t\treturn false\n\t}\n\tvor := s.D.Stand()",
+    "neu": "\tvor := s.D.Stand()"
+  },
+  {
+    "name": "BE112 Ablehnung nicht gemeldet",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.effekteAbgelehnt = true\n\t\treturn false",
+    "neu": "\t\treturn false"
+  },
+  {
+    "name": "BE113 Meldung bleibt stehen",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.effekteAbgelehnt = false\n\treturn a",
+    "neu": "\treturn a"
+  },
+  {
+    "name": "BE114 Rahmenregler ohne Faktor",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn min(EffektRahmenRegler*f, document.MaxRahmen)",
+    "neu": "\t\treturn min(EffektRahmenRegler, document.MaxRahmen)"
+  },
+  {
+    "name": "BE115 Eckenregler ohne Faktor",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn min(EffektEckenRegler*f, document.MaxEcken)",
+    "neu": "\t\treturn min(EffektEckenRegler, document.MaxEcken)"
+  },
+  {
+    "name": "BE116 Breite bis 0",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif w == EffektWertRahmen || w == EffektWertEcken {\n\t\treturn 1",
+    "neu": "\tif false {\n\t\treturn 1"
+  },
+  {
+    "name": "BE118 Stufe an ausgeschaltetem Effekt",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif dir == 0 || !s.effektAn(w) {",
+    "neu": "\tif dir == 0 {"
+  },
+  {
+    "name": "BE119 Zug ohne Merker",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.merkeZugStil() // kein Werkzeug",
+    "neu": "\t// kein Werkzeug"
+  },
+  {
+    "name": "BE120 Zug ohne Kennzeichen",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "s.breiteZug, s.breiteZugObj, s.breiteZugEffekt, s.schattenZugText = true, false, true, nil",
+    "neu": "s.breiteZug, s.breiteZugObj, s.breiteZugEffekt, s.schattenZugText = true, false, false, nil"
+  },
+  {
+    "name": "BE121 Zug über dem Budget übernommen",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.effektePassen(e) {\n\t\ts.effekteAbgelehnt = true\n\t\treturn\n\t}",
+    "neu": "\tif !s.effektePassen(e) {\n\t\ts.effekteAbgelehnt = true\n\t}"
+  },
+  {
+    "name": "BE122 Lage nicht begrenzt",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tv := lo + math.Max(0, math.Min(1, lage))*(hi-lo)",
+    "neu": "\tv := lo + lage*(hi-lo)"
+  },
+  {
+    "name": "BE123 Richtung ohne Raster",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif w, ok := SchattenWinkelZu(dx, dy, frei); ok {",
+    "neu": "\tif w, ok := SchattenWinkelZu(dx, dy, true); ok {"
+  },
+  {
+    "name": "BE124 Reglerlage nicht begrenzt",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn math.Max(0, math.Min(1, (s.EffektWertVon(w)-lo)/(hi-lo)))",
+    "neu": "\treturn (s.EffektWertVon(w)-lo)/(hi-lo)"
+  },
+  {
+    "name": "BE125 Ende des Effekt-Zugs vergessen",
+    "datei": "internal/canvas/breitezug.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.breiteZugObj || s.breiteZugEffekt { // auch der Zug",
+    "neu": "\tif s.breiteZugObj { // auch der Zug"
+  },
+  {
+    "name": "BE126 Abbruch des Effekt-Zugs vergessen",
+    "datei": "internal/canvas/breitezug.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.breiteZugObj || s.breiteZugEffekt {\n\t\ts.breiteZugObj, s.breiteZugEffekt = false, false",
+    "neu": "\tif s.breiteZugObj {\n\t\ts.breiteZugObj, s.breiteZugEffekt = false, false"
+  },
+  {
+    "name": "BE127 Farbzug setzt im Effektmodus das Werkzeug",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.farbZugEffekt {\n\t\ts.effektZugSetze(",
+    "neu": "\tif false && s.farbZugEffekt {\n\t\ts.effektZugSetze("
+  },
+  {
+    "name": "BE128 SetzeFarbe färbt das Werkzeug",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif f, ok := s.effektFeldAktiv(); ok { // Rahmen oder Schlagschatten",
+    "neu": "\tif f, ok := s.effektFeldAktiv(); false && ok { // Rahmen oder Schlagschatten"
+  },
+  {
+    "name": "BE129 Effektfeld nicht aktiv",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif f, ok := s.effektFeldAktiv(); ok { // Farbe der Bildeffekte",
+    "neu": "\tif f, ok := s.effektFeldAktiv(); false && ok { // Farbe der Bildeffekte"
+  },
+  {
+    "name": "BE130 Schalter ohne Budget",
+    "datei": "internal/canvas/bildeffekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.setzeEffekte(e) { // über dem Budget",
+    "neu": "\tif s.D.SetzeBildeffekte(e) != nil { // über dem Budget"
+  },
+  {
+    "name": "BE131 Abschnitt fehlt im Inhalt",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.bildeffektModus() {\n\t\t\t_, i.Farbe = s.effektFeldAktiv()",
+    "neu": "\t\tif false {\n\t\t\t_, i.Farbe = s.effektFeldAktiv()"
+  },
+  {
+    "name": "BE132 Editor ohne Budget",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.s.EffektePassen = render.EffektePassen // Bildeffekte",
+    "neu": "\t// Bildeffekte"
+  },
+  {
+    "name": "BE133 Wechsel ohne Budget",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "\te.s.EffektePassen = render.EffektePassen\n",
+    "neu": "\te.s.EffektePassen = nil\n\t_ = render.EffektePassen\n"
+  },
+  {
+    "name": "BE134 Kästchen ohne Wirkung",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif an, ok := e.s.SchalteBildeffekt(w); ok {\n\t\t\t\te.melde(bildeffektMeldung(w, an), false)\n\t\t\t}",
+    "neu": "\t\t\t_ = w"
+  },
+  {
+    "name": "BE135 Stufen ohne Wirkung",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.s.EffektStufe(canvas.EffektWert(i), dir)",
+    "neu": "\t\t\t\t_ = dir"
+  },
+  {
+    "name": "BE136 Farbfeld zeigt den Farbwähler nicht",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true",
+    "neu": ""
+  },
+  {
+    "name": "BE137 Ablehnung ohne Meldung",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.melde(i18n.T(\"The effects would be too large for this image.\"), true)",
+    "neu": ""
+  },
+  {
+    "name": "BE138 Pfeil an der Scheibe ohne Wirkung",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase key.NameRightArrow, key.NameUpArrow:\n\t\te.s.EffektRichtungStufe(1)",
+    "neu": "\tcase key.NameRightArrow, key.NameUpArrow:"
+  },
+  {
+    "name": "BE139 Scheibe ohne Fokus",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tgtx.Execute(key.FocusCmd{Tag: &k.scheibe})",
+    "neu": ""
+  },
+  {
+    "name": "BE140 Loslassen beendet den Zug nicht",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.s.BeendeBreiteZug()\n\t\t\t\tk.zieht = 0",
+    "neu": "\t\t\t\tk.zieht = 0"
+  },
+  {
+    "name": "BE141 zieht nicht gesetzt",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tk.zieht = art + 1\n",
+    "neu": "\t\t\t\tk.zieht = 1\n"
+  },
+  {
+    "name": "BE142 Regler ohne Wirkung",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.s.EffektZiehe(canvas.EffektWert(art), float64(p.X)/float64(r.Dx()))",
+    "neu": ""
+  },
+  {
+    "name": "BE143 Regler des Rahmens fehlt",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tregler(canvas.EffektWertRahmen, i18n.TK(\"image effects\", \"Width\"))",
+    "neu": ""
+  },
+  {
+    "name": "BE144 Farbfeld des Schattens fehlt",
+    "datei": "internal/ui/bildeffekteleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfarbe(1, canvas.FeldBildschatten)",
+    "neu": ""
+  },
+  {
+    "name": "BE145 Reiter Shadow fehlt",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\treiter(paarEffSchatten, f)",
+    "neu": ""
+  },
+  {
+    "name": "BE146 Reiter Shadow ohne Wirkung",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tif k.paar[paarEffSchatten].Clicked(gtx) && an() {",
+    "neu": "\tif k.paar[paarEffSchatten].Clicked(gtx) && false && an() {"
+  },
+  {
+    "name": "BE147 Lagen nicht geleert",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\te.effektL.leeren()\n",
+    "neu": ""
   }
 ]

@@ -20,6 +20,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
+	"github.com/Andiministrator/schnapp/internal/render"
 )
 
 // Geoeffnet ist ein Dokument samt allem, was der Editor zum Speichern braucht: beim Start und nach jedem Wechsel.
@@ -338,6 +339,7 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	einrasten, navigator := e.s.EinrastenAn(), e.s.NavigatorAn()
 	alt := e.s
 	e.s = canvas.NeueSitzung(g.Dokument)
+	e.s.EffektePassen = render.EffektePassen
 	e.werkzeugStileMitnehmen(alt) // Stil je Werkzeug bleibt beim Wechsel (ADR-0041 Punkt 4)
 	// Die neue Aufnahme hat den Tastaturfokus (F-907), außer der Wechsel kam per Taste aus der Leiste: dort bleibt er
 	// (F-912, F-918). Die volle Ansicht hält ihn, solange sie offen ist.

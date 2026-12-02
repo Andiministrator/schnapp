@@ -1,0 +1,39 @@
+# Sichtprobe ADR-0060 Nachtrag 7 (Karte #420): Abschnitt „Bildeffekte“ der rechten Leiste bei Auswählen ohne Auswahl.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/bildeffekte-leiste-420.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Die Leiste bleibt offen (dieses Drehbuch braucht sie); Koordinaten für 1600 × 1000.
+# Erwartet:
+#  01 Abschnitt „BILDEFFEKTE“ unter dem Hinweis mit drei leeren Kästchen „Rahmen“, „Abgerundete Ecken“, „Schlagschatten“.
+#  02 Rahmen an: Zeilen „Breite“ (− Regler + „4 px“) und „Farbe“; dunkelgrauer Rahmen um das Bild, Fußzeile „Rahmen an“.
+#  03 Regler bis ans Ende gezogen: „40 px“, breiter Rahmen; Ecken an: „Radius 12 px“.
+#  04 Klick auf „Farbe“: Abschnitt „FARBE“ mit genau einem Reiter „Rahmen“ (grün), Hex #333333.
+#  05 Klick in die Farbfläche oben rechts: Rahmen rot, Hex ändert sich.
+#  06 Schlagschatten an: Scheibe „135°“, „Abstand 6 px“, „Weichheit 16 px“, „Farbe“; Reiter „Rahmen“ und „Schatten“.
+#  07 Klick rechts auf die Scheibe: „180°“, der Schatten fällt nach rechts.
+#  08 Dreimal Strg+Z: Richtung, Schatten und Farbe zurück; der Rahmen ist wieder grau und 40 px breit.
+warte 800
+foto 01-abschnitt
+klick 1325 167
+warte 400
+foto 02-rahmen
+ziehe 1438 202 1530 202
+warte 300
+klick 1325 269
+warte 400
+foto 03-breite-ecken
+klick 1417 234
+warte 500
+foto 04-farbe-rahmen
+klick 1505 470
+warte 500
+foto 05-rahmen-rot
+klick 1325 339
+warte 600
+foto 06-schatten
+klick 1451 389
+warte 500
+foto 07-richtung
+taste Strg+Z
+taste Strg+Z
+taste Strg+Z
+warte 600
+foto 08-rueckgaengig

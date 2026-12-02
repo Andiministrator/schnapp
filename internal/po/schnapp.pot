@@ -1166,6 +1166,66 @@ msgstr ""
 msgid "Open the library (%s)"
 msgstr ""
 
+#: internal/ui/bildeffekteleiste.go
+msgid "The effects would be too large for this image."
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go
+msgid "Image effects"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
+msgctxt "status bar"
+msgid "%d px"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+msgctxt "shadow"
+msgid "Color"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
+msgid "Border"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go
+msgctxt "image effects"
+msgid "Width"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
+msgid "Rounded corners"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go
+msgctxt "image effects"
+msgid "Radius"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
+msgid "Drop shadow"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+msgctxt "shadow"
+msgid "Direction"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+msgctxt "shadow"
+msgid "%d°"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+msgctxt "shadow"
+msgid "Distance"
+msgstr ""
+
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+msgctxt "shadow"
+msgid "Softness"
+msgstr ""
+
 #: internal/ui/bildschirmfarbe.go
 msgid "Please wait a moment, then try again."
 msgstr ""
@@ -2110,7 +2170,7 @@ msgid "No fill"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "No border"
+msgid "No outline"
 msgstr ""
 
 #: internal/ui/farbfelder.go
@@ -2149,6 +2209,11 @@ msgstr ""
 #: internal/ui/farbwaehler.go
 msgctxt "color field"
 msgid "Shadow"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Border"
 msgstr ""
 
 #: internal/ui/farbwaehler.go internal/ui/oberflaeche.go
@@ -2857,18 +2922,6 @@ msgid "Original size"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
-msgid "Border"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Rounded corners"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Drop shadow"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
 msgid "Select layer above"
 msgstr ""
 
@@ -3132,36 +3185,6 @@ msgstr ""
 #: internal/ui/schattenleiste.go
 msgctxt "shadow"
 msgid "Shadow"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "Direction"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "%d°"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "Distance"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "Softness"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "Color"
-msgstr ""
-
-#: internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
-msgctxt "status bar"
-msgid "%d px"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

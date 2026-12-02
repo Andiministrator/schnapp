@@ -195,8 +195,8 @@ func TestFarbpaarKeineAmSpotlightRand(t *testing.T) {
 	}
 	l.maus(pointer.Move, mittenPunkt(k.paarRahmen[paarKeine]), 0)
 	l.setle()
-	if k.ff.hinweis != "No border" {
-		t.Errorf("Hinweis %q, Soll „No border“", k.ff.hinweis)
+	if k.ff.hinweis != "No outline" {
+		t.Errorf("Hinweis %q, Soll „No outline“", k.ff.hinweis)
 	}
 	l.klick(mittenPunkt(k.paarRahmen[paarKeine]))
 	o, _ := l.e.s.D.Objekt(id)

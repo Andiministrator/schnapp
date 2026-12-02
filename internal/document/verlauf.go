@@ -301,6 +301,9 @@ type zug struct {
 	id  int
 	// mehrere: Zug über mehrere Objekte (gemeinsam verschieben, ADR-0039), je ihr Stand davor; nil: ein Objekt (alt, id).
 	mehrere []Objekt
+	// effekte: Zug über die Bildeffekte (Regler der rechten Leiste, ADR-0060 Nachtrag 7), ihr Stand davor; nil: ein
+	// Zug über Objekte.
+	effekte *Bildeffekte
 }
 
 // BeginneNeuenZug fügt o für die Dauer des Zugs ein (z. B. einen Pfeil, der gerade aufgezogen wird) und liefert
@@ -350,7 +353,7 @@ func (d *Dokument) ZugSetze(o Objekt) error {
 	if d.zug == nil {
 		return ErrKeinZug
 	}
-	if d.zug.mehrere != nil || o.Kennung() != d.zug.id {
+	if d.zug.mehrere != nil || d.zug.effekte != nil || o.Kennung() != d.zug.id {
 		return fmt.Errorf("document: Zug gilt Objekt %d, nicht %d", d.zug.id, o.Kennung())
 	}
 	if err := o.pruefe(); err != nil {
@@ -371,6 +374,10 @@ func (d *Dokument) BeendeZug() error {
 	}
 	z := d.zug
 	d.zug = nil
+	if z.effekte != nil {
+		d.beendeEffektZug(*z.effekte)
+		return nil
+	}
 	if z.mehrere != nil {
 		d.beendeMehrere(z)
 		return nil
@@ -397,6 +404,10 @@ func (d *Dokument) BrecheZugAb() error {
 	}
 	z := d.zug
 	d.zug = nil
+	if z.effekte != nil {
+		d.effekte = *z.effekte
+		return nil
+	}
 	if z.mehrere != nil {
 		d.brecheMehrereAb(z)
 		return nil

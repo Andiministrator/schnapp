@@ -269,6 +269,9 @@ func (s *Sitzung) SetzeFarbe(c color.NRGBA) bool {
 	if s.Zieht() || s.gesperrt() { // während des Speicherns auch keine neue Farbe (F-280): Bearbeiten ruht ganz
 		return false
 	}
+	if f, ok := s.effektFeldAktiv(); ok { // Rahmen oder Schlagschatten der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
+		return s.setzeEffekte(mitEffektFarbe(s.D.Bildeffekte(), f, c))
+	}
 	s.feldAufgeben()
 	f := s.AktivesFeld()
 	if s.stilMehrere() { // alle gewählten mit diesem Feld (ADR-0039 Nachtrag 4)

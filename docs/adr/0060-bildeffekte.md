@@ -204,3 +204,56 @@ Kommt eine Rechnung der Vorschau während des Zuschneidens an und gehört zu den
 Bild (nicht gezeigt) und zeigt es nach dem Zuschneiden ohne neue Rechnung (`effektAbholen`); vorher wurde es verworfen
 und neu gerechnet. Test `TestEffektVorschauZuschneidenWaehrendRechnung`, Mutanten BE93, BE94. Die Verify-Befunde
 F-1257 bis F-1260 sind damit abgenommen.
+
+## Nachtrag 7 (02.12.2026): Feineinstellung in der rechten Leiste (Teil 2, Karte #420)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Punkt 10 sah Teil 2 vor, Andi 30.11.: „arbeite selbstständig“).
+
+1. **Abschnitt „Image effects“** (deutsch „Bildeffekte“) der rechten Leiste, solange das Werkzeug Auswählen ohne
+   gewähltes Objekt und ohne Texteingabe aktiv ist (`canvas.SeitenInhalt.Bildeffekte`), unter dem Hinweis „Nothing
+   selected“. Drei Kästchen wie „Shadow“ der Ebenen: „Border“, „Rounded corners“, „Drop shadow“; ein Kästchen schaltet
+   wie der Menüeintrag (`SchalteBildeffekt`, Voreinstellung mal Faktor). Ist ein Effekt an, stehen darunter:
+   - Border: „Width“ (− , Regler, +, Wert in px) und „Color“ (Farbfeld);
+   - Rounded corners: „Radius“ (− , Regler, +);
+   - Drop shadow: „Direction“ (Scheibe wie beim Ebenenschatten, 15°-Raster, Umschalt frei, Pfeile mit Fokus),
+     „Distance“, „Softness“ (− , Regler, +) und „Color“.
+   Regler und Felder sind dieselben Bausteine wie beim Schatten der Ebenen (`zeichneWertRegler`, `zeichneScheibe`).
+2. **Bereiche** bei Faktor 1, mal Faktor des Originals wie die Voreinstellungen: Breite 1 bis 40 px, Radius 1 bis
+   80 px, Länge 0 bis 40 px, Weich 0 bis 20 px, je höchstens `MaxRahmen`, `MaxEcken`, `MaxSchattenLaenge`,
+   `MaxSchattenWeich`. Breite und Radius beginnen bei 1: 0 hieße „aus“, und der Abschnitt klappte mitten im Ziehen zu;
+   ausschalten geht über das Kästchen. Größere Werte aus einer Datei stehen am Ende des Reglers. − / + ändern um einen
+   ganzen Pixel (Tastaturweg).
+3. **Farbe über den Farbwähler:** zwei neue Farbziele `canvas.FeldRahmen` und `canvas.FeldBildschatten`. Ein Klick auf
+   „Color“ eines Effekts wählt sein Ziel, klappt den Abschnitt „Color“ auf und rollt ihn ins Bild (wie beim Schatten
+   der Ebenen). Der Abschnitt erscheint bei den Bildeffekten erst dann (`SeitenInhalt.Farbe`) und zeigt als Reiter
+   „Border“ und „Shadow“, soweit an; „Keine“ und Tauschen gibt es dort nicht (ein durchsichtiger Rahmen vergrößerte das
+   Bild unsichtbar). Fläche, Regler, Hex, Deckkraft, Pipette, zuletzt benutzte und eigene Farbfelder wirken auf das
+   gewählte Ziel; das Farbpaar eines Werkzeugs bleibt unberührt.
+4. **Ein Schritt je Änderung, ein Zug je Ziehen:** Kästchen, − / +, Pfeile und Farbfelder setzen die Effekte als einen
+   Rückgängig-Schritt. Ziehen an Regler, Scheibe oder im Farbwähler ist ein Zug am Dokument
+   (`Dokument.BeginneEffektZug`, `EffektZugSetze`, beendet und abgebrochen wie der Zug eines Objekts mit `BeendeZug`
+   bzw. `BrecheZugAb`): Die Vorschau ändert sich mit, Loslassen ergibt einen Schritt (keinen, wenn alles gleich blieb),
+   Esc und Zeiger-Cancel stellen her. Rettungskopie und Speichern sehen den Stand vor dem Zug
+   (`Dokument.BildeffekteOhneZug`, wie `ObjekteOhneZug`, F-409); Rückgängig, Abzug und `SetzeBildeffekte` warten wie
+   bei jedem Zug.
+5. **Budget** (Nebenbefund aus F-1241): Effekte, deren Kosten mit der Ausgabeskala allein das Budget des Renderers
+   überschreiten (`render.EffektePassen`, nur Rechnen, kein Trockenlauf), nimmt die Sitzung nicht an
+   (`Sitzung.EffektePassen`, von der Oberfläche gesetzt; ohne: keine Prüfung). Ein Kästchen, − / + oder Menüeintrag
+   tut dann nichts, und die Fußzeile sagt „The effects would be too large for this image.“; im Zug bleibt der letzte
+   passende Wert stehen, der Regler hält an. Was erst zusammen mit den Objekten über das Budget kommt, meldet wie
+   bisher der Export.
+6. **Begriffe** (Sitzungs-QA 30.11. Q-11): „Border“/„Rahmen“ gehört dem Bildeffekt, „Rand“ bleibt „margin“
+   (ADR-0059). Der Hinweis am Feld „Keine“ des Spotlights heißt künftig „No outline“/„Kein Umriss“ statt „No
+   border“/„Kein Rand“.
+7. **Sichtprobe der Vorschau im Hintergrund** (F-1274): Drehbuch `scripts/drehbuecher/bildeffekte-gross-421.txt` mit
+   einem Testbild 2600 × 1800, das `go run ./scripts/testbild-gross ZIEL.png` erzeugt (kein großes PNG im Repo);
+   gefahren am 02.12.: Rahmen, Ecken und Schatten erscheinen ohne weitere Eingabe, Zuschneiden zeigt keine Effekte,
+   Rückgängig nimmt den Schatten. Sichtprobe der Leiste: `scripts/drehbuecher/bildeffekte-leiste-420.txt`.
+8. **Vorschau beim Ziehen** (gemessen 02.12., `TestEffektMessung` mit `SCHNAPP_MESSUNG=1`): Unter `effektSofort`
+   (4 Mi Pixel) rechnet die Vorschau im Bild. An den Enden aller Regler (Rahmen 40, Ecken 80, Schatten 40/20 mal
+   Faktor) kostet `render.Effektrand` 8 ms bei 1000 × 1000, 9 ms bei 1920 × 1080 und 13 ms bei 2400 × 1600; Ziehen
+   bleibt flüssig, eine Drossel ist nicht nötig. Darüber rechnet die Vorschau wie bisher im Hintergrund, höchstens
+   eine Rechnung zugleich (Nachtrag 4): Beim Ziehen springt sie dort zum jeweils letzten fertigen Stand.
+9. **Tests und Mutanten:** `internal/canvas/bildeffekteleiste_test.go`, `internal/document/effektzug_test.go`,
+   `internal/render/effektepassen_test.go`, `TestBildeffekteImZugNichtGeschrieben` (fileformat),
+   `internal/ui/bildeffekteleiste_test.go`; Mutanten BE96 bis BE147 ohne BE102 und BE117 in `scripts/mutanten/bildeffekte.json` (gleichwertig: Kennungen beginnen bei 1, und das Dokument prüft `MaxRahmen` ein zweites Mal).

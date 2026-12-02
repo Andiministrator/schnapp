@@ -194,6 +194,15 @@ func (s *Sitzung) BeginneFarbZug() bool {
 	if s.Zieht() || s.gesperrt() {
 		return false
 	}
+	if _, ok := s.effektFeldAktiv(); ok { // Farbe der Bildeffekte: Zug am Dokument (ADR-0060 Nachtrag 7 Punkt 4)
+		if s.D.BeginneEffektZug() != nil {
+			return false
+		}
+		s.merkeZugStil() // kein Werkzeug ist beteiligt; ein alter Merker darf beim Abbruch nichts herstellen
+		s.hsv, s.hsvGemerkt = s.FarbeHSV(), true
+		s.farbZug, s.farbZugObjekt, s.farbZugText, s.farbZugEffekt, s.farbZugVor = true, false, nil, true, s.D.Stand()
+		return true
+	}
 	s.feldAufgeben()
 	s.hsv, s.hsvGemerkt = s.FarbeHSV(), true
 	s.farbZug, s.farbZugObjekt, s.farbZugText = true, false, nil
@@ -225,6 +234,10 @@ func (s *Sitzung) FarbZugHSV(h HSV, a uint8) {
 	s.hsv, s.hsvGemerkt = h, true
 	c := h.Farbe(a)
 	f := s.AktivesFeld()
+	if s.farbZugEffekt {
+		s.effektZugSetze(mitEffektFarbe(s.D.Bildeffekte(), f, c))
+		return
+	}
 	if s.mehrZug != nil {
 		s.mehrZugSetze(func(o document.Objekt) document.Objekt { return UmgefaerbtIn(o, f, c) },
 			func(w Werkzeug) { s.merkePaarFarbe(w, f, c) })
@@ -250,8 +263,8 @@ func (s *Sitzung) BeendeFarbZug() {
 		return
 	}
 	s.farbZug, s.mehrZug = false, nil
-	if s.farbZugObjekt {
-		s.farbZugObjekt = false
+	if s.farbZugObjekt || s.farbZugEffekt {
+		s.farbZugObjekt, s.farbZugEffekt = false, false
 		_ = s.D.BeendeZug()
 		s.merkeAenderung(s.farbZugVor)
 	}
@@ -266,8 +279,8 @@ func (s *Sitzung) BrecheFarbZugAb() {
 	}
 	s.farbZug, s.mehrZug = false, nil
 	s.zugStilZurueck()
-	if s.farbZugObjekt {
-		s.farbZugObjekt = false
+	if s.farbZugObjekt || s.farbZugEffekt {
+		s.farbZugObjekt, s.farbZugEffekt = false, false
 		_ = s.D.BrecheZugAb()
 	}
 	if s.zug == zugText && s.farbZugText != nil { // in der Texteingabe: Text wie vor dem Zug (Verify V-3)

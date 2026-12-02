@@ -1,0 +1,46 @@
+# Sichtprobe ADR-0060 Nachträge 3 und 7 (Karten #421, #420; F-1274): Bildeffekte mit einer Effektfläche über 4 Mi Pixel —
+# die Vorschau rechnet im Hintergrund und erscheint ohne weitere Eingabe (Wecker → Bild → effektAbholen).
+# Testbild erzeugen (kein großes PNG im Repo), dann:
+#   go run ./scripts/testbild-gross tmp/probe/effekt-gross.png
+#   scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/bildeffekte-gross-421.txt --bild tmp/probe/effekt-gross.png
+# Erwartet: 01 Rahmen, 02 Ecken, 03 Schatten sichtbar ohne weitere Eingabe; 04 nach Zuschneiden (C) keine Effekte;
+# 05 zurück zu Auswählen (V): Effekte wieder da; 06 Strg+Z: Schatten weg.
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Hoch
+taste Hoch
+taste Enter
+warte 800
+foto 01-rahmen
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Hoch
+taste Enter
+warte 800
+foto 02-ecken
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+taste Ende
+taste Enter
+warte 1200
+foto 03-schatten
+taste C
+warte 600
+foto 04-zuschneiden
+taste V
+warte 600
+foto 05-zurueck
+taste Strg+Z
+warte 800
+foto 06-rueckgaengig

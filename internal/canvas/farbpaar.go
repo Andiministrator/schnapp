@@ -17,10 +17,15 @@ import (
 type Farbfeld int
 
 const (
-	FeldVordergrund Farbfeld = iota // Linie, Schrift, Kreis der Nummer
-	FeldFuellung                    // Fläche des Kastens, Schild des Texts; Deckkraft 0 ist „keine“
-	FeldSchatten                    // Schatten der Ebene (ADR-0021 Nachtrag 26 Punkt 7), nur wenn er an ist
+	FeldVordergrund  Farbfeld = iota // Linie, Schrift, Kreis der Nummer
+	FeldFuellung                     // Fläche des Kastens, Schild des Texts; Deckkraft 0 ist „keine“
+	FeldSchatten                     // Schatten der Ebene (ADR-0021 Nachtrag 26 Punkt 7), nur wenn er an ist
+	FeldRahmen                       // Rahmen der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3), kein Feld eines Objekts
+	FeldBildschatten                 // Schlagschatten der Bildeffekte, ebenso
 )
+
+// istEffektFeld meldet, ob f ein Farbziel der Bildeffekte ist (kein Feld eines Objekts oder Werkzeugs).
+func istEffektFeld(f Farbfeld) bool { return f == FeldRahmen || f == FeldBildschatten }
 
 type farbpaar struct{ vorn, fuellung color.NRGBA }
 
@@ -71,6 +76,9 @@ func hatFuellung(o document.Objekt) bool {
 
 // objektFarbe ist die Farbe des Felds f an o (false: o hat dieses Feld nicht).
 func objektFarbe(o document.Objekt, f Farbfeld) (color.NRGBA, bool) {
+	if istEffektFeld(f) {
+		return color.NRGBA{}, false
+	}
 	if f == FeldSchatten {
 		return o.Ebenenwerte().Schatten.Farbe, true
 	}
@@ -112,6 +120,9 @@ func objektFarbe(o document.Objekt, f Farbfeld) (color.NRGBA, bool) {
 
 // UmgefaerbtIn liefert o mit der Farbe c im Feld f; hat o dieses Feld nicht, bleibt o, wie es ist.
 func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt {
+	if istEffektFeld(f) {
+		return o
+	}
 	if f == FeldSchatten {
 		sch := o.Ebenenwerte().Schatten
 		sch.Farbe = c
@@ -276,6 +287,9 @@ func (s *Sitzung) feldAufgeben() {
 
 // AktivesFeld ist das Feld, auf das die Farbwahl wirkt; ohne Füllung immer der Vordergrund.
 func (s *Sitzung) AktivesFeld() Farbfeld {
+	if f, ok := s.effektFeldAktiv(); ok { // Farbe der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
+		return f
+	}
 	if s.feld == FeldFuellung && s.Fuellbar() {
 		return FeldFuellung
 	}
@@ -288,6 +302,9 @@ func (s *Sitzung) AktivesFeld() Farbfeld {
 // SetzeFeld macht f zum aktiven Feld (Klick auf eines der beiden Felder). Die Füllung geht nur, wenn es eine gibt;
 // während eines Farbzugs bleibt das Feld. Liefert, ob f jetzt aktiv ist.
 func (s *Sitzung) SetzeFeld(f Farbfeld) bool {
+	if istEffektFeld(f) {
+		return s.setzeEffektFeld(f)
+	}
 	if s.farbZug || (f == FeldFuellung && !s.Fuellbar()) || (f == FeldSchatten && !s.Schatten().An) {
 		return false
 	}
@@ -302,6 +319,12 @@ func (s *Sitzung) SetzeFeld(f Farbfeld) bool {
 
 // Farbe ist die Farbe des Felds f: die des Objekts, auf das die Farbwahl wirkt, sonst die des Paars in Stil.
 func (s *Sitzung) Farbe(f Farbfeld) color.NRGBA {
+	switch f { // Bildeffekte: am Dokument, nicht an einem Objekt oder Werkzeug
+	case FeldRahmen:
+		return s.D.Bildeffekte().RahmenFarbe
+	case FeldBildschatten:
+		return s.D.Bildeffekte().Schatten.Farbe
+	}
 	if s.stilMehrere() { // die Hauptauswahl oder das oberste gewählte mit diesem Feld (ADR-0039 Nachtrag 4 Punkt 4)
 		if o, ok := s.traeger(feldEigenschaft(f)); ok {
 			c, _ := objektFarbe(o, f)

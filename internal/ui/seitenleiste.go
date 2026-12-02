@@ -61,8 +61,8 @@ type seitenKnoepfe struct {
 	farbeZeigen  bool // nächstes Bild: den Abschnitt Farbe ins Bild rollen (Klick aufs Farbpaar links, F-817)
 	// Reiter über dem Farbwähler (ADR-0031 Nachtrag 13): Vordergrund, Füllung, Tauschen, Keine (vorn in den
 	// Farbfeldern), Schatten; Rahmen für Tests (leer: nicht gezeigt).
-	paar        [5]widget.Clickable
-	paarRahmen  [5]image.Rectangle
+	paar        [7]widget.Clickable
+	paarRahmen  [7]image.Rectangle
 	reiterAktiv image.Rectangle // hervorgehobener Reiter beim letzten Zeichnen (Tests, F-879)
 	roll        rollZustand     // Rollen der Leiste bei wenig Höhe (ADR-0031 Nachtrag 8, F-598)
 }
@@ -74,6 +74,8 @@ const (
 	paarTausch
 	paarKeine
 	paarSchatten
+	paarEffRahmen   // Reiter „Border“ der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
+	paarEffSchatten // Reiter „Shadow“ der Bildeffekte
 )
 
 // alle sind die Knöpfe der Leiste (Tastaturfokus, editor.fokussierterKnopf).
@@ -170,6 +172,12 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	if k.paar[paarSchatten].Clicked(gtx) && an() {
 		e.s.SetzeFeld(canvas.FeldSchatten)
 	}
+	if k.paar[paarEffRahmen].Clicked(gtx) && an() {
+		e.s.SetzeFeld(canvas.FeldRahmen)
+	}
+	if k.paar[paarEffSchatten].Clicked(gtx) && an() {
+		e.s.SetzeFeld(canvas.FeldBildschatten)
+	}
 	if k.paar[paarTausch].Clicked(gtx) && an() {
 		e.s.TauscheFarben()
 	}
@@ -192,6 +200,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.spitzeAuswerten(gtx)
 	e.freihandAuswerten(gtx)
 	e.schattenAuswerten(gtx)
+	e.effektAuswerten(gtx)
 	e.pfeilformAuswerten(gtx)
 	e.strichartAuswerten(gtx)
 	e.lupenformAuswerten(gtx)
@@ -255,6 +264,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k.kopf, k.farbeGezeigt, k.sw.gezeigt = "", false, false
 	e.spitze.rahmen, e.frei.rahmen = image.Rectangle{}, image.Rectangle{}
 	e.schattenL.leeren()
+	e.effektL.leeren()
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
 	e.strichart.rahm, e.strichart.hinweis = image.Rectangle{}, ""
 	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
@@ -389,6 +399,10 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if t := seitenHinweisText(inhalt.Hinweis); t != "" {
 		y += e.seiteText(gtx, t, 12, farbeNebentext, image.Pt(x, y), breite, 4)
+	}
+	if inhalt.Bildeffekte { // Auswählen ohne Auswahl: Effekte um das ganze Bild (ADR-0060 Nachtrag 7)
+		trenne()
+		y = e.zeichneEffektLeiste(gtx, x, y, breite, spalte)
 	}
 
 	// Reicht die Leiste nicht für Farbwähler und den kleinsten Ebenen-Abschnitt (Verify V23-2, V23-3), klappen die

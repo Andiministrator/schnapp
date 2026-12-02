@@ -31,8 +31,8 @@
     "name": "SR5 Abbruch stellt das Objekt nicht her",
     "datei": "internal/canvas/breitezug.go",
     "paket": "./internal/canvas",
-    "alt": "\t\ts.breiteZugObj = false\n\t\t_ = s.D.BrecheZugAb()",
-    "neu": "\t\ts.breiteZugObj = false\n\t\t_ = s.D.BeendeZug()"
+    "alt": "\t\ts.breiteZugObj, s.breiteZugEffekt = false, false\n\t\t_ = s.D.BrecheZugAb()",
+    "neu": "\t\ts.breiteZugObj, s.breiteZugEffekt = false, false\n\t\t_ = s.D.BeendeZug()"
   },
   {
     "name": "SR6 Zieht kennt den Breitenzug nicht",

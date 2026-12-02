@@ -34,7 +34,11 @@ const (
 
 // skalierKosten sind die Kosten des Skalierens am Ende von Bild (Pruefe, ADR-0059 Nachtrag 3 Punkt 4).
 func skalierKosten(d *document.Dokument) float64 {
-	g, a := d.EffektGroesse(), d.AusgabeGroesse() // skaliert wird das Bild mit Effekten (ADR-0060 Punkt 4)
+	return skalierKostenVon(d.EffektGroesse(), d.AusgabeGroesse()) // skaliert wird das Bild mit Effekten (ADR-0060 Punkt 4)
+}
+
+// skalierKostenVon sind die Kosten, ein Bild der Größe g auf die Größe a zu bringen.
+func skalierKostenVon(g, a image.Point) float64 {
 	if g == a {
 		return 0
 	}

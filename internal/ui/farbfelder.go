@@ -187,7 +187,7 @@ func (e *editor) zeichneFarbfelder(gtx layout.Context, x, y, breite int) int {
 		if c.Hovered() || gtx.Focused(c) {
 			f.hinweis = i18n.T("No fill")
 			if e.s.AktivesFeld() == canvas.FeldVordergrund {
-				f.hinweis = i18n.T("No border")
+				f.hinweis = i18n.T("No outline") // Rand des Spotlights; „Border“ ist der Rahmen der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 6)
 			}
 		}
 		vorn = 1

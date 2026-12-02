@@ -651,7 +651,8 @@ func (e *editor) zeichneFarbwaehler(gtx layout.Context, x, y, breite, spalte int
 // das Farbpaar mit dem Namen des aktiven Felds, ADR-0021 Nachtrag 23): je Feld ein Reiter mit Farbmuster und Namen —
 // „Farbe“, „Füllung“ (nur, wo es eine gibt), „Schatten“ (nur, wenn er an ist) —, der Reiter des Felds, das der Farbwähler
 // bearbeitet, hervorgehoben; zwischen Farbe und Füllung Tauschen, rechts die Pipette. „Keine“ steht seitdem vorn in den
-// Farbfeldern (zeichneFarbfelder). Liefert das neue y.
+// Farbfeldern (zeichneFarbfelder). Bei den Bildeffekten (ADR-0060 Nachtrag 7 Punkt 3) stehen nur die Reiter „Rahmen“
+// und „Schatten“ der eingeschalteten Effekte da, ohne Tauschen. Liefert das neue y.
 func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) int {
 	k := &e.seite
 	aktiv := e.s.AktivesFeld()
@@ -671,6 +672,16 @@ func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) i
 	if schatten {
 		felder = append(felder, canvas.FeldSchatten)
 	}
+	if effekte := e.s.Seitenleiste().Bildeffekte; effekte { // Reiter der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
+		be := e.s.D.Bildeffekte()
+		fuellbar, schatten, felder = false, false, nil
+		if be.Rahmen > 0 {
+			felder = append(felder, canvas.FeldRahmen)
+		}
+		if be.Schatten.An {
+			felder = append(felder, canvas.FeldBildschatten)
+		}
+	}
 	frei := ende - x - (len(felder)-1)*abst
 	if fuellbar {
 		frei -= tauschB + abst
@@ -686,7 +697,17 @@ func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) i
 		e.zeichneFarbReiter(gtx, &k.paar[i], r, f, farbReiterName(f), aktiv == f)
 		px = r.Max.X + abst
 	}
-	reiter(paarVorn, canvas.FeldVordergrund)
+	for _, f := range felder {
+		switch f {
+		case canvas.FeldRahmen:
+			reiter(paarEffRahmen, f)
+		case canvas.FeldBildschatten:
+			reiter(paarEffSchatten, f)
+		}
+	}
+	if slices.Contains(felder, canvas.FeldVordergrund) {
+		reiter(paarVorn, canvas.FeldVordergrund)
+	}
 	if fuellbar {
 		k.paarRahmen[paarTausch] = image.Rect(px, y+(h-tauschB)/2, px+tauschB, y+(h-tauschB)/2+tauschB)
 		e.tauschKnopf(gtx, &k.paar[paarTausch], k.paarRahmen[paarTausch])
@@ -781,8 +802,10 @@ func farbReiterName(f canvas.Farbfeld) string {
 	switch f {
 	case canvas.FeldFuellung:
 		return i18n.TK("color field", "Fill")
-	case canvas.FeldSchatten:
+	case canvas.FeldSchatten, canvas.FeldBildschatten:
 		return i18n.TK("color field", "Shadow")
+	case canvas.FeldRahmen:
+		return i18n.TK("color field", "Border")
 	}
 	return i18n.TK("color field", "Color")
 }

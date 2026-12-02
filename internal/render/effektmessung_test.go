@@ -75,6 +75,16 @@ func TestEffektMessung(t *testing.T) {
 		_ = mitEffekten(b, e)
 		t.Logf("mitEffekten %v ein Pixel durchsichtig: %v", g, time.Since(t0))
 	}
+	// Enden der Regler der Leiste (ADR-0060 Nachtrag 7 Punkt 2): so viel rechnet die Vorschau je Bild, solange die Fläche
+	// unter effektSofort (4 Mi Pixel) bleibt.
+	for _, g := range []image.Point{{1000, 1000}, {1920, 1080}, {2400, 1600}} {
+		f := float64(document.KantenFaktor(g))
+		e := document.Bildeffekte{Rahmen: int(40 * f), RahmenFarbe: document.StandardRahmenFarbe, Ecken: int(80 * f),
+			Schatten: document.Schatten{An: true, Winkel: 135, Laenge: 40 * f, Weich: 20 * f, Farbe: document.StandardBildschatten(1).Farbe}}
+		t0 := time.Now()
+		r := Effektrand(g, e)
+		t.Logf("Effektrand %v Regler-Ende: %v (%d Mi Pixel)", g, time.Since(t0), r.Rect.Dx()*r.Rect.Dy()>>20)
+	}
 	heap := func() uint64 {
 		var m runtime.MemStats
 		runtime.ReadMemStats(&m)

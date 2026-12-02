@@ -85,8 +85,8 @@ func (s *Sitzung) BeendeBreiteZug() {
 		return
 	}
 	s.breiteZug, s.schattenZugText, s.mehrZug = false, nil, nil
-	if s.breiteZugObj {
-		s.breiteZugObj = false
+	if s.breiteZugObj || s.breiteZugEffekt { // auch der Zug über die Bildeffekte (ADR-0060 Nachtrag 7 Punkt 4)
+		s.breiteZugObj, s.breiteZugEffekt = false, false
 		_ = s.D.BeendeZug()
 		s.merkeAenderung(s.breiteZugVor)
 	}
@@ -106,8 +106,8 @@ func (s *Sitzung) BrecheBreiteZugAb() {
 		}
 		s.schattenZugText = nil
 	}
-	if s.breiteZugObj {
-		s.breiteZugObj = false
+	if s.breiteZugObj || s.breiteZugEffekt {
+		s.breiteZugObj, s.breiteZugEffekt = false, false
 		_ = s.D.BrecheZugAb()
 	}
 }

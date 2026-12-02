@@ -98,6 +98,52 @@ func (d *Dokument) SetzeBildeffekte(e Bildeffekte) error {
 	return nil
 }
 
+// BeginneEffektZug beginnt einen Zug über die Bildeffekte (Ziehen an einem Regler der rechten Leiste, ADR-0060
+// Nachtrag 7 Punkt 4): EffektZugSetze ändert sie ohne Schritt, BeendeZug macht daraus einen Rückgängig-Schritt,
+// BrecheZugAb stellt sie wie vorher her.
+func (d *Dokument) BeginneEffektZug() error {
+	if d.zug != nil {
+		return ErrZugLaeuft
+	}
+	alt := d.effekte
+	d.zug = &zug{effekte: &alt}
+	return nil
+}
+
+// EffektZugSetze setzt während eines Zugs über die Bildeffekte ihren Stand (geprüft und in gespeicherter Form).
+func (d *Dokument) EffektZugSetze(e Bildeffekte) error {
+	if d.zug == nil || d.zug.effekte == nil {
+		return ErrKeinZug
+	}
+	if err := PruefeBildeffekte(e); err != nil {
+		return err
+	}
+	d.effekte = e.norm()
+	return nil
+}
+
+// EffektZugLaeuft meldet, ob ein Zug über die Bildeffekte läuft.
+func (d *Dokument) EffektZugLaeuft() bool { return d.zug != nil && d.zug.effekte != nil }
+
+// beendeEffektZug legt den Zug als einen Schritt in den Verlauf, keinen, wenn die Effekte gleich blieben.
+func (d *Dokument) beendeEffektZug(alt Bildeffekte) {
+	neu := d.effekte
+	if neu == alt {
+		return
+	}
+	d.effekte = alt
+	d.fuehreAus(effekteAendern{alt, neu})
+}
+
+// BildeffekteOhneZug liefert die Effekte des Stands Stand(): Ein laufender Zug über sie zählt nicht, wie bei
+// ObjekteOhneZug (F-409) — Rettungskopie und Speichern tragen nie einen Wert, den Esc noch verwerfen kann.
+func (d *Dokument) BildeffekteOhneZug() Bildeffekte {
+	if d.EffektZugLaeuft() {
+		return *d.zug.effekte
+	}
+	return d.effekte
+}
+
 // SchattenVersatz ist der Versatz eines Schattens in ganzen Pixeln (gerundet wie im Renderer).
 func SchattenVersatz(s Schatten) image.Point {
 	v := s.Versatz()
