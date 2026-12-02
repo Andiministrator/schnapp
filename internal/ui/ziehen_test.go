@@ -4,6 +4,7 @@ package ui
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"image"
 	"image/color"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -23,6 +25,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/libview"
+	"github.com/Andiministrator/schnapp/internal/portal"
 )
 
 // Ziehen nach außen (ADR-0061 Teil b, Karte #340).
@@ -86,7 +89,7 @@ func TestZiehenLeiste(t *testing.T) {
 	if q.Icon == nil || q.Icon.Bounds().Dx() > ziehSymbolPx || q.Icon.Bounds().Dy() > ziehSymbolPx {
 		t.Errorf("Ziehsymbol %v (ADR-0061 Nachtrag 3)", q.Icon)
 	}
-	if !slices.Equal(q.MIMETypes, []string{mimeURIListe, mimePNG}) {
+	if !slices.Equal(q.MIMETypes, []string{mimeURIListe, mimePortal, mimePortalAlt, mimePNG}) {
 		t.Errorf("Typen %q", q.MIMETypes)
 	}
 	uris, err := q.Data(mimeURIListe)
@@ -198,7 +201,7 @@ func TestZiehenAnsichtMarkierung(t *testing.T) {
 	}
 	t.Cleanup(func() { pruefeBudget = altBudget })
 	l.zieheVon(l.bibKachel(1), f32.Pt(0, 50), false)
-	if len(*quellen) != 1 || !slices.Equal((*quellen)[0].MIMETypes, []string{mimeURIListe}) {
+	if len(*quellen) != 1 || !slices.Equal((*quellen)[0].MIMETypes, []string{mimeURIListe, mimePortal, mimePortalAlt}) {
 		t.Fatalf("Ziehen %v", *quellen)
 	}
 	uris, err := (*quellen)[0].Data(mimeURIListe)
@@ -334,7 +337,7 @@ func TestZiehenBildGriff(t *testing.T) {
 	// Mit Ordner der Kopien: Datei-Adresse auf <Titel>.png.
 	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
 	l.zieheGriff(f32.Pt(50, 0))
-	if len(*quellen) != 2 || !slices.Equal((*quellen)[1].MIMETypes, []string{mimeURIListe, mimePNG}) {
+	if len(*quellen) != 2 || !slices.Equal((*quellen)[1].MIMETypes, []string{mimeURIListe, mimePortal, mimePortalAlt, mimePNG}) {
 		t.Fatalf("Ziehen %v", *quellen)
 	}
 	uris, err := (*quellen)[1].Data(mimeURIListe)
@@ -546,5 +549,51 @@ func TestZiehOrdnerBereit(t *testing.T) {
 	r := rendereZiehen([]mehrExportAuftrag{{name: "a", err: errors.New("x")}}, verweis, &ziehInhalt{})
 	if r.gescheitert != 1 {
 		t.Errorf("in den Verweis geschrieben: %+v", r)
+	}
+}
+
+// ADR-0061 Nachtrag 5: Programme in einer Sandbox holen die Kopien über das Portal. Der Schlüssel kommt mit NUL wie bei
+// GTK, unter beiden Namen derselbe, die Übergabe entsteht einmal und nur für die Kopien; das nächste Ziehen beendet sie.
+func TestZiehenUebergabePortal(t *testing.T) {
+	var angemeldet [][]string
+	alt := starteUebergabe
+	starteUebergabe = func(_ context.Context, pfade []string) (*portal.Uebergabe, error) {
+		angemeldet = append(angemeldet, pfade)
+		return &portal.Uebergabe{Schluessel: "schluessel-" + strconv.Itoa(len(angemeldet))}, nil
+	}
+	t.Cleanup(func() { starteUebergabe = alt })
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false)
+	if len(*quellen) != 1 {
+		t.Fatalf("%d Ziehen", len(*quellen))
+	}
+	q := (*quellen)[0]
+	k1, err := q.Data(mimePortal)
+	if err != nil || string(k1) != "schluessel-1\x00" {
+		t.Fatalf("Schlüssel %q %v", k1, err)
+	}
+	if k2, _ := q.Data(mimePortalAlt); string(k2) != string(k1) || len(angemeldet) != 1 {
+		t.Errorf("zweiter Name %q, %d Anmeldungen", k2, len(angemeldet))
+	}
+	uris, _ := q.Data(mimeURIListe)
+	if !slices.Equal(angemeldet[0], uriPfade(t, uris)) {
+		t.Errorf("angemeldet %q", angemeldet[0])
+	}
+	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	erstes := l.e.zieh.letzter
+	l.zieheVon(l.kachel(1), f32.Pt(30, -40), false)
+	l.warte(func() bool { erstes.mu.Lock(); defer erstes.mu.Unlock(); return erstes.zu })
+	if _, err := q.Data(mimePortal); err == nil {
+		t.Error("Übergabe nach dem nächsten Ziehen")
+	}
+	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	// Ohne Portal: kein Inhalt für den Typ, das Ziehen bleibt.
+	starteUebergabe = func(context.Context, []string) (*portal.Uebergabe, error) { return nil, portal.ErrKeineUebergabe }
+	in := &ziehInhalt{fertig: make(chan struct{}), pfade: []string{"/x.png"}}
+	close(in.fertig)
+	if _, err := in.daten(mimePortal); err == nil {
+		t.Error("Schlüssel ohne Portal")
 	}
 }

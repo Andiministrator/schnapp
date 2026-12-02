@@ -9,6 +9,7 @@ package ui
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"image"
@@ -20,6 +21,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"syscall"
 	"time"
@@ -33,6 +35,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/libview"
+	"github.com/Andiministrator/schnapp/internal/portal"
 )
 
 // ziehSchwelleDp: So weit muss der Zeiger bei gedrückter Taste wandern, bis aus einem Klick ein Ziehen wird.
@@ -51,6 +54,10 @@ const ziehAlter = 24 * time.Hour
 const (
 	mimePNG      = "image/png"
 	mimeURIListe = "text/uri-list"
+	// Dateiübergabe über das Dokumenten-Portal an Programme in einer Sandbox (ADR-0061 Nachtrag 5); der zweite Name
+	// ist der ältere, den GTK 4.6 benutzt.
+	mimePortal    = "application/vnd.portal.filetransfer"
+	mimePortalAlt = "application/vnd.portal.files"
 )
 
 // starteZiehen ist Window.StartDrag; Naht für Tests (ohne Fenster und Compositor).
@@ -84,8 +91,9 @@ func (z ziehDruck) ueberSchwelle(p f32.Point, schwellePx float32) bool {
 // ziehZustand gehört dem Editor: der Ordner der Kopien, die Kopien des letzten Ziehens (das nächste ersetzt sie) und
 // die Meldung aus der Goroutine.
 type ziehZustand struct {
-	ordner  string   // $XDG_CACHE_HOME/schnapp/drag; leer: ohne Bibliothek kein Ziehen
-	kopien  []string // Dateien des letzten Ziehens
+	ordner  string      // $XDG_CACHE_HOME/schnapp/drag; leer: ohne Bibliothek kein Ziehen
+	kopien  []string    // Dateien des letzten Ziehens
+	letzter *ziehInhalt // Inhalt des letzten Ziehens: seine Übergabe über das Portal endet mit dem nächsten
 	antwort chan ziehEnde
 }
 
@@ -105,6 +113,50 @@ type ziehInhalt struct {
 	uris        []byte
 	abgebrochen atomic.Bool
 	frist       atomic.Bool
+	pfade       []string // die Kopien, für die Übergabe über das Portal
+
+	mu         sync.Mutex // schützt die Übergabe: Anfragen des Ziels und Schliessen laufen nebenläufig
+	uebergabe  *portal.Uebergabe
+	uebergeben bool // StarteUebergabe lief (auch gescheitert)
+	zu         bool
+}
+
+// starteUebergabe meldet die Kopien beim Portal an; Naht für Tests.
+var starteUebergabe = portal.StarteUebergabe
+
+// portalSchluessel liefert den Schlüssel der Übergabe der Kopien, beim ersten Aufruf angelegt (danach derselbe).
+func (z *ziehInhalt) portalSchluessel() ([]byte, error) {
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	if z.zu || len(z.pfade) == 0 {
+		return nil, errors.New("ui: keine Kopien für die Übergabe")
+	}
+	if !z.uebergeben {
+		z.uebergeben = true
+		ctx, abbruch := context.WithTimeout(context.Background(), ziehWarten)
+		defer abbruch()
+		u, err := starteUebergabe(ctx, z.pfade)
+		if err != nil {
+			diagnoseEditor("Ziehen: Übergabe über das Portal: %v", err)
+		}
+		z.uebergabe = u
+	}
+	if z.uebergabe == nil {
+		return nil, errors.New("ui: keine Übergabe über das Portal")
+	}
+	return append([]byte(z.uebergabe.Schluessel), 0), nil // mit NUL wie GTK
+}
+
+// schliesse beendet eine Übergabe über das Portal; danach entsteht keine neue.
+func (z *ziehInhalt) schliesse() {
+	if z == nil {
+		return
+	}
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	z.zu = true
+	z.uebergabe.Schliesse()
+	z.uebergabe = nil
 }
 
 // ende ist DragSource.Ended: ohne Ablage braucht niemand die übrigen Kopien.
@@ -123,6 +175,8 @@ func (z *ziehInhalt) daten(mime string) ([]byte, error) {
 		return nil, errors.New("ui: Rendern für das Ziehen dauert zu lange")
 	}
 	switch {
+	case mime == mimePortal || mime == mimePortalAlt:
+		return z.portalSchluessel()
 	case mime == mimePNG && z.png != nil:
 		return z.png, nil
 	case mime == mimeURIListe && len(z.uris) > 0:
@@ -201,7 +255,7 @@ func (e *editor) ziehenBild() bool {
 func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Image) bool {
 	var mimes []string
 	if e.zieh.ordner != "" {
-		mimes = append(mimes, mimeURIListe)
+		mimes = append(mimes, mimeURIListe, mimePortal, mimePortalAlt)
 	}
 	if len(auftraege) == 1 {
 		mimes = append(mimes, mimePNG)
@@ -216,6 +270,10 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 	}
 	alt := e.zieh.kopien
 	e.zieh.kopien = nil
+	if vorher := e.zieh.letzter; vorher != nil {
+		go vorher.schliesse() // wie die Kopien: das nächste Ziehen ersetzt die Übergabe (F-1283)
+	}
+	e.zieh.letzter = inhalt
 	if e.zieh.antwort == nil {
 		e.zieh.antwort = make(chan ziehEnde, 1)
 	}
@@ -279,6 +337,7 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 			continue
 		}
 		r.kopien = append(r.kopien, pfad)
+		inhalt.pfade = append(inhalt.pfade, pfad)
 		uris.WriteString((&url.URL{Scheme: "file", Path: pfad}).String())
 		uris.WriteString("\r\n")
 		if len(auftraege) == 1 {

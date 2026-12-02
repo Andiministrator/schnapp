@@ -747,6 +747,7 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Ebenso der Export mehrerer: er schreibt nur außerhalb der Ablage, sein Warten kommt nach dem Notspeichern
 	// (ADR-0055 Punkt 5, Kritik 7eb99f1 K-3).
 	e.exportMehrereAbwarten(exportMehrereFrist)
+	e.zieh.letzter.schliesse()  // die Übergabe über das Portal endet mit dem Fenster (ADR-0061 Nachtrag 5)
 	e.druckAbwarten(druckFrist) // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }

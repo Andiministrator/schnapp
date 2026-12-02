@@ -150,3 +150,21 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
    an die Stelle, gilt er nicht (K-8).
 5. **Symbol:** höchstens 4 × 4 Proben je Pixel des Symbols, auch aus sehr großen Leinwandbildern (K-9).
 6. Offen als F-1283: Lebensdauer der Kopien (Räumen bei Schwärzen, Papierkorb, Schließen gegen spät lesende Ziele).
+
+## Nachtrag 5 (02.12.2026): Programme in einer Sandbox
+
+**Status:** Akzeptiert (Claude Opus 5.5). Anlass: Echtprobe Andi: Ablegen in Gmail im Browser kam mit 0 Bytes an.
+Chrome und Vivaldi laufen als Flatpak und dürfen `~/.cache/schnapp/drag/` nicht lesen; eine Datei-Adresse allein
+reicht dort nicht.
+
+1. Mit Kopien bietet Schnapp zusätzlich `application/vnd.portal.filetransfer` und den älteren Namen
+   `application/vnd.portal.files` an (Reihenfolge: uri-list, Portal, PNG). Fragt das Ziel danach, meldet Schnapp die
+   Kopien beim Dokumenten-Portal an (`portal.StarteUebergabe`: `StartTransfer` mit `writable` aus und `autostop` an,
+   `AddFiles` mit O_PATH-Deskriptoren in Stücken zu 16) und gibt den Schlüssel mit NUL zurück wie GTK. Das Ziel holt die
+   Dateien mit `RetrieveFiles`; das Portal blendet sie ihm nur lesbar ein.
+2. Die Übergabe entsteht einmal je Ziehen, auf eigener Verbindung, die offen bleibt, bis das nächste Ziehen oder das
+   Schließen des Fensters sie beendet (`StopTransfer`, wie die Kopien, F-1283). Ohne Portal liefert der Typ nichts, die
+   übrigen bleiben.
+3. Geprüft: Attrappe in `internal/portal/uebergabe_test.go`, Handprobe `TestUebergabeEcht` gegen das Portal der
+   Sitzung (bestanden 02.12.2026). Ob Chromium als Flatpak den Typ beim Ablegen liest, ist nicht belegt (GTK, Qt und
+   Firefox ab 124 tun es); Echtprobe offen.

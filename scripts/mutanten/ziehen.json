@@ -123,8 +123,8 @@
     "name": "Z18 Datei-Adresse ohne Ordner (Karte #340 Teil c)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.zieh.ordner != \"\" {\n\t\tmimes = append(mimes, mimeURIListe)",
-    "neu": "\tif true {\n\t\tmimes = append(mimes, mimeURIListe)"
+    "alt": "\tif e.zieh.ordner != \"\" {\n\t\tmimes = append(mimes, mimeURIListe, mimePortal, mimePortalAlt)",
+    "neu": "\tif true {\n\t\tmimes = append(mimes, mimeURIListe, mimePortal, mimePortalAlt)"
   },
   {
     "name": "Z19 Griff ohne Schwelle (Karte #340 Teil c)",
@@ -321,5 +321,82 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\tgleich := k.druck.pfad == k.gezeigt[i]",
     "neu": "\t\t\t\tgleich := true"
+  },
+  {
+    "name": "ZP1 Portaltyp nicht angeboten (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "mimes = append(mimes, mimeURIListe, mimePortal, mimePortalAlt)",
+    "neu": "mimes = append(mimes, mimeURIListe)"
+  },
+  {
+    "name": "ZP2 Schlüssel ohne NUL (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "return append([]byte(z.uebergabe.Schluessel), 0), nil",
+    "neu": "return []byte(z.uebergabe.Schluessel), nil"
+  },
+  {
+    "name": "ZP3 Übergabe je Anfrage neu (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !z.uebergeben {\n\t\tz.uebergeben = true",
+    "neu": "\tif true {\n\t\tz.uebergeben = true"
+  },
+  {
+    "name": "ZP4 nächstes Ziehen beendet nicht (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tgo vorher.schliesse()",
+    "neu": "\t\t_ = vorher"
+  },
+  {
+    "name": "ZP5 Pfade nicht gemerkt (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tinhalt.pfade = append(inhalt.pfade, pfad)\n",
+    "neu": ""
+  },
+  {
+    "name": "ZP6 zweiter Name fehlt (ADR-0061 Nachtrag 5)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase mime == mimePortal || mime == mimePortalAlt:",
+    "neu": "\tcase mime == mimePortal:"
+  },
+  {
+    "name": "ZP7 schreibbar (ADR-0061 Nachtrag 5)",
+    "datei": "internal/portal/uebergabe.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\"writable\": dbus.MakeVariant(false),",
+    "neu": "\t\t\"writable\": dbus.MakeVariant(true),"
+  },
+  {
+    "name": "ZP8 Stücke zu groß (ADR-0061 Nachtrag 5)",
+    "datei": "internal/portal/uebergabe.go",
+    "paket": "./internal/portal",
+    "alt": "\tuebergabeStueck = 16",
+    "neu": "\tuebergabeStueck = 32"
+  },
+  {
+    "name": "ZP9 Deskriptoren bleiben offen (ADR-0061 Nachtrag 5)",
+    "datei": "internal/portal/uebergabe.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\t_ = unix.Close(int(fd))",
+    "neu": "\t\t\t\t_ = fd"
+  },
+  {
+    "name": "ZP10 Verbindung bleibt bei Fehler (ADR-0061 Nachtrag 5)",
+    "datei": "internal/portal/uebergabe.go",
+    "paket": "./internal/portal",
+    "alt": "\tfehler := func(err error) (*Uebergabe, error) {\n\t\t_ = bus.Close()",
+    "neu": "\tfehler := func(err error) (*Uebergabe, error) {"
+  },
+  {
+    "name": "ZP11 Schliessen stoppt nicht (ADR-0061 Nachtrag 5)",
+    "datei": "internal/portal/uebergabe.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t_, _ = bus.Rufe(ctx, \"StopTransfer\", schluessel)",
+    "neu": "\t\t_, _ = ctx, schluessel"
   }
 ]
