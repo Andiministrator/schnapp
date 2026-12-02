@@ -166,5 +166,6 @@ reicht dort nicht.
    Schließen des Fensters sie beendet (`StopTransfer`, wie die Kopien, F-1283). Ohne Portal liefert der Typ nichts, die
    übrigen bleiben.
 3. Geprüft: Attrappe in `internal/portal/uebergabe_test.go`, Handprobe `TestUebergabeEcht` gegen das Portal der
-   Sitzung (bestanden 02.12.2026). Ob Chromium als Flatpak den Typ beim Ablegen liest, ist nicht belegt (GTK, Qt und
-   Firefox ab 124 tun es); Echtprobe offen.
+   Sitzung (bestanden 02.12.2026). Echtprobe Andi 02.12.2026: Gmail in Chrome und Vivaldi (beide Flatpak) nimmt das
+   Bild an und zeigt es; Dolphin, Ziehsymbol, Rechtsklick danach, volle Ansicht mit Markierung und Feld „Bild“ ebenso.
+   Nicht geprüft: Thunderbird (nicht installiert), damit auch F-1283 offen.
