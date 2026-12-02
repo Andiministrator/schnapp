@@ -21,6 +21,20 @@ Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Te
   nach der Lage des Griffs; der erste Test zog nur in die Nähe einer Kante und ließ den Mutanten überleben.
 - **Absolute Pfade in Kommentaren von Drehbüchern sind ein Leck.** Der Hinweis „vorher colors.ini entfernen“ stand mit
   `/home/<name>/…` im Kopf und fiel erst beim Prüfmuster vor dem Push auf; im Repo immer relativ zum Projekt.
+- **Neue Griffe verdrängen alte Gesten.** Seitengriffe mit 6 px Toleranz deckten das ganze Schild kurzer Texte und
+  stahlen Verschieben und Klick-zum-Bearbeiten (F-1297). Wer einem Objekt Griffe gibt, das vorher keine hatte, prüft
+  den kleinsten Fall (ein Zeichen, kleiner Grad, herausgezoomt) und lässt im Inneren dem Objekt den Vorrang.
+- **Ein Kästchen für mehrere gewählte setzt nur das, was es schaltet.** `SetzeFarbe` über die Hauptauswahl gab allen
+  den Farbton des Trägers (F-1303) — derselbe Fehler war mit F-948 schon einmal behoben. Neue Setter für mehrere über
+  `setzeMehrere` je Objekt, nie über einen Wert der Hauptauswahl.
+- **Umlenken über `SetzeFeld` hat Nebenwirkungen:** es löscht `hsvGemerkt` und das Farbziel der Bildeffekte (F-1304).
+  Wer das aktive Feld nur kurz wechselt, sichert den ganzen Zustand des Wählers, nicht nur das Feld.
+- **Mutanten bauen nicht, wenn sie eine Variable verwaisen lassen** — dreimal in einer Sitzung (TF9, TF17, TF29, TF31):
+  `neu` benutzt jede Variable weiter (`_ = x`, `x+0*y`). Vor dem Lauf immer `-trocken`; erst der echte Lauf zeigt
+  „declared and not used“.
+- **Eine Sperre im Produkt kann Tests leer laufen lassen.** Nach „letztes Sichtbares gesperrt“ (F-1306) schaltete G5
+  nichts mehr aus und blieb grün; erst der überlebende Mutant FZ2 zeigte es. Nach jeder neuen Sperre die Tests des
+  Gebiets mit Mutanten nachfahren.
 - **Ein Werkzeug ohne Knopf braucht trotzdem einen Weg per Maus:** `TestJedeTasteAuchPerMaus` zählt Knöpfe; die
   Sprechblase (K) behält ihren Eintrag im Menü „Werkzeuge“ und damit auch ihre Zeile in der Übersicht F1.
 
