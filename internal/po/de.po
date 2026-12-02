@@ -2740,3 +2740,9 @@ msgstr[1] "%d Aufnahmen konnten nicht zum Ziehen vorbereitet werden."
 
 msgid "Drag the image size field into another program to hand over the image."
 msgstr "Das Feld der Bildgröße in ein anderes Programm ziehen, um das Bild zu übergeben."
+
+msgid "Adjust the frame at its edges. Enter or double-click: crop. Esc: discard."
+msgstr "Rahmen an den Kanten anpassen. Enter oder Doppelklick: zuschneiden. Esc: verwerfen."
+
+msgid "Drag a new band to replace it. Enter or double-click: cut out. Esc: discard."
+msgstr "Ein neues Band ersetzt es. Enter oder Doppelklick: herausnehmen. Esc: verwerfen."

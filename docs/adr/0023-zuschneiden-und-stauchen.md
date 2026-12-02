@@ -891,3 +891,31 @@ Abgewogen:
 Tests `TestPfeilStrichDecktWieAnalytisch`, `TestStrichDecktWieAnalytisch`, `TestStrichGefaltetOhneLoch`
 (`internal/render/strichgelenke_test.go`). Mutanten SG1–SG11 (`scripts/mutanten/strichgelenke.json`); SG11 übernimmt
 die Absicht von P1 (`text-naht.json`), dessen Muster im neuen Code nicht mehr steht.
+
+## Nachtrag 23 (02.12.2026): Rahmen erst mit Enter oder Doppelklick übernehmen (Karte #422)
+
+**Status:** Akzeptiert (Wunsch Andi, 02.12.2026; Werkzeugwechsel übernimmt: Andi „ich folge deinem vorschlag“).
+
+**Kontext:** Bisher wirkte der gezogene Rahmen des Zuschneidens und das Band des Stauchens beim Loslassen. Nachjustieren
+ging nur über Rückgängig und neu Ziehen.
+
+**Entscheidung:**
+
+1. Beim Loslassen bleibt der Rahmen bzw. das Band **offen** (`canvas.offenerRahmen`: Art, zwei Ansichtspunkte, Stand
+   des Dokuments). Er ist sichtbar wie beim Ziehen (`Sitzung.Rahmen`, beim Zuschneiden mit Griffen über
+   `ZuschnittRahmen`/`zuschnittBasis`); die Griffe des Zuschneidens greifen den offenen Rahmen, nicht mehr die ganze
+   Ansicht. Ein neuer Rahmen bzw. ein neues Band ersetzt ihn erst beim Loslassen; ein Klick oder ein Zug unter der
+   Mindestgröße lässt ihn stehen.
+2. **Enter** und **Doppelklick** übernehmen ihn als einen Rückgängig-Schritt (`RahmenUebernehmen`). Doppelklick ohne
+   offenen Rahmen bleibt „Ganzes Bild“ bzw. Naht entfernen.
+3. **Esc** verwirft ihn (`RahmenVerwerfen`), das Werkzeug bleibt; erst das nächste Esc verlässt es. **Rückgängig** mit
+   offenem Rahmen nimmt nur ihn weg (er ist noch kein Schritt).
+4. **Alles andere übernimmt:** Werkzeugwechsel, Speichern, Export, Kopieren, Wechsel der Aufnahme, Schließen — über
+   `TextBestaetigen`, das den offenen Rahmen zuerst übernimmt. Ein Druck auf die Leinwand bestätigt nur eine
+   Texteingabe (`textBestaetigen`), damit er den Rahmen nachziehen kann.
+5. Ändert sich der Stand anders (Wiederholen), gilt der offene Rahmen nicht mehr (`offenGilt` vergleicht den Stand).
+6. Die Fußzeile sagt bei offenem Rahmen, wie er übernommen und verworfen wird; Meldungen des Übernehmens zeigt der
+   Editor auch nach Enter und Werkzeugwechsel (`meldeAnsicht` in `tasten`, Werkzeugknöpfen und Menü).
+7. Tests `internal/canvas/zuschnitt_offen_test.go`, `internal/ui/zuschnitt_offen_test.go`; die Testhilfe `zieh`
+   übernimmt danach wie Enter (`ziehOffen` nicht). Mutanten `scripts/mutanten/zuschnitt-offen.json` (ZO1–ZO13).
+

@@ -2882,6 +2882,7 @@ func (e *editor) leertastenZiele() []event.Tag {
 }
 
 func (e *editor) tasten(gtx layout.Context) {
+	defer e.meldeAnsicht() // Enter oder Werkzeugwechsel kann einen offenen Rahmen übernommen haben (ADR-0023 Nachtrag 23)
 	e.menue.gewechselt = false
 	if e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {
 		// Ohne Fokus auf der Leinwand kämen weder Leertaste+Ziehen noch Kürzel an, bis man ins Bild klickt (F-907).
@@ -3193,6 +3194,7 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 	for _, w := range e.werkzeugKnoepfe() {
 		if w.c.Clicked(gtx) && an() {
 			e.s.SetzeWerkzeug(w.w)
+			e.meldeAnsicht() // ein offener Rahmen wurde übernommen (ADR-0023 Nachtrag 23)
 		}
 	}
 	// Farbpaar (ADR-0021 Nachtrag 11 Punkt 3): Ein Klick auf ein Feld macht es aktiv und zeigt die Farbe wie bisher;
@@ -3384,6 +3386,15 @@ func (e *editor) hinweis() string {
 		return i18n.T("Drag over the area to pixelate. The pixels are overwritten for good once saved.")
 	case canvas.WerkzeugWeichzeichnen:
 		return i18n.T("Drag over the area to blur. Overwritten for good once saved; for secrets use Redact.")
+	case canvas.WerkzeugZuschneiden, canvas.WerkzeugStauchen:
+		if e.s.RahmenOffen() { // ADR-0023 Nachtrag 23
+			if e.s.Werkzeug == canvas.WerkzeugZuschneiden {
+				return i18n.T("Adjust the frame at its edges. Enter or double-click: crop. Esc: discard.")
+			}
+			return i18n.T("Drag a new band to replace it. Enter or double-click: cut out. Esc: discard.")
+		}
+	}
+	switch e.s.Werkzeug {
 	case canvas.WerkzeugZuschneiden:
 		// Zuschneiden ist kein Schwärzen: Das Weggeschnittene bleibt im Original der Arbeitsdatei (ADR-0023 Punkt 8).
 		return i18n.T("Drag the edges or corners inwards, or drag a new frame. Double-click: whole image again. Cropped parts stay in the working file; redact what must go.")

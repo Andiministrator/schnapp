@@ -13,6 +13,7 @@ taste Strg+Umschalt+B
 warte 200
 taste X
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 foto nach-band-1
 klick 267 15
@@ -20,6 +21,7 @@ klick 300 52
 warte 300
 foto nach-klick-1
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 foto nach-band-2
 klick 267 15
@@ -27,6 +29,7 @@ klick 300 52
 warte 300
 foto nach-klick-2
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 foto nach-band-3
 klick 267 15
@@ -34,6 +37,7 @@ klick 300 52
 warte 300
 foto nach-klick-3
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 foto nach-band-4
 klick 267 15

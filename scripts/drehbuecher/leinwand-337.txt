@@ -53,6 +53,7 @@ taste C
 warte 500
 foto 05-zuschneiden-mit-rand
 ziehe 1458 500 1300 500
+taste Enter
 warte 500
 foto 06-rand-rechts-weg
 taste Escape

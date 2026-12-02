@@ -734,6 +734,7 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 			switch {
 			case en.hatWerkzeug:
 				e.s.SetzeWerkzeug(en.werkzeug)
+				e.meldeAnsicht() // ADR-0023 Nachtrag 23
 				continue
 			case en.hatFarbe:
 				e.s.SetzeFarbe(en.farbe)

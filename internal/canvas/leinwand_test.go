@@ -139,6 +139,7 @@ func TestZuschneidenMitRand(t *testing.T) {
 	ziel := s.Abb.ZuFenster(document.Pt(215, 60))
 	s.Ziehen(ziel)
 	s.Loslassen(ziel)
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if z := s.D.Zuschnitt(); z != image.Rect(-10, -10, 205, 110) {
 		t.Errorf("Rand verkleinert: %v", z)
 	}
@@ -148,6 +149,7 @@ func TestZuschneidenMitRand(t *testing.T) {
 	ziel = s.Abb.ZuFenster(document.Pt(400, 60))
 	s.Ziehen(ziel)
 	s.Loslassen(ziel)
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if z := s.D.Zuschnitt(); z.Max.X > 210 {
 		t.Errorf("über die Vollansicht gezogen: %v", z)
 	}

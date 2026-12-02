@@ -1713,6 +1713,14 @@ msgid "Drag over the area to blur. Overwritten for good once saved; for secrets 
 msgstr ""
 
 #: internal/ui/editor.go
+msgid "Adjust the frame at its edges. Enter or double-click: crop. Esc: discard."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Drag a new band to replace it. Enter or double-click: cut out. Esc: discard."
+msgstr ""
+
+#: internal/ui/editor.go
 msgid "Drag the edges or corners inwards, or drag a new frame. Double-click: whole image again. Cropped parts stay in the working file; redact what must go."
 msgstr ""
 

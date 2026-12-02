@@ -53,6 +53,8 @@ const (
 type Sitzung struct {
 	D   *document.Dokument
 	Abb Abbildung
+	// offen ist beim Zuschneiden und Stauchen der gezogene, noch nicht übernommene Rahmen (ADR-0023 Nachtrag 23).
+	offen offenerRahmen
 	// Auswahl ist die Kennung des ausgewählten Objekts, 0 = keins.
 	Auswahl int
 	// Werkzeug ist das aktive Werkzeug; Wechsel über SetzeWerkzeug (bestätigt eine Texteingabe).
@@ -304,7 +306,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	if s.textBereichDruck(p, t) { // Bereichsmodus „Text aus dem Bild kopieren“ (ADR-0035)
 		return
 	}
-	s.TextBestaetigen()
+	s.textBestaetigen() // ein Druck lässt einen offenen Rahmen stehen: er kann ihn nachziehen (ADR-0023 Nachtrag 23)
 	if s.zug != keinZug || s.D.ZugLaeuft() {
 		return
 	}
@@ -322,9 +324,8 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	}
 	if s.Werkzeug == WerkzeugZuschneiden {
 		if art, ok := s.zuschnittGriff(p); ok {
-			g := s.D.Groesse()
 			s.zug, s.griff, s.neuArt, s.rahmen = zugZuschnitt, art, WerkzeugZuschneiden, true
-			s.rahmenA, s.rahmenB = document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))
+			s.rahmenA, s.rahmenB = s.zuschnittBasis()
 			return
 		}
 	}
@@ -529,7 +530,12 @@ func (s *Sitzung) Zieht() bool {
 
 // Rueckgaengig nimmt die letzte Änderung zurück (nicht während eines Zugs, F-18). Verschwindet dabei das
 // ausgewählte Objekt, endet die Auswahl.
-func (s *Sitzung) Rueckgaengig() bool { return s.verlauf(s.D.Rueckgaengig) }
+func (s *Sitzung) Rueckgaengig() bool {
+	if s.zug == keinZug && !s.gesperrt() && s.RahmenVerwerfen() {
+		return true // ein offener Rahmen ist noch kein Schritt: Rückgängig nimmt nur ihn weg (ADR-0023 Nachtrag 23)
+	}
+	return s.verlauf(s.D.Rueckgaengig)
+}
 
 // Wiederholen stellt die zuletzt zurückgenommene Änderung wieder her.
 func (s *Sitzung) Wiederholen() bool { return s.verlauf(s.D.Wiederholen) }

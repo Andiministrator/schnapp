@@ -32,6 +32,7 @@ func TestZuschneidenWerkzeug(t *testing.T) {
 		t.Errorf("Rahmen beim Ziehen: %v %v %v", a, b, ok)
 	}
 	s.Loslassen(f(120.6, 60.6))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if z := s.D.Zuschnitt(); z != image.Rect(20, 10, 121, 61) {
 		t.Fatalf("Zuschnitt %v, Soll (20,10)-(121,61)", z)
 	}
@@ -137,6 +138,7 @@ func TestZuschneidenOhneWirkung(t *testing.T) {
 		t.Error("Rahmen nach Esc")
 	}
 	s.Loslassen(f(100, 80))
+	s.RahmenUebernehmen()             // ADR-0023 Nachtrag 23
 	zieh(s, f(-50, -50), f(500, 500)) // beginnt neben dem Bild: nichts (F-150)
 	zieh(s, f(0, 0), f(-30, -30))     // Griff links oben nach außen: bleibt die ganze Ansicht
 	zieh(s, f(100, 50), f(100, 50))   // Klick ohne Ziehen
@@ -166,8 +168,10 @@ func TestZuschnittAufheben(t *testing.T) {
 		t.Errorf("%d Schritte, Soll %d", n, vor+1)
 	}
 	s.Loslassen(fv(s, 5, 5))
+	s.RahmenUebernehmen()      // ADR-0023 Nachtrag 23
 	s.Doppelklick(fv(s, 5, 5)) // schon ganz: wie ein Druck, ohne Ziehen nichts
 	s.Loslassen(fv(s, 5, 5))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if n := schritte(t, s); n != vor+1 {
 		t.Errorf("zweiter Doppelklick hat etwas geändert: %d Schritte", n)
 	}
@@ -210,6 +214,7 @@ func TestStauchenRichtung(t *testing.T) {
 		t.Errorf("Band beim Ziehen: %v %v %v", a, b, ok)
 	}
 	s.Loslassen(f(35, 43.6))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if st := s.D.Streifen(); !reflect.DeepEqual(st, []document.Streifen{{Zeilen: true, Von: 24, Bis: 44}}) {
 		t.Fatalf("Streifen %v", st)
 	}
@@ -321,6 +326,7 @@ func TestNahtEntfernen(t *testing.T) {
 	vor := s.D.Stand()
 	s.Doppelklick(fv(s, 100, 70)) // weit weg: kein Streifen weg
 	s.Loslassen(fv(s, 100, 70))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if len(s.D.Streifen()) != 3 || s.D.Stand() != vor {
 		t.Fatalf("Doppelklick neben der Naht: %v", s.D.Streifen())
 	}
@@ -334,6 +340,7 @@ func TestNahtEntfernen(t *testing.T) {
 	s.SetzeWerkzeug(WerkzeugZuschneiden)
 	s.Doppelklick(fv(s, 100, 20)) // anderes Werkzeug: Naht bleibt
 	s.Loslassen(fv(s, 100, 20))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if len(s.D.Streifen()) != 1 {
 		t.Error("Doppelklick mit Zuschneiden hat eine Naht entfernt")
 	}
@@ -364,11 +371,13 @@ func TestNahtEntfernenFaktor2(t *testing.T) {
 	// Die Naht liegt in der Ansicht bei x = 1000.
 	s.Doppelklick(fv(s, 1040, 500))
 	s.Loslassen(fv(s, 1040, 500))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if len(s.D.Streifen()) != 1 {
 		t.Fatalf("40 Pixel neben der Naht hat sie entfernt: %v", s.D.Streifen())
 	}
 	s.Doppelklick(fv(s, 1035, 500))
 	s.Loslassen(fv(s, 1035, 500))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if len(s.D.Streifen()) != 0 {
 		t.Errorf("35 Pixel neben der Naht bei Faktor 2 hat sie nicht entfernt: %v", s.D.Streifen())
 	}
@@ -406,11 +415,13 @@ func TestVerborgeneObjekte(t *testing.T) {
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.Druecken(fv(s, 30, 24), TastePrimaer) // auf der Naht über dem Kasten
 	s.Loslassen(fv(s, 30, 24))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if s.Auswahl != 0 {
 		t.Errorf("verborgener Kasten getroffen (Auswahl %d)", s.Auswahl)
 	}
 	s.Druecken(fv(s, 140, 24), TastePrimaer) // der Pfeil (y 50 → Ansicht 24) bleibt greifbar
 	s.Loslassen(fv(s, 140, 24))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if s.Auswahl != p {
 		t.Errorf("Pfeil nicht getroffen (Auswahl %d)", s.Auswahl)
 	}
@@ -565,6 +576,7 @@ func TestGriffeGehenNichtVorRahmen(t *testing.T) {
 			s, k, _ := sitzung(t)
 			s.Druecken(f(30, 30), TastePrimaer) // Kasten (10,10)-(50,50) auswählen
 			s.Loslassen(f(30, 30))
+			s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 			if s.Auswahl != k {
 				t.Fatalf("Auswahl %d, Soll %d", s.Auswahl, k)
 			}
@@ -675,6 +687,7 @@ func TestSchwaerzenRahmenZuKleinMeldung(t *testing.T) {
 	}
 	s.Druecken(f(50, 50), TastePrimaer)
 	s.Loslassen(f(50, 50))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if s.NimmRahmenZuKlein() {
 		t.Error("ein bloßer Klick meldet „zu klein“")
 	}

@@ -147,8 +147,9 @@ func (s *Sitzung) vollBereich(von, bis int, zeilen bool) (int, int) {
 // ganze Kante innerhalb von Toleranz Fensterpixeln, an einer Ecke gewinnt die Ecke; liegen zwei gegenüberliegende Kanten
 // gleich nah (sehr kleiner Zuschnitt), die nähere, bei Gleichstand die linke bzw. obere.
 func (s *Sitzung) zuschnittGriff(p document.Punkt) (GriffArt, bool) {
-	g := s.D.Groesse()
-	a, b := s.Abb.ZuFenster(document.Pt(0, 0)), s.Abb.ZuFenster(document.Pt(float64(g.X), float64(g.Y)))
+	ra, rb := s.zuschnittBasis()
+	r := document.R(ra, rb)
+	a, b := s.Abb.ZuFenster(r.Min), s.Abb.ZuFenster(r.Max)
 	seite := func(v, lo, hi float64) int { // -1 Anfang, +1 Ende, 0 keine
 		d0, d1 := math.Abs(v-lo), math.Abs(v-hi)
 		switch {
@@ -174,11 +175,21 @@ func (s *Sitzung) zuschnittGriff(p document.Punkt) (GriffArt, bool) {
 	return art, art != 0
 }
 
+// zuschnittBasis ist der Rahmen, an dessen Griffen gezogen wird: der offene Rahmen, sonst die ganze Ansicht (der
+// Zuschnitt), in Ansichtspunkten mit a oben links.
+func (s *Sitzung) zuschnittBasis() (a, b document.Punkt) {
+	if o, ok := s.offenGilt(); ok && o.art == WerkzeugZuschneiden {
+		r := document.R(o.a, o.b)
+		return r.Min, r.Max
+	}
+	g := s.D.Groesse()
+	return document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))
+}
+
 // zieheZuschnitt führt Kante oder Ecke des Zuschnittrahmens zum Fensterpunkt p, begrenzt auf die Vollansicht. Der
 // Rahmen geht immer vom Zuschnitt beim Druck aus; über die Gegenkante gezogen, klappt er um.
 func (s *Sitzung) zieheZuschnitt(p document.Punkt) {
-	g := s.D.Groesse()
-	a, b := document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y))
+	a, b := s.zuschnittBasis()
 	q := s.klemmeAnsicht(s.Abb.ZuAnsicht(p))
 	switch s.griff {
 	case GriffNW, GriffW, GriffSW:
@@ -204,8 +215,8 @@ func (s *Sitzung) ZuschnittRahmen() (a, b document.Punkt, ok bool) {
 	if a, b, ok := s.Rahmen(); ok {
 		return a, b, true
 	}
-	g := s.D.Groesse()
-	return s.Abb.ZuFenster(document.Pt(0, 0)), s.Abb.ZuFenster(document.Pt(float64(g.X), float64(g.Y))), true
+	a, b = s.zuschnittBasis()
+	return s.Abb.ZuFenster(a), s.Abb.ZuFenster(b), true
 }
 
 // originalBereich rechnet einen Bereich [von, bis) der Ansicht (ganze Pixel, bis > von) einer Achse ins Original um:
@@ -238,8 +249,17 @@ func (s *Sitzung) zuschneideRahmen() {
 	r := document.R(s.rahmenA, s.rahmenB)
 	grenze := MinObjekt / s.Abb.Zoom
 	if r.Breite() < grenze || r.Hoehe() < grenze {
-		return
+		return // ein Klick lässt einen offenen Rahmen stehen (Doppelklick übernimmt ihn, ADR-0023 Nachtrag 23)
 	}
+	s.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}
+	if a := s.ganzzahlig(r); a.Empty() || a == (image.Rectangle{Max: s.D.Groesse()}) {
+		s.offen = offenerRahmen{} // Rahmen über die ganze Ansicht: nichts offen
+	}
+}
+
+// zuschneidenAnwenden setzt den Zuschnitt auf den Rahmen r der Ansicht (ADR-0023 Punkt 1, Nachtrag 5): ein neuer
+// Rahmen oder der mit einem Griff geänderte Zuschnitt, beides in der Vollansicht.
+func (s *Sitzung) zuschneidenAnwenden(r document.Rechteck) {
 	a := s.ganzzahlig(r)
 	if a.Empty() || a == (image.Rectangle{Max: s.D.Groesse()}) {
 		// Rahmen über die ganze Ansicht: nichts zu tun. An der Ansicht geprüft, nicht am Zuschnitt — liegt ein Streifen
@@ -311,12 +331,12 @@ func (s *Sitzung) ganzesBild() (image.Rectangle, []document.Streifen, bool) {
 // stauchBand liefert das Band des laufenden Stauchen-Zugs in ganzen Ansichtspixeln (ADR-0023 Punkt 3): die Achse aus
 // der Zugrichtung (mehr senkrecht gezogen: Zeilen), den Bereich [von, bis) auf dieser Achse und ob es die Mindestgröße
 // erreicht.
-func (s *Sitzung) stauchBand() (zeilen bool, von, bis int, ok bool) {
-	d := s.rahmenB.Minus(s.rahmenA)
+func (s *Sitzung) stauchBand(ra, rb document.Punkt) (zeilen bool, von, bis int, ok bool) {
+	d := rb.Minus(ra)
 	zeilen = math.Abs(d.Y) > math.Abs(d.X)
-	lo, hi := math.Min(s.rahmenA.X, s.rahmenB.X), math.Max(s.rahmenA.X, s.rahmenB.X)
+	lo, hi := math.Min(ra.X, rb.X), math.Max(ra.X, rb.X)
 	if zeilen {
-		lo, hi = math.Min(s.rahmenA.Y, s.rahmenB.Y), math.Max(s.rahmenA.Y, s.rahmenB.Y)
+		lo, hi = math.Min(ra.Y, rb.Y), math.Max(ra.Y, rb.Y)
 	}
 	// Nur im Bildanteil: Ein Rand lässt sich nicht stauchen (Streifen liegen im Original, ADR-0059 Punkt 1, F-1220).
 	b0, b1 := bildAchse(s.D, zeilen)
@@ -349,8 +369,8 @@ func bildAchse(d *document.Dokument, zeilen bool) (int, int) {
 }
 
 // bandRahmen ist das Band als Rechteck der Ansicht über die ganze Breite bzw. Höhe (Vorschau beim Ziehen).
-func (s *Sitzung) bandRahmen() (document.Punkt, document.Punkt) {
-	zeilen, von, bis, _ := s.stauchBand()
+func (s *Sitzung) bandRahmen(ra, rb document.Punkt) (document.Punkt, document.Punkt) {
+	zeilen, von, bis, _ := s.stauchBand(ra, rb)
 	g := s.D.Groesse()
 	if zeilen {
 		return document.Pt(0, float64(von)), document.Pt(float64(g.X), float64(bis))
@@ -365,7 +385,15 @@ func (s *Sitzung) staucheRahmen() {
 		return
 	}
 	s.rahmen = false
-	zeilen, von, bis, ok := s.stauchBand()
+	if _, _, _, ok := s.stauchBand(s.rahmenA, s.rahmenB); !ok {
+		return // ein Klick lässt ein offenes Band stehen (ADR-0023 Nachtrag 23)
+	}
+	s.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}
+}
+
+// stauchenAnwenden nimmt das Band zwischen ra und rb (Ansicht) als Streifen heraus (ADR-0023 Punkt 3).
+func (s *Sitzung) stauchenAnwenden(ra, rb document.Punkt) {
+	zeilen, von, bis, ok := s.stauchBand(ra, rb)
 	if !ok {
 		return
 	}
@@ -500,4 +528,50 @@ func (s *Sitzung) EntferneNaht(p document.Punkt) bool {
 	s.merkeAenderung(vor)
 	s.ansichtGeaendert(verborgen)
 	return true
+}
+
+// offenerRahmen ist ein gezogener Rahmen des Zuschneidens bzw. ein Band des Stauchens, das noch nicht übernommen ist
+// (ADR-0023 Nachtrag 23): Enter, Doppelklick und jede andere Handlung übernehmen ihn, Esc verwirft ihn. Er gilt nur
+// für den Stand, bei dem er gezogen wurde (Rückgängig verwirft ihn), Punkte in der Ansicht.
+type offenerRahmen struct {
+	an    bool
+	art   Werkzeug // WerkzeugZuschneiden oder WerkzeugStauchen
+	a, b  document.Punkt
+	stand uint64
+}
+
+// offenGilt liefert den offenen Rahmen, wenn er zum Werkzeug und zum Stand passt.
+func (s *Sitzung) offenGilt() (offenerRahmen, bool) {
+	o := s.offen
+	return o, o.an && o.art == s.Werkzeug && o.stand == s.D.Stand()
+}
+
+// RahmenOffen meldet einen offenen, noch nicht übernommenen Rahmen (Hinweis der Fußzeile).
+func (s *Sitzung) RahmenOffen() bool {
+	_, ok := s.offenGilt()
+	return ok
+}
+
+// RahmenUebernehmen übernimmt den offenen Rahmen als einen Rückgängig-Schritt; liefert, ob einer offen war.
+func (s *Sitzung) RahmenUebernehmen() bool {
+	o, ok := s.offenGilt()
+	s.offen = offenerRahmen{}
+	if !ok || s.gesperrt() || s.zug != keinZug {
+		return false
+	}
+	vor := s.D.Stand()
+	if o.art == WerkzeugZuschneiden {
+		s.zuschneidenAnwenden(document.R(o.a, o.b))
+	} else {
+		s.stauchenAnwenden(o.a, o.b)
+	}
+	s.merkeAenderung(vor)
+	return true
+}
+
+// RahmenVerwerfen verwirft den offenen Rahmen (Esc); liefert, ob einer offen war.
+func (s *Sitzung) RahmenVerwerfen() bool {
+	_, ok := s.offenGilt()
+	s.offen = offenerRahmen{}
+	return ok
 }

@@ -24,8 +24,8 @@
     "name": "O4 Menü Werkzeuge wählt nichts (ADR-0031)",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\te.s.SetzeWerkzeug(en.werkzeug)\n\t\t\t\tcontinue",
-    "neu": "\t\t\t\tcontinue"
+    "alt": "\t\t\t\te.s.SetzeWerkzeug(en.werkzeug)\n\t\t\t\te.meldeAnsicht()",
+    "neu": "\t\t\t\te.meldeAnsicht()"
   },
   {
     "name": "O5 Zoomfeld der Fußzeile ohne Wirkung (ADR-0031)",

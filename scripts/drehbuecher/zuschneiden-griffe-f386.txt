@@ -17,14 +17,17 @@ warte 300
 foto 02-rahmen-sofort
 # 2) rechte Kante (x 1426) nach innen auf 1126: Bildspalten 900 bis 1200 abgedunkelt, Fußzeile 900 × 800
 ziehe 1426 500 1126 500 12
+taste Enter
 warte 300
 foto 03-rechts-innen
 # 3) Ecke links oben (226,100) auf (426,264): Zuschnitt (200,164)-(900,800)
 ziehe 226 100 426 264 12
+taste Enter
 warte 300
 foto 04-ecke
 # 4) neuer Rahmen, beginnt im abgedunkelten Teil (286,144) bis (726,464): Zuschnitt (60,44)-(500,364)
 ziehe 286 144 726 464 12
+taste Enter
 warte 300
 foto 05-neuer-rahmen
 # 5) Strg+Z: wieder der Zuschnitt aus 3)
@@ -33,10 +36,12 @@ warte 300
 foto 06-rueckgaengig
 # 6) linke Kante (x 426) zurück nach außen über den Bildrand hinaus: klemmt bei 226, Zuschnitt (0,164)-(900,800)
 ziehe 426 464 176 464 12
+taste Enter
 warte 300
 foto 07-zurueckgeschoben
 # 7) rechte Kante (x 1126) nach außen auf 1326: Zuschnitt (0,164)-(1100,800)
 ziehe 1126 564 1326 564 12
+taste Enter
 warte 300
 foto 07b-rechts-aussen
 # 8) Werkzeug Auswahl (V): die zugeschnittene Ansicht, eingepasst, ohne Rahmen

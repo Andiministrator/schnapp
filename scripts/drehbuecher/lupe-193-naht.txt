@@ -17,6 +17,7 @@ warte 300
 taste X
 warte 200
 ziehe 786 600 866 600 10
+taste Enter
 warte 400
 foto 01-naht
 taste M

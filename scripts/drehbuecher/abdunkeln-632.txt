@@ -6,5 +6,6 @@ taste Strg+Umschalt+B
 warte 200
 taste C
 ziehe 426 286 926 586 12
+taste Enter
 warte 300
 foto 01-zuschneiden-abgedunkelt

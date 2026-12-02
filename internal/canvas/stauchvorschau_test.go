@@ -41,6 +41,7 @@ func TestStauchenVorschauGleichErgebnis(t *testing.T) {
 			t.Errorf("%s: Vorschau endet bei Fensterzeile %v, Soll %v (Bildzeile %v)", c.name, b.Y, want.Y, c.vorBis)
 		}
 		s.Loslassen(f(6, c.bis))
+		s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 		st := s.D.Streifen()
 		if c.naht {
 			if len(st) != 1 || float64(st[0].Von) != c.vorVon || float64(st[0].Bis) != c.vorBis {

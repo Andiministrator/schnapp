@@ -13,6 +13,7 @@ foto 01-vorher
 #    der Menüeintrag „Ganzes Bild“ (Menü Bild) ist aktiv
 taste X
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 foto 02-band-am-rand
 # 2) Menü Bild: Titel bei (267,15), Eintrag „Ganzes Bild“ bei (300,52). Erst den Zeiger hinbewegen:
@@ -30,6 +31,7 @@ foto 03-ganzes-bild
 # 3) wieder unten weg, dann Schwärzen über den unteren Rand hinaus; „Ganzes Bild“ zeigt den Streifen darunter
 #    ungeschwärzt
 ziehe 826 664 826 950 12
+taste Enter
 warte 300
 taste B
 ziehe 426 464 626 950 12

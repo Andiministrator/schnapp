@@ -24,6 +24,7 @@ func TestEscVerlaesstZuschneiden(t *testing.T) {
 		s.Druecken(f(200, 50), TastePrimaer)
 		s.Ziehen(f(150, 50))
 		s.Loslassen(f(150, 50))
+		s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 		if z := s.D.Zuschnitt(); z != image.Rect(0, 0, 150, 100) {
 			t.Fatalf("Vorbereitung: Zuschnitt %v", z)
 		}
@@ -120,6 +121,7 @@ func TestZuschnittGriffZeigtWasKommt(t *testing.T) {
 		s.Druecken(start, TastePrimaer)
 		s.Ziehen(s.Abb.ZuFenster(ziel))
 		s.Loslassen(s.Abb.ZuFenster(ziel))
+		s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 		if d.Zuschnitt() == zVor {
 			continue
 		}

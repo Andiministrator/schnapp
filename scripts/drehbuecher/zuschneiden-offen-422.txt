@@ -1,0 +1,38 @@
+# Sichtprobe ADR-0023 Nachtrag 23 (Karte #422): Rahmen des Zuschneidens und Band des Stauchens bleiben offen, bis
+# Enter oder Doppelklick sie übernimmt; Esc verwirft.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/zuschneiden-offen-422.txt --bild scripts/drehbuecher/testbild-1200x800.png --zeit 60
+# Koordinaten wie rueckfall-zuschnitt-stauchen.txt: Bild 1200x800 bei 100 % ab (226,100), rechte Leiste eingeklappt.
+# Erwartet:
+#  01 Rahmen (326,186)-(1326,786) offen: außen abgedunkelt, acht Griffe, Bild noch nicht zugeschnitten (Fußzeile
+#     „Bild 1200 × 800“), Hinweis „Rahmen an den Kanten anpassen. Enter oder Doppelklick: zuschneiden. Esc: verwerfen.“
+#  02 rechte Kante auf 1126 gezogen: Rahmen schmaler, weiter offen
+#  03 nach Enter: zugeschnitten auf 800 × 600
+#  04 Stauchen: Band über Zeilen offen (dunkles Band über die ganze Breite), Bild noch 600 hoch, Stauch-Hinweis
+#  05 nach Esc: Band weg, nichts geändert
+#  06 nach Doppelklick im neuen Band: Zeilen herausgenommen, Naht sichtbar
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste C
+ziehe 326 186 1326 786 12
+warte 300
+foto 01-rahmen-offen
+ziehe 1326 486 1126 486 12
+warte 300
+foto 02-kante-nachgezogen
+taste Enter
+warte 400
+foto 03-nach-enter
+taste X
+warte 300
+ziehe 826 350 826 450 12
+warte 300
+foto 04-band-offen
+taste Esc
+warte 300
+foto 05-nach-esc
+ziehe 826 350 826 450 12
+warte 200
+doppelklick 826 400
+warte 400
+foto 06-nach-doppelklick

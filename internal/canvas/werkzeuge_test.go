@@ -37,7 +37,15 @@ func schritte(t *testing.T, s *Sitzung) int {
 	return n
 }
 
+// zieh zieht von nach bis. Ein Rahmen des Zuschneidens oder Stauchens wird danach übernommen wie mit Enter
+// (ADR-0023 Nachtrag 23); offen lässt ihn ziehOffen.
 func zieh(s *Sitzung, von, bis document.Punkt) {
+	ziehOffen(s, von, bis)
+	s.RahmenUebernehmen()
+}
+
+// ziehOffen zieht von nach bis, ohne einen offenen Rahmen zu übernehmen.
+func ziehOffen(s *Sitzung, von, bis document.Punkt) {
 	s.Druecken(von, TastePrimaer)
 	s.Ziehen(von.Plus(bis.Minus(von).Mal(0.5)))
 	s.Loslassen(bis)

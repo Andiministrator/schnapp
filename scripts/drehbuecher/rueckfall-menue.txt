@@ -17,6 +17,7 @@ ziehe 326 464 526 564 10
 warte 200
 taste X
 ziehe 1126 386 1126 486 10
+taste Enter
 warte 300
 klick 267 15
 warte 300

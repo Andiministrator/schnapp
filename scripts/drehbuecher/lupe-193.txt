@@ -39,6 +39,7 @@ foto 05-griff-am-ziel
 taste C
 warte 400
 ziehe 76 500 576 500 10
+taste Enter
 warte 400
 taste V
 warte 500

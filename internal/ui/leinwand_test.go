@@ -174,6 +174,7 @@ func TestLeinwandMeldungenErscheinen(t *testing.T) {
 	f.s.Druecken(a, canvas.TastePrimaer)
 	f.s.Ziehen(b)
 	f.s.Loslassen(b)
+	f.s.Enter(false) // ADR-0023 Nachtrag 23
 	f.meldeAnsicht()
 	if f.meldung.Text != "The crop must include part of the image." {
 		t.Errorf("Zuschnitt im Rand: Meldung %q, Zuschnitt %v", f.meldung.Text, f.s.D.Zuschnitt())

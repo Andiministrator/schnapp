@@ -29,6 +29,7 @@ warte 300
 foto 01-pfeil-text
 taste X
 ziehe 651 860 841 860 12
+taste Enter
 warte 500
 foto 02-naht
 taste V

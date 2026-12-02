@@ -22,6 +22,7 @@ warte 300
 foto 01-text
 taste X
 ziehe 406 700 556 700 12
+taste Enter
 warte 500
 foto 02-naht
 taste-halten Strg

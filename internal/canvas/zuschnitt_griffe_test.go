@@ -57,6 +57,7 @@ func TestZuschnittGriffZiehen(t *testing.T) {
 		t.Error("Zuschnitt schon vor dem Loslassen gesetzt")
 	}
 	s.Loslassen(f(150.4, 50))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if z := s.D.Zuschnitt(); z != image.Rect(0, 0, 150, 100) {
 		t.Fatalf("Zuschnitt nach Griff O %v", z)
 	}
@@ -123,6 +124,7 @@ func TestZuschnittGriffEsc(t *testing.T) {
 		t.Error("Zug läuft nach Esc")
 	}
 	s.Loslassen(f(80, 50))
+	s.RahmenUebernehmen() // ADR-0023 Nachtrag 23
 	if s.Geaendert() || s.D.Zuschnitt() != image.Rect(0, 0, 200, 100) {
 		t.Errorf("Esc: Zuschnitt %v", s.D.Zuschnitt())
 	}

@@ -1,0 +1,93 @@
+[
+  {
+    "name": "ZO1 Loslassen schneidet sofort zu (Karte #422)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugZuschneiden, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}\n\tif a := s.ganzzahlig(r)",
+    "neu": "\ts.zuschneidenAnwenden(r)\n\tif a := s.ganzzahlig(r)"
+  },
+  {
+    "name": "ZO2 Stauchen nimmt sofort heraus (Karte #422)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.offen = offenerRahmen{an: true, art: WerkzeugStauchen, a: s.rahmenA, b: s.rahmenB, stand: s.D.Stand()}\n",
+    "neu": "\ts.stauchenAnwenden(s.rahmenA, s.rahmenB)\n"
+  },
+  {
+    "name": "ZO3 Klick verwirft offenen Rahmen (Karte #422)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn // ein Klick lässt einen offenen Rahmen stehen (Doppelklick übernimmt ihn, ADR-0023 Nachtrag 23)",
+    "neu": "\t\ts.offen = offenerRahmen{}\n\t\treturn"
+  },
+  {
+    "name": "ZO4 Griff am ganzen Bild statt am offenen Rahmen (Karte #422)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif o, ok := s.offenGilt(); ok && o.art == WerkzeugZuschneiden {",
+    "neu": "\tif o, ok := s.offenGilt(); false && ok && o.art == WerkzeugZuschneiden {"
+  },
+  {
+    "name": "ZO5 offen gilt nach Rückgängig weiter (Karte #422)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "o.art == s.Werkzeug && o.stand == s.D.Stand()",
+    "neu": "o.art == s.Werkzeug"
+  },
+  {
+    "name": "ZO6 Enter übernimmt nicht (Karte #422)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == keinZug && s.RahmenUebernehmen() { // ADR-0023 Nachtrag 23\n\t\treturn true\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ZO7 Doppelklick hebt Zuschnitt auf statt zu übernehmen (Karte #422)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == keinZug && s.RahmenUebernehmen() { // Doppelklick übernimmt den offenen Rahmen (ADR-0023 Nachtrag 23)\n\t\treturn\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ZO8 Esc verwirft nicht (Karte #422)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.RahmenOffen(): // offenen Rahmen des Zuschneidens oder Stauchens verwerfen (ADR-0023 Nachtrag 23)\n\t\ts.RahmenVerwerfen()\n",
+    "neu": ""
+  },
+  {
+    "name": "ZO9 Werkzeugwechsel übernimmt nicht (Karte #422)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tr := s.RahmenUebernehmen()\n\treturn s.textBestaetigen() || r",
+    "neu": "\treturn s.textBestaetigen()"
+  },
+  {
+    "name": "ZO10 Druck übernimmt den Rahmen (Karte #422)",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.textBestaetigen() // ein Druck lässt",
+    "neu": "\ts.TextBestaetigen() // ein Druck lässt"
+  },
+  {
+    "name": "ZO11 Rückgängig nimmt den Schritt davor mit (Karte #422)",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == keinZug && !s.gesperrt() && s.RahmenVerwerfen() {",
+    "neu": "\tif false && s.RahmenVerwerfen() {"
+  },
+  {
+    "name": "ZO12 offener Rahmen unsichtbar (Karte #422)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !offen {\n",
+    "neu": "\t\tif true || !offen {\n"
+  },
+  {
+    "name": "ZO13 Hinweis fehlt (Karte #422)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif e.s.RahmenOffen() { // ADR-0023 Nachtrag 23",
+    "neu": "\t\tif false && e.s.RahmenOffen() {"
+  }
+]

@@ -87,6 +87,7 @@ func TestZuschnittSchwaerzenMusterJenseitsDerKante(t *testing.T) {
 		s.Druecken(a, canvas.TastePrimaer)
 		s.Ziehen(a.Plus(b.Minus(a).Mal(0.5)))
 		s.Loslassen(b)
+		s.Enter(false) // ADR-0023 Nachtrag 23
 	}
 	zieh(s.Abb.ZuFenster(document.Pt(120, 40)), s.Abb.ZuFenster(document.Pt(60, 40))) // rechte Kante (ADR-0023 Nachtrag 5)
 	if z := d.Zuschnitt(); z != image.Rect(0, 0, 60, 80) {

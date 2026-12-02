@@ -744,14 +744,18 @@ func (s *Sitzung) beendeNeu() {
 // Rahmen liefert den gerade gezogenen Rahmen (Schwärzen, Verpixeln, Zuschneiden) in Fensterpunkten, beim Stauchen das
 // Band über die ganze Breite bzw. Höhe des Bilds (ok = false, wenn keiner gezogen wird).
 func (s *Sitzung) Rahmen() (a, b document.Punkt, ok bool) {
+	ra, rb, art := s.rahmenA, s.rahmenB, s.neuArt
 	if (s.zug != zugNeu && s.zug != zugZuschnitt) || !s.rahmen {
-		return document.Punkt{}, document.Punkt{}, false
+		o, offen := s.offenGilt() // ein offener Rahmen bleibt sichtbar (ADR-0023 Nachtrag 23)
+		if !offen {
+			return document.Punkt{}, document.Punkt{}, false
+		}
+		ra, rb, art = o.a, o.b, o.art
 	}
-	if s.neuArt == WerkzeugStauchen {
-		a, b := s.bandRahmen()
-		return s.Abb.ZuFenster(a), s.Abb.ZuFenster(b), true
+	if art == WerkzeugStauchen {
+		ra, rb = s.bandRahmen(ra, rb)
 	}
-	return s.Abb.ZuFenster(s.rahmenA), s.Abb.ZuFenster(s.rahmenB), true
+	return s.Abb.ZuFenster(ra), s.Abb.ZuFenster(rb), true
 }
 
 // schwaerzeRahmen überschreibt beim Loslassen die Pixel im Rahmen. Der Rahmen gilt in der Ansicht und wird nach außen
@@ -944,7 +948,16 @@ func (s *Sitzung) aendereText(f func(string) string) bool {
 
 // TextBestaetigen beendet die Eingabe (Enter, Klick daneben, Werkzeugwechsel, Speichern, Schließen). Ein leerer Text
 // (auch nur Leerraum) wird nicht angelegt; ein vorhandener, leer bestätigter Text wird entfernt — je ein Schritt.
+//
+// Ein offener Rahmen des Zuschneidens oder Stauchens wird dabei übernommen (ADR-0023 Nachtrag 23): Alles, was eine
+// Eingabe beendet, beendet auch ihn; nur Esc verwirft ihn.
 func (s *Sitzung) TextBestaetigen() bool {
+	r := s.RahmenUebernehmen()
+	return s.textBestaetigen() || r
+}
+
+// textBestaetigen ist TextBestaetigen ohne den offenen Rahmen (ein Druck auf die Leinwand zieht ihn nach).
+func (s *Sitzung) textBestaetigen() bool {
 	t, ok := s.TextObjekt()
 	if !ok || s.gesperrt() {
 		return false
@@ -1008,6 +1021,8 @@ func (s *Sitzung) Esc() {
 		s.TextAbbrechen()
 	case s.zug != keinZug:
 		s.Abbrechen()
+	case s.RahmenOffen(): // offenen Rahmen des Zuschneidens oder Stauchens verwerfen (ADR-0023 Nachtrag 23)
+		s.RahmenVerwerfen()
 	case s.Auswahl != 0:
 		s.waehleNur(0) // die weiteren enden mit (F-895)
 	default:
@@ -1022,6 +1037,9 @@ func (s *Sitzung) Enter(umschalt bool) bool {
 	}
 	if s.tb.an { // Bereichsmodus: Enter nimmt das ganze sichtbare Bild (ADR-0035 Punkt 5)
 		return s.TextBereichGanz()
+	}
+	if s.zug == keinZug && s.RahmenUebernehmen() { // ADR-0023 Nachtrag 23
+		return true
 	}
 	if s.zug == zugText {
 		if umschalt {
@@ -1046,8 +1064,11 @@ func (s *Sitzung) Doppelklick(p document.Punkt) {
 	if s.textBereichDruck(p, TastePrimaer) { // im Bereichsmodus beginnt auch der zweite Druck nur einen Zug
 		return
 	}
-	s.TextBestaetigen()
 	s.abgelehnt, s.ersatzArt, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, SchwaerzSchwarz, false, AnsichtKeine
+	if s.zug == keinZug && s.RahmenUebernehmen() { // Doppelklick übernimmt den offenen Rahmen (ADR-0023 Nachtrag 23)
+		return
+	}
+	s.TextBestaetigen()
 	switch {
 	case s.Werkzeug == WerkzeugZuschneiden && s.HebeZuschnittAuf():
 		return

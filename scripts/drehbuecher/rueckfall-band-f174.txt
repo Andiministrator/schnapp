@@ -11,6 +11,7 @@ taste Strg+Umschalt+B
 warte 200
 taste X
 ziehe 826 100 826 946 12
+taste Enter
 warte 300
 foto 01-band-ganz-rot
 taste R
@@ -21,16 +22,19 @@ taste C
 warte 300
 foto 03-nach-C-auswahl-weg
 ziehe 526 736 1326 866 12
+taste Enter
 warte 300
 foto 04-zug-an-ecke-schneidet-zu
 taste Strg+Z
 warte 300
 foto 05-zuschnitt-zurueck
 ziehe 276 150 1376 850 12
+taste Enter
 warte 300
 foto 06-zugeschnitten
 taste X
 ziehe 826 436 826 586 12
+taste Enter
 warte 300
 foto 07-zugeschnitten-gestaucht
 taste Strg+S
