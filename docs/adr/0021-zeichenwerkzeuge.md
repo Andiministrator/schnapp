@@ -149,7 +149,8 @@ a9f36c1), Sichtprobe im virtuellen KWin.
 - **Text-Schild:** gemessene Tinte der Glyphen plus 0,25 Schriftgrad Innenabstand rundum (`document.Text.Grenzen`,
   `TextInnenabstand`). Renderer, SVG und Editor füllen den Hintergrund genau dort; Treffer, Auswahlrahmen und
   Verschieben nutzen dieselbe Fläche. Ohne ladbare Schrift gilt die alte Schätzung mit demselben Rand. Ein Umbruch bei
-  `BreiteGrenze` ist nicht umgesetzt; die Fläche kappt deshalb nicht.
+  `BreiteGrenze` ist nicht umgesetzt; die Fläche kappt deshalb nicht. *Seit Nachtrag 30 umgesetzt: Ein Textfeld
+  bricht um, das Schild reicht über die ganze feste Breite.*
 - **Nummer:** `Nummer.Grenzen` umfasst Kreis und Ziffern (bei drei und mehr Stellen ragen sie hinaus); die Ziffern
   sitzen auf derselben Grundlinie (halbe Versalhöhe unter der Mitte) in Renderer, SVG und Editor.
 - **Kasten:** Ecken rund, auch im SVG (`stroke-linejoin="round"`); der Eckradius ist überall gleich begrenzt
@@ -477,7 +478,9 @@ Nachtrag 4 (eckig), Nachtrag 10 (Schrift) und Nachtrag 11 (Farbpaar) auf.
 4. **Grenzen:** `Text.Grenzen` bleibt das Schild (Textmessung, Texteingabe, Ausrichtung). Neu `Text.Huelle()` =
    Schild plus Spitze; sie gilt für Auswahlrahmen, Einrasten (Ziele: Kanten und Mitten des Schilds, die Spitze als
    Punkt), Budget (`render.Pruefe`) und Ebenen-Zwischenbild (`ebenenRahmen`). Treffer: Punkt im Vieleck aus Punkt 2.
-5. **Werkzeug Sprechblase:** eigener Knopf in der Werkzeugleiste unter Text, Kürzel **K** (frei; vorher prüfen, dass
+5. **Werkzeug Sprechblase:** *(seit Nachtrag 30 kein eigener Knopf mehr: der Knopf „Text“ gilt für beide, K und der
+   Schalter „Spitze“ wählen die Sprechblase, das Menü „Werkzeuge“ behält den Eintrag)* eigener Knopf in der
+   Werkzeugleiste unter Text, Kürzel **K** (frei; vorher prüfen, dass
    kein Eintrag der Tastentabelle und kein Menü-Kürzel K allein belegt), Symbol im eckigen Satz (`internal/icons`).
    Bedienung: **Aufziehen** — der Druckpunkt ist die Spitze (die Stelle, auf die gezeigt wird), das Loslassen setzt den
    Text dort (Ort = linke obere Ecke wie beim Text-Werkzeug), dann Texteingabe. **Klick** ohne Zug setzt den Text an die

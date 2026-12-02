@@ -54,7 +54,7 @@ Mosaik liegt in `internal/document`.
    Weichzeichnen; dazu Tests für Rand, Durchsichtigkeit, Ruhe außerhalb, Gleichheit beim Wiederholen.
 
 ## Konsequenzen
-- Die Werkzeugleiste hat siebzehn Werkzeuge; das Menü „Werkzeuge“ wird eine Zeile länger (F-1034 bleibt bei #223).
+- Die Werkzeugleiste hat siebzehn Werkzeuge (seit ADR-0021 Nachtrag 30 sechzehn: die Sprechblase hat keinen Knopf mehr); das Menü „Werkzeuge“ wird eine Zeile länger (F-1034 bleibt bei #223).
 - Ganzflächig auf einem 4K-Bild braucht das Weichzeichnen rund 0,1 s im Vordergrund (Kasten-Mittel über den
   Kehrwert statt Division, senkrecht zeilenweise, bis zu 8 Kerne) und rund 63 MiB Zwischenspeicher (16 Bit × 4
   Kanäle); der Verlauf hält wie bei jeder Schwärzung die alten Pixel.
