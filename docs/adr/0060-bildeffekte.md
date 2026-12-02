@@ -274,4 +274,26 @@ F-1257 bis F-1260 sind damit abgenommen.
    links, Reiter eines Objekts) geben das Farbziel der Bildeffekte auf, wie beim Schatten der Ebenen (Sichtprobe
    #363). Danach wirken Hex, Pipette und Farbliste wieder auf das Werkzeug.
 4. Tests `internal/canvas/bildeffekte_farbziel_test.go`, `TestEffekteAnnehmbar`; Mutanten BE148 bis BE154 ohne BE151
-   (gleichwertig: mit der Klemme wechselt das Ziel im Zug ohnehin nicht).
+   (zunächst als gleichwertig gestrichen; die Begründung trug nicht, siehe Nachtrag 9 Punkt 4).
+
+## Nachtrag 9 (02.12.2026): Verify zu Nachtrag 8 (Fable, F-1279 bis F-1282)
+
+**Status:** Akzeptiert (Claude Opus 5.5, Verify durch Fable 5.2).
+
+1. **Drehen und Umfärben über dem Budget** (F-1280): Die Kosten hängen über den Rahmen des Schattens schwach von der
+   Richtung ab (am kleinsten bei 45°, 135° …); „nicht teurer“ lehnte deshalb jeden Drehschritt in eine Richtung ab, ab
+   135° in beide. `render.EffekteAnnehmbar` nimmt einen Wechsel, der nur Farben oder die Richtung ändert, immer an
+   (`nurRichtungOderFarbe`); Einschalten, Länge, Weichheit, Breite und Radius bleiben an den Kosten gemessen.
+2. **Im Zug gegen den Stand davor** (F-1281): `Sitzung.effektePassen` vergleicht mit `BildeffekteOhneZug`, nicht mit dem
+   laufenden Zugwert. Wer über dem Budget den Regler zu weit zurückzieht, kann im selben Zug bis zum Stand vor dem Zug
+   zurück; nach dem Loslassen gilt der neue Stand.
+3. **Objektwahl gibt das Farbziel auf** (F-1279): Wählt man ein Objekt (`setzeAuswahl` mit Hauptauswahl), endet das
+   Farbziel der Bildeffekte wie beim Werkzeugwechsel; nach dem Abwählen färben Hex, Pipette und Farbliste nicht wieder
+   ungefragt den Rahmen.
+4. **Strg+A im Zug gesperrt, BE151 zurück** (F-1282): `KannAlleWaehlen` verlangt `!Zieht()` und keine Texteingabe. Ein
+   Wechsel der Auswahl im Farbzug (vorher über Strg+A) ließ das aktive Feld wechseln; `farbZugFeld` hält das Ziel, der
+   Mutant BE151 ist nicht gleichwertig und wieder aufgenommen.
+5. Durchsichtige Effektfarben aus einer Datei oder Rettungskopie bleiben lesbar wie bisher; die Klemme gilt in der
+   Bedienung (Punkt 1 von Nachtrag 8), ein Hex-Eintrag macht sie wieder deckend. Tests `TestEffektFarbzielObjektwahl`,
+   `TestEffektFarbzugZielBeiAuswahl`, `TestEffekteUeberBudgetVerkleinern`, `TestEffekteAnnehmbar`; Mutanten BE151,
+   BE155, BE156, BE158, BE159 (BE157 gleichwertig: ein ein- oder ausgeschalteter Schatten unterscheidet sich in `An`).

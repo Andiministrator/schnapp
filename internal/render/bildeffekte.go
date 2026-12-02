@@ -43,9 +43,23 @@ func EffektePassen(g image.Point, skala int, e document.Bildeffekte) bool {
 // EffekteAnnehmbar entscheidet über den Wechsel der Bildeffekte von alt zu neu (Sitzung.EffektePassen): angenommen,
 // wenn neu passt oder nicht teurer ist als alt — über dem Budget (größere Skala, --ignore-limit) lässt sich verkleinern
 // (ADR-0060 Nachtrag 8 Punkt 2, Kritik K-2).
+//
+// Ändern sich nur Farben oder die Richtung des Schlagschattens, gilt der Wechsel immer: Die Kosten hängen über den
+// Rahmen des Schattens schwach von der Richtung ab (am kleinsten bei 45°, 135° …), über dem Budget ließe sich der
+// Schatten sonst nicht drehen (ADR-0060 Nachtrag 9 Punkt 1).
 func EffekteAnnehmbar(g image.Point, skala int, alt, neu document.Bildeffekte) bool {
+	if nurRichtungOderFarbe(alt, neu) {
+		return true
+	}
 	k := effektKostenMitSkala(g, skala, neu)
 	return k <= grenzen.gesamt || k <= effektKostenMitSkala(g, skala, alt)
+}
+
+// nurRichtungOderFarbe meldet, ob sich neu von alt höchstens in Rahmenfarbe, Schattenfarbe und Richtung des
+// Schattens unterscheidet.
+func nurRichtungOderFarbe(alt, neu document.Bildeffekte) bool {
+	neu.RahmenFarbe, neu.Schatten.Farbe, neu.Schatten.Winkel = alt.RahmenFarbe, alt.Schatten.Farbe, alt.Schatten.Winkel
+	return neu == alt // ein ein- oder ausgeschalteter Schatten unterscheidet sich weiter in An
 }
 
 // effektKostenMitSkala sind die Kosten der Effekte e samt Skalieren auf die Ausgabegröße.

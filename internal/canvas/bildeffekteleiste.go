@@ -96,9 +96,10 @@ func mitEffektFarbe(e document.Bildeffekte, f Farbfeld, c color.NRGBA) document.
 }
 
 // effektePassen prüft den Wechsel zu e gegen das Budget (EffektePassen; ohne Prüfer passt alles): angenommen wird,
-// was passt oder nicht teurer ist als der Stand jetzt — über dem Budget lässt sich noch verkleinern (Kritik K-2).
+// was passt oder nicht teurer ist als der Stand vor einem laufenden Zug — über dem Budget lässt sich noch verkleinern
+// (Kritik K-2), und im Zug zurück bis zum Stand davor (ADR-0060 Nachtrag 9 Punkt 2).
 func (s *Sitzung) effektePassen(e document.Bildeffekte) bool {
-	return s.EffektePassen == nil || s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.Bildeffekte(), e)
+	return s.EffektePassen == nil || s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.BildeffekteOhneZug(), e)
 }
 
 // EffekteAbgelehnt meldet einmal, dass die letzte Änderung der Bildeffekte über dem Budget lag und nicht übernommen

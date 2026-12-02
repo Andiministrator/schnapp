@@ -1039,7 +1039,42 @@
     "name": "BE154 Budget sieht den Stand nicht (Kritik #420)",
     "datei": "internal/canvas/bildeffekteleiste.go",
     "paket": "./internal/canvas",
-    "alt": "s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.Bildeffekte(), e)",
+    "alt": "s.EffektePassen(s.D.Groesse(), s.D.Skala(), s.D.BildeffekteOhneZug(), e)",
     "neu": "s.EffektePassen(s.D.Groesse(), s.D.Skala(), e, e)"
+  },
+  {
+    "name": "BE151 Effekt-Farbzug ohne festes Ziel (Verify #420 V-3)",
+    "datei": "internal/canvas/farbwahl.go",
+    "paket": "./internal/canvas",
+    "alt": "mitEffektFarbe(s.D.Bildeffekte(), s.farbZugFeld, c)",
+    "neu": "mitEffektFarbe(s.D.Bildeffekte(), s.AktivesFeld(), c)"
+  },
+  {
+    "name": "BE155 Budget im Zug gegen den Zugwert (Verify #420 V-4)",
+    "datei": "internal/canvas/bildeffekteleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "s.D.Skala(), s.D.BildeffekteOhneZug(), e)",
+    "neu": "s.D.Skala(), s.D.Bildeffekte(), e)"
+  },
+  {
+    "name": "BE156 Drehen über dem Budget nach Kosten (Verify #420 V-2)",
+    "datei": "internal/render/bildeffekte.go",
+    "paket": "./internal/render",
+    "alt": "\tif nurRichtungOderFarbe(alt, neu) {\n\t\treturn true\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "BE158 Objektwahl lässt Farbziel (Verify #420 V-1)",
+    "datei": "internal/canvas/mehrfach.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif haupt != 0 && s.effektFeld != FeldVordergrund {",
+    "neu": "\tif false && haupt != 0 && s.effektFeld != FeldVordergrund {"
+  },
+  {
+    "name": "BE159 Strg+A im Farbzug (Verify #420 V-3)",
+    "datei": "internal/canvas/mehrfach.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn !s.Zieht() && s.zug != zugText",
+    "neu": "\treturn s.zug == keinZug"
   }
 ]

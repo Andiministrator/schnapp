@@ -61,6 +61,26 @@ func TestEffekteAnnehmbar(t *testing.T) {
 	if EffekteAnnehmbar(g, 100, klein, gross) {
 		t.Error("Vergrößern über dem Budget angenommen")
 	}
+	// Verify V-2 (Nachtrag 9 Punkt 1): Drehen und Umfärben gehen über dem Budget in jede Richtung, Einschalten nicht.
+	sch := document.StandardBildschatten(1)
+	sch.Laenge = 40
+	for w := 0.0; w < 360; w += 15 {
+		a, b := sch, sch
+		a.Winkel, b.Winkel = w, w+15
+		b.Farbe.R = 200
+		ea, eb := document.Bildeffekte{Schatten: a}, document.Bildeffekte{Schatten: b}
+		if !EffekteAnnehmbar(g, 100, ea, eb) || !EffekteAnnehmbar(g, 100, eb, ea) {
+			t.Errorf("Drehen %v° ↔ %v° über dem Budget abgelehnt", w, w+15)
+		}
+	}
+	lang := document.Bildeffekte{Schatten: sch}
+	lang.Schatten.Laenge, lang.Schatten.Winkel = 60, 10
+	if EffekteAnnehmbar(g, 100, document.Bildeffekte{Schatten: sch}, lang) {
+		t.Error("längerer Schatten mit Drehung über dem Budget angenommen")
+	}
+	if EffekteAnnehmbar(g, 100, document.Bildeffekte{}, document.Bildeffekte{Schatten: sch}) {
+		t.Error("Einschalten des Schattens über dem Budget angenommen")
+	}
 	grenzen = alt
 	if !EffekteAnnehmbar(g, 100, klein, gross) {
 		t.Error("unter dem Budget abgelehnt")

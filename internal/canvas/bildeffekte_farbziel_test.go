@@ -82,10 +82,58 @@ func TestEffekteUeberBudgetVerkleinern(t *testing.T) {
 	}
 	s.BeginneEffektZug()
 	s.EffektZiehe(EffektWertRahmen, 0.4)
-	s.EffektZiehe(EffektWertRahmen, 0.6)
+	s.EffektZiehe(EffektWertRahmen, 0.6) // 1 + 0,6·39 = 24,4: teurer als vor dem Zug (21), abgelehnt
+	if got := s.D.Bildeffekte().Rahmen; got != 17 {
+		t.Errorf("Rahmen %d im Zug, Soll 17", got)
+	}
+	// Zurück bis zum Stand vor dem Zug geht im selben Zug (Nachtrag 9 Punkt 2, Verify V-4): 1 + 0,45·39 = 18,55.
+	s.EffektZiehe(EffektWertRahmen, 0.45)
 	s.BeendeBreiteZug()
-	if got := s.D.Bildeffekte().Rahmen; got != 17 { // 1 + 0,4·39 = 16,6; 0,6 läge wieder darüber
-		t.Errorf("Rahmen %d nach dem Zug, Soll 17", got)
+	if got := s.D.Bildeffekte().Rahmen; got != 19 {
+		t.Errorf("Rahmen %d nach dem Zug, Soll 19", got)
+	}
+}
+
+// Verify V-1 (Nachtrag 9 Punkt 3): Ein gewähltes Objekt gibt das Farbziel der Bildeffekte auf; nach dem Abwählen
+// färben Hex und Farbliste nicht wieder den Rahmen.
+func TestEffektFarbzielObjektwahl(t *testing.T) {
+	s, k, _ := sitzung(t)
+	s.SchalteBildeffekt(EffektRahmen)
+	if !s.SetzeFeld(FeldRahmen) || !s.WaehleEbene(k) {
+		t.Fatal("Feld oder Wahl")
+	}
+	vor := s.D.Bildeffekte().RahmenFarbe
+	s.setzeAuswahl(0, nil)
+	s.SetzeHex("#0000ff")
+	if s.AktivesFeld() == FeldRahmen || s.D.Bildeffekte().RahmenFarbe != vor {
+		t.Errorf("Farbziel nach Objektwahl und Abwählen: %v, Rahmen %v", s.AktivesFeld(), s.D.Bildeffekte().RahmenFarbe)
+	}
+}
+
+// Verify V-3: Wechselt im Farbzug am Rahmen die Auswahl, bleibt der Rahmen das Ziel (farbZugFeld); Strg+A ist im Zug
+// gesperrt.
+func TestEffektFarbzugZielBeiAuswahl(t *testing.T) {
+	s, k, _ := sitzung(t)
+	s.SchalteBildeffekt(EffektRahmen)
+	s.SchalteBildeffekt(EffektSchatten)
+	if !s.SetzeFeld(FeldRahmen) {
+		t.Fatal("Feld")
+	}
+	vor := s.D.Bildeffekte()
+	h := s.FarbeHSV()
+	if !s.BeginneFarbZug() {
+		t.Fatal("Zug")
+	}
+	if s.KannAlleWaehlen() || s.WaehleAlle() {
+		t.Error("Strg+A im Farbzug")
+	}
+	s.setzeAuswahl(k, nil)
+	h.H, h.S, h.V = 120, 1, 1
+	s.FarbZugHSV(h, 200)
+	s.BeendeFarbZug()
+	nach := s.D.Bildeffekte()
+	if nach.Schatten != vor.Schatten || nach.RahmenFarbe == vor.RahmenFarbe {
+		t.Errorf("Ziel im Zug gewechselt: Schatten %+v, Rahmen %v", nach.Schatten, nach.RahmenFarbe)
 	}
 }
 

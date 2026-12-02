@@ -179,6 +179,9 @@ func (s *Sitzung) setzeAuswahl(haupt int, weitere []int) {
 		gleich = gleich && slices.Contains(s.mf.mehr, id)
 	}
 	s.Auswahl, s.mf.fuer, s.mf.mehr = haupt, haupt, mehr
+	if haupt != 0 && s.effektFeld != FeldVordergrund { // ein gewähltes Objekt gibt das Farbziel der Bildeffekte auf
+		s.effektFeld, s.hsvGemerkt = FeldVordergrund, false // (ADR-0060 Nachtrag 9 Punkt 3)
+	}
 	if !gleich {
 		s.mf.gen++
 	}
@@ -241,7 +244,7 @@ func (s *Sitzung) SchalteGewaehlt(id int) bool {
 // KannAlleWaehlen meldet, ob Strg+A etwas zu wählen hat: kein Zug, keine Texteingabe, nicht Zuschneiden oder Stauchen
 // (sie wählen nie, ADR-0039 Punkt 6), mindestens ein wählbares Objekt.
 func (s *Sitzung) KannAlleWaehlen() bool {
-	return s.zug == keinZug && !s.gesperrt() && !ohneGriffe(s.Werkzeug) && len(s.sichtbareObjekte()) > 0
+	return !s.Zieht() && s.zug != zugText && !s.gesperrt() && !ohneGriffe(s.Werkzeug) && len(s.sichtbareObjekte()) > 0
 }
 
 // WaehleAlle wählt alle sichtbaren, nicht gesperrten Objekte (Strg+A); Hauptauswahl wird das oberste. Mit einem
