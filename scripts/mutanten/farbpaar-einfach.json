@@ -10,8 +10,8 @@
     "name": "F359-2 Füllfeld links auch ohne Füllung",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.s.Fuellbar() {\n\t\te.paarFeld(gtx, &k.fuellung",
-    "neu": "\tif true {\n\t\te.paarFeld(gtx, &k.fuellung"
+    "alt": "\tif e.s.Fuellbar() {\n\t\t// Die Füllung liegt hinten",
+    "neu": "\tif true {\n\t\t// Die Füllung liegt hinten"
   },
   {
     "name": "F359-4 Keine fehlt in den Farbfeldern",
@@ -24,8 +24,8 @@
     "name": "F359-5 Reiter Füllung heißt Farbe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "\tcase canvas.FeldFuellung:\n\t\treturn i18n.TK(\"color field\", \"Fill\")\n",
-    "neu": ""
+    "alt": "\tif f == canvas.FeldFuellung {\n\t\treturn fuellung\n",
+    "neu": "\tif f == canvas.FeldFuellung && false {\n\t\treturn fuellung\n"
   },
   {
     "name": "F359-6 keine nicht angemeldet",

@@ -118,7 +118,7 @@ func TestFarbReiterSchatten(t *testing.T) {
 func TestFarbReiterName(t *testing.T) {
 	for f, soll := range map[canvas.Farbfeld]string{canvas.FeldVordergrund: "Color", canvas.FeldFuellung: "Fill",
 		canvas.FeldSchatten: "Shadow"} {
-		if got := farbReiterName(f); got != soll {
+		if got := farbReiterName(f, canvas.WerkzeugAuswahl, false); got != soll {
 			t.Errorf("%v: %q, Soll %q", f, got, soll)
 		}
 	}

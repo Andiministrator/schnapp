@@ -525,29 +525,39 @@ func (e *editor) werkzeugKnopfZeichnen(gtx layout.Context, c *widget.Clickable, 
 	t.Pop()
 }
 
-// farbpaarRahmen teilt das Quadrat r unter den Werkzeugen (ADR-0021 Nachtrag 11): Vordergrund vorn links, Füllung
-// hinten rechts, Tauschen oben rechts in der freien Ecke.
+// farbpaarRahmen teilt das Quadrat r unter den Werkzeugen (ADR-0021 Nachträge 11 und 29): Vordergrund vorn oben links,
+// Füllung hinten unten rechts, beide 5/8 der Seite und überlappend wie in Bildbearbeitungen; Tauschen oben rechts in
+// der freien Ecke. Im Überlapp trifft ein Klick das vordere Feld (farbKnopf meldet es zuletzt an).
 func farbpaarRahmen(r image.Rectangle) (vorn, fuellung, tausch image.Rectangle) {
-	s := r.Dx() / 2 // ohne Überlappung: jeder Punkt gehört genau einem Knopf, Tab geht vorn, hinten, Tauschen
+	s := r.Dx() * 5 / 8
 	vorn = image.Rectangle{Min: r.Min, Max: r.Min.Add(image.Pt(s, s))}
 	fuellung = image.Rectangle{Min: r.Max.Sub(image.Pt(s, s)), Max: r.Max}
-	tausch = image.Rect(r.Min.X+s, r.Min.Y, r.Max.X, r.Max.Y-s)
+	tausch = image.Rect(vorn.Max.X, r.Min.Y, r.Max.X, fuellung.Min.Y)
 	return vorn, fuellung, tausch
 }
 
 // farbKnopf ist das Farbpaar unter den Werkzeugen: Ein Klick auf ein Feld macht es aktiv und klappt die rechte Leiste
-// auf oder öffnet die Farbliste (editor.farbKnopfGeklickt, ADR-0031 Nachtrag 3); ⇄ tauscht die Farben.
+// auf oder öffnet die Farbliste (editor.farbKnopfGeklickt, ADR-0031 Nachtrag 3); ⇄ tauscht die Farben. Vorn steht der
+// Vordergrund als Ring über der Füllung als vollem Quadrat (ADR-0021 Nachtrag 29 Punkt 1).
 func (e *editor) farbKnopf(gtx layout.Context, r image.Rectangle) {
 	k := &e.knoepfe
 	vorn, fuel, tausch := farbpaarRahmen(r)
 	aktiv := e.s.AktivesFeld()
-	e.paarFeld(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), true, aktiv == canvas.FeldVordergrund)
-	e.zweiteFarbe(gtx, canvas.FeldVordergrund, vorn)
 	// Ohne Füllung (Pfeil, Lupe, Nummer, Werkzeuge ohne Farbe) nur das eine Feld: kein graues Füllfeld, kein ⇄, die
 	// verwirrten (Karte #359, ADR-0021 Nachtrag 23). Nicht angemeldet, also auch nicht per Tab erreichbar.
 	if e.s.Fuellbar() {
+		// Die Füllung liegt hinten und wird zuerst angemeldet, damit das vordere Feld im Überlapp den Zeiger bekommt.
+		// Die Tab-Reihenfolge folgt der ersten Anmeldung eines Ziels (Gio keyQueue.inputOp): eine leere Fläche
+		// meldet den Vordergrund vorher an, so bleibt sie vorn, hinten, Tauschen.
+		leer := clip.Rect(image.Rectangle{}).Push(gtx.Ops)
+		event.Op(gtx.Ops, &k.farbe)
+		leer.Pop()
 		e.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)
 		e.zweiteFarbe(gtx, canvas.FeldFuellung, fuel)
+	}
+	e.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)
+	e.zweiteFarbe(gtx, canvas.FeldVordergrund, vorn)
+	if e.s.Fuellbar() {
 		e.tauschKnopf(gtx, &k.tausch, tausch)
 	}
 	if !e.farbHinweisZeigen(gtx) {
@@ -558,13 +568,18 @@ func (e *editor) farbKnopf(gtx layout.Context, r image.Rectangle) {
 			e.zeichneHinweis(gtx, text, image.Pt(r.Max.X+gtx.Dp(8), q.Min.Y+gtx.Dp(4)))
 		}
 	}
-	vornName := i18n.T("Foreground")
-	if !e.s.Fuellbar() {
-		vornName = i18n.TK("color field", "Color")
-	}
-	hinweis(&k.farbe, vornName, vorn)
-	hinweis(&k.fuellung, i18n.T("Fill"), fuel)
+	hinweis(&k.farbe, e.farbzielName(canvas.FeldVordergrund), vorn)
+	hinweis(&k.fuellung, e.farbzielName(canvas.FeldFuellung), fuel)
 	hinweis(&k.tausch, tauschHinweis(), tausch)
+}
+
+// paarRing zeichnet das vordere Feld des Farbpaars als Ring und meldet es als Knopf an; „keine“ mit rotem Schrägstrich.
+func (e *editor) paarRing(gtx layout.Context, c *widget.Clickable, r image.Rectangle, farbe color.NRGBA, aktiv bool) {
+	e.farbRing(gtx, farbe, r, aktiv, c.Hovered())
+	if farbe.A == 0 {
+		zeichneKeine(gtx, r)
+	}
+	seiteKnopf(gtx, c, r)
 }
 
 // farbHinweisZeigen: Die Hinweise am Farbpaar stehen bei Zeiger und bei Tastaturfokus, wie die Hinweise der Werkzeuge

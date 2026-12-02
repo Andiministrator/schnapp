@@ -1,0 +1,121 @@
+[
+  {
+    "name": "FR1 Felder überlappen nicht",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\ts := r.Dx() * 5 / 8\n",
+    "neu": "\ts := r.Dx() / 2\n"
+  },
+  {
+    "name": "FR2 Vordergrund nicht zuerst angemeldet (Tab)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tevent.Op(gtx.Ops, &k.farbe)\n",
+    "neu": "\t\t_ = k\n"
+  },
+  {
+    "name": "FR3 Füllung über dem Vordergrund (Reihenfolge vertauscht)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.Fuellbar() {\n\t\t// Die Füllung liegt hinten und wird zuerst angemeldet, damit das vordere Feld im Überlapp den Zeiger bekommt.\n\t\t// Die Tab-Reihenfolge folgt der ersten Anmeldung eines Ziels (Gio keyQueue.inputOp): eine leere Fläche\n\t\t// meldet den Vordergrund vorher an, so bleibt sie vorn, hinten, Tauschen.\n\t\tleer := clip.Rect(image.Rectangle{}).Push(gtx.Ops)\n\t\tevent.Op(gtx.Ops, &k.farbe)\n\t\tleer.Pop()\n\t\te.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)\n\t\te.zweiteFarbe(gtx, canvas.FeldFuellung, fuel)\n\t}\n\te.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)\n\te.zweiteFarbe(gtx, canvas.FeldVordergrund, vorn)\n",
+    "neu": "\te.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)\n\tif e.s.Fuellbar() {\n\t\te.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)\n\t}\n"
+  },
+  {
+    "name": "FR4 Rechteck heißt Farbe",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugKasten, canvas.WerkzeugEllipse:\n\t\treturn i18n.TK(\"color field\", \"Outline\"), fuellung\n",
+    "neu": ""
+  },
+  {
+    "name": "FR5 Pfeil heißt Farbe",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugPfeil, canvas.WerkzeugFreihand:\n\t\treturn i18n.TK(\"color field\", \"Line\"), fuellung\n",
+    "neu": ""
+  },
+  {
+    "name": "FR6 Text ohne Hintergrund",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "return i18n.TK(\"color field\", \"Text\"), i18n.TK(\"color field\", \"Background\")",
+    "neu": "return i18n.TK(\"color field\", \"Text\"), fuellung"
+  },
+  {
+    "name": "FR7 Sprechblase ohne Blase",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "return i18n.TK(\"color field\", \"Text\"), i18n.TK(\"color field\", \"Bubble\")",
+    "neu": "return i18n.TK(\"color field\", \"Text\"), fuellung"
+  },
+  {
+    "name": "FR8 Nummer heißt Farbe",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugNummer:\n\t\treturn i18n.TK(\"color field\", \"Circle\"), fuellung\n",
+    "neu": ""
+  },
+  {
+    "name": "FR9 Stempel heißt Farbe",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugStempel:\n\t\treturn i18n.TK(\"color field\", \"Symbol\"), i18n.TK(\"color field\", \"Badge\")\n",
+    "neu": ""
+  },
+  {
+    "name": "FR10 Lupe heißt Farbe",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.WerkzeugLupe:\n\t\treturn i18n.TK(\"color field\", \"Frame\"), fuellung\n",
+    "neu": ""
+  },
+  {
+    "name": "FR11 Spotlight ohne Abdunklung",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "return i18n.TK(\"color field\", \"Outline\"), i18n.TK(\"color field\", \"Dimming\")",
+    "neu": "return i18n.TK(\"color field\", \"Outline\"), fuellung"
+  },
+  {
+    "name": "FR12 Schatten heißt nach dem Werkzeug",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.FeldSchatten, canvas.FeldBildschatten:\n\t\treturn i18n.TK(\"color field\", \"Shadow\")\n",
+    "neu": "\tcase canvas.FeldBildschatten:\n\t\treturn i18n.TK(\"color field\", \"Shadow\")\n"
+  },
+  {
+    "name": "FR13 Reiter nicht nach dem Werkzeug",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "e.feldTextBreite(gtx, e.farbzielName(f), 12)",
+    "neu": "e.feldTextBreite(gtx, farbReiterName(f, 0, false), 12)"
+  },
+  {
+    "name": "FR14 gemischte Arten gelten als eine",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif gefunden && ow != w {\n\t\t\t\treturn 0, false\n\t\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FR15 Objekt bestimmt die Art nicht",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif o, ok := s.farbObjekt(); ok {\n\t\treturn objektWerkzeug(o)\n\t}\n\tif farbWerkzeug(s.Werkzeug) {",
+    "neu": "\tif farbWerkzeug(s.Werkzeug) {"
+  },
+  {
+    "name": "FR16 Werkzeug ohne Farbe hat eine Art",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif farbWerkzeug(s.Werkzeug) {\n\t\treturn s.Werkzeug, true\n\t}\n\treturn 0, false\n}",
+    "neu": "\treturn s.Werkzeug, true\n}"
+  },
+  {
+    "name": "FR17 mehrere ohne Art",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn w, gefunden\n",
+    "neu": "\t\treturn w, false\n"
+  }
+]

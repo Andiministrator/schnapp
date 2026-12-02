@@ -544,6 +544,34 @@ func (e *editor) farbFeld(gtx layout.Context, c color.NRGBA, r image.Rectangle, 
 	paint.FillShape(gtx.Ops, farbeNebentext, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
 }
 
+// farbRing zeichnet die Farbe c als Ring in r (ADR-0021 Nachtrag 29 Punkt 1): breiter Rand in der Farbe, innen der
+// Grund der Leiste; Rahmen wie farbFeld. So steht der Vordergrund (Strich, Schrift) sichtbar anders da als eine Fläche.
+func (e *editor) farbRing(gtx layout.Context, c color.NRGBA, r image.Rectangle, gewaehlt, ueber bool) {
+	if gewaehlt {
+		paint.FillShape(gtx.Ops, farbeAuswahl, clip.Rect(r.Inset(-gtx.Dp(2))).Op())
+	} else if ueber {
+		paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(r.Inset(-gtx.Dp(1))).Op())
+	}
+	d := ringDicke(r.Dx(), gtx.Dp(2))
+	innen := r.Inset(d)
+	ring := clip.Stroke{Path: clip.Rect(r.Inset(d / 2)).Path(), Width: float32(d)}.Op()
+	if c.A < 255 {
+		st := ring.Push(gtx.Ops)
+		e.seite.fw.schachIn(gtx, r, gtx.Dp(6))
+		st.Pop()
+	}
+	paint.FillShape(gtx.Ops, c, ring)
+	paint.FillShape(gtx.Ops, farbeLeisteVoll, clip.Rect(innen).Op())
+	paint.FillShape(gtx.Ops, farbeNebentext, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+	paint.FillShape(gtx.Ops, farbeNebentext, clip.Stroke{Path: clip.Rect(innen).Path(), Width: float32(gtx.Dp(1))}.Op())
+}
+
+// ringDicke ist die Breite des Rings in einem Feld der Seite seite: ein Viertel, mindestens minimum (2 dp), höchstens
+// so, dass innen ein Drittel frei bleibt.
+func ringDicke(seite, minimum int) int {
+	return max(1, min(max(seite/4, minimum), seite/3))
+}
+
 // zweiteFarbe legt bei gemischten Farben im Feld f (mehrere gewählte, ADR-0039 Nachtrag 4 Punkt 4) die nächste andere
 // Farbe als Dreieck unten rechts über das Farbmuster r; oben links bleibt die gezeigte.
 func (e *editor) zweiteFarbe(gtx layout.Context, f canvas.Farbfeld, r image.Rectangle) {
@@ -687,14 +715,14 @@ func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) i
 		frei -= tauschB + abst
 	}
 	breiten := farbReiterBreiten(frei, func(f canvas.Farbfeld) int {
-		return gtx.Dp(farbReiterRandDp) + e.feldTextBreite(gtx, farbReiterName(f), 12)
+		return gtx.Dp(farbReiterRandDp) + e.feldTextBreite(gtx, e.farbzielName(f), 12)
 	}, felder)
 	px := x
 	reiter := func(i int, f canvas.Farbfeld) {
 		w := breiten[slices.Index(felder, f)]
 		r := image.Rect(px, y, px+w, y+h)
 		k.paarRahmen[i] = r
-		e.zeichneFarbReiter(gtx, &k.paar[i], r, f, farbReiterName(f), aktiv == f)
+		e.zeichneFarbReiter(gtx, &k.paar[i], r, f, e.farbzielName(f), aktiv == f)
 		px = r.Max.X + abst
 	}
 	for _, f := range felder {
@@ -763,7 +791,11 @@ func (e *editor) zeichneFarbReiter(gtx layout.Context, c *widget.Clickable, r im
 	}
 	sq := gtx.Dp(12)
 	mr := image.Rect(r.Min.X+gtx.Dp(5), r.Min.Y+(r.Dy()-sq)/2, r.Min.X+gtx.Dp(5)+sq, r.Min.Y+(r.Dy()-sq)/2+sq)
-	e.farbFeld(gtx, farbe, mr, false, false)
+	if feld == canvas.FeldVordergrund { // Ring für Strich und Schrift, volles Quadrat für Flächen (ADR-0021 Nachtrag 29)
+		e.farbRing(gtx, farbe, mr, false, false)
+	} else {
+		e.farbFeld(gtx, farbe, mr, false, false)
+	}
 	if farbe.A == 0 {
 		zeichneKeine(gtx, mr)
 	}
@@ -797,17 +829,54 @@ func farbReiterBreiten(frei int, bedarf func(canvas.Farbfeld) int, felder []canv
 	return b
 }
 
-// farbReiterName ist der Name des Reiters zum Feld f (Karte #359, ADR-0031 Nachtrag 13).
-func farbReiterName(f canvas.Farbfeld) string {
+// farbReiterName ist der Name des Reiters zum Feld f (Karte #359, ADR-0031 Nachtrag 13), für Vordergrund und Füllung
+// nach dem Werkzeug w, wenn art (ADR-0021 Nachtrag 29 Punkt 2).
+func farbReiterName(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
 	switch f {
-	case canvas.FeldFuellung:
-		return i18n.TK("color field", "Fill")
 	case canvas.FeldSchatten, canvas.FeldBildschatten:
 		return i18n.TK("color field", "Shadow")
 	case canvas.FeldRahmen:
 		return i18n.TK("color field", "Border")
 	}
-	return i18n.TK("color field", "Color")
+	if !art {
+		w = canvas.WerkzeugAuswahl
+	}
+	vorn, fuellung := farbzielNamen(w)
+	if f == canvas.FeldFuellung {
+		return fuellung
+	}
+	return vorn
+}
+
+// farbzielNamen sind die Namen von Vordergrund und Füllung beim Werkzeug w (ADR-0021 Nachtrag 29 Punkt 2); ohne
+// Füllung ist der zweite der allgemeine. Werkzeuge ohne eigene Namen heißen „Farbe“ und „Füllung“.
+func farbzielNamen(w canvas.Werkzeug) (vorn, fuellung string) {
+	fuellung = i18n.TK("color field", "Fill")
+	switch w {
+	case canvas.WerkzeugKasten, canvas.WerkzeugEllipse:
+		return i18n.TK("color field", "Outline"), fuellung
+	case canvas.WerkzeugPfeil, canvas.WerkzeugFreihand:
+		return i18n.TK("color field", "Line"), fuellung
+	case canvas.WerkzeugText:
+		return i18n.TK("color field", "Text"), i18n.TK("color field", "Background")
+	case canvas.WerkzeugSprechblase:
+		return i18n.TK("color field", "Text"), i18n.TK("color field", "Bubble")
+	case canvas.WerkzeugNummer:
+		return i18n.TK("color field", "Circle"), fuellung
+	case canvas.WerkzeugStempel:
+		return i18n.TK("color field", "Symbol"), i18n.TK("color field", "Badge")
+	case canvas.WerkzeugLupe:
+		return i18n.TK("color field", "Frame"), fuellung
+	case canvas.WerkzeugSpotlight:
+		return i18n.TK("color field", "Outline"), i18n.TK("color field", "Dimming")
+	}
+	return i18n.TK("color field", "Color"), fuellung
+}
+
+// farbzielName ist der Name des Felds f für die Farbwahl der Sitzung (Reiter und Hinweise am Farbpaar).
+func (e *editor) farbzielName(f canvas.Farbfeld) string {
+	w, art := e.s.FarbzielArt()
+	return farbReiterName(f, w, art)
 }
 
 // zeichneEingabe zeichnet ein Eingabefeld: Rand orange mit Fokus, rot bei ungültiger Eingabe, Schreibmarke am Ende.

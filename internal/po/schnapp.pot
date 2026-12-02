@@ -2223,11 +2223,6 @@ msgstr ""
 
 #: internal/ui/farbwaehler.go
 msgctxt "color field"
-msgid "Fill"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
 msgid "Shadow"
 msgstr ""
 
@@ -2236,7 +2231,62 @@ msgctxt "color field"
 msgid "Border"
 msgstr ""
 
-#: internal/ui/farbwaehler.go internal/ui/oberflaeche.go
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Fill"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Outline"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Line"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Text"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Background"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Bubble"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Circle"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Symbol"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Badge"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Frame"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Dimming"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
 msgctxt "color field"
 msgid "Color"
 msgstr ""
@@ -2995,14 +3045,6 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Dark grey"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Foreground"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Fill"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

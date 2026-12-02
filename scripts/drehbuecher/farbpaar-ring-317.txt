@@ -1,0 +1,29 @@
+# Sichtprobe ADR-0021 Nachtrag 29 Teil a (Karte #317): Farbpaar als Ring und Quadrat, Namen der Farbziele je Werkzeug.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbpaar-ring-317.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000 --sprache de
+# Erwartet:
+#  01 Werkzeug Rechteck: unter der Werkzeugleiste vorn oben links ein roter Ring (innen grau), hinten unten rechts ein
+#     Quadrat mit Schachbrett und rotem Schrägstrich (keine Füllung), überlappend; ⇄ oben rechts. Rechts die Reiter
+#     „Rand“ (mit Ring-Symbol) · ⇄ · „Füllung“ (Quadrat-Symbol).
+#  02 Werkzeug Text: Reiter „Schrift“ (weißer Ring) · ⇄ · „Hintergrund“ (rotes Quadrat); links weißer Ring vor rotem
+#     Quadrat.
+#  03 Werkzeug Pfeil: nur ein roter Ring links, Reiter „Linie“.
+#  04 Werkzeug Nummer: Reiter „Kreis“. 05 Stempel: „Zeichen“ · ⇄ · „Plakette“. 06 Spotlight (L): „Rand“ · ⇄ · „Abdunklung“.
+warte 1500
+taste R
+warte 400
+foto 01-rechteck
+taste T
+warte 400
+foto 02-text
+taste A
+warte 400
+foto 03-pfeil
+taste N
+warte 400
+foto 04-nummer
+taste S
+warte 400
+foto 05-stempel
+taste L
+warte 400
+foto 06-spotlight

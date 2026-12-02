@@ -1063,3 +1063,56 @@ bis 21) und Schatten (Nachtrag 26: dort „ein Wert für alle Werkzeuge“) je W
 
 ## Verweis (28.11.2026, ADR-0039 Nachtrag 4)
 Bei mehreren gewählten Objekten gehört das Feld Schatten (Nachtrag 26) der Auswahl, nicht einem einzelnen Objekt; Farbe, Füllung und Schattenfarbe wirken auf alle gewählten Träger.
+
+## Nachtrag 29 (02.12.2026): Farbpaar als Ring und Quadrat, Namen der Farbziele, Paletten, „Erweitert“ (Karte #317)
+
+**Status:** Akzeptiert (Andi, 02.12.2026, nach einem Muster: „ja, passt“ zu Farbpaar und Namen, „max. 8“ Farben je
+Palette, kein Import/Export von `.gpl`: „nein, das ist zuviel“; Ausgestaltung Claude Opus 5.5).
+
+Ändert Nachtrag 11 (Farbpaar unter den Werkzeugen), Nachtrag 24 (eigene Farbfelder) und ADR-0031 Nachtrag 13 (Reiter
+der Farbziele). Vorher war nicht zu erkennen, welches der beiden Felder Strich bzw. Schrift und welches die Fläche
+färbt, und die Farbfelder waren eine einzige Liste ohne Auswahl.
+
+1. **Farbpaar unter der Werkzeugleiste wie in Bildbearbeitungen:** vorn oben links Strich bzw. Schrift als **Ring**
+   (die Farbe als breiter Rand, innen der Grund der Leiste), hinten unten rechts die Füllung als **volles Quadrat**,
+   beide überlappen; ⇄ bleibt in der freien Ecke oben rechts. Seite der Felder 5/8 des Quadrats. Wo sich beide decken,
+   trifft ein Klick das vordere Feld; die Tab-Reihenfolge bleibt vorn, hinten, Tauschen. Werkzeuge ohne Füllung
+   zeigen wie bisher nur das eine Feld (Nachtrag 23), ebenfalls als Ring.
+2. **Namen je Werkzeug** (Reiter der rechten Leiste und Hinweise am Farbpaar), vor dem Namen ein kleiner Ring für den
+   Vordergrund bzw. ein volles Quadrat für Füllung und Schatten: Rechteck, Ellipse *Rand | Füllung*; Pfeil, Freihand
+   *Linie*; Text *Schrift | Hintergrund*; Sprechblase *Schrift | Blase*; Nummer *Kreis*; Stempel *Zeichen |
+   Plakette*; Textmarker *Farbe*; Lupe *Rahmen*; Spotlight *Rand | Abdunklung*. Der Reiter *Schatten* bleibt dahinter,
+   die Bildeffekte behalten *Rahmen | Schatten*. Maßgeblich ist das Werkzeug des Objekts, auf das die Farbwahl wirkt,
+   sonst das gewählte Werkzeug; mehrere gewählte verschiedener Art und Werkzeuge ohne Farbe heißen *Farbe | Füllung*
+   wie bisher. Die Nummer hat nur ein Farbfeld (die Ziffer bleibt weiß); das Muster nannte *Ziffer | Kreis*, eine
+   eigene Ziffernfarbe wäre eine Format-Änderung und ist nicht Teil dieses Nachtrags.
+3. **Paletten statt einer Liste:** Unter Hex und Deckkraft steht die Auswahl *Palette* (Menüliste wie die Strichart)
+   mit einer Reihe ihrer Farben darunter (nur belegte Felder, bei eigenen dahinter „+“). Eingebaut und unveränderlich:
+   *Standard* (die bisherigen sieben eingebauten Farbfelder und Grau), *Kontrastreich*, *Gedeckt*, *Pastell*,
+   *Graustufen*, je acht Farben; dazu dynamisch *Aus dem Bild* (die häufigsten Farben der Aufnahme, Punkt 6). Eigene
+   Paletten: höchstens **8 Farben** (`settings.MaxPalettenFarben`) und höchstens **32 Paletten**
+   (`settings.MaxPaletten`), Name höchstens 40 Zeichen, eindeutig. „+“ nimmt die aktuelle Farbe auf; bei 8 gibt es
+   kein „+“, der Hinweis sagt „Palette voll (8 Farben)“. Rechtsklick an einem Feld einer eigenen Palette: *Durch
+   aktuelle Farbe ersetzen*, *Nach links*, *Nach rechts*, *Entfernen*; Entf entfernt wie bisher. Jede Änderung wird
+   sofort gespeichert (unter der Sperre wie bisher). Ein Knopf „⋯“ neben der Auswahl: *Als neue Palette speichern…*
+   (fragt den Namen; auch von eingebauten und *Aus dem Bild*), *Neue leere Palette…*, *Umbenennen…*, *Löschen* (nur
+   eigene). An eingebauten Paletten sind die Bearbeiten-Einträge grau mit der Erklärung „Eingebaute Palette – ‚Als
+   neue speichern‘ legt eine änderbare Kopie an.“ Die gewählte Palette wird gemerkt.
+4. **Datei** bleibt `colors.ini` (Sperre, atomares Schreiben, `.bak` bei Unlesbarem, 64 KiB wie Nachtrag 24). Neu:
+   je eigene Palette ein Abschnitt `[palette]` mit `name = …` und bis zu acht Zeilen `color = #RRGGBBAA`, in der
+   Reihenfolge der Paletten; dazu ein Abschnitt `[view]` mit `palette = builtin:<schlüssel>` bzw. `palette =
+   own:<name>` (gewählte Palette; Schlüssel `standard`, `high-contrast`, `muted`, `pastel`, `grayscale`, `image`) und
+   `advanced = yes|no` (Punkt 5). **Übergang:** Eine Datei mit dem alten Abschnitt `[swatches]` (bis zu 24 Farben)
+   wird als Paletten *Eigene*, *Eigene 2*, … zu je acht gelesen (Name in der Sprache der Oberfläche), nichts geht
+   verloren; geschrieben wird nur noch das neue Format, mit der nächsten Änderung. Ohne Datei gibt es keine eigene
+   Palette, gewählt ist *Standard*.
+5. **Bereich „Erweitert“** unter der Palettenreihe, einklappbar wie die Überschriften der Leiste, Zustand in
+   `colors.ini` gemerkt (Voreinstellung zu): *Gut sichtbar hier* — drei Farben, die sich vom Bild unter dem
+   gewählten Objekt (ohne Auswahl: der sichtbaren Ansicht) abheben: die Gegenfarbe zum mittleren Farbton (volle
+   Sättigung, Helligkeit gegen die mittlere Helligkeit), Weiß und Schwarz —, und *Aus dem Bild* als schnelle Reihe.
+   Sichtbar bleiben immer: Reiter, Farbfläche mit „zuletzt“, Hex, Deckkraft, Palette mit Reihe.
+6. ***Aus dem Bild*:** bis zu acht häufigste Farben des Originals in der Ansicht (`canvas.BildFarben`): Abtasten auf
+   höchstens 64 Ki Punkte, Farben auf 4 Bit je Kanal gerastert, gezählt, je Raster der Mittelwert, nahe Farben
+   (Abstand unter 48 in RGB) zusammengefasst, nach Häufigkeit; einmal je Stand des Dokuments gerechnet.
+7. Die Farbliste der Fußzeile und des Paars bleibt bei den vier Beschriftungsfarben (Nachtrag 24 Punkt 6).
+8. Umsetzung in drei Teilen: (a) Punkte 1 und 2, (b) Punkte 3 und 4, (c) Punkte 5 und 6.

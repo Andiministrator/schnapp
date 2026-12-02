@@ -466,3 +466,31 @@ func (s *Sitzung) TauscheFarben() bool {
 	s.merkeAenderung(vor)
 	return ok
 }
+
+// FarbzielArt ist das Werkzeug, nach dem die Farbziele heißen (ADR-0021 Nachtrag 29 Punkt 2): das des Objekts, auf
+// das die Farbwahl wirkt, bei mehreren gewählten deren gemeinsames, sonst das gewählte Farbwerkzeug. false: keine
+// gemeinsame Art (verschiedene gewählte, Werkzeug ohne Farbe); dann gelten die allgemeinen Namen.
+func (s *Sitzung) FarbzielArt() (Werkzeug, bool) {
+	if s.stilMehrere() {
+		var w Werkzeug
+		gefunden := false
+		for _, o := range s.gewaehlteObjekte() {
+			ow, ok := objektWerkzeug(o)
+			if !ok {
+				continue
+			}
+			if gefunden && ow != w {
+				return 0, false
+			}
+			w, gefunden = ow, true
+		}
+		return w, gefunden
+	}
+	if o, ok := s.farbObjekt(); ok {
+		return objektWerkzeug(o)
+	}
+	if farbWerkzeug(s.Werkzeug) {
+		return s.Werkzeug, true
+	}
+	return 0, false
+}

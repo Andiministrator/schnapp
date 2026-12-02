@@ -20,8 +20,37 @@ func TestFarbpaarWerkzeugleiste(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	_, farbe := werkzeugRahmen(l.gtx(), l.e.werkzeugKnoepfe())
 	vorn, fuel, tausch := farbpaarRahmen(farbe)
-	if vorn.Overlaps(fuel) || vorn.Overlaps(tausch) || fuel.Overlaps(tausch) || !tausch.In(farbe) {
+	// Vorn und hinten überlappen wie in Bildbearbeitungen (ADR-0021 Nachtrag 29 Punkt 1), Tauschen liegt frei.
+	if !vorn.Overlaps(fuel) || vorn.Overlaps(tausch) || fuel.Overlaps(tausch) || !tausch.In(farbe) || tausch.Empty() {
 		t.Fatalf("Lage: vorn %v, Füllung %v, Tauschen %v in %v", vorn, fuel, tausch, farbe)
+	}
+	l.klick(mittenPunkt(vorn.Intersect(fuel))) // im Überlapp gewinnt das vordere Feld
+	if l.e.s.AktivesFeld() != canvas.FeldVordergrund {
+		t.Fatalf("Klick in den Überlapp: Feld %v", l.e.s.AktivesFeld())
+	}
+	l.klick(mittenPunkt(fuel))
+	if l.e.s.AktivesFeld() != canvas.FeldFuellung {
+		t.Fatalf("Klick auf Füllung neben dem Überlapp: Feld %v", l.e.s.AktivesFeld())
+	}
+	l.klick(mittenPunkt(vorn.Intersect(fuel)))
+	if l.e.s.AktivesFeld() != canvas.FeldVordergrund {
+		t.Fatalf("zweiter Klick in den Überlapp: Feld %v", l.e.s.AktivesFeld())
+	}
+	// Tab bleibt vorn, hinten, Tauschen, obwohl die Füllung zuerst gezeichnet wird.
+	l.fokusiere(&l.e.knoepfe.farbe)
+	tab := func(d key.FocusDirection) { l.r.MoveFocus(d); l.setle() } // die Fokusfahrt des Fensters (Tab)
+	tab(key.FocusForward)
+	if !l.fokus(&l.e.knoepfe.fuellung) {
+		t.Fatal("Tab nach dem Vordergrund erreicht die Füllung nicht")
+	}
+	tab(key.FocusForward)
+	if !l.fokus(&l.e.knoepfe.tausch) {
+		t.Fatal("Tab nach der Füllung erreicht Tauschen nicht")
+	}
+	tab(key.FocusBackward)
+	tab(key.FocusBackward)
+	if !l.fokus(&l.e.knoepfe.farbe) {
+		t.Fatal("Umschalt+Tab zurück erreicht den Vordergrund nicht")
 	}
 	l.klick(mittenPunkt(vorn)) // zeigt den Farbwähler der Leiste, keine Liste (F-817)
 	if l.e.s.AktivesFeld() != canvas.FeldVordergrund || l.e.menue.offen {
