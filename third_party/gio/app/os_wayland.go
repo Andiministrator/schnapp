@@ -626,6 +626,14 @@ func (s *wlSeat) flushOffers() {
 }
 
 func (s *wlSeat) destroy() {
+	// A drag still running ends cancelled with its source; its callbacks would
+	// otherwise reach a deleted seat (Kritik #340 K-6).
+	if handle, ended, ok := s.drag.abort(); ok {
+		C.wl_data_source_destroy((*C.struct_wl_data_source)(handle))
+		if ended != nil {
+			ended(false)
+		}
+	}
 	s.dragIcon.destroy()
 	if s.source != nil {
 		C.wl_data_source_destroy(s.source)
@@ -2204,6 +2212,9 @@ func (w *window) startDrag(src DragSource) error {
 	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
 	// the window would keep it pressed with no release to come.
 	w.inCompositor = true
+	// No release of the held button follows either: forget it, or the next press reports it as still held
+	// (Kritik #340 K-1).
+	w.pointerBtns = 0
 	return nil
 }
 

@@ -132,3 +132,21 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
 3. Tests `ziehSymbol` ohne Fenster; der Weg durch den Compositor nur in der Probe (Foto während des Ziehens:
    `druecke`/`bewege` statt `ziehe`). Unter gebrochener oder doppelter Skalierung erscheint das Symbol in
    Pufferpixeln (Grenze, wie bei KDE-Programmen mit Pufferskala 1).
+
+## Nachtrag 4 (02.12.2026): Kritik Fable zu den Teilen a bis d
+
+**Status:** Akzeptiert (Claude Opus 5.5; Kritik Claude Fable 5.2).
+
+1. **Gio-Patch:** `startDrag` vergisst die gehaltene Taste (`pointerBtns = 0`), sonst trug der nächste Rechtsklick
+   nach einem Ziehen `Primary|Secondary` und das Kontextmenü blieb aus (K-1). `wlSeat.destroy` beendet ein laufendes
+   Ziehen (`dragState.abort`, Quelle frei, `Ended(false)`), sonst träfe ein spätes `cancelled` einen gelöschten Sitz (K-6).
+2. **Ende und Frist:** Schnapp setzt `DragSource.Ended`; ein Ziehen ohne Ablage hört nach der laufenden Aufnahme mit
+   dem Rendern auf. Bleibt eine Anfrage des Ziels nach `ziehWarten` leer, sagt es die Fußzeile. Höchstens
+   `ziehGrenze` = 100 Aufnahmen je Ziehen, darüber eine Meldung (K-2).
+3. **Ordner:** `ziehOrdnerBereit` verlangt einen echten Ordner des eigenen Benutzers (kein Verweis) und setzt 0700;
+   das Räumen beim Start folgt keinem Verweis (K-4).
+4. **Sperre:** `ziehenGesperrt` gilt für alle drei Auslöser: Zug, Ruhe, Speichern, Laden, Einstellungstafel, Arbeit
+   der Bibliothek, Ruhe nach dem Löschen (K-7). Der Druck merkt den Pfad der Vorschau; rückt bis zum Ziehen eine andere
+   an die Stelle, gilt er nicht (K-8).
+5. **Symbol:** höchstens 4 × 4 Proben je Pixel des Symbols, auch aus sehr großen Leinwandbildern (K-9).
+6. Offen als F-1283: Lebensdauer der Kopien (Räumen bei Schwärzen, Papierkorb, Schließen gegen spät lesende Ziele).

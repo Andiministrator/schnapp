@@ -367,11 +367,12 @@ func (e *editor) leisteAuswerten(gtx layout.Context) {
 			case pe.Kind == pointer.Press && pe.Buttons == pointer.ButtonSecondary && i-k.von >= 0 && i-k.von < len(k.kacheln):
 				e.leisteKontext(i, k.kacheln[i-k.von].Min.Add(pe.Position.Round()), false)
 			case pe.Kind == pointer.Press && pe.Buttons == pointer.ButtonPrimary:
-				k.druck = ziehDruck{an: true, stelle: i, start: pe.Position}
+				k.druck = ziehDruck{an: true, stelle: i, pfad: k.gezeigt[i], start: pe.Position}
 			case pe.Kind == pointer.Drag && k.druck.an && k.druck.stelle == i &&
 				k.druck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))):
+				gleich := k.druck.pfad == k.gezeigt[i]
 				k.druck = ziehDruck{}
-				if e.leisteAn() && !e.loeschRuht() {
+				if gleich && e.leisteAn() {
 					e.ziehenVorschauen(e.leisteZiehPfade(i))
 				}
 			case pe.Kind == pointer.Release || pe.Kind == pointer.Cancel:

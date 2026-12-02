@@ -3556,10 +3556,18 @@ msgid "The other capture was not opened: this one was changed meanwhile."
 msgstr ""
 
 #: internal/ui/ziehen.go
+msgid "At most %d captures can be dragged at once."
+msgstr ""
+
+#: internal/ui/ziehen.go
 msgid "%d capture is too large to drag."
 msgid_plural "%d captures are too large to drag."
 msgstr[0] ""
 msgstr[1] ""
+
+#: internal/ui/ziehen.go
+msgid "Preparing the drag took too long; the target received nothing."
+msgstr ""
 
 #: internal/ui/ziehen.go
 msgid "Could not prepare %d capture for dragging."

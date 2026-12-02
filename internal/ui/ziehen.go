@@ -20,6 +20,8 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
+	"syscall"
 	"time"
 
 	"gioui.org/app"
@@ -38,6 +40,9 @@ const ziehSchwelleDp = 8
 
 // ziehWarten: So lange wartet die Antwort an das Ziel höchstens auf das Rendern (ADR-0061 Punkt 4).
 var ziehWarten = 20 * time.Second
+
+// ziehGrenze: höchstens so viele Aufnahmen gehen mit einem Ziehen (wie „Im Dateimanager zeigen“, Kritik #340 K-2).
+var ziehGrenze = 100 // Variable: Tests setzen eine kleinere Grenze
 
 // ziehAlter: Kopien unter drag/, die älter sind, räumt der Start des Editors (ADR-0061 Punkt 5).
 const ziehAlter = 24 * time.Hour
@@ -58,8 +63,9 @@ var starteZiehen = func(w *app.Window, src app.DragSource) error {
 
 // ziehDruck merkt einen Druck auf einer Vorschau, bis er losgelassen wird oder über die Schwelle zum Ziehen wird.
 type ziehDruck struct {
-	an     bool // ein Druck läuft (Nullwert: keiner)
-	stelle int  // Vorschau des Drucks
+	an     bool   // ein Druck läuft (Nullwert: keiner)
+	stelle int    // Vorschau des Drucks
+	pfad   string // ihre Aufnahme: rückt bis zum Ziehen eine andere an die Stelle, gilt der Druck nicht (Kritik #340 K-8)
 	start  f32.Point
 	// leeren: Der Druck traf ohne Umschalter eine markierte Vorschau der vollen Ansicht; erst ein Loslassen ohne
 	// Ziehen hebt die Markierung auf, sonst nimmt das Ziehen sie mit (ADR-0061 Punkt 2).
@@ -86,14 +92,26 @@ type ziehZustand struct {
 // ziehEnde meldet das Ergebnis des Renderns an das Fenster.
 type ziehEnde struct {
 	zuGross, gescheitert int
+	frist                bool // das Ziel fragte und bekam nach ziehWarten nichts
 	kopien               []string
 }
 
 // ziehInhalt ist das Ergebnis des Renderns eines Ziehens: das PNG (nur bei einer Aufnahme) und die Liste der Kopien.
+// abgebrochen setzt das Ende des Ziehens ohne Ablage (das Rendern hört nach der laufenden Aufnahme auf), frist eine
+// Anfrage des Ziels, die nach ziehWarten leer blieb (die Fußzeile sagt es, Kritik #340 K-2).
 type ziehInhalt struct {
-	fertig chan struct{}
-	png    []byte
-	uris   []byte
+	fertig      chan struct{}
+	png         []byte
+	uris        []byte
+	abgebrochen atomic.Bool
+	frist       atomic.Bool
+}
+
+// ende ist DragSource.Ended: ohne Ablage braucht niemand die übrigen Kopien.
+func (z *ziehInhalt) ende(abgelegt bool) {
+	if !abgelegt {
+		z.abgebrochen.Store(true)
+	}
 }
 
 // daten liefert den Inhalt des Typs mime, sobald er gerendert ist, höchstens nach ziehWarten.
@@ -101,6 +119,7 @@ func (z *ziehInhalt) daten(mime string) ([]byte, error) {
 	select {
 	case <-z.fertig:
 	case <-time.After(ziehWarten):
+		z.frist.Store(true)
 		return nil, errors.New("ui: Rendern für das Ziehen dauert zu lange")
 	}
 	switch {
@@ -115,7 +134,11 @@ func (z *ziehInhalt) daten(mime string) ([]byte, error) {
 // ziehenVorschauen beginnt das Ziehen der Aufnahmen rels (relativ zur Ablage); die offene geht als Abzug des
 // Fensterstands mit. Liefert, ob das Ziehen begann.
 func (e *editor) ziehenVorschauen(rels []string) bool {
-	if len(rels) == 0 || e.bib == nil || e.bib.Bibliothek == nil || e.zieh.ordner == "" || e.s.Zieht() {
+	if len(rels) == 0 || e.bib == nil || e.bib.Bibliothek == nil || e.zieh.ordner == "" || e.ziehenGesperrt() {
+		return false
+	}
+	if len(rels) > ziehGrenze {
+		e.meldeNebenbei(fmt.Sprintf(i18n.T("At most %d captures can be dragged at once."), ziehGrenze), true)
 		return false
 	}
 	ablage := e.bib.Bibliothek.Orte.Ablage
@@ -142,10 +165,17 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 	return e.ziehenAuftraege(auftraege, symbol)
 }
 
+// ziehenGesperrt gilt für jeden Auslöser eines Ziehens (Kritik #340 K-7): nicht während eines Zugs, des Ladens oder
+// Speicherns, der Einstellungstafel, einer Arbeit der Bibliothek und der Ruhe nach dem Löschen.
+func (e *editor) ziehenGesperrt() bool {
+	return e.s.Zieht() || e.s.Ruht() || e.s.SpeichernLaeuft() || e.wechsel.laedt || e.einst.offen ||
+		e.bibl.arbeitLaeuft || e.loeschRuht()
+}
+
 // ziehenBild beginnt das Ziehen des offenen Bilds am Griff der Fußzeile (ADR-0061 Teil c): ein Abzug des
 // Fensterstands, auch ungespeichert; ohne Bibliothek nur als image/png.
 func (e *editor) ziehenBild() bool {
-	if e.s.Zieht() || e.s.Ruht() || e.bibl.offen {
+	if e.ziehenGesperrt() || e.bibl.offen {
 		return false
 	}
 	e.s.TextBestaetigen()
@@ -180,7 +210,7 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 		return false
 	}
 	inhalt := &ziehInhalt{fertig: make(chan struct{})}
-	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten, Icon: symbol}); err != nil {
+	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten, Icon: symbol, Ended: inhalt.ende}); err != nil {
 		diagnoseEditor("Ziehen: %v", err)
 		return false
 	}
@@ -194,6 +224,7 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 		raeumeKopien(ordner, alt)
 		ende := rendereZiehen(auftraege, ordner, inhalt)
 		close(inhalt.fertig)
+		ende.frist = inhalt.frist.Load()
 		ch <- ende
 		if wecker != nil {
 			wecker.Anfordern()
@@ -221,13 +252,16 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 		}
 		return r
 	}
-	if err := os.MkdirAll(ordner, 0o700); err != nil {
+	if err := ziehOrdnerBereit(ordner); err != nil {
 		r.gescheitert = len(auftraege)
 		diagnoseEditor("Ziehen: %v", err)
 		return r
 	}
 	var uris strings.Builder
 	for _, a := range auftraege {
+		if inhalt.abgebrochen.Load() {
+			break
+		}
 		png, err := ziehPNG(a)
 		switch {
 		case errors.Is(err, errZuGross):
@@ -253,6 +287,28 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 	}
 	inhalt.uris = []byte(uris.String())
 	return r
+}
+
+// ziehOrdnerBereit legt den Ordner der Kopien an und prüft ihn (Kritik #340 K-4): ein echter Ordner (kein Verweis)
+// des eigenen Benutzers, danach 0700. Sonst wird dort weder geschrieben noch geräumt.
+func ziehOrdnerBereit(ordner string) error {
+	if err := os.MkdirAll(ordner, 0o700); err != nil {
+		return err
+	}
+	info, err := os.Lstat(ordner)
+	if err != nil {
+		return err
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("ui: %s ist kein Ordner", filepath.Base(ordner))
+	}
+	if st, ok := info.Sys().(*syscall.Stat_t); ok && int(st.Uid) != os.Getuid() {
+		return fmt.Errorf("ui: %s gehört einem anderen Benutzer", filepath.Base(ordner))
+	}
+	if info.Mode().Perm() != 0o700 {
+		return os.Chmod(ordner, 0o700)
+	}
+	return nil
 }
 
 // ziehPNG rendert einen Auftrag als PNG wie der Export (Budget wie --export).
@@ -312,6 +368,9 @@ func raeumeKopien(ordner string, kopien []string) {
 // raeumeAlteKopien entfernt reguläre .png-Dateien in ordner, die älter als alter sind (Start des Editors). Andere
 // Dateien und Unterordner bleiben.
 func raeumeAlteKopien(ordner string, alter time.Duration, jetzt time.Time) {
+	if info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik #340 K-4)
+		return
+	}
 	eintraege, err := os.ReadDir(ordner)
 	if err != nil {
 		return
@@ -335,6 +394,8 @@ func (e *editor) ziehenAbholen() bool {
 		case r.zuGross > 0:
 			e.meldeNebenbei(fmt.Sprintf(i18n.N("%d capture is too large to drag.", "%d captures are too large to drag.",
 				r.zuGross), r.zuGross), true)
+		case r.frist:
+			e.meldeNebenbei(i18n.T("Preparing the drag took too long; the target received nothing."), true)
 		case r.gescheitert > 0:
 			e.meldeNebenbei(fmt.Sprintf(i18n.N("Could not prepare %d capture for dragging.",
 				"Could not prepare %d captures for dragging.", r.gescheitert), r.gescheitert), true)
@@ -475,8 +536,12 @@ func ziehSymbol(bild *image.NRGBA, n int) *image.NRGBA {
 	return out
 }
 
+// symbolProben begrenzt die Proben je Zielpixel und Achse: das Symbol entsteht im Ereignisweg, auch aus einem
+// 32768 px breiten Leinwandbild (Kritik #340 K-9).
+const symbolProben = 4
+
 // verkleinere passt bild in ein Quadrat der Seite grenze (nie größer), jedes Zielpixel ist das Mittel seines Kastens
-// (vormultipliziert gemittelt).
+// (vormultipliziert gemittelt, höchstens symbolProben² Proben).
 func verkleinere(bild *image.NRGBA, grenze int) *image.NRGBA {
 	sw, sh := bild.Rect.Dx(), bild.Rect.Dy()
 	w, h := sw, sh
@@ -493,8 +558,9 @@ func verkleinere(bild *image.NRGBA, grenze int) *image.NRGBA {
 		for x := 0; x < w; x++ {
 			x0, x1 := x*sw/w, max((x+1)*sw/w, x*sw/w+1)
 			var r, g, b, a, n uint64
-			for yy := y0; yy < y1; yy++ {
-				for xx := x0; xx < x1; xx++ {
+			sy, sx := max(1, (y1-y0)/symbolProben), max(1, (x1-x0)/symbolProben)
+			for yy := y0; yy < y1; yy += sy {
+				for xx := x0; xx < x1; xx += sx {
 					c := bild.NRGBAAt(bild.Rect.Min.X+xx, bild.Rect.Min.Y+yy)
 					r += uint64(c.R) * uint64(c.A)
 					g += uint64(c.G) * uint64(c.A)

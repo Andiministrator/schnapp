@@ -115,7 +115,7 @@
     "name": "Z17 Frist fehlt (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\tcase <-time.After(ziehWarten):\n\t\treturn nil, errors.New(\"ui: Rendern für das Ziehen dauert zu lange\")\n",
+    "alt": "\tcase <-time.After(ziehWarten):\n\t\tz.frist.Store(true)\n\t\treturn nil, errors.New(\"ui: Rendern für das Ziehen dauert zu lange\")\n",
     "neu": "",
     "timeout": "2m"
   },
@@ -137,8 +137,8 @@
     "name": "Z20 Griff in der Ruhe (Karte #340 Teil c)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "if e.s.Zieht() || e.s.Ruht() || e.bibl.offen {",
-    "neu": "if e.s.Zieht() || e.bibl.offen {"
+    "alt": "\treturn e.s.Zieht() || e.s.Ruht() || e.s.SpeichernLaeuft()",
+    "neu": "\treturn e.s.Zieht() || e.s.SpeichernLaeuft()"
   },
   {
     "name": "Z21 Hinweis des Griffs fehlt (Karte #340 Teil c)",
@@ -179,8 +179,8 @@
     "name": "Z26 Symbol nicht übergeben (Karte #340 Teil d)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "Data: inhalt.daten, Icon: symbol}",
-    "neu": "Data: inhalt.daten}"
+    "alt": "Data: inhalt.daten, Icon: symbol, Ended: inhalt.ende}",
+    "neu": "Data: inhalt.daten, Ended: inhalt.ende}"
   },
   {
     "name": "Z27 Symbol deckend (Karte #340 Teil d)",
@@ -216,5 +216,110 @@
     "paket": "./internal/ui",
     "alt": "\tif sw > grenze || sh > grenze {",
     "neu": "\tif false {"
+  },
+  {
+    "name": "Z32 Kopie ist die Arbeitsdatei (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err := pruefeBudget(d); err != nil {\n\t\treturn nil, errZuGross\n\t}",
+    "neu": "\tif err := pruefeBudget(d); err != nil {\n\t\treturn nil, errZuGross\n\t}\n\tif a.d == nil {\n\t\treturn os.ReadFile(a.abs)\n\t}"
+  },
+  {
+    "name": "Z33 Abbruch rendert weiter (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif inhalt.abgebrochen.Load() {\n\t\t\tbreak\n\t\t}",
+    "neu": "\t\tif false {\n\t\t\tbreak\n\t\t}"
+  },
+  {
+    "name": "Z34 Ablage gilt als Abbruch (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !abgelegt {\n\t\tz.abgebrochen.Store(true)",
+    "neu": "\tif true {\n\t\tz.abgebrochen.Store(true)"
+  },
+  {
+    "name": "Z35 Frist nicht gemerkt (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tz.frist.Store(true)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z36 Frist ohne Meldung (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase r.frist:\n",
+    "neu": "\t\tcase false:\n"
+  },
+  {
+    "name": "Z37 keine Grenze (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif len(rels) > ziehGrenze {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "Z38 Ende nicht übergeben (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": ", Icon: symbol, Ended: inhalt.ende}",
+    "neu": ", Icon: symbol}"
+  },
+  {
+    "name": "Z39 Tafel sperrt nicht (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "e.wechsel.laedt || e.einst.offen ||",
+    "neu": "e.wechsel.laedt ||"
+  },
+  {
+    "name": "Z40 Arbeit sperrt nicht (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.bibl.arbeitLaeuft || e.loeschRuht()",
+    "neu": "\t\te.loeschRuht()"
+  },
+  {
+    "name": "Z41 Löschruhe sperrt nicht (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.bibl.arbeitLaeuft || e.loeschRuht()",
+    "neu": "\t\te.bibl.arbeitLaeuft"
+  },
+  {
+    "name": "Z42 Laden sperrt nicht (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.SpeichernLaeuft() || e.wechsel.laedt ||",
+    "neu": "e.s.SpeichernLaeuft() ||"
+  },
+  {
+    "name": "Z43 Verweis als Ordner (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tinfo, err := os.Lstat(ordner)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !info.IsDir() {",
+    "neu": "\tinfo, err := os.Stat(ordner)\n\tif err != nil {\n\t\treturn err\n\t}\n\tif !info.IsDir() {"
+  },
+  {
+    "name": "Z44 Ordnerrechte bleiben (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn os.Chmod(ordner, 0o700)",
+    "neu": "\t\treturn nil"
+  },
+  {
+    "name": "Z45 Räumen folgt Verweis (Kritik #340)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif info, err := os.Lstat(ordner); err != nil || !info.IsDir() {",
+    "neu": "\tif info, err := os.Stat(ordner); err != nil || !info.IsDir() {"
+  },
+  {
+    "name": "Z46 Leiste ohne Pfadvergleich (Kritik #340)",
+    "datei": "internal/ui/leiste_unten.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tgleich := k.druck.pfad == k.gezeigt[i]",
+    "neu": "\t\t\t\tgleich := true"
   }
 ]

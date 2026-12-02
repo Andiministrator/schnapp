@@ -1,9 +1,9 @@
 diff --git a/app/drag.go b/app/drag.go
 new file mode 100644
-index 0000000..5136d0e
+index 0000000..83bd953
 --- /dev/null
 +++ b/app/drag.go
-@@ -0,0 +1,127 @@
+@@ -0,0 +1,140 @@
 +// SPDX-License-Identifier: Unlicense OR MIT
 +
 +package app
@@ -92,6 +92,19 @@ index 0000000..5136d0e
 +	return handle != nil && d.handle == handle
 +}
 +
++// abort forgets the running drag, if any, and returns its handle and Ended
++// callback.
++func (d *dragState) abort() (handle unsafe.Pointer, ended func(bool), ok bool) {
++	d.mu.Lock()
++	defer d.mu.Unlock()
++	if d.handle == nil {
++		return nil, nil, false
++	}
++	handle, ended = d.handle, d.src.Ended
++	d.handle, d.src = nil, DragSource{}
++	return handle, ended, true
++}
++
 +// data returns the data function of the running drag for handle.
 +func (d *dragState) data(handle unsafe.Pointer) (func(string) ([]byte, error), bool) {
 +	d.mu.Lock()
@@ -133,10 +146,10 @@ index 0000000..5136d0e
 +}
 diff --git a/app/drag_test.go b/app/drag_test.go
 new file mode 100644
-index 0000000..1df90cc
+index 0000000..f0863ce
 --- /dev/null
 +++ b/app/drag_test.go
-@@ -0,0 +1,77 @@
+@@ -0,0 +1,99 @@
 +// SPDX-License-Identifier: Unlicense OR MIT
 +
 +package app
@@ -212,6 +225,28 @@ index 0000000..1df90cc
 +		if mem[i] != want[i] {
 +			t.Fatalf("pixels %v, want %v", mem, want)
 +		}
++	}
++}
++
++func TestDragStateAbort(t *testing.T) {
++	var d dragState
++	if _, _, ok := d.abort(); ok {
++		t.Fatal("abort without drag")
++	}
++	var a int
++	h := unsafe.Pointer(&a)
++	called := false
++	d.begin(h, DragSource{Ended: func(bool) { called = true }})
++	got, ended, ok := d.abort()
++	if !ok || got != h || ended == nil {
++		t.Fatalf("abort %v %v", got, ok)
++	}
++	ended(false)
++	if !called || d.owns(h) {
++		t.Error("drag still owned after abort")
++	}
++	if _, ok := d.end(h); ok {
++		t.Error("end after abort")
 +	}
 +}
 diff --git a/app/os.go b/app/os.go
@@ -307,7 +342,7 @@ index 4db5b0b..e3b37fc 100644
  
  const struct wl_seat_listener gio_seat_listener = {
 diff --git a/app/os_wayland.go b/app/os_wayland.go
-index 3c893a7..f4b7230 100644
+index 3c893a7..bf01263 100644
 --- a/app/os_wayland.go
 +++ b/app/os_wayland.go
 @@ -10,11 +10,14 @@ import (
@@ -614,15 +649,23 @@ index 3c893a7..f4b7230 100644
  }
  
  func callbackDelete(k unsafe.Pointer) {
-@@ -487,6 +626,7 @@ func (s *wlSeat) flushOffers() {
+@@ -487,6 +626,15 @@ func (s *wlSeat) flushOffers() {
  }
  
  func (s *wlSeat) destroy() {
++	// A drag still running ends cancelled with its source; its callbacks would
++	// otherwise reach a deleted seat (Kritik #340 K-6).
++	if handle, ended, ok := s.drag.abort(); ok {
++		C.wl_data_source_destroy((*C.struct_wl_data_source)(handle))
++		if ended != nil {
++			ended(false)
++		}
++	}
 +	s.dragIcon.destroy()
  	if s.source != nil {
  		C.wl_data_source_destroy(s.source)
  		s.source = nil
-@@ -623,6 +763,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
+@@ -623,6 +771,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
  	c.height = int(height)
  }
  
@@ -729,7 +772,7 @@ index 3c893a7..f4b7230 100644
  //export gio_onOutputGeometry
  func gio_onOutputGeometry(data unsafe.Pointer, output *C.struct_wl_output, x, y, physWidth, physHeight, subpixel C.int32_t, make, model *C.char, transform C.int32_t) {
  	d := callbackLoad(data).(*wlDisplay)
-@@ -689,8 +929,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
+@@ -689,8 +937,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
  	switch C.GoString(cintf) {
  	case "wl_compositor":
  		d.compositor = (*C.struct_wl_compositor)(C.wl_registry_bind(reg, name, &C.wl_compositor_interface, 3))
@@ -743,7 +786,7 @@ index 3c893a7..f4b7230 100644
  		C.wl_output_add_listener(output, &C.gio_output_listener, unsafe.Pointer(d.disp))
  		d.outputMap[name] = output
  		d.outputConfig[output] = new(wlOutput)
-@@ -811,8 +1055,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
+@@ -811,8 +1063,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
  	w := callbackLoad(unsafe.Pointer(surf)).(*window)
  	s.touchFoci[id] = w
  	w.lastTouch = f32.Point{
@@ -754,7 +797,7 @@ index 3c893a7..f4b7230 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Press,
-@@ -845,8 +1089,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
+@@ -845,8 +1097,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
  	s := callbackLoad(data).(*wlSeat)
  	w := s.touchFoci[id]
  	w.lastTouch = f32.Point{
@@ -765,7 +808,7 @@ index 3c893a7..f4b7230 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -891,6 +1135,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
+@@ -891,6 +1143,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
  	s := callbackLoad(data).(*wlSeat)
  	s.serial = serial
  	s.pointerFocus = nil
@@ -773,7 +816,7 @@ index 3c893a7..f4b7230 100644
  	if w.inCompositor {
  		w.inCompositor = false
  		w.ProcessEvent(pointer.Event{Kind: pointer.Cancel})
-@@ -952,11 +1197,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
+@@ -952,11 +1205,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
  	case 0:
  		w.pointerBtns &^= btn
  		kind = pointer.Release
@@ -791,7 +834,7 @@ index 3c893a7..f4b7230 100644
  	}
  	w.flushScroll()
  	w.resetFling()
-@@ -1078,7 +1329,10 @@ func (w *window) ReadClipboard() {
+@@ -1078,7 +1337,10 @@ func (w *window) ReadClipboard() {
  }
  
  func (w *window) WriteClipboard(mime string, s []byte) {
@@ -803,7 +846,7 @@ index 3c893a7..f4b7230 100644
  }
  
  func (w *window) Configure(options []Option) {
-@@ -1095,7 +1349,7 @@ func (w *window) Configure(options []Option) {
+@@ -1095,7 +1357,7 @@ func (w *window) Configure(options []Option) {
  		default:
  			w.config.Mode = Fullscreen
  			w.wsize = w.config.Size
@@ -812,7 +855,7 @@ index 3c893a7..f4b7230 100644
  		}
  	case Minimized:
  		switch prev.Mode {
-@@ -1117,20 +1371,20 @@ func (w *window) Configure(options []Option) {
+@@ -1117,20 +1379,20 @@ func (w *window) Configure(options []Option) {
  		switch prev.Mode {
  		case Fullscreen:
  			w.config.Mode = Windowed
@@ -837,7 +880,7 @@ index 3c893a7..f4b7230 100644
  		}
  		w.config.MinSize = cnf.MinSize
  		w.config.MaxSize = cnf.MaxSize
-@@ -1141,10 +1395,10 @@ func (w *window) Configure(options []Option) {
+@@ -1141,10 +1403,10 @@ func (w *window) Configure(options []Option) {
  
  func (w *window) setWindowConstraints() {
  	decoHeight := w.decoHeight()
@@ -850,7 +893,7 @@ index 3c893a7..f4b7230 100644
  		C.xdg_toplevel_set_max_size(w.topLvl, C.int32_t(scaled.X), C.int32_t(scaled.Y+decoHeight))
  	}
  }
-@@ -1197,6 +1451,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
+@@ -1197,6 +1459,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
  }
  
  func (w *window) SetCursor(cursor pointer.Cursor) {
@@ -858,7 +901,7 @@ index 3c893a7..f4b7230 100644
  	w.cursor.cursor = w.loadCursor(cursor)
  	w.updateCursor()
  }
-@@ -1211,6 +1466,7 @@ func (w *window) updateCursor() {
+@@ -1211,6 +1474,7 @@ func (w *window) updateCursor() {
  }
  
  func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
@@ -866,7 +909,7 @@ index 3c893a7..f4b7230 100644
  	c := w.cursor.system
  	if c == nil {
  		c = w.cursor.cursor
-@@ -1225,7 +1481,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
+@@ -1225,7 +1489,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
  	if buf == nil {
  		return
  	}
@@ -899,7 +942,7 @@ index 3c893a7..f4b7230 100644
  	C.wl_surface_attach(w.cursor.surf, buf, 0, 0)
  	C.wl_surface_damage(w.cursor.surf, 0, 0, C.int32_t(img.width), C.int32_t(img.height))
  	C.wl_surface_commit(w.cursor.surf)
-@@ -1573,12 +1853,21 @@ func (w *window) destroy() {
+@@ -1573,12 +1861,21 @@ func (w *window) destroy() {
  		C.wl_callback_destroy(w.lastFrameCallback)
  		w.lastFrameCallback = nil
  	}
@@ -921,7 +964,7 @@ index 3c893a7..f4b7230 100644
  	if w.topLvl != nil {
  		C.xdg_toplevel_destroy(w.topLvl)
  	}
-@@ -1653,7 +1942,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
+@@ -1653,7 +1950,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
  	sel := w.w.EditorState().Selection
  	top := sel.Transform.Transform(sel.Caret.Pos.Sub(f32.Pt(0, sel.Caret.Ascent)))
  	bottom := sel.Transform.Transform(sel.Caret.Pos.Add(f32.Pt(0, sel.Caret.Descent)))
@@ -930,7 +973,7 @@ index 3c893a7..f4b7230 100644
  	minX, maxX := min(top.X, bottom.X)/scale, max(top.X, bottom.X)/scale
  	minY, maxY := min(top.Y, bottom.Y)/scale, max(top.Y, bottom.Y)/scale
  	x, y := math.Floor(float64(minX)), math.Floor(float64(minY))
-@@ -1792,21 +2081,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
+@@ -1792,21 +2089,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
  //export gio_onDataSourceSend
  func gio_onDataSourceSend(data unsafe.Pointer, source *C.struct_wl_data_source, mime *C.char, fd C.int32_t) {
  	s := callbackLoad(data).(*wlSeat)
@@ -1016,7 +1059,7 @@ index 3c893a7..f4b7230 100644
  }
  
  //export gio_onDataSourceDNDDropPerformed
-@@ -1815,6 +2166,133 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
+@@ -1815,6 +2174,136 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
  
  //export gio_onDataSourceDNDFinished
  func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
@@ -1058,6 +1101,9 @@ index 3c893a7..f4b7230 100644
 +	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
 +	// the window would keep it pressed with no release to come.
 +	w.inCompositor = true
++	// No release of the held button follows either: forget it, or the next press reports it as still held
++	// (Kritik #340 K-1).
++	w.pointerBtns = 0
 +	return nil
 +}
 +
@@ -1150,7 +1196,7 @@ index 3c893a7..f4b7230 100644
  }
  
  //export gio_onDataSourceAction
-@@ -1863,8 +2341,8 @@ func (w *window) flushScroll() {
+@@ -1863,8 +2352,8 @@ func (w *window) flushScroll() {
  func (w *window) onPointerMotion(x, y C.wl_fixed_t, t C.uint32_t) {
  	w.flushScroll()
  	w.lastPos = f32.Point{
@@ -1161,7 +1207,7 @@ index 3c893a7..f4b7230 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -1941,7 +2419,12 @@ func (w *window) updateOutputs() {
+@@ -1941,7 +2430,12 @@ func (w *window) updateOutputs() {
  	}
  	if found && scale != w.scale {
  		w.scale = scale
@@ -1175,7 +1221,7 @@ index 3c893a7..f4b7230 100644
  		w.draw(true)
  	}
  	if found {
-@@ -1950,10 +2433,42 @@ func (w *window) updateOutputs() {
+@@ -1950,10 +2444,42 @@ func (w *window) updateOutputs() {
  }
  
  func (w *window) getConfig() (image.Point, unit.Metric) {
@@ -1221,7 +1267,7 @@ index 3c893a7..f4b7230 100644
  	}
  }
  
-@@ -1966,6 +2481,9 @@ func (w *window) draw(sync bool) {
+@@ -1966,6 +2492,9 @@ func (w *window) draw(sync bool) {
  	if cfg == (unit.Metric{}) {
  		return
  	}
@@ -1231,7 +1277,7 @@ index 3c893a7..f4b7230 100644
  	if size != w.config.Size {
  		w.config.Size = size
  		w.ProcessEvent(ConfigEvent{Config: w.config})
-@@ -2198,6 +2716,14 @@ func (d *wlDisplay) destroy() {
+@@ -2198,6 +2727,14 @@ func (d *wlDisplay) destroy() {
  	if d.wm != nil {
  		C.xdg_wm_base_destroy(d.wm)
  	}

@@ -2746,3 +2746,9 @@ msgstr "Rahmen an den Kanten anpassen. Enter oder Doppelklick: zuschneiden. Esc:
 
 msgid "Drag a new band to replace it. Enter or double-click: cut out. Esc: discard."
 msgstr "Ein neues Band ersetzt es. Enter oder Doppelklick: herausnehmen. Esc: verwerfen."
+
+msgid "At most %d captures can be dragged at once."
+msgstr "Höchstens %d Aufnahmen lassen sich auf einmal ziehen."
+
+msgid "Preparing the drag took too long; the target received nothing."
+msgstr "Das Vorbereiten des Ziehens dauerte zu lange, das Ziel hat nichts bekommen."

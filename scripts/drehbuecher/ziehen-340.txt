@@ -33,3 +33,10 @@ bewege 1480 220 10
 loslassen
 warte 3000
 foto 05-drittes-ablegen
+# 06 nach dem Ablegen (Kritik #340 K-1): ein Rechtsklick auf eine Vorschau öffnet ihr Kontextmenü — die linke Taste
+#    des Ziehens gilt nicht mehr als gehalten.
+bewege 438 908 5
+rechtsklick 438 908
+warte 400
+foto 06-rechtsklick-nach-ziehen
+taste Esc

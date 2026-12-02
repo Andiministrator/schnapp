@@ -86,6 +86,19 @@ func (d *dragState) owns(handle unsafe.Pointer) bool {
 	return handle != nil && d.handle == handle
 }
 
+// abort forgets the running drag, if any, and returns its handle and Ended
+// callback.
+func (d *dragState) abort() (handle unsafe.Pointer, ended func(bool), ok bool) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.handle == nil {
+		return nil, nil, false
+	}
+	handle, ended = d.handle, d.src.Ended
+	d.handle, d.src = nil, DragSource{}
+	return handle, ended, true
+}
+
 // data returns the data function of the running drag for handle.
 func (d *dragState) data(handle unsafe.Pointer) (func(string) ([]byte, error), bool) {
 	d.mu.Lock()

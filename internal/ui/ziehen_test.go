@@ -105,8 +105,19 @@ func TestZiehenLeiste(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := png.Decode(bytes.NewReader(roh)); err != nil {
-		t.Errorf("kein PNG: %v", err)
+	bild, err := png.Decode(bytes.NewReader(roh))
+	if err != nil {
+		t.Fatalf("kein PNG: %v", err)
+	}
+	// Nie die Arbeitsdatei (sie trägt das Original, ADR-0061 Punkt 3; Kritik #340 K-3): gerendert ohne Schnapp-Blöcke.
+	if bytes.Contains(roh, []byte("snAP")) || bytes.Contains(roh, []byte("snAO")) {
+		t.Error("Kopie trägt die Blöcke der Arbeitsdatei")
+	}
+	if arbeit, _ := os.ReadFile(l.pfade[0]); bytes.Equal(arbeit, roh) {
+		t.Error("Kopie ist die Arbeitsdatei")
+	}
+	if bild.Bounds().Empty() {
+		t.Error("leeres Bild")
 	}
 	if datei, _ := os.ReadFile(pfade[0]); !bytes.Equal(datei, roh) {
 		t.Error("Kopie und PNG verschieden")
@@ -221,8 +232,8 @@ func TestZiehenFristUndAufraeumen(t *testing.T) {
 	ziehWarten = 10 * time.Millisecond
 	t.Cleanup(func() { ziehWarten = alt })
 	z := &ziehInhalt{fertig: make(chan struct{})}
-	if _, err := z.daten(mimePNG); err == nil {
-		t.Error("Antwort ohne Rendern")
+	if _, err := z.daten(mimePNG); err == nil || !z.frist.Load() {
+		t.Errorf("Antwort ohne Rendern, Frist %v", z.frist.Load())
 	}
 	ordner := t.TempDir()
 	jetzt := time.Now()
@@ -395,5 +406,145 @@ func TestZiehSymbol(t *testing.T) {
 	}
 	if c := verkleinere(h, 128).NRGBAAt(5, 0); c != (color.NRGBA{G: 100, A: 127}) {
 		t.Errorf("Mittel %v", c)
+	}
+}
+
+// Kritik #340 K-2: Endet das Ziehen ohne Ablage, hört das Rendern auf; eine abgelaufene Frist sagt die Fußzeile; mehr
+// als ziehGrenze Aufnahmen gehen nicht auf einmal.
+func TestZiehenAbbruchFristGrenze(t *testing.T) {
+	ordner := filepath.Join(t.TempDir(), "drag")
+	in := &ziehInhalt{fertig: make(chan struct{})}
+	in.ende(true)
+	if in.abgebrochen.Load() {
+		t.Fatal("Ablage gilt als Abbruch")
+	}
+	in.ende(false)
+	r := rendereZiehen([]mehrExportAuftrag{{name: "a", err: errors.New("nie gerendert")}}, ordner, in)
+	if r.gescheitert != 0 || len(r.kopien) != 0 || len(in.uris) != 0 {
+		t.Errorf("nach dem Abbruch weiter gerendert: %+v", r)
+	}
+
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	l.e.zieh.antwort = make(chan ziehEnde, 1)
+	l.e.zieh.antwort <- ziehEnde{frist: true}
+	if !l.e.ziehenAbholen() || !strings.Contains(l.e.meldung.Text, "took too long") {
+		t.Errorf("Frist ohne Meldung: %q", l.e.meldung.Text)
+	}
+	quellen := mitZiehen(t, nil)
+	alt := ziehGrenze
+	ziehGrenze = 1
+	t.Cleanup(func() { ziehGrenze = alt })
+	rel := func(p string) string {
+		r, _ := filepath.Rel(l.e.bib.Bibliothek.Orte.Ablage, p)
+		return filepath.ToSlash(r)
+	}
+	if l.e.ziehenVorschauen([]string{rel(l.pfade[0]), rel(l.pfade[1])}) || len(*quellen) != 0 {
+		t.Error("über der Grenze gezogen")
+	}
+	if !strings.Contains(l.e.meldung.Text, "At most 1") {
+		t.Errorf("Meldung %q", l.e.meldung.Text)
+	}
+	if !l.e.ziehenVorschauen([]string{rel(l.pfade[0])}) || len(*quellen) != 1 || (*quellen)[0].Ended == nil {
+		t.Error("eine Aufnahme nicht gezogen oder ohne Ende")
+	}
+	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+}
+
+// Kritik #340 K-7: Eine Sperre für alle Auslöser — Einstellungstafel, Arbeit der Bibliothek, Ruhe nach dem Löschen,
+// Laden.
+func TestZiehenGesperrt(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	rel, _ := filepath.Rel(l.e.bib.Bibliothek.Orte.Ablage, l.pfade[0])
+	for name, setze := range map[string]func(bool){
+		"Tafel":  func(an bool) { l.e.einst.offen = an },
+		"Arbeit": func(an bool) { l.e.bibl.arbeitLaeuft = an },
+		"Laden":  func(an bool) { l.e.wechsel.laedt = an },
+		"Löschen": func(an bool) {
+			l.e.bibl.loeschRuheBis = time.Time{}
+			if an {
+				l.e.bibl.loeschRuheBis = leisteUhr().Add(time.Hour)
+			}
+		},
+	} {
+		setze(true)
+		if l.e.ziehenVorschauen([]string{filepath.ToSlash(rel)}) || l.e.ziehenBild() {
+			t.Errorf("%s: gezogen", name)
+		}
+		setze(false)
+	}
+	if len(*quellen) != 0 {
+		t.Fatalf("%d Ziehen trotz Sperre", len(*quellen))
+	}
+	if !l.e.ziehenVorschauen([]string{filepath.ToSlash(rel)}) {
+		t.Error("ohne Sperre nicht gezogen")
+	}
+	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+}
+
+// Kritik #340 K-8: Rückt zwischen Druck und Ziehen eine andere Aufnahme an die Stelle, gilt der Druck nicht.
+func TestZiehenAndereAufnahmeAnDerStelle(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	p := l.kachel(0)
+	pos := f32.Pt(float32(p.X), float32(p.Y))
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: pos})
+	l.r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+	l.setle()
+	if !l.e.unten.druck.an || l.e.unten.druck.pfad == "" {
+		t.Fatalf("Druck %+v", l.e.unten.druck)
+	}
+	l.e.unten.druck.pfad = "2026-01/andere.png"
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos.Add(f32.Pt(30, -40))})
+	l.r.Queue(pointer.Event{Kind: pointer.Cancel, Source: pointer.Mouse})
+	l.setle()
+	if len(*quellen) != 0 {
+		t.Error("andere Aufnahme gezogen")
+	}
+}
+
+// Kritik #340 K-4: Der Ordner der Kopien ist ein echter, eigener Ordner mit 0700; ein Verweis wird weder beschrieben
+// noch geräumt.
+func TestZiehOrdnerBereit(t *testing.T) {
+	basis := t.TempDir()
+	ordner := filepath.Join(basis, "drag")
+	if err := os.Mkdir(ordner, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := ziehOrdnerBereit(ordner); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := os.Stat(ordner); st.Mode().Perm() != 0o700 {
+		t.Errorf("Rechte %v", st.Mode().Perm())
+	}
+	ziel := filepath.Join(basis, "bilder")
+	if err := os.Mkdir(ziel, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alt := filepath.Join(ziel, "alt.png")
+	if err := os.WriteFile(alt, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	vor := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(alt, vor, vor); err != nil {
+		t.Fatal(err)
+	}
+	verweis := filepath.Join(basis, "verweis")
+	if err := os.Symlink(ziel, verweis); err != nil {
+		t.Fatal(err)
+	}
+	if err := ziehOrdnerBereit(verweis); err == nil {
+		t.Error("Verweis als Ordner angenommen")
+	}
+	raeumeAlteKopien(verweis, ziehAlter, time.Now())
+	if _, err := os.Stat(alt); err != nil {
+		t.Error("durch den Verweis geräumt")
+	}
+	r := rendereZiehen([]mehrExportAuftrag{{name: "a", err: errors.New("x")}}, verweis, &ziehInhalt{})
+	if r.gescheitert != 1 {
+		t.Errorf("in den Verweis geschrieben: %+v", r)
 	}
 }

@@ -921,14 +921,14 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 			if b.zdruck.ueberSchwelle(pe.Position, float32(gtx.Dp(ziehSchwelleDp))) {
 				z := b.zdruck
 				b.zdruck, b.druckStelle, b.letzteKachel = ziehDruck{}, -1, -1
-				if !e.loeschRuht() {
+				if z.stelle < len(b.r.Eintraege()) && b.r.Eintraege()[z.stelle].Pfad == z.pfad {
 					e.ziehenVorschauen(e.bibZiehPfade(z.stelle))
 				}
 			}
 		case pointer.Cancel:
 			b.zdruck, b.druckStelle = ziehDruck{}, -1
 		case pointer.Release:
-			if z := b.zdruck; z.leeren && z.stelle < len(b.r.Eintraege()) {
+			if z := b.zdruck; z.leeren && z.stelle < len(b.r.Eintraege()) && b.r.Eintraege()[z.stelle].Pfad == z.pfad {
 				b.r.Markierung().Leere() // Klick ohne Ziehen auf eine markierte Kachel
 				b.r.Markierung().SetzeAnker(b.r.Eintraege()[z.stelle].Pfad)
 			}
@@ -954,7 +954,7 @@ func (e *editor) bibliothekZeiger(gtx layout.Context) {
 			}
 			b.druckStelle, b.druckZeit = stelle, pe.Time
 			if stelle >= 0 && b.bearbeite == "" && pe.Modifiers&(key.ModShortcut|key.ModShift) == 0 {
-				b.zdruck = ziehDruck{an: true, stelle: stelle, start: pe.Position}
+				b.zdruck = ziehDruck{an: true, stelle: stelle, pfad: b.r.Eintraege()[stelle].Pfad, start: pe.Position}
 			}
 			if b.bearbeite != "" && stelle >= 0 && b.r.Eintraege()[stelle].Pfad == b.bearbeite &&
 				pe.Modifiers&(key.ModShortcut|key.ModShift) == 0 {

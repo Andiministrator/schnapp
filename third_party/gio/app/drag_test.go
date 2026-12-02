@@ -75,3 +75,25 @@ func TestFillDragIcon(t *testing.T) {
 		}
 	}
 }
+
+func TestDragStateAbort(t *testing.T) {
+	var d dragState
+	if _, _, ok := d.abort(); ok {
+		t.Fatal("abort without drag")
+	}
+	var a int
+	h := unsafe.Pointer(&a)
+	called := false
+	d.begin(h, DragSource{Ended: func(bool) { called = true }})
+	got, ended, ok := d.abort()
+	if !ok || got != h || ended == nil {
+		t.Fatalf("abort %v %v", got, ok)
+	}
+	ended(false)
+	if !called || d.owns(h) {
+		t.Error("drag still owned after abort")
+	}
+	if _, ok := d.end(h); ok {
+		t.Error("end after abort")
+	}
+}
