@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: Unlicense OR MIT
+
+package app
+
+import (
+	"testing"
+	"unsafe"
+)
+
+// Schnapp patch (ADR-0061): the drag of a seat ends once, events of other or
+// replaced sources are ignored, and a new drag hands back the running one.
+func TestDragState(t *testing.T) {
+	var d dragState
+	var x, y, z [1]byte
+	h10, h11, h20 := unsafe.Pointer(&x), unsafe.Pointer(&y), unsafe.Pointer(&z)
+	if d.owns(nil) || d.owns(h10) {
+		t.Fatal("empty state owns a source")
+	}
+	var endedA []bool
+	a := DragSource{MIMETypes: []string{"image/png"}, Data: func(string) ([]byte, error) { return []byte("a"), nil },
+		Ended: func(dropped bool) { endedA = append(endedA, dropped) }}
+	if _, _, had := d.begin(h10, a); had {
+		t.Fatal("first drag reports an old one")
+	}
+	if get, ok := d.data(h10); !ok || get == nil {
+		t.Fatal("no data function for the running drag")
+	}
+	if _, ok := d.data(h11); ok {
+		t.Error("data for a foreign source")
+	}
+	if _, ok := d.end(h11); ok {
+		t.Error("foreign source ended the drag")
+	}
+	b := DragSource{MIMETypes: []string{"text/uri-list"}, Data: a.Data}
+	old, oldHandle, had := d.begin(h20, b)
+	if !had || oldHandle != h10 || old.Ended == nil {
+		t.Fatalf("replaced drag not handed back: %v %p", had, oldHandle)
+	}
+	old.Ended(false)
+	if _, ok := d.end(h10); ok {
+		t.Error("replaced source still ends the drag")
+	}
+	ended, ok := d.end(h20)
+	if !ok || ended != nil {
+		t.Errorf("end of the running drag: %v", ok)
+	}
+	if _, ok := d.end(h20); ok || d.owns(h20) {
+		t.Error("drag ended twice")
+	}
+	if len(endedA) != 1 || endedA[0] {
+		t.Errorf("Ended of the first drag %v", endedA)
+	}
+}
+
+func TestStartDragWithoutDriver(t *testing.T) {
+	var w Window
+	if err := w.StartDrag(DragSource{MIMETypes: []string{"image/png"}, Data: func(string) ([]byte, error) { return nil, nil }}); err != ErrDragUnsupported {
+		t.Errorf("StartDrag without driver: %v", err)
+	}
+}

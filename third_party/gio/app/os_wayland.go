@@ -128,6 +128,12 @@ type wlSeat struct {
 	serial C.uint32_t
 	// The most recent pointer enter serial.
 	pointerSerial C.uint32_t
+	// pressSerial is the serial of the press of the primary button while it is
+	// held, 0 otherwise: the serial of the implicit grab that start_drag needs
+	// (Schnapp patch, ADR-0061).
+	pressSerial C.uint32_t
+	// drag is the drag out of the window (Schnapp patch, ADR-0061).
+	drag dragState
 
 	pointerFocus  *window
 	keyboardFocus *window
@@ -1125,6 +1131,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
 	s := callbackLoad(data).(*wlSeat)
 	s.serial = serial
 	s.pointerFocus = nil
+	s.pressSerial = 0 // no release follows a leave, for example once a drag began (Schnapp patch, ADR-0061)
 	if w.inCompositor {
 		w.inCompositor = false
 		w.ProcessEvent(pointer.Event{Kind: pointer.Cancel})
@@ -1186,11 +1193,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
 	case 0:
 		w.pointerBtns &^= btn
 		kind = pointer.Release
+		if btn == pointer.ButtonPrimary {
+			s.pressSerial = 0
+		}
 		// Move or resize gestures no longer applies.
 		w.inCompositor = false
 	case 1:
 		w.pointerBtns |= btn
 		kind = pointer.Press
+		if btn == pointer.ButtonPrimary {
+			s.pressSerial = serial
+		}
 	}
 	w.flushScroll()
 	w.resetFling()
@@ -2064,6 +2077,16 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
 //export gio_onDataSourceSend
 func gio_onDataSourceSend(data unsafe.Pointer, source *C.struct_wl_data_source, mime *C.char, fd C.int32_t) {
 	s := callbackLoad(data).(*wlSeat)
+	if get, ok := s.drag.data(unsafe.Pointer(source)); ok { // Schnapp patch, ADR-0061
+		m := C.GoString(mime)
+		go func() {
+			defer syscall.Close(int(fd))
+			if content, err := get(m); err == nil {
+				_ = writeAllFD(int(fd), content, clipboardStall)
+			}
+		}()
+		return
+	}
 	content := s.content
 	go func() {
 		defer syscall.Close(int(fd))
@@ -2119,6 +2142,9 @@ func writeAllFD(fd int, content []byte, stall time.Duration) error {
 //export gio_onDataSourceCancelled
 func gio_onDataSourceCancelled(data unsafe.Pointer, source *C.struct_wl_data_source) {
 	s := callbackLoad(data).(*wlSeat)
+	if s.endDrag(source, false) { // Schnapp patch, ADR-0061
+		return
+	}
 	own := s.source == source
 	if own {
 		s.content = nil
@@ -2136,6 +2162,53 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
 
 //export gio_onDataSourceDNDFinished
 func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
+	s := callbackLoad(data).(*wlSeat)
+	s.endDrag(source, true) // Schnapp patch, ADR-0061
+}
+
+// startDrag starts dragging src out of the window (Schnapp patch, ADR-0061): a
+// data source of its own, never the clipboard's, offering the MIME types with
+// the copy action, started from the window's surface with the serial of the
+// press that is still held.
+func (w *window) startDrag(src DragSource) error {
+	d := w.disp
+	s := d.seat
+	if s == nil || d.dataDeviceManager == nil || s.dataDev == nil || s.pressSerial == 0 || s.pointerFocus != w {
+		return ErrDragUnsupported
+	}
+	source := C.wl_data_device_manager_create_data_source(d.dataDeviceManager)
+	if source == nil {
+		return ErrDragUnsupported
+	}
+	C.wl_data_source_add_listener(source, &C.gio_data_source_listener, unsafe.Pointer(s.seat))
+	for _, m := range src.MIMETypes {
+		cm := C.CString(m)
+		C.wl_data_source_offer(source, cm)
+		C.free(unsafe.Pointer(cm))
+	}
+	C.wl_data_source_set_actions(source, C.WL_DATA_DEVICE_MANAGER_DND_ACTION_COPY)
+	if old, oldHandle, hadOld := s.drag.begin(unsafe.Pointer(source), src); hadOld {
+		C.wl_data_source_destroy((*C.struct_wl_data_source)(oldHandle))
+		if old.Ended != nil {
+			old.Ended(false)
+		}
+	}
+	C.wl_data_device_start_drag(s.dataDev, source, w.surf, nil, s.pressSerial)
+	return nil
+}
+
+// endDrag ends the drag whose source is source and reports whether it was the
+// drag's (Schnapp patch, ADR-0061).
+func (s *wlSeat) endDrag(source *C.struct_wl_data_source, dropped bool) bool {
+	ended, ok := s.drag.end(unsafe.Pointer(source))
+	if !ok {
+		return false
+	}
+	C.wl_data_source_destroy(source)
+	if ended != nil {
+		ended(dropped)
+	}
+	return true
 }
 
 //export gio_onDataSourceAction
