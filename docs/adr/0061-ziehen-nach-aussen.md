@@ -1,0 +1,81 @@
+# ADR-0061: Aufnahmen per Ziehen und Ablegen an andere Programme geben
+
+## Status
+Akzeptiert (Claude Opus 5.5, 02.12.2026, Karte #340 in Sprint 14; Vorschlag Claude, von Andi am 25.11.2026
+übernommen; Andi 02.12.: „arbeite selbstständig und ziehe auch karten selbstständig“). Baut auf ADR-0015 (Gio-Patch),
+ADR-0036 (Bibliothek) und ADR-0055 (mehrere exportieren) auf. Teil 1 ist die Machbarkeit (diese Entscheidung), die
+Umsetzung folgt in Teilen (Punkt 9).
+
+## Kontext
+Eine Vorschau der Bibliothek oder das Bild im Editor soll sich in ein anderes Programm ziehen lassen: Mail, Chat,
+Dateimanager, Browser. Unter Wayland läuft das über `wl_data_device.start_drag(source, origin, icon, serial)`
+(`wl_data_device_manager`, KWin bietet Version 3):
+
+- `origin` ist die `wl_surface`, auf der die Taste gedrückt ist, `serial` der Serial **dieses** Drückens (implizite
+  Zeigererfassung). Beides gibt es nur auf der Verbindung, die das Fenster besitzt — also in Gio, nicht auf einer
+  eigenen Verbindung über `internal/wlwire` wie beim Halter der Zwischenablage (ADR-0024).
+- Die Quelle (`wl_data_source`) bietet MIME-Typen an (`offer`), setzt die Handlungen (`set_actions`, v3) und bekommt
+  beim Ablegen `send(mime, fd)`; danach `dnd_drop_performed`, `dnd_finished` oder `cancelled`.
+- Mit `start_drag` nimmt der Compositor dem Fenster den Zeiger: Gio bekommt `wl_pointer.leave` und meldet dem Programm
+  `pointer.Cancel` (`gio_onPointerLeave`), ein Loslassen kommt nicht mehr. Der laufende Zug einer Vorschau endet damit
+  sauber.
+
+Gio selbst kennt Ziehen und Ablegen nur innerhalb eines Fensters (`io/transfer`: `SourceFilter`, `TargetFilter`,
+`OfferCmd`); die Wayland-Umsetzung legt für die Zwischenablage eine Quelle an (`wlSeat.source`, `gio_onDataSourceSend`)
+und lässt die Ereignisse einer Ziehquelle leer (`gio_onDataSourceDNDFinished` usw.). Ein Ziehen nach außen gibt es
+nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch Tasten, Betreten), nicht des Drückens.
+
+## Entscheidung
+1. **Gio-Patch** (ADR-0015, wie Monitorwahl und Bild-Typ der Zwischenablage): `app.Window.StartDrag(DragSource)`
+   übergibt dem Treiber eine Ziehquelle mit MIME-Typen und einer Funktion, die je Typ die Daten liefert (blockierend,
+   in einer Goroutine). Unter Wayland legt der Treiber eine **eigene** `wl_data_source` an (nie die der Zwischenablage),
+   bietet die Typen an, setzt `set_actions(copy)` und ruft `start_drag` mit der Fläche des Fensters, ohne Symbol
+   (`icon = NULL`, Teil 1) und dem Serial des letzten Tastendrucks der Maus (`wlSeat.pressSerial`, neu, gesetzt in
+   `gio_onPointerButton` beim Drücken). Die Listener unterscheiden die Ziehquelle von der Quelle der Zwischenablage;
+   `cancelled` und `dnd_finished` zerstören sie und melden das Ende (`DragEnded`, ohne/mit Erfolg). Andere Plattformen:
+   `StartDrag` tut nichts und meldet „nicht unterstützt“. Kein neues Fremdpaket, cgo besteht bereits (ADR-0003
+   Nachtrag 2).
+2. **Auslöser:** Drücken auf einer Vorschau (Leiste der letzten Aufnahmen, volle Ansicht der Bibliothek) und Ziehen
+   über eine Schwelle von 8 dp. Heute bewegt das Ziehen einer Vorschau nichts (Klick öffnet, langer Druck zeigt das ✕);
+   ab der Schwelle beginnt das Ziehen nach außen, der lange Druck entfällt für diesen Druck. Ist die Vorschau markiert,
+   gehen alle markierten mit (ADR-0036 Zusatz #361). Im Editor zieht man das Bild an einem Griff — dem Feld „Bild“ der
+   Fußzeile —, nicht auf der Leinwand, wo Ziehen den Werkzeugen gehört (Teil 3).
+3. **Inhalt: nur gerenderte Bilder, nie die Arbeitsdatei.** Die Arbeitsdatei trägt das Original ohne Zuschnitt
+   (ADR-0055 Punkt 6). Angeboten werden:
+   - `image/png`: das gerenderte Bild (wie Export PNG, `render.Bild` des Abzugs bzw. der gelesenen Aufnahme), nur bei
+     genau einer Aufnahme;
+   - `text/uri-list`: `file://`-Adressen auf gerenderte PNG-Kopien unter `$XDG_CACHE_HOME/schnapp/drag/` (0700/0600),
+     Name wie beim Export mehrerer (`<Aufnahme>.png`, ohne Pfad- und Rechnerangaben, Prinzip 3).
+   Mail, Chat und Browser nehmen meist die Datei, Bildprogramme das PNG.
+4. **Wann gerendert wird:** beim Beginn des Ziehens in einer Goroutine (Budget wie `--export`, über dem Budget fällt
+   die Aufnahme weg und die Fußzeile sagt es). `send` wartet höchstens 20 s auf das Ergebnis, sonst schließt es den
+   Deskriptor ohne Daten. Der Editor zieht einen Abzug des Fensterstands (auch ungespeichert, wie Export).
+5. **Lebensdauer der Kopien:** Anders als beim Kopieren (ADR-0055, erwogene Alternative 1) liest der Empfänger beim
+   Ablegen sofort, Dateimanager kopieren, Mailprogramme hängen an. Eine Kopie bleibt trotzdem eine Weile liegen: Sie
+   wird beim nächsten Ziehen ersetzt, und der Start des Editors räumt Kopien älter als einen Tag. Sie trägt keine
+   Schwärzung im Klartext und keine Metadaten außer denen des Exports — derselbe Stand wie eine exportierte Datei.
+6. **Handlung nur „kopieren“.** Verschieben in den Papierkorb über ein Ziel (Dolphin „Move here“) gibt es nicht; die
+   Bibliothek bleibt unberührt.
+7. **Ablegen auf Schnapp selbst** tut nichts (Gio verwirft fremde Angebote außer der Zwischenablage); ein Öffnen per
+   Ablegen ist eine eigene Karte.
+8. **Prüfung:** Der Patch bekommt einen Test der Zustandsführung ohne Compositor (Quelle anlegen, Ereignisse
+   einspielen, Ende melden). Im virtuellen KWin zieht die Fernbedienung aus der Leiste auf einen Empfänger, den ein
+   Probe-Programm auf eigener Verbindung stellt (`wl_data_device` mit Fläche, nimmt `text/uri-list` und `image/png`
+   an und schreibt das Empfangene nach `tmp/probe/`); gegen Dolphin, Thunderbird und einen Browser prüft Andi in der
+   echten Sitzung (gebündelt).
+9. **Teile:** (a) Gio-Patch mit Test; (b) Leiste und volle Ansicht samt Kopien und Aufräumen, Empfänger für die Probe;
+   (c) Griff im Editor; (d) Ziehsymbol (Vorschau als `icon`-Fläche), sobald (a) bis (c) laufen.
+
+## Erwogene Alternativen
+- **Eigene Verbindung über `internal/wlwire`:** geht nicht, `start_drag` braucht Fläche und Serial des Fensters.
+- **Portal (`org.freedesktop.portal.FileTransfer`):** reicht Dateien zwischen Sandboxen weiter, startet aber kein
+  Ziehen; unter Flatpak wird es für `text/uri-list` zusätzlich nötig (`application/vnd.portal.filetransfer`), Teil
+  einer späteren Flatpak-Karte.
+- **Nur `image/png`:** Dateimanager und viele Mailprogramme nehmen keine Rohdaten; ohne Datei hieße das „geht nicht“.
+- **Arbeitsdatei als `text/uri-list`:** verworfen (Punkt 3, ADR-0055 Punkt 6).
+
+## Konsequenzen
+- `third_party/gio`: `Window.StartDrag`, `DragSource`, Ziehquelle in `os_wayland.go` (Patch neu erzeugen,
+  `third_party/gio-patch.sh erzeugen`).
+- `internal/ui`: Schwelle und Auslöser an den Vorschauen, Ziehen im Hintergrund, Kopien unter `XDG_CACHE_HOME`.
+- Upstream-Vorschlag an Gio möglich (Karte #157), nach dem Echtlauf.
