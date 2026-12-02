@@ -171,3 +171,12 @@ sind Rückgängig, Löschen, Speichern und Zoomen gesperrt (F-18, Kritik A-6). N
 - Kennt der Compositor `zxdg_output_manager_v1` nicht oder scheitert die Abfrage, fehlt die Skala (Text ohne
   „scale“, JSON ohne `scale`); die Liste selbst bleibt gültig. Geprüft im virtuellen KWin mit `scripts/probe.sh --skala
   1.5 --monitore 2` und `--skala 1.25` (150 % bzw. `1.25`); auf echter Hardware mit gebrochener Skala noch nicht.
+
+## Nachtrag 10 (02.12.2026): feste Fensterkennung
+
+**Status:** Akzeptiert (Claude Opus 5.5). Anlass: Echtprobe #340 (Andi): Ein nach `tmp/schnapp-340` gebauter
+Schnapp zeigte in der Taskleiste und im Fensterrahmen das Wayland-Ersatzsymbol. Gio setzt `xdg_toplevel.app_id`
+ohne Vorgabe auf den Namen der Programmdatei; KDE sucht dazu eine gleichnamige Desktop-Datei. Schnapp setzt die
+Kennung jetzt fest auf `schnapp` (`ui.AppID`, passend zu `schnapp.desktop` und `Icon=schnapp`); ein Test hält
+Kennung, Desktop-Vorlage und Symbolnamen gleich. Ein Umzug auf eine Kennung in umgekehrter Domänenschreibweise
+(Flathub) ändert Kennung, Desktop-Datei und Symbol gemeinsam.
