@@ -1192,6 +1192,10 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1276 | [D] | P2 | Sprint 14 | **Durchsichtiger Rahmen über Deckkraft oder Hex möglich** (Kritik c725777, D-1), gegen ADR-0060 Nachtrag 7 Punkt 3. **Prüfbefehl:** `TestEffektFarbeDeckkraftNull` (Rahmen A = 1). | behoben 7ccebe9 (Nachtrag 8 Punkt 1) |
 | F-1277 | [K] | P2 | Sprint 14 | **Über dem Budget lässt sich die Bildeffekte nicht verkleinern** (Kritik c725777, K-2): jeder Wert über dem Budget wurde abgelehnt, auch ein billigerer. **Prüfbefehl:** `go test ./internal/canvas -run TestEffekteUeberBudgetVerkleinern` und `./internal/render -run TestEffekteAnnehmbar`. | behoben 7ccebe9: `render.EffekteAnnehmbar` (Nachtrag 8 Punkt 2) |
 | F-1278 | [D] | P3 | Sprint 14 | **Farbziel der Bildeffekte klebt** (Kritik c725777, B-1, mit V-1 Testlücken): Werkzeugwechsel und Felder des Werkzeugs gaben es nicht auf, Hex und Pipette färbten weiter den Rahmen. **Prüfbefehl:** `go test ./internal/canvas -run TestEffektFarbzielWerkzeugwechsel`. | behoben 7ccebe9 (Nachtrag 8 Punkt 3) |
+| F-1279 | [D] | P3 | Sprint 14 | **Farbziel der Bildeffekte kehrt nach Objektwahl und Abwählen ungefragt zurück** (Verify #420 V-1, Rest F-1278): Hex/Pipette färbten danach wieder den Rahmen. | behoben (b95a6c87, ADR-0060 Nachtrag 9 Punkt 3) |
+| F-1280 | [K] | P3 | Sprint 14 | **Bildschatten über dem Budget nicht drehbar** (Verify #420 V-2): `EffekteAnnehmbar` maß Drehschritte an richtungsabhängigen Kosten. | behoben (b95a6c87, Nachtrag 9 Punkt 1) |
+| F-1281 | [K] | P3 | Sprint 14 | **Sperrklinke im Effekt-Regler über dem Budget** (Verify #420 V-4): Vergleich gegen den laufenden Zugwert statt gegen den Stand vor dem Zug. | behoben (b95a6c87, Nachtrag 9 Punkt 2) |
+| F-1282 | [V] | P3 | Sprint 14 | **BE151 zu Unrecht gestrichen, Strg+A im Farbzug möglich** (Verify #420 V-3): Auswahlwechsel im Zug wechselte das aktive Feld. | behoben (b95a6c87, Nachtrag 9 Punkt 4) |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
