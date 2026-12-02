@@ -923,15 +923,27 @@ msgid "%s: cannot read the color swatches file (%v); using the built-in swatches
 msgstr ""
 
 #: internal/settings/farben.go
+msgid "Palette ignored: more than %d palettes."
+msgstr ""
+
+#: internal/settings/farben.go
 msgid "Unknown section [%s] ignored."
 msgstr ""
 
 #: internal/settings/farben.go
-msgid "Line outside of [swatches] ignored."
+msgid "Line outside of a section ignored."
 msgstr ""
 
 #: internal/settings/farben.go
-msgid "Line ignored: only “color = #RRGGBBAA” is allowed here."
+msgid "Line ignored: only “palette = …” and “advanced = yes|no” are allowed here."
+msgstr ""
+
+#: internal/settings/farben.go
+msgid "Palette name %q ignored: 1 to %d characters, no control characters."
+msgstr ""
+
+#: internal/settings/farben.go
+msgid "Line ignored: only “name = …” and “color = #RRGGBBAA” are allowed here."
 msgstr ""
 
 #: internal/settings/farben.go
@@ -939,7 +951,15 @@ msgid "Color %q ignored: not #RRGGBB or #RRGGBBAA."
 msgstr ""
 
 #: internal/settings/farben.go
-msgid "Color ignored: more than %d color swatches."
+msgid "Color ignored: more than %d colors in a palette."
+msgstr ""
+
+#: internal/settings/farben.go
+msgid "Line ignored: only “color = #RRGGBBAA” is allowed here."
+msgstr ""
+
+#: internal/settings/farben.go
+msgid "Palette without a name: it gets one."
 msgstr ""
 
 #: internal/settings/stile.go
@@ -2174,7 +2194,111 @@ msgid "The file dialog returned no file."
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "Could not save the color swatches: %v"
+msgctxt "palette"
+msgid "Custom"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "High contrast"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "Muted"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "Pastel"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "Grayscale"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "From image"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "Standard"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Could not save the color palettes: %v"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Built-in palette – “Save as new palette” makes a copy you can change."
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "A fully transparent color cannot be a swatch."
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Replace with current color"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Color swatch replaced"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Move left"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Move right"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Remove"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Color swatch removed"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "At most %d palettes. Delete one first."
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Save as new palette…"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "New empty palette…"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "palette"
+msgid "Palette"
+msgstr ""
+
+#: internal/ui/farbfelder.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Rename…"
+msgstr ""
+
+#: internal/ui/farbfelder.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Delete"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Palette “%s” deleted"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Palette “%s” created. Type a name, Enter keeps it."
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "A palette named “%s” already exists."
 msgstr ""
 
 #: internal/ui/farbfelder.go
@@ -2182,7 +2306,50 @@ msgid "Color swatch added"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "Color swatch removed"
+msgctxt "visible color"
+msgid "Contrasting color"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "visible color"
+msgid "Light"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgctxt "visible color"
+msgid "Dark"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Advanced"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "More ways to pick a color: contrasting colors and colors from the image"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "No colors"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Clearly visible here"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "%s %s: stands out against the image under the selection"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Color %s from the image"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Palette"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "Manage palettes"
 msgstr ""
 
 #: internal/ui/farbfelder.go
@@ -2194,23 +2361,23 @@ msgid "No outline"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "Color swatch %s. Right-click or Del removes it."
+msgid "Color %s"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "A fully transparent color cannot be a swatch."
+msgid "Color swatch %s. Right-click for more; Del removes it."
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "The current color is already a swatch."
+msgid "Palette full (%d colors)"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "At most %d color swatches. Remove one first."
+msgid "The current color is already in this palette."
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "Adds the current color as a swatch."
+msgid "Adds the current color to this palette."
 msgstr ""
 
 #: internal/ui/farbwaehler.go
@@ -2616,19 +2783,11 @@ msgid "Duplicate"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Delete"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Bring forward"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Send backward"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Rename…"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go

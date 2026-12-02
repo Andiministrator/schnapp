@@ -60,12 +60,14 @@ const (
 const (
 	listeFarbe = menueAnzahl + iota
 	listeZoom
-	listeEinstellung // Auswahl in der Einstellungstafel (ADR-0034), Anker am Feld der Tafel
-	listeZeitraum    // Zeitraum in der vollen Ansicht der Bibliothek (ADR-0036 Punkt 3), Anker am Feld im Kopf
-	listeKopfAnfang  // Spitze am Anfang des Pfeils (ADR-0021 Nachtrag 20), Anker am Feld der rechten Leiste
-	listeKopfEnde    // Spitze am Ende des Pfeils
-	listeStrichart   // Strichart (ADR-0021 Nachtrag 25), Anker am Feld der rechten Leiste
-	listeKontext     // Kontextmenü der Leinwand (ADR-0038), Anker am Punkt des Rechtsklicks
+	listeEinstellung   // Auswahl in der Einstellungstafel (ADR-0034), Anker am Feld der Tafel
+	listeZeitraum      // Zeitraum in der vollen Ansicht der Bibliothek (ADR-0036 Punkt 3), Anker am Feld im Kopf
+	listeKopfAnfang    // Spitze am Anfang des Pfeils (ADR-0021 Nachtrag 20), Anker am Feld der rechten Leiste
+	listeKopfEnde      // Spitze am Ende des Pfeils
+	listeStrichart     // Strichart (ADR-0021 Nachtrag 25), Anker am Feld der rechten Leiste
+	listeKontext       // Kontextmenü der Leinwand (ADR-0038), Anker am Punkt des Rechtsklicks
+	listePalette       // Auswahl der Palette (ADR-0021 Nachtrag 29), Anker am Feld der rechten Leiste
+	listePalettenMenue // Menü „⋯“ bzw. Rechtsklick an einem Farbfeld der Palette
 )
 
 // istListe meldet, ob i eine Aufklappliste der Fußzeile ist (kein Menü der Zeile).
@@ -236,6 +238,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return e.strichartListe()
 	case listeKontext:
 		return e.kontextEintraege()
+	case listePalette:
+		return e.paletteListe()
+	case listePalettenMenue:
+		return e.palettenMenue()
 	}
 	return nil
 }
@@ -1059,6 +1065,20 @@ func (e *editor) listenAnker(i int) image.Rectangle {
 	}
 	if i == listeKopfAnfang || i == listeKopfEnde { // Spitze des Pfeils: am Feld der rechten Leiste (Inhaltskoordinaten)
 		r := e.pfeilform.rahm[i-listeKopfAnfang]
+		if r.Empty() {
+			return image.Rectangle{}
+		}
+		return r.Sub(image.Pt(0, e.seite.roll.rollen))
+	}
+	if i == listePalette || i == listePalettenMenue { // Paletten: am Feld, an „⋯“ bzw. am Farbfeld (Inhaltskoordinaten)
+		ff := &e.seite.ff
+		r := ff.feldRahmen
+		if i == listePalettenMenue {
+			r = ff.mehrRahmen
+			if ff.zielFeld {
+				r = ff.zielRahmen
+			}
+		}
 		if r.Empty() {
 			return image.Rectangle{}
 		}

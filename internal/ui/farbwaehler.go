@@ -32,6 +32,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/icons"
+	"github.com/Andiministrator/schnapp/internal/settings"
 )
 
 // farbPlaetze ist die Zahl der Plätze im Raster rechts der Farbfläche: die zuletzt benutzten Farben (Karte #364).
@@ -88,6 +89,9 @@ func (e *editor) eingaben() []*eingabe {
 	if e.ebenen.umbenennen != 0 {
 		f = append(f, &e.ebenen.name)
 	}
+	if e.seite.ff.umbenennen != "" { // Name einer Palette (ADR-0021 Nachtrag 29)
+		f = append(f, &e.seite.ff.name)
+	}
 	return f
 }
 
@@ -106,6 +110,9 @@ func (e *editor) feldWert(f *eingabe) string {
 	if t, ok := e.ebenenFeldWert(f); ok {
 		return t
 	}
+	if f == &e.seite.ff.name {
+		return e.seite.ff.umbenennen
+	}
 	c := e.s.AktuelleFarbe()
 	if f == &e.seite.fw.hex {
 		return canvas.HexText(c)
@@ -115,7 +122,7 @@ func (e *editor) feldWert(f *eingabe) string {
 
 // feldZeichen meldet, ob r in das Feld f getippt werden darf; feldLaenge ist die Höchstlänge.
 func (e *editor) feldZeichen(f *eingabe, r rune) bool {
-	if f == &e.ebenen.name {
+	if f == &e.ebenen.name || f == &e.seite.ff.name {
 		return !unicode.IsControl(r)
 	}
 	if f == &e.seite.fw.hex {
@@ -127,6 +134,9 @@ func (e *editor) feldZeichen(f *eingabe, r rune) bool {
 func (e *editor) feldLaenge(f *eingabe) int {
 	if f == &e.ebenen.name {
 		return document.MaxEbenenName
+	}
+	if f == &e.seite.ff.name {
+		return settings.MaxPalettenName
 	}
 	if f == &e.seite.fw.hex {
 		return 9
@@ -143,6 +153,8 @@ func (e *editor) feldUebernehmen(f *eingabe) {
 	switch f {
 	case &e.ebenen.name:
 		ok = e.s.Umbenennen(e.ebenen.umbenennen, f.text) || e.ebenenNameUnveraendert(f.text)
+	case &e.seite.ff.name:
+		ok = e.paletteNameUebernehmen(f.text)
 	case &e.ebenen.deck:
 		ok = e.s.SetzeEbenenDeckkraftText(f.text)
 	case &e.seite.fw.hex:
@@ -171,7 +183,7 @@ func (e *editor) feldTasten(gtx layout.Context) {
 		fw.hatteFokus = f
 	} else if h := fw.hatteFokus; h != nil {
 		fw.hatteFokus = nil
-		if h.rahmen.Empty() && h != &e.ebenen.name {
+		if h.rahmen.Empty() && !e.namensFeld(h) {
 			h.neu, h.text, h.fehler = true, "", false
 			gtx.Execute(key.FocusCmd{Tag: e})
 		}
@@ -205,6 +217,10 @@ func (e *editor) feldTasten(gtx layout.Context) {
 		k.umbenennenFokus = false
 		defer gtx.Execute(key.FocusCmd{Tag: &k.name})
 	}
+	if ff := &e.seite.ff; ff.nameFokus && !ff.name.rahmen.Empty() {
+		ff.nameFokus = false
+		defer gtx.Execute(key.FocusCmd{Tag: &ff.name})
+	}
 	// Bei offenem Menü oder offener Hilfetafel meldet das Feld keine Tasten an: Esc und Enter gehören dann dem Menü
 	// bzw. der Tafel (A-3, A-7). Umschalt ist erlaubt, damit Umschalt+Enter nicht als Kürzel durchrutscht (A-5).
 	tasten := !e.menue.offen && !e.hilfeOffen
@@ -233,13 +249,16 @@ func (e *editor) feldTasten(gtx layout.Context) {
 					if f == &e.ebenen.name {
 						e.ebenen.nameHatteFokus = true
 					}
+					if f == &e.seite.ff.name {
+						e.seite.ff.nameHatteFokus = true
+					}
 					if f.neu { // nach einer Unterbrechung (Fenster ohne Fokus) bleibt eine angefangene Eingabe stehen
 						f.text, f.fehler = "", false
 					}
 				case gtx.Focused(f):
 					// Das Fenster hat den Fokus verloren, das Feld behält ihn: nichts übernehmen, die Eingabe bleibt
 					// stehen (A-2 d) — eine halb getippte Farbe wäre sonst schon gesetzt.
-				case f == &e.ebenen.name && !e.ebenen.nameHatteFokus:
+				case f == &e.ebenen.name && !e.ebenen.nameHatteFokus, f == &e.seite.ff.name && !e.seite.ff.nameHatteFokus:
 					// Das Namensfeld ist eben erst angemeldet und hatte den Fokus noch nicht: Gio meldet „kein Fokus“,
 					// bevor der FocusCmd aus zeichneEbenen wirkt; das beendet die Umbenennung nicht.
 				default:
@@ -268,7 +287,7 @@ func (e *editor) feldTasten(gtx layout.Context) {
 				switch ev.Name {
 				case key.NameReturn, key.NameEnter:
 					e.feldUebernehmen(f)
-					if f == &e.ebenen.name && f.neu { // übernommen oder nichts getippt: Umbenennen endet
+					if e.namensFeld(f) && f.neu { // übernommen oder nichts getippt: Umbenennen endet
 						e.umbenennenEnde(f)
 						gtx.Execute(key.FocusCmd{Tag: e})
 					}
@@ -301,7 +320,8 @@ func (e *editor) inFarbwahl(p image.Point) bool {
 	fw := &e.seite.fw
 	p = p.Add(image.Pt(0, e.seite.roll.rollen)) // die Lagen sind Inhaltskoordinaten der rollenden Leiste
 	ziele := append(e.seite.farbRahmen[:], fw.pipRahmen, fw.flaeche, fw.ton, fw.deck, e.seite.ff.plusRahmen)
-	for _, r := range append(ziele, e.seite.ff.rahmen[:]...) { // seit Karte #364 auch die eigenen Farbfelder
+	ziele = append(append(ziele, e.seite.ff.sichtRahm[:]...), e.seite.ff.bildRahmen[:]...) // „Erweitert“ (#317)
+	for _, r := range append(ziele, e.seite.ff.rahmen[:]...) {                             // seit Karte #364 auch die eigenen Farbfelder
 
 		if p.In(r) {
 			return true
@@ -314,6 +334,9 @@ func (e *editor) inFarbwahl(p image.Point) bool {
 func (e *editor) feldRohwert(f *eingabe) string {
 	if f == &e.ebenen.name {
 		return e.ebenenNameText()
+	}
+	if f == &e.seite.ff.name {
+		return e.seite.ff.umbenennen
 	}
 	if f == &e.ebenen.deck {
 		eb, _ := e.s.GewaehlteEbene()

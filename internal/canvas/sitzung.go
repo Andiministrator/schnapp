@@ -55,6 +55,8 @@ type Sitzung struct {
 	Abb Abbildung
 	// offen ist beim Zuschneiden und Stauchen der gezogene, noch nicht übernommene Rahmen (ADR-0023 Nachtrag 23).
 	offen offenerRahmen
+	// bildFarben merkt die Farben „Aus dem Bild“ (ADR-0021 Nachtrag 29 Punkt 6).
+	bildFarben bildFarbenMerker
 	// Auswahl ist die Kennung des ausgewählten Objekts, 0 = keins.
 	Auswahl int
 	// Werkzeug ist das aktive Werkzeug; Wechsel über SetzeWerkzeug (bestätigt eine Texteingabe).

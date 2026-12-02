@@ -1,0 +1,282 @@
+[
+  {
+    "name": "PA1 mehr als MaxPaletten gelesen",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\tif len(f.Paletten) >= MaxPaletten {\n",
+    "neu": "\t\t\t\tif false {\n"
+  },
+  {
+    "name": "PA2 mehr als acht Farben gelesen",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tif len(f.Paletten[p].Farben) >= MaxPalettenFarben {\n",
+    "neu": "\t\t\tif false {\n"
+  },
+  {
+    "name": "PA3 altes Format in einer Palette",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "i += MaxPalettenFarben",
+    "neu": "i += altFarbenGrenze"
+  },
+  {
+    "name": "PA4 doppelte Namen bleiben",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tn := fertig.FreierName(namen[i])\n",
+    "neu": "\t\tn := namen[i]\n"
+  },
+  {
+    "name": "PA5 advanced immer an",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "f.Erweitert = w == \"yes\"",
+    "neu": "f.Erweitert = true"
+  },
+  {
+    "name": "PA6 advanced nie geschrieben",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tadvanced = \"yes\"\n",
+    "neu": "\t\tadvanced = \"no\"\n"
+  },
+  {
+    "name": "PA7 Hinzu nimmt Durchsichtiges",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "if i < 0 || c.A == 0 || slices.Contains",
+    "neu": "if i < 0 || slices.Contains"
+  },
+  {
+    "name": "PA8 Ersetzen durch vorhandene tut nichts",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\treturn f.FarbeEntfernt(name, alt)\n",
+    "neu": "\t\treturn f, false\n"
+  },
+  {
+    "name": "PA9 Verschieben über das Ende",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "k < 0 || k >= len(f.Paletten[i].Farben) ||",
+    "neu": "k < 0 ||"
+  },
+  {
+    "name": "PA10 neue Palette nicht gewählt",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\tn.Paletten = append(n.Paletten, Palette{Name: name, Farben: fs})\n\tn.Gewaehlt = GewaehltEigen + name\n",
+    "neu": "\tn.Paletten = append(n.Paletten, Palette{Name: name, Farben: fs})\n"
+  },
+  {
+    "name": "PA11 Wahl folgt dem Umbenennen nicht",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\tif n.Gewaehlt == GewaehltEigen+alt {\n\t\tn.Gewaehlt = GewaehltEigen + name\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "PA12 gelöschte bleibt gewählt",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\tif n.Gewaehlt == GewaehltEigen+name {\n\t\tn.Gewaehlt = \"\"\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "PA13 freier Name ungekürzt",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "kurz(basis, MaxPalettenName-utf8.RuneCountInString(zahl)) + zahl",
+    "neu": "basis + zahl"
+  },
+  {
+    "name": "PA14 Schreiben ohne Grenzen",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "neu := aend(alt.Klon(), da).begrenzt()",
+    "neu": "neu := aend(alt.Klon(), da)"
+  },
+  {
+    "name": "PA15 Umbenennen auf vergebenen Namen",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "if i < 0 || !ok || name == alt || f.Index(name) >= 0 {",
+    "neu": "if i < 0 || !ok || name == alt {"
+  },
+  {
+    "name": "BF1 seltene Farben zählen",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "if e.n == 0 || e.n*bildFarbenAnteil < proben {",
+    "neu": "if e.n == 0 {"
+  },
+  {
+    "name": "BF2 nahe Farben getrennt",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "farbAbstand(c, k.c) < bildFarbenNah",
+    "neu": "farbAbstand(c, k.c) < 0"
+  },
+  {
+    "name": "BF3 mehr als acht",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif len(aus) == BildFarbenGrenze {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "BF4 Durchsichtiges zählt",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif p[3] < 0x80 {\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tproben++",
+    "neu": "\t\t\tproben++"
+  },
+  {
+    "name": "BF5 Merker ohne Stand",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "s.bildFarben.da && s.bildFarben.stand == st &&",
+    "neu": "s.bildFarben.da &&"
+  },
+  {
+    "name": "BF6 ganzes Original statt Ansicht",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn d.Zuschnitt().Intersect(d.OriginalBild().Rect)\n",
+    "neu": "\treturn d.OriginalBild().Rect\n"
+  },
+  {
+    "name": "BF7 Objekt zählt nicht",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif q = q.Inset(-sichtbarRandPixel).Intersect(r); !q.Empty() {\n\t\t\tr = q\n\t\t}\n",
+    "neu": "\t\t_ = q\n"
+  },
+  {
+    "name": "BF8 Grau ohne Ersatzton",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tton = gegenfarbeGrau\n",
+    "neu": "\t\tton += 0\n"
+  },
+  {
+    "name": "BF9 Hellwert nicht gegen den Grund",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tv = 1\n",
+    "neu": "\t\tv = 0.55\n"
+  },
+  {
+    "name": "PU1 eigene Palette nie gezeigt",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif i := f.datei.Index(n); i >= 0 {\n\t\t\treturn \"\", i\n",
+    "neu": "\t\tif i := f.datei.Index(n); i >= 0 && false {\n\t\t\treturn \"\", i\n"
+  },
+  {
+    "name": "PU2 Aus dem Bild nicht wählbar",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "if _, gibt := canvas.EingebautePaletteVon(k); gibt || k == canvas.PaletteBild {",
+    "neu": "if _, gibt := canvas.EingebautePaletteVon(k); gibt {"
+  },
+  {
+    "name": "PU3 Plus an eingebauten",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !eigen {\n\t\tif len(farben) == 0 {",
+    "neu": "\tif false {\n\t\tif len(farben) == 0 {"
+  },
+  {
+    "name": "PU4 Plus an voller Palette",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tif len(farben) >= settings.MaxPalettenFarben { // keine",
+    "neu": "\tif false { // keine"
+  },
+  {
+    "name": "PU5 Feldmenü an eingebauten",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tan := eigen && p == name && j >= 0\n",
+    "neu": "\t\tan := j >= 0\n"
+  },
+  {
+    "name": "PU6 Wahl nicht gemerkt",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\talt.Gewaehlt = g\n",
+    "neu": "\t\t_ = g\n"
+  },
+  {
+    "name": "PU7 Name nicht übernommen",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tok = e.paletteNameUebernehmen(f.text)\n",
+    "neu": "\t\tok = true\n"
+  },
+  {
+    "name": "PU8 vergebener Name ohne Fehler",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tif f.datei.Index(neu) >= 0 {\n\t\te.melde(",
+    "neu": "\tif false {\n\t\te.melde("
+  },
+  {
+    "name": "PU9 neue Palette ohne Namensfeld",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.paletteUmbenennenBeginnen(name)\n\t}\n}\n",
+    "neu": "\t}\n}\n"
+  },
+  {
+    "name": "PU10 Löschen tut nichts",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tn, _ := d.Geloescht(name)\n\t\t\t\treturn n\n",
+    "neu": "\t\t\t\treturn d\n"
+  },
+  {
+    "name": "PU11 Namensfeld ohne Fokus",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tdefer gtx.Execute(key.FocusCmd{Tag: &ff.name})\n",
+    "neu": "\t\t_ = ff\n"
+  },
+  {
+    "name": "PU12 erstes kein-Fokus beendet Umbenennen",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": ", f == &e.seite.ff.name && !e.seite.ff.nameHatteFokus:",
+    "neu": ":"
+  },
+  {
+    "name": "PU13 Eintrag ohne Wirkung",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tcase en.tu != nil:\n\t\t\t\ten.tu(gtx)\n\t\t\t\tcontinue\n",
+    "neu": ""
+  },
+  {
+    "name": "PU14 Esc übernimmt den Namen",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tcase key.NameEscape:\n\t\t\t\t\tf.neu, f.text, f.fehler = true, \"\", false\n",
+    "neu": "\t\t\t\tcase key.NameEscape:\n\t\t\t\t\te.feldUebernehmen(f)\n\t\t\t\t\tf.neu, f.text, f.fehler = true, \"\", false\n"
+  },
+  {
+    "name": "PU15 Entfernen per Menü tut nichts",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\treturn d.FarbeEntfernt(p, c)\n",
+    "neu": "\t\t\t\t\treturn d, false\n"
+  },
+  {
+    "name": "PU16 Hinweis eigener Felder fehlt",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif eigen {\n\t\t\t\tf.hinweis = fmt.Sprintf(",
+    "neu": "\t\t\tif false {\n\t\t\t\tf.hinweis = fmt.Sprintf("
+  }
+]

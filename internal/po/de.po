@@ -1827,8 +1827,6 @@ msgstr "%s: Die Datei der Farbfelder ist nicht lesbar (%v); es gelten die eingeb
 msgid "Unknown section [%s] ignored."
 msgstr "Unbekannter Abschnitt [%s] ignoriert."
 
-msgid "Line outside of [swatches] ignored."
-msgstr "Zeile außerhalb von [swatches] ignoriert."
 
 msgid "Line ignored: only “color = #RRGGBBAA” is allowed here."
 msgstr "Zeile ignoriert: Hier ist nur „color = #RRGGBBAA“ erlaubt."
@@ -1836,11 +1834,7 @@ msgstr "Zeile ignoriert: Hier ist nur „color = #RRGGBBAA“ erlaubt."
 msgid "Color %q ignored: not #RRGGBB or #RRGGBBAA."
 msgstr "Farbe %q ignoriert: weder #RRGGBB noch #RRGGBBAA."
 
-msgid "Color ignored: more than %d color swatches."
-msgstr "Farbe ignoriert: mehr als %d Farbfelder."
 
-msgid "Could not save the color swatches: %v"
-msgstr "Die Farbfelder ließen sich nicht speichern: %v"
 
 msgid "Color swatch added"
 msgstr "Farbfeld hinzugefügt"
@@ -1848,20 +1842,12 @@ msgstr "Farbfeld hinzugefügt"
 msgid "Color swatch removed"
 msgstr "Farbfeld entfernt"
 
-msgid "Color swatch %s. Right-click or Del removes it."
-msgstr "Farbfeld %s. Rechtsklick oder Entf entfernt es."
 
 msgid "A fully transparent color cannot be a swatch."
 msgstr "Eine ganz durchsichtige Farbe kann kein Farbfeld sein."
 
-msgid "The current color is already a swatch."
-msgstr "Die aktuelle Farbe ist schon ein Farbfeld."
 
-msgid "At most %d color swatches. Remove one first."
-msgstr "Höchstens %d Farbfelder. Erst eines entfernen."
 
-msgid "Adds the current color as a swatch."
-msgstr "Nimmt die aktuelle Farbe als Farbfeld auf."
 
 msgid "Line style"
 msgstr "Strichart"
@@ -2806,3 +2792,146 @@ msgstr "Rahmen"
 msgctxt "color field"
 msgid "Dimming"
 msgstr "Abdunklung"
+
+msgid "A palette named “%s” already exists."
+msgstr "Eine Palette „%s“ gibt es schon."
+
+msgid "Adds the current color to this palette."
+msgstr "Nimmt die aktuelle Farbe in diese Palette auf."
+
+msgid "At most %d palettes. Delete one first."
+msgstr "Höchstens %d Paletten. Erst eine löschen."
+
+msgid "Built-in palette – “Save as new palette” makes a copy you can change."
+msgstr "Eingebaute Palette – „Als neue Palette speichern“ legt eine änderbare Kopie an."
+
+msgid "Color %s"
+msgstr "Farbe %s"
+
+msgid "Color ignored: more than %d colors in a palette."
+msgstr "Farbe übergangen: mehr als %d Farben in einer Palette."
+
+msgid "Color swatch %s. Right-click for more; Del removes it."
+msgstr "Farbfeld %s. Rechtsklick für mehr; Entf entfernt es."
+
+msgid "Color swatch replaced"
+msgstr "Farbfeld ersetzt"
+
+msgid "Could not save the color palettes: %v"
+msgstr "Die Paletten konnten nicht gespeichert werden: %v"
+
+msgctxt "palette"
+msgid "Custom"
+msgstr "Eigene"
+
+msgctxt "palette"
+msgid "From image"
+msgstr "Aus dem Bild"
+
+msgctxt "palette"
+msgid "Grayscale"
+msgstr "Graustufen"
+
+msgctxt "palette"
+msgid "High contrast"
+msgstr "Kontrastreich"
+
+msgid "Line ignored: only “name = …” and “color = #RRGGBBAA” are allowed here."
+msgstr "Zeile übergangen: hier sind nur „name = …“ und „color = #RRGGBBAA“ erlaubt."
+
+msgid "Line ignored: only “palette = …” and “advanced = yes|no” are allowed here."
+msgstr "Zeile übergangen: hier sind nur „palette = …“ und „advanced = yes|no“ erlaubt."
+
+msgid "Line outside of a section ignored."
+msgstr "Zeile außerhalb eines Abschnitts übergangen."
+
+msgid "Manage palettes"
+msgstr "Paletten verwalten"
+
+msgid "Move left"
+msgstr "Nach links"
+
+msgid "Move right"
+msgstr "Nach rechts"
+
+msgctxt "palette"
+msgid "Muted"
+msgstr "Gedeckt"
+
+msgid "New empty palette…"
+msgstr "Neue leere Palette…"
+
+msgid "No colors"
+msgstr "Keine Farben"
+
+msgid "Palette full (%d colors)"
+msgstr "Palette voll (%d Farben)"
+
+msgid "Palette ignored: more than %d palettes."
+msgstr "Palette übergangen: mehr als %d Paletten."
+
+msgid "Palette name %q ignored: 1 to %d characters, no control characters."
+msgstr "Palettenname %q übergangen: 1 bis %d Zeichen, keine Steuerzeichen."
+
+msgid "Palette without a name: it gets one."
+msgstr "Palette ohne Namen: Sie bekommt einen."
+
+msgid "Palette “%s” created. Type a name, Enter keeps it."
+msgstr "Palette „%s“ angelegt. Namen tippen, Enter behält ihn."
+
+msgid "Palette “%s” deleted"
+msgstr "Palette „%s“ gelöscht"
+
+msgid "Palette"
+msgstr "Palette"
+
+msgctxt "palette"
+msgid "Palette"
+msgstr "Palette"
+
+msgctxt "palette"
+msgid "Pastel"
+msgstr "Pastell"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Replace with current color"
+msgstr "Durch aktuelle Farbe ersetzen"
+
+msgid "Save as new palette…"
+msgstr "Als neue Palette speichern…"
+
+msgctxt "palette"
+msgid "Standard"
+msgstr "Standard"
+
+msgid "The current color is already in this palette."
+msgstr "Die aktuelle Farbe steht schon in dieser Palette."
+
+msgid "%s %s: stands out against the image under the selection"
+msgstr "%s %s: hebt sich vom Bild unter der Auswahl ab"
+
+msgid "Advanced"
+msgstr "Erweitert"
+
+msgid "Clearly visible here"
+msgstr "Gut sichtbar hier"
+
+msgid "Color %s from the image"
+msgstr "Farbe %s aus dem Bild"
+
+msgctxt "visible color"
+msgid "Contrasting color"
+msgstr "Gegenfarbe"
+
+msgctxt "visible color"
+msgid "Dark"
+msgstr "Dunkel"
+
+msgctxt "visible color"
+msgid "Light"
+msgstr "Hell"
+
+msgid "More ways to pick a color: contrasting colors and colors from the image"
+msgstr "Mehr Wege zur Farbe: Gegenfarben und Farben aus dem Bild"

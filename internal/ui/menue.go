@@ -63,6 +63,8 @@ type menueEintrag struct {
 	// kuerzel zeigt ein Kürzel, das nicht in der Tastentabelle steht, weil ein eigener Bereich es abholt (Menü
 	// Bearbeiten der vollen Ansicht, ADR-0026 Nachtrag 10).
 	kuerzel string
+	// tu ist die Wirkung eines Eintrags der Paletten (ADR-0021 Nachtrag 29) statt einer Handlung der Tabelle.
+	tu func(layout.Context)
 }
 
 // menueEintraege liefert die Einträge des offenen Menüs (ADR-0031 Punkt 1) mit dem Zustand der Sitzung.
@@ -162,7 +164,7 @@ type menue struct {
 	titelRahmen [menueAnzahl]image.Rectangle
 	welches     int
 	offen       bool
-	eintraege   [24]widget.Clickable // je Eintrag einer; mehr als genug für menueEintraege (Ebene: 20)
+	eintraege   [40]widget.Clickable // je Eintrag einer; mehr als genug für menueEintraege (Paletten: bis 38)
 	aussen      int                  // Ziel für Klicks neben die offene Liste (schließt sie)
 	zeile       int                  // Ziel für Klicks in die Menüzeile abseits der Titel (schließt die Liste, F-515)
 
@@ -179,7 +181,7 @@ type menue struct {
 	gewechselt bool
 
 	// rahmen: Lage der Zeilen im Fenster beim letzten Zeichnen (Tests und Drehbuch-Koordinaten, F-265).
-	rahmen [24]image.Rectangle
+	rahmen [40]image.Rectangle
 }
 
 // menueNaechster liefert den Index des nächsten bedienbaren Eintrags von von aus in Richtung dir (+1 abwärts, -1
@@ -630,6 +632,12 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 	case &e.strichart.feld:
 		e.strichartListeOeffnen(true)
 		return
+	case &e.seite.ff.feld:
+		e.paletteListeOeffnen(true)
+		return
+	case &e.seite.ff.mehr:
+		e.palettenMenueOeffnen(true)
+		return
 	case &e.knoepfe.farbe, &e.knoepfe.fuellung:
 		// Per Tastatur öffnet ein Farbfeld der Werkzeugleiste immer die Liste für sein Feld; die rechte Leiste klappt
 		// Strg+Umschalt+B auf. Das graue Feld Füllung tut nichts (ADR-0021 Nachtrag 11).
@@ -664,6 +672,10 @@ func (e *editor) listenKnopf(i int) *widget.Clickable {
 		return &e.pfeilform.feld[i-listeKopfAnfang]
 	case listeStrichart:
 		return &e.strichart.feld
+	case listePalette:
+		return &e.seite.ff.feld
+	case listePalettenMenue:
+		return &e.seite.ff.mehr
 	}
 	return &e.menue.titel[i]
 }
@@ -756,6 +768,9 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 				continue
 			case en.hatStrichart:
 				e.s.SetzeStrichart(en.strichart)
+				continue
+			case en.tu != nil:
+				en.tu(gtx)
 				continue
 			}
 			e.fuehreAus(gtx, en.akt, true)

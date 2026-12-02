@@ -6,7 +6,7 @@
 #  01 Pfeil, Kasten und Nummer gewählt: Kopf „AUSWAHL: 3 OBJEKTE“, Abschnitte Strichstärke, Strichart, Pfeil-Stil,
 #     Schatten, Farbe mit Füllung (der Kasten hat eine); Fußzeile „3 Objekte gewählt …“.
 #  02 nach „+“ an der Strichstärke: Pfeil und Kasten dicker, die Nummer unverändert.
-#  03 nach dem blauen Farbfeld: alle drei blau.
+#  03 nach dem blauen Farbfeld (seit Karte #317 unter der Zeile „Palette“, y 737; beim Pfeil allein y 782): alle drei blau.
 #  04 Pfeil allein dicker, rot und mit Schatten, dann Strg+A: Strichstärke „Gemischt“, das Farbfeld „Farbe“ (Reiter und
 #     Farbpaar links) diagonal geteilt blau/rot, Kästchen „Schatten“ grün mit Strich (Zwischenstand).
 #  05 Klick aufs Kästchen: alle drei mit Schatten, Kästchen mit Haken.
@@ -31,13 +31,13 @@ foto 01-alle-gewaehlt
 klick 1512 181
 warte 300
 foto 02-strich-dicker
-klick 1351 702
+klick 1351 737
 warte 300
 foto 03-alle-blau
 klick 450 360
 warte 300
 klick 1512 226
-klick 1325 747
+klick 1325 782
 klick 1325 412
 warte 200
 taste Strg+A

@@ -1116,3 +1116,11 @@ färbt, und die Farbfelder waren eine einzige Liste ohne Auswahl.
    (Abstand unter 48 in RGB) zusammengefasst, nach Häufigkeit; einmal je Stand des Dokuments gerechnet.
 7. Die Farbliste der Fußzeile und des Paars bleibt bei den vier Beschriftungsfarben (Nachtrag 24 Punkt 6).
 8. Umsetzung in drei Teilen: (a) Punkte 1 und 2, (b) Punkte 3 und 4, (c) Punkte 5 und 6.
+9. **Beim Umsetzen festgelegt:** Ein neuer Palettenname wird nicht vorab erfragt: „Als neue Palette speichern…“ und
+   „Neue leere Palette…“ legen sie mit einem freien Namen an (nach der gezeigten Palette bzw. „Palette“) und öffnen
+   sofort das Namensfeld anstelle der Auswahl (Enter behält, Esc bricht das Umbenennen ab, ein vergebener Name bleibt
+   rot stehen). Löschen fragt nicht nach. Ein Klick auf ein Farbfeld gilt der Farbe, die beim letzten Zeichnen an
+   seiner Stelle stand (`ff.gezeigt`): Entf läuft vor der Leiste und kann im selben Bild ein Feld entfernt haben
+   (F-836). Die Leiste wird um die Zeile „Palette“ (28 dp + 8 dp) und den Kopf „Erweitert“ (26 dp) höher; die
+   Schwelle, ab der die Ebenen von selbst einklappen, rechnet beides mit. Bei 1000 px Fensterhöhe klappen die Ebenen
+   deshalb öfter ein als vorher; ein Klick auf „Ebenen“ gibt ihnen wie bisher den Vorrang.

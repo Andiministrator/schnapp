@@ -388,7 +388,7 @@ func TestFarbHinweisNichtUeberOffenerListe(t *testing.T) {
 // (ADR-0031 Nachtrag 3), Pipette, Hex und Deckkraft (Nachtrag 5) zu den klickbaren Feldern der Fußzeile von links nach
 // rechts: erst Farbe, dann Zoom.
 func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 1000)) // hoch genug für Schnellstile (ADR-0037), Schatten (#363), Farbe und Ebenen zugleich
+	l := neuerMenueLauf(t, image.Pt(1200, 1100)) // hoch genug für Schnellstile (ADR-0037), Schatten (#363), Farbe mit Palette (#317) und Ebenen zugleich
 	l.fokusiere(&l.e.knoepfe.farbe)
 	// Farbpaar der Werkzeugleiste: Vordergrund, Füllung, Tauschen (ADR-0021 Nachtrag 11).
 	for i, k := range []*widget.Clickable{&l.e.knoepfe.fuellung, &l.e.knoepfe.tausch} {
@@ -455,27 +455,31 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 		t.Fatalf("Tab nach dem Farbpaar der Leiste: Fokus nicht auf der Pipette (%s)", menueFokusName(l))
 	}
 	// Ohne zuletzt benutzte Farben hat das Raster keinen Knopf (Karte #364): Danach Hex und Deckkraft (ADR-0031
-	// Nachtrag 5; die Pipette kam schon mit dem Farbpaar, Karte #318), dann die eigenen Farbfelder und „+“.
+	// Nachtrag 5; die Pipette kam schon mit dem Farbpaar, Karte #318), dann Auswahl der Palette, „⋯“ und die Farben
+	// der Palette Standard (ohne „+“, ADR-0021 Nachtrag 29).
 	ziele := []struct {
 		tag  any
 		name string
-	}{{&l.e.seite.fw.hex, "Hex"}, {&l.e.seite.fw.deckkraft, "Deckkraft"}, {&l.e.seite.paar[paarKeine], "Keine"}}
-	for i := range canvas.StandardFarbfelder {
+	}{{&l.e.seite.fw.hex, "Hex"}, {&l.e.seite.fw.deckkraft, "Deckkraft"}, {&l.e.seite.ff.feld, "Palette"},
+		{&l.e.seite.ff.mehr, "⋯"}, {&l.e.seite.paar[paarKeine], "Keine"}}
+	for i := range l.e.paletteFarben() {
 		ziele = append(ziele, struct {
 			tag  any
 			name string
 		}{&l.e.seite.ff.knoepfe[i], fmt.Sprintf("Farbfeld %d", i)})
 	}
-	ziele = append(ziele, struct {
-		tag  any
-		name string
-	}{&l.e.seite.ff.plus, "+ der Farbfelder"})
 	for _, z := range ziele {
 		l.r.MoveFocus(key.FocusForward)
 		l.setle()
 		if !l.fokus(z.tag) {
 			t.Fatalf("Tab nach den Farben: Fokus nicht auf %s (%s)", z.name, menueFokusName(l))
 		}
+	}
+	// Dann der Kopf „Erweitert“ (zu, ADR-0021 Nachtrag 29 Punkt 5).
+	l.r.MoveFocus(key.FocusForward)
+	l.setle()
+	if !l.fokus(&l.e.seite.ff.erwKopf) {
+		t.Fatalf("Tab nach den Farben: Fokus nicht auf „Erweitert“ (%s)", menueFokusName(l))
 	}
 	// Dann der Abschnitt Ebenen: Überschrift, Deckkraft, Knöpfe ↑ ↓ Doppeln Löschen (ADR-0032 Punkt 6).
 	ebenen := []any{&l.e.ebenen.kopf, &l.e.ebenen.deck}

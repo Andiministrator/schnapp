@@ -42,7 +42,7 @@ func TestSeitenleisteEinUndAus(t *testing.T) {
 // Kopf, Farbe und Kantenform der Leiste: Ein gewählter Text heißt „Auswahl: Text“, ein Klick auf eine Farbe färbt ihn
 // als ein Rückgängig-Schritt um; beim Stauchen mit Naht setzen die Knöpfe die Kantenform.
 func TestSeitenleisteFarbeUndKante(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	if l.e.seite.kopf != "SELECTION: TEXT" || !l.e.seite.farbeGezeigt {
 		t.Fatalf("Kopf %q, Farbe gezeigt %v", l.e.seite.kopf, l.e.seite.farbeGezeigt)
 	}

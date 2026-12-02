@@ -71,7 +71,7 @@ What exists:
 
 Unless `--output` is given, every capture is saved to the library (`~/Pictures/schnapp/YYYY-MM/`) and its path printed on standard output before
 the editor opens. Scripts and AI agents: see [`docs/agents.md`](docs/agents.md), including annotating and redacting a file without a window (`--annotate`) and the MCP server `schnapp mcp` (off until you allow it under `[agents]`). Settings live in `~/.config/schnapp/settings.ini`, for example `[capture] open-editor = false`, `[capture] seam = wave` (edge at cut-out seams: `tear`, `wave` or `zigzag`) or
-`[general] language = de` (default `auto`: the language of the system). The editor's quick styles that you save yourself (the "+" in the right-hand panel) are kept next to it in `~/.config/schnapp/styles.ini`; Schnapp rewrites that file as a whole, so edit styles in the editor, not by hand. Your own colour swatches (the "+" below the hex field) are kept there too, in `~/.config/schnapp/colors.ini`, which Schnapp also writes itself. You can change all settings in the editor as well: *File → Settings…* (**Ctrl+,**) writes only the keys you change and keeps your comments; the *Agents* tab writes the file that `schnapp mcp` reads.
+`[general] language = de` (default `auto`: the language of the system). The editor's quick styles that you save yourself (the "+" in the right-hand panel) are kept next to it in `~/.config/schnapp/styles.ini`; Schnapp rewrites that file as a whole, so edit styles in the editor, not by hand. Your own colour palettes (the "⋯" and "+" below the hex field) are kept there too, in `~/.config/schnapp/colors.ini`, which Schnapp also writes itself; colours saved by an older version become palettes of eight. You can change all settings in the editor as well: *File → Settings…* (**Ctrl+,**) writes only the keys you change and keeps your comments; the *Agents* tab writes the file that `schnapp mcp` reads.
 
 In the editor, tools: **V** select, **A** arrow (drag; **Shift** snaps to 45°; drag the middle handle to bend it; the sidebar's *Arrow style* picks the head at the start and at the end from a list with previews — filled, narrow, notched, open, half, dot, diamond, square, bar or *none*; none at both ends draws a plain line),
 **H** highlighter (drag along a line of text; **Shift** keeps it horizontal; the colour multiplies the image, so dark text stays dark; yellow, green and pink as quick styles), **F** freehand (drag freely; the line is smoothed when you let go; **Shift**: straight line; the highlighter has a *Freehand* box in the sidebar), **R** box (**Shift**: square; for arrow, box, ellipse and magnifier the sidebar's *Line style* picks solid, dashed or dotted), **E** ellipse (**Shift**: circle; same colours, fill, line style and shadow as the box), **T** text (click, type, **Enter** confirms, **Shift+Enter** new line, **Esc** discards;
@@ -101,17 +101,23 @@ the screenshot, not a change to its pixels: the editor shows them around the can
 print carry them (border and shadow make the picture a little larger), choosing an entry again removes the effect,
 and *Undo* takes it back.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
-colour swatch below the tools; it recolours the selected annotation. The swatches
-below the hex and opacity fields are your own palette: **+** adds the current colour (at most 24), a right-click or
-**Del** on a swatch removes it. The sidebar also takes any colour: drag in the colour
+colour swatch below the tools; it recolours the selected annotation. Below the hex and opacity fields you choose a
+**palette**: the built-in *Standard*, *High contrast*, *Muted*, *Pastel* and *Grayscale*, *From image* (the most
+common colours of the capture) or one of your own (at most 32, with up to 8 colours each). The **⋯** button next to it
+saves the shown palette as a new one of your own (also a built-in one; you type its name), creates an empty one,
+renames or deletes one of your own. In your own palettes **+** adds the current colour, **Del** on a swatch removes
+it, and a right-click offers *Replace with current color*, *Move left*, *Move right* and *Remove*; every change is
+saved right away. *Advanced* below the palette, when unfolded, offers colours that stand out against the image under
+the selection (a contrasting colour, white, black) and the colours from the image. The sidebar also takes any colour: drag in the colour
 area and the hue and opacity sliders, type a hex code (`#RRGGBB`; `#RRGGBBAA` also sets the opacity) or an opacity in percent, reuse one of
 the last eight colours (the grid next to the colour area), or pick a colour from the image with the eyedropper (the button at the right of the colour row; it reads the screenshot, not the
 annotations). To pick a colour from anywhere on the screen, even outside Schnapp, **Shift**-click the eyedropper or choose Edit →
 *Pick color from screen* (**Ctrl+Shift+P**): KWin shows a crosshair, a click takes the colour, **Esc** cancels. Every annotation has two colours, like in image editors: the **foreground** (line of arrows and
 rectangles, the letters of text, the circle of a step number) and the **fill** (area of a rectangle, label behind text;
-while the fill is chosen, the first swatch, with a red slash, leaves it empty). The swatches below the tools show both;
-the colour section of the sidebar starts with one tab per colour — *Color*, *Fill* (only where there is one) and
-*Shadow* (only while the shadow is on) — and the highlighted tab is the one the colour picker below changes; click a
+while the fill is chosen, the first swatch, with a red slash, leaves it empty). Below the tools the foreground is a
+ring in front, the fill a full square behind it; the colour section of the sidebar starts with one tab per colour,
+named after the tool — for a rectangle *Outline* and *Fill*, for text *Text* and *Background*, for an arrow *Line*,
+and so on, plus *Shadow* (only while the shadow is on) — and the highlighted tab is the one the colour picker below changes; click a
 tab or a swatch below the tools to choose it (a click on a swatch below the tools also opens the colour section of the sidebar), **⇄** (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps them. Each drawing
 tool keeps all of its own settings — colours, line width and style, arrow heads, font, shadow — and they carry over to
 the next editor window (`~/.config/schnapp/tools.ini`, written when a window closes): switching tools never passes one

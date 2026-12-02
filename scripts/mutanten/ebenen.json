@@ -73,8 +73,8 @@
     "name": "E11 Frisches Namensfeld beendet das Umbenennen sofort",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "case f == &e.ebenen.name && !e.ebenen.nameHatteFokus:",
-    "neu": "case false:"
+    "alt": "case f == &e.ebenen.name && !e.ebenen.nameHatteFokus, f == &e.seite.ff.name && !e.seite.ff.nameHatteFokus:",
+    "neu": "case f == &e.seite.ff.name && !e.seite.ff.nameHatteFokus:"
   },
   {
     "name": "E12 Texteingabe an ausgeblendeter Ebene",

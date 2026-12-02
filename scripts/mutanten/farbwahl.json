@@ -355,8 +355,8 @@
     "name": "K220-5 Fokus fällt nach verschwundenem Feld ins Leere (F-574)",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "if h.rahmen.Empty() && h != &e.ebenen.name {",
-    "neu": "if false && h.rahmen.Empty() && h != &e.ebenen.name {"
+    "alt": "if h.rahmen.Empty() && !e.namensFeld(h) {",
+    "neu": "if false && h.rahmen.Empty() && !e.namensFeld(h) {"
   },
   {
     "name": "K220-6 Zeiger-Cancel schließt den Farbzug ab statt abzubrechen (F-574)",

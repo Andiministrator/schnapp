@@ -42,7 +42,7 @@ func lageIn(r image.Rectangle, fx, fy float64) image.Point {
 // TestFarbflaecheUndRegler: Ziehen in Fläche, Farbton- und Deckkraft-Regler färbt den gewählten Text; jedes Ziehen ist
 // genau ein Rückgängig-Schritt (ADR-0021 Nachtrag 9 Punkt 2).
 func TestFarbflaecheUndRegler(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	if fw.flaeche.Empty() || fw.ton.Empty() || fw.deck.Empty() || fw.pipRahmen.Empty() {
 		t.Fatalf("Farbwähler nicht gezeichnet: %v %v %v %v", fw.flaeche, fw.ton, fw.deck, fw.pipRahmen)

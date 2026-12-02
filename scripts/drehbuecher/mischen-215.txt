@@ -2,7 +2,9 @@
 # wie der Renderer, über die echte EGL-Fläche des virtuellen KWin (nicht nur über Gio ohne Fenster).
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/mischen-215.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Bei 1600 × 1000, Skala 1. Das Rechteck hat nur einen Strich (Füllung „Keine“); Strichstärke − / + klickt die Leiste (y 229, hinter den Schnellstilen, ADR-0037),
-# das Feld „Deckkraft“ der Ebene liegt bei nur einer Ebene (plus Bild) bei x 1404–1474, y 769–795.
+# das Feld „Deckkraft“ der Ebene liegt bei nur einer Ebene (plus Bild) bei x 1404–1474, y 769–795. Seit Karte #317
+# (Palette, „Erweitert“) klappen die Ebenen bei 1000 px von selbst ein: erst die Überschrift „Ebenen“ (1340, 942)
+# anklicken (Vorrang), dann liegt das Feld bei (1550, 780).
 # Erwartet: 01 deckender dicker Strich; 02 derselbe Strich mit Deckkraft 50 %, das Bild scheint zur Hälfte durch,
 # Farbton wie die 50-%-Mischung der Pixelwerte (Foto gegen render.Bild der gespeicherten Datei, höchstens 2 je Kanal);
 # die Leisten und Menüs sehen in beiden Fotos gleich aus.
@@ -16,7 +18,9 @@ klick 1512 229
 klick 1512 229
 warte 300
 foto 01-deckend
-klick 1440 782
+klick 1340 942
+warte 300
+klick 1550 780
 schreibe 50
 taste Enter
 warte 300

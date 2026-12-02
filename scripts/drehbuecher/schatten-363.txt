@@ -4,7 +4,7 @@
 # Bei 1600 × 1000, Skala 1, Werkzeug Kasten (R): Kästchen „Schatten“ bei (1325, 321) unter „Line style“. Bei an:
 # Scheibe „Richtung“ (1404,344)–(1460,400), Mitte (1432, 372); Zeilen „Abstand“ y 424 und „Weichheit“ y 456: − bei
 # x 1404–1426, Regler x 1432–1512, + bei x 1518–1540, Wert rechts daneben; Farbfeld „Farbe“ bei (1417, 488). Die
-# eigenen Farbfelder stehen dann bei y 821 (Orange bei x 1482).
+# Farben der Palette stehen dann bei y 854 (Orange bei x 1484; seit der Zeile „Palette“, Karte #317).
 # Erwartet:
 #  01 Kästchen an: darunter Richtung 135°, Abstand 6 px, Weichheit 8 px, Farbfeld schwarz (seit Karte #381 deckend).
 #  02 ein Kasten auf Blau mit Schatten, Richtung 165° (Klick auf die Scheibe rechts, etwas unten), Abstand etwa 34 px:
@@ -29,7 +29,7 @@ warte 300
 klick 1417 488
 warte 500
 foto 02-farbfeld
-klick 1482 821
+klick 1484 854
 warte 500
 foto 03-orange
 taste Esc

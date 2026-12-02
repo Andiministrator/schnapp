@@ -58,7 +58,7 @@ func TestSitzungsQAHexDannKlickLeinwandEinBild(t *testing.T) {
 // A-2b: Eingabe im Hex-Feld, dann Klick auf ein Farbfeld. Das Feld behält Fokus und alten Text; ein späteres Tab
 // übernimmt den alten Text über die Wahl des Farbfelds hinweg.
 func TestSitzungsQAHexDannFarbfeld(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00")

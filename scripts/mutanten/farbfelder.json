@@ -3,29 +3,29 @@
     "name": "FF1 Klick setzt die Farbe nicht",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() && j < len(f.farben) && len(f.farben) == n {\n\t\t\te.s.SetzeFarbe(f.farben[j])",
-    "neu": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() && j < len(f.farben) && len(f.farben) == n {\n\t\t\t_ = 0"
+    "alt": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() {\n\t\t\te.s.SetzeFarbe(f.gezeigt[j])",
+    "neu": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() {\n\t\t\t_ = 0"
   },
   {
     "name": "FF2 Rechtsklick entfernt nicht",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "pe.Buttons == pointer.ButtonSecondary && e.seiteAn() && len(f.farben) == n {\n\t\t\t\te.farbfeldEntferne(gtx, j)",
-    "neu": "pe.Buttons == pointer.ButtonSecondary && e.seiteAn() && len(f.farben) == n {\n\t\t\t\t_ = j"
+    "alt": "\t\t\t\te.menueOeffne(listePalettenMenue, false)\n",
+    "neu": "\t\t\t\t_ = 0\n"
   },
   {
     "name": "FF3 Plus ohne Wirkung",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\treturn settings.FarbeHinzu(alt, c)\n",
-    "neu": "\t\t\t_ = c\n\t\t\treturn alt\n"
+    "alt": "\t\t\tn, _ := d.FarbeHinzu(name, c)\n\t\t\treturn n\n",
+    "neu": "\t\t\t_ = c\n\t\t\treturn d\n"
   },
   {
     "name": "FF4 Plus auch bei vorhandener Farbe an",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\treturn c.A > 0 && !slices.Contains(f.liste(), c) && len(f.farben) < settings.MaxFarbfelder",
-    "neu": "\treturn c.A > 0 && len(f.farben) < settings.MaxFarbfelder"
+    "alt": "\t_, ok := f.datei.FarbeHinzu(name, e.s.AktuelleFarbe())\n\treturn ok\n",
+    "neu": "\t_ = name\n\treturn true\n"
   },
   {
     "name": "FF5 Entf löscht das Objekt statt des Felds",
@@ -38,21 +38,21 @@
     "name": "FF6 Fehler übernimmt trotzdem",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.melde(fmt.Sprintf(i18n.T(\"Could not save the color swatches: %v\"), fehlerGrund(err)), true)\n\t\treturn\n",
-    "neu": "\t\te.melde(fmt.Sprintf(i18n.T(\"Could not save the color swatches: %v\"), fehlerGrund(err)), true)\n"
+    "alt": "\t\te.melde(fmt.Sprintf(i18n.T(\"Could not save the color palettes: %v\"), fehlerGrund(err)), true)\n\t\treturn false\n",
+    "neu": "\t\te.melde(fmt.Sprintf(i18n.T(\"Could not save the color palettes: %v\"), fehlerGrund(err)), true)\n"
   },
   {
     "name": "FF7 ohne Datei keine eingebauten",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\tif !da {\n\t\tfarben = slices.Clone(canvas.StandardFarbfelder)\n\t}",
-    "neu": "\t_ = da\n"
+    "alt": "\treturn canvas.PaletteStandard, -1\n}",
+    "neu": "\treturn canvas.PaletteGraustufen, -1\n}"
   },
   {
     "name": "FF8 Hinweis zu Plus fehlt",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\tcase slices.Contains(f.farben, c):\n\t\treturn i18n.T(\"The current color is already a swatch.\")\n",
+    "alt": "\tif _, ok := f.datei.FarbeHinzu(name, c); !ok {\n\t\treturn i18n.T(\"The current color is already in this palette.\")\n\t}\n",
     "neu": ""
   },
   {
@@ -73,15 +73,15 @@
     "name": "FS1 doppelte Farben bleiben",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\t\tif slices.Contains(farben, c) {\n\t\t\tcontinue\n\t\t}\n",
+    "alt": "\t\t\tif slices.Contains(f.Paletten[p].Farben, c) {\n\t\t\t\tcontinue\n\t\t\t}\n",
     "neu": ""
   },
   {
     "name": "FS2 ohne Grenze",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\t\tif len(farben) >= MaxFarbfelder {\n\t\t\tmelde(",
-    "neu": "\t\tif false {\n\t\t\tmelde("
+    "alt": "\t\t\tif len(f.Paletten[p].Farben) >= MaxPalettenFarben {\n\t\t\t\tmelde(",
+    "neu": "\t\t\tif false {\n\t\t\t\tmelde("
   },
   {
     "name": "FS3 Unlesbares ohne Sicherung überschrieben",
@@ -94,35 +94,35 @@
     "name": "FS4 durchsichtige Farbe hinzugefügt",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\tif c.A == 0 || slices.Contains(farben, c) || len(farben) >= MaxFarbfelder {",
-    "neu": "\tif slices.Contains(farben, c) || len(farben) >= MaxFarbfelder {"
+    "alt": "if i < 0 || c.A == 0 || slices.Contains",
+    "neu": "if i < 0 || slices.Contains"
   },
   {
     "name": "FS5 Datei ohne Zeile wie fehlend",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\tfarben, warn = ParseFarben(pfad, string(daten))\n\treturn farben, true, warn",
-    "neu": "\tfarben, warn = ParseFarben(pfad, string(daten))\n\treturn farben, len(farben) > 0, warn"
+    "alt": "\tf, warn = ParsePaletten(pfad, string(daten), eigene)\n\treturn f, true, warn",
+    "neu": "\tf, warn = ParsePaletten(pfad, string(daten), eigene)\n\treturn f, len(f.Paletten) > 0, warn"
   },
   {
     "name": "FS6 Rechte der Datei offen",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "[]byte(FormatFarben(neu)), 0o600)",
-    "neu": "[]byte(FormatFarben(neu)), 0o644)"
+    "alt": "[]byte(FormatPaletten(neu)), 0o600)",
+    "neu": "[]byte(FormatPaletten(neu)), 0o644)"
   },
   {
     "name": "F36-1 Klick nach Entfernen im selben Bild (F-836)",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() && j < len(f.farben) && len(f.farben) == n {",
-    "neu": "\t\tif f.knoepfe[j].Clicked(gtx) && e.seiteAn() && j < len(f.farben) {"
+    "alt": "\t\t\te.s.SetzeFarbe(f.gezeigt[j])",
+    "neu": "\t\t\tif fs := e.paletteFarben(); j < len(fs) {\n\t\t\t\te.s.SetzeFarbe(fs[j])\n\t\t\t}"
   },
   {
     "name": "FS7 Sperre nicht als ErrFarbenGesperrt (F-835)",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\tif errors.Is(err, ErrStileGesperrt) {\n\t\treturn nil, ErrFarbenGesperrt\n\t}\n",
+    "alt": "\tif errors.Is(err, ErrStileGesperrt) {\n\t\treturn Farbdatei{}, ErrFarbenGesperrt\n\t}\n",
     "neu": ""
   },
   {
@@ -136,8 +136,8 @@
     "name": "FS9 ohne Kürzung beim Schreiben (F-835)",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\tif len(neu) > MaxFarbfelder {\n\t\tneu = neu[:MaxFarbfelder]\n\t}\n",
-    "neu": ""
+    "alt": "\tneu := aend(alt.Klon(), da).begrenzt()",
+    "neu": "\tneu := aend(alt.Klon(), da)"
   },
   {
     "name": "FS10 „#“ kein Kommentar (F-837)",
@@ -150,8 +150,8 @@
     "name": "FS11 Lesefehler mit dem Fehlerwert der Stildatei (F-837)",
     "datei": "internal/settings/farben.go",
     "paket": "./internal/settings",
-    "alt": "\t\treturn nil, fmt.Errorf(\"%w (%s)\", ErrFarbenUnlesbar, farbenUrsache(err))\n\t}\n\tvar alt",
-    "neu": "\t\treturn nil, errors.Join(ErrFarbenUnlesbar, err)\n\t}\n\tvar alt"
+    "alt": "\t\treturn Farbdatei{}, fmt.Errorf(\"%w (%s)\", ErrFarbenUnlesbar, farbenUrsache(err))\n\t}\n\tvar alt",
+    "neu": "\t\treturn Farbdatei{}, errors.Join(ErrFarbenUnlesbar, err)\n\t}\n\tvar alt"
   },
   {
     "name": "FH1 Schwelle ohne Farbfelder (F-839, D-9)",
@@ -164,7 +164,7 @@
     "name": "FH2 Höhe der Farbfelder ohne Abstand (F-839, D-9)",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Dp(farbfelderAbstandDp) + reihen*(q+abst) - abst",
-    "neu": "\treturn reihen*(q+abst) - abst"
+    "alt": "\treturn gtx.Dp(farbfelderAbstandDp) + gtx.Dp(paletteZeileDp)",
+    "neu": "\treturn gtx.Dp(paletteZeileDp)"
   }
 ]

@@ -78,7 +78,7 @@ func TestEnterAmTauschKnopf(t *testing.T) {
 // TestFarbwaehlerHoehe bindet farbwaehlerHoeheDp an die gezeichnete Höhe des Farbwählers, von der Zeile des
 // Farbpaars bis unter Hex und Deckkraft (Kritik B-5): Die Schwelle für das Einklappen der Ebenen rechnet damit.
 func TestFarbwaehlerHoehe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800)) // PxPerDp 1
+	l := neuerMenueLauf(t, image.Pt(1200, 900)) // PxPerDp 1
 	se := &l.e.seite
 	if !se.farbeGezeigt {
 		t.Fatal("Farbwähler nicht gezeichnet")
@@ -90,9 +90,15 @@ func TestFarbwaehlerHoehe(t *testing.T) {
 	if h != farbwaehlerHoeheDp {
 		t.Errorf("Farbwähler %d dp hoch, farbwaehlerHoeheDp = %d", h, farbwaehlerHoeheDp)
 	}
-	// Die Farbfelder darunter (ADR-0021 Nachtrag 24 Punkt 7): bis zur Unterkante von „+“.
+	// Zeile „Palette“, Farben und „Erweitert“ darunter (ADR-0021 Nachträge 24 Punkt 7 und 29), zu und offen.
 	breite := se.fw.pipRahmen.Max.X - se.paarRahmen[paarVorn].Min.X // die Pipette steht am rechten Rand
-	if ff := se.ff.plusRahmen.Max.Y - h - se.paarRahmen[paarVorn].Min.Y; ff != l.e.farbfelderHoehe(l.gtx(), breite) {
+	unten := se.ff.erwUnten                                         // bis unter den Bereich „Erweitert“ (ADR-0021 Nachtrag 29 Punkt 5)
+	if ff := unten - h - se.paarRahmen[paarVorn].Min.Y; ff != l.e.farbfelderHoehe(l.gtx(), breite) {
 		t.Errorf("Farbfelder %d dp hoch, farbfelderHoehe = %d", ff, l.e.farbfelderHoehe(l.gtx(), breite))
+	}
+	se.ff.datei.Erweitert = true
+	l.setle()
+	if ff := se.ff.erwUnten - h - se.paarRahmen[paarVorn].Min.Y; ff != l.e.farbfelderHoehe(l.gtx(), breite) {
+		t.Errorf("mit „Erweitert“: %d dp hoch, farbfelderHoehe = %d", ff, l.e.farbfelderHoehe(l.gtx(), breite))
 	}
 }

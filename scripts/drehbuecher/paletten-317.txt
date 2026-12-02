@@ -1,0 +1,43 @@
+# Sichtprobe ADR-0021 Nachtrag 29 Teil b (Karte #317): Paletten unter Hex und Deckkraft.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/paletten-317.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000 --sprache de
+# Bei 1600 × 1000, Skala 1, Werkzeug Rechteck: Auswahl „Palette“ bei (1460, 660), „⋯“ bei (1570, 660), Farben ab
+# (1327, 692) im Abstand 26. Die Liste klappt unter dem Feld auf (Einträge 32 px hoch ab 696).
+# Erwartet:
+#  01 Palette „Standard“: acht Farben (Rot, Blau, Grün, Dunkelgrau, Weiß, Gelb, Orange, Grau), kein „+“.
+#  02 „Kontrastreich“ gewählt: acht kräftige Farben.
+#  03 „Aus dem Bild“: die Farben des Testbilds (Rot, Grün, Blau, Weiß, Schwarz o. ä.).
+#  04 „⋯“ → „Als neue Palette speichern…“, „Bild“ getippt, Enter: Auswahl zeigt „Bild“, hinter den Farben ein „+“.
+#  05 Rechtsklick auf die dritte Farbe: Menü „Durch aktuelle Farbe ersetzen · Nach links · Nach rechts │ Entfernen“.
+#  06 „⋯“ → „Löschen“: wieder „Standard“, Fußzeile „Palette „Bild“ gelöscht“.
+warte 1500
+taste R
+warte 400
+foto 01-standard
+klick 1460 660
+warte 300
+klick 1423 728
+warte 400
+foto 02-kontrastreich
+klick 1460 660
+warte 300
+klick 1423 856
+warte 400
+foto 03-aus-dem-bild
+klick 1570 660
+warte 300
+klick 1460 696
+warte 400
+schreibe Bild
+taste Return
+warte 400
+foto 04-eigene
+rechtsklick 1379 692
+warte 400
+foto 05-feldmenue
+taste Escape
+warte 300
+klick 1570 660
+warte 300
+klick 1460 800
+warte 400
+foto 06-geloescht

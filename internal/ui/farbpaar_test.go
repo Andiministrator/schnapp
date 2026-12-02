@@ -85,7 +85,7 @@ func TestFarbpaarWerkzeugleiste(t *testing.T) {
 
 // TestFarbpaarRechteLeiste: Die Zeile über dem Farbwähler wählt das Feld, „Keine“ macht die Füllung durchsichtig.
 func TestFarbpaarRechteLeiste(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	k := &l.e.seite
 	for _, i := range []int{paarVorn, paarFuellung, paarTausch, paarKeine} { // Keine: die Füllung ist das Ziel
 		if r := k.paarRahmen[i]; r.Empty() {

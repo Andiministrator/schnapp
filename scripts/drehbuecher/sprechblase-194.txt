@@ -5,7 +5,9 @@
 # Seit Karte #363 (Abschnitt „Shadow“ unter den Eigenschaften, ADR-0021 Nachtrag 26) liegt der Abschnitt Farbe 36 px
 # tiefer; die Klicks dorthin sind verschoben. Seit Karte #321 (Abschnitt „Form“ unter „Spitze“, ADR-0051) nochmals 36 px;
 # die Ebenen sind dann eingeklappt: Schritt 06 klappt sie per Klick auf „Ebenen“ auf (1340,940), Schritt 08 klappt sie
-# wieder zu (1340,714), damit die Farbe Platz hat.
+# wieder zu (1340,714), damit die Farbe Platz hat. Seit Karte #314 steht die Deckkraft der Ebene rechts im Kopf
+# (1550,780), die Überschrift „Ebenen“ bei offener Liste bei (1340,780); seit Karte #317 (Zeile „Palette“) liegt
+# „Keine“ vorn in den Farben bei (1326,806).
 # Erwartet:
 #  01 Taste K, Aufziehen von (400,700) nach (560,520): Blase mit Spitze am Druckpunkt, Text darin, nach Enter gewählt;
 #     Kopf der Leiste „AUSWAHL: SPRECHBLASE“, Schalter „Spitze“ an, Griff (Quadrat) an der Spitze.
@@ -42,7 +44,7 @@ warte 400
 foto 05-spitze-an
 klick 1340 940
 warte 400
-klick 1440 782
+klick 1550 780
 warte 200
 taste Strg+A
 schreibe 50
@@ -59,10 +61,10 @@ schreibe Klick
 taste Return
 warte 500
 foto 07-klick-blase
-klick 1340 714
+klick 1340 780
 warte 400
 klick 1490 528
 warte 400
-klick 1326 770
+klick 1326 806
 warte 400
 foto 08-ohne-fuellung

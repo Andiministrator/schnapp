@@ -269,7 +269,13 @@ func (e *editor) umbenennenEnde(f *eingabe) {
 	if f == &e.ebenen.name {
 		e.ebenen.umbenennen, e.ebenen.umbenennenFokus, e.ebenen.nameHatteFokus = 0, false, false
 	}
+	if f == &e.seite.ff.name { // Name einer Palette (ADR-0021 Nachtrag 29)
+		e.seite.ff.umbenennenEnde()
+	}
 }
+
+// namensFeld meldet, ob f ein Namensfeld ist (Ebene, Palette): Es erscheint nur zum Umbenennen und endet mit ihm.
+func (e *editor) namensFeld(f *eingabe) bool { return f == &e.ebenen.name || f == &e.seite.ff.name }
 
 // ebenenAuswerten verarbeitet Knöpfe, Überschrift und Zeiger der Liste (aus seiteAuswerten).
 func (e *editor) ebenenAuswerten(gtx layout.Context) {

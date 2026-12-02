@@ -26,7 +26,7 @@ warte 400
 foto 03-scheibe-rechts
 klick 1511 579
 warte 300
-klick 1482 821
+klick 1484 854
 warte 400
 foto 04-schatten-orange
 klick 1436 579
