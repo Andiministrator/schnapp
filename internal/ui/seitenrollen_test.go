@@ -103,7 +103,7 @@ func TestFarbwaehlerErreichbarInNiedrigenFenstern(t *testing.T) {
 func TestHohesFensterRolltNicht(t *testing.T) {
 	l, _ := ebenenLauf(t)
 	roll := &l.e.seite.roll
-	for _, h := range []int{900, 1000, 1200} { // seit der Zeile „Palette“ (ADR-0021 Nachtrag 29) ab 900 statt 850
+	for _, h := range []int{950, 1000, 1200} { // seit „Palette“ (ADR-0021 Nachtrag 29) ab 900, seit „Fixed width“ (Nachtrag 30) ab 950
 		l.fenst = image.Pt(1200, h)
 		l.setle()
 		l.rolle(500)

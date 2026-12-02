@@ -108,15 +108,15 @@
     "name": "UB16 Griff der Spitze sitzt am Ort des Schilds",
     "datei": "internal/canvas/griffe.go",
     "paket": "./internal/canvas",
-    "alt": "return []Griff{{GriffSpitze, *v.Spitze}}",
-    "neu": "return []Griff{{GriffSpitze, v.Ort}}"
+    "alt": "r = append([]Griff{{GriffSpitze, *v.Spitze}}, r...)",
+    "neu": "r = append([]Griff{{GriffSpitze, v.Ort}}, r...)"
   },
   {
     "name": "UB17 Spitzen-Griff bewegt nichts",
     "datei": "internal/canvas/griffe.go",
     "paket": "./internal/canvas",
-    "alt": "if art == GriffSpitze && v.Spitze != nil {",
-    "neu": "if false {"
+    "alt": "case art == GriffSpitze && v.Spitze != nil:",
+    "neu": "case false:"
   },
   {
     "name": "UB18 Spitzen-Griff schreibt durch den alten Zeiger",

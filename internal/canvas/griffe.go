@@ -39,14 +39,20 @@ type Griff struct {
 	Ort document.Punkt
 }
 
-// Griffe liefert die Griffe eines Objekts; Text und Nummer haben keine (sie werden nur verschoben), eine Sprechblase
-// (Text mit Spitze) den einen an der Spitze.
+// Griffe liefert die Griffe eines Objekts; die Nummer hat keine (sie wird nur verschoben). Ein Text hat links und
+// rechts in der Mitte seines Schilds je einen Griff für die feste Breite (ADR-0021 Nachtrag 30 Punkt 4), eine
+// Sprechblase (Text mit Spitze) dazu den an der Spitze.
 func Griffe(o document.Objekt) []Griff {
 	switch v := o.(type) {
 	case document.Text:
+		links, rechts := textKanten(v)
+		g := v.Grenzen()
+		my := (g.Min.Y + g.Max.Y) / 2
+		r := []Griff{{GriffW, document.Pt(links, my)}, {GriffO, document.Pt(rechts, my)}}
 		if v.Spitze != nil {
-			return []Griff{{GriffSpitze, *v.Spitze}}
+			r = append([]Griff{{GriffSpitze, *v.Spitze}}, r...)
 		}
+		return r
 	case document.Pfeil:
 		return []Griff{{GriffAnfang, v.A}, {GriffEnde, v.B}, {GriffBogen, v.Griff()}}
 	case document.Kasten:
@@ -86,10 +92,17 @@ func GriffTreffer(o document.Objekt, p document.Punkt, toleranz float64) (GriffA
 func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Objekt {
 	switch v := o.(type) {
 	case document.Text:
-		if art == GriffSpitze && v.Spitze != nil {
+		switch {
+		case art == GriffSpitze && v.Spitze != nil:
 			sp := p // neuer Zeiger: der alte gehört dem Stand vor dem Zug
 			v.Spitze = &sp
 			return v
+		case art == GriffO: // feste Breite; die linke Kante bleibt (ADR-0021 Nachtrag 30 Punkt 4)
+			links, _ := textKanten(v)
+			return v.MitFeldKanten(links, p.X, false)
+		case art == GriffW: // die rechte Kante bleibt
+			_, rechts := textKanten(v)
+			return v.MitFeldKanten(p.X, rechts, true)
 		}
 	case document.Pfeil:
 		switch art {
@@ -169,4 +182,11 @@ func spotlightNichtFlach(r document.Rechteck, art GriffArt) document.Rechteck {
 		}
 	}
 	return r
+}
+
+// textKanten sind die linke und rechte Kante des Felds eines Texts samt Innenabstand (Original): dort sitzen die
+// Seitengriffe.
+func textKanten(t document.Text) (links, rechts float64) {
+	d := document.TextInnenabstand * t.Schriftgrad
+	return t.Ort.X - d, t.Ort.X + t.FeldBreite() + d
 }

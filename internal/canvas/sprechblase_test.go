@@ -218,11 +218,11 @@ func TestSprechblaseVerschiebenMitSpitze(t *testing.T) {
 func TestSprechblaseSpitzenGriff(t *testing.T) {
 	s := blasenSitzung(t)
 	id, vor := legeBlase(t, s)
-	if g := Griffe(vor); len(g) != 1 || g[0].Art != GriffSpitze || g[0].Ort != *vor.Spitze {
-		t.Fatalf("Griffe %v", g)
+	if g := Griffe(vor); len(g) != 3 || g[0].Art != GriffSpitze || g[0].Ort != *vor.Spitze {
+		t.Fatalf("Griffe %v, Soll Spitze und zwei Seitengriffe", g)
 	}
-	if g := Griffe(document.Text{Ort: document.Pt(1, 1), Inhalt: "x", Schriftgrad: 20}); len(g) != 0 {
-		t.Errorf("Text ohne Spitze hat Griffe %v", g)
+	if g := Griffe(document.Text{Ort: document.Pt(1, 1), Inhalt: "x", Schriftgrad: 20}); len(g) != 2 || g[0].Art == GriffSpitze {
+		t.Errorf("Text ohne Spitze: Griffe %v, Soll nur die Seitengriffe", g)
 	}
 	s.Druecken(f(60, 220), TastePrimaer)
 	s.Ziehen(f(70, 250))

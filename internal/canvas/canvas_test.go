@@ -177,7 +177,7 @@ func TestGriffeKasten(t *testing.T) {
 			t.Errorf("Griff %d nach %v: %+v, Soll %v–%v", tc.art, tc.p, got.Bereich, tc.min, tc.max)
 		}
 	}
-	if g := Griffe(document.Text{}); g != nil {
-		t.Errorf("Text hat Griffe: %v", g)
+	if g := Griffe(document.Text{Inhalt: "x", Schriftgrad: 20}); len(g) != 2 || g[0].Art != GriffW || g[1].Art != GriffO {
+		t.Errorf("Text: Griffe %v, Soll die zwei Seitengriffe (ADR-0021 Nachtrag 30 Punkt 4)", g)
 	}
 }

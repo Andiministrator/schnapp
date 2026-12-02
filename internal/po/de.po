@@ -397,6 +397,12 @@ msgstr "Sprechblase"
 msgid "Tail"
 msgstr "Spitze"
 
+msgid "Fixed width"
+msgstr "Feste Breite"
+
+msgid "Fixed width: %d px"
+msgstr "Feste Breite: %d px"
+
 msgid "Step"
 msgstr "Nummer"
 

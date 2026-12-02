@@ -47,11 +47,11 @@ func TestMausradRolltUeberJedemElementBisZumEnde(t *testing.T) {
 		}
 		for name, p := range stellen {
 			l.rolle(-1 << 20)
-			l.radSchritte(p, 40, 15)
+			l.radSchritte(p, 50, 15) // 750 px: mehr als der Überstand (seit „Fixed width“ über 600)
 			if roll.rollen != roll.rollMax {
 				t.Errorf("%s, Rad über %s %v: gerollt bis %d von %d", wahl, name, p, roll.rollen, roll.rollMax)
 			}
-			l.radSchritte(p, 40, -15)
+			l.radSchritte(p, 50, -15)
 			if roll.rollen != 0 {
 				t.Errorf("%s, Rad über %s zurück: Versatz %d, Soll 0", wahl, name, roll.rollen)
 			}

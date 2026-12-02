@@ -204,6 +204,9 @@ func linienAmGriff(linien []Hilfslinie, o document.Objekt, art GriffArt) []Hilfs
 				xs, ys = []float64{gr.Ort.X}, []float64{gr.Ort.Y}
 			}
 		}
+		if _, text := o.(document.Text); text && (art == GriffW || art == GriffO) {
+			ys = nil // die Seitengriffe eines Texts ändern nur die Breite (ADR-0021 Nachtrag 30 Punkt 4)
+		}
 	}
 	var res []Hilfslinie
 	for _, l := range linien {

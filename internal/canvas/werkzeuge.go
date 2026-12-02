@@ -451,6 +451,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 			return
 		}
 		s.zug, s.textID, s.textNeu, s.spitzeStandard = zugText, id, true, false
+		s.textZieht = true // Ziehen bis zum Loslassen macht ein Textfeld daraus (ADR-0021 Nachtrag 30 Punkt 2)
 		s.waehleNur(id)
 	}
 }
@@ -1085,4 +1086,25 @@ func (s *Sitzung) Doppelklick(p document.Punkt) {
 		}
 	}
 	s.druecken(p, TastePrimaer, false) // hier nie Verschieben: aus der Texteingabe heraus ist die Leertaste Text (F-914)
+}
+
+// zieheTextfeld macht den eben gesetzten Text zum Textfeld (ADR-0021 Nachtrag 30 Punkt 2), solange die Taste vom
+// Setzen gehalten wird: Ort ist die linke obere Ecke des gezogenen Rahmens, die feste Breite seine Breite (mindestens
+// ein Schriftgrad); die gezogene Höhe zählt nicht. Unter MinObjekt Fensterpixeln Breite bleibt er freier Text an der
+// Druckstelle.
+func (s *Sitzung) zieheTextfeld(p document.Punkt) {
+	o, ok := s.D.Objekt(s.textID)
+	t, ist := o.(document.Text)
+	if !ok || !ist || (!s.bewegt && p.Minus(s.start).Laenge() < Ziehschwelle) {
+		return
+	}
+	s.bewegt = true
+	a, b := s.klemmeAnsicht(s.Abb.ZuAnsicht(s.start)), s.klemmeAnsicht(s.Abb.ZuAnsicht(p))
+	t.Ort, t.BreiteGrenze = s.original(s.start), 0
+	if math.Abs(s.Abb.ZuFenster(b).X-s.Abb.ZuFenster(a).X) >= MinObjekt {
+		lo := s.D.ZuOriginal(document.Pt(math.Min(a.X, b.X), math.Min(a.Y, b.Y)))
+		ro := s.D.ZuOriginal(document.Pt(math.Max(a.X, b.X), math.Min(a.Y, b.Y)))
+		t.Ort, t.BreiteGrenze = lo, max(ro.X-lo.X, t.Schriftgrad)
+	}
+	_ = s.D.ZugSetze(t)
 }

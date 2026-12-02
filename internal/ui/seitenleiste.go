@@ -198,6 +198,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.ebenenAuswerten(gtx)
 	e.lupeAuswerten(gtx)
 	e.spitzeAuswerten(gtx)
+	e.festeBreiteAuswerten(gtx)
 	e.freihandAuswerten(gtx)
 	e.schattenAuswerten(gtx)
 	e.effektAuswerten(gtx)
@@ -262,7 +263,7 @@ func handZeiger(gtx layout.Context, groesse image.Point) {
 func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k := &e.seite
 	k.kopf, k.farbeGezeigt, k.sw.gezeigt = "", false, false
-	e.spitze.rahmen, e.frei.rahmen = image.Rectangle{}, image.Rectangle{}
+	e.spitze.rahmen, e.frei.rahmen, e.feld.rahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	e.schattenL.leeren()
 	e.effektL.leeren()
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
@@ -340,6 +341,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Spitze { // Schalter „Spitze“ (ADR-0021 Nachtrag 13 Punkt 6)
 		y = e.zeichneSpitze(gtx, x, y, spalte)
+	}
+	if inhalt.FesteBreite { // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
+		y = e.zeichneFesteBreite(gtx, x, y, spalte)
 	}
 	if inhalt.Blasenform { // Form der Sprechblase (ADR-0051 Punkt 6)
 		y = e.zeichneBlasenform(gtx, x, y, breite, spalte)

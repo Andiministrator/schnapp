@@ -306,7 +306,7 @@ func TestSpitzenSchalterZeigtZustand(t *testing.T) {
 	}
 }
 
-// Auswahlrahmen und Griff: Der Rahmen umschließt Schild und Spitze (Huelle), der Griff sitzt an der Spitze.
+// Auswahlrahmen und Griffe: Der Rahmen umschließt Schild und Spitze (Huelle), der erste Griff sitzt an der Spitze.
 func TestEditorAuswahlrahmenSprechblase(t *testing.T) {
 	e := blasenEditor(t, color.NRGBA{R: 200, A: 255}, 100)
 	o, _ := e.s.D.Objekt(e.s.D.Objekte()[0].Kennung())
@@ -315,7 +315,33 @@ func TestEditorAuswahlrahmenSprechblase(t *testing.T) {
 	if len(rs) != 1 || rs[0] != tx.Huelle() {
 		t.Errorf("Rahmen %v, Soll die Hülle %v", rs, tx.Huelle())
 	}
-	if g := canvas.Griffe(tx); len(g) != 1 || g[0].Ort != *tx.Spitze {
+	if g := canvas.Griffe(tx); len(g) != 3 || g[0].Ort != *tx.Spitze { // Spitze und zwei Seitengriffe (ADR-0021 Nachtrag 30)
 		t.Errorf("Griffe %v", g)
+	}
+}
+
+// Das Kästchen „Fixed width“ steht bei einem gewählten Text und schaltet die feste Breite per Klick (ADR-0021
+// Nachtrag 30 Punkt 5); ohne gewählten Text fehlt es.
+func TestFesteBreiteKaestchen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+	l.e.s.Auswahl = 0
+	l.setle()
+	if !l.e.feld.rahmen.Empty() {
+		t.Fatal("Kästchen ohne gewählten Text")
+	}
+	l.e.s.Auswahl = l.id
+	l.setle()
+	if l.e.feld.rahmen.Empty() {
+		t.Fatal("Kästchen fehlt bei einem gewählten Text")
+	}
+	mitte := l.e.feld.rahmen.Min.Add(l.e.feld.rahmen.Max).Div(2)
+	l.klick(mitte)
+	if _, an := l.e.s.FesteBreite(); !an {
+		t.Fatal("Klick machte kein Textfeld")
+	}
+	l.klick(mitte)
+	if _, an := l.e.s.FesteBreite(); an {
+		t.Fatal("zweiter Klick machte den Text nicht frei")
 	}
 }

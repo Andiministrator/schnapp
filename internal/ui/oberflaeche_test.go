@@ -428,11 +428,17 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	if !l.fokus(&l.e.spitze.knopf) {
 		t.Fatalf("Tab nach der Schrift: Fokus nicht auf dem Schalter Spitze (%s)", menueFokusName(l))
 	}
+	// Darunter das Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5).
+	l.r.MoveFocus(key.FocusForward)
+	l.setle()
+	if !l.fokus(&l.e.feld.knopf) {
+		t.Fatalf("Tab nach Spitze: Fokus nicht auf dem Kästchen Fixed width (%s)", menueFokusName(l))
+	}
 	// Darunter der Schalter „Shadow“ (ADR-0021 Nachtrag 26 Punkt 7), bei ausgeschaltetem Schatten allein.
 	l.r.MoveFocus(key.FocusForward)
 	l.setle()
 	if !l.fokus(&l.e.schattenL.schalter) {
-		t.Fatalf("Tab nach Spitze: Fokus nicht auf dem Schalter Shadow (%s)", menueFokusName(l))
+		t.Fatalf("Tab nach Fixed width: Fokus nicht auf dem Schalter Shadow (%s)", menueFokusName(l))
 	}
 	// Die Überschrift „Farbe“ klappt den Abschnitt ein und aus (ADR-0032 Punkt 6).
 	l.r.MoveFocus(key.FocusForward)

@@ -97,10 +97,13 @@ type Sitzung struct {
 	// spitzeStandard: die neue Sprechblase der Eingabe hat die Standard-Spitze eines Klicks ohne Zug, gerechnet für den
 	// leeren Text; das Bestätigen rechnet sie neu, wenn sie nicht mehr gezeichnet wird (ADR-0051 Nachtrag 3 Punkt 7).
 	spitzeStandard bool
-	pan            bool      // mittlere Taste verschiebt die Ansicht, während die Texteingabe weiterläuft (F-154)
-	leertaste      bool      // Leertaste gehalten: ein Druck verschiebt die Ansicht (ADR-0039 Nachtrag 1, SetzeLeertaste)
-	lupenTeil      LupenTeil // beim Verschieben einer Lupe: Quelle, Ziel oder beide (ADR-0033 Punkt 8)
-	abgelehnt      Ablehnung
+	// textZieht: Der Druck, der eben einen neuen Text gesetzt hat, wird noch gehalten; Ziehen macht ein Textfeld daraus
+	// (ADR-0021 Nachtrag 30 Punkt 2). Loslassen beendet es.
+	textZieht bool
+	pan       bool      // mittlere Taste verschiebt die Ansicht, während die Texteingabe weiterläuft (F-154)
+	leertaste bool      // Leertaste gehalten: ein Druck verschiebt die Ansicht (ADR-0039 Nachtrag 1, SetzeLeertaste)
+	lupenTeil LupenTeil // beim Verschieben einer Lupe: Quelle, Ziel oder beide (ADR-0033 Punkt 8)
+	abgelehnt Ablehnung
 
 	// Farbwahl (ADR-0021 Nachtrag 9, farbwahl.go)
 	hsv          HSV  // gemerkter Farbton der Fläche
@@ -288,6 +291,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		return
 	}
 	s.abgelehnt, s.ersatzArt, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, SchwaerzSchwarz, false, AnsichtKeine
+	s.textZieht = false // ein verlorenes Loslassen (Zeiger-Cancel) zieht kein Textfeld weiter
 	if s.pan {
 		return
 	}
@@ -386,6 +390,10 @@ func (s *Sitzung) Ziehen(p document.Punkt) {
 	if s.textBereichZiehen(p) {
 		return
 	}
+	if s.zug == zugText && s.textZieht && !s.gesperrt() {
+		s.zieheTextfeld(p)
+		return
+	}
 	if s.zug == keinZug || s.zug == zugText || s.gesperrt() {
 		return
 	}
@@ -437,6 +445,10 @@ func (s *Sitzung) Loslassen(p document.Punkt) {
 	if s.textBereichLoslassen(p) {
 		return
 	}
+	if s.textZieht && s.zug == zugText && !s.gesperrt() {
+		s.zieheTextfeld(p)
+	}
+	s.textZieht = false
 	if s.zug == zugText || s.gesperrt() {
 		return
 	}
@@ -490,6 +502,7 @@ func (s *Sitzung) klemmeAnsicht(a document.Punkt) document.Punkt {
 // Abbrechen stellt den Stand vor dem Zug wieder her (Esc während des Ziehens, Zeiger-Cancel). Eine Texteingabe bleibt
 // (sie verwirft nur TextAbbrechen).
 func (s *Sitzung) Abbrechen() {
+	s.textZieht = false // Esc oder Zeiger-Cancel beendet auch das Aufziehen eines Textfelds; der Text bleibt
 	if s.textBereichAbbrechen() {
 		return
 	}

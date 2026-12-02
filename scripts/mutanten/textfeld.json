@@ -1,0 +1,137 @@
+[
+  {
+    "name": "TF1 Druck merkt das Aufziehen nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "s.textZieht = true // Ziehen",
+    "neu": "s.textZieht = false // Ziehen"
+  },
+  {
+    "name": "TF2 Zug unter MinObjekt wird Textfeld",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "if math.Abs(s.Abb.ZuFenster(b).X-s.Abb.ZuFenster(a).X) >= MinObjekt {\n\t\tlo",
+    "neu": "if math.Abs(s.Abb.ZuFenster(b).X-s.Abb.ZuFenster(a).X) >= 0 {\n\t\tlo"
+  },
+  {
+    "name": "TF3 keine Mindestbreite beim Aufziehen",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "t.Ort, t.BreiteGrenze = lo, max(ro.X-lo.X, t.Schriftgrad)",
+    "neu": "t.Ort, t.BreiteGrenze = lo, ro.X-lo.X"
+  },
+  {
+    "name": "TF4 Ort am Druckpunkt statt links oben",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "lo := s.D.ZuOriginal(document.Pt(math.Min(a.X, b.X), math.Min(a.Y, b.Y)))",
+    "neu": "lo := s.D.ZuOriginal(a)"
+  },
+  {
+    "name": "TF5 Loslassen übernimmt den letzten Punkt nicht",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.textZieht && s.zug == zugText && !s.gesperrt() {\n\t\ts.zieheTextfeld(p)\n\t}",
+    "neu": "if false {\n\t\ts.zieheTextfeld(p)\n\t}"
+  },
+  {
+    "name": "TF6 Loslassen beendet das Aufziehen nicht",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.textZieht = false\n\tif s.zug == zugText || s.gesperrt() {",
+    "neu": "\tif s.zug == zugText || s.gesperrt() {"
+  },
+  {
+    "name": "TF7 Druck setzt das Aufziehen nicht zurück",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.textZieht = false // ein verlorenes Loslassen",
+    "neu": "\t_ = 0 // ein verlorenes Loslassen"
+  },
+  {
+    "name": "TF8 Abbrechen setzt das Aufziehen nicht zurück",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.textZieht = false // Esc oder Zeiger-Cancel",
+    "neu": "\t_ = 0 // Esc oder Zeiger-Cancel"
+  },
+  {
+    "name": "TF9 rechter Griff ohne Wirkung",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "return v.MitFeldKanten(links, p.X, false)",
+    "neu": "_ = links\n\t\t\treturn v"
+  },
+  {
+    "name": "TF10 linker Griff hält links",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "return v.MitFeldKanten(p.X, rechts, true)",
+    "neu": "return v.MitFeldKanten(p.X, rechts, false)"
+  },
+  {
+    "name": "TF11 MitFeldKanten hält nie rechts",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif haltRechts {\n\t\tx0 = x1 - b",
+    "neu": "\tif false {\n\t\tx0 = x1 - b"
+  },
+  {
+    "name": "TF12 Feldbreite = letzte Zeile",
+    "datei": "internal/document/umbruch.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tb = max(b, z.Vorschub)",
+    "neu": "\t\tb = z.Vorschub"
+  },
+  {
+    "name": "TF13 Kästchen ohne Mindestbreite",
+    "datei": "internal/canvas/textfeld.go",
+    "paket": "./internal/canvas",
+    "alt": "t.BreiteGrenze = max(t.FeldBreite(), t.Schriftgrad)",
+    "neu": "t.BreiteGrenze = t.FeldBreite()"
+  },
+  {
+    "name": "TF14 Kästchen in der Eingabe als eigener Schritt",
+    "datei": "internal/canvas/textfeld.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == zugText {\n\t\t_ = s.D.ZugSetze(t)",
+    "neu": "\tif false {\n\t\t_ = s.D.ZugSetze(t)"
+  },
+  {
+    "name": "TF15 Leiste ohne Kästchen",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "i.FesteBreite = textWerkzeug(w)",
+    "neu": "i.FesteBreite = false"
+  },
+  {
+    "name": "TF16 Seitengriff zeigt waagrechte Linien",
+    "datei": "internal/canvas/einrasten.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tys = nil // die Seitengriffe",
+    "neu": "\t\t\t_ = 0 // die Seitengriffe"
+  },
+  {
+    "name": "TF17 Griffe ohne Seitengriffe",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "r := []Griff{{GriffW, document.Pt(links, my)}, {GriffO, document.Pt(rechts, my)}}",
+    "neu": "r := []Griff{}\n\t\t_, _, _ = links, rechts, my"
+  },
+  {
+    "name": "TF18 Klick aufs Kästchen ohne Wirkung",
+    "datei": "internal/ui/festebreite.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.s.SchalteFesteBreite()\n",
+    "neu": "\t\t_ = 0\n",
+    "timeout": "10m"
+  },
+  {
+    "name": "TF19 Kästchen nicht gezeichnet",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tif inhalt.FesteBreite { // Kästchen",
+    "neu": "\tif false { // Kästchen",
+    "timeout": "10m"
+  }
+]

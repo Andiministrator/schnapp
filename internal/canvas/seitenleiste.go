@@ -32,6 +32,7 @@ type SeitenInhalt struct {
 	Kante          bool // Kantenform wählbar (Stauchen)
 	KanteAn        bool // die Knöpfe der Kantenform wirken (KannKanteWechseln)
 	Spitze         bool // Schalter „Spitze“ (gewählter Text oder Sprechblase, ADR-0021 Nachtrag 13 Punkt 6)
+	FesteBreite    bool // Kästchen „Fixed width“ (gewählter Text oder Sprechblase, ADR-0021 Nachtrag 30 Punkt 5)
 	Vergroesserung bool // Vergrößerung wählbar (gewählte Lupe, ADR-0033 Punkt 8)
 	Pfeilform      bool // Spitzenart und Enden wählbar (Werkzeug oder gewählter Pfeil, ADR-0021 Nachtrag 19)
 	Freihand       bool // Kästchen „Freehand“ (Werkzeug Textmarker, auch mit gewähltem Textmarker, ADR-0049 Punkt 5)
@@ -115,6 +116,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 					// nach einem Strich, der sich selbst wählt (F-1039).
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
 				i.Blasenform = w == WerkzeugSprechblase
+				i.FesteBreite = textWerkzeug(w)
 				i.Stempel = w == WerkzeugStempel
 				i.OhneSchatten = w == WerkzeugSpotlight
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl

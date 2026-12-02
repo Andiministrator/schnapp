@@ -134,3 +134,30 @@ func (t Text) block(zeilen []zeilenTinte) float64 {
 	}
 	return blockBreite(zeilen)
 }
+
+// FeldBreite ist die Breite, über die der Text gesetzt ist: die feste Breite des Textfelds, sonst der Vorschub der
+// längsten Zeile. Die Seitengriffe sitzen um TextInnenabstand Schriftgrade außerhalb (ADR-0021 Nachtrag 30 Punkt 4).
+func (t Text) FeldBreite() float64 {
+	if t.BreiteGrenze > 0 {
+		return t.BreiteGrenze
+	}
+	b := 0.0
+	for _, z := range t.Zeilen() {
+		b = max(b, z.Vorschub)
+	}
+	return b
+}
+
+// MitFeldKanten liefert t als Textfeld zwischen den Schild-Kanten links und rechts (Original): Ort und feste Breite
+// so, dass das Feld mit Innenabstand dort endet; die Breite ist mindestens ein Schriftgrad (Nachtrag 30 Punkte 2, 4).
+// Die rechte Kante gilt, wenn die Mindestbreite greift und haltRechts gesetzt ist, sonst die linke.
+func (t Text) MitFeldKanten(links, rechts float64, haltRechts bool) Text {
+	d := TextInnenabstand * t.Schriftgrad
+	x0, x1 := links+d, rechts-d
+	b := max(x1-x0, t.Schriftgrad)
+	if haltRechts {
+		x0 = x1 - b
+	}
+	t.Ort.X, t.BreiteGrenze = x0, b
+	return t
+}
