@@ -498,7 +498,7 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktAllesWaehlen:
 		return func(layout.Context) { e.s.WaehleAlle() }
 	case aktGruppieren:
-		return func(layout.Context) { e.s.Gruppieren() }
+		return func(layout.Context) { e.gruppieren() }
 	case aktGruppierungAufheben:
 		return func(layout.Context) { e.s.GruppierungAufheben() }
 	case aktAusrichtenLinks, aktAusrichtenMitteWaagerecht, aktAusrichtenRechts, aktAusrichtenOben,

@@ -1714,6 +1714,7 @@ func (e *editor) leinwand(gtx layout.Context) {
 	konturEnde()
 	af.Pop()
 	e.zeichneAuswahl(gtx)
+	e.zeichneEbenenZeigen(gtx) // Zeile der Ebenenliste unter dem Zeiger (ADR-0032 Nachtrag 1 Punkt 8)
 	e.zeichneRahmen(gtx)
 	e.zeichneTextBereich(gtx)
 	e.zeichneHilfslinien(gtx)

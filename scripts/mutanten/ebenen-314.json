@@ -1,0 +1,121 @@
+[
+  {
+    "name": "EB1 Gruppieren holt nicht zusammen (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif i == oben {\n\t\t\t\tfolge = append(folge, block...)",
+    "neu": "\t\t\tif i == oben || i >= 0 {\n\t\t\t\tfolge = append(folge, block...)"
+  },
+  {
+    "name": "EB2 umgestellt nicht gemeldet (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn s.neuordnenAlsSchritt(folge), true",
+    "neu": "\treturn s.neuordnenAlsSchritt(folge), false"
+  },
+  {
+    "name": "EB3 Block nicht als Block (Karte #314)",
+    "datei": "internal/canvas/ebenen.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b, es, ok := s.blockDerAuswahl(); ok { // ganze Gruppe",
+    "neu": "\tif b, es, ok := s.blockDerAuswahl(); false && ok { // ganze Gruppe"
+  },
+  {
+    "name": "EB4 Block überspringt die Nachbareinheit nicht (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tfolge = append(folge, os[nb.von:nb.bis]...)\n\t\tfolge = append(folge, os[b.von:b.bis]...)\n\t\tfolge = append(folge, os[nb.bis:]...)",
+    "neu": "\t\tfolge = append(folge, os[b.von:b.bis]...)\n\t\tfolge = append(folge, os[nb.von:nb.bis]...)\n\t\tfolge = append(folge, os[nb.bis:]...)"
+  },
+  {
+    "name": "EB5 Einheiten ohne Gruppenblock (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif g != 0 && groesse[g] >= 2 {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "EB6 Kopf-Schalter ohne Umkehr (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t*a.feld(&e) = !alle",
+    "neu": "\t\t*a.feld(&e) = !alle || true"
+  },
+  {
+    "name": "EB7 WaehleGruppe wählt nur eines (Karte #314)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.waehleGruppe(oben)\n\treturn true",
+    "neu": "\treturn true"
+  },
+  {
+    "name": "EB8 Kein Kasten in der Liste (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif g == 0 {\n\t\t\tein = append(ein, ebenenZeileLage{art: eintragZeile",
+    "neu": "\t\tif true {\n\t\t\tein = append(ein, ebenenZeileLage{art: eintragZeile"
+  },
+  {
+    "name": "EB9 Einklappen ohne Wirkung (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !eingeklappt[g] {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "EB10 Kopf-Auge ohne Wirkung (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif e.s.SchalteGruppenEbene(z.gruppe, canvas.SchalterAusblenden) && len(z.ids) > 0 {",
+    "neu": "\t\tif len(z.ids) < 0 {"
+  },
+  {
+    "name": "EB11 Kopf wählt nicht (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !e.s.WaehleGruppe(z.gruppe) {\n\t\t\treturn\n\t\t}",
+    "neu": "\t\tif true {\n\t\t\treturn\n\t\t}"
+  },
+  {
+    "name": "EB12 Zeigen merkt nichts (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tk.ueber, k.ueberHat = k.zeileBei(p)",
+    "neu": "\t\t_, _ = k.zeileBei(p)"
+  },
+  {
+    "name": "EB13 Leinwand-Wahl rollt nicht (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tk.letzteAuswahl, k.zeigeGewaehlte = e.s.Auswahl, e.s.Auswahl != 0",
+    "neu": "\t\tk.letzteAuswahl = e.s.Auswahl"
+  },
+  {
+    "name": "EB14 kein fx (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif eb.Schatten.An {\n\t\tteile = append(teile, \"fx\")",
+    "neu": "\tif false {\n\t\tteile = append(teile, \"fx\")"
+  },
+  {
+    "name": "EB15 Gruppieren ohne Hinweis (Karte #314)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif ok && umgestellt {",
+    "neu": "\tif ok && umgestellt && false {"
+  },
+  {
+    "name": "EB16 Neuordnen ohne Prüfung der Kennungen (Karte #314)",
+    "datei": "internal/document/neuordnen.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif j < 0 {\n\t\t\treturn ErrUnbekannt",
+    "neu": "\t\tif false {\n\t\t\treturn ErrUnbekannt"
+  },
+  {
+    "name": "EB17 Neuordnen ohne Schritt bei Gleichem (Karte #314)",
+    "datei": "internal/document/neuordnen.go",
+    "paket": "./internal/document",
+    "alt": "\tif !gleich {",
+    "neu": "\tif !gleich || true {"
+  }
+]

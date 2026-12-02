@@ -1356,28 +1356,40 @@ msgstr ""
 msgid "The window is too narrow for the sidebar; widen it to rename a layer."
 msgstr ""
 
-#: internal/ui/ebenen.go
-msgid "Layers"
-msgstr ""
-
 #: internal/ui/ebenen.go internal/ui/farbwaehler.go
 msgid "Opacity"
 msgstr ""
 
 #: internal/ui/ebenen.go
-msgid "Redaction is part of the image (permanent). Hidden layers stay in the working file."
+msgid "Layers"
 msgstr ""
 
 #: internal/ui/ebenen.go internal/ui/oberflaeche.go
 msgid "Image"
 msgstr ""
 
-#: internal/ui/ebenen.go internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Duplicate"
+#: internal/ui/ebenen.go
+msgid "%d layer"
+msgid_plural "%d layers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/ebenen.go
+msgid "Redaction is part of the image (permanent)."
 msgstr ""
 
-#: internal/ui/ebenen.go internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Delete"
+#: internal/ui/ebenen.go
+msgid "Group · %d object"
+msgid_plural "Group · %d objects"
+msgstr[0] ""
+msgstr[1] ""
+
+#: internal/ui/ebenen.go
+msgid "Background"
+msgstr ""
+
+#: internal/ui/ebenen.go
+msgid "Grouped. The members now lie together under the topmost one; Ctrl+Z undoes it."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2547,6 +2559,14 @@ msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Cut"
+msgstr ""
+
+#: internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Duplicate"
+msgstr ""
+
+#: internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Delete"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go

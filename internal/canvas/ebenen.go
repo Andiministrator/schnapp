@@ -218,6 +218,13 @@ func (s *Sitzung) EbeneNach(id, nach int) bool {
 
 // EbeneSchritt bringt die gewählte Ebene eine Stelle nach vorn (dir > 0) bzw. nach hinten (dir < 0).
 func (s *Sitzung) EbeneSchritt(dir int) bool {
+	if b, es, ok := s.blockDerAuswahl(); ok { // ganze Gruppe: als Block (ADR-0044 Nachtrag 4 Punkt 2)
+		if !s.ebenenBereit() {
+			return false
+		}
+		folge, ok := blockSchritt(s.D.Objekte(), es, b, dir)
+		return ok && s.neuordnenAlsSchritt(folge)
+	}
 	i := s.D.Stelle(s.Auswahl)
 	if i < 0 {
 		return false
@@ -227,6 +234,10 @@ func (s *Sitzung) EbeneSchritt(dir int) bool {
 
 // KannEbeneSchritt meldet, ob EbeneSchritt(dir) etwas bewegte (Knöpfe ↑ ↓, Menü).
 func (s *Sitzung) KannEbeneSchritt(dir int) bool {
+	if b, es, ok := s.blockDerAuswahl(); ok {
+		_, geht := blockSchritt(s.D.Objekte(), es, b, dir)
+		return s.KannEbene() && geht
+	}
 	i := s.D.Stelle(s.Auswahl)
 	n := len(s.D.Objekte())
 	return s.KannEbene() && i >= 0 && i+dir >= 0 && i+dir < n

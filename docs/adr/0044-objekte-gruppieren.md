@@ -109,3 +109,19 @@ Ersetzt Nachtrag 1 Punkt 1 für Strg+H und Strg+L:
    **Entschieden** (Claude Opus 5.5 im Auftrag Andis, 28.11.2026: „entscheide du das“): so bleiben. Strg+H wirkt auf
    das, was gewählt ist, und das Menü sagt es („Hide layer“); ein Rückgängig, das stillschweigend wieder eine Gruppe
    wählt, wiche von ADR-0039 Nachtrag 2 ab (Rückgängig stellt keine Auswahl her) und wäre schwerer vorherzusehen.
+
+## Nachtrag 4 (02.12.2026): Gruppieren holt die Mitglieder zusammen (Karte #314)
+
+**Status:** Akzeptiert (Andi, 02.12.2026: „ja, aber das muss irgendwo dem Nutzer sichtbar (aber dezent) erklärt
+werden“; Claude Opus 5.5).
+
+1. **Strg+G** stellt die Mitglieder in der Stapelfolge zusammen, direkt unter das oberste von ihnen, in ihrer
+   bisherigen Reihenfolge (wie Photoshop und Inkscape). Objekte, die dazwischen lagen, rücken unter die Gruppe. Gruppe
+   und Reihenfolge sind **ein** Rückgängig-Schritt (`document.Dokument.Neuordnen`). Ändert sich die Reihenfolge, sagt
+   die Fußzeile es in einem Satz („Grouped. The members now lie together under the topmost one; Ctrl+Z undoes it.“),
+   sonst nur „Grouped.“ wie bisher still.
+2. **Als Ganzes verschieben:** Ist eine ganze Gruppe gewählt und liegt sie zusammen, verschieben ↑/↓ (Knöpfe, Menü,
+   Strg+Bild↑/↓) sie als Block an der benachbarten Einheit vorbei (ein Objekt oder ein ganzer Gruppenblock), ebenso
+   das Ziehen am Kopf des Kastens in der Liste (ADR-0032 Nachtrag 1 Punkt 5).
+3. Punkt 5 des ADR (Streifen statt Knoten) ist durch ADR-0032 Nachtrag 1 Punkt 5 ersetzt; das Datenmodell bleibt flach
+   (keine Verschachtelung, kein Gruppenobjekt, Format unverändert).

@@ -64,10 +64,10 @@
   },
   {
     "name": "E10 Ziehen in der Liste ohne Ausgleich der eigenen Zeile",
-    "datei": "internal/ui/ebenen.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tif neu > von {\n\t\t\tneu--",
-    "neu": "\t\tif false {\n\t\t\tneu--"
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif n-1-i < slot {\n\t\t\t\tvorher++",
+    "neu": "\t\t\tif false {\n\t\t\t\tvorher++"
   },
   {
     "name": "E11 Frisches Namensfeld beendet das Umbenennen sofort",

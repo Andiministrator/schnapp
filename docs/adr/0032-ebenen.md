@@ -104,3 +104,32 @@ der Farbe? Folgen für Dokumentmodell, Rückgängig, Arbeitsdatei und Rettungsko
 
 ## Verweis (28.11.2026)
 ADR-0039 Nachtrag 4 Punkt 5 erweitert die Ebenenliste um Strg-/Umschalt-Klick (mehrere Zeilen, Hauptauswahl kräftig, weitere schwächer); ADR-0044 (Gruppen) lässt Strg+H und Strg+L an einer gewählten Gruppe auf alle Mitglieder wirken (Auge und Schloss der Liste bleiben zeilenweise) und zeigt Mitglieder mit einem farbigen Streifen.
+
+## Nachtrag 1 (02.12.2026): Übersichtlichere Liste (Karte #314)
+
+**Status:** Akzeptiert (Andi, 02.12.2026: Muster 2 „ja“, alle Vorschläge umsetzen; Claude Opus 5.5).
+
+Anlass: Andi, 25.11.2026: „Die Ebenen sind sehr unübersichtlich.“ Vorbilder Photoshop, Krita, Fireworks, Snagit:
+jede Ebene als eigene Zeile mit fester Spaltenordnung, Miniatur, Kennzeichen der Art und Effekte, Aktionen als Symbole.
+
+1. **Zeilen als Karten:** jede Ebene auf eigenem Grund (heller als die Leiste) mit feiner Umrandung, 3 dp Abstand,
+   einheitlich 40 dp hoch. Gewählt: Grün mit hellgrünem Rand; weitere gewählte: Grün halb durchscheinend.
+   Ausgeblendet: die ganze Zeile blass, Auge durchgestrichen.
+2. **Spalten:** Auge links, Miniatur 48 × 32, Symbol der Art (dasselbe wie in der Werkzeugleiste), Name, rechts
+   Merkzeichen und Schloss (Andi: Schloss rechts lassen). Offenes Schloss nur angedeutet, gesperrtes hell.
+3. **Merkzeichen:** „fx“, wenn die Ebene einen Schatten trägt; die Deckkraft, wenn sie unter 100 % liegt. Die Mischart
+   Multiplizieren zeigt das Symbol der Art (Textmarker).
+4. **Kopf:** Überschrift „Ebenen“ und rechts in derselben Zeile das Feld Deckkraft der gewählten Ebene.
+5. **Gruppen als Kasten** (ADR-0044 Nachtrag 4): zusammenhängende Mitglieder einer Gruppe stehen in einem Kasten in
+   der Farbe der Gruppe mit Kopfzeile „Gruppe · N Objekte“: Klick wählt die ganze Gruppe, Auge und Schloss der
+   Kopfzeile schalten alle Mitglieder (ein Schritt), ▾ klappt den Kasten ein (nicht gespeichert), Ziehen am Kopf
+   verschiebt die Gruppe als Ganzes. Die Mitglieder stehen eingerückt darunter; ein Klick wählt wie bisher nur sie.
+   Liegen Mitglieder getrennt (ältere Dateien, einzeln weggezogen), bekommt jeder zusammenhängende Teil seinen Kasten.
+6. **Bild** unten abgesetzt, ohne Auge, mit Zusatz „Hintergrund“, Schloss immer zu.
+7. **Fuß:** Symbolknöpfe ↑ ↓ Doppeln Löschen, rechts die Zahl der Ebenen, darunter ein Satz Hinweis
+   („Schwärzen ist Teil des Bilds (endgültig).“; dass Ausgeblendetes in der Datei bleibt, sagt die Fußzeile beim
+   Ausblenden).
+8. **Zeigen ↔ Zeile:** Steht der Zeiger über einer Zeile, zeigt die Leinwand das Objekt mit dünnem orangem Rahmen
+   (über der Kopfzeile alle Mitglieder). Wählt ein Klick auf der Leinwand ein anderes Objekt, rollt die Liste zu
+   dessen Zeile (bei eingeklappter Gruppe zur Kopfzeile).
+9. Abgespalten nach Karte #424: Rechtsklick auf eine Zeile (Kontextmenü), Einfügelinie, Ablegen in eine Gruppe.

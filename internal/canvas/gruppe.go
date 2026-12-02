@@ -154,17 +154,8 @@ func (s *Sitzung) KannGruppieren() bool {
 
 // Gruppieren macht alle gewählten zu einer neuen Gruppe, als einen Schritt (Strg+G, ADR-0044 Punkt 2).
 func (s *Sitzung) Gruppieren() bool {
-	if !s.KannGruppieren() {
-		return false
-	}
-	s.TextBestaetigen()
-	g := s.freieGruppe(nil)
-	os := s.gewaehlteObjekte()
-	neu := make([]document.Objekt, len(os))
-	for i, o := range os {
-		neu[i] = mitGruppe(o, g)
-	}
-	return s.ersetzeAlsSchritt(s.mitAufgeraeumt(neu))
+	ok, _ := s.GruppierenZusammen() // holt die Mitglieder zusammen (ADR-0044 Nachtrag 4)
+	return ok
 }
 
 // KannGruppierungAufheben meldet, ob Strg+Umschalt+G wirkt: ein gewähltes gehört zu einer wirksamen Gruppe (F-962).

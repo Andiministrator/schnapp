@@ -1,0 +1,61 @@
+# Sichtprobe ADR-0032 Nachtrag 1 und ADR-0044 Nachtrag 4 (Karte #314): Ebenenliste als Karten, Gruppenkasten,
+# Gruppieren holt zusammen, Zeigen ↔ Zeile.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/ebenen-314.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1. Objekte von unten: Pfeil, Rechteck, Nummer, Text.
+# Erwartet:
+#  01 vier Karten (Text oben, gewählt grün), Spalten Auge, Vorschau, Art-Symbol, Name, Schloss; Kopf „Ebenen“ mit
+#     Deckkraft rechts; unten Symbolknöpfe und „4 Ebenen“; Bild unten abgesetzt mit „Hintergrund“
+#  02 Pfeil und Nummer gewählt, Strg+G: Fußzeile „Gruppiert. Die Mitglieder liegen jetzt zusammen …“, in der Liste ein
+#     Kasten „Gruppe · 2 Objekte“ mit Nummer und Pfeil, Rechteck darunter
+#  03 Zeiger über der Rechteck-Zeile: oranger Rahmen um das Rechteck auf der Leinwand
+#  04 Kasten eingeklappt (Klick aufs Dreieck): nur die Kopfzeile
+#  05 Kopf-Auge: beide Mitglieder ausgeblendet (Kopf-Auge durchgestrichen, Leinwand ohne Pfeil und Nummer)
+warte 800
+taste A
+ziehe 300 300 600 420
+warte 200
+taste R
+ziehe 650 250 900 450
+warte 200
+taste N
+klick 520 620
+warte 200
+taste T
+klick 300 680
+warte 200
+schreibe Achtung
+taste Enter
+warte 400
+foto 01-karten
+taste V
+klick 450 360
+taste-halten Umschalt
+klick 520 620
+taste-loslassen Umschalt
+warte 200
+taste Strg+G
+warte 400
+foto 02-gruppiert
+klick 1370 80
+warte 200
+klick 1350 374
+warte 400
+foto 03-liste-offen
+#  (Maße ab hier mit eingeklappten Schnellstilen und Farbe: Text y 640–678, Kopf 686–708, Nummer 710–750, Pfeil
+#   754–795, Rechteck 800–838, Bild 845–884)
+bewege 1450 819 5
+warte 300
+foto 04-zeigen-rechteck
+klick 1322 697
+warte 300
+foto 05-gruppe-ausgeblendet
+klick 1322 697
+warte 300
+ziehe 1450 697 1450 842 12
+warte 400
+foto 06-gruppe-unter-rechteck
+#  06 Gruppe am Kopf unter das Rechteck gezogen (ein Schritt): Text, Rechteck, Kasten, Bild
+#  07 Kasten eingeklappt (Dreieck im Kopf, jetzt y 728–750)
+klick 1342 739
+warte 300
+foto 07-eingeklappt

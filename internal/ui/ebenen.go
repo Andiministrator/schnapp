@@ -12,6 +12,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -32,14 +33,26 @@ import (
 	"github.com/Andiministrator/schnapp/internal/icons"
 )
 
-// Maße der Liste in dp.
+// Maße der Liste in dp (ADR-0032 Nachtrag 1).
 const (
-	ebeneZeileDp   = 34
+	ebeneZeileDp   = 40
+	ebeneAbstandDp = 3  // Luft zwischen den Karten
+	ebeneKopfDp    = 24 // Kopfzeile eines Gruppenkastens
+	ebeneEinzugDp  = 8  // Mitglieder stehen im Kasten eingerückt
 	ebeneAugeDp    = 26 // Klickfläche des Auges links und des Schlosses rechts
-	ebeneVorschauB = 38
-	ebeneVorschauH = 24
+	ebeneVorschauB = 48
+	ebeneVorschauH = 32
+	ebeneArtDp     = 14 // Symbol der Art vor dem Namen
 	// ebenenMaxZeilen: so viele Zeilen zeigt die Liste höchstens, darüber blättert sie.
 	ebenenMaxZeilen = 8
+)
+
+// Farben der Karten (ADR-0032 Nachtrag 1 Punkt 1).
+var (
+	farbeKarte     = color.NRGBA{R: 0x33, G: 0x38, B: 0x3E, A: 0xFF}
+	farbeKarteRand = color.NRGBA{R: 0x40, G: 0x46, B: 0x4D, A: 0xFF}
+	// farbeSchlossOffen: offenes Schloss nur angedeutet (Punkt 2)
+	farbeSchlossOffen = color.NRGBA{R: 0x52, G: 0x59, B: 0x61, A: 0xFF}
 )
 
 // Knöpfe unter der Liste.
@@ -51,9 +64,30 @@ const (
 	ebKnopfAnzahl
 )
 
-// ebenenZeileLage ist eine gezeichnete Zeile: Kennung (0 = Bild) und Lage im Fenster.
+// ebenenArt ist die Art eines Eintrags der Liste.
+type ebenenArt int
+
+const (
+	eintragZeile ebenenArt = iota // eine Ebene
+	eintragKopf                   // Kopfzeile eines Gruppenkastens
+	eintragBild                   // das Bild ganz unten
+)
+
+// ebenenZeileLage ist ein gezeichneter Eintrag: Art, Kennung (Zeile), Gruppe (Kopf und Mitglieder im Kasten), die
+// Mitglieder des Kastens von oben (Kopf), die Stelle in der Liste aller Ebenen von oben (Einfügestelle über ihm; Bild:
+// Anzahl) und die Lage im Fenster.
 type ebenenZeileLage struct {
+	art    ebenenArt
 	id     int
+	gruppe int
+	ids    []int
+	slot   int
+	rahmen image.Rectangle
+}
+
+// ebenenKasten ist ein gezeichneter Gruppenkasten (Fensterpixel).
+type ebenenKasten struct {
+	gruppe int
 	rahmen image.Rectangle
 }
 
@@ -77,31 +111,42 @@ type ebenenLeiste struct {
 
 	liste   image.Rectangle // sichtbare Fläche der Liste beim letzten Zeichnen; der Zeiger ist das Ziel der Ereignisse
 	zeilen  []ebenenZeileLage
+	kaesten []ebenenKasten
 	zeileH  int     // Zeilenhöhe in Pixeln beim letzten Zeichnen
 	augeB   int     // Breite der Klickflächen von Auge und Schloss
 	versatz int     // geblättert, in Pixeln
 	rest    float32 // Radweg unter einem Pixel, der noch nicht geblättert ist (Touchpad, F-619)
-	inhaltH int     // Höhe aller Zeilen
+	inhaltH int     // Höhe aller Einträge
 	druck   ebenenDruck
 	letzter struct {
 		id   int
 		zeit time.Duration
 	}
 	gezeigt  bool     // der Abschnitt stand beim letzten Zeichnen offen da (Tests)
-	namen    []string // gezeigte Namen von oben nach unten, mit dem Bild (Tests)
+	namen    []string // gezeigte Namen der Ebenen von oben nach unten, mit dem Bild (Tests)
 	hinweisY int
 
-	// zeigeGewaehlte: Die Liste blättert beim nächsten Zeichnen zur gewählten Ebene (Wahl per Tastatur).
+	// zeigeGewaehlte: Die Liste blättert beim nächsten Zeichnen zur gewählten Ebene (Wahl per Tastatur oder auf der
+	// Leinwand, ADR-0032 Nachtrag 1 Punkt 8); letzteAuswahl erkennt eine Wahl auf der Leinwand.
 	zeigeGewaehlte bool
+	letzteAuswahl  int
+	// eingeklappt: Gruppenkästen, die ▾ zugeklappt hat (nicht gespeichert).
+	eingeklappt map[int]bool
+	// ueber: der Eintrag unter dem Zeiger; die Leinwand zeigt sein Objekt bzw. seine Mitglieder (Punkt 8).
+	ueber    ebenenZeileLage
+	ueberHat bool
 }
 
-// ebenenDruck ist ein laufender Druck auf eine Zeile: Wählen, bei Bewegung Ziehen zum Umordnen.
+// ebenenDruck ist ein laufender Druck auf eine Zeile oder einen Gruppenkopf: Wählen, bei Bewegung Ziehen zum Umordnen.
 type ebenenDruck struct {
 	aktiv  bool
-	id     int
+	id     int   // gedrückte Zeile (beim Kopf: das oberste Mitglied)
+	ids    []int // was das Ziehen bewegt: die Zeile bzw. alle Mitglieder des Kastens
+	block  bool  // Gruppenkopf: nur an Grenzen von Einheiten ablegen
 	startY float32
 	zieht  bool
 	slot   int // Einfügestelle in der Liste (0 = über der obersten Zeile), nur beim Ziehen
+	linieY int // Lage der Einfügelinie im Fenster
 }
 
 // knoepfe sind die Knöpfe des Abschnitts (Tastaturfokus, seitenKnoepfe.alle).
@@ -257,7 +302,7 @@ func (e *editor) ebenenAuswerten(gtx layout.Context) {
 		// Der Bereich ist der Weg, den die Liste noch blättern kann: Gio reicht den Rest des Rads an die Leiste weiter,
 		// wenn die Liste am Anschlag steht oder nichts zu blättern hat (F-612, KS-6).
 		ev, ok := gtx.Event(pointer.Filter{Target: &k.liste,
-			Kinds:   pointer.Press | pointer.Drag | pointer.Release | pointer.Cancel | pointer.Scroll,
+			Kinds:   pointer.Press | pointer.Drag | pointer.Release | pointer.Cancel | pointer.Scroll | pointer.Move | pointer.Enter | pointer.Leave,
 			ScrollY: pointer.ScrollRange{Min: -k.versatz, Max: max(0, k.inhaltH-k.liste.Dy()-k.versatz)}})
 		if !ok {
 			break
@@ -277,18 +322,29 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 	switch pe.Kind {
 	case pointer.Scroll:
 		k.versatz, k.rest = rollRad(k.versatz, k.rest, pe.Scroll.Y, max(0, k.inhaltH-k.liste.Dy()))
+	case pointer.Move, pointer.Enter: // Zeigen ↔ Zeile (ADR-0032 Nachtrag 1 Punkt 8)
+		k.ueber, k.ueberHat = k.zeileBei(p)
+		if k.ueberHat && k.ueber.art == eintragBild {
+			k.ueberHat = false
+		}
+	case pointer.Leave:
+		k.ueberHat = false
 	case pointer.Press:
 		if pe.Buttons != pointer.ButtonPrimary || !an {
 			return
 		}
 		z, ok := k.zeileBei(p)
-		if !ok || z.id == 0 {
+		if !ok || z.art == eintragBild {
 			return // Bild: keine Aktionen
 		}
+		if z.art == eintragKopf {
+			e.ebenenKopfDruck(gtx, z, p, pe.Position.Y)
+			return
+		}
 		switch {
-		case p.X < k.liste.Min.X+k.augeB:
+		case p.X < z.rahmen.Min.X+k.augeB:
 			e.schalteAusgeblendet(z.id)
-		case p.X >= k.liste.Max.X-k.augeB:
+		case p.X >= z.rahmen.Max.X-k.augeB:
 			e.s.SchalteGesperrt(z.id)
 		case pe.Modifiers.Contain(key.ModShortcut) || pe.Modifiers.Contain(key.ModShift):
 			// Strg: dazu oder heraus, Umschalt: Bereich ab dem Anker (ADR-0039 Nachtrag 4 Punkt 5); kein Ziehen,
@@ -301,11 +357,12 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 			if !e.s.WaehleEbene(z.id) {
 				return
 			}
+			k.letzteAuswahl = e.s.Auswahl // die Wahl kam aus der Liste: nicht blättern
 			if doppel {
 				e.umbenennenBeginnen(gtx)
 				return
 			}
-			k.druck = ebenenDruck{aktiv: true, id: z.id, startY: pe.Position.Y}
+			k.druck = ebenenDruck{aktiv: true, id: z.id, ids: []int{z.id}, startY: pe.Position.Y}
 		}
 	case pointer.Drag:
 		if !k.druck.aktiv {
@@ -322,7 +379,7 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 			case p.Y > k.liste.Max.Y-rand:
 				k.versatz = max(0, min(k.inhaltH-k.liste.Dy(), k.versatz+k.zeileH/3))
 			}
-			k.druck.slot = k.slotBei(p.Y, len(e.s.Ebenen()))
+			k.druck.slot, k.druck.linieY = k.slotBei(p.Y, len(e.s.Ebenen()), k.druck)
 		}
 	case pointer.Release:
 		d := k.druck
@@ -330,28 +387,40 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 		if !d.zieht || !an {
 			return
 		}
-		zeilen := e.s.Ebenen()
-		von := -1
-		for i, z := range zeilen {
-			if z.ID == d.id {
-				von = i
-			}
-		}
-		if von < 0 {
-			return
-		}
-		neu := d.slot
-		if neu > von {
-			neu--
-		}
-		// Liste oben = vorderste Ebene; das Dokument zählt von unten.
-		e.s.EbeneNach(d.id, len(zeilen)-1-neu)
+		e.s.OrdneEbenen(d.ids, d.slot)
 	case pointer.Cancel:
 		k.druck = ebenenDruck{}
 	}
 }
 
-// zeileBei liefert die gezeichnete Zeile unter p.
+// ebenenKopfDruck verarbeitet einen Druck auf die Kopfzeile eines Gruppenkastens (ADR-0032 Nachtrag 1 Punkt 5): Auge
+// und Schloss schalten alle Mitglieder, das Dreieck klappt den Kasten ein, sonst wählt der Druck die ganze Gruppe und
+// kann zum Ziehen des Blocks werden.
+func (e *editor) ebenenKopfDruck(gtx layout.Context, z ebenenZeileLage, p image.Point, y float32) {
+	k := &e.ebenen
+	switch {
+	case p.X < z.rahmen.Min.X+k.augeB:
+		if e.s.SchalteGruppenEbene(z.gruppe, canvas.SchalterAusblenden) && len(z.ids) > 0 {
+			e.meldeAusgeblendet(z.ids[0])
+		}
+	case p.X >= z.rahmen.Max.X-k.augeB:
+		e.s.SchalteGruppenEbene(z.gruppe, canvas.SchalterSperren)
+	case p.X < z.rahmen.Min.X+k.augeB+gtx.Dp(18):
+		if k.eingeklappt == nil {
+			k.eingeklappt = map[int]bool{}
+		}
+		k.eingeklappt[z.gruppe] = !k.eingeklappt[z.gruppe]
+	default:
+		k.letzter.id, k.letzter.zeit = 0, 0
+		if !e.s.WaehleGruppe(z.gruppe) {
+			return
+		}
+		k.letzteAuswahl = e.s.Auswahl
+		k.druck = ebenenDruck{aktiv: true, id: e.s.Auswahl, ids: append([]int(nil), z.ids...), block: true, startY: y}
+	}
+}
+
+// zeileBei liefert den gezeichneten Eintrag unter p.
 func (k *ebenenLeiste) zeileBei(p image.Point) (ebenenZeileLage, bool) {
 	if !p.In(k.liste) {
 		return ebenenZeileLage{}, false
@@ -364,14 +433,38 @@ func (k *ebenenLeiste) zeileBei(p image.Point) (ebenenZeileLage, bool) {
 	return ebenenZeileLage{}, false
 }
 
-// slotBei ist die Einfügestelle für den Zeiger bei y (Fensterpixel): 0 über der obersten Zeile, n unter der untersten
-// Ebene (über dem Bild).
-func (k *ebenenLeiste) slotBei(y, n int) int {
-	if k.zeileH <= 0 {
-		return 0
+// slotBei ist die Einfügestelle für den Zeiger bei y (Fensterpixel) und die Lage der Einfügelinie: über dem ersten
+// Eintrag, dessen Mitte unter y liegt; n (über dem Bild) unter allen. Ein Block (d.block) landet nur an Grenzen von
+// Einheiten (Kopfzeilen, Zeilen außerhalb von Kästen, Bild), sonst zerrisse er eine andere Gruppe; was gezogen wird,
+// zählt nicht als Ziel.
+func (k *ebenenLeiste) slotBei(y, n int, d ebenenDruck) (int, int) {
+	gezogen := map[int]bool{}
+	for _, id := range d.ids {
+		gezogen[id] = true
 	}
-	rel := y - k.liste.Min.Y + k.versatz
-	return max(0, min(n, (rel+k.zeileH/2)/k.zeileH))
+	for _, z := range k.zeilen {
+		switch {
+		case z.art == eintragZeile && gezogen[z.id]:
+			continue
+		case z.art == eintragKopf && d.block && len(z.ids) > 0 && gezogen[z.ids[0]]:
+			continue
+		case d.block && z.art == eintragZeile && z.gruppe != 0:
+			continue
+		}
+		top := z.rahmen.Min.Y
+		for _, ka := range k.kaesten { // über einem Kasten: die Linie über dem Kasten
+			if z.art == eintragKopf && ka.gruppe == z.gruppe && ka.rahmen.Min.Y <= top && ka.rahmen.Max.Y > top {
+				top = ka.rahmen.Min.Y
+			}
+		}
+		if y < (z.rahmen.Min.Y+z.rahmen.Max.Y)/2 {
+			return min(z.slot, n), top
+		}
+	}
+	if len(k.zeilen) > 0 {
+		return n, k.zeilen[len(k.zeilen)-1].rahmen.Max.Y
+	}
+	return n, k.liste.Min.Y
 }
 
 // abschnittKopf zeichnet eine einklappbare Überschrift (Versalien, Dreieck) über die Breite und liefert ihre Höhe.
@@ -397,27 +490,79 @@ func (e *editor) abschnittKopf(gtx layout.Context, c *widget.Clickable, text str
 	return h
 }
 
+// ebenenMasse sind die Maße der Liste in Pixeln.
+type ebenenMasse struct{ breite, zeile, abstand, kopf, einzug int }
+
+// ebenenAufbau legt die Einträge der Liste an (ohne Gio, Lagen ab 0 in Listenkoordinaten): Ebenen von oben, zusammen-
+// hängende Mitglieder einer Gruppe in einem Kasten mit Kopfzeile (eingeklappt nur der Kopf), zuletzt das Bild. Liefert
+// Einträge, Kästen und die Höhe des Inhalts.
+func ebenenAufbau(zeilen []canvas.EbenenZeile, eingeklappt map[int]bool, m ebenenMasse) ([]ebenenZeileLage,
+	[]ebenenKasten, int) {
+	var ein []ebenenZeileLage
+	var ka []ebenenKasten
+	y := 0
+	for i := 0; i < len(zeilen); {
+		g := zeilen[i].Gruppe
+		if g == 0 {
+			ein = append(ein, ebenenZeileLage{art: eintragZeile, id: zeilen[i].ID, slot: i,
+				rahmen: image.Rect(0, y, m.breite, y+m.zeile)})
+			y += m.zeile + m.abstand
+			i++
+			continue
+		}
+		j := i
+		var ids []int
+		for j < len(zeilen) && zeilen[j].Gruppe == g {
+			ids = append(ids, zeilen[j].ID)
+			j++
+		}
+		oben := y
+		ein = append(ein, ebenenZeileLage{art: eintragKopf, gruppe: g, ids: ids, slot: i,
+			rahmen: image.Rect(1, y+1, m.breite-1, y+1+m.kopf)})
+		y += 1 + m.kopf + m.abstand
+		if !eingeklappt[g] {
+			for n := i; n < j; n++ {
+				ein = append(ein, ebenenZeileLage{art: eintragZeile, id: zeilen[n].ID, gruppe: g, slot: n,
+					rahmen: image.Rect(m.einzug, y, m.breite-m.abstand, y+m.zeile)})
+				y += m.zeile + m.abstand
+			}
+		}
+		ka = append(ka, ebenenKasten{gruppe: g, rahmen: image.Rect(0, oben, m.breite, y)})
+		y += m.abstand
+		i = j
+	}
+	y += m.abstand // das Bild etwas abgesetzt (Punkt 6)
+	ein = append(ein, ebenenZeileLage{art: eintragBild, slot: len(zeilen), rahmen: image.Rect(0, y, m.breite, y+m.zeile)})
+	y += m.zeile
+	return ein, ka, y
+}
+
 // zeichneEbenen zeichnet den Abschnitt samt Trennlinie unter dem Inhalt darüber (endet bei y) und liefert sein Ende.
 // Er hängt am unteren Rand der Leiste (unten), solange Platz ist: Wählt ein Klick in der Liste ein anderes Objekt, ändert
 // sich der Inhalt darüber (Schrift, Strichstärke, Farbe), die Liste aber bleibt unter dem Zeiger stehen — sonst träfe
 // der zweite Klick eines Doppelklicks oder ein Ziehen eine andere Zeile. Fehlt Platz, rückt er an y und die Liste
 // schrumpft (mindestens eine Zeile, sie blättert).
 func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten int) int {
+	_ = spalte
 	k := &e.ebenen
 	zu := k.zu || k.autoZu // vom Nutzer oder aus Platzmangel eingeklappt (Verify V23-2)
-	k.gezeigt, k.namen, k.zeilen = false, nil, nil
+	k.gezeigt, k.namen, k.zeilen, k.kaesten = false, nil, nil, nil
 	k.liste, k.deck.rahmen, k.name.rahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	k.knopfRahmen = [ebKnopfAnzahl]image.Rectangle{}
 	fh := gtx.Dp(26)
 	k.zeileH, k.augeB = gtx.Dp(ebeneZeileDp), gtx.Dp(ebeneAugeDp)
 	zeilen := e.s.Ebenen()
-	k.inhaltH = (len(zeilen) + 1) * k.zeileH
-	hinweisH := gtx.Dp(46) // drei Zeilen Nebentext
-	trennH, kopfH := gtx.Dp(28), gtx.Dp(28)
-	listeH := max(k.zeileH, min(k.inhaltH, ebenenMaxZeilen*k.zeileH))
-	rest := trennH + kopfH + fh + gtx.Dp(10) + gtx.Dp(8) + fh + gtx.Dp(8) + hinweisH // alles außer der Liste
+	x0 := x - gtx.Dp(8) // Zeilen reichen etwas über den Innenrand hinaus (Muster v2)
+	m := ebenenMasse{breite: breite + gtx.Dp(16), zeile: k.zeileH, abstand: gtx.Dp(ebeneAbstandDp),
+		kopf: gtx.Dp(ebeneKopfDp), einzug: gtx.Dp(ebeneEinzugDp)}
+	eintraege, kaesten, inhaltH := ebenenAufbau(zeilen, k.eingeklappt, m)
+	k.inhaltH = inhaltH
+	hinweisH := gtx.Dp(32) // zwei Zeilen Nebentext
+	trennH, kopfH := gtx.Dp(28), gtx.Dp(30)
+	listeH := max(k.zeileH, min(k.inhaltH, ebenenMaxZeilen*(k.zeileH+m.abstand)))
+	rest := trennH + kopfH + gtx.Dp(8) + fh + gtx.Dp(8) + hinweisH // alles außer der Liste
 	if zu {
-		rest, listeH = trennH+kopfH, 0
+		rest, listeH = trennH+gtx.Dp(28), 0
 	}
 	oben := unten - gtx.Dp(8) - rest - listeH
 	if oben < y {
@@ -429,51 +574,70 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 	ly := oben + trennH/2
 	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(x-gtx.Dp(8), ly, x+breite+gtx.Dp(8), ly+gtx.Dp(1))).Op())
 	y = oben + trennH
-	y += e.abschnittKopf(gtx, &k.kopf, i18n.T("Layers"), zu, x, y, breite) + gtx.Dp(12)
+	// Kopf: Überschrift links, Deckkraft der gewählten Ebene rechts in derselben Zeile (Punkt 4).
+	feldB := gtx.Dp(70)
+	labelB := e.feldTextBreite(gtx, i18n.T("Opacity"), 13)
+	kopfB := breite
+	if !zu {
+		kopfB = breite - feldB - labelB - gtx.Dp(16)
+	}
+	h := e.abschnittKopf(gtx, &k.kopf, i18n.T("Layers"), zu, x, y, kopfB)
 	if zu {
-		return y
+		return y + h + gtx.Dp(12)
 	}
 	k.gezeigt = true
-
-	// Deckkraft der gewählten Ebene
-	e.seiteText(gtx, i18n.T("Opacity"), 13, farbeNebentext, image.Pt(x, y+gtx.Dp(5)), spalte-gtx.Dp(4), 1)
-	k.deck.rahmen = image.Rect(x+spalte, y, x+spalte+gtx.Dp(70), y+fh)
+	fy := y + h/2 - fh/2
+	e.seiteText(gtx, i18n.T("Opacity"), 13, farbeNebentext, image.Pt(x+breite-feldB-gtx.Dp(8)-labelB, fy+gtx.Dp(5)), labelB, 1)
+	k.deck.rahmen = image.Rect(x+breite-feldB, fy, x+breite, fy+fh)
 	e.zeichneEingabe(gtx, &k.deck)
-	y += fh + gtx.Dp(10)
+	y = fy + fh + gtx.Dp(8)
 
-	hinweis := i18n.T("Redaction is part of the image (permanent). Hidden layers stay in the working file.")
-	x0 := x - gtx.Dp(8) // Zeilen reichen etwas über den Innenrand hinaus (Muster v2)
-	k.liste = image.Rect(x0, y, x+breite+gtx.Dp(8), y+listeH)
-	// Wahl per Tastatur oder Knopf: zur gewählten Zeile blättern.
+	k.liste = image.Rect(x0, y, x0+m.breite, y+listeH)
+	// Wahl per Tastatur, Knopf oder auf der Leinwand: zur gewählten Zeile blättern (Punkt 8).
+	if e.s.Auswahl != k.letzteAuswahl {
+		k.letzteAuswahl, k.zeigeGewaehlte = e.s.Auswahl, e.s.Auswahl != 0
+	}
 	if k.zeigeGewaehlte {
 		k.zeigeGewaehlte = false
-		if i := zeileZumZeigen(zeilen); i >= 0 { // zur Hauptauswahl, nicht zur untersten gewählten (F-945)
-			k.versatz = blaetternZu(k.versatz, i, k.zeileH, k.liste.Dy())
+		if r, ok := eintragZumZeigen(eintraege, zeilen); ok { // zur Hauptauswahl, nicht zur untersten gewählten (F-945)
+			k.versatz = blaetternZuRahmen(k.versatz, r.Min.Y, r.Max.Y, k.liste.Dy())
 		}
 	}
 	k.versatz = max(0, min(k.versatz, k.inhaltH-k.liste.Dy()))
+	versatz := image.Pt(k.liste.Min.X, y-k.versatz)
+	nachID := map[int]canvas.EbenenZeile{}
+	for _, z := range zeilen {
+		nachID[z.ID] = z
+		k.namen = append(k.namen, e.ebenenName(z))
+	}
+	k.namen = append(k.namen, i18n.T("Image"))
 
 	lc := clip.Rect(k.liste).Push(gtx.Ops)
-	for i := 0; i <= len(zeilen); i++ {
-		r := image.Rect(k.liste.Min.X, y+i*k.zeileH-k.versatz, k.liste.Max.X, y+(i+1)*k.zeileH-k.versatz)
-		if i < len(zeilen) {
-			z := zeilen[i]
-			name := e.ebenenName(z)
-			k.namen = append(k.namen, name)
-			if r.Max.Y > k.liste.Min.Y && r.Min.Y < k.liste.Max.Y {
-				e.zeichneEbenenZeile(gtx, z, name, r)
-			}
-			k.zeilen = append(k.zeilen, ebenenZeileLage{id: z.ID, rahmen: r})
+	for _, ka := range kaesten {
+		r := ka.rahmen.Add(versatz)
+		k.kaesten = append(k.kaesten, ebenenKasten{gruppe: ka.gruppe, rahmen: r})
+		f := gruppenFarbe(ka.gruppe)
+		f.A = 0xB0
+		paint.FillShape(gtx.Ops, f, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+	}
+	for _, z := range eintraege {
+		z.rahmen = z.rahmen.Add(versatz)
+		k.zeilen = append(k.zeilen, z)
+		if z.rahmen.Max.Y <= k.liste.Min.Y || z.rahmen.Min.Y >= k.liste.Max.Y {
 			continue
 		}
-		k.namen = append(k.namen, i18n.T("Image"))
-		if r.Max.Y > k.liste.Min.Y && r.Min.Y < k.liste.Max.Y {
-			e.zeichneBildZeile(gtx, r)
+		switch z.art {
+		case eintragZeile:
+			ez := nachID[z.id]
+			e.zeichneEbenenZeile(gtx, ez, e.ebenenName(ez), z.rahmen)
+		case eintragKopf:
+			e.zeichneGruppenKopf(gtx, z)
+		case eintragBild:
+			e.zeichneBildZeile(gtx, z.rahmen)
 		}
-		k.zeilen = append(k.zeilen, ebenenZeileLage{rahmen: r})
 	}
 	if k.druck.zieht { // Einfügestelle
-		ly := y + k.druck.slot*k.zeileH - k.versatz
+		ly := k.druck.linieY - m.abstand/2
 		paint.FillShape(gtx.Ops, farbeAkzent, clip.Rect(image.Rect(k.liste.Min.X, ly-gtx.Dp(1), k.liste.Max.X, ly+gtx.Dp(1))).Op())
 	}
 	// Ereignisfläche der Liste: unter den Feldern der Zeile (Namensfeld), weil vorher angemeldet.
@@ -482,9 +646,9 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 	ec.Pop()
 	if e.ebenen.umbenennen != 0 {
 		for _, z := range k.zeilen {
-			if z.id == e.ebenen.umbenennen {
-				k.name.rahmen = image.Rect(z.rahmen.Min.X+k.augeB+gtx.Dp(ebeneVorschauB)+gtx.Dp(10), z.rahmen.Min.Y+gtx.Dp(4),
-					z.rahmen.Max.X-k.augeB, z.rahmen.Max.Y-gtx.Dp(4))
+			if z.art == eintragZeile && z.id == e.ebenen.umbenennen {
+				l := ebenenSpalten(gtx, z.rahmen, k.augeB)
+				k.name.rahmen = image.Rect(l.name, z.rahmen.Min.Y+gtx.Dp(6), z.rahmen.Max.X-k.augeB, z.rahmen.Max.Y-gtx.Dp(6))
 				e.zeichneEingabe(gtx, &k.name)
 			}
 		}
@@ -492,56 +656,66 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 	lc.Pop()
 	y = k.liste.Max.Y + gtx.Dp(8)
 
-	// Knöpfe ↑ ↓ Doppeln Löschen
+	// Symbolknöpfe ↑ ↓ Doppeln Löschen, rechts die Zahl der Ebenen (Punkt 7)
 	kann := []bool{e.s.KannEbeneSchritt(1), e.s.KannEbeneSchritt(-1), e.s.KannEbene(), e.s.KannLoeschen()}
+	symbole := []icons.Symbol{icons.Hoch, icons.Runter, icons.Doppeln, icons.Loeschen}
 	bx := x
 	for j := 0; j < ebKnopfAnzahl; j++ {
-		b := fh + gtx.Dp(4)
-		text := ""
-		switch j {
-		case ebKnopfDoppeln:
-			text = i18n.T("Duplicate")
-		case ebKnopfLoeschen:
-			text = i18n.T("Delete")
+		if j == ebKnopfDoppeln {
+			bx += gtx.Dp(8)
 		}
-		if text != "" {
-			b = e.feldTextBreite(gtx, text, 13) + gtx.Dp(20)
-		}
-		r := image.Rect(bx, y, bx+b, y+fh)
-		bx = r.Max.X + gtx.Dp(6)
+		r := image.Rect(bx, y, bx+gtx.Dp(32), y+fh)
+		bx = r.Max.X + gtx.Dp(4)
 		k.knopfRahmen[j] = r
 		e.knopfFlaeche(gtx, &k.knoepfe[j], r, false, kann[j])
 		vorn := farbeText
 		if !kann[j] {
 			vorn = farbeNebentext
 		}
-		switch j {
-		case ebKnopfHoch:
-			zeichneSymbol(gtx, icons.Hoch, r.Min.Add(image.Pt((r.Dx()-gtx.Dp(16))/2, (r.Dy()-gtx.Dp(16))/2)), gtx.Dp(16), vorn, vorn)
-		case ebKnopfRunter:
-			zeichneSymbol(gtx, icons.Runter, r.Min.Add(image.Pt((r.Dx()-gtx.Dp(16))/2, (r.Dy()-gtx.Dp(16))/2)), gtx.Dp(16), vorn, vorn)
-		default:
-			e.textMittig(gtx, text, 13, vorn, r)
-		}
+		s := gtx.Dp(18)
+		zeichneSymbol(gtx, symbole[j], r.Min.Add(image.Pt((r.Dx()-s)/2, (r.Dy()-s)/2)), s, vorn, vorn)
 		e.knopfAn(gtx, &k.knoepfe[j], r)
 	}
+	zahl := fmt.Sprintf(i18n.N("%d layer", "%d layers", len(zeilen)), len(zeilen))
+	zb := e.feldTextBreite(gtx, zahl, 12)
+	e.seiteText(gtx, zahl, 12, farbeNebentext, image.Pt(x+breite-zb, y+gtx.Dp(6)), zb, 1)
 	y += fh + gtx.Dp(8)
 	k.hinweisY = y
-	y += e.seiteText(gtx, hinweis, 12, farbeNebentext, image.Pt(x, y), breite, 3)
+	y += e.seiteText(gtx, i18n.T("Redaction is part of the image (permanent)."), 12, farbeNebentext, image.Pt(x, y), breite, 2)
 	return y
+}
+
+// eintragZumZeigen ist der Eintrag der Hauptauswahl, bei eingeklappter Gruppe ihre Kopfzeile.
+func eintragZumZeigen(ein []ebenenZeileLage, zeilen []canvas.EbenenZeile) (image.Rectangle, bool) {
+	i := zeileZumZeigen(zeilen)
+	if i < 0 {
+		return image.Rectangle{}, false
+	}
+	id := zeilen[i].ID
+	for _, z := range ein {
+		if z.art == eintragZeile && z.id == id {
+			return z.rahmen, true
+		}
+	}
+	for _, z := range ein {
+		if z.art == eintragKopf && slices.Contains(z.ids, id) {
+			return z.rahmen, true
+		}
+	}
+	return image.Rectangle{}, false
 }
 
 // farbeAuswahlWeitere ist der Grund weiterer gewählter Zeilen: das Grün der Auswahl, halb durchscheinend.
 var farbeAuswahlWeitere = color.NRGBA{R: farbeAuswahl.R, G: farbeAuswahl.G, B: farbeAuswahl.B, A: 0x70}
 
-// gruppenFarben sind die Farben der Gruppenstreifen, reihum nach der Kennung (deutlich auf dem dunklen Grund und neben
+// gruppenFarben sind die Farben der Gruppenkästen, reihum nach der Kennung (deutlich auf dem dunklen Grund und neben
 // dem Grün der Auswahl).
 var gruppenFarben = []color.NRGBA{
 	{R: 0xF2, G: 0x8C, B: 0x28, A: 0xFF}, {R: 0x4A, G: 0x9E, B: 0xF0, A: 0xFF}, {R: 0xD0, G: 0x5C, B: 0xE3, A: 0xFF},
 	{R: 0xF2, G: 0xC9, B: 0x4C, A: 0xFF}, {R: 0xEF, G: 0x5B, B: 0x5B, A: 0xFF}, {R: 0x5F, G: 0xD3, B: 0xC4, A: 0xFF},
 }
 
-// gruppenFarbe ist die Farbe des Streifens der Gruppe g (g ≥ 1).
+// gruppenFarbe ist die Farbe des Kastens der Gruppe g (g ≥ 1).
 func gruppenFarbe(g int) color.NRGBA { return gruppenFarben[(g-1)%len(gruppenFarben)] }
 
 // ebenenZeilenGrund ist der Grund einer gewählten Zeile: die Hauptauswahl kräftig, weitere gewählte schwächer, damit
@@ -556,11 +730,15 @@ func ebenenZeilenGrund(z canvas.EbenenZeile) (color.NRGBA, bool) {
 	return color.NRGBA{}, false
 }
 
-// zeileZumZeigen ist die Zeile, zu der die Liste nach einer Wahl per Tastatur blättert: die der Hauptauswahl (-1: keine).
 // blaetternZu liefert den Versatz der Ebenenliste (Höhe hoehe, Zeilen zu zeileH), bei dem Zeile i ganz sichtbar ist:
 // unverändert, wenn sie es schon ist, sonst so wenig wie möglich verschoben (F-974).
 func blaetternZu(versatz, i, zeileH, hoehe int) int {
-	oben, unten := i*zeileH, (i+1)*zeileH
+	return blaetternZuRahmen(versatz, i*zeileH, (i+1)*zeileH, hoehe)
+}
+
+// blaetternZuRahmen ist blaetternZu für einen Eintrag von oben bis unten (Inhaltskoordinaten, mit dem Versatz gezeichnet:
+// oben − versatz ist die Lage in der Liste).
+func blaetternZuRahmen(versatz, oben, unten, hoehe int) int {
 	switch {
 	case oben < versatz:
 		return oben
@@ -570,6 +748,7 @@ func blaetternZu(versatz, i, zeileH, hoehe int) int {
 	return versatz
 }
 
+// zeileZumZeigen ist die Zeile, zu der die Liste nach einer Wahl blättert: die der Hauptauswahl (-1: keine).
 func zeileZumZeigen(zeilen []canvas.EbenenZeile) int {
 	for i, z := range zeilen {
 		if z.Haupt {
@@ -579,45 +758,137 @@ func zeileZumZeigen(zeilen []canvas.EbenenZeile) int {
 	return -1
 }
 
-// zeichneEbenenZeile zeichnet eine Ebene: Grund (gewählt grün), Auge, Vorschau, Name, Schloss.
+// ebenenLage sind die Spalten einer Zeile im Fenster (Punkt 2).
+type ebenenLage struct {
+	vorschau image.Rectangle
+	art      image.Point // links oben des Symbols der Art
+	name     int         // linker Rand des Namens
+}
+
+// ebenenSpalten legt Auge (links, augeB), Vorschau, Symbol der Art und Namen einer Zeile r fest.
+func ebenenSpalten(gtx layout.Context, r image.Rectangle, augeB int) ebenenLage {
+	vb, vh := gtx.Dp(ebeneVorschauB), gtx.Dp(ebeneVorschauH)
+	v := image.Rect(r.Min.X+augeB+gtx.Dp(2), r.Min.Y+(r.Dy()-vh)/2, r.Min.X+augeB+gtx.Dp(2)+vb, r.Min.Y+(r.Dy()+vh)/2)
+	a := image.Pt(v.Max.X+gtx.Dp(8), r.Min.Y+(r.Dy()-gtx.Dp(ebeneArtDp))/2)
+	return ebenenLage{vorschau: v, art: a, name: a.X + gtx.Dp(ebeneArtDp) + gtx.Dp(6)}
+}
+
+// karte zeichnet den Grund einer Zeile mit feiner Umrandung (Punkt 1); gewählt grün.
+func karte(gtx layout.Context, r image.Rectangle, grund, rand color.NRGBA) {
+	paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
+	paint.FillShape(gtx.Ops, rand, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+}
+
+// ebenenMerkzeichen sind die Merkzeichen einer Zeile (Punkt 3): „fx“ bei Schatten, die Deckkraft unter 100 %.
+func ebenenMerkzeichen(eb document.Ebene) string {
+	var teile []string
+	if eb.Schatten.An {
+		teile = append(teile, "fx")
+	}
+	if d := eb.Deckkraft(); d < 100 {
+		teile = append(teile, fmt.Sprintf(i18n.TK("status bar", "%d%%"), d))
+	}
+	return strings.Join(teile, "  ")
+}
+
+// zeichneEbenenZeile zeichnet eine Ebene als Karte: Auge, Vorschau, Symbol der Art, Name, Merkzeichen, Schloss.
 func (e *editor) zeichneEbenenZeile(gtx layout.Context, z canvas.EbenenZeile, name string, r image.Rectangle) {
 	k := &e.ebenen
-	if grund, ok := ebenenZeilenGrund(z); ok {
-		paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
+	grund, rand := farbeKarte, farbeKarteRand
+	if g, ok := ebenenZeilenGrund(z); ok {
+		grund, rand = g, farbeGruenText
+		if !z.Haupt {
+			rand = farbeKarteRand
+		}
 	}
-	if z.Gruppe != 0 { // Mitglied einer Gruppe: farbiger Streifen am linken Rand (ADR-0044 Punkt 5)
-		paint.FillShape(gtx.Ops, gruppenFarbe(z.Gruppe), clip.Rect(image.Rect(r.Min.X, r.Min.Y, r.Min.X+gtx.Dp(3), r.Max.Y)).Op())
-	}
-	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(r.Min.X, r.Max.Y-gtx.Dp(1), r.Max.X, r.Max.Y)).Op())
-	vorn := farbeText
+	karte(gtx, r, grund, rand)
+	vorn, blass := farbeText, farbeNebentext
 	if z.Ebene.Ausgeblendet {
 		vorn = farbeNebentext
 	}
-	s := gtx.Dp(16)
+	if z.Haupt && z.Gewaehlt {
+		blass = farbeText
+	}
+	s := gtx.Dp(18)
 	auge := icons.Sichtbar
 	if z.Ebene.Ausgeblendet {
 		auge = icons.Verborgen
 	}
 	zeichneSymbol(gtx, auge, image.Pt(r.Min.X+(k.augeB-s)/2+gtx.Dp(2), r.Min.Y+(r.Dy()-s)/2), s, vorn, vorn)
-	v := image.Rect(r.Min.X+k.augeB+gtx.Dp(4), r.Min.Y+(r.Dy()-gtx.Dp(ebeneVorschauH))/2,
-		r.Min.X+k.augeB+gtx.Dp(4)+gtx.Dp(ebeneVorschauB), r.Min.Y+(r.Dy()+gtx.Dp(ebeneVorschauH))/2)
-	e.zeichneVorschau(gtx, z.Objekt, v)
-	if z.ID != k.umbenennen {
-		e.seiteText(gtx, name, 13, vorn, image.Pt(v.Max.X+gtx.Dp(10), r.Min.Y+(r.Dy()-gtx.Dp(17))/2),
-			r.Max.X-k.augeB-v.Max.X-gtx.Dp(12), 1)
+	l := ebenenSpalten(gtx, r, k.augeB)
+	if z.Ebene.Ausgeblendet { // die ganze Zeile blass (Punkt 1)
+		po := paint.PushOpacity(gtx.Ops, 0.45)
+		e.zeichneVorschau(gtx, z.Objekt, l.vorschau)
+		po.Pop()
+	} else {
+		e.zeichneVorschau(gtx, z.Objekt, l.vorschau)
 	}
-	schloss := farbeLinie
+	zeichneSymbol(gtx, werkzeugSymbol(z.Art), l.art, gtx.Dp(ebeneArtDp), blass, blass)
+	merk := ebenenMerkzeichen(z.Ebene)
+	mb := 0
+	if merk != "" {
+		mb = e.feldTextBreite(gtx, merk, 11)
+		e.seiteText(gtx, merk, 11, blass, image.Pt(r.Max.X-k.augeB-gtx.Dp(4)-mb, r.Min.Y+(r.Dy()-gtx.Dp(15))/2), mb, 1)
+		mb += gtx.Dp(6)
+	}
+	if z.ID != k.umbenennen {
+		e.seiteText(gtx, name, 13, vorn, image.Pt(l.name, r.Min.Y+(r.Dy()-gtx.Dp(17))/2),
+			r.Max.X-k.augeB-l.name-gtx.Dp(4)-mb, 1)
+	}
+	schloss := farbeSchlossOffen
 	if z.Ebene.Gesperrt {
 		schloss = farbeText
 	}
 	zeichneSymbol(gtx, icons.Sperren, image.Pt(r.Max.X-k.augeB+(k.augeB-s)/2-gtx.Dp(2), r.Min.Y+(r.Dy()-s)/2), s, schloss, schloss)
 }
 
-// zeichneBildZeile zeichnet die unterste Zeile: das Bild mit Schloss, ohne Aktionen.
+// zeichneGruppenKopf zeichnet die Kopfzeile eines Gruppenkastens (Punkt 5): Auge und Schloss für alle Mitglieder,
+// Dreieck, „Gruppe · N Objekte“ in der Farbe der Gruppe.
+func (e *editor) zeichneGruppenKopf(gtx layout.Context, z ebenenZeileLage) {
+	k := &e.ebenen
+	r := z.rahmen
+	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(r).Op())
+	s := gtx.Dp(16)
+	verborgen := e.s.GruppeAlleAn(z.gruppe, canvas.SchalterAusblenden)
+	auge, vorn := icons.Sichtbar, farbeText
+	if verborgen {
+		auge, vorn = icons.Verborgen, farbeNebentext
+	}
+	zeichneSymbol(gtx, auge, image.Pt(r.Min.X+(k.augeB-s)/2+gtx.Dp(2), r.Min.Y+(r.Dy()-s)/2), s, vorn, vorn)
+	f := gruppenFarbe(z.gruppe)
+	// Dreieck: ▾ offen, ▸ eingeklappt
+	m := f32.Pt(float32(r.Min.X+k.augeB+gtx.Dp(8)), float32(r.Min.Y+r.Dy()/2))
+	d := float32(gtx.Dp(4))
+	var pf clip.Path
+	pf.Begin(gtx.Ops)
+	if k.eingeklappt[z.gruppe] {
+		pf.MoveTo(m.Add(f32.Pt(-d/2, -d)))
+		pf.LineTo(m.Add(f32.Pt(d/2+1, 0)))
+		pf.LineTo(m.Add(f32.Pt(-d/2, d)))
+	} else {
+		pf.MoveTo(m.Add(f32.Pt(-d, -d/2)))
+		pf.LineTo(m.Add(f32.Pt(d, -d/2)))
+		pf.LineTo(m.Add(f32.Pt(0, d/2+1)))
+	}
+	pf.Close()
+	paint.FillShape(gtx.Ops, f, clip.Outline{Path: pf.End()}.Op())
+	text := fmt.Sprintf(i18n.N("Group · %d object", "Group · %d objects", len(z.ids)), len(z.ids))
+	tx := r.Min.X + k.augeB + gtx.Dp(18)
+	e.seiteText(gtx, text, 12, f, image.Pt(tx, r.Min.Y+(r.Dy()-gtx.Dp(16))/2), r.Max.X-k.augeB-tx, 1)
+	schloss := farbeSchlossOffen
+	if e.s.GruppeAlleAn(z.gruppe, canvas.SchalterSperren) {
+		schloss = farbeText
+	}
+	zeichneSymbol(gtx, icons.Sperren, image.Pt(r.Max.X-k.augeB+(k.augeB-s)/2-gtx.Dp(2), r.Min.Y+(r.Dy()-s)/2), s, schloss, schloss)
+}
+
+// zeichneBildZeile zeichnet die unterste Zeile: das Bild mit Zusatz „Hintergrund“ und geschlossenem Schloss, ohne
+// Auge und ohne Aktionen (Punkt 6).
 func (e *editor) zeichneBildZeile(gtx layout.Context, r image.Rectangle) {
 	k := &e.ebenen
-	v := image.Rect(r.Min.X+k.augeB+gtx.Dp(4), r.Min.Y+(r.Dy()-gtx.Dp(ebeneVorschauH))/2,
-		r.Min.X+k.augeB+gtx.Dp(4)+gtx.Dp(ebeneVorschauB), r.Min.Y+(r.Dy()+gtx.Dp(ebeneVorschauH))/2)
+	karte(gtx, r, farbeKarte, farbeKarteRand)
+	l := ebenenSpalten(gtx, r, k.augeB)
+	v := l.vorschau
 	paint.FillShape(gtx.Ops, color.NRGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}, clip.Rect(v).Op())
 	if g := e.bildOp.Size(); g.X > 0 && g.Y > 0 {
 		f := math.Min(float64(v.Dx())/float64(g.X), float64(v.Dy())/float64(g.Y))
@@ -627,11 +898,45 @@ func (e *editor) zeichneBildZeile(gtx layout.Context, r image.Rectangle) {
 		bildIn(gtx, e.bildOp, ziel, paint.FilterLinear)
 	}
 	paint.FillShape(gtx.Ops, farbeLinie, clip.Stroke{Path: clip.Rect(v).Path(), Width: float32(gtx.Dp(1))}.Op())
-	e.seiteText(gtx, i18n.T("Image"), 13, farbeText, image.Pt(v.Max.X+gtx.Dp(10), r.Min.Y+(r.Dy()-gtx.Dp(17))/2),
-		r.Max.X-k.augeB-v.Max.X-gtx.Dp(12), 1)
-	s := gtx.Dp(16)
+	zeichneSymbol(gtx, icons.GanzesBild, l.art, gtx.Dp(ebeneArtDp), farbeNebentext, farbeNebentext)
+	name := i18n.T("Image")
+	nb := e.feldTextBreite(gtx, name, 13)
+	ty := r.Min.Y + (r.Dy()-gtx.Dp(17))/2
+	e.seiteText(gtx, name, 13, farbeText, image.Pt(l.name, ty), r.Max.X-k.augeB-l.name, 1)
+	zx := l.name + nb + gtx.Dp(8)
+	if zx < r.Max.X-k.augeB {
+		e.seiteText(gtx, i18n.T("Background"), 11, farbeNebentext, image.Pt(zx, ty+gtx.Dp(2)), r.Max.X-k.augeB-zx, 1)
+	}
+	s := gtx.Dp(18)
 	zeichneSymbol(gtx, icons.Sperren, image.Pt(r.Max.X-k.augeB+(k.augeB-s)/2-gtx.Dp(2), r.Min.Y+(r.Dy()-s)/2), s,
-		farbeNebentext, farbeNebentext)
+		farbeText, farbeText)
+}
+
+// zeichneEbenenZeigen zeigt auf der Leinwand das Objekt der Zeile unter dem Zeiger, über einer Kopfzeile alle
+// Mitglieder, mit dünnem orangem Rahmen (ADR-0032 Nachtrag 1 Punkt 8).
+func (e *editor) zeichneEbenenZeigen(gtx layout.Context) {
+	k := &e.ebenen
+	if !k.ueberHat || !k.gezeigt || e.bibl.offen {
+		return
+	}
+	ids := k.ueber.ids
+	if k.ueber.art == eintragZeile {
+		ids = []int{k.ueber.id}
+	}
+	fe := func(p document.Punkt) image.Point {
+		q := e.s.Abb.ZuFenster(e.s.D.ZuAnsicht(p))
+		return image.Pt(int(math.Round(q.X)), int(math.Round(q.Y)))
+	}
+	for _, id := range ids {
+		o, ok := e.s.D.Objekt(id)
+		if !ok {
+			continue
+		}
+		for _, g := range auswahlRechtecke(o) {
+			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon().Inset(-gtx.Dp(4))
+			rahmen(gtx.Ops, r, gtx.Dp(1), farbeAkzent)
+		}
+	}
 }
 
 // zeichneVorschau zeichnet o verkleinert und mittig in v auf hellem Grund, mit denselben Zeichenwegen wie die Leinwand
@@ -680,4 +985,13 @@ func (e *editor) zeichneVorschau(gtx layout.Context, o document.Objekt, v image.
 	e.zeichneObjekt(gtx, o, an, sicht, true)
 	t.Pop()
 	c.Pop()
+}
+
+// gruppieren macht die gewählten zu einer Gruppe (Strg+G). Holt das die Mitglieder in der Stapelfolge zusammen, sagt
+// es die Fußzeile in einem Satz (ADR-0044 Nachtrag 4 Punkt 1: dezent, aber sichtbar).
+func (e *editor) gruppieren() {
+	ok, umgestellt := e.s.GruppierenZusammen()
+	if ok && umgestellt {
+		e.melde(i18n.T("Grouped. The members now lie together under the topmost one; Ctrl+Z undoes it."), false)
+	}
 }

@@ -122,7 +122,7 @@
     "name": "GR18 Strg+G ohne Handlung",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\treturn func(layout.Context) { e.s.Gruppieren() }",
+    "alt": "\t\treturn func(layout.Context) { e.gruppieren() }",
     "neu": "\t\treturn func(layout.Context) {}"
   },
   {

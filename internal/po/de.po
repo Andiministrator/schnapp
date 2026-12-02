@@ -1046,8 +1046,6 @@ msgstr "Bild↑"
 msgid "PgDn"
 msgstr "Bild↓"
 
-msgid "Redaction is part of the image (permanent). Hidden layers stay in the working file."
-msgstr "Schwärzen ist Teil des Bilds (endgültig). Ausgeblendete Ebenen bleiben in der Arbeitsdatei."
 
 msgid "Step %d"
 msgstr "Nummer %d"
@@ -2752,3 +2750,22 @@ msgstr "Höchstens %d Aufnahmen lassen sich auf einmal ziehen."
 
 msgid "Preparing the drag took too long; the target received nothing."
 msgstr "Das Vorbereiten des Ziehens dauerte zu lange, das Ziel hat nichts bekommen."
+
+msgid "%d layer"
+msgid_plural "%d layers"
+msgstr[0] "%d Ebene"
+msgstr[1] "%d Ebenen"
+
+msgid "Group · %d object"
+msgid_plural "Group · %d objects"
+msgstr[0] "Gruppe · %d Objekt"
+msgstr[1] "Gruppe · %d Objekte"
+
+msgid "Redaction is part of the image (permanent)."
+msgstr "Schwärzen ist Teil des Bilds (endgültig)."
+
+msgid "Background"
+msgstr "Hintergrund"
+
+msgid "Grouped. The members now lie together under the topmost one; Ctrl+Z undoes it."
+msgstr "Gruppiert. Die Mitglieder liegen jetzt zusammen unter dem obersten; Strg+Z nimmt es zurück."
