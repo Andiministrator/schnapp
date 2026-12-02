@@ -1,6 +1,28 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+
+## Textfeld und ein Werkzeug für Text und Sprechblase (02.12.2026, Karte #320, ADR-0021 Nachtrag 30)
+
+- **Ein Absatz „gespeichert, aber nicht angewendet“ ist ein Versprechen an ältere Leser.** `s:umbruch` stand seit
+  Nachtrag 10 im Format; ihn anzuwenden heißt: neue FormatVersion, und ältere Dateien lesen den Wert als 0 — sonst
+  sähe eine Datei je nach Programmstand verschieden aus.
+- **Zeilen, die irgendwo am Inhalt geteilt werden, über eine Funktion holen.** Alle Wege (Renderer, Editor, SVG,
+  Schild, Striche) liefen schon über `Zeilen()`/`textZeilen`; der Umbruch war deshalb eine Ersetzung von `t.Inhalt`
+  durch `t.gesetzt(s)` an vier Stellen. Vor so einer Änderung `git grep '\.Inhalt'` über alle Pakete.
+- **Tests, die drücken und tippen, ohne loszulassen, binden das Anlegen an den Druck.** Das Textfeld entsteht deshalb
+  weiter beim Druck und wird beim Ziehen zum Feld (`textZieht`) — ein Umbau auf „anlegen beim Loslassen“ hätte Dutzende
+  Tests umgeworfen und ein verlorenes Loslassen (Zeiger-Cancel) offen gelassen. Der Merker braucht ein Zurücksetzen bei
+  jedem Druck und beim Abbrechen.
+- **Zufallstests für Umbruch prüfen die Eigenschaft, nicht die Vermutung.** Drei Fehlschläge waren Testfehler:
+  zerteilte lange Wörter, doppelte Leerzeichen, ein Satzteil zweimal im Inhalt. „Gierig“ ist nur mit einfachen
+  Leerzeichen und ganzen Wörtern eindeutig prüfbar.
+- **Mutanten auf Hilfslinien brauchen eine Lage, an der die Linie wirklich entstünde.** `linienAmGriff` filtert schon
+  nach der Lage des Griffs; der erste Test zog nur in die Nähe einer Kante und ließ den Mutanten überleben.
+- **Absolute Pfade in Kommentaren von Drehbüchern sind ein Leck.** Der Hinweis „vorher colors.ini entfernen“ stand mit
+  `/home/<name>/…` im Kopf und fiel erst beim Prüfmuster vor dem Push auf; im Repo immer relativ zum Projekt.
+- **Ein Werkzeug ohne Knopf braucht trotzdem einen Weg per Maus:** `TestJedeTasteAuchPerMaus` zählt Knöpfe; die
+  Sprechblase (K) behält ihren Eintrag im Menü „Werkzeuge“ und damit auch ihre Zeile in der Übersicht F1.
 
 ## Farbpaar und Paletten (02.12.2026, Karte #317, ADR-0021 Nachtrag 29)
 
