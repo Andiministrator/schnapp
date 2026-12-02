@@ -10,8 +10,8 @@
     "name": "Z2 eine Aufnahme ohne PNG (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\tmimes = []string{mimeURIListe, mimePNG}",
-    "neu": "\t\tmimes = []string{mimeURIListe}"
+    "alt": "\tif len(auftraege) == 1 {\n\t\tmimes = append(mimes, mimePNG)",
+    "neu": "\tif false {\n\t\tmimes = append(mimes, mimePNG)"
   },
   {
     "name": "Z3 Kopie nicht privat (Karte #340)",
