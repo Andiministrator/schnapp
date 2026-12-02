@@ -28,7 +28,7 @@ func (e *editor) festeBreiteAuswerten(gtx layout.Context) {
 }
 
 // zeichneFesteBreite zeichnet die Zeile „[ ] Fixed width: 230 px“ bei y und liefert das neue y.
-func (e *editor) zeichneFesteBreite(gtx layout.Context, x, y, spalte int) int {
+func (e *editor) zeichneFesteBreite(gtx layout.Context, x, y, breite int) int {
 	hoch := gtx.Dp(26)
 	q := gtx.Dp(18)
 	kr := image.Rect(x, y+(hoch-q)/2, x+q, y+(hoch-q)/2+q)
@@ -38,8 +38,8 @@ func (e *editor) zeichneFesteBreite(gtx layout.Context, x, y, spalte int) int {
 	if an {
 		text = fmt.Sprintf(i18n.T("Fixed width: %d px"), int(math.Round(b)))
 	}
-	e.seiteText(gtx, text, 13, farbeText, image.Pt(kr.Max.X+gtx.Dp(8), y+gtx.Dp(4)), spalte, 1)
-	e.feld.rahmen = image.Rect(x, y, x+spalte+gtx.Dp(40), y+hoch)
+	e.seiteText(gtx, text, 13, farbeText, image.Pt(kr.Max.X+gtx.Dp(8), y+gtx.Dp(4)), breite-q-gtx.Dp(8), 1)
+	e.feld.rahmen = image.Rect(x, y, x+breite, y+hoch)
 	seiteKnopf(gtx, &e.feld.knopf, e.feld.rahmen)
 	return y + hoch + gtx.Dp(10)
 }

@@ -1169,3 +1169,9 @@ Sprechblase standen als zwei Knöpfe nebeneinander, obwohl die Sprechblase ein T
    (bisher hat Schnapp ihn nie gesetzt). Beispiel `testdata/format/text-wrap`.
 8. **Agenten:** `--annotate`/MCP `width` beim Typ `text` (Pixel der Ansicht wie `at`; ohne: frei).
 9. Umsetzung in drei Teilen: (a) Punkte 6 bis 8, (b) Punkte 2, 4 und 5, (c) Punkte 1 und 3.
+10. **Beim Umsetzen festgelegt:** Der Text entsteht wie bisher beim Druck; Ziehen bis zum Loslassen macht ihn zum
+    Feld (der Rahmen ist das Schild selbst), ein Druck oder Esc beendet das Aufziehen auch ohne Loslassen. Das Kästchen
+    „Fixed width“ steht unter „Spitze“ und „Shape“ und nennt die Breite („Fixed width: 400 px“). Der Knopf „Text“ zeigt
+    im Modus Sprechblase deren Symbol, sein Hinweis nennt beide Kürzel; das Menü „Werkzeuge“ behält den Eintrag
+    „Sprechblase“ (K), damit jede Taste auch per Maus erreichbar bleibt. Die rechte Leiste wird bei gewähltem Text um
+    eine Zeile (36 dp) höher; Drehbücher mit Leistenkoordinaten unter „Shape“ verschieben sich (neu fahren mit #428).

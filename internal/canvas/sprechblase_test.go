@@ -424,8 +424,23 @@ func TestSprechblaseSeitenleisteWerkzeug(t *testing.T) {
 	s := blasenSitzung(t)
 	s.SetzeWerkzeug(WerkzeugSprechblase)
 	i := s.Seitenleiste()
-	if !i.Farbe || !i.Text || i.Spitze || i.Strich || i.Werkzeug != WerkzeugSprechblase {
+	// Ohne Auswahl steht der Schalter „Spitze“ beim Werkzeug (ADR-0021 Nachtrag 30 Punkt 1), an.
+	if !i.Farbe || !i.Text || !i.Spitze || i.Strich || i.Werkzeug != WerkzeugSprechblase || !s.SpitzeAn() {
 		t.Errorf("Leiste %+v", i)
+	}
+	if s.SchalteSpitze() || s.Werkzeug != WerkzeugText || s.SpitzeAn() {
+		t.Errorf("Schalter ohne Text: Werkzeug %v, an %v; Soll Text, aus, ohne Änderung am Dokument", s.Werkzeug, s.SpitzeAn())
+	}
+	if !s.Seitenleiste().Spitze || !s.KannSpitze() {
+		t.Error("Werkzeug Text ohne Auswahl ohne Schalter")
+	}
+	s.SchalteSpitze()
+	if s.Werkzeug != WerkzeugSprechblase {
+		t.Errorf("zurück: Werkzeug %v", s.Werkzeug)
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	if s.Seitenleiste().Spitze || s.KannSpitze() {
+		t.Error("Auswählen ohne Text mit Schalter")
 	}
 }
 

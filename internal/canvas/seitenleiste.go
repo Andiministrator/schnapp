@@ -140,6 +140,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	i := SeitenInhalt{Werkzeug: s.Werkzeug, Farbe: farbWerkzeug(s.Werkzeug),
 		Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,
 		Freihand: s.Werkzeug == WerkzeugTextmarker, Lupenform: formWerkzeug(s.Werkzeug),
+		Spitze:     s.spitzeWerkzeug(), // Text oder Sprechblase für neue Texte (ADR-0021 Nachtrag 30 Punkt 1)
 		Blasenform: s.Werkzeug == WerkzeugSprechblase, Stempel: s.Werkzeug == WerkzeugStempel,
 		OhneSchatten: s.Werkzeug == WerkzeugSpotlight}
 	switch s.Werkzeug {

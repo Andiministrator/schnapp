@@ -443,8 +443,8 @@ msgstr "Ziehen zeichnet einen Pfeil. Umschalt: 45°-Schritte. Am mittleren Griff
 msgid "Drag to draw a rectangle. Shift: square."
 msgstr "Ziehen zeichnet ein Rechteck. Umschalt: Quadrat."
 
-msgid "Click to place text, or click a text to edit it."
-msgstr "Klick setzt einen Text, Klick auf einen Text bearbeitet ihn."
+msgid "Click to place text, drag for a text field of fixed width, or click a text to edit it."
+msgstr "Klick setzt einen Text, Ziehen ein Textfeld mit fester Breite, Klick auf einen Text bearbeitet ihn."
 
 msgid "Drag from the spot to point at; let go where the text goes. Or click to place a bubble, or click a text to edit it."
 msgstr "Ziehen von der Stelle, auf die die Blase zeigt, bis dorthin, wo der Text stehen soll. Klick setzt eine Blase, Klick auf einen Text bearbeitet ihn."

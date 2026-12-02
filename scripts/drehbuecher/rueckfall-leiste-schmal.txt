@@ -4,7 +4,7 @@
 # Fotos unter tmp/probe/fotos/<Zeitstempel>/ mit Read ansehen.
 # Die alte Knopfleiste, die in mehrere Zeilen umbrach, gibt es nicht mehr: Die Werkzeugleiste links ist 52 breit und
 # umbricht nie, die Menüzeile ist 30 hoch. Koordinaten bei 480 x 800: Werkzeugknöpfe x = 26, Stauchen y = 676,
-# Schwärzen y = 549 (seit Karte #330 sechzehn Werkzeuge, Knöpfe auf 37 px gestaucht); Menü Datei (62,15), Eintrag „Exportieren“ (100,230; seit den
+# Schwärzen y = 508 (seit Karte #320 wieder sechzehn Werkzeuge: die Sprechblase hat keinen Knopf mehr, Knöpfe gestaucht); Menü Datei (62,15), Eintrag „Exportieren“ (100,230; seit den
 # Karten #326, #335 und #341 stehen Öffnen, Neue Aufnahme, Neu aus Zwischenablage, Speichern und Speichern unter davor).
 # Lauf 8 (480x800): Werkzeugknopf weit unten klickbar (Stauchen), Hinweis in der Fußzeile gekürzt, Export per Menü ohne Portal
 warte 800
@@ -17,9 +17,9 @@ warte 200
 klick 26 676
 warte 300
 foto 01-stauchen-per-knopf
-zeiger 26 549
+zeiger 26 508
 warte 200
-klick 26 549
+klick 26 508
 warte 300
 foto 02-schwaerzen-per-knopf
 zeiger 62 15

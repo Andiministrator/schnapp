@@ -34,9 +34,14 @@ func TestJedeTasteAuchPerMaus(t *testing.T) {
 			}
 		}
 	}
+	// Werkzeuge per Maus: Knopf der Leiste oder Eintrag im Menü Werkzeuge (die Sprechblase hat nur den Eintrag und den
+	// Schalter „Spitze“, ADR-0021 Nachtrag 30 Punkt 1).
 	werkzeuge := map[canvas.Werkzeug]bool{}
 	for _, w := range e.werkzeugKnoepfe() {
 		werkzeuge[w.w] = true
+	}
+	for _, en := range e.menueEintraegeVon(menueWerkzeuge) {
+		werkzeuge[en.werkzeug] = werkzeuge[en.werkzeug] || en.hatWerkzeug
 	}
 	for _, ta := range tastenTabelle() {
 		name := tastenName(ta.filter)

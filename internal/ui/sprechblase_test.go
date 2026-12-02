@@ -46,11 +46,16 @@ func TestSprechblaseTasteKnopfMenueHilfe(t *testing.T) {
 	if !im {
 		t.Error("Sprechblase fehlt im Menü Werkzeuge")
 	}
-	// Reihenfolge der Leiste: direkt unter Text.
-	ws := l.e.werkzeugKnoepfe()
-	for i, w := range ws {
-		if w.w == canvas.WerkzeugText && ws[i+1].w != canvas.WerkzeugSprechblase {
-			t.Errorf("auf Text folgt %v, Soll die Sprechblase", ws[i+1].w)
+	// Kein eigener Knopf mehr: Der Knopf Text gilt für beide (ADR-0021 Nachtrag 30 Punkt 1); im Menü direkt unter Text.
+	for _, w := range l.e.werkzeugKnoepfe() {
+		if w.w == canvas.WerkzeugSprechblase {
+			t.Error("Sprechblase hat noch einen eigenen Knopf")
+		}
+	}
+	men := l.e.menueEintraegeVon(menueWerkzeuge)
+	for i, en := range men {
+		if en.hatWerkzeug && en.werkzeug == canvas.WerkzeugText && (i+1 >= len(men) || men[i+1].werkzeug != canvas.WerkzeugSprechblase) {
+			t.Error("im Menü folgt auf Text nicht die Sprechblase")
 		}
 	}
 	if werkzeugSymbol(canvas.WerkzeugSprechblase).Name != icons.Sprechblase.Name || icons.Sprechblase.Name == icons.Auswahl.Name {
@@ -109,16 +114,30 @@ func TestSprechblaseMausUndSchalter(t *testing.T) {
 	}
 }
 
-// Ein Objekt ohne Text zeigt den Schalter nicht (nur Werkzeug Sprechblase ohne Auswahl, Auswählen ohne Objekt).
+// Der Schalter steht bei einem gewählten Text und beim Textwerkzeug ohne Auswahl; dort schaltet ein Klick zwischen Text
+// und Sprechblase (ADR-0021 Nachtrag 30 Punkt 1). Auswählen ohne Objekt zeigt ihn nicht.
 func TestSprechblaseSchalterNurBeiText(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.Auswahl = 0
-	l.e.s.SetzeWerkzeug(canvas.WerkzeugSprechblase)
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugText)
 	l.setle()
-	if !l.e.spitze.rahmen.Empty() {
-		t.Error("Schalter ohne gewählten Text")
+	if l.e.spitze.rahmen.Empty() || l.e.s.SpitzeAn() {
+		t.Fatalf("Werkzeug Text: Schalter %v, an %v", l.e.spitze.rahmen, l.e.s.SpitzeAn())
+	}
+	mitte := l.e.spitze.rahmen.Min.Add(l.e.spitze.rahmen.Max).Div(2)
+	l.klick(mitte)
+	if l.e.s.Werkzeug != canvas.WerkzeugSprechblase || !l.e.s.SpitzeAn() {
+		t.Fatalf("nach Klick: Werkzeug %v", l.e.s.Werkzeug)
+	}
+	l.klick(mitte)
+	if l.e.s.Werkzeug != canvas.WerkzeugText {
+		t.Fatalf("nach zweitem Klick: Werkzeug %v", l.e.s.Werkzeug)
 	}
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
+	l.setle()
+	if !l.e.spitze.rahmen.Empty() {
+		t.Error("Schalter bei Auswählen ohne Objekt")
+	}
 	l.e.s.Auswahl = l.id
 	l.setle()
 	if l.e.spitze.rahmen.Empty() {

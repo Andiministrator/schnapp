@@ -108,6 +108,9 @@ func kantenName(k document.Kante) string {
 
 // werkzeugName ist der Name eines Werkzeugs (wie in der Werkzeugleiste und im Menü „Werkzeuge“).
 func (e *editor) werkzeugName(w canvas.Werkzeug) string {
+	if w == canvas.WerkzeugSprechblase { // Text mit Spitze, ohne eigenen Knopf (ADR-0021 Nachtrag 30 Punkt 1)
+		return i18n.T("Speech bubble")
+	}
 	for _, k := range e.werkzeugKnoepfe() {
 		if k.w == w {
 			return k.text
@@ -342,11 +345,11 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	if inhalt.Spitze { // Schalter „Spitze“ (ADR-0021 Nachtrag 13 Punkt 6)
 		y = e.zeichneSpitze(gtx, x, y, spalte)
 	}
-	if inhalt.FesteBreite { // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
-		y = e.zeichneFesteBreite(gtx, x, y, spalte)
-	}
 	if inhalt.Blasenform { // Form der Sprechblase (ADR-0051 Punkt 6)
 		y = e.zeichneBlasenform(gtx, x, y, breite, spalte)
+	}
+	if inhalt.FesteBreite { // Kästchen „Fixed width“ unter Spitze und Form (ADR-0021 Nachtrag 30 Punkt 5)
+		y = e.zeichneFesteBreite(gtx, x, y, breite)
 	}
 	if inhalt.Stempel { // Zeichen und Größe des Stempels (ADR-0052 Punkt 7)
 		y = e.zeichneStempelwahl(gtx, x, y, breite, spalte)

@@ -90,14 +90,24 @@ func (s *Sitzung) spitzeText() (document.Text, bool) {
 	return t, ist && o.Ebenenwerte().Bearbeitbar()
 }
 
-// KannSpitze meldet, ob der Schalter „Spitze“ wirkt: Ein Text ist gewählt oder in der Eingabe.
+// KannSpitze meldet, ob der Schalter „Spitze“ wirkt: Ein Text ist gewählt oder in der Eingabe, oder ohne ihn ist das
+// Textwerkzeug gewählt (dann schaltet er zwischen Text und Sprechblase, ADR-0021 Nachtrag 30 Punkt 1).
 func (s *Sitzung) KannSpitze() bool {
 	_, ok := s.spitzeText()
-	return ok && !s.Zieht() && !s.gesperrt()
+	return (ok || s.spitzeWerkzeug()) && !s.Zieht() && !s.gesperrt()
 }
 
-// SpitzeAn meldet, ob der gewählte Text eine Spitze hat.
+// spitzeWerkzeug meldet, ob der Schalter „Spitze“ dem Werkzeug gilt: kein Text gewählt, Werkzeug Text oder Sprechblase.
+func (s *Sitzung) spitzeWerkzeug() bool {
+	_, ok := s.spitzeText()
+	return !ok && s.Auswahl == 0 && (s.Werkzeug == WerkzeugText || s.Werkzeug == WerkzeugSprechblase)
+}
+
+// SpitzeAn meldet, ob der gewählte Text eine Spitze hat; ohne ihn, ob das Werkzeug Sprechblasen setzt.
 func (s *Sitzung) SpitzeAn() bool {
+	if s.spitzeWerkzeug() {
+		return s.Werkzeug == WerkzeugSprechblase
+	}
 	t, ok := s.spitzeText()
 	return ok && t.Spitze != nil
 }
@@ -105,6 +115,15 @@ func (s *Sitzung) SpitzeAn() bool {
 // SchalteSpitze schaltet die Spitze des gewählten Texts um: aus → Standard-Spitze, an → keine. Ein Rückgängig-Schritt;
 // in der Texteingabe gehört es zur Eingabe. Liefert, ob sich das Dokument geändert hat.
 func (s *Sitzung) SchalteSpitze() bool {
+	if s.spitzeWerkzeug() && !s.Zieht() && !s.gesperrt() {
+		// Ohne Text wählt der Schalter die Art neuer Texte (ADR-0021 Nachtrag 30 Punkt 1); das Dokument bleibt.
+		if s.Werkzeug == WerkzeugSprechblase {
+			s.SetzeWerkzeug(WerkzeugText)
+		} else {
+			s.SetzeWerkzeug(WerkzeugSprechblase)
+		}
+		return false
+	}
 	t, ok := s.spitzeText()
 	if !ok || s.Zieht() || s.gesperrt() {
 		return false

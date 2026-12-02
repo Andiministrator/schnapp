@@ -49,7 +49,7 @@ func TestF10UndPfeileWechselnMenues(t *testing.T) {
 func TestMenueWerkzeuge(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	en := l.e.menueEintraegeVon(menueWerkzeuge)
-	if len(en) != len(l.e.werkzeugKnoepfe()) {
+	if len(en) != len(l.e.werkzeugKnoepfe())+1 { // dazu die Sprechblase ohne eigenen Knopf (ADR-0021 Nachtrag 30)
 		t.Fatalf("%d Einträge, %d Werkzeuge", len(en), len(l.e.werkzeugKnoepfe()))
 	}
 	aktiv := 0
@@ -320,8 +320,12 @@ func TestHinweisAmWerkzeugknopfNenntKuerzel(t *testing.T) {
 		if k == "" {
 			t.Errorf("%s: kein Kürzel", w.text)
 		}
-		if h := werkzeugHinweis(w); h != w.text+" ("+k+")" {
-			t.Errorf("Hinweis %q, erwartet %q", h, w.text+" ("+k+")")
+		soll := w.text + " (" + k + ")"
+		if w.w == canvas.WerkzeugText { // der Knopf gilt auch der Sprechblase (ADR-0021 Nachtrag 30 Punkt 1)
+			soll += " · Speech bubble (K)"
+		}
+		if h := werkzeugHinweis(w); h != soll {
+			t.Errorf("Hinweis %q, erwartet %q", h, soll)
 		}
 	}
 }

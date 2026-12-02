@@ -181,6 +181,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		for _, w := range e.werkzeugKnoepfe() {
 			en = append(en, menueEintrag{werkzeug: w.w, hatWerkzeug: true, text: w.text, an: true,
 				aktiv: e.s.Werkzeug == w.w})
+			if w.w == canvas.WerkzeugText { // die Sprechblase hat keinen eigenen Knopf mehr, aber ihren Eintrag (ADR-0021 Nachtrag 30)
+				en = append(en, menueEintrag{werkzeug: canvas.WerkzeugSprechblase, hatWerkzeug: true,
+					text: e.werkzeugName(canvas.WerkzeugSprechblase), an: true, aktiv: e.s.Werkzeug == canvas.WerkzeugSprechblase})
+			}
 		}
 		return en
 	case menueEbene:
@@ -485,7 +489,12 @@ func (e *editor) zeichneWerkzeugleiste(gtx layout.Context) {
 	ws := e.werkzeugKnoepfe()
 	rahmen, farbe := werkzeugRahmen(gtx, ws)
 	for i, w := range ws {
-		e.werkzeugKnopfZeichnen(gtx, w.c, rahmen[i], werkzeugSymbol(w.w), e.s.Werkzeug == w.w)
+		sym, aktiv := werkzeugSymbol(w.w), e.s.Werkzeug == w.w
+		if w.w == canvas.WerkzeugText && e.s.Werkzeug == canvas.WerkzeugSprechblase {
+			// Ein Knopf für Text und Sprechblase (ADR-0021 Nachtrag 30 Punkt 1): mit Spitze zeigt er die Blase.
+			sym, aktiv = werkzeugSymbol(canvas.WerkzeugSprechblase), true
+		}
+		e.werkzeugKnopfZeichnen(gtx, w.c, rahmen[i], sym, aktiv)
 	}
 	e.farbKnopfRahmen = farbe
 	e.farbKnopf(gtx, farbe)
@@ -503,7 +512,13 @@ func (e *editor) zeichneWerkzeugleiste(gtx layout.Context) {
 }
 
 // werkzeugHinweis ist der Text des Hinweises am Werkzeugknopf: Name und Kürzel (ADR-0031 Punkt 2).
-func werkzeugHinweis(w werkzeugKnopf) string { return w.text + " (" + werkzeugKuerzel(w.w) + ")" }
+func werkzeugHinweis(w werkzeugKnopf) string {
+	h := w.text + " (" + werkzeugKuerzel(w.w) + ")"
+	if w.w == canvas.WerkzeugText { // die Sprechblase ist der Text mit Spitze (ADR-0021 Nachtrag 30 Punkt 1)
+		h += " · " + i18n.T("Speech bubble") + " (" + werkzeugKuerzel(canvas.WerkzeugSprechblase) + ")"
+	}
+	return h
+}
 
 // werkzeugKnopfZeichnen: eckiger Knopf mit Rand, Grund und Symbol; aktiv grün gefüllt; Fokusring 2 px orange.
 func (e *editor) werkzeugKnopfZeichnen(gtx layout.Context, c *widget.Clickable, r image.Rectangle, s icons.Symbol, aktiv bool) {

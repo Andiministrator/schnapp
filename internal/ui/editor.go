@@ -356,7 +356,6 @@ type editor struct {
 	// Handlungen stehen in der Menüzeile.
 	knoepfe struct {
 		auswahl, pfeil, kasten, text, nummer, farbe         widget.Clickable
-		sprechblase                                         widget.Clickable // Werkzeug Sprechblase (ADR-0021 Nachtrag 13)
 		lupe                                                widget.Clickable // Werkzeug Lupe (ADR-0033)
 		ellipse                                             widget.Clickable // Werkzeug Ellipse (ADR-0047)
 		textmarker                                          widget.Clickable // Werkzeug Textmarker (ADR-0048)
@@ -3275,8 +3274,8 @@ func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(d
 	}
 }
 
-// werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, K, N, S, M,
-// L, B, P, U, C, X; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053,
+// werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, N, S, M,
+// L, B, P, U, C, X; die Sprechblase K ist der Knopf Text mit Spitze, ADR-0021 Nachtrag 30 Punkt 1; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053,
 // ADR-0058).
 func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 	k := &e.knoepfe
@@ -3288,7 +3287,6 @@ func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 		{&k.kasten, canvas.WerkzeugKasten, i18n.T("Rectangle")},
 		{&k.ellipse, canvas.WerkzeugEllipse, i18n.T("Ellipse")},
 		{&k.text, canvas.WerkzeugText, i18n.T("Text")},
-		{&k.sprechblase, canvas.WerkzeugSprechblase, i18n.T("Speech bubble")},
 		{&k.nummer, canvas.WerkzeugNummer, i18n.T("Step")},
 		{&k.stempel, canvas.WerkzeugStempel, i18n.T("Stamp")},
 		{&k.lupe, canvas.WerkzeugLupe, i18n.T("Magnifier")},
@@ -3377,7 +3375,7 @@ func (e *editor) hinweis() string {
 		}
 		return i18n.T("Drag to draw freely; the line is smoothed when you let go. Shift: straight line.")
 	case canvas.WerkzeugText:
-		return i18n.T("Click to place text, or click a text to edit it.")
+		return i18n.T("Click to place text, drag for a text field of fixed width, or click a text to edit it.")
 	case canvas.WerkzeugSprechblase:
 		return i18n.T("Drag from the spot to point at; let go where the text goes. Or click to place a bubble, or click a text to edit it.")
 	case canvas.WerkzeugNummer:

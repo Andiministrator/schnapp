@@ -1635,10 +1635,6 @@ msgid "Text"
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "Speech bubble"
-msgstr ""
-
-#: internal/ui/editor.go
 msgid "Step"
 msgstr ""
 
@@ -1725,7 +1721,7 @@ msgid "Drag to draw freely; the line is smoothed when you let go. Shift: straigh
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "Click to place text, or click a text to edit it."
+msgid "Click to place text, drag for a text field of fixed width, or click a text to edit it."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -3228,6 +3224,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Dark grey"
+msgstr ""
+
+#: internal/ui/oberflaeche.go internal/ui/seitenleiste.go
+msgid "Speech bubble"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

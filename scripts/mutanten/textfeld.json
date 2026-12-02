@@ -133,5 +133,42 @@
     "alt": "\tif inhalt.FesteBreite { // Kästchen",
     "neu": "\tif false { // Kästchen",
     "timeout": "10m"
+  },
+  {
+    "name": "TF20 Schalter ohne Text wechselt das Werkzeug nicht",
+    "datei": "internal/canvas/sprechblase.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.spitzeWerkzeug() && !s.Zieht() && !s.gesperrt() {",
+    "neu": "if false {"
+  },
+  {
+    "name": "TF21 Leiste ohne Schalter beim Textwerkzeug",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "Spitze:     s.spitzeWerkzeug(),",
+    "neu": "Spitze: false,"
+  },
+  {
+    "name": "TF22 Schalter zeigt beim Werkzeug Sprechblase aus",
+    "datei": "internal/canvas/sprechblase.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn s.Werkzeug == WerkzeugSprechblase\n\t}",
+    "neu": "\t\treturn false\n\t}"
+  },
+  {
+    "name": "TF23 Menü Werkzeuge ohne Sprechblase",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if w.w == canvas.WerkzeugText { // die Sprechblase hat keinen eigenen Knopf",
+    "neu": "if false { // die Sprechblase hat keinen eigenen Knopf",
+    "timeout": "10m"
+  },
+  {
+    "name": "TF24 Hinweis am Knopf Text ohne Sprechblase",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if w.w == canvas.WerkzeugText { // die Sprechblase ist der Text mit Spitze",
+    "neu": "if false { // die Sprechblase ist der Text mit Spitze",
+    "timeout": "10m"
   }
 ]

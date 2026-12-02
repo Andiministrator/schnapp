@@ -1,0 +1,38 @@
+# Sichtprobe ADR-0021 Nachtrag 30 (Karte #320): Textfeld aufziehen, Umbruch, Seitengriff, Kästchen „Feste Breite“,
+# ein Knopf für Text und Sprechblase (Schalter „Spitze“ ohne Auswahl wählt die Art neuer Texte).
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/textfeld-320.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Vorher im Projekt: rm -f -- tmp/probe/home/.config/schnapp/colors.ini (Palette/„Erweitert“ verschieben die Leiste).
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.
+# Erwartet:
+#  01 Taste T, Rahmen von (300,300) nach (700,360) aufgezogen, langer Satz getippt: er bricht in der Breite um,
+#     die Höhe wächst; nach Enter gewählt, Griffe links und rechts in der Mitte des Schilds; Leiste: „Fixed width: 400 px“ an.
+#  02 rechter Griff nach links gezogen: schmaler, mehr Zeilen.
+#  03 Kästchen „Fixed width“ (1325,399, unter „Spitze“; bei einer Sprechblase unter „Form“) aus: eine lange Zeile.
+#  04 Werkzeugleiste: kein eigener Knopf „Sprechblase“; Taste K: der Knopf Text zeigt die Blase, Leiste „Spitze“ an.
+#  05 Aufziehen mit K von (400,750) nach (560,600): Blase wie bisher (Spitze am Druckpunkt).
+warte 1500
+taste T
+warte 300
+ziehe 300 300 700 360 10
+warte 300
+schreibe Ein langer Satz, der in einem Textfeld mit fester Breite umbricht und dabei nach unten wächst.
+taste Return
+warte 500
+foto 01-textfeld
+ziehe 705 339 560 339 8
+warte 400
+foto 02-griff-schmaler
+klick 1325 399
+warte 400
+foto 03-feste-breite-aus
+taste Escape
+warte 300
+taste K
+warte 400
+foto 04-sprechblase-knopf
+ziehe 400 750 560 600 10
+warte 300
+schreibe Blase
+taste Return
+warte 500
+foto 05-blase
