@@ -2,7 +2,11 @@
 
 package canvas
 
-import "github.com/Andiministrator/schnapp/internal/document"
+import (
+	"strings"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
 
 // GriffArt bezeichnet einen Griff eines ausgewählten Objekts.
 type GriffArt int
@@ -45,10 +49,13 @@ type Griff struct {
 func Griffe(o document.Objekt) []Griff {
 	switch v := o.(type) {
 	case document.Text:
-		links, rechts := textKanten(v)
-		g := v.Grenzen()
-		my := (g.Min.Y + g.Max.Y) / 2
-		r := []Griff{{GriffW, document.Pt(links, my)}, {GriffO, document.Pt(rechts, my)}}
+		var r []Griff
+		if strings.TrimSpace(v.Inhalt) != "" { // ein leerer Text (eben gesetzt) hat keine: sie lägen auf der Einfügemarke (F-1302)
+			links, rechts := textKanten(v)
+			g := v.Grenzen()
+			my := (g.Min.Y + g.Max.Y) / 2
+			r = []Griff{{GriffW, document.Pt(links, my)}, {GriffO, document.Pt(rechts, my)}}
+		}
 		if v.Spitze != nil {
 			r = append([]Griff{{GriffSpitze, *v.Spitze}}, r...)
 		}
@@ -189,4 +196,23 @@ func spotlightNichtFlach(r document.Rechteck, art GriffArt) document.Rechteck {
 func textKanten(t document.Text) (links, rechts float64) {
 	d := document.TextInnenabstand * t.Schriftgrad
 	return t.Ort.X - d, t.Ort.X + t.FeldBreite() + d
+}
+
+// seitengriffGilt meldet, ob ein Druck bei q den Seitengriff art von sel greifen darf (F-1297): Liegt q im Schild eines
+// Texts, gehört der Druck dem Text (Verschieben, im Textwerkzeug Bearbeiten), wenn das Schild schmal ist (unter vier
+// Toleranzen in Fensterpixeln — dort deckten die Griffe sonst das ganze Schild) oder das Textwerkzeug gewählt ist.
+// Außerhalb des Schilds und für alle anderen Griffe gilt der Griff wie bisher.
+func (s *Sitzung) seitengriffGilt(sel document.Objekt, art GriffArt, q document.Punkt) bool {
+	t, ok := sel.(document.Text)
+	if !ok || (art != GriffW && art != GriffO) {
+		return true
+	}
+	g := t.Grenzen()
+	if q.X <= g.Min.X || q.X >= g.Max.X || q.Y <= g.Min.Y || q.Y >= g.Max.Y {
+		return true
+	}
+	if s.Werkzeug == WerkzeugText || s.Werkzeug == WerkzeugSprechblase {
+		return false
+	}
+	return g.Breite()*s.Abb.Zoom >= 4*Toleranz
 }

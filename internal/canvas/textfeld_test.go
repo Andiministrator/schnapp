@@ -147,7 +147,7 @@ func TestTextfeldKaestchen(t *testing.T) {
 		t.Fatalf("gewählter freier Text: an %v, kann %v, Leiste %v", an, s.KannFesteBreite(), s.Seitenleiste().FesteBreite)
 	}
 	o, _ := s.D.Objekt(id)
-	block := o.(document.Text).FeldBreite()
+	block := max(o.(document.Text).FeldBreite(), FeldStartGrade*12) // kurzer Text: Startbreite (F-1298)
 	if !s.SchalteFesteBreite() {
 		t.Fatal("Einschalten ohne Änderung")
 	}
@@ -181,8 +181,16 @@ func TestTextfeldKaestchen(t *testing.T) {
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.waehleNur(id2)
 	s.SchalteFesteBreite()
-	if b, _ := s.FesteBreite(); b != 30 {
-		t.Errorf("schmaler Text: Breite %v, Soll 30", b)
+	if b, _ := s.FesteBreite(); b != 180 { // 10 Schriftgrade = 300, begrenzt auf den Bildrand (200 − 20)
+		t.Errorf("schmaler Text: Breite %v, Soll 180", b)
+	}
+	// Ein langer Text behält die Breite seines Blocks, auch über die Startbreite hinaus.
+	id3, _ := s.D.Hinzufuegen(document.Text{Ort: document.Pt(0, 10), Inhalt: "eine lange Zeile mit vielen Wörtern", Schriftgrad: 8})
+	s.waehleNur(id3)
+	o3, _ := s.D.Objekt(id3)
+	s.SchalteFesteBreite()
+	if b, _ := s.FesteBreite(); b != o3.(document.Text).FeldBreite() {
+		t.Errorf("langer Text: Breite %v, Soll %v (Block)", b, o3.(document.Text).FeldBreite())
 	}
 }
 

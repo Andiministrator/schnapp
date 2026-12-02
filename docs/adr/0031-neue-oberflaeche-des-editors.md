@@ -588,6 +588,16 @@ sehen wollte.
    Werkzeugleiste in niedrigen Fenstern Platz (F-1034). Ist die rechte Leiste eingeklappt (Strg+Umschalt+B oder unter
    752 dp Fensterbreite), steht unten in der Werkzeugleiste stattdessen eine kleine Vorschau (wie Punkt 1); ein Klick
    öffnet die Leiste mit dem Farbabschnitt. Die Farbliste am Paar (`listeFarbe`) entfällt; Tauschen bleibt über ⇄ und
-   Strg+Umschalt+X. Ändert ADR-0021 Nachträge 11 und 29 Punkt 1.
+   Strg+Umschalt+X. Ändert ADR-0021 Nachträge 11 und 29 Punkt 1 sowie ADR-0031 Nachträge 3 (Leiste unter 752 dp),
+   4 und 12 (Klick, Enter/Leertaste und Tab am Farbfeld links, F-817). **Unter 752 dp** öffnet ein Klick auf die
+   Vorschau (oder Enter/Leertaste mit Fokus) die rechte Leiste als **Überlagerung** über der Leinwand mit offenem
+   Farbabschnitt; Esc oder ein Klick daneben schließt sie (Sitzungs-QA 02.12., Q-2).
+10. **Nach der Sitzungs-QA (02.12.2026, Fable, Q-1 bis Q-8) festgelegt:** (a) Das Kästchen setzt bei mehreren
+    gewählten je Objekt nur die Deckkraft (aus 0, an deckend), der Farbton jedes Objekts bleibt (wie „Keine“ seit
+    F-948). (b) „an“ nimmt die beim Ausschalten per Kästchen gemerkte Deckkraft und verbraucht sie; ohne Merker wird
+    die Farbe **deckend** (nicht „Voreinstellung“ — ein geladenes Objekt hat keine). (c) Rand und Füllung von Rechteck
+    und Ellipse sind nicht beide abschaltbar: Das Kästchen des letzten sichtbaren der beiden ist gesperrt (ändert
+    ADR-0053 Nachtrag 4 Punkt 3 für den Rand des Rechtecks). (d) Das Kästchen lässt das aktive Feld samt gemerktem
+    Farbton des Wählers stehen.
 9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; (d) Punkt 8; danach die
    Drehbücher mit Leistenkoordinaten neu fahren.

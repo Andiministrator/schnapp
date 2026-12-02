@@ -559,6 +559,9 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			if err != nil {
 				return erg, err
 			}
+			if feld > 0 { // in Pixeln der Ansicht wie "at": die rechte Kante über die Ansicht ins Original (F-1299)
+				feld = max(d.ZuOriginal(document.Pt(e.At[0]+feld, e.At[1])).X-p.X, feld)
+			}
 			t := document.Text{Ort: p, Inhalt: *e.Text, Schriftgrad: grad, Farbe: c, Hintergrund: fuellung, BreiteGrenze: feld}
 			if e.Font != nil {
 				t.Schrift = *e.Font

@@ -1178,3 +1178,11 @@ Sprechblase standen als zwei Knöpfe nebeneinander, obwohl die Sprechblase ein T
     im Modus Sprechblase deren Symbol, sein Hinweis nennt beide Kürzel; das Menü „Werkzeuge“ behält den Eintrag
     „Sprechblase“ (K), damit jede Taste auch per Maus erreichbar bleibt. Die rechte Leiste wird bei gewähltem Text um
     eine Zeile (36 dp) höher; Drehbücher mit Leistenkoordinaten unter „Shape“ verschieben sich (neu fahren mit #428).
+11. **Nach der Kritik (Fable, F-1297 bis F-1302):** Ein Druck im Schild eines Texts greift dessen Seitengriff nur, wenn
+    das Schild mindestens vier Toleranzen (Fensterpixel) breit ist und nicht das Textwerkzeug gewählt ist — sonst
+    gehört er dem Text (Verschieben bzw. Bearbeiten); außerhalb des Schilds greift der Griff wie bisher. Ein Text ohne
+    Inhalt hat keine Seitengriffe (sie lägen auf der Einfügemarke). Das Kästchen „Fixed width“ gibt einem kurzen Text
+    die Startbreite von zehn Schriftgraden (`FeldStartGrade`), höchstens bis zum rechten Rand des sichtbaren Bilds; ein
+    längerer Text behält die Breite seines Blocks (ändert Punkt 5). `--annotate`/MCP `width` gilt in Pixeln der Ansicht:
+    die rechte Kante `at.x + width` wird über die Ansicht ins Original gerechnet (Stauch-Streifen dazwischen zählen
+    mit). Das Aufziehen endet auch, wenn derselbe Druck eine Eingabe neu öffnet (`TextBearbeiten`).

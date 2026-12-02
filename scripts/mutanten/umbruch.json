@@ -10,7 +10,7 @@
     "name": "UM2 Zeichen zählt erst nach dem Umbruch",
     "datei": "internal/document/umbruch.go",
     "paket": "./internal/document",
-    "alt": "if !leer && i > start && x+adv > breite {",
+    "alt": "if !leer && i > start && nx > breite {",
     "neu": "if !leer && i > start && x > breite {"
   },
   {
@@ -59,7 +59,7 @@
     "name": "UM9 Unterschneidung beim Umbrechen vergessen",
     "datei": "internal/document/umbruch.go",
     "paket": "./internal/document",
-    "alt": "\t\t\t\t\tadv += float64(k) / 64\n",
+    "alt": "\t\t\t\t\tnx += float64(k) / 64\n",
     "neu": "\t\t\t\t\t_ = k\n"
   },
   {

@@ -82,17 +82,18 @@ func (s *schriftMass) umbrich(zeile string, grad, breite float64) []string {
 		brach := false
 		for ; i < len(r); i++ {
 			gi, m, gut := s.glyph(r[i])
-			adv := m.vorschub * grad
+			nx := x // in derselben Reihenfolge wie schriftMass.zeile summiert: erst Unterschneidung, dann Vorschub
 			if !erste && gut && vorherGut {
 				if k, err := s.f.Kern(&schriftPuffer, vorher, gi, ppem, font.HintingNone); err == nil {
-					adv += float64(k) / 64
+					nx += float64(k) / 64
 				}
 			}
+			nx += m.vorschub * grad
 			leer := r[i] == ' '
 			if !leer && inLauf { // ein Lauf endet vor diesem Zeichen: Umbruchstelle [lA, lE)
 				lE, inLauf = i, false
 			}
-			if !leer && i > start && x+adv > breite {
+			if !leer && i > start && nx > breite {
 				if lE > start && lA > start {
 					zeilen = append(zeilen, string(r[start:lA]))
 					start = lE
@@ -106,7 +107,7 @@ func (s *schriftMass) umbrich(zeile string, grad, breite float64) []string {
 			if leer && !inLauf {
 				lA, inLauf = i, true
 			}
-			x += adv
+			x = nx
 			erste, vorher, vorherGut = false, gi, gut
 		}
 		if !brach {

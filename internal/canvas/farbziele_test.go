@@ -67,6 +67,7 @@ func TestFarbZeilenJeWerkzeug(t *testing.T) {
 // bleibt; je ein Rückgängig-Schritt; das aktive Feld bleibt (ADR-0031 Nachtrag 17 Punkt 3).
 func TestFarbzielKaestchenFuellung(t *testing.T) {
 	s, kasten, _ := sitzung(t)
+	mitRand(t, s, kasten)
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.waehleNur(kasten)
 	halb := color.NRGBA{R: 10, G: 20, B: 30, A: 128}
@@ -136,5 +137,16 @@ func TestFarbzielKaestchenSchatten(t *testing.T) {
 	}
 	if !s.SchalteFarbziel(FeldSchatten) || s.Schatten().An {
 		t.Fatal("Schatten nicht ausgeschaltet")
+	}
+}
+
+// mitRand gibt dem Kasten id einen sichtbaren Rand: Rand und Füllung sind dann beide abschaltbar (Q-6).
+func mitRand(t *testing.T, s *Sitzung, id int) {
+	t.Helper()
+	o, _ := s.D.Objekt(id)
+	k := o.(document.Kasten)
+	k.Strich = document.Strich{Farbe: color.NRGBA{R: 200, A: 255}, Breite: 2}
+	if err := s.D.Ersetzen(k); err != nil {
+		t.Fatal(err)
 	}
 }

@@ -896,6 +896,7 @@ func (s *Sitzung) TextBearbeiten() bool {
 		return false
 	}
 	s.zug, s.textID, s.textNeu, s.spitzeStandard = zugText, s.Auswahl, false, false
+	s.textZieht = false // nur der eben gesetzte Text wird beim Halten zum Feld (F-1300)
 	return true
 }
 

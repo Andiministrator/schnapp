@@ -1,0 +1,51 @@
+[
+  {
+    "name": "FZ1 Mehrere bekommen den Farbton des Trägers",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.stilMehrere() { // je Objekt nur die Deckkraft",
+    "neu": "if false { // je Objekt nur die Deckkraft"
+  },
+  {
+    "name": "FZ2 Merker wird nicht verbraucht",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tdelete(s.farbAlpha, key) // der Merker gilt einmal",
+    "neu": "\t\t_ = key // der Merker gilt einmal"
+  },
+  {
+    "name": "FZ3 gemerkter Farbton des Wählers geht verloren",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "s.feld, s.feldSchattenID, s.effektFeld, s.hsv, s.hsvGemerkt = vorher, vorherSchatten, vorherEffekt, hsv, gemerkt",
+    "neu": "s.feld, s.feldSchattenID, s.effektFeld = vorher, vorherSchatten, vorherEffekt\n\t_, _ = hsv, gemerkt"
+  },
+  {
+    "name": "FZ4 Rückgabe nur mit Objekt",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "geaendert := s.Farbe(f) != alt",
+    "neu": "geaendert := s.Farbe(f) != alt && s.Auswahl != 0"
+  },
+  {
+    "name": "FZ5 Rand als letztes Sichtbares abschaltbar",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "rand.Abschaltbar = !rand.An || fl.An",
+    "neu": "rand.Abschaltbar = true"
+  },
+  {
+    "name": "FZ6 Füllung als letztes Sichtbares abschaltbar",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "fl.Abschaltbar = !fl.An || rand.An",
+    "neu": "fl.Abschaltbar = true"
+  },
+  {
+    "name": "FZ7 aktives Feld wechselt mit dem Kästchen",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "s.feld, s.feldSchattenID, s.effektFeld, s.hsv, s.hsvGemerkt = vorher,",
+    "neu": "_ = vorher\n\ts.feldSchattenID, s.effektFeld, s.hsv, s.hsvGemerkt = "
+  }
+]

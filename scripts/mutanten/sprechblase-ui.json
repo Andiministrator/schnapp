@@ -260,10 +260,10 @@
   },
   {
     "name": "UB39 Name des Werkzeugs falsch",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "i18n.T(\"Speech bubble\")",
-    "neu": "i18n.T(\"Speech balloon\")"
+    "alt": "return i18n.T(\"Speech bubble\")",
+    "neu": "return i18n.T(\"Speech balloon\")"
   },
   {
     "name": "UB40 Editor zeichnet nur das Schild, kein Dreieck",

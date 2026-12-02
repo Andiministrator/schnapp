@@ -2,7 +2,11 @@
 
 package canvas
 
-import "image/color"
+import (
+	"image/color"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
 
 // Zeilen des kompakten Farbabschnitts (ADR-0031 Nachtrag 17): je Farbziel, das das Werkzeug bzw. das gewählte Objekt
 // setzen kann, eine Zeile mit Kästchen, Name und Farbfeld. Benannt nach der Regel „Rand = Umrandung, Füllung = Fläche
@@ -56,7 +60,12 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 			z = append(z, zeile(FeldFuellung, ZielFuellung, true))
 		}
 	case w == WerkzeugKasten || w == WerkzeugEllipse:
-		z = append(z, zeile(FeldVordergrund, ZielRand, true), zeile(FeldFuellung, ZielFuellung, true))
+		// Rand und Füllung nicht beide aus: das Kästchen des letzten sichtbaren ist gesperrt (ADR-0031 Nachtrag 17
+		// Punkt 10 c, Q-6); aus lässt es sich immer wieder einschalten.
+		rand, fl := zeile(FeldVordergrund, ZielRand, true), zeile(FeldFuellung, ZielFuellung, true)
+		rand.Abschaltbar = !rand.An || fl.An
+		fl.Abschaltbar = !fl.An || rand.An
+		z = append(z, rand, fl)
 	case w == WerkzeugPfeil || w == WerkzeugFreihand || w == WerkzeugTextmarker || w == WerkzeugNummer:
 		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
 	case w == WerkzeugText || w == WerkzeugSprechblase:
@@ -111,6 +120,29 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 		_, ok := s.SchalteBildeffekt(EffektSchatten)
 		return ok
 	}
+	if s.stilMehrere() { // je Objekt nur die Deckkraft, der Farbton jedes Objekts bleibt (Q-1, wie „Keine“ seit F-948)
+		aus := z.An
+		alpha := func(c color.NRGBA) color.NRGBA {
+			if aus {
+				c.A = 0
+			} else if c.A == 0 {
+				c.A = 255
+			}
+			return c
+		}
+		return s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
+			c, ok := objektFarbe(o, f)
+			return UmgefaerbtIn(o, f, alpha(c)), ok
+		}, func(w Werkzeug) {
+			s.aendereStil(w, func(st *Stil) {
+				if f == FeldFuellung {
+					st.Fuellung = alpha(st.Fuellung)
+				} else {
+					st.Farbe = alpha(st.Farbe)
+				}
+			})
+		})
+	}
 	if s.farbAlpha == nil {
 		s.farbAlpha = map[farbAlphaSchluessel]uint8{}
 	}
@@ -119,16 +151,20 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 	if z.An {
 		s.farbAlpha[key], c.A = c.A, 0
 	} else {
-		c.A = 255
+		c.A = 255 // ohne Merker deckend (Q-5)
 		if a, ok := s.farbAlpha[key]; ok && a > 0 {
 			c.A = a
 		}
+		delete(s.farbAlpha, key) // der Merker gilt einmal: danach zählt die Farbe, die das Ziel zuletzt hatte (Q-5)
 	}
-	vorher, vorherSchatten := s.feld, s.feldSchattenID
+	// Das aktive Feld des Wählers bleibt samt gemerktem Farbton und Farbziel der Bildeffekte (Q-4).
+	vorher, vorherSchatten, vorherEffekt, hsv, gemerkt := s.feld, s.feldSchattenID, s.effektFeld, s.hsv, s.hsvGemerkt
 	if !s.SetzeFeld(f) {
 		return false
 	}
-	ok := s.SetzeFarbe(c)
-	s.feld, s.feldSchattenID = vorher, vorherSchatten
-	return ok
+	alt := s.Farbe(f)
+	s.SetzeFarbe(c)
+	geaendert := s.Farbe(f) != alt // auch ohne Objekt (Stil) und in der Texteingabe (Q-3)
+	s.feld, s.feldSchattenID, s.effektFeld, s.hsv, s.hsvGemerkt = vorher, vorherSchatten, vorherEffekt, hsv, gemerkt
+	return geaendert
 }

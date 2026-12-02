@@ -129,8 +129,8 @@
     "name": "U9 Hinweis am Werkzeugknopf ohne Kürzel",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "return w.text + \" (\" + werkzeugKuerzel(w.w) + \")\" }",
-    "neu": "return w.text }"
+    "alt": "h := w.text + \" (\" + werkzeugKuerzel(w.w) + \")\"",
+    "neu": "h := w.text"
   },
   {
     "name": "U10 Fußfeld Auswahl: Höhe = Breite",
