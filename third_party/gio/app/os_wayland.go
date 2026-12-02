@@ -134,6 +134,9 @@ type wlSeat struct {
 	pressSerial C.uint32_t
 	// drag is the drag out of the window (Schnapp patch, ADR-0061).
 	drag dragState
+	// dragIcon is the icon of the running drag, if any (Schnapp patch, ADR-0061
+	// Nachtrag 3).
+	dragIcon dragIconSurface
 
 	pointerFocus  *window
 	keyboardFocus *window
@@ -623,6 +626,7 @@ func (s *wlSeat) flushOffers() {
 }
 
 func (s *wlSeat) destroy() {
+	s.dragIcon.destroy()
 	if s.source != nil {
 		C.wl_data_source_destroy(s.source)
 		s.source = nil
@@ -2193,7 +2197,10 @@ func (w *window) startDrag(src DragSource) error {
 			old.Ended(false)
 		}
 	}
-	C.wl_data_device_start_drag(s.dataDev, source, w.surf, nil, s.pressSerial)
+	s.dragIcon.destroy()
+	s.dragIcon = newDragIcon(d, src.Icon)
+	C.wl_data_device_start_drag(s.dataDev, source, w.surf, s.dragIcon.surf, s.pressSerial)
+	s.dragIcon.show()
 	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
 	// the window would keep it pressed with no release to come.
 	w.inCompositor = true
@@ -2208,10 +2215,84 @@ func (s *wlSeat) endDrag(source *C.struct_wl_data_source, dropped bool) bool {
 		return false
 	}
 	C.wl_data_source_destroy(source)
+	s.dragIcon.destroy()
 	if ended != nil {
 		ended(dropped)
 	}
 	return true
+}
+
+// dragIconSurface is the surface of a drag icon with its buffer (Schnapp patch,
+// ADR-0061 Nachtrag 3).
+type dragIconSurface struct {
+	surf *C.struct_wl_surface
+	buf  *C.struct_wl_buffer
+}
+
+// newDragIcon builds a surface showing img; without an image, or if it is too
+// large or a buffer cannot be made, it returns none and the drag goes without
+// icon.
+func newDragIcon(d *wlDisplay, img image.Image) dragIconSurface {
+	if img == nil || d.compositor == nil || d.shm == nil {
+		return dragIconSurface{}
+	}
+	b := img.Bounds()
+	w, h := b.Dx(), b.Dy()
+	if w <= 0 || h <= 0 || w > maxDragIcon || h > maxDragIcon {
+		return dragIconSurface{}
+	}
+	stride := w * 4
+	size := stride * h
+	fd, err := syscall.MemfdCreate("gio-drag-icon", syscall.MFD_CLOEXEC)
+	if err != nil {
+		return dragIconSurface{}
+	}
+	defer syscall.Close(fd)
+	if err := syscall.Ftruncate(fd, int64(size)); err != nil {
+		return dragIconSurface{}
+	}
+	mem, err := syscall.Mmap(fd, 0, size, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_SHARED)
+	if err != nil {
+		return dragIconSurface{}
+	}
+	fillDragIcon(mem, img)
+	syscall.Munmap(mem)
+	pool := C.wl_shm_create_pool(d.shm, C.int32_t(fd), C.int32_t(size))
+	if pool == nil {
+		return dragIconSurface{}
+	}
+	buf := C.wl_shm_pool_create_buffer(pool, 0, C.int32_t(w), C.int32_t(h), C.int32_t(stride), C.WL_SHM_FORMAT_ARGB8888)
+	C.wl_shm_pool_destroy(pool)
+	if buf == nil {
+		return dragIconSurface{}
+	}
+	surf := C.wl_compositor_create_surface(d.compositor)
+	if surf == nil {
+		C.wl_buffer_destroy(buf)
+		return dragIconSurface{}
+	}
+	return dragIconSurface{surf: surf, buf: buf}
+}
+
+// show attaches the buffer, with its upper left corner at the pointer.
+func (i dragIconSurface) show() {
+	if i.surf == nil {
+		return
+	}
+	C.wl_surface_attach(i.surf, i.buf, 0, 0)
+	C.wl_surface_damage(i.surf, 0, 0, C.INT32_MAX, C.INT32_MAX)
+	C.wl_surface_commit(i.surf)
+}
+
+// destroy releases surface and buffer.
+func (i *dragIconSurface) destroy() {
+	if i.surf != nil {
+		C.wl_surface_destroy(i.surf)
+	}
+	if i.buf != nil {
+		C.wl_buffer_destroy(i.buf)
+	}
+	*i = dragIconSurface{}
 }
 
 //export gio_onDataSourceAction

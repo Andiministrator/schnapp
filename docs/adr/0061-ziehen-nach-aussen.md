@@ -115,3 +115,20 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
 2. Name der Kopie ist der Titel ohne Endung. Ohne Bibliothek (kein Ordner der Kopien) wird nur `image/png`
    angeboten (`ziehenAuftraege`, `rendereZiehen` ohne Ordner).
 3. Tests `TestZiehenBildGriff`; Mutanten Z18–Z23.
+
+## Nachtrag 3 (02.12.2026): Teil d — Ziehsymbol
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Gio-Patch:** `DragSource.Icon` (`image.Image`, freiwillig). Unter Wayland legt `startDrag` dafür eine eigene
+   `wl_surface` an und gibt sie `start_drag` als `icon`; Inhalt ist ein `wl_shm`-Puffer ARGB8888 (vormultipliziert)
+   aus einem memfd, links oben am Zeiger (`attach` bei 0, 0), Pufferskala 1. Fläche und Puffer gehören dem Sitz
+   (`wlSeat.dragIcon`) und werden beim Ende des Ziehens, beim nächsten Ziehen und beim Abbau des Fensters freigegeben.
+   Größer als `maxDragIcon` = 512 je Seite, leer oder misslingt der Puffer: Ziehen ohne Symbol, kein Fehler.
+2. **Schnapp:** Das Symbol ist die Vorschau der ersten gezogenen Aufnahme (`libview.Vorschauen.Bild`, liegt schon im
+   Speicher), beim Griff „Bild“ das Leinwandbild (`editor.bildPixel`), verkleinert auf höchstens `ziehSymbolPx` = 128
+   je Seite (Kastenmittel), mit 85 % Deckkraft und hellem Rand. Bei mehreren liegt ein zweiter Rahmen versetzt
+   dahinter (`ziehSymbol`). Fehlt die Vorschau noch, zieht Schnapp ohne Symbol.
+3. Tests `ziehSymbol` ohne Fenster; der Weg durch den Compositor nur in der Probe (Foto während des Ziehens:
+   `druecke`/`bewege` statt `ziehe`). Unter gebrochener oder doppelter Skalierung erscheint das Symbol in
+   Pufferpixeln (Grenze, wie bei KDE-Programmen mit Pufferskala 1).

@@ -24,3 +24,12 @@ foto 02-nach-dem-ablegen
 ziehe 438 908 1470 210 25
 warte 3000
 foto 03-zweites-ablegen
+# 04 mitten im Ziehen (ADR-0061 Nachtrag 3): die verkleinerte Vorschau der zweiten Aufnahme hängt links oben am Zeiger.
+druecke 306 908
+bewege 700 500 20
+warte 500
+foto 04-ziehsymbol
+bewege 1480 220 10
+loslassen
+warte 3000
+foto 05-drittes-ablegen

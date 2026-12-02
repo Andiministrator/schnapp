@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"io"
 	"io/fs"
 	"net/url"
@@ -29,6 +30,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/libview"
 )
 
 // ziehSchwelleDp: So weit muss der Zeiger bei gedrückter Taste wandern, bis aus einem Klick ein Ziehen wird.
@@ -131,7 +133,13 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 		}
 		auftraege = append(auftraege, a)
 	}
-	return e.ziehenAuftraege(auftraege)
+	var symbol image.Image
+	if v := e.unten.v; v != nil {
+		if b, z := v.Bild(rels[0]); z == libview.Da && b != nil {
+			symbol = ziehSymbol(b, len(rels))
+		}
+	}
+	return e.ziehenAuftraege(auftraege, symbol)
 }
 
 // ziehenBild beginnt das Ziehen des offenen Bilds am Griff der Fußzeile (ADR-0061 Teil c): ein Abzug des
@@ -151,12 +159,16 @@ func (e *editor) ziehenBild() bool {
 		return false
 	}
 	a.d = d
-	return e.ziehenAuftraege([]mehrExportAuftrag{a})
+	var symbol image.Image
+	if e.bildPixel != nil {
+		symbol = ziehSymbol(e.bildPixel, 1)
+	}
+	return e.ziehenAuftraege([]mehrExportAuftrag{a}, symbol)
 }
 
 // ziehenAuftraege bietet die Aufträge zum Ziehen an und rendert sie im Hintergrund. Ohne Ordner der Kopien gibt es
 // keine text/uri-list, dann nur das PNG einer einzelnen Aufnahme.
-func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag) bool {
+func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Image) bool {
 	var mimes []string
 	if e.zieh.ordner != "" {
 		mimes = append(mimes, mimeURIListe)
@@ -168,7 +180,7 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag) bool {
 		return false
 	}
 	inhalt := &ziehInhalt{fertig: make(chan struct{})}
-	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten}); err != nil {
+	if err := starteZiehen(e.w, app.DragSource{MIMETypes: mimes, Data: inhalt.daten, Icon: symbol}); err != nil {
 		diagnoseEditor("Ziehen: %v", err)
 		return false
 	}
@@ -414,4 +426,88 @@ func (e *editor) griffAuswerten(gtx layout.Context) {
 			g.druck = ziehDruck{}
 		}
 	}
+}
+
+// Ziehsymbol (ADR-0061 Nachtrag 3).
+const (
+	ziehSymbolPx      = 128 // längste Seite des Bilds im Symbol
+	ziehSymbolVersatz = 6   // zweiter Rahmen hinter dem Bild, wenn mehrere gezogen werden
+)
+
+// ziehSymbol baut das Symbol unter dem Zeiger: bild auf höchstens ziehSymbolPx verkleinert (Kastenmittel), mit hellem
+// Rand und 85 % Deckkraft; bei n > 1 liegt ein grauer Rahmen versetzt dahinter. Ohne Fläche nil.
+func ziehSymbol(bild *image.NRGBA, n int) *image.NRGBA {
+	if bild == nil || bild.Rect.Empty() {
+		return nil
+	}
+	klein := verkleinere(bild, ziehSymbolPx)
+	w, h := klein.Rect.Dx(), klein.Rect.Dy()
+	versatz := 0
+	if n > 1 {
+		versatz = ziehSymbolVersatz
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, w+versatz, h+versatz))
+	rand := color.NRGBA{R: 240, G: 240, B: 240, A: 255}
+	setze := func(x, y int, c color.NRGBA) {
+		c.A = uint8(int(c.A) * 85 / 100)
+		out.SetNRGBA(x, y, c)
+	}
+	if versatz > 0 {
+		for y := versatz; y < h+versatz; y++ {
+			for x := versatz; x < w+versatz; x++ {
+				c := color.NRGBA{R: 128, G: 128, B: 128, A: 255}
+				if x == versatz || y == versatz || x == w+versatz-1 || y == h+versatz-1 {
+					c = rand
+				}
+				setze(x, y, c)
+			}
+		}
+	}
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			c := klein.NRGBAAt(x, y)
+			if x == 0 || y == 0 || x == w-1 || y == h-1 {
+				c = rand
+			}
+			setze(x, y, c)
+		}
+	}
+	return out
+}
+
+// verkleinere passt bild in ein Quadrat der Seite grenze (nie größer), jedes Zielpixel ist das Mittel seines Kastens
+// (vormultipliziert gemittelt).
+func verkleinere(bild *image.NRGBA, grenze int) *image.NRGBA {
+	sw, sh := bild.Rect.Dx(), bild.Rect.Dy()
+	w, h := sw, sh
+	if sw > grenze || sh > grenze {
+		if sw >= sh {
+			w, h = grenze, max(1, sh*grenze/sw)
+		} else {
+			w, h = max(1, sw*grenze/sh), grenze
+		}
+	}
+	out := image.NewNRGBA(image.Rect(0, 0, w, h))
+	for y := 0; y < h; y++ {
+		y0, y1 := y*sh/h, max((y+1)*sh/h, y*sh/h+1)
+		for x := 0; x < w; x++ {
+			x0, x1 := x*sw/w, max((x+1)*sw/w, x*sw/w+1)
+			var r, g, b, a, n uint64
+			for yy := y0; yy < y1; yy++ {
+				for xx := x0; xx < x1; xx++ {
+					c := bild.NRGBAAt(bild.Rect.Min.X+xx, bild.Rect.Min.Y+yy)
+					r += uint64(c.R) * uint64(c.A)
+					g += uint64(c.G) * uint64(c.A)
+					b += uint64(c.B) * uint64(c.A)
+					a += uint64(c.A)
+					n++
+				}
+			}
+			if a == 0 {
+				continue
+			}
+			out.SetNRGBA(x, y, color.NRGBA{R: uint8(r / a), G: uint8(g / a), B: uint8(b / a), A: uint8(a / n)})
+		}
+	}
+	return out
 }

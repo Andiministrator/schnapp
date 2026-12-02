@@ -3,7 +3,10 @@
 package app
 
 import (
+	"encoding/binary"
 	"errors"
+	"image"
+	"image/color"
 	"sync"
 	"unsafe"
 )
@@ -20,6 +23,10 @@ type DragSource struct {
 	// drop). It runs on its own goroutine and may block, for example until the
 	// content is rendered.
 	Data func(mime string) ([]byte, error)
+	// Icon, if set, is shown under the pointer while dragging, its upper left
+	// corner at the pointer, in buffer pixels; at most maxDragIcon pixels per
+	// side, larger icons are left out (Schnapp patch, ADR-0061 Nachtrag 3).
+	Icon image.Image
 	// Ended, if set, is called once when the drag ends: dropped reports that a
 	// target accepted the drop and finished reading. It is called from the
 	// window's event loop.
@@ -100,4 +107,21 @@ func (d *dragState) end(handle unsafe.Pointer) (ended func(bool), ok bool) {
 	ended = d.src.Ended
 	d.handle, d.src = nil, DragSource{}
 	return ended, true
+}
+
+// maxDragIcon is the largest side of a drag icon.
+const maxDragIcon = 512
+
+// fillDragIcon writes img into mem as premultiplied ARGB8888 in little-endian
+// order (wl_shm), row by row without padding.
+func fillDragIcon(mem []byte, img image.Image) {
+	b := img.Bounds()
+	i := 0
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			c := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
+			binary.LittleEndian.PutUint32(mem[i:], uint32(c.A)<<24|uint32(c.R)<<16|uint32(c.G)<<8|uint32(c.B))
+			i += 4
+		}
+	}
 }

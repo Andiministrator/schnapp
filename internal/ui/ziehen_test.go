@@ -22,6 +22,7 @@ import (
 	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/libview"
 )
 
 // Ziehen nach außen (ADR-0061 Teil b, Karte #340).
@@ -76,11 +77,15 @@ func TestZiehenLeiste(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
 	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
 	quellen := mitZiehen(t, nil)
+	l.warte(func() bool { _, z := l.e.unten.v.Bild(l.e.unten.gezeigt[0]); return z == libview.Da })
 	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false)
 	if len(*quellen) != 1 {
 		t.Fatalf("%d Ziehen begonnen", len(*quellen))
 	}
 	q := (*quellen)[0]
+	if q.Icon == nil || q.Icon.Bounds().Dx() > ziehSymbolPx || q.Icon.Bounds().Dy() > ziehSymbolPx {
+		t.Errorf("Ziehsymbol %v (ADR-0061 Nachtrag 3)", q.Icon)
+	}
 	if !slices.Equal(q.MIMETypes, []string{mimeURIListe, mimePNG}) {
 		t.Errorf("Typen %q", q.MIMETypes)
 	}
@@ -301,6 +306,9 @@ func TestZiehenBildGriff(t *testing.T) {
 	if len(*quellen) != 1 || !slices.Equal((*quellen)[0].MIMETypes, []string{mimePNG}) {
 		t.Fatalf("Ziehen %v", *quellen)
 	}
+	if (*quellen)[0].Icon == nil {
+		t.Error("Griff ohne Ziehsymbol")
+	}
 	roh, err := (*quellen)[0].Data(mimePNG)
 	if err != nil {
 		t.Fatal(err)
@@ -331,5 +339,61 @@ func TestZiehenBildGriff(t *testing.T) {
 	l.e.s.SetzeRuhe(false)
 	if len(*quellen) != 2 {
 		t.Error("Ziehen während der Ruhe")
+	}
+}
+
+// ADR-0061 Nachtrag 3: Das Symbol ist auf ziehSymbolPx verkleinert, deckt 85 %, hat einen hellen Rand und bei mehreren
+// einen versetzten Rahmen dahinter; ein kleines Bild bleibt in seiner Größe.
+func TestZiehSymbol(t *testing.T) {
+	if ziehSymbol(nil, 1) != nil || ziehSymbol(image.NewNRGBA(image.Rect(0, 0, 0, 5)), 1) != nil {
+		t.Error("Symbol ohne Fläche")
+	}
+	b := image.NewNRGBA(image.Rect(0, 0, 400, 100))
+	for y := 0; y < 100; y++ {
+		for x := 0; x < 400; x++ {
+			c := color.NRGBA{R: 200, A: 255}
+			if x >= 200 {
+				c = color.NRGBA{B: 200, A: 255}
+			}
+			b.SetNRGBA(x, y, c)
+		}
+	}
+	s := ziehSymbol(b, 1)
+	if s.Rect != image.Rect(0, 0, 128, 32) {
+		t.Fatalf("Größe %v", s.Rect)
+	}
+	if c := s.NRGBAAt(10, 10); c != (color.NRGBA{R: 200, A: 216}) {
+		t.Errorf("links %v", c)
+	}
+	if c := s.NRGBAAt(100, 10); c != (color.NRGBA{B: 200, A: 216}) {
+		t.Errorf("rechts %v", c)
+	}
+	if c := s.NRGBAAt(0, 10); c != (color.NRGBA{R: 240, G: 240, B: 240, A: 216}) {
+		t.Errorf("Rand %v", c)
+	}
+	m := ziehSymbol(b, 3)
+	if m.Rect != image.Rect(0, 0, 128+ziehSymbolVersatz, 32+ziehSymbolVersatz) {
+		t.Fatalf("mehrere: Größe %v", m.Rect)
+	}
+	if c := m.NRGBAAt(130, 30); c != (color.NRGBA{R: 128, G: 128, B: 128, A: 216}) {
+		t.Errorf("Rahmen dahinter %v", c)
+	}
+	if c := m.NRGBAAt(130, 2); c.A != 0 {
+		t.Errorf("über dem Rahmen %v", c)
+	}
+	k := ziehSymbol(image.NewNRGBA(image.Rect(5, 5, 25, 15)), 1)
+	if k.Rect != image.Rect(0, 0, 20, 10) {
+		t.Errorf("kleines Bild %v", k.Rect)
+	}
+	// Halb durchsichtige Kästen mitteln vormultipliziert: Farbe bleibt, Deckung halbiert.
+	h := image.NewNRGBA(image.Rect(0, 0, 256, 2))
+	for x := 0; x < 256; x += 2 {
+		h.SetNRGBA(x, 0, color.NRGBA{G: 100, A: 255})
+		h.SetNRGBA(x, 1, color.NRGBA{G: 100, A: 255})
+		h.SetNRGBA(x+1, 0, color.NRGBA{G: 250}) // durchsichtig mit Farbe: zählt nicht
+		h.SetNRGBA(x+1, 1, color.NRGBA{G: 250})
+	}
+	if c := verkleinere(h, 128).NRGBAAt(5, 0); c != (color.NRGBA{G: 100, A: 127}) {
+		t.Errorf("Mittel %v", c)
 	}
 }

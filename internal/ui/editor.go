@@ -240,6 +240,7 @@ type editor struct {
 	titel     string
 	speichern Speichern
 	bildOp    paint.ImageOp
+	bildPixel *image.NRGBA // Pixel von bildOp: Ziehsymbol am Griff „Bild“ (ADR-0061 Nachtrag 3)
 	// randBretter zeigen einen durchsichtigen Rand als Schachbrett unter dem Bild (ADR-0059 Punkt 4), gebaut in bildNeu.
 	randBretter []randBrett
 	schnell     schnellLeiste  // Abschnitt „Schnellstile“ der rechten Leiste (ADR-0037)
@@ -490,6 +491,7 @@ func (e *editor) bildNeu() {
 	img, stand := leinwandBild(e.s)
 	e.kantenStand = stand
 	e.bildOp = paint.NewImageOp(img)
+	e.bildPixel = img
 	e.bildOrt = e.s.Bildflaeche().Min
 	e.randBretter = nil
 	if e.s.D.Leinwand().A < 255 { // durchsichtiger oder durchscheinender Rand: Schachbrett darunter (ADR-0059 Punkt 4)

@@ -1,15 +1,18 @@
 diff --git a/app/drag.go b/app/drag.go
 new file mode 100644
-index 0000000..6ed33e0
+index 0000000..5136d0e
 --- /dev/null
 +++ b/app/drag.go
-@@ -0,0 +1,103 @@
+@@ -0,0 +1,127 @@
 +// SPDX-License-Identifier: Unlicense OR MIT
 +
 +package app
 +
 +import (
++	"encoding/binary"
 +	"errors"
++	"image"
++	"image/color"
 +	"sync"
 +	"unsafe"
 +)
@@ -26,6 +29,10 @@ index 0000000..6ed33e0
 +	// drop). It runs on its own goroutine and may block, for example until the
 +	// content is rendered.
 +	Data func(mime string) ([]byte, error)
++	// Icon, if set, is shown under the pointer while dragging, its upper left
++	// corner at the pointer, in buffer pixels; at most maxDragIcon pixels per
++	// side, larger icons are left out (Schnapp patch, ADR-0061 Nachtrag 3).
++	Icon image.Image
 +	// Ended, if set, is called once when the drag ends: dropped reports that a
 +	// target accepted the drop and finished reading. It is called from the
 +	// window's event loop.
@@ -107,17 +114,36 @@ index 0000000..6ed33e0
 +	d.handle, d.src = nil, DragSource{}
 +	return ended, true
 +}
++
++// maxDragIcon is the largest side of a drag icon.
++const maxDragIcon = 512
++
++// fillDragIcon writes img into mem as premultiplied ARGB8888 in little-endian
++// order (wl_shm), row by row without padding.
++func fillDragIcon(mem []byte, img image.Image) {
++	b := img.Bounds()
++	i := 0
++	for y := b.Min.Y; y < b.Max.Y; y++ {
++		for x := b.Min.X; x < b.Max.X; x++ {
++			c := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
++			binary.LittleEndian.PutUint32(mem[i:], uint32(c.A)<<24|uint32(c.R)<<16|uint32(c.G)<<8|uint32(c.B))
++			i += 4
++		}
++	}
++}
 diff --git a/app/drag_test.go b/app/drag_test.go
 new file mode 100644
-index 0000000..247ded0
+index 0000000..1df90cc
 --- /dev/null
 +++ b/app/drag_test.go
-@@ -0,0 +1,60 @@
+@@ -0,0 +1,77 @@
 +// SPDX-License-Identifier: Unlicense OR MIT
 +
 +package app
 +
 +import (
++	"image"
++	"image/color"
 +	"testing"
 +	"unsafe"
 +)
@@ -171,6 +197,21 @@ index 0000000..247ded0
 +	var w Window
 +	if err := w.StartDrag(DragSource{MIMETypes: []string{"image/png"}, Data: func(string) ([]byte, error) { return nil, nil }}); err != ErrDragUnsupported {
 +		t.Errorf("StartDrag without driver: %v", err)
++	}
++}
++
++func TestFillDragIcon(t *testing.T) {
++	img := image.NewNRGBA(image.Rect(3, 5, 5, 6))
++	img.SetNRGBA(3, 5, color.NRGBA{R: 255, G: 128, B: 0, A: 128})
++	img.SetNRGBA(4, 5, color.NRGBA{R: 1, G: 2, B: 3, A: 255})
++	mem := make([]byte, 8)
++	fillDragIcon(mem, img)
++	// Premultiplied ARGB8888, little-endian: B, G, R, A.
++	want := []byte{0, 64, 128, 128, 3, 2, 1, 255}
++	for i := range want {
++		if mem[i] != want[i] {
++			t.Fatalf("pixels %v, want %v", mem, want)
++		}
 +	}
 +}
 diff --git a/app/os.go b/app/os.go
@@ -266,7 +307,7 @@ index 4db5b0b..e3b37fc 100644
  
  const struct wl_seat_listener gio_seat_listener = {
 diff --git a/app/os_wayland.go b/app/os_wayland.go
-index 3c893a7..466ddd3 100644
+index 3c893a7..f4b7230 100644
 --- a/app/os_wayland.go
 +++ b/app/os_wayland.go
 @@ -10,11 +10,14 @@ import (
@@ -310,7 +351,7 @@ index 3c893a7..466ddd3 100644
  	outputMap         map[C.uint32_t]*C.struct_wl_output
  	outputConfig      map[*C.struct_wl_output]*wlOutput
  
-@@ -120,6 +128,12 @@ type wlSeat struct {
+@@ -120,6 +128,15 @@ type wlSeat struct {
  	serial C.uint32_t
  	// The most recent pointer enter serial.
  	pointerSerial C.uint32_t
@@ -320,10 +361,13 @@ index 3c893a7..466ddd3 100644
 +	pressSerial C.uint32_t
 +	// drag is the drag out of the window (Schnapp patch, ADR-0061).
 +	drag dragState
++	// dragIcon is the icon of the running drag, if any (Schnapp patch, ADR-0061
++	// Nachtrag 3).
++	dragIcon dragIconSurface
  
  	pointerFocus  *window
  	keyboardFocus *window
-@@ -156,12 +170,17 @@ type repeatState struct {
+@@ -156,12 +173,17 @@ type repeatState struct {
  }
  
  type window struct {
@@ -347,7 +391,7 @@ index 3c893a7..466ddd3 100644
  	ppdp, ppsp float32
  	scroll     struct {
  		time  time.Duration
-@@ -181,9 +200,25 @@ type window struct {
+@@ -181,9 +203,25 @@ type window struct {
  		// such as border resizes and window moves. It
  		// is nil if the pointer is not in a system gesture
  		// area.
@@ -376,7 +420,7 @@ index 3c893a7..466ddd3 100644
  			pointer         *C.struct_wl_cursor
  			resizeNorth     *C.struct_wl_cursor
  			resizeSouth     *C.struct_wl_cursor
-@@ -233,6 +268,7 @@ type poller struct {
+@@ -233,6 +271,7 @@ type poller struct {
  }
  
  type wlOutput struct {
@@ -384,7 +428,7 @@ index 3c893a7..466ddd3 100644
  	width      int
  	height     int
  	physWidth  int
-@@ -287,10 +323,27 @@ func newWLWindow(callbacks *callbacks, options []Option) error {
+@@ -287,10 +326,27 @@ func newWLWindow(callbacks *callbacks, options []Option) error {
  	return nil
  }
  
@@ -414,7 +458,7 @@ index 3c893a7..466ddd3 100644
  	}
  	// Clear old offer.
  	if s.source != nil {
-@@ -299,13 +352,20 @@ func (d *wlDisplay) writeClipboard(content []byte) error {
+@@ -299,13 +355,20 @@ func (d *wlDisplay) writeClipboard(content []byte) error {
  		s.content = nil
  	}
  	if d.dataDeviceManager == nil || s.dataDev == nil {
@@ -438,7 +482,7 @@ index 3c893a7..466ddd3 100644
  	}
  	C.wl_data_device_set_selection(s.dataDev, s.source, s.serial)
  	return nil
-@@ -366,8 +426,16 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
+@@ -366,8 +429,16 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
  		w.destroy()
  		return nil, errors.New("wayland: wl_compositor_create_surface failed")
  	}
@@ -456,7 +500,7 @@ index 3c893a7..466ddd3 100644
  	w.wmSurf = C.xdg_wm_base_get_xdg_surface(d.wm, w.surf)
  	if w.wmSurf == nil {
  		w.destroy()
-@@ -393,7 +461,9 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
+@@ -393,7 +464,9 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
  		}
  	}
  
@@ -467,7 +511,7 @@ index 3c893a7..466ddd3 100644
  	if w.cursor.theme == nil {
  		w.destroy()
  		return nil, errors.New("wayland: wl_cursor_theme_load failed")
-@@ -409,7 +479,10 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
+@@ -409,7 +482,10 @@ func (d *wlDisplay) createNativeWindow(options []Option) (*window, error) {
  		w.destroy()
  		return nil, errors.New("wayland: wl_compositor_create_surface failed")
  	}
@@ -479,7 +523,7 @@ index 3c893a7..466ddd3 100644
  	C.xdg_wm_base_add_listener(d.wm, &C.gio_xdg_wm_base_listener, unsafe.Pointer(w.surf))
  	C.wl_surface_add_listener(w.surf, &C.gio_surface_listener, unsafe.Pointer(w.surf))
  	C.xdg_surface_add_listener(w.wmSurf, &C.gio_xdg_surface_listener, unsafe.Pointer(w.surf))
-@@ -435,19 +508,82 @@ func (w *window) loadCursors() {
+@@ -435,19 +511,82 @@ func (w *window) loadCursors() {
  	w.cursor.cursors.resizeNorthEast = w.loadCursor(pointer.CursorNorthEastResize)
  }
  
@@ -570,7 +614,15 @@ index 3c893a7..466ddd3 100644
  }
  
  func callbackDelete(k unsafe.Pointer) {
-@@ -623,6 +759,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
+@@ -487,6 +626,7 @@ func (s *wlSeat) flushOffers() {
+ }
+ 
+ func (s *wlSeat) destroy() {
++	s.dragIcon.destroy()
+ 	if s.source != nil {
+ 		C.wl_data_source_destroy(s.source)
+ 		s.source = nil
+@@ -623,6 +763,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
  	c.height = int(height)
  }
  
@@ -677,7 +729,7 @@ index 3c893a7..466ddd3 100644
  //export gio_onOutputGeometry
  func gio_onOutputGeometry(data unsafe.Pointer, output *C.struct_wl_output, x, y, physWidth, physHeight, subpixel C.int32_t, make, model *C.char, transform C.int32_t) {
  	d := callbackLoad(data).(*wlDisplay)
-@@ -689,8 +925,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
+@@ -689,8 +929,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
  	switch C.GoString(cintf) {
  	case "wl_compositor":
  		d.compositor = (*C.struct_wl_compositor)(C.wl_registry_bind(reg, name, &C.wl_compositor_interface, 3))
@@ -691,7 +743,7 @@ index 3c893a7..466ddd3 100644
  		C.wl_output_add_listener(output, &C.gio_output_listener, unsafe.Pointer(d.disp))
  		d.outputMap[name] = output
  		d.outputConfig[output] = new(wlOutput)
-@@ -811,8 +1051,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
+@@ -811,8 +1055,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
  	w := callbackLoad(unsafe.Pointer(surf)).(*window)
  	s.touchFoci[id] = w
  	w.lastTouch = f32.Point{
@@ -702,7 +754,7 @@ index 3c893a7..466ddd3 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Press,
-@@ -845,8 +1085,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
+@@ -845,8 +1089,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
  	s := callbackLoad(data).(*wlSeat)
  	w := s.touchFoci[id]
  	w.lastTouch = f32.Point{
@@ -713,7 +765,7 @@ index 3c893a7..466ddd3 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -891,6 +1131,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
+@@ -891,6 +1135,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
  	s := callbackLoad(data).(*wlSeat)
  	s.serial = serial
  	s.pointerFocus = nil
@@ -721,7 +773,7 @@ index 3c893a7..466ddd3 100644
  	if w.inCompositor {
  		w.inCompositor = false
  		w.ProcessEvent(pointer.Event{Kind: pointer.Cancel})
-@@ -952,11 +1193,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
+@@ -952,11 +1197,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
  	case 0:
  		w.pointerBtns &^= btn
  		kind = pointer.Release
@@ -739,7 +791,7 @@ index 3c893a7..466ddd3 100644
  	}
  	w.flushScroll()
  	w.resetFling()
-@@ -1078,7 +1325,10 @@ func (w *window) ReadClipboard() {
+@@ -1078,7 +1329,10 @@ func (w *window) ReadClipboard() {
  }
  
  func (w *window) WriteClipboard(mime string, s []byte) {
@@ -751,7 +803,7 @@ index 3c893a7..466ddd3 100644
  }
  
  func (w *window) Configure(options []Option) {
-@@ -1095,7 +1345,7 @@ func (w *window) Configure(options []Option) {
+@@ -1095,7 +1349,7 @@ func (w *window) Configure(options []Option) {
  		default:
  			w.config.Mode = Fullscreen
  			w.wsize = w.config.Size
@@ -760,7 +812,7 @@ index 3c893a7..466ddd3 100644
  		}
  	case Minimized:
  		switch prev.Mode {
-@@ -1117,20 +1367,20 @@ func (w *window) Configure(options []Option) {
+@@ -1117,20 +1371,20 @@ func (w *window) Configure(options []Option) {
  		switch prev.Mode {
  		case Fullscreen:
  			w.config.Mode = Windowed
@@ -785,7 +837,7 @@ index 3c893a7..466ddd3 100644
  		}
  		w.config.MinSize = cnf.MinSize
  		w.config.MaxSize = cnf.MaxSize
-@@ -1141,10 +1391,10 @@ func (w *window) Configure(options []Option) {
+@@ -1141,10 +1395,10 @@ func (w *window) Configure(options []Option) {
  
  func (w *window) setWindowConstraints() {
  	decoHeight := w.decoHeight()
@@ -798,7 +850,7 @@ index 3c893a7..466ddd3 100644
  		C.xdg_toplevel_set_max_size(w.topLvl, C.int32_t(scaled.X), C.int32_t(scaled.Y+decoHeight))
  	}
  }
-@@ -1197,6 +1447,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
+@@ -1197,6 +1451,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
  }
  
  func (w *window) SetCursor(cursor pointer.Cursor) {
@@ -806,7 +858,7 @@ index 3c893a7..466ddd3 100644
  	w.cursor.cursor = w.loadCursor(cursor)
  	w.updateCursor()
  }
-@@ -1211,6 +1462,7 @@ func (w *window) updateCursor() {
+@@ -1211,6 +1466,7 @@ func (w *window) updateCursor() {
  }
  
  func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
@@ -814,7 +866,7 @@ index 3c893a7..466ddd3 100644
  	c := w.cursor.system
  	if c == nil {
  		c = w.cursor.cursor
-@@ -1225,7 +1477,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
+@@ -1225,7 +1481,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
  	if buf == nil {
  		return
  	}
@@ -847,7 +899,7 @@ index 3c893a7..466ddd3 100644
  	C.wl_surface_attach(w.cursor.surf, buf, 0, 0)
  	C.wl_surface_damage(w.cursor.surf, 0, 0, C.int32_t(img.width), C.int32_t(img.height))
  	C.wl_surface_commit(w.cursor.surf)
-@@ -1573,12 +1849,21 @@ func (w *window) destroy() {
+@@ -1573,12 +1853,21 @@ func (w *window) destroy() {
  		C.wl_callback_destroy(w.lastFrameCallback)
  		w.lastFrameCallback = nil
  	}
@@ -869,7 +921,7 @@ index 3c893a7..466ddd3 100644
  	if w.topLvl != nil {
  		C.xdg_toplevel_destroy(w.topLvl)
  	}
-@@ -1653,7 +1938,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
+@@ -1653,7 +1942,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
  	sel := w.w.EditorState().Selection
  	top := sel.Transform.Transform(sel.Caret.Pos.Sub(f32.Pt(0, sel.Caret.Ascent)))
  	bottom := sel.Transform.Transform(sel.Caret.Pos.Add(f32.Pt(0, sel.Caret.Descent)))
@@ -878,7 +930,7 @@ index 3c893a7..466ddd3 100644
  	minX, maxX := min(top.X, bottom.X)/scale, max(top.X, bottom.X)/scale
  	minY, maxY := min(top.Y, bottom.Y)/scale, max(top.Y, bottom.Y)/scale
  	x, y := math.Floor(float64(minX)), math.Floor(float64(minY))
-@@ -1792,21 +2077,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
+@@ -1792,21 +2081,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
  //export gio_onDataSourceSend
  func gio_onDataSourceSend(data unsafe.Pointer, source *C.struct_wl_data_source, mime *C.char, fd C.int32_t) {
  	s := callbackLoad(data).(*wlSeat)
@@ -964,7 +1016,7 @@ index 3c893a7..466ddd3 100644
  }
  
  //export gio_onDataSourceDNDDropPerformed
-@@ -1815,6 +2162,56 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
+@@ -1815,6 +2166,133 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
  
  //export gio_onDataSourceDNDFinished
  func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
@@ -999,7 +1051,10 @@ index 3c893a7..466ddd3 100644
 +			old.Ended(false)
 +		}
 +	}
-+	C.wl_data_device_start_drag(s.dataDev, source, w.surf, nil, s.pressSerial)
++	s.dragIcon.destroy()
++	s.dragIcon = newDragIcon(d, src.Icon)
++	C.wl_data_device_start_drag(s.dataDev, source, w.surf, s.dragIcon.surf, s.pressSerial)
++	s.dragIcon.show()
 +	// The compositor takes the pointer: as with move and resize, the leave that follows cancels the press, or
 +	// the window would keep it pressed with no release to come.
 +	w.inCompositor = true
@@ -1014,14 +1069,88 @@ index 3c893a7..466ddd3 100644
 +		return false
 +	}
 +	C.wl_data_source_destroy(source)
++	s.dragIcon.destroy()
 +	if ended != nil {
 +		ended(dropped)
 +	}
 +	return true
++}
++
++// dragIconSurface is the surface of a drag icon with its buffer (Schnapp patch,
++// ADR-0061 Nachtrag 3).
++type dragIconSurface struct {
++	surf *C.struct_wl_surface
++	buf  *C.struct_wl_buffer
++}
++
++// newDragIcon builds a surface showing img; without an image, or if it is too
++// large or a buffer cannot be made, it returns none and the drag goes without
++// icon.
++func newDragIcon(d *wlDisplay, img image.Image) dragIconSurface {
++	if img == nil || d.compositor == nil || d.shm == nil {
++		return dragIconSurface{}
++	}
++	b := img.Bounds()
++	w, h := b.Dx(), b.Dy()
++	if w <= 0 || h <= 0 || w > maxDragIcon || h > maxDragIcon {
++		return dragIconSurface{}
++	}
++	stride := w * 4
++	size := stride * h
++	fd, err := syscall.MemfdCreate("gio-drag-icon", syscall.MFD_CLOEXEC)
++	if err != nil {
++		return dragIconSurface{}
++	}
++	defer syscall.Close(fd)
++	if err := syscall.Ftruncate(fd, int64(size)); err != nil {
++		return dragIconSurface{}
++	}
++	mem, err := syscall.Mmap(fd, 0, size, syscall.PROT_READ|syscall.PROT_WRITE, syscall.MAP_SHARED)
++	if err != nil {
++		return dragIconSurface{}
++	}
++	fillDragIcon(mem, img)
++	syscall.Munmap(mem)
++	pool := C.wl_shm_create_pool(d.shm, C.int32_t(fd), C.int32_t(size))
++	if pool == nil {
++		return dragIconSurface{}
++	}
++	buf := C.wl_shm_pool_create_buffer(pool, 0, C.int32_t(w), C.int32_t(h), C.int32_t(stride), C.WL_SHM_FORMAT_ARGB8888)
++	C.wl_shm_pool_destroy(pool)
++	if buf == nil {
++		return dragIconSurface{}
++	}
++	surf := C.wl_compositor_create_surface(d.compositor)
++	if surf == nil {
++		C.wl_buffer_destroy(buf)
++		return dragIconSurface{}
++	}
++	return dragIconSurface{surf: surf, buf: buf}
++}
++
++// show attaches the buffer, with its upper left corner at the pointer.
++func (i dragIconSurface) show() {
++	if i.surf == nil {
++		return
++	}
++	C.wl_surface_attach(i.surf, i.buf, 0, 0)
++	C.wl_surface_damage(i.surf, 0, 0, C.INT32_MAX, C.INT32_MAX)
++	C.wl_surface_commit(i.surf)
++}
++
++// destroy releases surface and buffer.
++func (i *dragIconSurface) destroy() {
++	if i.surf != nil {
++		C.wl_surface_destroy(i.surf)
++	}
++	if i.buf != nil {
++		C.wl_buffer_destroy(i.buf)
++	}
++	*i = dragIconSurface{}
  }
  
  //export gio_onDataSourceAction
-@@ -1863,8 +2260,8 @@ func (w *window) flushScroll() {
+@@ -1863,8 +2341,8 @@ func (w *window) flushScroll() {
  func (w *window) onPointerMotion(x, y C.wl_fixed_t, t C.uint32_t) {
  	w.flushScroll()
  	w.lastPos = f32.Point{
@@ -1032,7 +1161,7 @@ index 3c893a7..466ddd3 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -1941,7 +2338,12 @@ func (w *window) updateOutputs() {
+@@ -1941,7 +2419,12 @@ func (w *window) updateOutputs() {
  	}
  	if found && scale != w.scale {
  		w.scale = scale
@@ -1046,7 +1175,7 @@ index 3c893a7..466ddd3 100644
  		w.draw(true)
  	}
  	if found {
-@@ -1950,10 +2352,42 @@ func (w *window) updateOutputs() {
+@@ -1950,10 +2433,42 @@ func (w *window) updateOutputs() {
  }
  
  func (w *window) getConfig() (image.Point, unit.Metric) {
@@ -1092,7 +1221,7 @@ index 3c893a7..466ddd3 100644
  	}
  }
  
-@@ -1966,6 +2400,9 @@ func (w *window) draw(sync bool) {
+@@ -1966,6 +2481,9 @@ func (w *window) draw(sync bool) {
  	if cfg == (unit.Metric{}) {
  		return
  	}
@@ -1102,7 +1231,7 @@ index 3c893a7..466ddd3 100644
  	if size != w.config.Size {
  		w.config.Size = size
  		w.ProcessEvent(ConfigEvent{Config: w.config})
-@@ -2198,6 +2635,14 @@ func (d *wlDisplay) destroy() {
+@@ -2198,6 +2716,14 @@ func (d *wlDisplay) destroy() {
  	if d.wm != nil {
  		C.xdg_wm_base_destroy(d.wm)
  	}

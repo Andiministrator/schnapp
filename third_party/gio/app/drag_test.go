@@ -3,6 +3,8 @@
 package app
 
 import (
+	"image"
+	"image/color"
 	"testing"
 	"unsafe"
 )
@@ -56,5 +58,20 @@ func TestStartDragWithoutDriver(t *testing.T) {
 	var w Window
 	if err := w.StartDrag(DragSource{MIMETypes: []string{"image/png"}, Data: func(string) ([]byte, error) { return nil, nil }}); err != ErrDragUnsupported {
 		t.Errorf("StartDrag without driver: %v", err)
+	}
+}
+
+func TestFillDragIcon(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(3, 5, 5, 6))
+	img.SetNRGBA(3, 5, color.NRGBA{R: 255, G: 128, B: 0, A: 128})
+	img.SetNRGBA(4, 5, color.NRGBA{R: 1, G: 2, B: 3, A: 255})
+	mem := make([]byte, 8)
+	fillDragIcon(mem, img)
+	// Premultiplied ARGB8888, little-endian: B, G, R, A.
+	want := []byte{0, 64, 128, 128, 3, 2, 1, 255}
+	for i := range want {
+		if mem[i] != want[i] {
+			t.Fatalf("pixels %v, want %v", mem, want)
+		}
 	}
 }

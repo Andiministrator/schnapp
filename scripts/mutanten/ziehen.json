@@ -160,5 +160,61 @@
     "paket": "./internal/ui",
     "alt": "\t\t\tdefault:\n\t\t\t\tinhalt.png = png\n",
     "neu": "\t\t\tdefault:\n\t\t\t\t_ = png\n"
+  },
+  {
+    "name": "Z24 Leiste ohne Symbol (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tsymbol = ziehSymbol(b, len(rels))",
+    "neu": "\t\t\t_ = b"
+  },
+  {
+    "name": "Z25 Griff ohne Symbol (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tsymbol = ziehSymbol(e.bildPixel, 1)",
+    "neu": "\t\t_ = e.bildPixel"
+  },
+  {
+    "name": "Z26 Symbol nicht übergeben (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "Data: inhalt.daten, Icon: symbol}",
+    "neu": "Data: inhalt.daten}"
+  },
+  {
+    "name": "Z27 Symbol deckend (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tc.A = uint8(int(c.A) * 85 / 100)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z28 kein Rahmen dahinter (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif n > 1 {\n\t\tversatz = ziehSymbolVersatz",
+    "neu": "\tif n > 99 {\n\t\tversatz = ziehSymbolVersatz"
+  },
+  {
+    "name": "Z29 Mittel nicht vormultipliziert (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\tg += uint64(c.G) * uint64(c.A)",
+    "neu": "\t\t\t\t\tg += uint64(c.G) * 255"
+  },
+  {
+    "name": "Z30 Rand fehlt (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif x == 0 || y == 0 || x == w-1 || y == h-1 {\n\t\t\t\tc = rand",
+    "neu": "\t\t\tif false {\n\t\t\t\tc = rand"
+  },
+  {
+    "name": "Z31 nicht verkleinert (Karte #340 Teil d)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif sw > grenze || sh > grenze {",
+    "neu": "\tif false {"
   }
 ]
