@@ -548,3 +548,42 @@ Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Ra
 2. **Sperre hinter der Einstellungstafel getestet** (F-1270): `TestFussSchalterGesperrt`, Mutant FS18. `!e.bibl.offen`
    ist doppelte Sicherung (Menüeintrag dort grau), kommentiert.
 3. CLAUDE.md nennt ADR-0060 Nachtrag 6 und F-1268 (F-1271).
+
+## Nachtrag 17 (02.12.2026): Farbe kompakt — Vorschau in Werkzeugform, Haken und Farbfelder, Wähler und Schatten aufklappbar (Karten #428, #427)
+
+**Status:** Akzeptiert (Andi, 02.12.2026, nach zwei Mustern: „Eine Mischung aus A und C: also die Haken rechts wie bei
+C, aber … das Vorschaubild in form des gewählten werkzeugs“, dann „M2“, „nur die farben …, die beim werkzeug gesetzt
+werden können“, Namensregel „ja“, Schatten-Einzelheiten „einklappbar und standardmäßig eingeklappt“, Vignette am
+Schachbrett; Ausgestaltung Claude Opus 5.5). Offen: Punkt 8 (Farbpaar links).
+
+Ändert Nachtrag 13 (Reiter der Farbziele, eigener Abschnitt „Shadow“) und ADR-0021 Nachtrag 29 Punkt 2 (Namen). Vorher
+nahm der Farbabschnitt mit offenem Wähler rund 380 dp ein, der Schatten weitere 120 dp, auch wenn man nur die Farbe
+sehen wollte.
+
+1. **Kopf des Abschnitts „Farbe“:** links eine **Vorschau** (64 dp) in der Form des Werkzeugs bzw. des gewählten
+   Objekts (Rechteck, Ellipse, Pfeil, Linie, Textmarker, Freihand, „Aa“ auf Schild, Sprechblase, Nummer, Stempel,
+   Lupe, Spotlight), gezeichnet mit Rand, Füllung und Schatten der aktuellen Werte; Grund ein dunkles Schachbrett in
+   den Farben der Leiste mit dezenter Abdunklung zum Rand (Vignette). Rechts davon je **Farbziel eine Zeile**:
+   Kästchen · Name · kleines Farbfeld (Schachbrett unter Durchsichtigem). Zwischen Vorschau und Zeilen ⇄ (tauscht
+   Rand und Füllung, nur wo es beide gibt).
+2. **Nur Ziele, die das Werkzeug setzen kann**, benannt nach der Regel *Rand = Umrandung, Füllung = Fläche innen*
+   (dazu das Zeichen selbst bei Text, Stempel): Rechteck, Ellipse *Rand, Füllung*; Pfeil, Freihand, Textmarker
+   *Füllung* (der Strich selbst); Text, Sprechblase *Schrift, Füllung*; Nummer *Füllung*; Stempel *Zeichen,
+   Füllung*; Lupe *Rand*; Spotlight *Rand, Abdunklung*; dahinter bei allen außer dem Spotlight *Schatten*. Bildeffekte
+   *Rahmen, Schatten*. Ränder an Pfeil (#429), Text-Schild und Nummer (#430) kommen mit ihren Karten als Zeile dazu.
+3. **Kästchen:** aus = keine Farbe (bisher das Feld „Keine“), an = die Farbe, die das Ziel zuletzt hatte (die Sitzung
+   merkt sie je Werkzeug und Ziel), sonst die Voreinstellung. Ziele, die nicht „keine“ sein können (der Strich eines
+   Pfeils, Schrift, Zeichen, Rand der Lupe), haben kein Kästchen. Beim Schatten schaltet das Kästchen den Schatten
+   (wie bisher „Shadow“). Ein Schalten ist ein Rückgängig-Schritt, in der Texteingabe Teil der Eingabe.
+4. **Farbwähler aufklappbar:** Ein Klick auf eine Zeile (Name oder Farbfeld) wählt das Ziel (oranger Rahmen um die
+   Zeile) und klappt den Wähler darunter auf (Fläche, zuletzt, Regler, Hex, Deckkraft, Palette, „Erweitert“, Pipette
+   rechts über der Fläche); ein Klick auf die Zeile des schon gewählten Ziels oder Esc mit Fokus im Abschnitt klappt
+   ihn zu. Zustand je Fenster, beim Start zu. Die Reiterzeile entfällt (die Zeilen sind die Reiter).
+5. **Schatten-Einzelheiten (#427):** „▸“ am Ende der Schattenzeile klappt Richtung, Abstand und Weichheit unter den
+   Zeilen auf, Voreinstellung zu, Zustand je Fenster. Der eigene Abschnitt „Shadow“ entfällt.
+6. Farbe, Füllung und Schatten mehrerer gewählter Objekte wie bisher (gemischt: geteiltes Farbfeld, Kästchen halb).
+7. Fokusfahrt: Zeilen (Kästchen, Zeile), ⇄, „▸“, dann der Wähler, wenn offen. Leertaste/Enter wie Klick.
+8. **Offen — Farbpaar links unter der Werkzeugleiste** (Andis Frage „brauchen wir dann das farbfeld … noch?“):
+   bleibt bis zur Antwort unverändert.
+9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; danach die
+   Drehbücher mit Leistenkoordinaten neu fahren.
