@@ -186,16 +186,37 @@ func (f *farbfeldLeiste) paletteName() string {
 }
 
 // farbfelderAendern ändert colors.ini um genau die eigene Änderung (unter einer Sperre neu gelesen, damit ein zweites
-// Fenster nichts verliert). Danach gilt der Stand der Datei; erfolg (leer: keine Meldung) steht in der Statuszeile.
-func (e *editor) farbfelderAendern(erfolg string, aend func(settings.Farbdatei) settings.Farbdatei) bool {
+// Fenster nichts verliert). aend meldet, ob sich auf dem frisch gelesenen Stand etwas änderte; sonst (ein zweites
+// Fenster hat die Palette umbenannt, gelöscht oder den Namen vergeben) sagt die Statuszeile es und die Änderung gilt
+// als gescheitert (Kritik #317 K-4). Danach gilt der Stand der Datei — bis auf Wahl und „Erweitert“ dieses Fensters:
+// Die übernimmt es nur, wenn die eigene Änderung sie betraf (K-5); ein zweites Fenster wählt nicht für dieses.
+func (e *editor) farbfelderAendern(erfolg string, aend func(settings.Farbdatei) (settings.Farbdatei, bool)) bool {
+	f := &e.seite.ff
+	lokalG, lokalE := f.datei.Gewaehlt, f.datei.Erweitert
+	geaendert, wahlNeu, erwNeu := false, false, false
 	neu, err := aenderePaletten(eigeneBasis(), func(alt settings.Farbdatei, _ bool) settings.Farbdatei {
-		return aend(alt)
+		n, ok := aend(alt)
+		if !ok {
+			return alt
+		}
+		geaendert, wahlNeu, erwNeu = true, n.Gewaehlt != alt.Gewaehlt, n.Erweitert != alt.Erweitert
+		return n
 	})
 	if err != nil {
 		e.melde(fmt.Sprintf(i18n.T("Could not save the color palettes: %v"), fehlerGrund(err)), true)
 		return false
 	}
-	e.seite.ff.datei, e.seite.ff.geladen = neu, true
+	if !wahlNeu {
+		neu.Gewaehlt = lokalG
+	}
+	if !erwNeu {
+		neu.Erweitert = lokalE
+	}
+	f.datei, f.geladen = neu, true
+	if !geaendert {
+		e.melde(i18n.T("The palettes were changed in another window; nothing was changed."), true)
+		return false
+	}
 	if erfolg != "" {
 		e.melde(erfolg, false)
 	}
@@ -205,9 +226,9 @@ func (e *editor) farbfelderAendern(erfolg string, aend func(settings.Farbdatei) 
 // paletteWaehlen zeigt die Palette g („builtin:…“ oder „own:…“) und merkt sie in colors.ini.
 func (e *editor) paletteWaehlen(g string) {
 	e.seite.ff.datei.Gewaehlt = g // sofort, auch wenn das Merken scheitert
-	e.farbfelderAendern("", func(alt settings.Farbdatei) settings.Farbdatei {
+	e.farbfelderAendern("", func(alt settings.Farbdatei) (settings.Farbdatei, bool) {
 		alt.Gewaehlt = g
-		return alt
+		return alt, true
 	})
 }
 
@@ -259,12 +280,7 @@ func (e *editor) palettenMenue() []menueEintrag {
 			ersetzenGrau = i18n.T("A fully transparent color cannot be a swatch.")
 		}
 		aendere := func(erfolg string, a func(settings.Farbdatei) (settings.Farbdatei, bool)) func(layout.Context) {
-			return func(layout.Context) {
-				e.farbfelderAendern(erfolg, func(alt settings.Farbdatei) settings.Farbdatei {
-					n, _ := a(alt)
-					return n
-				})
-			}
+			return func(layout.Context) { e.farbfelderAendern(erfolg, a) }
 		}
 		return []menueEintrag{
 			{text: i18n.T("Replace with current color"), an: an && aktuell.A > 0 && aktuell != c, erklaerung: ersetzenGrau,
@@ -296,9 +312,8 @@ func (e *editor) palettenMenue() []menueEintrag {
 			e.paletteUmbenennenBeginnen(name)
 		}},
 		{text: i18n.T("Delete"), an: eigen, erklaerung: grau, tu: func(layout.Context) {
-			e.farbfelderAendern(fmt.Sprintf(i18n.T("Palette “%s” deleted"), name), func(d settings.Farbdatei) settings.Farbdatei {
-				n, _ := d.Geloescht(name)
-				return n
+			e.farbfelderAendern(fmt.Sprintf(i18n.T("Palette “%s” deleted"), name), func(d settings.Farbdatei) (settings.Farbdatei, bool) {
+				return d.Geloescht(name)
 			})
 		}},
 	}
@@ -307,12 +322,10 @@ func (e *editor) palettenMenue() []menueEintrag {
 // paletteNeu legt eine eigene Palette mit farben an, wählt sie und öffnet ihr Namensfeld.
 func (e *editor) paletteNeu(basis string, farben []color.NRGBA) {
 	var name string
-	ok := e.farbfelderAendern("", func(d settings.Farbdatei) settings.Farbdatei {
+	ok := e.farbfelderAendern("", func(d settings.Farbdatei) (settings.Farbdatei, bool) {
 		n, nm, gut := d.PaletteNeu(basis, farben)
-		if gut {
-			name = nm
-		}
-		return n
+		name = nm
+		return n, gut
 	})
 	if ok && name != "" {
 		e.melde(fmt.Sprintf(i18n.T("Palette “%s” created. Type a name, Enter keeps it."), name), false)
@@ -351,10 +364,13 @@ func (e *editor) paletteNameUebernehmen(text string) bool {
 		e.melde(fmt.Sprintf(i18n.T("A palette named “%s” already exists."), neu), true)
 		return false
 	}
-	return e.farbfelderAendern("", func(d settings.Farbdatei) settings.Farbdatei {
-		n, _ := d.Umbenannt(alt, neu)
-		return n
-	})
+	if !e.farbfelderAendern("", func(d settings.Farbdatei) (settings.Farbdatei, bool) { return d.Umbenannt(alt, neu) }) {
+		return false
+	}
+	if f.datei.Gewaehlt == settings.GewaehltEigen+alt { // die Wahl dieses Fensters folgt dem Namen (K-5)
+		f.datei.Gewaehlt = settings.GewaehltEigen + neu
+	}
+	return true
 }
 
 // farbfelderAuswerten verarbeitet Klicks, Rechtsklicks, „+“, Auswahl und „⋯“ (aus seiteAuswerten).
@@ -381,9 +397,8 @@ func (e *editor) farbfelderAuswerten(gtx layout.Context) {
 	}
 	if f.plus.Clicked(gtx) && e.seiteAn() && eigen && e.kannFarbfeldHinzu() {
 		c := e.s.AktuelleFarbe()
-		e.farbfelderAendern(i18n.T("Color swatch added"), func(d settings.Farbdatei) settings.Farbdatei {
-			n, _ := d.FarbeHinzu(name, c)
-			return n
+		e.farbfelderAendern(i18n.T("Color swatch added"), func(d settings.Farbdatei) (settings.Farbdatei, bool) {
+			return d.FarbeHinzu(name, c)
 		})
 	}
 	if f.feld.Clicked(gtx) && e.seiteAn() {
@@ -395,9 +410,9 @@ func (e *editor) farbfelderAuswerten(gtx layout.Context) {
 	if f.erwKopf.Clicked(gtx) && e.seiteAn() {
 		zu := !f.datei.Erweitert
 		f.datei.Erweitert = zu // sofort, auch wenn das Merken scheitert
-		e.farbfelderAendern("", func(d settings.Farbdatei) settings.Farbdatei {
+		e.farbfelderAendern("", func(d settings.Farbdatei) (settings.Farbdatei, bool) {
 			d.Erweitert = zu
-			return d
+			return d, true
 		})
 	}
 	if !f.datei.Erweitert {
@@ -535,9 +550,8 @@ func (e *editor) farbfeldEntferne(gtx layout.Context, j int) {
 	if gtx.Focused(&f.knoepfe[j]) && j == len(farben)-1 {
 		gtx.Execute(key.FocusCmd{Tag: &f.plus})
 	}
-	e.farbfelderAendern(i18n.T("Color swatch removed"), func(d settings.Farbdatei) settings.Farbdatei {
-		n, _ := d.FarbeEntfernt(name, weg)
-		return n
+	e.farbfelderAendern(i18n.T("Color swatch removed"), func(d settings.Farbdatei) (settings.Farbdatei, bool) {
+		return d.FarbeEntfernt(name, weg)
 	})
 }
 
@@ -553,6 +567,13 @@ func (e *editor) farbfeldTaste(gtx layout.Context, taste key.Event) bool {
 			if _, eigen := f.eigenePalette(); eigen {
 				e.farbfeldEntferne(gtx, j)
 			}
+			return true
+		}
+	}
+	// Auch an den übrigen Knöpfen des Abschnitts gehört Entf dem Abschnitt: Gehaltenes Entf rückt nach dem letzten Feld
+	// auf „+“ und löschte sonst das gewählte Objekt (Kritik #317 K-2).
+	for _, c := range f.alle() {
+		if gtx.Focused(c) {
 			return true
 		}
 	}
@@ -644,6 +665,9 @@ func (e *editor) zeichneFarbfelder(gtx layout.Context, x, y, breite int) int {
 			f.hinweis = fmt.Sprintf(i18n.T("Color %s"), canvas.HexText(c))
 			if eigen {
 				f.hinweis = fmt.Sprintf(i18n.T("Color swatch %s. Right-click for more; Del removes it."), canvas.HexText(c))
+				if len(farben) >= settings.MaxPalettenFarben { // ohne „+“ sagt es das Feld (Kritik #317 K-3)
+					f.hinweis += " " + fmt.Sprintf(i18n.T("Palette full (%d colors)"), settings.MaxPalettenFarben)
+				}
 			}
 		}
 	}

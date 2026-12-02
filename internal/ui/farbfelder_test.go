@@ -421,3 +421,145 @@ func TestFarbfelderEntfernenUndKlickImSelbenBild(t *testing.T) {
 		t.Errorf("der Klick setzte %v, an der Stelle stand %v (Nachbar %v)", got, vorher[2], vorher[3])
 	}
 }
+
+// eigenePaletteLeer legt über „⋯“ eine leere eigene Palette an und schließt das Namensfeld.
+func (l *menueLauf) eigenePaletteLeer(t *testing.T) {
+	t.Helper()
+	f := &l.e.seite.ff
+	l.klick(mittenPunkt(f.mehrRahmen))
+	l.waehleEintrag(t, "New empty palette…")
+	l.taste(key.NameReturn, 0)
+}
+
+// Kritik #317 K-1: Ein Klick auf „+“ übernimmt den getippten Palettennamen, statt ihn zu verwerfen.
+func TestPaletteNameUeberPlus(t *testing.T) {
+	pfad := farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.klick(mittenPunkt(f.mehrRahmen))
+	l.waehleEintrag(t, "New empty palette…")
+	l.tippe("Kunde A")
+	l.klick(mittenPunkt(f.plusRahmen))
+	if d := gelesen(t, pfad); d.Index("Kunde A") < 0 || f.umbenennen != "" {
+		t.Errorf("nach Klick auf „+“: %+v, Feld %q", d.Paletten, f.umbenennen)
+	}
+}
+
+// Kritik #317 K-2: Entf an „+“, „⋯“ oder der Auswahl löscht kein Objekt der Leinwand.
+func TestPaletteEntfLoeschtKeinObjekt(t *testing.T) {
+	farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.eigenePaletteLeer(t)
+	n := len(l.e.s.D.Objekte())
+	for _, c := range []any{&f.plus, &f.mehr, &f.feld, &f.erwKopf} {
+		l.fokusiere(c)
+		l.taste(key.NameDeleteForward, 0)
+		if len(l.e.s.D.Objekte()) != n {
+			t.Fatalf("Entf an %T löschte ein Objekt", c)
+		}
+	}
+}
+
+// Kritik #317 K-3: An einer vollen eigenen Palette sagt der Hinweis eines Felds, dass sie voll ist.
+func TestPaletteVollHinweis(t *testing.T) {
+	farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.klick(mittenPunkt(f.mehrRahmen))
+	l.waehleEintrag(t, "Save as new palette…") // Standard: acht Farben
+	l.taste(key.NameReturn, 0)
+	l.fokusiere(&f.knoepfe[0])
+	if h := l.e.hinweis(); !strings.Contains(h, "Palette full (8 colors)") {
+		t.Errorf("Hinweis %q", h)
+	}
+}
+
+// Kritik #317 K-4 und K-5: Hat ein zweites Fenster die Palette gelöscht, meldet „+“ einen Fehler statt Erfolg; ein
+// anderes Fenster, das eine andere Palette wählt, ändert die Wahl dieses Fensters nicht.
+func TestPaletteZweitesFenster(t *testing.T) {
+	pfad := farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.eigenePaletteLeer(t)
+	l.eigenePaletteLeer(t) // „Palette 2“ gewählt
+	// Zweites Fenster: wählt Pastell und löscht „Palette 2“.
+	if _, err := settings.AenderePalettenDatei(pfad, "Custom", func(d settings.Farbdatei, _ bool) settings.Farbdatei {
+		d.Gewaehlt = "builtin:pastel"
+		n, _ := d.Geloescht("Palette 2")
+		return n
+	}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.s.SetzeHex("#123456")
+	l.setle()
+	l.klick(mittenPunkt(f.plusRahmen))
+	if !l.e.meldung.Fehler || !strings.Contains(l.e.meldung.Text, "another window") {
+		t.Errorf("Meldung %+v", l.e.meldung)
+	}
+	// Dieses Fenster wählt „Palette“; das zweite wählt Graustufen; eine Farbe hier lässt die eigene Wahl stehen.
+	l.klick(mittenPunkt(f.feldRahmen))
+	l.waehleEintrag(t, "Palette")
+	if _, err := settings.AenderePalettenDatei(pfad, "Custom", func(d settings.Farbdatei, _ bool) settings.Farbdatei {
+		d.Gewaehlt = "builtin:grayscale"
+		return d
+	}); err != nil {
+		t.Fatal(err)
+	}
+	l.klick(mittenPunkt(f.plusRahmen))
+	if name, eigen := f.eigenePalette(); !eigen || name != "Palette" {
+		t.Errorf("Wahl nach Änderung im zweiten Fenster: %q %v", name, eigen)
+	}
+	if gelesen(t, pfad).Paletten[0].Farben[0] != (color.NRGBA{R: 0x12, G: 0x34, B: 0x56, A: 0xFF}) {
+		t.Errorf("Farbe nicht in „Palette“: %+v", gelesen(t, pfad))
+	}
+}
+
+// Kritik #317 K-8: Die Leertaste öffnet die Auswahl der Palette wie Enter (Fokus auf der gezeigten Palette).
+func TestPaletteLeertaste(t *testing.T) {
+	farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.fokusiere(&f.feld)
+	l.taste(key.NameSpace, 0)
+	if !l.e.menue.offen || l.e.menue.welches != listePalette || !l.e.menue.perTasteOffen {
+		t.Fatalf("Leertaste an „Palette“: offen %v, Liste %d, per Taste %v", l.e.menue.offen, l.e.menue.welches, l.e.menue.perTasteOffen)
+	}
+	if en := l.e.menueEintraege(); l.e.menue.cursor < 0 || !en[l.e.menue.cursor].aktiv {
+		t.Errorf("Cursor %d nicht auf der gezeigten Palette", l.e.menue.cursor)
+	}
+}
+
+// Kritik #317 K-9: Klappt die Leiste ein, während das Namensfeld offen ist, endet das Umbenennen ohne Übernahme.
+func TestPaletteNamensfeldEndetBeimEinklappen(t *testing.T) {
+	pfad := farbfelderDatei(t)
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	f := &l.e.seite.ff
+	l.eigenePaletteLeer(t)
+	l.klick(mittenPunkt(f.mehrRahmen))
+	l.waehleEintrag(t, "Rename…")
+	l.tippe("Halb")
+	l.taste("B", key.ModShortcut|key.ModShift)
+	l.setle()
+	l.taste("B", key.ModShortcut|key.ModShift)
+	l.setle()
+	if f.umbenennen != "" || f.feldRahmen.Empty() {
+		t.Errorf("nach Ein- und Ausklappen: Feld %q, Auswahl %v", f.umbenennen, f.feldRahmen)
+	}
+	if d := gelesen(t, pfad); d.Paletten[0].Name != "Palette" {
+		t.Errorf("Name übernommen: %q", d.Paletten[0].Name)
+	}
+}
+
+// Nebenbefund zu K-8: Auch an der Strichart öffnet die Leertaste die Liste wie Enter.
+func TestStrichartLeertaste(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.e.s.Auswahl = 0
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugKasten)
+	l.setle()
+	l.fokusiere(&l.e.strichart.feld)
+	l.taste(key.NameSpace, 0)
+	if !l.e.menue.offen || l.e.menue.welches != listeStrichart || !l.e.menue.perTasteOffen {
+		t.Errorf("Leertaste an der Strichart: offen %v, Liste %d, per Taste %v", l.e.menue.offen, l.e.menue.welches, l.e.menue.perTasteOffen)
+	}
+}

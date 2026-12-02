@@ -122,7 +122,11 @@ func TestSitzungBildFarbenUndSichtbare(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s.Auswahl = id
+	s.Auswahl = 0
+	if v := HSVAus(s.SichtbareFarben()[0]).V; v != 1 { // Mittel der ganzen Ansicht: dunkel genug für helle Gegenfarbe
+		t.Errorf("ohne Auswahl: Hellwert %v", v)
+	}
+	s.Auswahl = id // gleicher Stand, andere Auswahl: neu gerechnet (Merker je Auswahl)
 	if v := HSVAus(s.SichtbareFarben()[0]).V; v >= 1 {
 		t.Errorf("auf hellem Grund unter dem Objekt: Hellwert %v", v)
 	}
@@ -137,5 +141,33 @@ func TestGegenfarbe(t *testing.T) {
 	}
 	if HSVAus(Gegenfarbe(hex(20, 20, 20))).V != 1 || HSVAus(Gegenfarbe(hex(240, 240, 240))).V >= 1 {
 		t.Error("Hellwert nicht gegen den Grund")
+	}
+}
+
+// Kritik #317 K-7: Gestauchte Streifen zählen weder für „Aus dem Bild“ noch für „Gut sichtbar hier“.
+func TestBildFarbenOhneStreifen(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 300, 100))
+	flaeche(img, image.Rect(0, 0, 200, 100), hex(200, 30, 30))   // Rot, zwei Drittel
+	flaeche(img, image.Rect(200, 0, 300, 100), hex(20, 40, 200)) // Blau
+	d, err := document.Neu(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(400, 200))
+	if f := s.BildFarben(); len(f) != 2 {
+		t.Fatalf("vorher %v", f)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 20, Bis: 180}}); err != nil {
+		t.Fatal(err)
+	}
+	f := s.BildFarben()
+	if len(f) != 2 || f[0] != hex(20, 40, 200) {
+		t.Errorf("mit Streifen: %v, Blau soll vorn stehen", f)
+	}
+	// Nur noch ein schmaler roter Rest neben viel Blau: Mittel bläulich, Gegenfarbe gelbgrün um 78° (mit dem
+	// gestauchten Rot im Mittel läge sie um 150°).
+	if h := HSVAus(s.SichtbareFarben()[0]).H; h < 60 || h > 100 {
+		t.Errorf("Gegenfarbe mit Streifen: Farbton %v", h)
 	}
 }

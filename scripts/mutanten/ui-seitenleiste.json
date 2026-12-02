@@ -283,8 +283,8 @@
     "name": "N8 Leertaste nur am Zoomfeld (Sitzungs-QA N-8)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||\n\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {",
-    "neu": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom {"
+    "alt": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||\n\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||",
+    "neu": "} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||\n\t\t\t\tc == &e.seite.ff.feld || c == &e.seite.ff.mehr ||"
   },
   {
     "name": "V2-5 graue Kantenknöpfe nicht angemeldet (Verify 2, Fund 5)",
@@ -353,8 +353,8 @@
     "name": "KU219-4 Leertaste am Feld Füllung ohne Liste",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {",
-    "neu": "\t\t\t\tc == &e.knoepfe.farbe {"
+    "alt": "\t\t\t\tc == &e.knoepfe.farbe || c == &e.knoepfe.fuellung || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||",
+    "neu": "\t\t\t\tc == &e.knoepfe.farbe || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||"
   },
   {
     "name": "KU219-6 Knopf Tauschen nicht im Tastaturweg",

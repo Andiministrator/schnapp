@@ -1,6 +1,39 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-11-30 (laufend ergänzt, zuletzt Sprint 14, Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+
+## Farbpaar und Paletten (02.12.2026, Karte #317, ADR-0021 Nachtrag 29)
+
+- **Gio vergibt die Tab-Reihenfolge nach der ersten Anmeldung eines Ziels, den Zeiger nach der letzten.** Wer zwei
+  Knöpfe überlappend zeichnet (Ring vorn über Quadrat hinten), meldet den hinteren zuerst an, damit der vordere im
+  Überlapp den Klick bekommt — und meldet den vorderen vorab mit einer leeren Fläche an
+  (`clip.Rect(image.Rectangle{})` + `event.Op`), sonst kippt Tab. Grundlage: `keyQueue.inputOp` merkt nur die erste
+  Stelle (`third_party/gio/io/input/key.go`).
+- **Tab im Testlauf ist `Router.MoveFocus`, kein `key.Event`.** Den Tastendruck setzt erst das Fenster in eine
+  Fokusfahrt um; im `menueLauf` bleibt der Fokus sonst stehen und der Test misst nichts.
+- **Reihenfolge im Bild: `feldTasten` → `tasten` (Entf) → `menueAuswerten` → `seiteAuswerten`.** Ein Schutz „Länge
+  zu Beginn der Auswertung gleich“ hilft nicht gegen Entf im selben Bild, weil Entf schon vorher lief. Klicks auf
+  Felder einer Reihe gelten deshalb dem Wert, der beim letzten Zeichnen dort stand (`ff.gezeigt`, F-836).
+- **Das Probe-Heim merkt Oberflächenzustand über Läufe hinweg.** `tmp/probe/home/.config/schnapp/colors.ini` hielt
+  „Erweitert“ offen; der nächste Drehbuch-Lauf klickte dadurch den Kopf statt eines Farbfelds, und die Diagnose kostete
+  einen Lauf auf dem alten Stand. Vor Drehbüchern mit festen Leistenkoordinaten die Datei mit vollem Pfad entfernen.
+- **Neue Klapplisten brauchen Platz in den festen Feldern des Menüs** (`menue.eintraege`, `menue.rahmen`): Die
+  Palettenauswahl hat bis 38 Einträge; beide Felder stehen seitdem auf 40.
+- **Ein Teil einer Karte allein committen: die Dateien des nächsten Teils nach `tmp/<sprint>/<karte>/` parken.**
+  Der Mutantenlauf kopiert den Baum beim Start; danach darf im Baum weitergearbeitet werden.
+- **Höhere Leiste verschiebt fremde Drehbücher und Tests.** Zeile „Palette“ und Kopf „Erweitert“ machten die Farbe
+  62 dp höher: Tests mit Klicks in die Farbfelder brauchen 900 px, bei 1000 px klappen die Ebenen öfter ein, sechs
+  Drehbücher waren nachzufahren. Vor dem Einbau einer Zeile nach Klicks unterhalb suchen:
+  `awk '$1=="klick" && $2>1290 && $3>600' scripts/drehbuecher/*.txt`.
+- **`leertastenZiele` meldet die Leertaste nur an; auslösen muss sie ein eigener Zweig in `tasten`** (F-1293).
+  Strichart und Pfeil-Stil standen in der Liste, fehlten im Zweig: Die Leertaste tat dort nichts, und Gio bekam sie
+  auch nicht mehr. Wer ein Feld in die Liste nimmt, nimmt es in den Zweig auf und testet die Leertaste.
+- **Eine Regel für Eingabefelder gilt für jedes neue Feld mit** (F-1286): „Klick auf ein Farbziel verwirft“ stammte
+  vom Hex-Feld und verwarf plötzlich einen getippten Namen. Beim Einhängen eines Felds in `eingaben()` jede Sonderregel
+  in `feldTasten` gegen seinen Zweck prüfen.
+- **Ein Push im Hintergrund kann am zweiten Ziel minutenlang hängen** und erscheint dann als `git`/`ssh` unter dem
+  eigenen `claude`-Prozess, auch wenn dieser älter wirkt als die Sitzung. Vor einer Aussage „läuft nicht von mir“ die
+  eigenen Hintergrundaufträge abwarten bzw. ihre Benachrichtigung abwarten.
 
 ## Freihand-Grenzen und Countdown (28.11.2026 abends, Karten #403 bis #405, #396, Kritik F-1052 bis F-1056)
 

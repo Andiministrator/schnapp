@@ -139,43 +139,57 @@ func farbAbstand(a, b color.NRGBA) float64 {
 	return math.Sqrt(dr*dr + dg*dg + db*db)
 }
 
-// bildFarbenBereich ist der Teil des Originals, den die Ansicht zeigt (Zuschnitt ohne Rand).
-func bildFarbenBereich(d *document.Dokument) image.Rectangle {
-	return d.Zuschnitt().Intersect(d.OriginalBild().Rect)
-}
-
-// BildFarben sind die häufigsten Farben des Originals in der Ansicht (Palette „Aus dem Bild“), einmal je Stand des
-// Dokuments gerechnet (ADR-0021 Nachtrag 29 Punkt 6).
+// BildFarben sind die häufigsten Farben der Ansicht ohne Rand und ohne gestauchte Streifen (Palette „Aus dem Bild“),
+// einmal je Stand des Dokuments gerechnet (ADR-0021 Nachtrag 29 Punkt 6, Kritik #317 K-7).
 func (s *Sitzung) BildFarben() []color.NRGBA {
-	st := s.D.Stand()
-	if s.bildFarben.da && s.bildFarben.stand == st && s.bildFarben.dok == s.D {
-		return s.bildFarben.farben
+	m := s.ansichtMerker()
+	if !m.farbenDa {
+		m.farben, m.farbenDa = BildFarben(m.bild, s.D.BildInAnsicht()), true
 	}
-	f := BildFarben(s.D.OriginalBild(), bildFarbenBereich(s.D))
-	s.bildFarben.farben, s.bildFarben.stand, s.bildFarben.dok, s.bildFarben.da = f, st, s.D, true
-	return f
+	return m.farben
 }
 
-// bildFarbenMerker hält die Farben „Aus dem Bild“ zum Stand eines Dokuments.
+// bildFarbenMerker hält das Ansichtsbild eines Dokumentstands und was daraus gerechnet ist.
 type bildFarbenMerker struct {
-	farben []color.NRGBA
-	stand  uint64
-	dok    *document.Dokument
-	da     bool
+	bild      *image.NRGBA
+	stand     uint64
+	dok       *document.Dokument
+	farben    []color.NRGBA
+	farbenDa  bool
+	sicht     []color.NRGBA // SichtbareFarben zur Auswahl sichtFuer
+	sichtFuer int
+	sichtDa   bool
+}
+
+// ansichtMerker liefert den Merker zum aktuellen Stand; ein neuer Stand baut das Ansichtsbild neu.
+func (s *Sitzung) ansichtMerker() *bildFarbenMerker {
+	m := &s.bildFarben
+	if st := s.D.Stand(); m.bild == nil || m.dok != s.D || m.stand != st {
+		*m = bildFarbenMerker{bild: s.D.Ansichtsbild(), stand: st, dok: s.D}
+	}
+	return m
 }
 
 // SichtbareFarben sind drei Farben, die sich vom Bild unter dem gewählten Objekt (ohne Auswahl: der Ansicht) abheben
-// (ADR-0021 Nachtrag 29 Punkt 5): die Gegenfarbe zum mittleren Farbton, Weiß und Schwarz.
+// (ADR-0021 Nachtrag 29 Punkt 5): die Gegenfarbe zum mittleren Farbton, Weiß und Schwarz. Gerechnet in der Ansicht
+// (ohne Streifen und Rand), gemerkt je Stand und Auswahl.
 func (s *Sitzung) SichtbareFarben() []color.NRGBA {
-	r := bildFarbenBereich(s.D)
+	m := s.ansichtMerker()
+	if m.sichtDa && m.sichtFuer == s.Auswahl {
+		return m.sicht
+	}
+	r := s.D.BildInAnsicht()
 	if o, ok := s.D.Objekt(s.Auswahl); ok {
 		g := o.Grenzen()
-		q := image.Rect(int(math.Floor(g.Min.X)), int(math.Floor(g.Min.Y)), int(math.Ceil(g.Max.X)), int(math.Ceil(g.Max.Y)))
+		a, b := s.D.ZuAnsicht(g.Min), s.D.ZuAnsicht(g.Max)
+		q := image.Rect(int(math.Floor(a.X)), int(math.Floor(a.Y)), int(math.Ceil(b.X)), int(math.Ceil(b.Y)))
 		if q = q.Inset(-sichtbarRandPixel).Intersect(r); !q.Empty() {
 			r = q
 		}
 	}
-	return []color.NRGBA{Gegenfarbe(mittelFarbe(s.D.OriginalBild(), r)), Weiss, hex(0, 0, 0)}
+	m.sicht = []color.NRGBA{Gegenfarbe(mittelFarbe(m.bild, r)), Weiss, hex(0, 0, 0)}
+	m.sichtFuer, m.sichtDa = s.Auswahl, true
+	return m.sicht
 }
 
 // mittelFarbe ist der Mittelwert der deckenden Pixel von img in r (höchstens bildFarbenProben gelesen); ohne solche

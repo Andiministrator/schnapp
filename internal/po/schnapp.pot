@@ -951,6 +951,10 @@ msgid "Color %q ignored: not #RRGGBB or #RRGGBBAA."
 msgstr ""
 
 #: internal/settings/farben.go
+msgid "Color %q ignored: fully transparent."
+msgstr ""
+
+#: internal/settings/farben.go
 msgid "Color ignored: more than %d colors in a palette."
 msgstr ""
 
@@ -959,7 +963,15 @@ msgid "Line ignored: only “color = #RRGGBBAA” is allowed here."
 msgstr ""
 
 #: internal/settings/farben.go
+msgid "Color ignored: more than %d colors in [swatches]."
+msgstr ""
+
+#: internal/settings/farben.go
 msgid "Palette without a name: it gets one."
+msgstr ""
+
+#: internal/settings/farben.go
+msgid "Colors from [swatches] ignored: more than %d palettes."
 msgstr ""
 
 #: internal/settings/stile.go
@@ -2230,6 +2242,10 @@ msgstr ""
 
 #: internal/ui/farbfelder.go
 msgid "Could not save the color palettes: %v"
+msgstr ""
+
+#: internal/ui/farbfelder.go
+msgid "The palettes were changed in another window; nothing was changed."
 msgstr ""
 
 #: internal/ui/farbfelder.go

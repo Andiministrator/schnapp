@@ -3,8 +3,8 @@
     "name": "ER1 Erweitert nicht gemerkt",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\td.Erweitert = zu\n\t\t\treturn d\n",
-    "neu": "\t\t\treturn d\n"
+    "alt": "\t\t\td.Erweitert = zu\n\t\t\treturn d, true\n",
+    "neu": "\t\t\treturn d, true\n"
   },
   {
     "name": "ER2 Erweitert nie gezeichnet",

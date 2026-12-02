@@ -2885,7 +2885,7 @@ func (e *editor) leertastenZiele() []event.Tag {
 	}
 	z = append(z, e.schnell.ziele()...)
 	z = append(z, e.unten.ziele()...)
-	z = append(z, &e.pfeilform.feld[0], &e.pfeilform.feld[1], &e.strichart.feld)
+	z = append(z, &e.pfeilform.feld[0], &e.pfeilform.feld[1], &e.strichart.feld, &e.seite.ff.feld, &e.seite.ff.mehr)
 	return append(z, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)
 }
 
@@ -3023,7 +3023,10 @@ func (e *editor) tasten(gtx layout.Context) {
 			if i := e.menueTitelFokus(gtx); i >= 0 {
 				e.menueOeffne(i, true)
 			} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||
-				c == &e.knoepfe.farbe || c == &e.knoepfe.fuellung {
+				c == &e.knoepfe.farbe || c == &e.knoepfe.fuellung || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||
+				c == &e.strichart.feld || c == &e.pfeilform.feld[0] || c == &e.pfeilform.feld[1] {
+				// Felder mit Liste der rechten Leiste wie Enter (Kritik #317 K-8; Strichart und Pfeil-Stil standen in
+				// leertastenZiele, die Leertaste tat dort aber nichts)
 				e.knopfPerTaste(c)
 			} else if c != nil && (e.schnell.stelle(c) >= 0 || e.unten.stelle(c) >= 0) { // Schnellstile, Leiste unten
 				e.knopfPerTaste(c)

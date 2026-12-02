@@ -185,8 +185,8 @@
     "name": "QA3-V1 Klick auf Farbfeld übernimmt die Eingabe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif !e.inFarbwahl(pe.Position.Round()) {",
-    "neu": "\t\tif true {"
+    "alt": "if !e.inFarbwahl(pe.Position.Round()) || e.namensFeld(f) {",
+    "neu": "if true {"
   },
   {
     "name": "QA3-V3 Abbruch in der Texteingabe stellt nicht her",

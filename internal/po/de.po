@@ -2935,3 +2935,15 @@ msgstr "Hell"
 
 msgid "More ways to pick a color: contrasting colors and colors from the image"
 msgstr "Mehr Wege zur Farbe: Gegenfarben und Farben aus dem Bild"
+
+msgid "Color %q ignored: fully transparent."
+msgstr "Farbe %q übergangen: ganz durchsichtig."
+
+msgid "Color ignored: more than %d colors in [swatches]."
+msgstr "Farbe übergangen: mehr als %d Farben in [swatches]."
+
+msgid "Colors from [swatches] ignored: more than %d palettes."
+msgstr "Farben aus [swatches] übergangen: mehr als %d Paletten."
+
+msgid "The palettes were changed in another window; nothing was changed."
+msgstr "Die Paletten wurden in einem anderen Fenster geändert; hier hat sich nichts geändert."

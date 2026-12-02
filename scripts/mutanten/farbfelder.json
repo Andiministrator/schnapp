@@ -17,8 +17,8 @@
     "name": "FF3 Plus ohne Wirkung",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tn, _ := d.FarbeHinzu(name, c)\n\t\t\treturn n\n",
-    "neu": "\t\t\t_ = c\n\t\t\treturn d\n"
+    "alt": "\t\t\treturn d.FarbeHinzu(name, c)\n",
+    "neu": "\t\t\t_, _ = name, c\n\t\t\treturn d, true\n"
   },
   {
     "name": "FF4 Plus auch bei vorhandener Farbe an",

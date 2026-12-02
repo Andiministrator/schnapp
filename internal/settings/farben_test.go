@@ -103,6 +103,24 @@ func TestParsePalettenAltesFormat(t *testing.T) {
 	if len(alle) != 20 || alle[19] != (color.NRGBA{G: 19, A: 255}) {
 		t.Errorf("Farben %v", alle)
 	}
+	if f.Gewaehlt != "own:Eigene" { // Kritik #317 K-6: die übernommenen Farben stehen gleich da
+		t.Errorf("Wahl nach dem Übergang: %q", f.Gewaehlt)
+	}
+	// Mit gemerkter Wahl bleibt sie; mehr als 24 alte Farben warnen (dann entsteht vor dem Schreiben colors.ini.bak).
+	if f, _ := ParsePaletten("x", "[view]\npalette = builtin:muted\n[swatches]\ncolor = #FF0000\n", "Eigene"); f.Gewaehlt != "builtin:muted" {
+		t.Errorf("gemerkte Wahl überschrieben: %q", f.Gewaehlt)
+	}
+	b.Reset()
+	b.WriteString("[swatches]\n")
+	for i := range 26 {
+		fmt.Fprintf(&b, "color = #00%02X00\n", i)
+	}
+	if _, warn := ParsePaletten("x", b.String(), "Eigene"); len(warn) != 2 {
+		t.Errorf("26 alte Farben: Warnungen %q", warn)
+	}
+	if f, warn := ParsePaletten("x", "[palette]\nname = A\ncolor = #FF000000\n", "E"); len(f.Paletten[0].Farben) != 0 || len(warn) != 1 {
+		t.Errorf("durchsichtige Farbe gelesen: %v, %q", f.Paletten[0].Farben, warn)
+	}
 	// Neben eigenen Paletten: die übernommenen hängen sich an, ohne Namen zu doppeln.
 	f, _ = ParsePaletten("x", "[palette]\nname = Eigene\n[swatches]\ncolor = #FF0000\n", "Eigene")
 	if len(f.Paletten) != 2 || f.Paletten[1].Name != "Eigene 2" {

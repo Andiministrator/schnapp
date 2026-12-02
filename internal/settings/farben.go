@@ -231,6 +231,10 @@ func ParsePaletten(name, inhalt, eigene string) (Farbdatei, []string) {
 			if slices.Contains(f.Paletten[p].Farben, c) {
 				continue
 			}
+			if c.A == 0 { // wie FarbeHinzu: Durchsichtiges ist kein Farbfeld (Kritik #317)
+				melde(nr, i18n.T("Color %q ignored: fully transparent."), w)
+				continue
+			}
 			if len(f.Paletten[p].Farben) >= MaxPalettenFarben {
 				melde(nr, i18n.T("Color ignored: more than %d colors in a palette."), MaxPalettenFarben)
 				continue
@@ -246,7 +250,11 @@ func ParsePaletten(name, inhalt, eigene string) (Farbdatei, []string) {
 				melde(nr, i18n.T("Color %q ignored: not #RRGGBB or #RRGGBBAA."), w)
 				continue
 			}
-			if !slices.Contains(alte, c) && len(alte) < altFarbenGrenze {
+			switch {
+			case slices.Contains(alte, c):
+			case len(alte) >= altFarbenGrenze: // mit Warnung, damit vor dem Schreiben colors.ini.bak entsteht
+				melde(nr, i18n.T("Color ignored: more than %d colors in [swatches]."), altFarbenGrenze)
+			default:
 				alte = append(alte, c)
 			}
 		}
@@ -267,9 +275,23 @@ func ParsePaletten(name, inhalt, eigene string) (Farbdatei, []string) {
 		melde(ab[i], "%s", i18n.T("Palette without a name: it gets one."))
 		fertig.Paletten = append(fertig.Paletten, Palette{Name: fertig.FreierName(eigene), Farben: p.Farben})
 	}
-	for i := 0; i < len(alte) && len(fertig.Paletten) < MaxPaletten; i += MaxPalettenFarben {
+	erste := ""
+	for i := 0; i < len(alte); i += MaxPalettenFarben {
+		if len(fertig.Paletten) >= MaxPaletten {
+			melde(0, i18n.T("Colors from [swatches] ignored: more than %d palettes."), MaxPaletten)
+			break
+		}
 		teil := alte[i:min(len(alte), i+MaxPalettenFarben)]
-		fertig.Paletten = append(fertig.Paletten, Palette{Name: fertig.FreierName(eigene), Farben: slices.Clone(teil)})
+		n := fertig.FreierName(eigene)
+		if erste == "" {
+			erste = n
+		}
+		fertig.Paletten = append(fertig.Paletten, Palette{Name: n, Farben: slices.Clone(teil)})
+	}
+	// Übergang ohne gemerkte Wahl: die erste übernommene Palette zeigen, nicht „Standard“ — sonst sähe es aus, als
+	// wären die eigenen Farben weg (Kritik #317 K-6).
+	if fertig.Gewaehlt == "" && erste != "" {
+		fertig.Gewaehlt = GewaehltEigen + erste
 	}
 	return fertig, warn
 }

@@ -136,15 +136,15 @@
     "name": "BF5 Merker ohne Stand",
     "datei": "internal/canvas/paletten.go",
     "paket": "./internal/canvas",
-    "alt": "s.bildFarben.da && s.bildFarben.stand == st &&",
-    "neu": "s.bildFarben.da &&"
+    "alt": "m.bild == nil || m.dok != s.D || m.stand != st {",
+    "neu": "m.bild == nil || m.dok != s.D {"
   },
   {
     "name": "BF6 ganzes Original statt Ansicht",
     "datei": "internal/canvas/paletten.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn d.Zuschnitt().Intersect(d.OriginalBild().Rect)\n",
-    "neu": "\treturn d.OriginalBild().Rect\n"
+    "alt": "BildFarben(m.bild, s.D.BildInAnsicht())",
+    "neu": "BildFarben(s.D.OriginalBild(), s.D.OriginalBild().Rect)"
   },
   {
     "name": "BF7 Objekt zählt nicht",
@@ -234,8 +234,8 @@
     "name": "PU10 Löschen tut nichts",
     "datei": "internal/ui/farbfelder.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tn, _ := d.Geloescht(name)\n\t\t\t\treturn n\n",
-    "neu": "\t\t\t\treturn d\n"
+    "alt": "\t\t\t\treturn d.Geloescht(name)\n",
+    "neu": "\t\t\t\treturn d, true\n"
   },
   {
     "name": "PU11 Namensfeld ohne Fokus",
@@ -278,5 +278,68 @@
     "paket": "./internal/ui",
     "alt": "\t\t\tif eigen {\n\t\t\t\tf.hinweis = fmt.Sprintf(",
     "neu": "\t\t\tif false {\n\t\t\t\tf.hinweis = fmt.Sprintf("
+  },
+  {
+    "name": "KR1 Namensfeld verwirft beim Klick auf Plus (K-1)",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "if !e.inFarbwahl(pe.Position.Round()) || e.namensFeld(f) {",
+    "neu": "if !e.inFarbwahl(pe.Position.Round()) {"
+  },
+  {
+    "name": "KR2 Entf an Plus löscht das Objekt (K-2)",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tfor _, c := range f.alle() {\n\t\tif gtx.Focused(c) {\n\t\t\treturn true\n\t\t}\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "KR3 kein Hinweis Palette voll (K-3)",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif len(farben) >= settings.MaxPalettenFarben { // ohne",
+    "neu": "\t\t\t\tif false { // ohne"
+  },
+  {
+    "name": "KR4 Erfolg ohne Änderung (K-4)",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !geaendert {\n\t\te.melde(",
+    "neu": "\tif !geaendert && false {\n\t\te.melde("
+  },
+  {
+    "name": "KR5 fremde Wahl übernommen (K-5)",
+    "datei": "internal/ui/farbfelder.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !wahlNeu {\n\t\tneu.Gewaehlt = lokalG\n\t}\n",
+    "neu": "\tif !wahlNeu && false {\n\t\tneu.Gewaehlt = lokalG\n\t}\n"
+  },
+  {
+    "name": "KR6 Übergang zeigt Standard (K-6)",
+    "datei": "internal/settings/farben.go",
+    "paket": "./internal/settings",
+    "alt": "\tif fertig.Gewaehlt == \"\" && erste != \"\" {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "KR8 Leertaste an Palette ohne Wirkung (K-8)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": " || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||",
+    "neu": " ||"
+  },
+  {
+    "name": "KR9 Namensfeld überlebt das Einklappen (K-9)",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\tif ff := &e.seite.ff; ff.umbenennen != \"\" && ff.nameHatteFokus && ff.name.rahmen.Empty() {",
+    "neu": "\tif ff := &e.seite.ff; false {"
+  },
+  {
+    "name": "KR10 Sichtbare Farben ohne Auswahl im Merker",
+    "datei": "internal/canvas/paletten.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif m.sichtDa && m.sichtFuer == s.Auswahl {",
+    "neu": "\tif m.sichtDa {"
   }
 ]

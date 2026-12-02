@@ -24,8 +24,8 @@ func TestTastenfilterNurTabelleUndMenueNavigation(t *testing.T) {
 		{Name: key.NameF10}: true,
 	}
 	titel := e.leertastenZiele()
-	if len(titel) != menueAnzahl+6+len(e.schnell.ziele()) {
-		t.Errorf("%d Ziele der Leertaste, Soll Menütitel + 6 Felder mit Liste (Zoom der Fußzeile, Farbpaar, Pfeil-Stil, Strichart) + Kacheln der Schnellstile", len(titel))
+	if len(titel) != menueAnzahl+8+len(e.schnell.ziele()) {
+		t.Errorf("%d Ziele der Leertaste, Soll Menütitel + 8 Felder mit Liste (Zoom der Fußzeile, Farbpaar, Pfeil-Stil, Strichart, Palette, „⋯“) + Kacheln der Schnellstile", len(titel))
 	}
 	for _, z := range titel {
 		soll[key.Filter{Focus: z, Name: key.NameSpace}] = true

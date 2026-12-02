@@ -204,7 +204,8 @@ func (e *editor) feldTasten(gtx layout.Context) {
 		// Ein Klick auf Farbfeld, Pipette, Fläche oder Regler setzt selbst eine Farbe: Die Eingabe wird verworfen statt
 		// übernommen — übernommen rückte sie vorn in die zuletzt benutzten Farben und verschöbe das Feld unter dem Klick
 		// (Verify V-1).
-		if !e.inFarbwahl(pe.Position.Round()) {
+		// Ein Namensfeld übernimmt immer: Sein Text ist kein Farbwert, den der Klick ersetzt (Kritik #317 K-1).
+		if !e.inFarbwahl(pe.Position.Round()) || e.namensFeld(f) {
 			e.feldUebernehmen(f)
 		}
 		f.neu, f.text, f.fehler = true, "", false
@@ -216,6 +217,12 @@ func (e *editor) feldTasten(gtx layout.Context) {
 	if k := &e.ebenen; k.umbenennenFokus && !k.name.rahmen.Empty() {
 		k.umbenennenFokus = false
 		defer gtx.Execute(key.FocusCmd{Tag: &k.name})
+	}
+	// Verschwindet das Namensfeld der Palette, nachdem es den Fokus hatte (Leiste eingeklappt, Abschnitt zu, schmales
+	// Fenster), endet das Umbenennen ohne Übernahme; sonst stünde es nach dem Aufklappen ohne Fokus da (Kritik #317 K-9).
+	if ff := &e.seite.ff; ff.umbenennen != "" && ff.nameHatteFokus && ff.name.rahmen.Empty() {
+		ff.name.neu, ff.name.text, ff.name.fehler = true, "", false
+		ff.umbenennenEnde()
 	}
 	if ff := &e.seite.ff; ff.nameFokus && !ff.name.rahmen.Empty() {
 		ff.nameFokus = false

@@ -1124,3 +1124,11 @@ färbt, und die Farbfelder waren eine einzige Liste ohne Auswahl.
    (F-836). Die Leiste wird um die Zeile „Palette“ (28 dp + 8 dp) und den Kopf „Erweitert“ (26 dp) höher; die
    Schwelle, ab der die Ebenen von selbst einklappen, rechnet beides mit. Bei 1000 px Fensterhöhe klappen die Ebenen
    deshalb öfter ein als vorher; ein Klick auf „Ebenen“ gibt ihnen wie bisher den Vorrang.
+10. **Nach der Kritik (F-1286 bis F-1295):** Ein Namensfeld übernimmt beim Klick auf ein Farbziel (statt zu
+    verwerfen wie Hex); Entf gehört allen Knöpfen des Abschnitts; eine volle eigene Palette sagt es im Hinweis ihrer
+    Felder; eine Änderung, die auf dem frisch gelesenen Stand nichts bewirkt (ein zweites Fenster hat umbenannt oder
+    gelöscht), meldet einen Fehler; Wahl der Palette und „Erweitert“ gehören dem Fenster und folgen der Datei nur bei
+    eigener Änderung; nach dem Übergang aus `[swatches]` ist die erste übernommene Palette gewählt; „Aus dem Bild“
+    und „Gut sichtbar hier“ rechnen im Ansichtsbild (ohne Streifen und Rand); die Leertaste öffnet „Palette“, „⋯“,
+    Strichart und Pfeil-Stil wie Enter; das Namensfeld endet, wenn es verschwindet. Offen: Menülisten rollen nicht
+    (F-1296).
