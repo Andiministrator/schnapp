@@ -80,8 +80,8 @@
     "name": "WK12 Sichtbarkeit ohne Kreise",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "\t} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {\n\t\t// Gedankenblase: die Kreise",
-    "neu": "\t} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 99 {\n\t\t// Gedankenblase: die Kreise"
+    "alt": "\t} else if kreise, _ := l.Gedankenkreise(); len(kreise) > 0 {\n\t\t// Gedankenblase: die Kreise",
+    "neu": "\t} else if kreise, _ := l.Gedankenkreise(); len(kreise) > 99 {\n\t\t// Gedankenblase: die Kreise"
   },
   {
     "name": "WK13 Sichtbarkeit am Umriss statt an den Teilen",
@@ -108,8 +108,8 @@
     "name": "WK16 Renderer ohne Kreise",
     "datei": "internal/render/render.go",
     "paket": "./internal/ui",
-    "alt": "\t\tfor _, umriss := range kreise {\n\t\t\tz.jeStueck(huelleVon(umriss",
-    "neu": "\t\tfor _, umriss := range kreise[:0] {\n\t\t\tz.jeStueck(huelleVon(umriss"
+    "alt": "\t\tfor _, umriss := range dr.Vielecke(kreise) {\n\t\t\tz.jeStueck(huelleVon(umriss",
+    "neu": "\t\tfor _, umriss := range dr.Vielecke(kreise)[:0] {\n\t\t\tz.jeStueck(huelleVon(umriss"
   },
   {
     "name": "WK17 Editor ohne Kreise",
@@ -171,8 +171,8 @@
     "name": "WK26 Export: Rechteck-Zweig ohne Sperre (F-1079)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\t} else if o.Hintergrund.A > 0 && !nurSpitze {\n\t\t\t\tg := o.Grenzen()",
-    "neu": "\t\t\t} else if o.Hintergrund.A > 0 {\n\t\t\t\tg := o.Grenzen()"
+    "alt": "\t\t\t} else if o.Hintergrund.A > 0 && !nurSpitze {\n\t\t\t\tg := document.Lokal(o).Grenzen()",
+    "neu": "\t\t\t} else if o.Hintergrund.A > 0 {\n\t\t\t\tg := document.Lokal(o).Grenzen()"
   },
   {
     "name": "WK27 Kreise am Rechteck statt am Kreis (F-1083)",
@@ -227,8 +227,8 @@
     "name": "WK34 Kreise ohne Weitung um den Rand (F-1087)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/render",
-    "alt": "if d.kreisSichtbar(k.Mitte, k.Radius+rand, innen) {",
-    "neu": "if d.kreisSichtbar(k.Mitte, k.Radius-rand, innen) {"
+    "alt": "if d.kreisSichtbar(dr.Gedreht(k.Mitte), k.Radius+rand, innen) {",
+    "neu": "if d.kreisSichtbar(dr.Gedreht(k.Mitte), k.Radius-rand, innen) {"
   },
   {
     "name": "WK35 sichtbare Rechtecke mit falscher Grenze (F-1087)",
@@ -241,8 +241,8 @@
     "name": "WK36 Dreieck wieder am Rechteck (F-1085)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tdreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n",
-    "neu": "\t\tdreieck = d.Sichtbar(Rechteck{Min: a, Max: a}.Vereint(Rechteck{Min: sp, Max: sp}).Vereint(Rechteck{Min: b, Max: b}))\n"
+    "alt": "\t\tdreieck = d.dreieckSichtbar(dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b), gefuellt, rand)\n",
+    "neu": "\t\tdreieck = d.Sichtbar(Rechteck{Min: dr.Gedreht(a), Max: dr.Gedreht(a)}.Vereint(Rechteck{Min: dr.Gedreht(sp), Max: dr.Gedreht(sp)}).Vereint(Rechteck{Min: dr.Gedreht(b), Max: dr.Gedreht(b)}))\n"
   },
   {
     "name": "WK37 gefülltes Dreieck ohne Inneres (F-1085)",

@@ -59,8 +59,8 @@
     "name": "S9 Hülle ohne Spitze",
     "datei": "internal/document/sprechblase.go",
     "paket": "./internal/document",
-    "alt": "g = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})",
-    "neu": "g = g.Vereint(g)"
+    "alt": "\tg = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})\n\tif kreise",
+    "neu": "\tg = g.Vereint(g)\n\tif kreise"
   },
   {
     "name": "S10 Treffer nur im Schild",
@@ -166,8 +166,8 @@
     "name": "S24 annotate erlaubt tip nicht",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\"align\", \"tip\", \"width\", \"shadow\", \"border\", \"border_width\"},",
-    "neu": "\"align\", \"width\", \"shadow\", \"border\", \"border_width\"},"
+    "alt": "\"align\", \"tip\", \"width\", \"shadow\", \"border\", \"border_width\", \"rotation\"},",
+    "neu": "\"align\", \"width\", \"shadow\", \"border\", \"border_width\", \"rotation\"},"
   },
   {
     "name": "S25 annotate prüft tip nicht im Bild",
@@ -194,8 +194,8 @@
     "name": "S28 Export schreibt den Text auch bei nur sichtbarem Dreieck (F-692)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tif nurSpitze {\n\t\t\t\ts.WriteString(`</g>`)",
-    "neu": "\t\t\tif false && nurSpitze {\n\t\t\t\ts.WriteString(`</g>`)"
+    "alt": "\t\t\tif nurSpitze {\n\t\t\t\tzu()\n\t\t\t\ts.WriteString(`</g>`)",
+    "neu": "\t\t\tif false && nurSpitze {\n\t\t\t\tzu()\n\t\t\t\ts.WriteString(`</g>`)"
   },
   {
     "name": "S29 Export behält unsichtbare Sprechblasen (F-692)",
@@ -208,15 +208,15 @@
     "name": "S30 Schrift-Sichtbarkeit mit Spitze gerechnet (F-692)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))",
+    "alt": "schrift = d.rechteckSichtbar(textReichweite(l, l.lokalGrenzen()), dr)",
     "neu": "schrift = d.Sichtbar(Reichweite(t))"
   },
   {
     "name": "S31 Dreieck nie sichtbar (F-692)",
     "datei": "internal/document/naht.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\tdreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n",
-    "neu": "\t\tdreieck = false && d.dreieckSichtbar(a, sp, b, gefuellt, rand)\n"
+    "alt": "\t\tdreieck = d.dreieckSichtbar(dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b), gefuellt, rand)\n",
+    "neu": "\t\tdreieck = false && d.dreieckSichtbar(dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b), gefuellt, rand)\n"
   },
   {
     "name": "S32 Nur sichtbares Dreieck schreibt den Umriss samt Schild ins SVG (F-728)",

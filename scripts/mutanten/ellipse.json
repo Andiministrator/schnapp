@@ -185,8 +185,8 @@
     "name": "EL27 Pruefe nimmt unbekannte Form an",
     "datei": "internal/document/objekte.go",
     "paket": "./internal/document",
-    "alt": "\t\tk.Form > FormEllipse {",
-    "neu": "\t\tfalse {"
+    "alt": "\t\tk.Form > FormEllipse || k.Aussen",
+    "neu": "\t\tfalse || k.Aussen"
   },
   {
     "name": "EL28 styles.ini kennt [ellipse] nicht",

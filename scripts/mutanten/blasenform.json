@@ -243,8 +243,8 @@
     "name": "BF35 Sichtbarkeit am Rahmen statt am Körper",
     "datei": "internal/document/naht.go",
     "paket": "./internal/document",
-    "alt": "\tif t.rundeForm() && t.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)",
-    "neu": "\tif false && t.rundeForm() && t.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)"
+    "alt": "\tif l.rundeForm() && l.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)",
+    "neu": "\tif false && l.rundeForm() && l.Hintergrund.A > 0 {\n\t\t// Runde Blase (F-1069)"
   },
   {
     "name": "BF36 Körper gilt immer als sichtbar",
