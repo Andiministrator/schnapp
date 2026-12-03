@@ -201,5 +201,13 @@
     "paket": "./internal/ui",
     "alt": "\t\t\twahl := istListe(m.welches) || m.welches == menueWerkzeuge\n",
     "neu": "\t\t\twahl := true\n"
+  },
+  {
+    "name": "MZ30 Drehbuch-Lauf schreibt doch",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "tags": "probe",
+    "alt": "\tif probeLeisteAus {\n\t\te.mauszeiger = neu\n\t\treturn\n\t}\n",
+    "neu": ""
   }
 ]

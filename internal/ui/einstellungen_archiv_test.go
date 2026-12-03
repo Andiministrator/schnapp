@@ -5,6 +5,7 @@ package ui
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"image"
 	"image/png"
 	"net/url"
@@ -324,8 +325,8 @@ func TestArchivSperreWieAgentenDialog(t *testing.T) {
 	}
 }
 
-// K-1 (F-1355): Im niedrigen Fenster ist der Kasten der Freigaben nicht ganz zu sehen; das Kästchen schaltet dann nicht,
-// weder per Taste noch per Klick, und der Fuß sagt warum.
+// K-1 (F-1355): Im niedrigen Fenster ist der Kasten der Freigaben nicht ganz zu sehen; das Kästchen schaltet dann per
+// Taste nicht, und der Fuß sagt warum (ein Klick erreicht es gar nicht: ohne sichtbaren Kasten ist es nicht angemeldet).
 func TestArchivKaestchenNurSichtbar(t *testing.T) {
 	l := neuerArchivLauf(t, "[agents]\ncapture = no\nlibrary = no\nedit = no\nconfirm = yes\nimage = yes\n")
 	l.fenst = image.Pt(1000, 330)
@@ -402,5 +403,103 @@ func TestArchivSpaeteAntwort(t *testing.T) {
 	}
 	if !strings.Contains(l.e.meldung.Text, "mitnehmen.json") {
 		t.Errorf("Fußzeile: %q", l.e.meldung.Text)
+	}
+}
+
+// Verify 03.12. V-1 (F-1367): Ändert ein zweites Fenster die Freigaben, während das Kästchen an ist, rechnet „Import“
+// neu, schaltet das Kästchen aus und schreibt auch beim sofortigen zweiten Klick nichts Fremdes.
+func TestArchivNeurechnenSchaltetKaestchenAus(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\nlibrary = yes\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[agents]\ncapture = yes\nlibrary = yes\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	p := l.e.einst.arch.vor
+	l.klick(mittenPunkt(p.kaestchenR))
+	l.uhr = l.uhr.Add(bestaetigenSperre + time.Millisecond)
+	l.setle()
+	if err := os.WriteFile(filepath.Join(l.ordner, "settings.ini"), []byte("[agents]\ncapture = no\nlibrary = no\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l.archivKlick(t, nil) // rechnet neu
+	if l.e.einst.arch.vor == nil || p.mitAgenten || l.e.einst.fehler == "" {
+		t.Fatalf("nach dem Neurechnen: Vorschau %v, Kästchen %v, Fuß %q", l.e.einst.arch.vor != nil, p.mitAgenten, l.e.einst.fehler)
+	}
+	l.archivKlick(t, nil) // sofort noch einmal: schreibt ohne fremde Freigaben
+	e, _ := settings.LadeDatei(filepath.Join(l.ordner, "settings.ini"))
+	if e.Agenten.Aufnehmen || e.Agenten.Bibliothek {
+		t.Errorf("fremde Freigaben nach dem zweiten Klick: %+v", e.Agenten)
+	}
+}
+
+// Verify 03.12. V-3 (F-1369): Scheitert das Neurechnen vor dem Schreiben, schreibt „Import“ nichts.
+func TestArchivNeurechnenFehlerSchreibtNicht(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	farben := "[palette]\nname = Haus\ncolor = #112233\n"
+	if err := os.WriteFile(filepath.Join(l.ordner, "colors.ini"), []byte(farben), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// colors.ini ist „gleich“ und würde nicht geschrieben: Nur die Prüfung beim Neurechnen hält den Import auf.
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = 5\n", "colors.ini": farben})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if err := os.Remove(filepath.Join(l.ordner, "colors.ini")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(l.ordner, "colors.ini"), 0o700); err != nil { // eigene Datei jetzt unlesbar
+		t.Fatal(err)
+	}
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameReturn, 0)
+	// Der Fuß nennt den Grund (nicht „inzwischen geändert“), und die Vorschau bleibt, wie sie war.
+	soll := i18n.T("Could not import the settings: %v")[:20]
+	if b, _ := os.ReadFile(filepath.Join(l.ordner, "settings.ini")); string(b) != "[capture]\ndelay = 3\n" ||
+		!strings.HasPrefix(l.e.einst.fehler, soll) {
+		t.Errorf("settings.ini %q, Fuß %q", b, l.e.einst.fehler)
+	}
+}
+
+// Verify 03.12. V-4 (F-1370): Lässt sich tools.ini nicht schreiben, exportiert der Export trotzdem und sagt es.
+func TestArchivExportOhneSchreibbareWerkzeugstile(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	l.e.werkzeugStand = werkzeugStand(l.e.s) + "x"
+	alt := schreibeWerkzeugStile
+	schreibeWerkzeugStile = func([]settings.WerkzeugStil) error { return errors.New("nur lesbar") }
+	t.Cleanup(func() { schreibeWerkzeugStile = alt })
+	l.e.archivExportStarten()
+	l.warteDialog(t)
+	if _, err := os.Stat(l.ziel); err != nil || !strings.Contains(l.e.einst.arch.hinweis, "nur lesbar") {
+		t.Errorf("Archiv %v, Hinweis %q, Fuß %q", err, l.e.einst.arch.hinweis, l.e.einst.fehler)
+	}
+}
+
+// Verify 03.12. V-5 (F-1371): Ein später Import bei geschlossener Tafel öffnet nichts und sagt es; vor dem Import wird
+// der Stil je Werkzeug geschrieben (die Sicherung trägt ihn).
+func TestArchivSpaeterImportUndStileVorImport(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = 5\n"})
+	tor := make(chan struct{})
+	alt := archivDialogOeffnen
+	archivDialogOeffnen = func(ctx context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		<-tor
+		return alt(ctx, a)
+	}
+	l.e.archivImportStarten()
+	l.taste(key.NameEscape, 0)
+	close(tor)
+	l.warteDialog(t)
+	if l.e.einst.offen || l.e.einst.arch.vor != nil || !strings.Contains(l.e.meldung.Text, i18n.T("Settings")) {
+		t.Errorf("später Import: Tafel %v, Vorschau %v, Fußzeile %q", l.e.einst.offen, l.e.einst.arch.vor != nil, l.e.meldung.Text)
+	}
+	archivDialogOeffnen = alt
+	l.taste(",", key.ModShortcut)
+	var geschrieben bool
+	altS := schreibeWerkzeugStile
+	schreibeWerkzeugStile = func([]settings.WerkzeugStil) error { geschrieben = true; return nil }
+	t.Cleanup(func() { schreibeWerkzeugStile = altS })
+	l.e.werkzeugStand = werkzeugStand(l.e.s) + "x"
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if !geschrieben {
+		t.Error("Werkzeugstile vor dem Import nicht geschrieben")
 	}
 }

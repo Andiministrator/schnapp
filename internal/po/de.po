@@ -3054,3 +3054,6 @@ msgstr "Ebenfalls geschrieben: die Einstellungsdatei, die „schnapp mcp“ lies
 
 msgid "and %d more"
 msgstr "und %d weitere"
+
+msgid "The tool styles of this window could not be saved first (%v); the archive has those on disk."
+msgstr "Die Werkzeugstile dieses Fensters ließen sich nicht vorher sichern (%v); das Archiv trägt den Stand auf der Platte."

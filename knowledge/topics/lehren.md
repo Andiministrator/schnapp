@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Objektrand: eine Fläche, drei Zeichner (03.12.2026, Karten #429/#430, ADR-0021 Nachtrag 31)
 
@@ -2067,3 +2067,36 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #424 und #426 (Eb
   statt „Summe“, die Schleife lief weiter, bis sie per TaskStop beendet wurde. Auf Benachrichtigungen verlassen.
 - **Große Querschnitts-Karten in Teile schneiden, bevor der Kontext knapp wird** (#429/#430): Erst ADR und Modell
   committen (keine halbe Wirkung, niemand schreibt den Rand), Format/Renderer/Editor in einem frischen Chat.
+
+## Mauszeiger-Schalter, Einstellungsarchiv (03.12.2026 abends, Sprint 14, ADR-0043 Nachtrag 1, ADR-0064, Karten #386, #425, F-1349 bis F-1365)
+
+- **Ein Schalter, der auf die nächste Aufnahme wirkt, gehört allen Fenstern** (F-1349): Nach Strg+N gibt es regelmäßig
+  zwei Fenster. Anders als `[library] bar` (nur das eigene Fenster) liest der Schalter deshalb bei jedem Öffnen des
+  Menüs frisch (`menueFrisch`), auch beim Wechsel per Überfahren — eine kleine Datei, nur beim Öffnen.
+- **Titelmenüs mit Schaltern rollen nicht zum aktiven Eintrag** (F-1354): `aktivZeigen` war für Auswahllisten gedacht;
+  ein Schalter im Menü Datei schob „Open…“ im niedrigen Fenster aus dem Bild. Zum aktiven Eintrag rollen nur Listen mit
+  einer Wahl (Auswahllisten, Menü Werkzeuge). Ein Test dafür braucht ein Fenster, in dem der Eintrag wirklich außer
+  Sicht liegt (150 px hoch statt 260), sonst überlebt der Mutant.
+- **Was der Import ablehnt, darf der Export nicht schreiben** (F-1358): Packen und Lesen müssen dieselbe Prüfung haben;
+  sonst meldet der Export Erfolg und das Archiv scheitert erst am Zielrechner. Umgekehrt darf eine kaputte **eigene**
+  Datei den Import nicht sperren (roh vergleichen und sichern).
+- **Vorschau und Schreiben auseinander = Zeitfenster** (F-1359): Vor dem Schreiben neu rechnen und bei Abweichung neu
+  zeigen; sonst nimmt ein Import einen Widerruf aus einem zweiten Fenster zurück.
+- **Eine Bestätigung ist nur so gut wie ihre Sichtbarkeit** (F-1355): Ein Kästchen, das außerhalb der Tafel liegt, aber
+  den Fokus hat, ist per Leertaste schaltbar. Sicherheitsrelevantes zuerst zeichnen, Kästchen nur bei ganz sichtbarem
+  Kasten, Startfokus auf „Cancel“; von außen kommende Namen maskieren und zählen statt auflisten.
+- **Sperre „wie im Agenten-Dialog“ heißt: dieselbe Verdrahtung, nicht nur derselbe Typ** (F-1356): `freigabe` ohne
+  `fokus()` startet nach einem Fokus-Erhalt nicht neu. Ein Test „Drücken in der Sperre, Loslassen danach“ gehört dazu.
+- **Neue Schreiber heißen `Schreibe…`/`Aendere…`** (ADR-0064 Punkt 4): Nur dann bewacht `TestMCPErreichtDenSchreiberNicht`
+  sie; ein Methodenaufruf (`v.Spiele(…)`) fiele durch.
+- **ui-Mutanten brauchen einen kompilierenden, sauberen Baum**: Halbfertige Dateien eines zweiten Strangs lassen den
+  Grundlauf scheitern. Prüfkopie `git archive HEAD | tar -x -C tmp/<lauf>/baum`, die geänderten Dateien hineinkopieren
+  und `-wurzel` darauf richten.
+- **Kritik-Agenten brauchen TMPDIR** (Kritik #425): `t.TempDir()` legt ohne `TMPDIR` Ordner unter `/tmp` an; im Prompt
+  `TMPDIR`, `GOCACHE`, `HOME`, `XDG_CONFIG_HOME` unter `tmp/<lauf>/` vorgeben.
+- **Wer eine bestätigte Vorschau neu rechnet, nimmt die Bestätigung zurück** (F-1367, Verify): Der Fix „vor dem
+  Schreiben neu rechnen“ ließ das Kästchen an; der zweite Klick eines Doppelklicks schrieb neue Freigaben ohne Sperre.
+  Jede Änderung dessen, was bestätigt wurde, setzt Kästchen und Sperre zurück. Ein Verify nach der Kritik findet genau
+  solche Lücken in den Fixes selbst.
+- **Formatversionen sind keine Reservierung** (ADR-0062 Nachtrag 1): Die ADR nannte Version 10, die hatte inzwischen der
+  Objektrand. Vor der Umsetzung `FormatVersion` im Code nachsehen, wie die ADR-Nummern.

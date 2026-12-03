@@ -509,3 +509,29 @@ func TestArchivSicherheitsSchluessel(t *testing.T) {
 		}
 	}
 }
+
+// Verify 03.12. V-2 (F-1368): Ist die Datei des MCP-Servers dieselbe Datei über einen anderen Pfad (Verweis im Ordner),
+// wird sie nur einmal gesichert; die Sicherung trägt das Original.
+func TestArchivGleicheDateiUeberVerweis(t *testing.T) {
+	i18n.Setze(nil)
+	o := archivOrdner(t, map[string]string{"settings.ini": "[agents]\ncapture = no\n"})
+	verweis := filepath.Join(t.TempDir(), "andersrum")
+	if err := os.Symlink(o, verweis); err != nil {
+		t.Fatal(err)
+	}
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(verweis, "settings.ini")}
+	v, err := testArchiv(t, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"}).VorschauFuer(orte, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.AgentenDatei != "" {
+		t.Errorf("dieselbe Datei als eigene Datei des MCP-Servers erkannt: %q", v.AgentenDatei)
+	}
+	n, err := SchreibeImport(v, orte)
+	if err != nil || n != 1 {
+		t.Fatalf("gesichert %d: %v", n, err)
+	}
+	if lies(t, filepath.Join(o, "settings.ini"+SicherungEndung)) != "[agents]\ncapture = no\n" {
+		t.Error("Sicherung trägt nicht das Original")
+	}
+}

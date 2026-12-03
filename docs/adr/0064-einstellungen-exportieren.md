@@ -4,8 +4,8 @@
 Akzeptiert (Andi, 03.12.2026: JSON, Knöpfe in der Einstellungstafel, Agenten-Freigaben „exportieren, Import fragt“ —
 Punkte 2 und 3 entsprechend). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #425 in Sprint 14. Wunsch Andi, 02.12.2026 (statt eines
 `.gpl`-Imports bei #317): ein Knopf, der alle Einstellungen samt Farbpaletten, Schnellstilen, Werkzeugstilen und
-später eigenen Stempeln in **eine** Datei schreibt und wieder einliest. Abnahme der Fragen am Ende; Umsetzung erst nach
-Annahme.
+später eigenen Stempeln in **eine** Datei schreibt und wieder einliest. Abnahme der Fragen am Ende; Umsetzung in den Nachträgen 1 und 2
+(Karte #425).
 
 ## Kontext
 Schnapp verteilt seine Einstellungen auf vier Dateien unter `$XDG_CONFIG_HOME/schnapp/`:
@@ -51,7 +51,7 @@ eine Sicherheitsentscheidung des Menschen am eigenen Rechner.
 4. **Nicht über MCP und nicht per Kommandozeile** (zum Start): Ein Agent soll keine Einstellungen schreiben;
    `TestMCPErreichtDenSchreiberNicht` bekommt die neuen Schreiber als Ausnahme nur für die Tafel.
 5. **Umsetzung:** `internal/settings/archiv.go` (Packen, Prüfen, Vorschau, Schreiben mit Sicherung; Tests mit eigenem
-   `XDG_CONFIG_HOME`), Tafel-Knöpfe und Vorschau in `internal/ui/einstellungen.go`, Mutanten, Sichtprobe; Format in
+   `XDG_CONFIG_HOME`), Tafel-Knöpfe und Vorschau in `internal/ui/einstellungen_archiv.go` (Verdrahtung in `einstellungen.go`), Mutanten, Sichtprobe; Format in
    `docs/format.md` nicht (kein Bildformat), sondern in `docs/settings.md` (englisch, Nutzer-Doku).
 
 ## Konsequenzen
@@ -112,3 +112,15 @@ Punkten oben eine Form gibt.
    die Zahl der Sicherungen (Meldung mit oder ohne Hinweis auf `*.vor-import`).
 5. **Offen:** Echtprobe mit dem Portal-Dialog (Karte #309), da der virtuelle KWin keinen hat; das Bild der Vorschau
    prüft `TestArchivVorschauGezeichnet` headless.
+
+## Nachtrag 3 (03.12.2026, Verify zu #425, F-1367 bis F-1372)
+
+**Status:** Akzeptiert (Claude Opus 5.5 nach dem Verify von Fable).
+
+1. **Neurechnen vor dem Schreiben** (zu Nachtrag 2 Punkt 4): Weicht die frische Vorschau ab, geht das Kästchen aus,
+   die Vorschau ohne fremde Freigaben gilt und die Sperre beginnt neu; wer die Freigaben übernehmen will, schaltet es
+   bewusst neu ein (mit Sichtprüfung und Sperre). Scheitert das Neurechnen, schreibt der Import nichts.
+2. **Dieselbe Datei über zwei Pfade** (Ordner aus `XDG_CONFIG_HOME`/`HOME`, Datei des MCP-Servers aus der
+   Benutzerdatenbank) gilt als eine Datei (`os.SameFile`); sie wird einmal gesichert und geschrieben.
+3. **Export bei nicht schreibbarer `tools.ini`:** Er exportiert den Stand der Platte und sagt im Fuß, dass der Stil je
+   Werkzeug des Fensters nicht vorher gesichert werden konnte. Der Import bricht in diesem Fall weiter ab (er schreibt).

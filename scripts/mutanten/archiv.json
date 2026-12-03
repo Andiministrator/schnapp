@@ -124,8 +124,8 @@
     "name": "AU5 Import lädt den Mauszeiger nicht neu",
     "datei": "internal/ui/einstellungen_archiv.go",
     "paket": "./internal/ui",
-    "alt": "\te.mauszeiger = ladeMauszeiger()\n\tif e.unten.l != nil",
-    "neu": "\tif e.unten.l != nil"
+    "alt": "\te.mauszeiger = ladeMauszeiger() && !probeLeisteAus // wie beim Öffnen (ADR-0043 Nachtrag 1 Punkt 6, Verify V-6)\n",
+    "neu": ""
   },
   {
     "name": "AU6 Tafel nach dem Import nicht frisch",
@@ -264,15 +264,15 @@
     "name": "AU16 Export ohne Werkzeugstile des Fensters",
     "datei": "internal/ui/einstellungen_archiv.go",
     "paket": "./internal/ui",
-    "alt": "\t// Der Stil je Werkzeug steht sonst erst beim Schließen in tools.ini (Kritik #425 K-3, F-1357).\n\tif err := e.werkzeugStileSichern(); err != nil {",
-    "neu": "\t// Der Stil je Werkzeug steht sonst erst beim Schließen in tools.ini (Kritik #425 K-3, F-1357).\n\tif err := error(nil); err != nil {"
+    "alt": "\tstileFehler := e.werkzeugStileSichern()",
+    "neu": "\tvar stileFehler error"
   },
   {
     "name": "AU17 veraltete Vorschau wird geschrieben",
     "datei": "internal/ui/einstellungen_archiv.go",
     "paket": "./internal/ui",
-    "alt": "if err == nil && !frisch.Gleich(p.v) {",
-    "neu": "if err == nil && false {"
+    "alt": "\tif !frisch.Gleich(p.v) {",
+    "neu": "\tif false {"
   },
   {
     "name": "AU18 späte Antwort des Exports verworfen",
@@ -287,5 +287,47 @@
     "paket": "./internal/ui",
     "alt": "v: v, fokus: 1, frei:",
     "neu": "v: v, fokus: 0, frei:"
+  },
+  {
+    "name": "AU20 Neurechnen lässt das Kästchen an",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tp.v, p.mitAgenten = frisch, false\n",
+    "neu": "\t\tp.v = frisch\n"
+  },
+  {
+    "name": "AU21 Fehler beim Neurechnen schreibt die alte Vorschau",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err != nil { // ohne frische Vorschau nicht aus dem alten Stand schreiben",
+    "neu": "\tif false { // ohne frische Vorschau nicht aus dem alten Stand schreiben"
+  },
+  {
+    "name": "AU22 Export bricht bei nicht schreibbaren Werkzeugstilen ab",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif stileFehler != nil {\n",
+    "neu": "\tif stileFehler != nil {\n\t\tt.fehler = \"x\"\n\t\treturn\n"
+  },
+  {
+    "name": "AU23 später Import öffnet die Vorschau",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase !t.offen && r.importieren:\n\t\te.meldeNebenbei(",
+    "neu": "\tcase !t.offen && r.importieren:\n\t\te.archivLesen(pfad)\n\t\te.meldeNebenbei("
+  },
+  {
+    "name": "AU24 Werkzeugstile vor dem Import nicht geschrieben",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err := e.werkzeugStileSichern(); err != nil {\n\t\tt.fehler = fmt.Sprintf(i18n.T(\"Could not import",
+    "neu": "\tif err := error(nil); err != nil {\n\t\tt.fehler = fmt.Sprintf(i18n.T(\"Could not import"
+  },
+  {
+    "name": "AR24 gleiche Datei nur am Text erkannt",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\treturn os.SameFile(ia, ib)\n",
+    "neu": "\t\t\t_, _ = ia, ib\n\t\t\treturn filepath.Clean(a) == filepath.Clean(b)\n"
   }
 ]

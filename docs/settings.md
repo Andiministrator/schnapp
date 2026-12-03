@@ -31,7 +31,8 @@ The archive is a JSON file (suggested name `schnapp-settings.json`, at most 1 Mi
 
 Each file is stored as text, exactly as it is on disk; a missing file is left out. The archive holds no paths, user or
 computer names (the settings files contain none). The export includes the agent permissions of `settings.ini`. It is
-not written into the settings folder itself or into the library.
+not written into the settings folder itself or into the library. If the chosen name has no extension, `.json` is
+added, and an existing file of that name is not replaced silently.
 
 **Import** checks the whole archive first: every file must be accepted by its reader without a warning (an unknown key, an
 invalid value — so an archive from a newer version with new keys is refused as a whole), otherwise nothing is imported and the panel names the file and the reason. Names in `files` that this
@@ -49,8 +50,9 @@ the preview says that it is written as well.
 The export first saves the tool styles of the open window (otherwise `tools.ini` is only written when a window
 closes). A settings file of yours that its reader warns about (an unknown key, an invalid value) is not exported: the
 panel names it, fix it first. An import replaces such a file of yours (and keeps the old one as a backup); invalid
-agent permissions of yours count as off. If another window changes the settings while the preview is open, *Import*
-shows the new preview instead of writing. Other open windows may later write their own tool styles or quick styles
+agent permissions of yours count as the defaults (off, except `confirm` and `image`). If another window changes the
+settings while the preview is open, *Import*
+shows the new preview instead of writing, with the agent box switched off again. Other open windows may later write their own tool styles or quick styles
 again.
 
 Every replaced file is first copied to `<file>.vor-import` next to it (an older copy is overwritten; for a symbolic

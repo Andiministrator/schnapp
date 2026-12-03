@@ -1913,6 +1913,10 @@ msgid "Settings exported to %s."
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
+msgid "The tool styles of this window could not be saved first (%v); the archive has those on disk."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
 msgid "Could not import the settings: %v"
 msgstr ""
 

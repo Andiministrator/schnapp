@@ -159,8 +159,22 @@ func abweichende(alt, neu []Aenderung) []Aenderung {
 	return aus
 }
 
-// gleicherPfad vergleicht zwei Pfade bereinigt.
-func gleicherPfad(a, b string) bool { return filepath.Clean(a) == filepath.Clean(b) }
+// gleicherPfad meldet, ob a und b dieselbe Datei sind: über die Datei selbst (os.SameFile, auch über Verweise im
+// Pfad), sonst über die aufgelösten bzw. bereinigten Pfade (Verify 03.12. V-2, F-1368: /home → /var/home).
+func gleicherPfad(a, b string) bool {
+	if ia, err := os.Stat(a); err == nil {
+		if ib, err := os.Stat(b); err == nil {
+			return os.SameFile(ia, ib)
+		}
+	}
+	aufl := func(p string) string {
+		if r, err := filepath.EvalSymlinks(filepath.Dir(p)); err == nil {
+			return filepath.Join(r, filepath.Base(p))
+		}
+		return filepath.Clean(p)
+	}
+	return aufl(a) == aufl(b)
+}
 
 // leseEigene liest eine eigene Einstellungsdatei roh, ohne an einem FIFO zu hängen, höchstens grenze Bytes. Fehlt sie,
 // ist da false. Fehler in der Sprache der Einstellungen (nicht der Stildatei, Kritik #425 K-9).

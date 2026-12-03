@@ -233,10 +233,8 @@ func (e *editor) archivSchreibenNach(pfad string) {
 		return
 	}
 	// Der Stil je Werkzeug steht sonst erst beim Schließen in tools.ini (Kritik #425 K-3, F-1357).
-	if err := e.werkzeugStileSichern(); err != nil {
-		t.fehler = fmt.Sprintf(i18n.T("Could not export the settings: %v"), fehlerGrund(err))
-		return
-	}
+	// Scheitert das (nur lesbarer Ordner), exportiert er trotzdem den Stand der Platte und sagt es (Verify V-4, F-1370).
+	stileFehler := e.werkzeugStileSichern()
 	daten, err := archivPacken()
 	if err != nil {
 		t.fehler = archivFehlerText(i18n.T("Could not export the settings: %v"), err)
@@ -247,6 +245,9 @@ func (e *editor) archivSchreibenNach(pfad string) {
 		return
 	}
 	t.arch.hinweis = fmt.Sprintf(i18n.T("Settings exported to %s."), filepath.Base(pfad))
+	if stileFehler != nil {
+		t.arch.hinweis += " " + fmt.Sprintf(i18n.T("The tool styles of this window could not be saved first (%v); the archive has those on disk."), fehlerGrund(stileFehler))
+	}
 }
 
 // archivDateiLesen liest höchstens settings.MaxArchiv+1 Bytes aus einer regulären Datei, ohne an einem FIFO zu hängen.
@@ -347,11 +348,24 @@ func (e *editor) archivImportieren(perZeiger bool) {
 	// Vor dem Schreiben neu rechnen: hat ein anderes Fenster inzwischen geschrieben, zeigt die Tafel die neue Vorschau,
 	// statt eine Änderung (etwa einen Widerruf einer Freigabe) zu überschreiben (Kritik #425 K-5, F-1359).
 	frisch, err := p.archiv.VorschauFuer(p.orte, p.mitAgenten)
-	if err == nil && !frisch.Gleich(p.v) {
-		p.v = frisch
-		if len(frisch.Agenten) == 0 {
-			p.mitAgenten = false
+	if err != nil { // ohne frische Vorschau nicht aus dem alten Stand schreiben (Verify 03.12. V-3, F-1369)
+		t.fehler = archivFehlerText(i18n.T("Could not import the settings: %v"), err)
+		return
+	}
+	if !frisch.Gleich(p.v) {
+		// Geändert: das Kästchen geht aus und die Vorschau ohne fremde Freigaben gilt. Wer sie übernehmen will, schaltet
+		// es bewusst neu ein — dann mit Sichtprüfung und neuer Sperre (Verify 03.12. V-1, F-1367).
+		if p.mitAgenten {
+			if ohne, err := p.archiv.VorschauFuer(p.orte, false); err == nil {
+				frisch = ohne
+			} else {
+				t.arch.vor = nil
+				t.fehler = archivFehlerText(i18n.T("Could not import the settings: %v"), err)
+				return
+			}
 		}
+		p.v, p.mitAgenten = frisch, false
+		p.frei = freigabe{fokussiert: p.frei.fokussiert}
 		t.fehler = i18n.T("The settings changed in the meantime; check the preview again.")
 		return
 	}
@@ -365,7 +379,7 @@ func (e *editor) archivImportieren(perZeiger bool) {
 	e.stileLaden()
 	e.farbfelderLaden()
 	e.werkzeugStileLaden()
-	e.mauszeiger = ladeMauszeiger()
+	e.mauszeiger = ladeMauszeiger() && !probeLeisteAus // wie beim Öffnen (ADR-0043 Nachtrag 1 Punkt 6, Verify V-6)
 	if e.unten.l != nil && !probeLeisteAus {
 		e.unten.an = ladeLeiste()
 	}

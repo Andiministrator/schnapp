@@ -74,6 +74,8 @@ jobs:
       # Probe-Build (internal/ui/probe_an.go, F-179): übersetzt und meldet sich mit „+probe“ in --version.
       - run: go vet -tags novulkan,nox11,probe ./internal/ui ./cmd/...
       - run: go test -tags novulkan,nox11,probe -run 'TestLaufeEnglisch|TestProbe' ./cmd/schnapp
+      # Drehbuch-Zweige des Editors (probeLeisteAus ist nur im Probe-Build eine Variable; F-1352, Verify 03.12. V-5)
+      - run: go test -tags novulkan,nox11,probe -run 'DrehbuchLauf' ./internal/ui
       # Tests der Fernbedienung (cmd/schnapp-fernbedienung, Build-Tag probe; F-233)
       - run: go test -tags novulkan,nox11,probe ./cmd/schnapp-fernbedienung
 
