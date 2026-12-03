@@ -162,19 +162,19 @@ func TestGrenzenGedreht(t *testing.T) {
 		t.Errorf("Nummer 90°: %v / %v, Reichweite %v / %v", n.Grenzen(), n2.Grenzen(), Reichweite(n), Reichweite(n2))
 	}
 	tx := Text{Ort: Pt(100, 100), Inhalt: "Ein langer Text", Schriftgrad: 20, Farbe: color.NRGBA{A: 255}}
-	tg := tx
-	tg.Drehung = 90
-	a, b := tx.Grenzen(), tg.Grenzen()
+	tdreh := tx
+	tdreh.Drehung = 90
+	a, b := tx.Grenzen(), tdreh.Grenzen()
 	if math.Abs(a.Breite()-b.Hoehe()) > 1e-9 || math.Abs(a.Hoehe()-b.Breite()) > 1e-9 {
 		t.Errorf("Text 90°: %v gegen %v", a, b)
 	}
-	if m := DrehungVon(tg).Mitte; m != mitteVon(a) {
+	if m := DrehungVon(tdreh).Mitte; m != mitteVon(a) {
 		t.Errorf("Mitte der Drehung %v, Soll Mitte des Schilds %v", m, mitteVon(a))
 	}
 	if m := DrehungVon(k).Mitte; m != Pt(50, 25) {
 		t.Errorf("Mitte des Kastens %v", m)
 	}
-	if ra, rb := Reichweite(tx), Reichweite(tg); math.Abs(ra.Breite()-rb.Hoehe()) > 1e-9 ||
+	if ra, rb := Reichweite(tx), Reichweite(tdreh); math.Abs(ra.Breite()-rb.Hoehe()) > 1e-9 ||
 		math.Abs(ra.Hoehe()-rb.Breite()) > 1e-9 || !enthaltenIn(rb, b) {
 		t.Errorf("Reichweite 90°: %v gegen %v (Grenzen %v)", ra, rb, b)
 	}
