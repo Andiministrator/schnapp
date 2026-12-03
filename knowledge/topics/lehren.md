@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Farbkopf, Farbzeilen, Bildeffekte im Kopf (03.12.2026, Karte #428, ADR-0031 Nachtrag 17, Kritik F-1310 bis F-1318)
 
@@ -1988,3 +1988,29 @@ Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Te
   Doppelklick-Grenze; ein Ziehen im Test begann dann eine Umbenennung. Vor jedem Zug `letzter.id` zurücksetzen.
 - **Ein Kontextmenü am rechten Rand deckt die rechte Leiste** (K-2): Der zweite Rechtsklick auf eine andere Zeile trifft
   meist das Menü selbst; erreichbar ist er nur außerhalb seiner Höhe. Tests dafür an einer Zeile unter dem Menü.
+- **Ein Takt, der nichts bewirkt, darf nicht laufen** (#426 K-1): Das Überfahren eines blassen Pfeilfelds am Anschlag
+  weckte das Fenster alle 60 ms. Wiederholte `InvalidateCmd{At}` nur, solange die Handlung noch etwas ändern kann.
+- **Gio lässt den Fokus einer nicht angemeldeten Klickfläche fallen** (#426 K-2): Eine weggerollte Zeile mit Fokus bleibt
+  im Ausschnitt ohne Fläche angemeldet (kein Klick möglich, Fokus und Enter bleiben).
+- **Ein Ausschnitt, in dem Zeilen und Felder liegen, muss auch das Rad-Ziel tragen** (#426): Das Rad über einer Zeile
+  erreicht die Listenfläche nur, wenn die Zeilen Kinder ihres Ausschnitts sind (Gio liefert an die Vorfahren im
+  Trefferbaum, nicht an Geschwister).
+- **Wer einen Teil nicht zeichnet, leert seinen Klickzustand** (Verify V-1, F-1327): `zeichneSeitenleiste` kehrte bei
+  eingeklappter Leiste vor dem Leeren der Ebenenzeilen zurück; ein neuer Leser (`kontextErneut`) fand die alten Rahmen.
+  Jeder frühe Ausstieg aus dem Zeichnen setzt die Rahmen der Teile zurück, die er überspringt.
+- **Eine Überlagerung deckt die Leinwand auch für Zweitwege** (V-2): Neben dem Klick daneben gilt das für jeden Weg,
+  der einen Punkt im Fenster der Leinwand zuordnet (zweiter Rechtsklick, Ziehen, Rad).
+
+## Messungen in der echten Sitzung (03.12.2026, Karten #386, #395)
+
+- **Messbau in einer Worktree-Kopie, nie im Hauptbaum** (`git worktree add --detach tmp/sprint14/messbau HEAD`, dort eine
+  Datei mit der Messung, `go build` nach `tmp/`): Der Hauptbaum bleibt sauber, die Mutanten und Tests laufen weiter,
+  und der Rückbau ist `git worktree remove --force <voller Pfad>`.
+- **Ergebnisse:** Der Mauszeiger kostet bei der Aufnahme aller Monitore nichts Messbares (rund 80 ms mit und ohne);
+  KWin blendet ein minimiertes Fenster in unter 150 ms aus (schon die erste Aufnahme nach `ActionMinimize` zeigt es
+  nicht mehr). Eine Aufnahme des ganzen Bildschirms dauert rund 110 ms, das PNG-Kodieren rund 130 ms; wer in einem
+  50-ms-Takt messen will, kodiert erst nach der Reihe.
+- **Messbilder zeigen Andis echten Bildschirm**: nur unter `tmp/`, nach der Auswertung löschen, nie einchecken.
+- **Ein Go-Modulcache ist schreibgeschützt**: Hat ein Kritik-Agent mit eigenem HOME Module nachgeladen, räumt
+  `GOMODCACHE=<voller Pfad> go clean -modcache` ihn, nicht `rm -r`. Kritik-Agenten den Standard-Cache lassen (HOME und
+  GOCACHE nicht umsetzen), sonst laden sie Module aus dem Netz nach.

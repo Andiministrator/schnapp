@@ -286,3 +286,5 @@ waren die unteren Einträge unerreichbar.
    (K-1); eine weggerollte Zeile behält den Tastaturfokus (K-2).
 4. Ein Eintrag, der hinter einem Pfeilfeld oder außerhalb der Liste liegt, nimmt keinen Klick an (sein Rahmen ist
    leer); `menue.rahmen` trägt nur sichtbare Einträge.
+5. **Nach dem Verify (03.12.2026, F-1327):** Auch ein Wechsel per Überfahren eines anderen Titels rollt den aktiven
+   Eintrag ins Bild (V-3); der untere Anschlag ruht wie der obere (V-6).

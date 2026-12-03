@@ -91,4 +91,4 @@ Bild und mischt es dann ein — genau die Stelle, an der eine andere Mischung an
    Dreieck) gilt als Textmarker; die Leiste bietet keinen Pfeilstil an, die Köpfe bleiben, wie sie sind. Schnapp selbst
    schreibt Textmarker immer mit `s:ende="none"`.
 6. **Menü „Werkzeuge“ im kleinsten Fenster (F-1034):** Mit dreizehn Einträgen deckt die Liste in 480 × 320 Menü- und
-   Fußzeile ab; Menülisten rollen nicht. Gehört zu Karte #223 (Werkzeuge als Gruppen).
+   Fußzeile ab; Menülisten rollen nicht. Gehört zu Karte #223 (Werkzeuge als Gruppen). (Behoben mit Karte #426, ADR-0026 Nachtrag 13: die Liste rollt.)

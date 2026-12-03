@@ -721,6 +721,7 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 			if i != m.welches && m.titel[i].Hovered() {
 				m.welches, m.cursor = i, -1
 				m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1
+				m.aktivZeigen = true // wie beim Öffnen (Verify V-3)
 			}
 		}
 	}

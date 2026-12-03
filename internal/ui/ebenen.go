@@ -149,8 +149,9 @@ type ebenenDruck struct {
 	startY float32
 	zieht  bool
 	ziel   ebenenZiel // Stelle unter dem Zeiger, nur beim Ziehen
-	// geprueft: aendert gilt für ziel (ebenenZielSetzen).
+	// geprueft: aendert gilt für ziel beim Dokumentstand stand (ebenenZielSetzen).
 	geprueft bool
+	stand    uint64
 	// aendert: Das Ablegen am Ziel änderte etwas; sonst keine Linie und kein Schritt (F-1284).
 	aendert bool
 }
@@ -439,10 +440,10 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 func (e *editor) ebenenZielSetzen(y int) {
 	d := &e.ebenen.druck
 	z := zielBei(e.ebenen.ebenenZiele(*d), y)
-	if z == d.ziel && d.geprueft {
+	if z == d.ziel && d.geprueft && d.stand == e.s.D.Stand() { // auch Rückgängig im Zug zählt (Verify V-4)
 		return
 	}
-	d.ziel, d.geprueft = z, true
+	d.ziel, d.geprueft, d.stand = z, true, e.s.D.Stand()
 	d.aendert = e.s.OrdnenAendert(d.ids, z.slot, z.gruppe, !d.block)
 }
 

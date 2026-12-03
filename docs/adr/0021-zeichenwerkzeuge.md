@@ -1140,7 +1140,7 @@ färbt, und die Farbfelder waren eine einzige Liste ohne Auswahl.
     eigener Änderung; nach dem Übergang aus `[swatches]` ist die erste übernommene Palette gewählt; „Aus dem Bild“
     und „Gut sichtbar hier“ rechnen im Ansichtsbild (ohne Streifen und Rand); die Leertaste öffnet „Palette“, „⋯“,
     Strichart und Pfeil-Stil wie Enter; das Namensfeld endet, wenn es verschwindet. Offen: Menülisten rollen nicht
-    (F-1296).
+    (F-1296; behoben mit Karte #426, ADR-0026 Nachtrag 13).
 
 ## Nachtrag 30 (02.12.2026): Textfeld mit fester Breite, Text und Sprechblase in einem Werkzeug (Karte #320)
 

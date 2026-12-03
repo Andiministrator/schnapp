@@ -164,7 +164,28 @@
     "name": "EL24 gleiches Ziel wird nie neu geprüft (Kritik #424 K-6)",
     "datei": "internal/ui/ebenen.go",
     "paket": "./internal/ui",
-    "alt": "\tif z == d.ziel && d.geprueft {",
-    "neu": "\tif d.geprueft {"
+    "alt": "\tif z == d.ziel && d.geprueft && d.stand == e.s.D.Stand() {",
+    "neu": "\tif d.geprueft && d.stand == e.s.D.Stand() {"
+  },
+  {
+    "name": "EL25 eingeklappte Leiste behält die Ebenenzeilen (Verify V-1)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.ebenen.gezeigt, e.ebenen.zeilen, e.ebenen.kaesten, e.ebenen.liste = false, nil, nil, image.Rectangle{}\n",
+    "neu": ""
+  },
+  {
+    "name": "EL26 Überlagerung: zweiter Rechtsklick trifft die verdeckte Leinwand (Verify V-2)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.seiteUeber && !seitePasst(gtx) && q.In(e.ueberlagerungRahmen(gtx)):",
+    "neu": "\tcase false && q.In(e.ueberlagerungRahmen(gtx)):"
+  },
+  {
+    "name": "EL27 Rückgängig im Zug ändert das Ziel nicht (Verify V-4)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "&& d.geprueft && d.stand == e.s.D.Stand() {",
+    "neu": "&& d.geprueft {"
   }
 ]

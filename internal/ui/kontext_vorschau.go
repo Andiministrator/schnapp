@@ -409,6 +409,12 @@ func (e *editor) dateimanagerAbholen() bool {
 	}
 }
 
+// ueberlagerungRahmen ist die Fläche der rechten Leiste als Überlagerung im Fenster (wie zeichneSeitenleiste).
+func (e *editor) ueberlagerungRahmen(gtx layout.Context) image.Rectangle {
+	mx := gtx.Constraints.Max
+	return image.Rect(mx.X-gtx.Dp(seiteDp), gtx.Dp(menuezeileDp), mx.X, mx.Y-gtx.Dp(fusszeileDp))
+}
+
 // kontextErneut: Ein zweiter Rechtsklick bei offenem Kontextmenü öffnet es am neuen Punkt q (Fensterpixel) für das neue
 // Ziel, wie in Qt/KDE (Kritik K-6 #313a) — auf der Leinwand, an einer Vorschau der Leiste oder der vollen Ansicht.
 func (e *editor) kontextErneut(gtx layout.Context, q image.Point) {
@@ -420,6 +426,8 @@ func (e *editor) kontextErneut(gtx layout.Context, q image.Point) {
 		}
 	case e.ebenenZeileUnter(liste): // Ebenenliste, vor der Leinwand: als Überlagerung liegt die Leiste darüber (Kritik #424 K-2)
 		e.ebenenKontext(liste)
+	case e.seiteUeber && !seitePasst(gtx) && q.In(e.ueberlagerungRahmen(gtx)):
+		// Übrige Fläche der Überlagerung: sie deckt die Leinwand, also kein Menü für das Verdeckte (Verify V-2).
 	case q.In(e.leinwandRahmen):
 		e.kontextRechtsklick(q.Sub(e.leinwandUrsprung))
 	default:

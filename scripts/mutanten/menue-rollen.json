@@ -95,9 +95,7 @@
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
     "alt": "\t\t\t\tm.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1\n",
-    "neu": "\t\t\t\tm.rollRest, m.ueberPfeil = 0, -1\n",
-    "aequivalent": true,
-    "grund": "Eine rollende Liste nimmt die ganze Fensterhöhe ein und deckt im schmalen Fenster die Titel der Menüzeile; ein Wechsel per Überfahren erreicht so kein rollendes Nachbarmenü (Probe 03.12.: weder „Ebene“ rechts noch „Werkzeuge“ von „Ebene“ aus). Das Zurücksetzen bleibt als Schutz."
+    "neu": "\t\t\t\tm.rollRest, m.ueberPfeil = 0, -1\n"
   },
   {
     "name": "MR15 Ende lässt den unteren Rand stehen (Kritik #426 K-4)",
@@ -117,7 +115,21 @@
     "name": "MR17 aktiver Eintrag bleibt außer Sicht (Kritik #426 K-5)",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\tm.aktivZeigen = true ",
-    "neu": "\tm.aktivZeigen = false "
+    "alt": "\tm.aktivZeigen = true                          //",
+    "neu": "\tm.aktivZeigen = false                         //"
+  },
+  {
+    "name": "MR18 Wechsel per Überfahren zeigt den aktiven Eintrag nicht (Verify V-3)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tm.aktivZeigen = true // wie beim Öffnen",
+    "neu": "\t\t\t\tm.aktivZeigen = false // wie beim Öffnen"
+  },
+  {
+    "name": "MR19 Takt am unteren Anschlag (Verify V-6)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "(m.ueberPfeil == 1 && m.rollen < m.rollMax)",
+    "neu": "(m.ueberPfeil == 1 && m.rollMax > 0)"
   }
 ]

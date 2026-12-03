@@ -249,6 +249,8 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k.fk.leeren()
 	k.fw.hex.rahmen, k.fw.deckkraft.rahmen = image.Rectangle{}, image.Rectangle{}
 	if !e.seiteSichtbar(gtx) {
+		// Die Ebenenliste ist nicht zu sehen: ihr Zustand vom letzten Bild darf keinen Klick mehr fangen (Verify V-1).
+		e.ebenen.gezeigt, e.ebenen.zeilen, e.ebenen.kaesten, e.ebenen.liste = false, nil, nil, image.Rectangle{}
 		return
 	}
 	mx := gtx.Constraints.Max

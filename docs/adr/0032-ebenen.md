@@ -132,7 +132,8 @@ jede Ebene als eigene Zeile mit fester Spaltenordnung, Miniatur, Kennzeichen der
 8. **Zeigen ↔ Zeile:** Steht der Zeiger über einer Zeile, zeigt die Leinwand das Objekt mit dünnem orangem Rahmen
    (über der Kopfzeile alle Mitglieder). Wählt ein Klick auf der Leinwand ein anderes Objekt, rollt die Liste zu
    dessen Zeile (bei eingeklappter Gruppe zur Kopfzeile).
-9. Abgespalten nach Karte #424: Rechtsklick auf eine Zeile (Kontextmenü), Einfügelinie, Ablegen in eine Gruppe.
+9. Abgespalten nach Karte #424: Rechtsklick auf eine Zeile (Kontextmenü), Einfügelinie, Ablegen in eine Gruppe —
+   umgesetzt in Nachtrag 3.
 
 ## Nachtrag 2 (02.12.2026): Kritik zu Nachtrag 1 (Karte #314)
 
@@ -148,6 +149,7 @@ jede Ebene als eigene Zeile mit fester Spaltenordnung, Miniatur, Kennzeichen der
    Gruppen, die es gibt, und nicht über einen Wechsel der Aufnahme (B-6); jede Wahl aus der Liste blättert nicht weg
    vom Zeiger (P-1); der Kopf liest denselben Stand wie die Zeilen (P-3).
 5. Offen: Einfügelinie eines Blockzugs (B-7) mit Karte #424; Speicher des Neuordnens im Verlauf (P-2) als F-1285.
+   Erledigt in Nachtrag 3 (Karte #424): B-7 (F-1284) und P-2 (F-1285).
 
 ## Nachtrag 3 (03.12.2026): Kontextmenü, Einfügelinie, Ablegen in eine Gruppe (Karte #424)
 
@@ -180,3 +182,7 @@ umsetzen“ abgenommen).
    nachher. Ein Blockschritt einer Gruppe (Strg+Bild↑ in Tastenwiederholung) hält damit Gruppe plus Nachbarn statt
    zweimal die ganze Liste. Ein Zug von ganz oben nach ganz unten hält weiterhin die ganze Spanne — das ist die
    Änderung selbst.
+5. **Nach dem Verify (03.12.2026, Claude Fable 5.2, F-1327):** Eine eingeklappte oder ausgeblendete Leiste leert den
+   Zustand der Ebenenliste, ein zweiter Rechtsklick trifft keine verschwundene Zeile mehr (V-1); in der Überlagerung
+   öffnet ein zweiter Rechtsklick auf die Leiste neben der Liste kein Menü für die verdeckte Leinwand (V-2); ein
+   Rückgängig während des Ziehens prüft das Ziel neu (V-4).

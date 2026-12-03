@@ -4,7 +4,7 @@
 Akzeptiert (Claude Opus 5.5, 26.11.2026, Karte #313 in Sprint 14, im Auftrag Andis: „arbeite selbstständig und ziehe
 auch selbstständig karten“). Grundlage: Wunsch Andis vom 25.11.2026 („Rechtsklick-Menü für Kopieren, Teilen,
 Umbenennen usw.“). Ergänzt ADR-0026 (Menü und Kürzel), ADR-0031 (Oberfläche), ADR-0032 (Ebenen), ADR-0036
-(Bibliothek).
+(Bibliothek). Erweitert um die Ebenenliste: ADR-0032 Nachtrag 3 (Karte #424).
 
 ## Kontext
 Alle Handlungen stehen heute in der Menüzeile, mit Kürzel. Wer mit der Maus arbeitet, erwartet sie zusätzlich am

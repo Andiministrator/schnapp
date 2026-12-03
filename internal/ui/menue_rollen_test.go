@@ -202,8 +202,8 @@ func TestMenuePfeilfeldAmAnschlagRuht(t *testing.T) {
 	}
 }
 
-// Kritik #426 K-4: Ende rollt bis an den unteren Anschlag; das Überfahren bleibt darin; ein Wechsel durch Überfahren
-// eines anderen Titels beginnt oben; Skala 2 rollt und klickt ebenso.
+// Kritik #426 K-4: Ende rollt bis an den unteren Anschlag; das Überfahren bleibt darin; Skala 2 rollt und klickt
+// ebenso. Den Wechsel per Überfahren prüft TestNachpruefungWechselPerUeberfahrenBeginntOben (1000 × 320).
 func TestMenueRollenRaender(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(480, 320))
 	l.werkzeugMenue()
@@ -250,5 +250,29 @@ func TestMenueAktiverEintragImBild(t *testing.T) {
 	}
 	if _, letzter := l.pruefeSichtbar(en); letzter != len(en)-1 || m.rollen == 0 {
 		t.Errorf("aktiver Eintrag außer Sicht: letzter sichtbar %d, rollen %d", letzter, m.rollen)
+	}
+}
+
+// Verify V-6: Auch am unteren Anschlag weckt ein ruhender Zeiger auf dem Pfeilfeld das Fenster nicht.
+func TestMenuePfeilfeldUntenAmAnschlagRuht(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(480, 320))
+	l.werkzeugMenue()
+	m := &l.e.menue
+	m.rollen = m.rollMax
+	l.bild()
+	l.maus(pointer.Move, mitte(m.pfeilRahmen[1]), 0)
+	l.setle()
+	if m.ueberPfeil != 1 || m.rollen != m.rollMax {
+		t.Fatalf("Vorlauf: ueberPfeil %d, rollen %d/%d", m.ueberPfeil, m.rollen, m.rollMax)
+	}
+	n := 0
+	for range 20 {
+		l.bild()
+		if _, ok := l.r.WakeupTime(); ok {
+			n++
+		}
+	}
+	if n > 2 {
+		t.Errorf("am unteren Anschlag %d von 20 Bildern mit Weckruf", n)
 	}
 }
