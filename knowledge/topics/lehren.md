@@ -2014,3 +2014,29 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #424 und #426 (Eb
 - **Ein Go-Modulcache ist schreibgeschützt**: Hat ein Kritik-Agent mit eigenem HOME Module nachgeladen, räumt
   `GOMODCACHE=<voller Pfad> go clean -modcache` ihn, nicht `rm -r`. Kritik-Agenten den Standard-Cache lassen (HOME und
   GOCACHE nicht umsetzen), sonst laden sie Module aus dem Netz nach.
+
+## Zieh-Kopien, „More options“, Rand, Echtprobe Strg+N (03.12.2026, Sprint 14, Karten #423, #395, #371, #429)
+
+- **Ein Pfad, den ein Portal einmal freigab, zeigt nie auf eine andere Kopie** (#423, ADR-0061 Nachtrag 7): je Ziehen ein
+  eigener Unterordner `drag/z-<Zufall>/` (`os.MkdirTemp`), keine Datei wird neu beschrieben.
+- **„Ist das noch die Quelle?“ fragt das Dokument, nicht den Pfad** (F-1328): Speichern als neue Aufnahme (Datei von
+  außen, einfaches Bild, Ausweichen) ändert `e.pfad()`, das Dokument bleibt. Pfade zusätzlich über die Bibliothek
+  vergleichen wie `istOffen` (Verweise).
+- **Räumen nimmt Reste und Speicher mit** (F-1329, F-1330): `.schnapp-export-*` eines abgebrochenen Schreibens hielt den
+  Ordner fest; das PNG im Speicher und die Portal-Übergabe gingen nach dem Räumen weiter hinaus. Wer Daten zurückzieht,
+  zählt alle Kopien auf: Datei, Speicher, Übergabe.
+- **Räumen im Hintergrund braucht im Test ein Warten** (`TestZiehKopienPfadwechsel`): `ziehKopienPruefen` räumt per
+  Goroutine; nur `ziehKopienRaeumen(true)` räumt im Aufruf.
+- **Ein Ausblende-Kästchen ändert nichts an der Wirkung, aber an allen Leistentests** (#371): Sieben bestehende Tests
+  griffen auf jetzt verborgene Zeilen zu; der Testhelfer `mehrOptionenAn` schaltet es für alle Werkzeuge an. Neue
+  Schalter brauchen den Test „hinter der Übersicht F1“ (F-1333) und eine Regel für die Mehrfachauswahl (F-1334).
+- **Vollbild minimiert Gio nicht** (F-1332): Modus aus `app.ConfigEvent` merken (`editor.fensterModus`), sonst meldet die
+  Fußzeile ein Minimieren, das nie stattfand. Gio führt „minimiert“ selbst und hob es nur bei `wl_surface.enter` auf;
+  KWin schickt das beim Zurückholen nicht (Patch: beim Tastaturfokus). Echtprobe Andi: „beide male weg“.
+- **Mutanten-Muster altern mit jeder Behebung** (`-trocken` nach jedem Umbau): Nach den Kritik-Fixes passten zwölf
+  Muster nicht mehr, drei neue bauten nicht („declared and not used“). Ein Mutant, der eine Variable stilllegt, braucht
+  `_ = x`. Der eigene Build-Cache der Mutanten wächst über 8 GiB: `GOCACHE=<voller Pfad>/tmp/mutanten/gocache go clean -cache`.
+- **Warteschleifen auf eine Ausgabe-Datei nie mit `tail -1`** (Sitzung 03.12.): die letzte Zeile war „exit status 1“
+  statt „Summe“, die Schleife lief weiter, bis sie per TaskStop beendet wurde. Auf Benachrichtigungen verlassen.
+- **Große Querschnitts-Karten in Teile schneiden, bevor der Kontext knapp wird** (#429/#430): Erst ADR und Modell
+  committen (keine halbe Wirkung, niemand schreibt den Rand), Format/Renderer/Editor in einem frischen Chat.
