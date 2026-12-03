@@ -80,9 +80,13 @@ func TestFarbenTauschenTasteUndMenue(t *testing.T) {
 		t.Error("Eintrag grau, obwohl der Text eine Füllung hat")
 	}
 	l.e.s.Auswahl = 0
-	l.e.s.SetzeWerkzeug(canvas.WerkzeugNummer) // Füllung und Rand tauschen (ADR-0021 Nachtrag 31 Punkt 7)
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugNummer) // Füllung und Rand tauschen, nur mit eingeschaltetem Rand (F-1341)
+	if an() {
+		t.Error("Eintrag an bei der Nummer ohne Rand")
+	}
+	l.e.s.SchalteFarbziel(canvas.FeldRand)
 	if !an() {
-		t.Error("Eintrag grau bei der Nummer (Füllung und Rand)")
+		t.Error("Eintrag grau bei der Nummer mit Rand")
 	}
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugTextmarker)
 	if an() {

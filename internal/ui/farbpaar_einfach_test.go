@@ -77,8 +77,8 @@ func TestFarbkopfZeilenNachWerkzeug(t *testing.T) {
 	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielFuellung, canvas.ZielRand, canvas.ZielSchatten}) {
 		t.Errorf("Pfeil: Zeilen %v", n)
 	}
-	if k.fk.tauschRahmen.Empty() {
-		t.Error("Pfeil: kein ⇄")
+	if !k.fk.tauschRahmen.Empty() { // ⇄ erst mit eingeschaltetem Rand (F-1341)
+		t.Error("Pfeil ohne Rand: ⇄")
 	}
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugTextmarker)
 	l.setle()

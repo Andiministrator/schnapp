@@ -253,7 +253,7 @@ func tauschbar(zeilen []canvas.FarbZeile) bool {
 	for _, z := range zeilen {
 		vorn = vorn || z.Feld == canvas.FeldVordergrund
 		fl = fl || z.Feld == canvas.FeldFuellung
-		rand = rand || z.Feld == canvas.FeldRand
+		rand = rand || z.Feld == canvas.FeldRand && z.An // nur mit eingeschaltetem Rand (F-1341)
 	}
 	return vorn && (fl || rand)
 }

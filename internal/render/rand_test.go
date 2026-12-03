@@ -158,8 +158,13 @@ func TestRandTrockenlaufZaehlt(t *testing.T) {
 	d2 := weissesDokument(t, 200, 200)
 	hinzu(t, d2, f2)
 	mit := Aufwand(d2)
-	if !(mit > ohne*1.5) {
-		t.Errorf("Aufwand mit Rand %v, ohne %v: Teile des Rands nicht gezählt", mit, ohne)
+	// Die Punkte der Teile zählen wie die einer Ellipse (musterGewicht je Punkt), zusätzlich zur Füllung.
+	punkte := 0
+	for _, t := range ZerlegeRand(f2, false).AlleTeile() {
+		punkte += len(t)
+	}
+	if mit-ohne < musterGewicht*float64(punkte) {
+		t.Errorf("Aufwand mit Rand %v, ohne %v: die %d Punkte des Rands nicht gezählt", mit, ohne, punkte)
 	}
 }
 
@@ -172,7 +177,7 @@ func TestRandUnterDurchscheinenderFuellung(t *testing.T) {
 	hinzu(t, d, tx)
 	b := bild(t, d)
 	g := tx.Grenzen()
-	c := b.NRGBAAt(int(g.Min.X)+1, int(g.Min.Y)+1) // im Schild, ohne Glyphe
+	c := b.NRGBAAt(int(g.Max.X)-6, int(g.Max.Y)-6) // im Schild unter der Grundlinie, ohne Glyphe, außerhalb des Rings (4)
 	if c.R < 100 || c.G < 100 || c.B > 10 {
 		t.Errorf("im Schild %v: Rand scheint nicht durch die halbe Füllung", c)
 	}
@@ -231,5 +236,51 @@ func TestRandUeberNaht(t *testing.T) {
 	// Original y = 66 liegt im Bereich unter der Naht, 16 Pixel unter der Linie (Rand bis 69); in der Ansicht 3 höher.
 	if c := b.NRGBAAt(60, 63); c.R < 200 || c.G > 80 {
 		t.Errorf("Rand unter der Naht %v, will rot", c)
+	}
+}
+
+// Punkt 2: Ein gepunkteter Strich wächst je Punkt zur Scheibe vom Radius hw + b.
+func TestRandGepunktet(t *testing.T) {
+	d := weissesDokument(t, 160, 80)
+	g := document.GeraderPfeil(document.Pt(30, 40), document.Pt(130, 40),
+		document.Strich{Farbe: schwarz, Breite: 6, Art: document.StrichGepunktet}).MitKoepfen(document.KopfKeine, document.KopfKeine)
+	g.Rand = document.Rand{Farbe: randRot, Breite: 4}
+	hinzu(t, d, g)
+	b := bild(t, d)
+	if c := b.NRGBAAt(30, 35); c != randRot { // 4,5 über der Mitte des ersten Punkts: im Rand (bis 7), nicht im Punkt (3)
+		t.Errorf("Rand um den ersten Punkt %v, will rot", c)
+	}
+}
+
+// F-1343 (Kritik #429 K-3): Der Rand eines gemusterten Strichs läuft wie der Strich über die Bereichssuche; über vielen
+// Nähten kopiert nicht jeder Bereich alle Teile. Gemessen am Aufwand des Trockenlaufs: mit Rand höchstens ein kleines
+// Vielfaches des Strichs ohne Rand (vor der Behebung wuchs er mit Teilen mal Bereichen).
+func TestRandMusterUeberNaehtenBudget(t *testing.T) {
+	d := weissesDokument(t, 1600, 1200)
+	var st []document.Streifen
+	for i := 0; i < 30; i++ {
+		v := 20 + i*50
+		st = append(st, document.Streifen{Von: v, Bis: v + 2}, document.Streifen{Zeilen: true, Von: v * 3 / 4, Bis: v*3/4 + 2})
+	}
+	if err := d.SetzeStreifen(st); err != nil {
+		t.Fatal(err)
+	}
+	pts := make([]document.Punkt, 600)
+	for i := range pts {
+		pts[i] = document.Pt(float64(10+i%2*1550), float64(10+i*1150/600))
+	}
+	f := document.NeuerFreihand(pts, document.Strich{Farbe: schwarz, Breite: 1, Art: document.StrichGestrichelt})
+	hinzu(t, d, f)
+	ohne := Aufwand(d)
+	f.Rand = document.Rand{Farbe: randRot, Breite: 16}
+	d2 := weissesDokument(t, 1600, 1200)
+	if err := d2.SetzeStreifen(st); err != nil {
+		t.Fatal(err)
+	}
+	hinzu(t, d2, f)
+	mit := Aufwand(d2)
+	t.Logf("Aufwand ohne Rand %.3g, mit Rand %.3g (%.1f-fach)", ohne, mit, mit/ohne)
+	if mit > 2.5*ohne { // gemessen 1,4-fach; über jeStueck mit allen Teilen 3,9-fach
+		t.Errorf("Aufwand mit Rand %.3g, ohne %.3g: der Rand kopiert alle Teile in jeden Bereich", mit, ohne)
 	}
 }

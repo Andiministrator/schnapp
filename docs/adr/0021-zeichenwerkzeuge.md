@@ -1283,3 +1283,46 @@ wie in Nachtrag 29: Rand = Umrandung, Füllung = Fläche innen.
     - **Tests und Mutanten:** `internal/render/rand_test.go`, `internal/ui/rand_zeichnen_test.go` (Editor gegen
       Renderer), `internal/fileformat/rand_test.go` und `rand_raster_test.go` (Export gegen Renderer per rsvg),
       `internal/annotate/rand_test.go`; Mutanten `scripts/mutanten/rand.json` (RA, FR, AN, UI).
+12. **Teil b umgesetzt (03.12.2026, Claude Opus 5.5):**
+    - **canvas** (`internal/canvas/rand.go`): Farbfeld `FeldRand`, `Stil.Rand` je Werkzeug (Voreinstellung
+      `StandardRand`: aus, Weiß als Farbe), neue Objekte über `mitStilRand` (aufgerufen in `mitStilSchatten`, also an
+      denselben Stellen), `RandTraeger`, `Rand`, `RandBreiteWirksam`, `RandMax`, `SetzeRandBreite` (0 = automatisch,
+      sonst ganze Pixel von 1 bis `MaxRand` × Faktor), `SchalteRandAuto`, Regler-Zug `BeginneRandZug`/`RandZugSetze`
+      (endet über `BeendeBreiteZug`/`BrecheBreiteZugAb`, in der Texteingabe Teil der Eingabe wie der Schatten).
+      Mehrere gewählte über `EigRandFarbe`/`EigRandBreite`.
+    - **Entscheidungen von Claude:** Das Feld Rand ist wie die Füllung auch ausgeschaltet wählbar (nicht wie der
+      Schatten nur an), sonst wechselte das aktive Feld mitten in einem Zug der Deckkraft auf 0. Ein Objekt ohne Rand
+      (Nullwert) nimmt beim Einschalten die gemerkte Farbe seines Werkzeugs, zuerst Weiß — nicht Schwarz aus dem
+      Nullwert (Befund der Oberflächentests). Bei mehreren gewählten verschiedener Art steht die Zeile Rand, sobald
+      einer der gewählten einen trägt (Farbe · Rand · Füllung). Der Regler ist linear in ganzen Pixeln. ⇄ tauscht bei
+      Pfeil, Freihand und Nummer Füllung und Rand, auch am Werkzeug; beim Text bleibt es Schrift ↔ Füllung.
+    - **Oberfläche:** Zeile „Rand“ im Kopf der Farbe, „▸“ an der eingeschalteten Zeile klappt
+      `zeichneRandEinzelheiten` auf (`internal/ui/randleiste.go`: Regler mit − / + und Kästchen „Automatisch“,
+      `randEinzelDp` 68, Tab-Reihenfolge ⇄ · ▸ Rand · ▸ Schatten). Mit vier Zeilen (Text) wächst der Kopf über die
+      Vorschau (`farbkopfHoehe`, in der Platzrechnung der Ebenen). Die Vorschau im Kopf zeigt den Rand als acht um
+      1,5 dp versetzte Kopien in der Randfarbe in einer Deckkraft-Ebene.
+    - **tools.ini:** `border = #RRGGBBAA [BREITE]` in `[arrow]`, `[freehand]`, `[text]`, `[step]` (Breite bei Faktor 1,
+      0 bis `MaxRand`; beim Lesen mal Faktor, begrenzt).
+    - **Tests:** `internal/canvas/rand_test.go`, `internal/ui/randleiste_test.go`; nachgezogen, weil sie das alte
+      Verhalten festhielten: Zeilen je Werkzeug, Tauschen am Pfeil, Tab-Reihenfolge des Kopfs, Fokus nach
+      Werkzeugtaste (jetzt Taste H), Rollen des Farbwählers (jetzt mit dem Kasten, drei Zeilen). Mutanten RB1–RB11,
+      RU1–RU3 in `rand.json`; RA15 gleichwertig (`RandBreite` liefert ohne Träger 0). Sichtprobe
+      `scripts/drehbuecher/rand-429.txt`.
+13. **Nach der Kritik (03.12.2026, Fable; F-1341 bis F-1348):**
+    - ⇄ tauscht Füllung und Rand nur, wenn der Rand eingeschaltet ist (am Objekt, bei mehreren je Objekt, am
+      Werkzeug); vorher wurde der Strich durchsichtig (F-1341). „−“ an der Breite bleibt bei 1 px, statt auf
+      automatisch zu springen (`RandBreiteStufe`, F-1342).
+    - Der Rand gemusterter Striche ist ein Linienstrich mit Lücken (`render.randMusterLinie`: je Strich hw + b mit
+      geraden Enden, an jedem Ende als Gelenk eine Kapsel um die gerade Endkante, je Punkt eine Scheibe) und läuft wie
+      der Strich über `strichJeStueckMit`; nur ein gemusterter Pfeil mit Kopf füllt Schaft und Köpfe weiter in einer
+      Füllung je Bereich (dort ist die Zahl der Teile durch die Länge des Pfeils begrenzt), und der Trockenlauf bricht
+      je Bereich ab (F-1343).
+    - Gesetzte Breiten sind mindestens `MinRand` = 0,01 px (Modell, Leser, annotate, `tools.ini`; §8.11), F-1346.
+    - Der SVG-Export lässt jeden Text weg, dessen Schrift, Schild und Spitze nicht sichtbar sind, auch ohne Spitze;
+      sonst stand für einen Text, von dem nur der Rand ins Bild ragt, eine leere Gruppe in der Randfarbe in der Datei
+      (F-1347). Renderer und Editor zeigen den Randstreifen weiter (Grenze wie in Punkt 11).
+    - Breite nur an eingeschalteten Rändern; ein Rand ohne Farbe beginnt mit der gemerkten Farbe seines Werkzeugs,
+      ist diese der Nullwert, mit Weiß (F-1348).
+    - Abweichungen vom Wortlaut der Punkte 7 und 8: ⇄ gilt auch bei Freihand und Nummer; „Auto“ ist ein Kästchen
+      „Automatisch“; mehrere gewählte verschiedener Art zeigen Farbe · Rand · Füllung; einen Typ `line` gibt es bei
+      annotate nicht (Punkt 11). Bewusst offen: ein Vergleich Editor gegen Renderer über Stauch-Nähten (F-1345).

@@ -20,11 +20,15 @@ type Rand struct {
 // MaxRand ist die größte einstellbare Breite in Pixeln bei Faktor 1 (Regler der Leiste); mal KantenFaktor des Bilds.
 const MaxRand = 16
 
+// MinRand ist die kleinste gesetzte Breite (0 heißt automatisch): Eine Breite nahe 0 zeichnete nur die Gestalt selbst
+// in der Randfarbe unter das Objekt, ein Farbsaum an den geglätteten Kanten (Kritik #429 K-6, F-1346).
+const MinRand = 0.01
+
 // An meldet, ob der Rand gezeichnet wird.
 func (r Rand) An() bool { return r.Farbe.A > 0 }
 
 func (r Rand) pruefe() error {
-	if !groesse(r.Breite) || r.Breite < 0 {
+	if !groesse(r.Breite) || r.Breite < 0 || r.Breite > 0 && r.Breite < MinRand {
 		return fmt.Errorf("document: Randbreite ungültig: %v", r.Breite)
 	}
 	return nil

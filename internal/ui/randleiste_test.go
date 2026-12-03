@@ -48,11 +48,14 @@ func TestRandLeiste(t *testing.T) {
 	if !k.fk.randMehrRahmen.Empty() {
 		t.Error("„▸“ am ausgeschalteten Rand")
 	}
-	if k.fk.tauschRahmen.Empty() {
-		t.Error("kein ⇄ am Pfeil")
+	if !k.fk.tauschRahmen.Empty() {
+		t.Error("⇄ am Pfeil ohne Rand (F-1341)")
 	}
 	l.klick(mitte(hakenRahmen(k, canvas.FeldRand)))
 	l.setle()
+	if k.fk.tauschRahmen.Empty() {
+		t.Error("kein ⇄ am Pfeil mit Rand")
+	}
 	if r := randVon(t, l, id); r.Farbe != canvas.Weiss || r.Breite != 0 {
 		t.Fatalf("eingeschaltet: %+v", r)
 	}

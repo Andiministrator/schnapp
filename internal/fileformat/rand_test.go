@@ -86,6 +86,9 @@ func TestRandLesenGrenzen(t *testing.T) {
 		{"#ff0000ff 2 3", false, 0},
 		{"rot", false, 0},
 		{"#ff0000ff ", false, 0},
+		{"#ff0000ff 0", false, 0},      // §8.11: mindestens 0,01 (F-1346)
+		{"#ff0000ff 1e-300", false, 0}, // ebenso
+		{"#ff0000ff 0.01", true, 0.01},
 	} {
 		r, ok := randAusText(f.wert, image.Pt(800, 600))
 		if ok != f.ok || ok && r.Breite != f.soll {
@@ -113,5 +116,32 @@ func TestRandLesenGrenzen(t *testing.T) {
 	}
 	if r, _ := document.RandVon(g.Dokument.Objekte()[0]); r.An() {
 		t.Errorf("ungültiges s:rand gelesen: %+v", r)
+	}
+}
+
+// F-1347 (Kritik K-7): Liegt ein Text ganz im Weggeschnittenen und ragt nur sein Rand ins Bild, schreibt der Export
+// nichts von ihm — weder Text noch eine leere Gruppe in der Randfarbe.
+func TestExportRandVerborgenerText(t *testing.T) {
+	for _, gefuellt := range []bool{true, false} {
+		d := beispielDok(t, 200, 100)
+		tx := document.Text{Ort: document.Pt(110, 20), Inhalt: "GEHEIM", Schriftgrad: 12, Farbe: color.NRGBA{A: 255},
+			Rand: document.Rand{Farbe: color.NRGBA{R: 255, A: 255}, Breite: 16}}
+		if gefuellt {
+			tx.Hintergrund = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+		}
+		fuege(t, d, tx)
+		if err := d.SetzeAnsicht(image.Rect(0, 0, 100, 100), nil); err != nil {
+			t.Fatal(err)
+		}
+		if !d.ObjektSichtbar(d.Objekte()[0]) {
+			t.Fatal("Vorbedingung: der Rand ragt ins Bild")
+		}
+		var buf bytes.Buffer
+		if err := ExportiereSVG(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		if svg := buf.String(); strings.Contains(svg, "#ff0000") || strings.Contains(svg, "GEHEIM") {
+			t.Errorf("gefüllt %v: Export enthält Rand oder Text:\n%s", gefuellt, svg)
+		}
 	}
 }

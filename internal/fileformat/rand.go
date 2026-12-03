@@ -72,8 +72,8 @@ func randAusText(v string, g image.Point) (document.Rand, bool) {
 	}
 	r := document.Rand{Farbe: c}
 	if mitBreite {
-		w, ok := parseZahl(b) // Syntax 5.2 wie jede Zahl des Formats
-		if !ok || math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {
+		w, ok := parseZahl(b)                                                 // Syntax 5.2 wie jede Zahl des Formats
+		if !ok || math.IsNaN(w) || math.IsInf(w, 0) || w < document.MinRand { // §8.11: mindestens 0,01 (F-1346)
 			return document.Rand{}, false
 		}
 		r.Breite = math.Min(w, document.MaxRand*float64(document.KantenFaktor(g)))

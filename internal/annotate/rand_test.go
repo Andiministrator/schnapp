@@ -41,7 +41,8 @@ func TestWendeRand(t *testing.T) {
 		{`{"type":"arrow","from":[10,10],"to":[20,20],"border_width":2}`, `needs "border"`},
 		{`{"type":"arrow","from":[10,10],"to":[20,20],"border":"white"}`, `"border" must be #RRGGBB`},
 		{`{"type":"arrow","from":[10,10],"to":[20,20],"border":"#ffffff","border_width":17}`, "at most 16"},
-		{`{"type":"arrow","from":[10,10],"to":[20,20],"border":"#ffffff","border_width":0}`, "greater than 0"},
+		{`{"type":"arrow","from":[10,10],"to":[20,20],"border":"#ffffff","border_width":0}`, "at least 0.01"},
+		{`{"type":"arrow","from":[10,10],"to":[20,20],"border":"#ffffff","border_width":0.001}`, "at least 0.01"},
 		{`{"type":"highlight","from":[10,10],"to":[20,20],"border":"#ffffff"}`, "border"},
 		{`{"type":"rect","from":[10,10],"to":[20,20],"border":"#ffffff"}`, "border"},
 	} {

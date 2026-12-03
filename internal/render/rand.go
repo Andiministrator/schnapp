@@ -4,6 +4,7 @@ package render
 
 import (
 	"image/color"
+	"math"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 )
@@ -79,7 +80,12 @@ func ZerlegeRand(o document.Objekt, nurSpitze bool) RandZerlegung {
 				z.Kreise = append(z.Kreise, document.Kreis{Mitte: f.Schaft[len(f.Schaft)-1], Radius: hw + b})
 			}
 		} else if schaft {
-			z.muster(document.StrichAbschnitte(f.Schaft, v.Strich.Art, v.Strich.Breite), hw, b)
+			ls := randMusterLinie(document.StrichAbschnitte(f.Schaft, v.Strich.Art, v.Strich.Breite), hw, b)
+			if len(f.Koepfe) == 0 { // gemusterte Linie: über die Bereichssuche wie der Strich (F-1343)
+				z.ls, z.Teile, z.Suche = ls, ls.teile, hw+b+1
+				break
+			}
+			z.Teile = append(z.Teile, ls.teile...)
 		}
 		for _, k := range f.Koepfe {
 			z.Teile = append(z.Teile, gewachsen([][]document.Punkt{k.Umriss(hw)}, b)...)
@@ -97,7 +103,11 @@ func ZerlegeRand(o document.Objekt, nurSpitze bool) RandZerlegung {
 			z.mitStrich(v.Punkte(), v.Strich.Breite/2+b)
 			break
 		}
-		z.muster(document.StrichAbschnitte(v.Punkte(), v.Strich.Art, v.Strich.Breite), v.Strich.Breite/2, b)
+		// Gemustert über die Bereichssuche wie der Strich: Über vielen Nähten kopierte sonst jeder Bereich alle Teile
+		// (Kritik #429 K-3, F-1343).
+		hw := v.Strich.Breite / 2
+		z.ls = randMusterLinie(document.StrichAbschnitte(v.Punkte(), v.Strich.Art, v.Strich.Breite), hw, b)
+		z.Teile, z.Suche = z.ls.teile, hw+b+1
 	case document.Nummer:
 		z.Kreise = []document.Kreis{{Mitte: v.Mitte, Radius: v.Radius + b}}
 	case document.Text:
@@ -125,26 +135,71 @@ func (z *RandZerlegung) mitStrich(pts []document.Punkt, hw float64) {
 	z.Suche = hw + 1
 }
 
-// muster setzt den Rand eines gemusterten Strichs (halbe Breite hw): jeder Strich mit halber Breite hw + b und
-// geraden Enden, dazu die Kante jedes geraden Endes um b gewachsen (eine Strecke der halben Breite b mit runden Enden);
-// jeder Punkt eine Scheibe vom Radius hw + b. Das ist die Vereinigung der Teile des Musters um b gewachsen.
-func (z *RandZerlegung) muster(m document.Strichmuster, hw, b float64) {
+// randMusterLinie ist der Rand eines gemusterten Strichs (halbe Breite hw) als ein Linienstrich mit Lücken wie
+// musterLinie: jeder Strich mit halber Breite hw + b und geraden Enden, an jedem Ende als Gelenk die Kante des geraden
+// Endes um b gewachsen (eine Kapsel), jeder Punkt eine Scheibe vom Radius hw + b. Das ist die Vereinigung der Teile des
+// Musters um b gewachsen; als Linienstrich läuft er über dieselbe Bereichssuche wie der Strich (strichJeStueckMit).
+func randMusterLinie(m document.Strichmuster, hw, b float64) linienStrich {
+	var ls linienStrich
+	dazu := func(sub linienStrich) {
+		if len(ls.pts) > 0 {
+			ls.strecke = append(ls.strecke, -1)
+		}
+		bt := len(ls.teile)
+		ls.teile = append(ls.teile, sub.teile...)
+		ls.pts = append(ls.pts, sub.pts...)
+		for _, i := range sub.strecke {
+			ls.strecke = append(ls.strecke, i+bt)
+		}
+		for k, g := range sub.gelenk {
+			if g >= 0 {
+				g += bt
+			}
+			ls.gelenk = append(ls.gelenk, g)
+			ls.gefaltet = append(ls.gefaltet, k < len(sub.gefaltet) && sub.gefaltet[k])
+		}
+	}
 	for _, st := range m.Striche {
-		ls := zerlegeLinie(st, false, hw+b, false)
-		if len(ls.pts) < 2 {
+		sub := zerlegeLinie(st, false, hw+b, false)
+		n := len(sub.pts)
+		if n < 2 {
 			continue // ein Strich ohne Länge ist keiner (musterLinie)
 		}
-		z.Teile = append(z.Teile, ls.teile...)
-		n := len(ls.pts)
-		for _, e := range [][2]document.Punkt{{ls.pts[0], ls.pts[1]}, {ls.pts[n-1], ls.pts[n-2]}} {
-			d := e[0].Minus(e[1])
-			q := document.Pt(-d.Y, d.X).Mal(hw / d.Laenge())
-			z.Teile = append(z.Teile, neuerLinienStrich([]document.Punkt{e[0].Minus(q), e[0].Plus(q)}, false, b).teile...)
+		for _, e := range [][3]int{{0, 1, 0}, {n - 1, n - 2, n - 1}} {
+			p, q := sub.pts[e[0]], sub.pts[e[1]]
+			d := p.Minus(q)
+			nrm := document.Pt(-d.Y, d.X).Mal(hw / d.Laenge())
+			sub.gelenk[e[2]] = len(sub.teile)
+			sub.teile = append(sub.teile, kapsel(p.Minus(nrm), p.Plus(nrm), b))
 		}
+		dazu(sub)
 	}
 	for _, p := range m.Punkte {
-		z.Kreise = append(z.Kreise, document.Kreis{Mitte: p, Radius: hw + b})
+		dazu(zerlegeLinie([]document.Punkt{p}, false, hw+b, true))
 	}
+	return ls
+}
+
+// kapsel ist die Strecke a–c um r gewachsen (Rechteck mit Halbkreisen an den Enden) als ein Vieleck.
+func kapsel(a, c document.Punkt, r float64) []document.Punkt {
+	d := c.Minus(a)
+	l := d.Laenge()
+	if !(l > 0) {
+		return kreis(a, r)
+	}
+	u := d.Mal(1 / l)
+	n := document.Pt(-u.Y, u.X)
+	k := max(4, kreisEcken(r)/2)
+	pts := make([]document.Punkt, 0, 2*(k+1))
+	for i := 0; i <= k; i++ { // um c von +n über +u nach −n
+		w := math.Pi * float64(i) / float64(k)
+		pts = append(pts, c.Plus(n.Mal(r*math.Cos(w))).Plus(u.Mal(r*math.Sin(w))))
+	}
+	for i := 0; i <= k; i++ { // um a von −n über −u nach +n
+		w := math.Pi * float64(i) / float64(k)
+		pts = append(pts, a.Minus(n.Mal(r*math.Cos(w))).Minus(u.Mal(r*math.Sin(w))))
+	}
+	return pts
 }
 
 // AlleTeile sind Teile und Kreise als Vielecke (die Kreise wie der Renderer sie füllt), für eine Füllung im Editor.
@@ -213,6 +268,9 @@ func (z zeichner) randZeichnen(o document.Objekt) {
 	}
 	z.jeStueck(document.Rechteck{Min: rz.Huelle.Min.Minus(document.Pt(1, 1)), Max: rz.Huelle.Max.Plus(document.Pt(1, 1))},
 		func(zs zeichner, abb func(document.Punkt) document.Punkt) {
+			if zs.abgebrochen() { // Trockenlauf über dem Budget: die übrigen Bereiche nicht mehr kopieren (F-1343)
+				return
+			}
 			teile := make([][]document.Punkt, len(rz.Teile))
 			for i, t := range rz.Teile {
 				teile[i] = make([]document.Punkt, len(t))

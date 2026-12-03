@@ -711,7 +711,7 @@ the same layer: layer opacity, shadow and blending (8.5) apply to outline and ob
 
 | Attribute | Value |
 |---|---|
-| `s:rand` | OPTIONAL. `#rrggbbaa` (colour, 5.2) or `#rrggbbaa WIDTH`: colour, then a single space and a number `WIDTH > 0` in original pixels. Without a width the width is automatic (below). Writers emit it only with alpha above `00` |
+| `s:rand` | OPTIONAL. `#rrggbbaa` (colour, 5.2) or `#rrggbbaa WIDTH`: colour, then a single space and a number `WIDTH >= 0.01` in original pixels. Without a width the width is automatic (below). Writers emit it only with alpha above `00` |
 
 The shape is what the object fills: the line with its heads (a dashed or dotted line: each dash and dot, the gaps stay
 open), the stroke of a freehand line, the label rectangle (with `s:spitze` the body and the triangle of the tip, for a

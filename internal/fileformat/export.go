@@ -345,7 +345,9 @@ func exportiert(d *document.Dokument, o document.Objekt) bool {
 	if !d.ObjektSichtbar(o) || e.Ausgeblendet || e.Deckkraft() <= 0 {
 		return false
 	}
-	if t, ok := o.(document.Text); ok && t.Spitze != nil {
+	if t, ok := o.(document.Text); ok {
+		// Auch ohne Spitze: Seit dem Rand reicht die Reichweite um dessen Breite über Schild und Tinte; ragt nur der Rand
+		// ins Bild, schriebe der Export sonst eine leere Gruppe in der Randfarbe (Kritik #429 K-7, F-1347).
 		schrift, dreieck := d.TextSichtbar(t)
 		return schrift || dreieck
 	}

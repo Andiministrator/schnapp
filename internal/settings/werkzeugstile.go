@@ -406,8 +406,12 @@ func randAus(w string) (document.Rand, bool) {
 	}
 	r := document.Rand{Farbe: c}
 	if len(teile) == 2 {
+		// Nur Dezimalziffern mit Punkt (kein 0x…, kein Vorzeichen); 0 = automatisch, sonst mindestens MinRand (F-1346).
+		if strings.TrimLeft(teile[1], "0123456789.") != "" {
+			return document.Rand{}, false
+		}
 		b, err := strconv.ParseFloat(teile[1], 64)
-		if err != nil || !(b >= 0) || b > document.MaxRand {
+		if err != nil || !(b >= 0) || b > 0 && b < document.MinRand || b > document.MaxRand {
 			return document.Rand{}, false
 		}
 		r.Breite = b

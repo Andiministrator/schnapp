@@ -18,6 +18,15 @@ func TestRandWerkzeugNeuerPfeil(t *testing.T) {
 	if !s.RandTraeger() || s.Rand().An() {
 		t.Fatalf("Träger %v, Rand %+v: Voreinstellung aus", s.RandTraeger(), s.Rand())
 	}
+	// Ohne Rand trägt ein neuer Pfeil den Nullwert (nicht „aus mit Weiß“): sonst wäre er nach Speichern und Laden ein
+	// anderes Objekt.
+	s.Druecken(f(20, 40), TastePrimaer)
+	s.Ziehen(f(60, 50))
+	s.Loslassen(f(90, 60))
+	if p, ok := letztes(t, s).(document.Pfeil); !ok || p.Rand != (document.Rand{}) {
+		t.Fatalf("neuer Pfeil ohne Rand: %+v", letztes(t, s))
+	}
+	s.SetzeWerkzeug(WerkzeugPfeil)
 	if !s.SchalteFarbziel(FeldRand) || s.Rand().Farbe != Weiss {
 		t.Fatalf("Einschalten: %+v, Soll Weiß", s.Rand())
 	}
@@ -69,8 +78,8 @@ func TestRandAmGewaehltenPfeil(t *testing.T) {
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.waehleNur(p)
 	vor := schritte(t, s)
-	if !s.SchalteFarbziel(FeldRand) {
-		t.Fatal("Einschalten am Pfeil")
+	if !s.SchalteFarbziel(FeldRand) || objekt(t, s, p).(document.Pfeil).Rand.Farbe != Weiss {
+		t.Fatalf("Einschalten am Pfeil ohne Rand: %+v, Soll Weiß (gemerkte Farbe des Werkzeugs)", objekt(t, s, p).(document.Pfeil).Rand)
 	}
 	if !s.SetzeFeld(FeldRand) || s.AktivesFeld() != FeldRand {
 		t.Fatal("Feld Rand nicht aktiv")
@@ -194,5 +203,50 @@ func TestRandWerkzeugStile(t *testing.T) {
 	// Faktor 2 (Bild mit 2160 Pixeln kürzerer Seite): 3 werden 6.
 	if got := stilMal(Stil{Rand: document.Rand{Breite: 3}}, 2).Rand.Breite; got != 6 {
 		t.Errorf("stilMal %v", got)
+	}
+}
+
+// F-1342 (Kritik K-2): „−“ bei 1 px bleibt bei 1 px, statt auf automatisch (bei großer Schrift breiter) zu springen.
+func TestRandStufeNieAutomatisch(t *testing.T) {
+	s, _, p := sitzung(t)
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.waehleNur(p)
+	s.SchalteFarbziel(FeldRand)
+	s.SetzeRandBreite(1)
+	s.RandBreiteStufe(-1)
+	if r := s.Rand(); r.Breite != 1 {
+		t.Errorf("nach −: %+v, Soll Breite 1", r)
+	}
+	s.RandBreiteStufe(1)
+	if r := s.Rand(); r.Breite != 2 {
+		t.Errorf("nach +: %+v, Soll Breite 2", r)
+	}
+}
+
+// F-1348 (Kritik K-8): Am ausgeschalteten Rand ändert die Breite das Objekt nicht (kein Schritt ohne Wirkung), nur das
+// Werkzeug; eine gemerkte Nullfarbe beginnt beim Einschalten als Weiß; bei mehreren nimmt jedes Objekt die Farbe
+// seines eigenen Werkzeugs.
+func TestRandAusUndStartfarbe(t *testing.T) {
+	s, _, p := sitzung(t)
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.waehleNur(p)
+	vor := schritte(t, s)
+	if s.SetzeRandBreite(5) || schritte(t, s) != vor {
+		t.Error("Breite am ausgeschalteten Rand ist ein Schritt")
+	}
+	s.aendereStil(WerkzeugPfeil, func(st *Stil) { st.Rand.Farbe = color.NRGBA{} })
+	s.SchalteFarbziel(FeldRand)
+	if r := objekt(t, s, p).(document.Pfeil).Rand; r.Farbe != Weiss {
+		t.Errorf("Einschalten mit gemerkter Nullfarbe: %+v, Soll Weiß", r)
+	}
+	m := gemischt(t)
+	gruen := color.NRGBA{G: 200, A: 255}
+	m.aendereStil(WerkzeugText, func(st *Stil) { st.Rand.Farbe = gruen })
+	m.SchalteFarbziel(FeldRand)
+	if r := objekt(t, m, 3).(document.Text).Rand; r.Farbe != gruen {
+		t.Errorf("Text unter mehreren: %+v, Soll die Farbe des Textwerkzeugs", r)
+	}
+	if r := objekt(t, m, 1).(document.Pfeil).Rand; r.Farbe != Weiss {
+		t.Errorf("Pfeil unter mehreren: %+v, Soll Weiß", r)
 	}
 }

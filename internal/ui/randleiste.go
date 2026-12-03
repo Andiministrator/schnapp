@@ -54,7 +54,7 @@ func (e *editor) randAuswerten(gtx layout.Context) {
 	k := &e.randL
 	for j, dir := range []float64{-1, 1} {
 		if k.stufe[j].Clicked(gtx) && e.seiteAn() {
-			e.s.SetzeRandBreite(e.s.RandBreiteWirksam() + dir)
+			e.s.RandBreiteStufe(int(dir))
 		}
 	}
 	if k.auto.Clicked(gtx) && e.seiteAn() {

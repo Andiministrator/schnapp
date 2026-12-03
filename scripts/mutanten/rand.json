@@ -66,15 +66,15 @@
     "name": "RA10 Muster ohne gewachsene Enden",
     "datei": "internal/render/rand.go",
     "paket": "./internal/render",
-    "alt": "\t\t\tz.Teile = append(z.Teile, neuerLinienStrich([]document.Punkt{e[0].Minus(q), e[0].Plus(q)}, false, b).teile...)\n",
-    "neu": "\t\t\t_ = q\n"
+    "alt": "sub.teile = append(sub.teile, kapsel(p.Minus(nrm), p.Plus(nrm), b))",
+    "neu": "sub.teile = append(sub.teile, kapsel(p.Minus(nrm), p.Plus(nrm), 0*b))"
   },
   {
     "name": "RA11 Punkte des Musters ohne Randbreite",
     "datei": "internal/render/rand.go",
     "paket": "./internal/render",
-    "alt": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: p, Radius: hw + b})",
-    "neu": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: p, Radius: hw + 0*b})"
+    "alt": "dazu(zerlegeLinie([]document.Punkt{p}, false, hw+b, true))",
+    "neu": "dazu(zerlegeLinie([]document.Punkt{p}, false, hw+0*b, true))"
   },
   {
     "name": "RA12 Trockenlauf zählt den Rand nicht",
@@ -102,7 +102,9 @@
     "datei": "internal/render/rand.go",
     "paket": "./internal/render",
     "alt": "\tif !ok || !r.An() || !(b > 0) {\n\t\treturn RandZerlegung{}",
-    "neu": "\tif !r.An() || !(b > 0) {\n\t\t_ = ok\n\t\treturn RandZerlegung{}"
+    "neu": "\tif !r.An() || !(b > 0) {\n\t\t_ = ok\n\t\treturn RandZerlegung{}",
+    "aequivalent": true,
+    "grund": "document.RandBreite liefert ohne Träger (Textmarker) 0; die Prüfung von b fängt denselben Fall (doppelte Sicherung)"
   },
   {
     "name": "FR1 Version ohne Rand",
@@ -131,13 +133,6 @@
     "paket": "./internal/fileformat",
     "alt": "r.Breite = math.Min(w, document.MaxRand*float64(document.KantenFaktor(g)))",
     "neu": "r.Breite = w + 0*float64(document.KantenFaktor(g))"
-  },
-  {
-    "name": "FR5 negative Breite angenommen",
-    "datei": "internal/fileformat/rand.go",
-    "paket": "./internal/fileformat",
-    "alt": "if !ok || math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {",
-    "neu": "if !ok || math.IsNaN(w) || math.IsInf(w, 0) {"
   },
   {
     "name": "FR6 Darstellung ohne Deckkraft",
@@ -185,8 +180,8 @@
     "name": "AN2 border_width unbegrenzt",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "*e.BorderWidth <= 0 || *e.BorderWidth > grenze {",
-    "neu": "*e.BorderWidth <= 0 || *e.BorderWidth > 1e9+grenze {"
+    "alt": "*e.BorderWidth < document.MinRand || *e.BorderWidth > grenze {",
+    "neu": "*e.BorderWidth < document.MinRand || *e.BorderWidth > 1e9+grenze {"
   },
   {
     "name": "AN3 border_width ohne Wirkung",
@@ -210,5 +205,155 @@
     "alt": "\t\tfuelleTeile(g, b.rand.AlleTeile(), b.rand.Farbe, punktF32)\n",
     "neu": "\t\t_ = g\n",
     "timeout": "20m"
+  },
+  {
+    "name": "RB1 Textmarker trägt einen Rand",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:",
+    "neu": "case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer, WerkzeugTextmarker:"
+  },
+  {
+    "name": "RB2 gewählter Kasten trägt einen Rand",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif o, ok := s.D.Objekt(s.stilObjektID()); ok {\n\t\treturn traegtRand(o)",
+    "neu": "\tif o, ok := s.D.Objekt(s.stilObjektID()); ok {\n\t\treturn o != nil"
+  },
+  {
+    "name": "RB3 Breite unbegrenzt",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "return math.Max(1, math.Min(s.RandMax(), math.Round(b)))",
+    "neu": "return math.Max(1, math.Round(b))"
+  },
+  {
+    "name": "RB4 Breite ungerundet",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "return math.Max(1, math.Min(s.RandMax(), math.Round(b)))",
+    "neu": "return math.Max(1, math.Min(s.RandMax(), b))"
+  },
+  {
+    "name": "RB5 neues Objekt immer mit Rand",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.Stil.Rand.An() {\n\t\treturn o\n\t}\n\tn, _ := document.MitRand(o, s.Stil.Rand)",
+    "neu": "\tif false {\n\t\treturn o\n\t}\n\tn, _ := document.MitRand(o, s.Stil.Rand)"
+  },
+  {
+    "name": "RB6 Regler-Zug merkt das Werkzeug nicht",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.aendereZielStil(func(st *Stil) { st.Rand.Breite = b })\n\tif s.schattenZugText != nil {",
+    "neu": "\tif s.schattenZugText != nil {"
+  },
+  {
+    "name": "RB7 Auto schaltet nie zurück",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Rand().Breite > 0 {\n\t\treturn s.SetzeRandBreite(0)",
+    "neu": "\tif false {\n\t\treturn s.SetzeRandBreite(0)"
+  },
+  {
+    "name": "RB8 Einschalten ohne gemerkte Farbe (Schwarz)",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tc = s.randStartFarbe(s.zielWerkzeug())\n",
+    "neu": "\t\t_ = s.randStartFarbe(s.zielWerkzeug())\n"
+  },
+  {
+    "name": "RB9 Feld Rand nie aktiv",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.feld == FeldRand && s.RandTraeger() {",
+    "neu": "\tif false && s.feld == FeldRand && s.RandTraeger() {"
+  },
+  {
+    "name": "RB10 tools.ini border ohne Wirkung",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif gilt(\"border\") && randWerkzeug(w) {",
+    "neu": "\t\tif false && gilt(\"border\") && randWerkzeug(w) {"
+  },
+  {
+    "name": "RB11 Randbreite nicht mit dem Faktor",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tst.Rand.Breite *= f // 0 (automatisch) bleibt 0\n",
+    "neu": "\t_ = f\n"
+  },
+  {
+    "name": "RU1 Auto-Kästchen ohne Wirkung",
+    "datei": "internal/ui/randleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.s.SchalteRandAuto()\n",
+    "neu": "\t\t_ = e.s\n",
+    "timeout": "20m"
+  },
+  {
+    "name": "RU2 kein ⇄ bei Füllung und Rand",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn vorn && (fl || rand)",
+    "neu": "\treturn vorn && (fl || rand && false)",
+    "timeout": "20m"
+  },
+  {
+    "name": "RU3 Regler ohne Zug",
+    "datei": "internal/ui/randleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.s.BeginneRandZug() {",
+    "neu": "\t\t\tif false && e.s.BeginneRandZug() {",
+    "timeout": "20m"
+  },
+  {
+    "name": "RA16 Musterrand nicht über die Bereichssuche",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\tif len(rz.ls.teile) > 0 {",
+    "neu": "\tif false && len(rz.ls.teile) > 0 {"
+  },
+  {
+    "name": "FR11 Text ohne Spitze ohne Sichtprüfung im Export",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif t, ok := o.(document.Text); ok {\n\t\t// Auch ohne Spitze",
+    "neu": "\tif t, ok := o.(document.Text); ok && t.Spitze != nil {\n\t\t// Auch ohne Spitze"
+  },
+  {
+    "name": "FR12 Breite unter der Untergrenze angenommen",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "|| w < document.MinRand {",
+    "neu": "|| w < 0 {"
+  },
+  {
+    "name": "RB12 Tausch auch bei ausgeschaltetem Rand",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tr, ok := document.RandVon(o)\n\t\treturn ok && r.An()",
+    "neu": "\t\tr, ok := document.RandVon(o)\n\t\treturn ok || r.An()"
+  },
+  {
+    "name": "RB13 Stufe − schaltet auf automatisch",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.SetzeRandBreite(math.Max(1, s.RandBreiteWirksam()+float64(dir)))",
+    "neu": "return s.SetzeRandBreite(math.Max(0, s.RandBreiteWirksam()+float64(dir)))"
+  },
+  {
+    "name": "RB14 Nullfarbe beim Einschalten bleibt schwarz",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif c == (color.NRGBA{}) {\n\t\tc = StandardRand.Farbe",
+    "neu": "\tif false {\n\t\tc = StandardRand.Farbe"
+  },
+  {
+    "name": "RB15 Breite am ausgeschalteten Rand",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "if r, an := document.RandVon(o); !ok || !an || !r.An() {",
+    "neu": "if r, an := document.RandVon(o); !ok || !an || !r.An() && false {"
   }
 ]

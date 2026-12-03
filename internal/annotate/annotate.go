@@ -684,8 +684,8 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			r := document.Rand{Farbe: c}
 			if e.BorderWidth != nil {
 				grenze := float64(document.MaxRand * d.KantenFaktor())
-				if !endlich(*e.BorderWidth) || *e.BorderWidth <= 0 || *e.BorderWidth > grenze {
-					return erg, f(`"border_width" must be greater than 0 and at most %g`, grenze)
+				if !endlich(*e.BorderWidth) || *e.BorderWidth < document.MinRand || *e.BorderWidth > grenze {
+					return erg, f(`"border_width" must be at least %g and at most %g`, document.MinRand, grenze)
 				}
 				r.Breite = *e.BorderWidth
 			}

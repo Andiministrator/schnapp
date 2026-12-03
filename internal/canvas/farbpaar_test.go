@@ -137,14 +137,20 @@ func TestKeineFuellung(t *testing.T) {
 }
 
 // TestTauscheFarben: am Werkzeug ohne Schritt, am gewählten Objekt als ein Schritt, in der Texteingabe als Teil der
-// Eingabe; beim Pfeil tauschen Füllung und Rand (ADR-0021 Nachtrag 31 Punkt 7).
+// Eingabe; beim Pfeil tauschen Füllung und Rand, nur mit eingeschaltetem Rand (ADR-0021 Nachtrag 31 Punkt 7; ohne
+// Rand würde der Strich durchsichtig, F-1341).
 func TestTauscheFarben(t *testing.T) {
 	s, k, p := sitzung(t)
 	s.SetzeWerkzeug(WerkzeugPfeil)
-	if !s.KannTauschen() || !s.TauscheFarben() || s.Stil.Rand.Farbe != Beschriftungsfarben[0] || s.Stil.Farbe != StandardRand.Farbe {
-		t.Errorf("Tauschen beim Pfeil: Farbe %v, Rand %v", s.Stil.Farbe, s.Stil.Rand.Farbe)
+	if s.KannTauschen() || s.TauscheFarben() {
+		t.Error("Tauschen beim Pfeil ohne Rand")
 	}
-	s.TauscheFarben() // zurück
+	s.SchalteFarbziel(FeldRand)
+	if !s.KannTauschen() || !s.TauscheFarben() || s.Stil.Rand.Farbe != Beschriftungsfarben[0] || s.Stil.Farbe != Weiss {
+		t.Errorf("Tauschen beim Pfeil mit Rand: Farbe %v, Rand %v", s.Stil.Farbe, s.Stil.Rand.Farbe)
+	}
+	s.TauscheFarben()           // zurück
+	s.SchalteFarbziel(FeldRand) // und wieder aus
 	s.SetzeWerkzeug(WerkzeugText)
 	if !s.TauscheFarben() || s.Stil.Farbe != Beschriftungsfarben[0] || s.Stil.Fuellung != Weiss {
 		t.Errorf("Text-Paar nach dem Tausch %v auf %v", s.Stil.Farbe, s.Stil.Fuellung)
@@ -165,8 +171,8 @@ func TestTauscheFarben(t *testing.T) {
 	}
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.Auswahl = p
-	if !s.KannTauschen() {
-		t.Error("kein Tauschen am Pfeil (Füllung und Rand)")
+	if s.KannTauschen() {
+		t.Error("Tauschen am Pfeil ohne Rand")
 	}
 	s.Auswahl = k
 	vor = schritte(t, s)

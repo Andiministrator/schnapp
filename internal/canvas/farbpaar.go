@@ -190,17 +190,19 @@ func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt 
 func Getauscht(o document.Objekt) document.Objekt {
 	switch v := o.(type) {
 	case document.Pfeil:
-		if !v.Multipliziert() {
+		if !v.Multipliziert() && v.Rand.An() {
 			v.Strich.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Strich.Farbe
 		}
 		return v
 	case document.Freihand:
-		if !v.Multipliziert() {
+		if !v.Multipliziert() && v.Rand.An() {
 			v.Strich.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Strich.Farbe
 		}
 		return v
 	case document.Nummer:
-		v.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Farbe
+		if v.Rand.An() {
+			v.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Farbe
+		}
 		return v
 	case document.Kasten:
 		v.Strich.Farbe, v.Fuellung = v.Fuellung, v.Strich.Farbe
@@ -488,14 +490,16 @@ func (s *Sitzung) randTauschbar() bool {
 		return randGetauscht(o)
 	}
 	w := paarSchluessel(s.Werkzeug)
-	return randWerkzeug(w) && w != WerkzeugText
+	return randWerkzeug(w) && w != WerkzeugText && s.Stil.Rand.An()
 }
 
-// randGetauscht meldet, ob Getauscht an o Füllung und Rand tauscht.
+// randGetauscht meldet, ob Getauscht an o Füllung und Rand tauscht: nur mit eingeschaltetem Rand — sonst würde der
+// Strich durchsichtig und der Rand nähme seine Farbe (Kritik #429 K-1, F-1341).
 func randGetauscht(o document.Objekt) bool {
 	switch o.(type) {
 	case document.Pfeil, document.Freihand, document.Nummer:
-		return traegtRand(o)
+		r, ok := document.RandVon(o)
+		return ok && r.An()
 	}
 	return false
 }
@@ -518,7 +522,7 @@ func (s *Sitzung) TauscheFarben() bool {
 	if !ok {
 		if s.Fuellbar() {
 			s.Stil.Farbe, s.Stil.Fuellung = s.Stil.Fuellung, s.Stil.Farbe
-		} else {
+		} else if s.Stil.Rand.An() {
 			s.Stil.Farbe, s.Stil.Rand.Farbe = s.Stil.Rand.Farbe, s.Stil.Farbe
 		}
 		return true

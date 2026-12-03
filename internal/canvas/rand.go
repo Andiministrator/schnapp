@@ -114,6 +114,22 @@ func RandReglerLage(b, max float64) float64 {
 	return math.Min(1, (b-1)/(max-1))
 }
 
+// randStartFarbe ist die Farbe, mit der ein Rand ohne eigene Farbe beim Einschalten beginnt: die gemerkte des
+// Werkzeugs w, ist sie der Nullwert (etwa border = #00000000 in tools.ini), Weiß (Kritik #429 K-8, F-1348).
+func (s *Sitzung) randStartFarbe(w Werkzeug) color.NRGBA {
+	c := s.stilVon(w).Rand.Farbe
+	if c == (color.NRGBA{}) {
+		c = StandardRand.Farbe
+	}
+	return c
+}
+
+// RandBreiteStufe setzt die Breite eine Stufe (dir: −1 oder +1 Pixel) von der wirksamen aus, nie unter 1 Pixel: −
+// bei 1 px schaltete sonst auf automatisch und machte den Rand breiter (Kritik #429 K-2, F-1342).
+func (s *Sitzung) RandBreiteStufe(dir int) bool {
+	return s.SetzeRandBreite(math.Max(1, s.RandBreiteWirksam()+float64(dir)))
+}
+
 // mitStilRand gibt einem neuen Objekt den Rand des Werkzeugs, wenn er an ist (sonst bleibt der Nullwert, damit Objekte
 // ohne Rand nach Speichern und Laden gleich bleiben); ein Textmarker nimmt keinen.
 func (s *Sitzung) mitStilRand(o document.Objekt) document.Objekt {
@@ -142,14 +158,19 @@ func (s *Sitzung) SetzeRandBreite(b float64) bool {
 		return false
 	}
 	b = s.randGueltig(b)
-	if s.stilMehrere() {
-		return s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) { return mitRandBreite(o, b) },
+	if s.stilMehrere() { // nur eingeschaltete Ränder: eine Breite am ausgeschalteten wäre ein Schritt ohne Wirkung (F-1348)
+		return s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
+			if r, ok := document.RandVon(o); !ok || !r.An() {
+				return o, false
+			}
+			return mitRandBreite(o, b)
+		},
 			func(w Werkzeug) { s.aendereStil(w, func(st *Stil) { st.Rand.Breite = b }) })
 	}
 	s.aendereZielStil(func(st *Stil) { st.Rand.Breite = b })
 	o, ok := s.randObjekt()
-	if !ok {
-		return false
+	if r, an := document.RandVon(o); !ok || !an || !r.An() {
+		return false // am Werkzeug gemerkt; am Objekt nur mit eingeschaltetem Rand (F-1348)
 	}
 	neu, _ := mitRandBreite(o, b)
 	if s.zug == zugText {

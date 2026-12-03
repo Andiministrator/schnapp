@@ -181,9 +181,7 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 	if s.stilMehrere() { // je Objekt nur die Deckkraft, der Farbton jedes Objekts bleibt (Q-1, wie „Keine“ seit F-948)
 		aus := z.An
 		alpha := func(c color.NRGBA) color.NRGBA {
-			if f == FeldRand && c == (color.NRGBA{}) { // ein Objekt ohne Rand nimmt die gemerkte Farbe, zuerst Weiß
-				c = s.Stil.Rand.Farbe
-			}
+
 			if aus {
 				c.A = 0
 			} else if c.A == 0 {
@@ -193,6 +191,10 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 		}
 		return s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
 			c, ok := objektFarbe(o, f)
+			if f == FeldRand && c == (color.NRGBA{}) { // ohne Rand: die gemerkte Farbe seines Werkzeugs (F-1348)
+				w, _ := objektWerkzeug(o)
+				c = s.randStartFarbe(w)
+			}
 			return UmgefaerbtIn(o, f, alpha(c)), ok
 		}, func(w Werkzeug) {
 			s.aendereStil(w, func(st *Stil) {
@@ -215,7 +217,7 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 	if f == FeldRand && c == (color.NRGBA{}) {
 		// Ein Objekt ohne Rand (Nullwert) nimmt beim Einschalten die gemerkte Farbe des Werkzeugs, zuerst Weiß
 		// (ADR-0021 Nachtrag 31 Punkt 7), nicht Schwarz.
-		c = s.stilVon(s.zielWerkzeug()).Rand.Farbe
+		c = s.randStartFarbe(s.zielWerkzeug())
 	}
 	if z.An {
 		s.farbAlpha[key], c.A = c.A, 0

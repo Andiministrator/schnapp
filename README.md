@@ -121,7 +121,10 @@ and one row per colour: a checkbox (off means no colour, on brings back the colo
 that cannot be empty have none, and outline and fill of a rectangle cannot both be off), the name and a swatch. Click a
 row to choose it (orange frame) and to open the colour picker below; click it again or press **Esc** to close the
 picker (a shadow or image effect that is off must be ticked first). **⇄** next to the preview (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps outline or text with the fill; **▸**
-at the end of the shadow row shows its direction, distance and softness. When the sidebar is folded away, a small
+at the end of the shadow row shows its direction, distance and softness. Arrows, lines, freehand strokes, text labels
+and step numbers also have an *Outline* row: ticked, a white border (or the colour you pick) runs around the whole
+shape, its width follows the size of the object or is set with the slider under **▸**; with the outline on, **⇄**
+swaps fill and outline of an arrow, freehand stroke or step number. When the sidebar is folded away, a small
 colour preview sits at the bottom of the tool bar; a click there opens the sidebar with its colour section (in windows
 narrower than 752 dp it lies over the canvas until you press **Esc** or click beside it; **Ctrl+Shift+B** opens
 and closes it there too). Each drawing
