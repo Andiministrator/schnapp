@@ -314,6 +314,6 @@
     "datei": "internal/ui/neueaufnahme.go",
     "paket": "./internal/ui",
     "alt": "minimiert := e.fensterModus != app.Fullscreen",
-    "neu": "minimiert := true"
+    "neu": "minimiert := true || e.fensterModus != app.Fullscreen"
   }
 ]

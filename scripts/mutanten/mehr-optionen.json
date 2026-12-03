@@ -32,7 +32,7 @@
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
     "alt": "\t\ti.Mehr = i.Mehr || s.stilVon(w).MehrOptionen",
-    "neu": "\t\ti.Mehr = i.Mehr || s.Stil.MehrOptionen"
+    "neu": "\t\t_ = w\n\t\ti.Mehr = i.Mehr || s.Stil.MehrOptionen"
   },
   {
     "name": "MO7 Schalten ohne seltene Einstellungen (Karte #371)",
@@ -109,7 +109,7 @@
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
     "alt": "\t\tif !spotlight { //",
-    "neu": "\t\tif true { //"
+    "neu": "\t\tif true || spotlight { //"
   },
   {
     "name": "MO18 hinter der Übersicht (Kritik 03.12. K-6)",
