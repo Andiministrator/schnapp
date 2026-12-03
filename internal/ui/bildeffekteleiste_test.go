@@ -5,6 +5,7 @@ package ui
 import (
 	"image"
 	"image/color"
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,8 +33,8 @@ func TestEffektLeisteKaestchen(t *testing.T) {
 	if !k.gezeigt || k.schalterRahm[0].Empty() || !k.regler[0].Empty() || !k.scheibeRahmen.Empty() {
 		t.Fatal("Abschnitt fehlt oder zeigt Regler ohne Effekt")
 	}
-	if !l.e.schattenL.schalterRahmen.Empty() {
-		t.Error("Abschnitt „Shadow“ der Ebenen bei Auswählen ohne Auswahl")
+	if zeileVon(&l.e.seite, canvas.FeldSchatten) >= 0 {
+		t.Error("Zeile Schatten der Ebenen bei Auswählen ohne Auswahl")
 	}
 	for i := range k.schalter {
 		l.klick(mitte(k.schalterRahm[i]))
@@ -127,10 +128,8 @@ func TestEffektLeisteFarbe(t *testing.T) {
 	if l.e.s.AktivesFeld() != canvas.FeldRahmen || !l.e.seite.farbeGezeigt || l.e.seite.farbeZu {
 		t.Fatalf("Feld %v, Farbe gezeigt %v", l.e.s.AktivesFeld(), l.e.seite.farbeGezeigt)
 	}
-	p := &l.e.seite.paarRahmen
-	if p[paarEffRahmen].Empty() || p[paarEffSchatten].Empty() || !p[paarVorn].Empty() || !p[paarFuellung].Empty() ||
-		!p[paarKeine].Empty() || l.e.seite.reiterAktiv != p[paarEffRahmen] {
-		t.Fatalf("Reiter %v", *p)
+	if n := namen(&l.e.seite); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielRahmen, canvas.ZielSchatten}) || !l.e.seite.fk.auf {
+		t.Fatalf("Zeilen %v, Wähler auf %v", n, l.e.seite.fk.auf)
 	}
 	stil, vor := l.e.s.Stil, l.e.s.D.Bildeffekte()
 	fl := l.e.seite.fw.flaeche
@@ -143,10 +142,10 @@ func TestEffektLeisteFarbe(t *testing.T) {
 		t.Error("Farbzug war nicht ein Schritt")
 	}
 	l.setle()
-	l.klick(mitte(p[paarEffSchatten]))
+	l.klick(mitte(zeileRahmen(&l.e.seite, canvas.FeldBildschatten)))
 	l.setle()
-	if l.e.s.AktivesFeld() != canvas.FeldBildschatten || l.e.seite.reiterAktiv != p[paarEffSchatten] {
-		t.Error("Reiter Shadow wählt den Schlagschatten nicht")
+	if l.e.s.AktivesFeld() != canvas.FeldBildschatten || !l.e.seite.fk.auf {
+		t.Error("Zeile Shadow wählt den Schlagschatten nicht")
 	}
 }
 

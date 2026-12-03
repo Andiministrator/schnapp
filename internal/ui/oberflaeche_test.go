@@ -392,7 +392,7 @@ func TestFarbHinweisNichtUeberOffenerListe(t *testing.T) {
 // (ADR-0031 Nachtrag 3), Pipette, Hex und Deckkraft (Nachtrag 5) zu den klickbaren Feldern der Fußzeile von links nach
 // rechts: erst Farbe, dann Zoom.
 func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 1100)) // hoch genug für Schnellstile (ADR-0037), Schatten (#363), Farbe mit Palette (#317) und Ebenen zugleich
+	l := neuerMenueLauf(t, image.Pt(1200, 1200)) // hoch genug für Schnellstile (ADR-0037), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
 	l.fokusiere(&l.e.knoepfe.farbe)
 	// Farbpaar der Werkzeugleiste: Vordergrund, Füllung, Tauschen (ADR-0021 Nachtrag 11).
 	for i, k := range []*widget.Clickable{&l.e.knoepfe.fuellung, &l.e.knoepfe.tausch} {
@@ -438,31 +438,23 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	if !l.fokus(&l.e.feld.knopf) {
 		t.Fatalf("Tab nach Spitze: Fokus nicht auf dem Kästchen Fixed width (%s)", menueFokusName(l))
 	}
-	// Darunter der Schalter „Shadow“ (ADR-0021 Nachtrag 26 Punkt 7), bei ausgeschaltetem Schatten allein.
-	l.r.MoveFocus(key.FocusForward)
-	l.setle()
-	if !l.fokus(&l.e.schattenL.schalter) {
-		t.Fatalf("Tab nach Fixed width: Fokus nicht auf dem Schalter Shadow (%s)", menueFokusName(l))
-	}
+	// Der Schalter „Shadow“ steht seit ADR-0031 Nachtrag 17 Punkt 5 als Kästchen im Kopf der Farbe.
 	// Die Überschrift „Farbe“ klappt den Abschnitt ein und aus (ADR-0032 Punkt 6).
 	l.r.MoveFocus(key.FocusForward)
 	l.setle()
 	if !l.fokus(&l.e.seite.farbeKopf) {
 		t.Fatalf("Tab nach der Schrift: Fokus nicht auf der Überschrift Farbe (%s)", menueFokusName(l))
 	}
-	// Die Reiter: Farbe, Tauschen, Füllung (ADR-0031 Nachtrag 13; „Keine“ steht vorn in den Farbfeldern).
-	for i, j := range []int{paarVorn, paarTausch, paarFuellung} {
+	// Der Kopf (ADR-0031 Nachtrag 17 Punkt 7): je Zeile Kästchen und Zeile — Schrift ohne Kästchen, Füllung, Schatten —,
+	// dann ⇄, dann die Pipette über der Fläche des aufgeklappten Wählers.
+	fk := &l.e.seite.fk
+	for i, c := range []*widget.Clickable{&fk.zeile[0], &fk.haken[1], &fk.zeile[1], &fk.haken[2], &fk.zeile[2], &fk.tausch,
+		&l.e.seite.fw.pipette} {
 		l.r.MoveFocus(key.FocusForward)
 		l.setle()
-		if !l.fokus(&l.e.seite.paar[j]) {
-			t.Fatalf("Tab %d im Farbpaar der Leiste: Fokus woanders (%s)", i+1, menueFokusName(l))
+		if !l.fokus(c) {
+			t.Fatalf("Tab %d im Kopf der Farbe: Fokus woanders (%s)", i+1, menueFokusName(l))
 		}
-	}
-	// Die Pipette steht seit Karte #318 rechts in der Zeile des Farbpaars.
-	l.r.MoveFocus(key.FocusForward)
-	l.setle()
-	if !l.fokus(&l.e.seite.fw.pipette) {
-		t.Fatalf("Tab nach dem Farbpaar der Leiste: Fokus nicht auf der Pipette (%s)", menueFokusName(l))
 	}
 	// Ohne zuletzt benutzte Farben hat das Raster keinen Knopf (Karte #364): Danach Hex und Deckkraft (ADR-0031
 	// Nachtrag 5; die Pipette kam schon mit dem Farbpaar, Karte #318), dann Auswahl der Palette, „⋯“ und die Farben
@@ -471,7 +463,7 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 		tag  any
 		name string
 	}{{&l.e.seite.fw.hex, "Hex"}, {&l.e.seite.fw.deckkraft, "Deckkraft"}, {&l.e.seite.ff.feld, "Palette"},
-		{&l.e.seite.ff.mehr, "⋯"}, {&l.e.seite.paar[paarKeine], "Keine"}}
+		{&l.e.seite.ff.mehr, "⋯"}}
 	for i := range l.e.paletteFarben() {
 		ziele = append(ziele, struct {
 			tag  any

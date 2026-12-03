@@ -630,25 +630,9 @@ func (e *editor) zeichneFarbfelder(gtx layout.Context, x, y, breite int) int {
 		return image.Rect(px, py, px+q, py+q)
 	}
 	aktuell := e.s.AktuelleFarbe()
-	// „Keine“ vorn, solange die Füllung das Ziel ist (ADR-0031 Nachtrag 13; vorher in der Zeile des Farbpaars) oder der
-	// Rand eines Spotlights (ADR-0053 Nachtrag 4): weiß mit rotem Schrägstrich wie Inkscape/Photoshop, ein Klick macht
-	// das Feld durchsichtig.
-	vorn := 0
-	if e.keineZeigen() {
-		k := &e.seite
-		rk, c := platz(0), &k.paar[paarKeine]
-		k.paarRahmen[paarKeine] = rk
-		e.farbFeld(gtx, farbeText, rk, aktuell.A == 0, c.Hovered())
-		zeichneKeine(gtx, rk)
-		e.knopfAn(gtx, c, rk)
-		if c.Hovered() || gtx.Focused(c) {
-			f.hinweis = i18n.T("No fill")
-			if e.s.AktivesFeld() == canvas.FeldVordergrund {
-				f.hinweis = i18n.T("No outline") // Rand des Spotlights; „Border“ ist der Rahmen der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 6)
-			}
-		}
-		vorn = 1
-	}
+	// „Keine“ steht seit ADR-0031 Nachtrag 17 Punkt 3 nicht mehr vorn in den Farbfeldern: das Kästchen der Zeile im Kopf
+	// schaltet zwischen der Farbe und „keine“.
+	const vorn = 0
 	gname, eigen := f.eigenePalette()
 	farben := e.paletteFarben()
 	f.gezeigt, f.gezeigtName = slices.Clone(farben[:min(len(farben), len(f.knoepfe))]), gname
@@ -721,9 +705,6 @@ func (e *editor) farbfelderHoehe(gtx layout.Context, breite int) int {
 	q, abst := gtx.Dp(farbfeldDp), gtx.Dp(farbfeldAbstDp)
 	je := max(1, (breite+abst)/(q+abst))
 	n := len(e.paletteFarben())
-	if e.keineZeigen() {
-		n++
-	}
 	if name, eigen := e.seite.ff.eigenePalette(); eigen && len(e.seite.ff.datei.Paletten[e.seite.ff.datei.Index(name)].Farben) < settings.MaxPalettenFarben {
 		n++
 	}
@@ -731,10 +712,6 @@ func (e *editor) farbfelderHoehe(gtx layout.Context, breite int) int {
 	return gtx.Dp(farbfelderAbstandDp) + gtx.Dp(paletteZeileDp) + gtx.Dp(paletteReiheAbstDp) + reihen*(q+abst) - abst +
 		e.erweitertHoehe(gtx, breite)
 }
-
-// keineZeigen meldet, ob vorn in den Farbfeldern „Keine“ steht: wenn die Füllung das Ziel des Farbwählers ist oder
-// der Rand eines Spotlights (canvas.Sitzung.KeineMoeglich, ADR-0053 Nachtrag 4 Punkt 3).
-func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() }
 
 // farbfeldPlusText ist der Hinweis zu „+“.
 func (e *editor) farbfeldPlusText() string {

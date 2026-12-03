@@ -16,6 +16,7 @@ import (
 // Zeile ist hervorgehoben, der Kopf der Leiste nennt die Zahl (Punkt 4).
 func TestEbenenlisteMehrfachUndKopf(t *testing.T) {
 	l, k := ebenenLauf(t)
+	l.e.seite.fk.auf = false // Platz für die Liste wie beim Start: der Farbwähler ist zugeklappt (ADR-0031 Nachtrag 17)
 	k2, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(30, 2), document.Pt(50, 20)),
 		Strich: document.Strich{Farbe: canvas.Schwaerzfarbe, Breite: 9}})
 	if err != nil {

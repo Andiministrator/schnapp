@@ -87,8 +87,8 @@
     "name": "F189-14 Felder nach den Kürzeln ausgewertet (Rücktaste löscht das Objekt)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.feldTasten(gtx) // vor tasten",
-    "neu": "\t// e.feldTasten(gtx) // vor tasten"
+    "alt": "\te.feldTasten(gtx)     // vor tasten",
+    "neu": "\t// e.feldTasten(gtx)     // vor tasten"
   },
   {
     "name": "F189-15 Tab aus dem Feld übernimmt nicht",

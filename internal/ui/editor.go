@@ -1630,7 +1630,8 @@ func (e *editor) frame(gtx layout.Context) {
 	e.einstellungenAuswerten(gtx)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
-	e.feldTasten(gtx) // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
+	e.feldTasten(gtx)     // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
+	e.farbkopfTasten(gtx) // vor tasten: Esc an einer Zeile der Farbe klappt den Wähler zu (ADR-0031 Nachtrag 17 Punkt 4)
 	e.tasten(gtx)
 	// Menü zuerst: Startet ein Eintrag das Speichern, wirken Klicks auf Leisten im selben Bild nicht mehr (F-280).
 	// Bei offener Ansicht der Bibliothek sind Werkzeugleiste, rechte Leiste und Leiste unten nicht gezeichnet und
@@ -3230,9 +3231,7 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 func (e *editor) farbKnopfGeklickt(gtx layout.Context) {
 	if seitePasst(gtx) && e.s.Seitenleiste().Farbe {
 		e.seiteZu = false
-		e.seite.farbeZu = false
-		e.ebenen.vorrang = false
-		e.seite.farbeZeigen = true
+		e.farbeAufklappen()
 		gtx.Execute(op.InvalidateCmd{})
 		return
 	}
@@ -3312,6 +3311,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.schnell.hinweis != "" { // Name der Kachel mit Fokus oder Zeiger (ADR-0037 Punkt 2)
 		return e.schnell.hinweis
+	}
+	if e.seite.fk.hinweis != "" { // Kästchen, Zeile oder ⇄ im Kopf der Farbe (ADR-0031 Nachtrag 17)
+		return e.seite.fk.hinweis
 	}
 	if e.seite.ff.hinweis != "" { // Farbfeld oder „+“ mit Fokus oder Zeiger (Karte #364)
 		return e.seite.ff.hinweis

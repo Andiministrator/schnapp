@@ -1,0 +1,26 @@
+# Sichtprobe ADR-0031 Nachtrag 17 (Karte #428 Teile a und b): Kopf der Farbe mit Vorschau, Zeilen und Kästchen,
+# Wähler und Schatten-Einzelheiten aufklappbar.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbkopf-428.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+warte 1500
+taste R
+ziehe 950 200 1200 400 10
+warte 400
+foto 01-kopf-zu
+klick 1416 395
+warte 400
+foto 02-fuellung-an
+klick 1416 417
+warte 400
+foto 03-schatten-an
+klick 1576 417
+warte 400
+foto 04-schatten-einzelheiten
+klick 1480 373
+warte 400
+foto 05-waehler-auf
+klick 1480 417
+warte 400
+foto 06-ziel-schatten
+klick 1480 417
+warte 400
+foto 07-waehler-zu

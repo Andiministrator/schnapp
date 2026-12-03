@@ -1809,12 +1809,6 @@ msgctxt "color field"
 msgid "Fill"
 msgstr "Füllung"
 
-msgid "No fill"
-msgstr "Keine Füllung"
-
-msgid "No outline"
-msgstr "Kein Umriss"
-
 msgid "the color swatches file cannot be read, so it is left as it is"
 msgstr "die Datei der Farbfelder ist nicht lesbar und bleibt deshalb unverändert"
 
@@ -1871,10 +1865,6 @@ msgid "Dotted"
 msgstr "Gepunktet"
 
 # Abschnitt „Shadow“ der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, Karte #363)
-
-msgctxt "shadow"
-msgid "Shadow"
-msgstr "Schatten"
 
 msgctxt "shadow"
 msgid "Direction"
@@ -2764,36 +2754,12 @@ msgid "Outline"
 msgstr "Rand"
 
 msgctxt "color field"
-msgid "Line"
-msgstr "Linie"
-
-msgctxt "color field"
 msgid "Text"
 msgstr "Schrift"
 
 msgctxt "color field"
-msgid "Background"
-msgstr "Hintergrund"
-
-msgctxt "color field"
-msgid "Bubble"
-msgstr "Blase"
-
-msgctxt "color field"
-msgid "Circle"
-msgstr "Kreis"
-
-msgctxt "color field"
 msgid "Symbol"
 msgstr "Zeichen"
-
-msgctxt "color field"
-msgid "Badge"
-msgstr "Plakette"
-
-msgctxt "color field"
-msgid "Frame"
-msgstr "Rahmen"
 
 msgctxt "color field"
 msgid "Dimming"
@@ -2953,3 +2919,15 @@ msgstr "Farben aus [swatches] übergangen: mehr als %d Paletten."
 
 msgid "The palettes were changed in another window; nothing was changed."
 msgstr "Die Paletten wurden in einem anderen Fenster geändert; hier hat sich nichts geändert."
+
+msgid "%s on or off"
+msgstr "%s an oder aus"
+
+msgid "Outline and fill cannot both be off."
+msgstr "Rand und Füllung können nicht beide aus sein."
+
+msgid "Edit %s: click to open or close the color picker"
+msgstr "%s ändern: Klick klappt den Farbwähler auf oder zu"
+
+msgid "Shadow details: direction, distance, softness"
+msgstr "Einzelheiten des Schattens: Richtung, Abstand, Weichheit"

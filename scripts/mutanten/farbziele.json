@@ -31,15 +31,15 @@
     "name": "FZ5 Rand als letztes Sichtbares abschaltbar",
     "datei": "internal/canvas/farbziele.go",
     "paket": "./internal/canvas",
-    "alt": "rand.Abschaltbar = !rand.An || fl.An",
-    "neu": "rand.Abschaltbar = true"
+    "alt": "rand.Gesperrt = rand.An && !fl.An",
+    "neu": "rand.Gesperrt = false"
   },
   {
     "name": "FZ6 Füllung als letztes Sichtbares abschaltbar",
     "datei": "internal/canvas/farbziele.go",
     "paket": "./internal/canvas",
-    "alt": "fl.Abschaltbar = !fl.An || rand.An",
-    "neu": "fl.Abschaltbar = true"
+    "alt": "fl.Gesperrt = fl.An && !rand.An",
+    "neu": "fl.Gesperrt = false"
   },
   {
     "name": "FZ7 aktives Feld wechselt mit dem Kästchen",

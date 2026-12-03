@@ -103,6 +103,8 @@ Weichzeichnen als Objekt ließe die Pixel im Original, das ist für das Hervorhe
 
 
 ## Nachtrag 4 (29.11.2026): Treffer, verborgener Bereich, Rand „Keine“ (F-1110, Karte #411)
+
+> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Punkt 3 — „Keine“ für den Rand steht nicht mehr in den Farbfeldern, das Kästchen der Zeile *Rand* schaltet ihn ab.
 **Status:** Akzeptiert (Claude Opus 5.5; Teil 1 im Auftrag Andis: „keine ahnung - einstellbar? entscheide du das“).
 
 1. **Spotlights zuletzt im Treffer (ersetzt Punkt 5 in einem Fall).** `canvas.Treffer` prüft erst alle übrigen

@@ -1211,7 +1211,7 @@ msgctxt "status bar"
 msgid "%d px"
 msgstr ""
 
-#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
+#: internal/ui/bildeffekteleiste.go
 msgctxt "shadow"
 msgid "Color"
 msgstr ""
@@ -2365,14 +2365,6 @@ msgid "Manage palettes"
 msgstr ""
 
 #: internal/ui/farbfelder.go
-msgid "No fill"
-msgstr ""
-
-#: internal/ui/farbfelder.go
-msgid "No outline"
-msgstr ""
-
-#: internal/ui/farbfelder.go
 msgid "Color %s"
 msgstr ""
 
@@ -2392,82 +2384,72 @@ msgstr ""
 msgid "Adds the current color to this palette."
 msgstr ""
 
+#: internal/ui/farbkopf.go
+msgctxt "color field"
+msgid "Outline"
+msgstr ""
+
+#: internal/ui/farbkopf.go internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Fill"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgctxt "color field"
+msgid "Text"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgctxt "color field"
+msgid "Symbol"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgctxt "color field"
+msgid "Dimming"
+msgstr ""
+
+#: internal/ui/farbkopf.go internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Shadow"
+msgstr ""
+
+#: internal/ui/farbkopf.go internal/ui/farbwaehler.go
+msgctxt "color field"
+msgid "Border"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgctxt "color field"
+msgid "Color"
+msgstr ""
+
+#: internal/ui/farbkopf.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Swap colors"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgid "Shadow details: direction, distance, softness"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgid "%s on or off"
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgid "Outline and fill cannot both be off."
+msgstr ""
+
+#: internal/ui/farbkopf.go
+msgid "Edit %s: click to open or close the color picker"
+msgstr ""
+
 #: internal/ui/farbwaehler.go
 msgid "Hex"
 msgstr ""
 
 #: internal/ui/farbwaehler.go
 msgid "Pick a color from the image. Shift+click: from anywhere on the screen"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Shadow"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Border"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Fill"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Outline"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Line"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Text"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Background"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Bubble"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Circle"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Symbol"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Badge"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Frame"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Dimming"
-msgstr ""
-
-#: internal/ui/farbwaehler.go
-msgctxt "color field"
-msgid "Color"
 msgstr ""
 
 #: internal/ui/fehlergruende.go
@@ -2820,10 +2802,6 @@ msgstr ""
 
 #: internal/ui/kontext.go
 msgid "Save style as quick style"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Swap colors"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
@@ -3437,11 +3415,6 @@ msgstr ""
 
 #: internal/ui/pfeilform.go
 msgid "Arrow style at the end"
-msgstr ""
-
-#: internal/ui/schattenleiste.go
-msgctxt "shadow"
-msgid "Shadow"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

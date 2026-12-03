@@ -182,6 +182,7 @@ func TestEbenenKuerzel(t *testing.T) {
 // Ziehen über zwei Zeilen: Die oberste Ebene landet zwischen der zweiten und dritten (die eigene Zeile zählt nicht mit).
 func TestEbenenLeisteZiehenUeberZweiZeilen(t *testing.T) {
 	l, k := ebenenLauf(t)
+	l.e.seite.fk.auf = false // Platz für die Liste wie beim Start: der Farbwähler ist zugeklappt (ADR-0031 Nachtrag 17)
 	n, err := l.e.s.D.Hinzufuegen(document.Nummer{Mitte: document.Pt(30, 20), Wert: 1, Radius: 5, Farbe: canvas.Schwaerzfarbe})
 	if err != nil {
 		t.Fatal(err)

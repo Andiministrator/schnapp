@@ -437,7 +437,7 @@ func TestEinfuegenOhneGrenze(t *testing.T) {
 func TestZwischenablageNichtAusEingabefeld(t *testing.T) {
 	halterAttrappe(t, nil)
 	n := leserAttrappe(t, nil, wlclip.MIMEObjekte)
-	l := neuerMenueLauf(t, image.Pt(1200, 800)) // Text „Hallo“ ist gewählt
+	l := neuerMenueLauf(t, image.Pt(1200, 900)) // Text „Hallo“ ist gewählt
 	vorher := len(l.e.s.D.Objekte())
 	l.klick(mittenPunkt(l.e.seite.fw.hex.rahmen))
 	if l.e.fokusFeld(l.gtx()) == nil {

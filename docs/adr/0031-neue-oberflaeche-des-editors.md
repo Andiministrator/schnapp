@@ -450,6 +450,8 @@ mit Karte #317.
 
 ## Nachtrag 13 (26.11.2026): Farbziel als Auswahl, Schatten als Kästchen, Richtung als Scheibe (Karte #369)
 
+> **Abgelöst durch Nachtrag 17** (Karte #428): Die Reiter der Farbziele und der eigene Abschnitt „Shadow“ entfallen; die Zeilen im Kopf der Farbe sind die Reiter, die Einzelheiten des Schattens klappt „▸“ der Zeile Schatten auf. Scheibe, Regler und Kästchen-Form bleiben.
+
 **Status:** Akzeptiert (Claude Opus 5.5 im Auftrag Andis: „arbeite selbstständig“). Ändert die Bedienung aus ADR-0021
 Nachträge 11, 23 und 26 Punkt 7; das Farbmodell (Felder Vordergrund, Füllung, Schatten in `canvas`) bleibt.
 
@@ -601,3 +603,19 @@ sehen wollte.
     Farbton des Wählers stehen.
 9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; (d) Punkt 8; danach die
    Drehbücher mit Leistenkoordinaten neu fahren.
+11. **Umsetzung Teile a und b (03.12.2026, Claude Opus 5.5):** `internal/ui/farbkopf.go` (`zeichneFarbkopf`,
+    `zeichneFarbzeile`, Vorschau `zeichneFarbVorschau` über die Mini-Darstellung der Schnellstile `zeichneMini`, Stempel
+    über `zeichneStempelSymbol`, Spotlight und Bildeffekte eigen; Schatten der Vorschau ohne Weichzeichnen, versetzt um
+    höchstens 4 dp). Ausgestaltung: Zeilen 20 dp, drei Zeilen so hoch wie die Vorschau; rechts in jeder Zeile Platz
+    für „▸“, damit die Farbfelder untereinander stehen. „▸“ steht nur bei eingeschaltetem Schatten (aus gibt es nichts
+    einzustellen); die Einzelheiten (Richtung, Abstand, Weichheit) stehen zwischen Kopf und Wähler
+    (`zeichneSchattenEinzelheiten`). Über der Farbfläche des offenen Wählers eine Zeile mit dem Namen des Ziels links
+    und der Pipette rechts (`zeichnePipettenZeile`, statt der Reiter). `canvas.FarbZeile` trennt `Abschaltbar` (die
+    Zeile hat ein Kästchen) von `Gesperrt` (Punkt 10 c). Esc an Kästchen, Zeile, ⇄ oder „▸“ klappt den Wähler zu, ist
+    er schon zu, geht der Fokus an die Leinwand (`farbkopfTasten`, vor `tasten`). Der Wähler zählt für die Schwelle
+    der Ebenen (`farbBedarf`) nur, wenn er offen ist. Die Bildeffekte zeigen ihre Zeilen Rahmen und Schatten im selben
+    Kopf (Teil c offen: ihr eigener Abschnitt mit Kästchen und Farbfeldern steht noch daneben).
+    Tests `internal/ui/farbpaar_einfach_test.go` und die angepassten der Leiste (die Wähler-Tests laufen mit
+    aufgeklapptem Wähler, `neuerMenueLauf`), Mutanten `scripts/mutanten/farbkopf.json` (KF1–KF13) und angepasste in
+    `farbpaar-klick`, `farbpaar-ring`, `farbziel-369`, `schatten`, `spotlight-treffer`, `ui-seitenleiste`,
+    `bildeffekte`, `farbfelder`, `farbwaehler-318`, `farbwahl`; Sichtprobe `scripts/drehbuecher/farbkopf-428.txt`.

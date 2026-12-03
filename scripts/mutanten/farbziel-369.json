@@ -77,60 +77,18 @@
     "neu": "\tcase key.NameRightArrow, key.NameUpArrow:\n\t\te.s.SchattenRichtungStufe(-1)"
   },
   {
-    "name": "FZ12 Reiter Schatten ohne Wirkung",
-    "datei": "internal/ui/seitenleiste.go",
+    "name": "FZ18 Kästchen ohne Klickfläche (seit #428 im Kopf der Farbe)",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\tif k.paar[paarSchatten].Clicked(gtx) && an() {\n\t\te.s.SetzeFeld(canvas.FeldSchatten)",
-    "neu": "\tif k.paar[paarSchatten].Clicked(gtx) && an() {\n\t\te.s.SetzeFeld(canvas.FeldVordergrund)"
-  },
-  {
-    "name": "FZ13 Reiter Schatten immer",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tif schatten {\n\t\tfelder = append(felder, canvas.FeldSchatten)",
-    "neu": "\tif true {\n\t\tfelder = append(felder, canvas.FeldSchatten)"
-  },
-  {
-    "name": "FZ14 Reiter Schatten nie gezeichnet",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tif schatten {\n\t\treiter(paarSchatten, canvas.FeldSchatten)\n\t}",
+    "alt": "\t\te.knopfAn(gtx, &k.haken[i], hk)\n",
     "neu": ""
-  },
-  {
-    "name": "FZ15 Breiten ohne Rest",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tb[i] += (frei - summe) / len(felder)",
-    "neu": "\t\tb[i] += 0"
-  },
-  {
-    "name": "FZ16 zu eng ohne Gleichverteilung",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tif summe > frei {\n\t\tfor i := range b {",
-    "neu": "\tif false {\n\t\tfor i := range b {"
-  },
-  {
-    "name": "FZ17 Keine verschiebt die Farbfelder nicht",
-    "datei": "internal/ui/farbfelder.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tr := platz(j + vorn)",
-    "neu": "\t\tr := platz(j)"
-  },
-  {
-    "name": "FZ18 Kästchen ohne Klickfläche",
-    "datei": "internal/ui/schattenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\te.knopfAn(gtx, &k.schalter, r)\n\ty += hoch + gtx.Dp(10)\n\tif !sch.An {",
-    "neu": "\ty += hoch + gtx.Dp(10)\n\tif !sch.An {"
   },
   {
     "name": "FZ19 Scheibe ohne Tastaturfokus",
     "datei": "internal/ui/schattenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\ta = append(a, &k.scheibe, &k.stufe[0][0]",
-    "neu": "\t\ta = append(a, &k.stufe[0][0]"
+    "alt": "return []*widget.Clickable{&k.scheibe, &k.stufe[0][0]",
+    "neu": "return []*widget.Clickable{&k.stufe[0][0]"
   },
   {
     "name": "FZ20 −0 bleibt (F-874)",
@@ -175,13 +133,6 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\tk.zieht = art\n\t\t\t\te.schattenZiehen(art, pe.Position, pe.Modifiers.Contain(key.ModShift))",
     "neu": "\t\t\t\tk.zieht = art\n\t\t\t\te.schattenZiehen(art, pe.Position, false)"
-  },
-  {
-    "name": "FZ26 Reiter nie hervorgehoben",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "e.zeichneFarbReiter(gtx, &k.paar[i], r, f, e.farbzielName(f), aktiv == f)",
-    "neu": "e.zeichneFarbReiter(gtx, &k.paar[i], r, f, e.farbzielName(f), aktiv == f && false)"
   },
   {
     "name": "FZ27 Scheibenklick nimmt der Texteingabe die Tastatur (F-881)",

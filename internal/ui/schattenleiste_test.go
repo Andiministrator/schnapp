@@ -30,6 +30,19 @@ func schattenLauf(t *testing.T) (*menueLauf, int) {
 	return l, id
 }
 
+// schattenEin schaltet den Schatten über das Kästchen der Zeile Schatten ein und klappt seine Einzelheiten auf
+// (ADR-0031 Nachtrag 17 Punkt 5).
+func schattenEin(l *menueLauf) {
+	l.t.Helper()
+	k := &l.e.seite
+	l.klick(mitte(hakenRahmen(k, canvas.FeldSchatten)))
+	l.setle()
+	if !k.fk.schattenAuf {
+		l.klick(mitte(k.fk.mehrRahmen))
+		l.setle()
+	}
+}
+
 func schattenVon(t *testing.T, l *menueLauf, id int) document.Schatten {
 	t.Helper()
 	o, ok := l.e.s.D.Objekt(id)
@@ -39,24 +52,30 @@ func schattenVon(t *testing.T, l *menueLauf, id int) document.Schatten {
 	return o.Ebenenwerte().Schatten
 }
 
-// ADR-0021 Nachtrag 26 Punkt 7, ADR-0031 Nachtrag 13: Das Kästchen schaltet den Schatten des gewählten Kastens an (ein
-// Rückgängig-Schritt), erst dann stehen Richtung, Regler und Farbe da. Ein Klick auf die Scheibe setzt die Richtung zum
+// ADR-0021 Nachtrag 26 Punkt 7, ADR-0031 Nachtrag 17 Punkt 5: Das Kästchen der Zeile Schatten schaltet den Schatten
+// des gewählten Kastens an (ein Rückgängig-Schritt), erst dann steht „▸“ da, und erst „▸“ zeigt Richtung und Regler. Ein Klick auf die Scheibe setzt die Richtung zum
 // Zeiger hin (15°-Raster), Pfeile an der Scheibe mit Fokus drehen um 15°.
 func TestSchattenLeisteSchalterUndRichtung(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	if k.schalterRahmen.Empty() {
+	fk := &l.e.seite.fk
+	if hakenRahmen(&l.e.seite, canvas.FeldSchatten).Empty() {
 		t.Fatal("Kästchen nicht gezeichnet")
 	}
-	if !k.farbRahmen.Empty() || !k.laenge.Empty() || !k.scheibeRahmen.Empty() {
+	if !fk.mehrRahmen.Empty() || !k.laenge.Empty() || !k.scheibeRahmen.Empty() {
 		t.Error("Einstellungen stehen bei ausgeschaltetem Schatten da")
 	}
-	l.klick(mitte(k.schalterRahmen))
+	l.klick(mitte(hakenRahmen(&l.e.seite, canvas.FeldSchatten)))
 	l.setle()
 	if sch := schattenVon(t, l, id); !sch.An || sch.Winkel != 135 {
 		t.Fatalf("nach dem Einschalten %+v", sch)
 	}
-	if k.farbRahmen.Empty() || k.laenge.Empty() || k.weich.Empty() || k.scheibeRahmen.Empty() || k.richtText != "135°" {
+	if fk.mehrRahmen.Empty() || !k.scheibeRahmen.Empty() {
+		t.Fatalf("eingeschaltet: ▸ %v, Einzelheiten %v (Soll zu)", fk.mehrRahmen, k.scheibeRahmen)
+	}
+	l.klick(mitte(fk.mehrRahmen))
+	l.setle()
+	if k.laenge.Empty() || k.weich.Empty() || k.scheibeRahmen.Empty() || k.richtText != "135°" {
 		t.Fatalf("Einstellungen fehlen: Richtung %q", k.richtText)
 	}
 	m, d := mitte(k.scheibeRahmen), k.scheibeRahmen.Dx()/3
@@ -88,11 +107,11 @@ func TestSchattenLeisteSchalterUndRichtung(t *testing.T) {
 	}
 	// Ausschalten: am Objekt der Nullwert, die Einstellungen verschwinden.
 	l.setle()
-	l.klick(mitte(k.schalterRahmen))
+	l.klick(mitte(hakenRahmen(&l.e.seite, canvas.FeldSchatten)))
 	l.setle()
-	l.klick(mitte(k.schalterRahmen))
+	l.klick(mitte(hakenRahmen(&l.e.seite, canvas.FeldSchatten)))
 	l.setle()
-	if sch := schattenVon(t, l, id); sch != (document.Schatten{}) || !k.farbRahmen.Empty() {
+	if sch := schattenVon(t, l, id); sch != (document.Schatten{}) || !k.scheibeRahmen.Empty() || !fk.mehrRahmen.Empty() {
 		t.Errorf("nach dem Ausschalten %+v", sch)
 	}
 }
@@ -101,8 +120,7 @@ func TestSchattenLeisteSchalterUndRichtung(t *testing.T) {
 func TestSchattenLeisteRegler(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	vor := schattenVon(t, l, id)
 	l.ziehe(lageIn(k.laenge, 0.3, 0.5), lageIn(k.laenge, 1.3, 0.5))
 	if sch := schattenVon(t, l, id); sch.Laenge != canvas.SchattenLaengeRegler || sch.Weich != vor.Weich {
@@ -126,22 +144,20 @@ func TestSchattenLeisteRegler(t *testing.T) {
 	}
 }
 
-// Das Farbfeld macht den Schatten zum aktiven Feld des Farbwählers, klappt den Abschnitt „Farbe“ auf und benennt das
-// Feld; die Farbwahl färbt dann den Schatten, nicht den Strich.
+// Die Zeile Schatten macht den Schatten zum aktiven Feld des Farbwählers und klappt ihn auf; die Farbwahl färbt dann
+// den Schatten, nicht den Strich.
 func TestSchattenLeisteFarbe(t *testing.T) {
 	l, id := schattenLauf(t)
-	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
+	schattenEin(l)
+	l.e.seite.fk.auf = false
 	l.setle()
-	l.e.seite.farbeZu = true
-	l.setle()
-	l.klick(mitte(k.farbRahmen))
+	l.klick(mitte(zeileRahmen(&l.e.seite, canvas.FeldSchatten)))
 	l.setle()
 	if l.e.s.AktivesFeld() != canvas.FeldSchatten || l.e.seite.farbeZu || !l.e.seite.farbeGezeigt {
 		t.Fatalf("Feld %v, Farbe zu %v", l.e.s.AktivesFeld(), l.e.seite.farbeZu)
 	}
-	if l.e.seite.paarRahmen[paarSchatten].Empty() {
-		t.Error("Reiter Schatten fehlt")
+	if zeileRahmen(&l.e.seite, canvas.FeldSchatten).Empty() || !l.e.seite.fk.auf {
+		t.Errorf("Zeile Schatten %v, Wähler auf %v", zeileRahmen(&l.e.seite, canvas.FeldSchatten), l.e.seite.fk.auf)
 	}
 	gruen := color.NRGBA{G: 180, A: 90}
 	l.e.s.SetzeFarbe(gruen)
@@ -157,7 +173,7 @@ func TestSchattenLeisteNurMitFarbe(t *testing.T) {
 	l.e.s.Auswahl = 0
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
 	l.setle()
-	if !l.e.schattenL.schalterRahmen.Empty() || len(l.e.schattenL.alle()) != 0 {
+	if zeileVon(&l.e.seite, canvas.FeldSchatten) >= 0 || len(l.e.schattenL.alle()) != 0 {
 		t.Error("Abschnitt Shadow ohne Farbe gezeigt")
 	}
 }
@@ -167,10 +183,9 @@ func TestSchattenLeisteNurMitFarbe(t *testing.T) {
 func TestSchattenLeisteStufenUndAnzeige(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
-	if len(k.alle()) != 7 {
-		t.Fatalf("%d Knöpfe im Abschnitt, Soll 7", len(k.alle()))
+	schattenEin(l)
+	if len(k.alle()) != 5 {
+		t.Fatalf("%d Knöpfe in den Einzelheiten, Soll 5", len(k.alle()))
 	}
 	l.klick(mitte(k.stufeRahmen[0][1]))
 	l.klick(mitte(k.stufeRahmen[1][0]))
@@ -191,8 +206,7 @@ func TestSchattenLeisteStufenUndAnzeige(t *testing.T) {
 func TestSchattenStufePerTastatur(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	l.fokusiere(&k.stufe[0][1])
 	if !l.fokus(&k.stufe[0][1]) {
 		t.Fatal("+ neben Distance nimmt keinen Fokus")
@@ -220,8 +234,7 @@ func TestSchnellNameMitSchatten(t *testing.T) {
 func TestSchattenScheibeZiehenUndUmschalt(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	m, d := mitte(k.scheibeRahmen), float32(k.scheibeRahmen.Dx()/3)
 	mf := f32.Pt(float32(m.X), float32(m.Y))
 	senden := func(kind pointer.Kind, p f32.Point, b pointer.Buttons, mod key.Modifiers) {
@@ -249,8 +262,7 @@ func TestSchattenScheibeZiehenUndUmschalt(t *testing.T) {
 func TestSchattenScheibeKlickFokus(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	m, d := mitte(k.scheibeRahmen), k.scheibeRahmen.Dx()/3
 	l.klick(m.Add(image.Pt(d, 0))) // 180°
 	l.setle()
@@ -294,8 +306,7 @@ func TestSchattenScheibeKlickInTexteingabe(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
 	l.textEingabeStarten()
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	if k.scheibeRahmen.Empty() {
 		t.Fatal("Vorbedingung: Scheibe gezeigt")
 	}
@@ -310,8 +321,7 @@ func TestSchattenScheibeKlickInTexteingabe(t *testing.T) {
 func TestSchattenScheibeUmschaltDruck(t *testing.T) {
 	l, id := schattenLauf(t)
 	k := &l.e.schattenL
-	l.klick(mitte(k.schalterRahmen))
-	l.setle()
+	schattenEin(l)
 	m, d := mitte(k.scheibeRahmen), float32(k.scheibeRahmen.Dx()/3)
 	mf := f32.Pt(float32(m.X)+d, float32(m.Y)+d*0.2)
 	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: mf})

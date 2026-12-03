@@ -9,22 +9,22 @@ import (
 	"github.com/Andiministrator/schnapp/internal/canvas"
 )
 
-// TestFarbzielNamenJeWerkzeug: Die Reiter und Hinweise heißen nach dem Werkzeug (ADR-0021 Nachtrag 29 Punkt 2),
-// Werkzeuge ohne Farbe allgemein.
+// TestFarbzielNamenJeWerkzeug: Die Zeilen und Hinweise heißen nach der Regel „Rand = Umrandung, Füllung = Fläche
+// innen“ (ADR-0031 Nachtrag 17 Punkt 2, vorher ADR-0021 Nachtrag 29 Punkt 2), Werkzeuge ohne Farbe allgemein.
 func TestFarbzielNamenJeWerkzeug(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.Auswahl = 0
 	for w, soll := range map[canvas.Werkzeug][2]string{
 		canvas.WerkzeugKasten:      {"Outline", "Fill"},
 		canvas.WerkzeugEllipse:     {"Outline", "Fill"},
-		canvas.WerkzeugPfeil:       {"Line", ""},
-		canvas.WerkzeugFreihand:    {"Line", ""},
-		canvas.WerkzeugText:        {"Text", "Background"},
-		canvas.WerkzeugSprechblase: {"Text", "Bubble"},
-		canvas.WerkzeugNummer:      {"Circle", ""},
-		canvas.WerkzeugStempel:     {"Symbol", "Badge"},
-		canvas.WerkzeugTextmarker:  {"Color", ""},
-		canvas.WerkzeugLupe:        {"Frame", ""},
+		canvas.WerkzeugPfeil:       {"Fill", ""},
+		canvas.WerkzeugFreihand:    {"Fill", ""},
+		canvas.WerkzeugText:        {"Text", "Fill"},
+		canvas.WerkzeugSprechblase: {"Text", "Fill"},
+		canvas.WerkzeugNummer:      {"Fill", ""},
+		canvas.WerkzeugStempel:     {"Symbol", "Fill"},
+		canvas.WerkzeugTextmarker:  {"Fill", ""},
+		canvas.WerkzeugLupe:        {"Outline", ""},
 		canvas.WerkzeugSpotlight:   {"Outline", "Dimming"},
 		canvas.WerkzeugSchwaerzen:  {"Color", "Fill"},
 	} {
@@ -44,26 +44,24 @@ func TestFarbzielNamenJeWerkzeug(t *testing.T) {
 	// Ein gewählter Text bestimmt die Namen, auch wenn das Werkzeug Auswählen ist.
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
 	l.e.s.Auswahl = l.text().ID
-	if got := l.e.farbzielName(canvas.FeldFuellung); got != "Background" {
-		t.Errorf("gewählter Text: Füllung heißt %q", got)
+	if got := l.e.farbzielName(canvas.FeldVordergrund); got != "Text" {
+		t.Errorf("gewählter Text: Vordergrund heißt %q", got)
 	}
 }
 
-// Die Reiter sind so breit, wie ihr Name nach dem Werkzeug braucht (FR13): bei der Sprechblase „Text“ und „Bubble“.
-func TestFarbReiterBreitNachName(t *testing.T) {
+// Die Namen der Zeilen passen neben Kästchen und Farbfeld (vorher: Reiter so breit wie ihr Name, FR13): bei der
+// Sprechblase „Text“ und „Fill“ ohne Kürzung.
+func TestFarbzeileNamePasst(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(800, 800))
 	l.e.s.Auswahl = 0
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugSprechblase)
 	l.setle()
 	k := &l.e.seite
 	g := l.gtx()
-	bv := g.Dp(farbReiterRandDp) + l.e.feldTextBreite(g, l.e.farbzielName(canvas.FeldVordergrund), 12)
-	bf := g.Dp(farbReiterRandDp) + l.e.feldTextBreite(g, l.e.farbzielName(canvas.FeldFuellung), 12)
-	dv, df := k.paarRahmen[paarVorn].Dx(), k.paarRahmen[paarFuellung].Dx()
-	if dv < bv || df < bf {
-		t.Fatalf("Reiter zu schmal: vorn %d (Bedarf %d), Füllung %d (Bedarf %d)", dv, bv, df, bf)
-	}
-	if d := (df - dv) - (bf - bv); d < -1 || d > 1 {
-		t.Errorf("Breiten folgen nicht den Namen: vorn %d/%d, Füllung %d/%d", dv, bv, df, bf)
+	for i, z := range k.fk.zeilen {
+		frei := k.fk.zeilRahmen[i].Dx() - g.Dp(4) - g.Dp(30) - g.Dp(8)
+		if b := l.e.feldTextBreite(g, farbzielText(z.Name), 12); b > frei {
+			t.Errorf("Zeile %v: Name %d px, Platz %d px", z.Name, b, frei)
+		}
 	}
 }

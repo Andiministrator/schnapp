@@ -26,6 +26,8 @@ func (l *menueLauf) klickFarbpaar(fuellung bool) {
 
 func TestFarbpaarKlickZeigtFarbwaehler(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.seite.fk.auf = false // zugeklappt wie beim Start: der Klick klappt den Wähler auf (ADR-0031 Nachtrag 17)
+	l.setle()
 	if l.e.seiteZu || !l.e.seite.farbeGezeigt {
 		t.Fatalf("Vorbedingung: Leiste zu %v, Farbe gezeigt %v", l.e.seiteZu, l.e.seite.farbeGezeigt)
 	}
@@ -33,8 +35,8 @@ func TestFarbpaarKlickZeigtFarbwaehler(t *testing.T) {
 	if l.e.menue.offen {
 		t.Error("Leiste offen: Klick öffnete die Farbliste statt den Farbwähler zu zeigen")
 	}
-	if l.e.s.AktivesFeld() != canvas.FeldVordergrund || !l.e.seite.farbeGezeigt {
-		t.Errorf("Feld %v, Farbe gezeigt %v", l.e.s.AktivesFeld(), l.e.seite.farbeGezeigt)
+	if l.e.s.AktivesFeld() != canvas.FeldVordergrund || !l.e.seite.farbeGezeigt || !l.e.seite.fk.auf {
+		t.Errorf("Feld %v, Farbe gezeigt %v, Wähler auf %v", l.e.s.AktivesFeld(), l.e.seite.farbeGezeigt, l.e.seite.fk.auf)
 	}
 	l.klickFarbpaar(true)
 	if l.e.menue.offen || l.e.s.AktivesFeld() != canvas.FeldFuellung {
@@ -85,15 +87,15 @@ func TestFarbpaarKlickRolltFarbwaehlerInsBild(t *testing.T) {
 	for h := 320; h <= 600; h += 20 {
 		l.fenst = image.Pt(1200, h)
 		l.rolle(-1 << 20) // ganz nach oben
-		vorn := l.e.seite.paarRahmen[paarVorn]
+		vorn := l.e.seite.fk.zeilRahmen[0]
 		if l.imSichtfeld(vorn) {
 			continue // Farbwähler schon zu sehen, nichts zu rollen
 		}
 		geprueft = true
 		l.klickFarbpaar(false)
-		if !l.imSichtfeld(l.e.seite.paarRahmen[paarVorn]) {
-			t.Errorf("Höhe %d: Farbpaar der Leiste %v nach dem Klick nicht im Bild (Versatz %d, Sicht %v)", h,
-				l.e.seite.paarRahmen[paarVorn], l.e.seite.roll.rollen, l.e.seite.roll.sicht)
+		if !l.imSichtfeld(l.e.seite.fk.zeilRahmen[0]) || !l.imSichtfeld(l.e.seite.fw.flaeche) {
+			t.Errorf("Höhe %d: Kopf der Farbe %v / Fläche %v nach dem Klick nicht im Bild (Versatz %d, Sicht %v)", h,
+				l.e.seite.fk.zeilRahmen[0], l.e.seite.fw.flaeche, l.e.seite.roll.rollen, l.e.seite.roll.sicht)
 		}
 		if !l.e.seite.roll.ziel.Empty() {
 			t.Errorf("Höhe %d: Rollziel nicht verbraucht", h)

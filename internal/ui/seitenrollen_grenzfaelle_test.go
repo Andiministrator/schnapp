@@ -340,14 +340,14 @@ func TestTabVonKnopfWaehrendTexteingabeFaehrtWeiter(t *testing.T) {
 
 // F-615 (KS-10, KM19): Verschwindet ein Feld mit halber Eingabe (Leiste klappt ein), bleibt die Eingabe nicht liegen.
 func TestVerschwundenesFeldVerwirftSeineEingabe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("12")
 	if !l.fokus(&fw.hex) || fw.hex.neu || fw.hex.text != "12" {
 		t.Fatalf("Kontrolle: Fokus %s, neu=%v, text=%q", menueFokusName(l), fw.hex.neu, fw.hex.text)
 	}
-	l.fenst = image.Pt(700, 800) // unter 752 dp: die Leiste ist eingeklappt
+	l.fenst = image.Pt(700, 900) // unter 752 dp: die Leiste ist eingeklappt
 	l.setle()
 	if !fw.hex.neu || fw.hex.text != "" {
 		t.Errorf("verschwundenes Feld: neu=%v, text=%q, Soll neu=true, leer", fw.hex.neu, fw.hex.text)

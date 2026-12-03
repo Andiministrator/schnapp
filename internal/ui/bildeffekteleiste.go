@@ -102,7 +102,7 @@ func (e *editor) effektAuswerten(gtx layout.Context) {
 		if k.farbe[i].Clicked(gtx) && e.seiteAn() && e.s.SetzeFeld(f) {
 			// Der Farbwähler wirkt jetzt auf diesen Effekt: Abschnitt „Farbe“ aufklappen und ins Bild rollen, wie das
 			// Farbfeld des Ebenenschattens.
-			e.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true
+			e.farbeAufklappen()
 			gtx.Execute(op.InvalidateCmd{})
 		}
 	}

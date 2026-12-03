@@ -42,12 +42,13 @@ func TestHexFeldOhneDeckkraft(t *testing.T) {
 	}
 }
 
-func TestPipetteInDerZeileDesFarbpaars(t *testing.T) {
+// Die Pipette steht rechts über der Farbfläche des aufgeklappten Wählers (ADR-0031 Nachtrag 17 Punkt 4).
+func TestPipetteUeberDerFlaeche(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	se := &l.e.seite
-	pip, vorn, fuel := se.fw.pipRahmen, se.paarRahmen[paarVorn], se.paarRahmen[paarFuellung]
-	if pip.Empty() || (pip.Min.Y+pip.Max.Y)/2 != (vorn.Min.Y+vorn.Max.Y)/2 || pip.Min.X < fuel.Max.X {
-		t.Fatalf("Pipette %v, Farbe %v, Füllung %v: nicht rechts in derselben Zeile", pip, vorn, fuel)
+	pip, fl := se.fw.pipRahmen, se.fw.flaeche
+	if pip.Empty() || pip.Max.Y > fl.Min.Y || pip.Min.X < fl.Max.X || pip.Min.Y < se.fk.vorschau.Max.Y {
+		t.Fatalf("Pipette %v, Fläche %v, Vorschau %v: nicht rechts über der Fläche", pip, fl, se.fk.vorschau)
 	}
 	if pip.Max.X > l.fenst.X {
 		t.Errorf("Pipette ragt aus der Leiste: %v", pip)

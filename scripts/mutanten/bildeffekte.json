@@ -920,7 +920,7 @@
     "name": "BE136 Farbfeld zeigt den Farbwähler nicht",
     "datei": "internal/ui/bildeffekteleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true",
+    "alt": "\t\t\te.farbeAufklappen()",
     "neu": ""
   },
   {
@@ -980,18 +980,11 @@
     "neu": ""
   },
   {
-    "name": "BE145 Reiter Shadow fehlt",
-    "datei": "internal/ui/farbwaehler.go",
+    "name": "BE145 Zeile Shadow der Bildeffekte fehlt",
+    "datei": "internal/canvas/farbziele.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\treiter(paarEffSchatten, f)",
+    "alt": "\t\t\t{Feld: FeldBildschatten, Name: ZielSchatten, Abschaltbar: true, An: s.BildeffektAn(EffektSchatten), Farbe: e.Schatten.Farbe},\n",
     "neu": ""
-  },
-  {
-    "name": "BE146 Reiter Shadow ohne Wirkung",
-    "datei": "internal/ui/seitenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\tif k.paar[paarEffSchatten].Clicked(gtx) && an() {",
-    "neu": "\tif k.paar[paarEffSchatten].Clicked(gtx) && false && an() {"
   },
   {
     "name": "BE147 Lagen nicht geleert",

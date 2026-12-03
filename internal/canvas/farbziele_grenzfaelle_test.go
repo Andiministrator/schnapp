@@ -221,7 +221,7 @@ func TestFarbzielKaestchenLetztesSichtbaresGesperrt(t *testing.T) {
 	s.SetzeWerkzeug(WerkzeugAuswahl)
 	s.waehleNur(kasten)
 	z := s.FarbZeilen()
-	if z[0].Name != ZielRand || !z[0].Abschaltbar || z[1].Name != ZielFuellung || z[1].Abschaltbar {
+	if z[0].Name != ZielRand || !z[0].Abschaltbar || z[0].Gesperrt || z[1].Name != ZielFuellung || !z[1].Abschaltbar || !z[1].Gesperrt {
 		t.Fatalf("Zeilen %+v: Rand abschaltbar, Füllung gesperrt erwartet", z)
 	}
 	if s.SchalteFarbziel(FeldFuellung) {

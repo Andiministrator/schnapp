@@ -19,7 +19,7 @@ import (
 // V-1: schwebende Hex-Eingabe, dann Klick auf eine zuletzt benutzte Farbe: Die Wache übernimmt zuerst, die Liste der
 // zuletzt benutzten Farben rückt um eins, der Klick trifft danach eine andere Farbe.
 func TestSitzungsVerifyZuletztVerschiebt(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	a := color.NRGBA{R: 0x11, G: 0x22, B: 0x33, A: 0xff}
 	b := color.NRGBA{R: 0x44, G: 0x55, B: 0x66, A: 0xff}
@@ -45,7 +45,7 @@ func TestSitzungsVerifyZuletztVerschiebt(t *testing.T) {
 
 // V-1b: dasselbe mit Drücken und Loslassen in getrennten Bildern, Klick auf das erste zuletzt-Feld.
 func TestSitzungsVerifyZuletztErstesFeld(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	a := color.NRGBA{R: 0x11, G: 0x22, B: 0x33, A: 0xff}
 	l.klick(mittenPunkt(fw.hex.rahmen))
@@ -69,7 +69,7 @@ func TestSitzungsVerifyZuletztErstesFeld(t *testing.T) {
 
 // Fensterwechsel: Eingabe geht nach der Rückkehr weiter.
 func TestSitzungsVerifyFensterwechselWeiter(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("336")
@@ -91,7 +91,7 @@ func TestSitzungsVerifyFensterwechselWeiter(t *testing.T) {
 // Rechtsklick und mittlere Taste woanders: übernimmt ebenfalls; Mausrad nicht.
 func TestSitzungsVerifyRechtsklickWoanders(t *testing.T) {
 	for _, taste := range []pointer.Buttons{pointer.ButtonSecondary, pointer.ButtonTertiary} {
-		l := neuerMenueLauf(t, image.Pt(1200, 800))
+		l := neuerMenueLauf(t, image.Pt(1200, 900))
 		fw := &l.e.seite.fw
 		l.klick(mittenPunkt(fw.hex.rahmen))
 		l.tippe("00ff00ff")
@@ -109,7 +109,7 @@ func TestSitzungsVerifyRechtsklickWoanders(t *testing.T) {
 
 // Klick vom Deckkraft-Feld ins Hex-Feld und umgekehrt: übernimmt, Fokus im angeklickten Feld.
 func TestSitzungsVerifyFeldZuFeld(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00ff")

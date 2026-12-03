@@ -91,18 +91,11 @@
     "neu": "\tc := s.Farbe(FeldVordergrund)"
   },
   {
-    "name": "SG14 Oberfläche zeigt Keine nur bei der Füllung",
-    "datei": "internal/ui/farbfelder.go",
+    "name": "SG14 Rand des Spotlights ohne Kästchen (seit #428)",
+    "datei": "internal/canvas/farbziele.go",
     "paket": "./internal/ui",
-    "alt": "func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() }",
-    "neu": "func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() && e.s.AktivesFeld() == canvas.FeldFuellung }"
-  },
-  {
-    "name": "SG15 Klick auf Keine setzt nur die Füllung",
-    "datei": "internal/ui/seitenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\t\te.s.KeineFarbe() // Füllung",
-    "neu": "\t\te.s.KeineFuellung() // Füllung"
+    "alt": "return []FarbZeile{zeile(FeldVordergrund, ZielRand, true), zeile(FeldFuellung, ZielAbdunklung, true)}",
+    "neu": "return []FarbZeile{zeile(FeldVordergrund, ZielRand, false), zeile(FeldFuellung, ZielAbdunklung, true)}"
   },
   {
     "name": "SG16 Linksklick greift verborgene Spotlights (Kritik M1)",
@@ -149,13 +142,6 @@
     "paket": "./internal/canvas",
     "alt": "\tif s.Zieht() || s.gesperrt() || !s.KeineMoeglich() {",
     "neu": "\tif !s.KeineMoeglich() {"
-  },
-  {
-    "name": "SG23 Hinweis No outline fehlt (Kritik M8)",
-    "datei": "internal/ui/farbfelder.go",
-    "paket": "./internal/ui",
-    "alt": "\t\t\tif e.s.AktivesFeld() == canvas.FeldVordergrund {",
-    "neu": "\t\t\tif false {"
   },
   {
     "name": "SG24 Objektmenü ohne Bild-Einträge",

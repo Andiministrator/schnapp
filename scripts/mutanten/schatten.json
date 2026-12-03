@@ -280,18 +280,11 @@
     "neu": "_ = f\n\treturn SchattenLaengeRegler, SchattenWeichRegler"
   },
   {
-    "name": "SH41 Schalter der Leiste wirkungslos",
-    "datei": "internal/ui/schattenleiste.go",
+    "name": "SH41 Kästchen der Zeile Schatten wirkungslos (seit #428)",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\tif k.schalter.Clicked(gtx) && e.seiteAn() {\n\t\te.s.SchalteSchatten()",
-    "neu": "\tif k.schalter.Clicked(gtx) && e.seiteAn() {\n\t\t_ = e.s"
-  },
-  {
-    "name": "SH42 Farbfeld klappt Farbe nicht auf",
-    "datei": "internal/ui/schattenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "e.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true",
-    "neu": "e.seite.farbeZeigen = true"
+    "alt": "\t\t\te.s.SchalteFarbziel(k.zeilen[i].Feld)",
+    "neu": "\t\t\t_ = k.zeilen[i].Feld"
   },
   {
     "name": "SH43 Regler Softness setzt die Länge",
@@ -309,10 +302,10 @@
   },
   {
     "name": "SH45 Einstellungen auch ohne Schatten",
-    "datei": "internal/ui/schattenleiste.go",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\tif !sch.An {\n\t\treturn y\n\t}",
-    "neu": ""
+    "alt": "return k.schattenAuf && an &&",
+    "neu": "return k.schattenAuf &&"
   },
   {
     "name": "SH46 Reiter Schatten heißt Farbe",
@@ -322,11 +315,11 @@
     "neu": ""
   },
   {
-    "name": "SH47 Leiste ohne Abschnitt Shadow",
+    "name": "SH47 Leiste ohne Einzelheiten des Schattens",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\tif inhalt.Farbe && !inhalt.OhneSchatten { // Schatten je Objekt",
-    "neu": "\tif false { // Schatten je Objekt"
+    "alt": "\t\t\tif k.fk.schattenOffen(e.s.Schatten().An) {",
+    "neu": "\t\t\tif false {"
   },
   {
     "name": "SH48 styles.ini schreibt den Schatten leer",

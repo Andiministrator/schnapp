@@ -338,6 +338,8 @@ Hintergrundsuche neu. Die Unterschneidung ist mit der synthetischen Testschrift 
 
 ## Nachtrag 11 (23.11.2026): Zweite Farbe „Füllung“, Farbpaar je Werkzeug, Tauschen (Karte #219)
 
+> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Die Farben stehen in der rechten Leiste als Zeilen je Farbziel mit Kästchen und Farbfeld; das Farbpaar unter den Werkzeugen und seine Farbliste entfallen mit Teil d (Punkt 8). Tauschen bleibt (⇄ neben der Vorschau, Strg+Umschalt+X).
+
 **Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Entscheidung vom 22.11.2026 an Karte #189 (Andi fragte nach einer
 Hintergrundfarbe: „zwei Farben wie in Bildprogrammen“), Muster v2 (zwei Felder unter der Werkzeugleiste). Löst
 Nachtrag 9 Punkt 8 ein; ändert Punkt 4 (eine Farbe für alles) und die Bedeutung der Farbe beim Text.
@@ -824,6 +826,8 @@ Tests `internal/canvas/breitezug_test.go`, `internal/ui/strichregler_test.go`; M
 
 ## Nachtrag 23 (26.11.2026): Farbpaar vereinfacht (Karte #359)
 
+> **Abgelöst durch ADR-0031 Nachtrag 17 Punkt 3** (Karte #428): „Keine“ ist kein Farbfeld mehr; das Kästchen der Zeile schaltet zwischen der Farbe und „keine“.
+
 **Status:** Akzeptiert (Andi, 26.11.2026, Foto beim Pfeil: „wenn man keine hintergrundfarbe einstellen kann, wie z.B.
 bei Pfeile – dann verwirrt das symbol mit der hg-farbe und auch das farbe tauschen symbol … was bedeutet das „keine“ …
 überleg mal, ob man den farb-bereich nicht prinzipiell einfacher/userfreundlicher machen könnte“; Ausgestaltung Claude
@@ -1068,6 +1072,8 @@ bis 21) und Schatten (Nachtrag 26: dort „ein Wert für alle Werkzeuge“) je W
 Bei mehreren gewählten Objekten gehört das Feld Schatten (Nachtrag 26) der Auswahl, nicht einem einzelnen Objekt; Farbe, Füllung und Schattenfarbe wirken auf alle gewählten Träger.
 
 ## Nachtrag 29 (02.12.2026): Farbpaar als Ring und Quadrat, Namen der Farbziele, Paletten, „Erweitert“ (Karte #317)
+
+> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Punkt 2 (Namen der Farbziele) gilt in der Regel „Rand = Umrandung, Füllung = Fläche innen“ (Nachtrag 17 Punkt 2; Pfeil, Freihand, Textmarker und Nummer heißen *Füllung*); Punkt 1 (Farbpaar links) entfällt mit Teil d.
 
 **Status:** Akzeptiert (Andi, 02.12.2026, nach einem Muster: „ja, passt“ zu Farbpaar und Namen, „max. 8“ Farben je
 Palette, kein Import/Export von `.gpl`: „nein, das ist zuviel“; Ausgestaltung Claude Opus 5.5).

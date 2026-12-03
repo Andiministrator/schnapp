@@ -83,39 +83,41 @@ func TestFarbpaarWerkzeugleiste(t *testing.T) {
 	}
 }
 
-// TestFarbpaarRechteLeiste: Die Zeile über dem Farbwähler wählt das Feld, „Keine“ macht die Füllung durchsichtig.
+// TestFarbpaarRechteLeiste: Die Zeilen im Kopf der Farbe wählen das Feld, das Kästchen macht die Füllung durchsichtig
+// (ADR-0031 Nachtrag 17), ⇄ tauscht.
 func TestFarbpaarRechteLeiste(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	k := &l.e.seite
-	for _, i := range []int{paarVorn, paarFuellung, paarTausch, paarKeine} { // Keine: die Füllung ist das Ziel
-		if r := k.paarRahmen[i]; r.Empty() {
-			t.Fatalf("Knopf %d der Zeile nicht gezeichnet", i)
-		}
+	if zeileRahmen(k, canvas.FeldVordergrund).Empty() || zeileRahmen(k, canvas.FeldFuellung).Empty() || k.fk.tauschRahmen.Empty() {
+		t.Fatalf("Zeilen %v, ⇄ %v", k.fk.zeilRahmen, k.fk.tauschRahmen)
 	}
 	l.klick(mittenPunkt(k.ff.rahmen[1])) // Füllung (Voreinstellung der Vorrichtung) auf Blau
 	if l.text().Hintergrund != canvas.Beschriftungsfarben[1] {
 		t.Fatalf("Schild %v", l.text().Hintergrund)
 	}
-	l.klick(mittenPunkt(k.paarRahmen[paarKeine]))
+	l.klick(mittenPunkt(hakenRahmen(k, canvas.FeldFuellung)))
 	if a := l.text().Hintergrund.A; a != 0 {
-		t.Errorf("„Keine“: Deckkraft %d", a)
+		t.Errorf("Kästchen der Füllung: Deckkraft %d", a)
 	}
-	l.klick(mittenPunkt(k.paarRahmen[paarVorn]))
+	l.setle()
+	l.klick(mittenPunkt(zeileRahmen(k, canvas.FeldVordergrund)))
+	l.setle()
 	l.klick(mittenPunkt(k.ff.rahmen[2]))
 	if tx := l.text(); tx.Farbe != canvas.Beschriftungsfarben[2] || tx.Hintergrund.A != 0 {
 		t.Errorf("Vordergrund: Schrift %v, Schild %v", tx.Farbe, tx.Hintergrund)
 	}
-	// „Keine“ wirkt nur bei aktiver Füllung.
-	l.klick(mittenPunkt(k.paarRahmen[paarKeine]))
-	if l.text().Farbe.A == 0 {
-		t.Error("„Keine“ machte den Vordergrund durchsichtig")
+	// Die Schrift hat kein Kästchen: sie kann nicht „keine“ sein (Punkt 3).
+	if !hakenRahmen(k, canvas.FeldVordergrund).Empty() {
+		t.Error("Kästchen an der Schrift")
 	}
-	l.klick(mittenPunkt(k.paarRahmen[paarFuellung]))
+	l.klick(mittenPunkt(hakenRahmen(k, canvas.FeldFuellung))) // Füllung wieder an, mit der gemerkten Deckkraft
+	l.setle()
+	l.klick(mittenPunkt(zeileRahmen(k, canvas.FeldFuellung)))
 	if l.e.s.AktivesFeld() != canvas.FeldFuellung {
 		t.Errorf("Feld %v", l.e.s.AktivesFeld())
 	}
 	vor := l.e.s.D.Stand()
-	l.klick(mittenPunkt(k.paarRahmen[paarTausch]))
+	l.klick(mittenPunkt(k.fk.tauschRahmen))
 	if tx := l.text(); tx.Hintergrund != canvas.Beschriftungsfarben[2] || schritteSeit(l, vor) != 1 {
 		t.Errorf("⇄: Schild %v", tx.Hintergrund)
 	}

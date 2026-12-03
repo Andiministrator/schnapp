@@ -97,7 +97,7 @@ func schritteSeit(l *menueLauf, vor uint64) int {
 
 // TestFarbwaehlerUnterHilfe: Unter der Hilfetafel wirken Ziehen und Pipette nicht (wie die Knöpfe, A-8).
 func TestFarbwaehlerUnterHilfe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	vor, farbe := l.e.s.D.Stand(), l.e.s.Stil.Farbe
 	// Die Tafel ist modal (ADR-0031 Nachtrag 11, F-707): Der Druck schließt sie nur, je einmal für Ziehen und Pipette.
@@ -121,7 +121,7 @@ func TestFarbwaehlerUnterHilfe(t *testing.T) {
 // TestHexEingabe: Klick ins Feld, tippen, Enter übernimmt. Buchstaben sind Eingabe, keine Werkzeugkürzel (A = Pfeil,
 // B = Schwärzen, C = Zuschneiden); Rücktaste und Entf löschen nicht das gewählte Objekt.
 func TestHexEingabe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	if !l.fokus(&fw.hex) {
@@ -173,7 +173,7 @@ func TestHexEingabe(t *testing.T) {
 
 // TestDeckkraftEingabeUndTab: Tab aus dem Feld übernimmt die Eingabe; ungültig bleibt alles beim Alten.
 func TestDeckkraftEingabeUndTab(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.fokusiere(&fw.deckkraft)
 	l.tippe("50")
@@ -202,7 +202,7 @@ func TestDeckkraftEingabeUndTab(t *testing.T) {
 
 // TestPipetteKnopf: Der Knopf schaltet die Pipette, die Fußzeile sagt es, ein Klick ins Bild nimmt die Farbe auf.
 func TestPipetteKnopf(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.pipRahmen))
 	if !l.e.s.PipetteLaeuft() || l.e.hinweis() != "Click in the image to pick its color. Esc cancels." {

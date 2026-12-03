@@ -23,7 +23,7 @@ var qaGruen = color.NRGBA{G: 255, A: 255}
 // A-2a: Eingabe im Hex-Feld, dann Klick auf die Leinwand neben das Bild (Drücken und Loslassen in getrennten Bildern,
 // wie eine echte Maus). ADR-0031 Nachtrag 5: „ein Klick woanders übernimmt ebenfalls“.
 func TestSitzungsQAHexDannKlickLeinwand(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00ff") // acht Ziffern: deckend (das Schild des Testtexts ist durchsichtig)
@@ -43,7 +43,7 @@ func TestSitzungsQAHexDannKlickLeinwand(t *testing.T) {
 
 // A-2a': dasselbe, Drücken und Loslassen im selben Bild (Helfer klick).
 func TestSitzungsQAHexDannKlickLeinwandEinBild(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00ff") // acht Ziffern: deckend (das Schild des Testtexts ist durchsichtig)
@@ -79,7 +79,7 @@ func TestSitzungsQAHexDannFarbfeld(t *testing.T) {
 // A-2c: Eingabe im Hex-Feld, dann Pipette. Die Pipette nimmt Schwarz (deckend); danach übernimmt der Fokuswechsel die
 // alte Eingabe darüber.
 func TestSitzungsQAHexDannPipette(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00ff")
@@ -100,7 +100,7 @@ func TestSitzungsQAHexDannPipette(t *testing.T) {
 
 // A-3: Menü per Maus geöffnet, während das Hex-Feld den Fokus hat: Esc muss das Menü schließen.
 func TestSitzungsQAHexFokusMenueEsc(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.klick(mittenPunkt(l.e.menue.titelRahmen[0]))
@@ -116,7 +116,7 @@ func TestSitzungsQAHexFokusMenueEsc(t *testing.T) {
 
 // A-5: Umschalt+Enter im Hex-Feld bei gewähltem Text.
 func TestSitzungsQAHexUmschaltEnter(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("00ff00")
@@ -129,7 +129,7 @@ func TestSitzungsQAHexUmschaltEnter(t *testing.T) {
 
 // A-7: F1 bei Fokus im Feld, dann Esc: Die Hilfetafel soll mit einem Esc schließen.
 func TestSitzungsQAHexFokusHilfeEsc(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.taste(key.NameF1, 0)
@@ -144,7 +144,7 @@ func TestSitzungsQAHexFokusHilfeEsc(t *testing.T) {
 
 // A-8: Fenster verliert den Fokus mitten in der Eingabe (Blick in ein anderes Fenster).
 func TestSitzungsQAHexFensterFokusWeg(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	vor := l.e.s.D.Stand()
@@ -159,7 +159,7 @@ func TestSitzungsQAHexFensterFokusWeg(t *testing.T) {
 
 // Lücke: Klick auf eine zuletzt benutzte Farbe (fünftes Feld) — erwartet grün.
 func TestSitzungsQAZuletztFeldKlick(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	l.tippe("123456")

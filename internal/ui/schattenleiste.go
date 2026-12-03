@@ -2,12 +2,12 @@
 
 package ui
 
-// Abschnitt „Shadow“ der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, Karte #363 Teil 2; neu gestaltet nach ADR-0031
-// Nachtrag 13, Karte #369): Kästchen „Shadow“ an/aus, bei an „Direction“ als Scheibe (Klicken oder Ziehen setzt die
-// Fallrichtung zum Zeiger, 15°-Raster, Umschalt frei; Pfeile ±15° mit Fokus), „Distance“ und „Softness“ als Regler
-// (0–40 bzw. 0–20 px mal Faktor, Ziehen ein Rückgängig-Schritt wie am Regler der Strichstärke) und „Color“, ein
-// Farbfeld, das den Reiter „Shadow“ des Farbwählers wählt. Die Logik steht in canvas (schatten.go); hier Lage, Zeichnen
-// und Klicks.
+// Einzelheiten des Schattens in der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, Karte #363 Teil 2; neu gestaltet nach
+// ADR-0031 Nachtrag 13, Karte #369; seit Nachtrag 17 Punkt 5, Karte #427, unter dem Kopf der Farbe, aufgeklappt über
+// „▸“ der Zeile Schatten): „Direction“ als Scheibe (Klicken oder Ziehen setzt die Fallrichtung zum Zeiger, 15°-Raster,
+// Umschalt frei; Pfeile ±15° mit Fokus), „Distance“ und „Softness“ als Regler (0–40 bzw. 0–20 px mal Faktor, Ziehen ein
+// Rückgängig-Schritt wie am Regler der Strichstärke). An und aus schaltet das Kästchen der Zeile Schatten, die Farbe ihr
+// Farbfeld (farbkopf.go). Die Logik steht in canvas (schatten.go); hier Lage, Zeichnen und Klicks.
 
 import (
 	"fmt"
@@ -18,7 +18,6 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
-	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/widget"
@@ -42,16 +41,12 @@ const scheibeDp = 56
 // schattenLeiste hält Knöpfe und Lagen des Abschnitts; die Rahmen sind Inhaltskoordinaten der Leiste beim letzten
 // Zeichnen (leer: nicht gezeigt), für Tests und den Zeiger.
 type schattenLeiste struct {
-	schalter widget.Clickable
-	scheibe  widget.Clickable // Tastaturfokus der Richtungsscheibe (Pfeile ±15°)
+	scheibe widget.Clickable // Tastaturfokus der Richtungsscheibe (Pfeile ±15°)
 	// stufe sind − und + neben den Reglern: [0] Länge, [1] Weich (Tastaturweg, Kritik K-4 #363b).
 	stufe [2][2]widget.Clickable
-	farbe widget.Clickable
 
-	schalterRahmen image.Rectangle
-	scheibeRahmen  image.Rectangle // Richtungsscheibe, zugleich Ziel ihrer Zeigerereignisse
-	stufeRahmen    [2][2]image.Rectangle
-	farbRahmen     image.Rectangle
+	scheibeRahmen image.Rectangle // Richtungsscheibe, zugleich Ziel ihrer Zeigerereignisse
+	stufeRahmen   [2][2]image.Rectangle
 	// laenge und weich sind die Regler, zugleich Ziele ihrer Zeigerereignisse.
 	laenge, weich image.Rectangle
 	zieht         int    // schattenRegler…: an diesem Regler wird gezogen
@@ -60,40 +55,27 @@ type schattenLeiste struct {
 
 // alle sind die gezeigten Knöpfe (fokussierterKnopf).
 func (k *schattenLeiste) alle() []*widget.Clickable {
-	if k.schalterRahmen.Empty() {
+	if k.scheibeRahmen.Empty() {
 		return nil
 	}
-	a := []*widget.Clickable{&k.schalter}
-	if !k.farbRahmen.Empty() {
-		a = append(a, &k.scheibe, &k.stufe[0][0], &k.stufe[0][1], &k.stufe[1][0], &k.stufe[1][1], &k.farbe)
-	}
-	return a
+	return []*widget.Clickable{&k.scheibe, &k.stufe[0][0], &k.stufe[0][1], &k.stufe[1][0], &k.stufe[1][1]}
 }
 
 // leeren vergisst die Lagen vor dem Zeichnen (zeichneSeitenleiste).
 func (k *schattenLeiste) leeren() {
-	k.schalterRahmen, k.farbRahmen, k.laenge, k.weich = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	k.laenge, k.weich = image.Rectangle{}, image.Rectangle{}
 	k.scheibeRahmen, k.stufeRahmen, k.richtText = image.Rectangle{}, [2][2]image.Rectangle{}, ""
 }
 
 // schattenAuswerten verarbeitet Klicks und Ziehen des Abschnitts; während des Speicherns ruht das Bearbeiten.
 func (e *editor) schattenAuswerten(gtx layout.Context) {
 	k := &e.schattenL
-	if k.schalter.Clicked(gtx) && e.seiteAn() {
-		e.s.SchalteSchatten()
-	}
 	for i := range k.stufe {
 		for j, dir := range []int{-1, 1} {
 			if k.stufe[i][j].Clicked(gtx) && e.seiteAn() {
 				e.s.SchattenWertStufe(i == 1, dir)
 			}
 		}
-	}
-	if k.farbe.Clicked(gtx) && e.seiteAn() && e.s.SetzeFeld(canvas.FeldSchatten) {
-		// Der Farbwähler wirkt jetzt auf den Schatten (Reiter „Shadow“): Abschnitt „Farbe“ aufklappen und ins Bild
-		// rollen, wie ein Klick aufs Farbpaar links (F-817).
-		e.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true
-		gtx.Execute(op.InvalidateCmd{})
 	}
 	e.schattenReglerAuswerten(gtx, &k.laenge, schattenReglerLaenge)
 	e.schattenReglerAuswerten(gtx, &k.weich, schattenReglerWeich)
@@ -193,32 +175,13 @@ func (e *editor) schattenZiehen(art int, p f32.Point, frei bool) {
 	e.s.SchattenZugSetze(sch)
 }
 
-// zeichneSchattenLeiste zeichnet den Abschnitt ab y und liefert das neue y.
-func (e *editor) zeichneSchattenLeiste(gtx layout.Context, x, y, breite, spalte int) int {
+// zeichneSchattenEinzelheiten zeichnet Richtung, Abstand und Weichheit ab y und liefert das neue y (nur bei
+// eingeschaltetem Schatten und aufgeklappter Zeile, zeichneSeitenleiste).
+func (e *editor) zeichneSchattenEinzelheiten(gtx layout.Context, x, y, breite, spalte int) int {
 	k := &e.schattenL
 	sch := e.s.Schatten()
-	hoch := gtx.Dp(26)
 	beschrift := func(text string, y int) {
 		e.seiteText(gtx, text, 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
-	}
-
-	// Kästchen mit Wort, wie „Show agent captures“ der Bibliothek (ADR-0031 Nachtrag 13 Punkt 2): Kästchen und Wort
-	// sind eine Klickfläche.
-	q := gtx.Dp(18)
-	kr := image.Rect(x, y+(hoch-q)/2, x+q, y+(hoch-q)/2+q)
-	if e.s.Gemischt(canvas.EigSchatten) { // nur ein Teil der gewählten hat einen Schatten (ADR-0039 Nachtrag 4)
-		zeichneKaestchenTeils(gtx, kr)
-	} else {
-		zeichneKaestchen(gtx, kr, sch.An)
-	}
-	e.seiteText(gtx, i18n.TK("shadow", "Shadow"), 13, farbeText, image.Pt(kr.Max.X+gtx.Dp(8), y+gtx.Dp(4)),
-		breite-q-gtx.Dp(8), 1)
-	r := image.Rect(x, y, x+spalte+gtx.Dp(40), y+hoch)
-	k.schalterRahmen = r
-	e.knopfAn(gtx, &k.schalter, r)
-	y += hoch + gtx.Dp(10)
-	if !sch.An {
-		return y
 	}
 
 	// Richtung als Scheibe, rechts daneben der Lichtwinkel als Zahl (ADR-0031 Nachtrag 13 Punkt 3).
@@ -239,14 +202,7 @@ func (e *editor) zeichneSchattenLeiste(gtx layout.Context, x, y, breite, spalte 
 	y = e.zeichneSchattenRegler(gtx, &k.laenge, 0, i18n.TK("shadow", "Distance"), sch.Laenge, laengeBis, x, y, breite, spalte)
 	y = e.zeichneSchattenRegler(gtx, &k.weich, 1, i18n.TK("shadow", "Softness"), sch.Weich, weichBis, x, y, breite, spalte)
 
-	// Farbfeld
-	beschrift(i18n.TK("shadow", "Color"), y)
-	r = image.Rect(x+spalte, y, x+spalte+hoch, y+hoch)
-	k.farbRahmen = r
-	e.farbFeld(gtx, e.s.Farbe(canvas.FeldSchatten), r, e.s.AktivesFeld() == canvas.FeldSchatten, k.farbe.Hovered())
-	e.zweiteFarbe(gtx, canvas.FeldSchatten, r)
-	e.knopfAn(gtx, &k.farbe, r)
-	return y + hoch + gtx.Dp(10)
+	return y + gtx.Dp(4)
 }
 
 // zeichneSchattenRegler zeichnet eine Zeile mit Beschriftung, − , Regler (Wert w von 0 bis bis), + und Wert in px;

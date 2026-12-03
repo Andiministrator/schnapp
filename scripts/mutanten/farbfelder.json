@@ -157,8 +157,8 @@
     "name": "FH1 Schwelle ohne Farbfelder (F-839, D-9)",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "+e.farbfelderHoehe(gtx, breite)",
-    "neu": ""
+    "alt": "farbBedarf += gtx.Dp(unit.Dp(farbwaehlerHoeheDp)) + e.farbfelderHoehe(gtx, breite)",
+    "neu": "farbBedarf += gtx.Dp(unit.Dp(farbwaehlerHoeheDp))"
   },
   {
     "name": "FH2 Höhe der Farbfelder ohne Abstand (F-839, D-9)",

@@ -1,12 +1,5 @@
 [
   {
-    "name": "F359-1 Füllfeld rechts auch ohne Füllung",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tif fuellbar {\n\t\tfelder = append(felder, canvas.FeldFuellung)",
-    "neu": "\tif true {\n\t\tfelder = append(felder, canvas.FeldFuellung)"
-  },
-  {
     "name": "F359-2 Füllfeld links auch ohne Füllung",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
@@ -14,24 +7,10 @@
     "neu": "\tif true {\n\t\t// Die Füllung liegt hinten"
   },
   {
-    "name": "F359-4 Keine fehlt in den Farbfeldern",
-    "datei": "internal/ui/farbfelder.go",
-    "paket": "./internal/ui",
-    "alt": "func (e *editor) keineZeigen() bool { return e.s.KeineMoeglich() }",
-    "neu": "func (e *editor) keineZeigen() bool { return false }"
-  },
-  {
     "name": "F359-5 Reiter Füllung heißt Farbe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
     "alt": "\tif f == canvas.FeldFuellung {\n\t\treturn fuellung\n",
     "neu": "\tif f == canvas.FeldFuellung && false {\n\t\treturn fuellung\n"
-  },
-  {
-    "name": "F359-6 keine nicht angemeldet",
-    "datei": "internal/ui/farbfelder.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tzeichneKeine(gtx, rk)\n\t\te.knopfAn(gtx, c, rk)\n",
-    "neu": "\t\tzeichneKeine(gtx, rk)\n"
   }
 ]

@@ -98,17 +98,22 @@ func TestFarbwaehlerErreichbarInNiedrigenFenstern(t *testing.T) {
 	}
 }
 
-// Ein hohes Fenster rollt nicht: kein Überstand, das Mausrad bleibt ohne Wirkung, ganz oben. Seit dem Abschnitt
-// „Shadow“ (Karte #363, eine Zeile mehr) rollt das Startfenster 1200×800 mit offenen Ebenen um wenige Pixel; ab 850 nicht.
+// Ein hohes Fenster rollt nicht: kein Überstand, das Mausrad bleibt ohne Wirkung, ganz oben.
 func TestHohesFensterRolltNicht(t *testing.T) {
 	l, _ := ebenenLauf(t)
 	roll := &l.e.seite.roll
-	for _, h := range []int{950, 1000, 1200} { // seit „Palette“ (ADR-0021 Nachtrag 29) ab 900, seit „Fixed width“ (Nachtrag 30) ab 950
-		l.fenst = image.Pt(1200, h)
+	// Mit aufgeklapptem Farbwähler seit „Palette“ (ADR-0021 Nachtrag 29) ab 900, seit „Fixed width“ (Nachtrag 30) ab
+	// 950, seit dem Kopf der Farbe (ADR-0031 Nachtrag 17) ab 1000; zugeklappt, wie beim Start, schon das Startfenster.
+	for _, f := range []struct {
+		h   int
+		auf bool
+	}{{1000, true}, {1200, true}, {800, false}} {
+		l.e.seite.fk.auf = f.auf
+		l.fenst = image.Pt(1200, f.h)
 		l.setle()
 		l.rolle(500)
 		if roll.rollMax != 0 || roll.rollen != 0 {
-			t.Errorf("Höhe %d: rollMax %d, rollen %d, Soll beide 0", h, roll.rollMax, roll.rollen)
+			t.Errorf("Höhe %d, Wähler auf %v: rollMax %d, rollen %d, Soll beide 0", f.h, f.auf, roll.rollMax, roll.rollen)
 		}
 	}
 }
@@ -143,9 +148,9 @@ func TestTabRolltFokusInsBild(t *testing.T) {
 	if got := l.e.eingaben(); got[0] != &se.fw.hex || got[1] != &se.fw.deckkraft || got[2] != &l.e.ebenen.deck {
 		t.Errorf("Reihenfolge der Eingabefelder geändert: %v", got)
 	}
-	l.fokusiere(&se.paar[paarVorn])
-	if !l.imSichtfeld(se.paarRahmen[paarVorn]) {
-		t.Errorf("Farbpaar %v nicht im Bild %v (Versatz %d)", se.paarRahmen[paarVorn], roll.sicht, roll.rollen)
+	l.fokusiere(&se.fk.zeile[0])
+	if !l.imSichtfeld(se.fk.zeilRahmen[0]) {
+		t.Errorf("Kopf der Farbe %v nicht im Bild %v (Versatz %d)", se.fk.zeilRahmen[0], roll.sicht, roll.rollen)
 	}
 }
 

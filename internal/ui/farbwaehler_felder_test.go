@@ -53,7 +53,7 @@ func (l *menueLauf) tabTaste(m key.Modifiers) {
 // und löst die Texteingabe nicht aus ihrer Bahn. Heute fängt der Editor Tab während der Texteingabe ab (F-153), auch
 // wenn der Fokus in einem Eingabefeld der Leiste liegt.
 func TestTabImHexFeldWaehrendTexteingabe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.textEingabeStarten()
 	l.klick(mittenPunkt(fw.hex.rahmen))
@@ -68,7 +68,7 @@ func TestTabImHexFeldWaehrendTexteingabe(t *testing.T) {
 
 // F-574 (Tab, Deckkraft): dasselbe im Deckkraft-Feld, mit Umschalt rückwärts.
 func TestUmschaltTabImDeckkraftFeldWaehrendTexteingabe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.textEingabeStarten()
 	l.klick(mittenPunkt(fw.deckkraft.rahmen))
@@ -84,7 +84,7 @@ func TestUmschaltTabImDeckkraftFeldWaehrendTexteingabe(t *testing.T) {
 // F-574 (Rücktaste): Im unberührten Deckkraft-Feld löscht die Rücktaste die Ziffer, nicht das Prozentzeichen mit
 // dem Leerzeichen; das gewählte Objekt bleibt.
 func TestRuecktasteImUnberuehrtenDeckkraftFeld(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.deckkraft.rahmen))
 	if !l.fokus(&fw.deckkraft) {
@@ -105,7 +105,7 @@ func TestRuecktasteImUnberuehrtenDeckkraftFeld(t *testing.T) {
 // F-574 (Fokus nil): Verschwindet der Farbabschnitt bei Fokus im Feld (Fenster wird zu schmal, die Leiste klappt
 // selbst ein), geht der Fokus an die Leinwand statt ins Leere.
 func TestFokusWennFarbabschnittVerschwindet(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(fw.hex.rahmen))
 	if !l.fokus(&fw.hex) {
@@ -124,7 +124,7 @@ func TestFokusWennFarbabschnittVerschwindet(t *testing.T) {
 // F-574 (Zeiger-Cancel): Bricht das System ein Ziehen in der Farbfläche ab (pointer.Cancel), stellt die Oberfläche die
 // Farbe wie vor dem Ziehen her, beendet den Zug und lässt keinen Rückgängig-Schritt zurück.
 func TestZeigerCancelImFarbzug(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
 	l.klick(mittenPunkt(l.e.seite.ff.rahmen[0])) // Rot, deckend: Ausgang
 	vor, stand := l.textHintergrund(), l.e.s.D.Stand()
@@ -150,7 +150,7 @@ func TestZeigerCancelImFarbzug(t *testing.T) {
 // nächste getippte Buchstabe landet im Text, nicht im Leeren.
 func TestTabAusFeldGibtLeinwandFokusWaehrendTexteingabe(t *testing.T) {
 	for _, m := range []key.Modifiers{0, key.ModShift} {
-		l := neuerMenueLauf(t, image.Pt(1200, 800))
+		l := neuerMenueLauf(t, image.Pt(1200, 900))
 		fw := &l.e.seite.fw
 		l.textEingabeStarten()
 		vor, _ := l.e.s.TextObjekt()

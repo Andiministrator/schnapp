@@ -48,6 +48,9 @@ func neuerMenueLauf(t *testing.T, fenster image.Point) *menueLauf {
 	e.s.Auswahl = id
 	// Aktives Feld Füllung (ADR-0021 Nachtrag 11): Die Farbwähler-Tests färben das Schild des Testtexts, wie vor #219.
 	e.s.SetzeFeld(canvas.FeldFuellung)
+	// Der Farbwähler ist im Fenster zu Beginn zugeklappt (ADR-0031 Nachtrag 17 Punkt 4); die Tests des Wählers brauchen
+	// ihn offen. TestFarbkopfStartZu prüft den Start ohne diese Zeile.
+	e.seite.fk.auf = true
 	e.bildNeu()
 	l := &menueLauf{t: t, e: e, r: new(input.Router), ops: new(op.Ops), fenst: fenster, id: id}
 	l.bild()

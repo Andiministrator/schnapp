@@ -3,7 +3,7 @@
 package ui
 
 // Farbwähler im Abschnitt „Farbe“ der rechten Leiste (ADR-0031 Nachtrag 5, Bedeutung ADR-0021 Nachtrag 9): Farbfläche,
-// Raster der zuletzt benutzten Farben (darunter die eigenen Farbfelder, farbfelder.go, ADR-0021 Nachtrag 24; die Pipette steht in der Zeile des Farbpaars), Farbton- und
+// Raster der zuletzt benutzten Farben (darunter die eigenen Farbfelder, farbfelder.go, ADR-0021 Nachtrag 24; die Pipette steht in der Zeile darüber, ADR-0031 Nachtrag 17), Farbton- und
 // Deckkraft-Regler, Eingaben für Hex und Deckkraft. Was eine Lage oder Eingabe bewirkt, entscheidet canvas.Sitzung; hier stehen Lage, Bilder und Ereignisse.
 
 import (
@@ -11,7 +11,6 @@ import (
 	"image"
 	"image/color"
 	"math"
-	"slices"
 	"strconv"
 	"unicode"
 	"unicode/utf8"
@@ -634,7 +633,7 @@ func (e *editor) zeichneFarbwaehler(gtx layout.Context, x, y, breite, spalte int
 	fw := &k.fw
 	aktuell, hsv := e.s.AktuelleFarbe(), e.s.FarbeHSV()
 	q, abst := gtx.Dp(24), gtx.Dp(6)
-	y = e.zeichneFarbpaarZeile(gtx, x, y, breite, q)
+	y = e.zeichnePipettenZeile(gtx, x, y, breite, q)
 	raster := 2*q + abst
 	hoch := 4*q + 3*abst
 
@@ -705,94 +704,30 @@ func (e *editor) zeichneFarbwaehler(gtx layout.Context, x, y, breite, spalte int
 	return e.zeichneFarbfelder(gtx, x, y+fh+gtx.Dp(farbfelderAbstandDp), breite)
 }
 
-// zeichneFarbpaarZeile zeichnet über dem Farbwähler die Reiter der Farbfelder (ADR-0031 Nachtrag 13, Karte #369; vorher
-// das Farbpaar mit dem Namen des aktiven Felds, ADR-0021 Nachtrag 23): je Feld ein Reiter mit Farbmuster und Namen —
-// „Farbe“, „Füllung“ (nur, wo es eine gibt), „Schatten“ (nur, wenn er an ist) —, der Reiter des Felds, das der Farbwähler
-// bearbeitet, hervorgehoben; zwischen Farbe und Füllung Tauschen, rechts die Pipette. „Keine“ steht seitdem vorn in den
-// Farbfeldern (zeichneFarbfelder). Bei den Bildeffekten (ADR-0060 Nachtrag 7 Punkt 3) stehen nur die Reiter „Rahmen“
-// und „Schatten“ der eingeschalteten Effekte da, ohne Tauschen. Liefert das neue y.
-func (e *editor) zeichneFarbpaarZeile(gtx layout.Context, x, y, breite, q int) int {
-	k := &e.seite
-	aktiv := e.s.AktivesFeld()
-	fuellbar, schatten := e.s.Fuellbar(), e.s.Schatten().An
-	h, abst, tauschB := gtx.Dp(28), gtx.Dp(4), gtx.Dp(18)
-	for i := range k.paarRahmen {
-		k.paarRahmen[i] = image.Rectangle{}
+// zeichnePipettenZeile zeichnet über der Farbfläche des aufgeklappten Wählers eine Zeile: links der Name des Ziels, das
+// der Wähler ändert, rechts die Pipette (ADR-0031 Nachtrag 17 Punkt 4; vorher die Reiter der Farbziele, Nachtrag 13).
+// Liefert das neue y.
+func (e *editor) zeichnePipettenZeile(gtx layout.Context, x, y, breite, q int) int {
+	fw := &e.seite.fw
+	fw.pipRahmen = image.Rect(x+breite-q, y, x+breite, y+q)
+	name := e.farbzielName(e.s.AktivesFeld())
+	e.seiteText(gtx, name, 12, farbeNebentext, image.Pt(x, y+(q-gtx.Dp(16))/2), max(0, fw.pipRahmen.Min.X-x-gtx.Dp(8)), 1)
+	// Pipette rechts (Karte #318): Sie holt eine Farbe für das aktive Feld.
+	r, an := fw.pipRahmen, e.s.PipetteLaeuft() || e.bfarbe.laeuft // auch während der Farbwahl über KWin (F-1139)
+	grund, rnd := farbeGrund, farbeLinie
+	switch {
+	case an:
+		grund, rnd = farbeAuswahl, farbeAuswahl
+	case fw.pipette.Hovered():
+		rnd = farbeNebentext
 	}
-	k.reiterAktiv = image.Rectangle{}
-	fw := &k.fw
-	fw.pipRahmen = image.Rect(x+breite-q, y+(h-q)/2, x+breite, y+(h-q)/2+q)
-	ende := fw.pipRahmen.Min.X - gtx.Dp(8)
-	felder := []canvas.Farbfeld{canvas.FeldVordergrund}
-	if fuellbar {
-		felder = append(felder, canvas.FeldFuellung)
-	}
-	if schatten {
-		felder = append(felder, canvas.FeldSchatten)
-	}
-	if effekte := e.s.Seitenleiste().Bildeffekte; effekte { // Reiter der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
-		be := e.s.D.Bildeffekte()
-		fuellbar, schatten, felder = false, false, nil
-		if be.Rahmen > 0 {
-			felder = append(felder, canvas.FeldRahmen)
-		}
-		if be.Schatten.An {
-			felder = append(felder, canvas.FeldBildschatten)
-		}
-	}
-	frei := ende - x - (len(felder)-1)*abst
-	if fuellbar {
-		frei -= tauschB + abst
-	}
-	breiten := farbReiterBreiten(frei, func(f canvas.Farbfeld) int {
-		return gtx.Dp(farbReiterRandDp) + e.feldTextBreite(gtx, e.farbzielName(f), 12)
-	}, felder)
-	px := x
-	reiter := func(i int, f canvas.Farbfeld) {
-		w := breiten[slices.Index(felder, f)]
-		r := image.Rect(px, y, px+w, y+h)
-		k.paarRahmen[i] = r
-		e.zeichneFarbReiter(gtx, &k.paar[i], r, f, e.farbzielName(f), aktiv == f)
-		px = r.Max.X + abst
-	}
-	for _, f := range felder {
-		switch f {
-		case canvas.FeldRahmen:
-			reiter(paarEffRahmen, f)
-		case canvas.FeldBildschatten:
-			reiter(paarEffSchatten, f)
-		}
-	}
-	if slices.Contains(felder, canvas.FeldVordergrund) {
-		reiter(paarVorn, canvas.FeldVordergrund)
-	}
-	if fuellbar {
-		k.paarRahmen[paarTausch] = image.Rect(px, y+(h-tauschB)/2, px+tauschB, y+(h-tauschB)/2+tauschB)
-		e.tauschKnopf(gtx, &k.paar[paarTausch], k.paarRahmen[paarTausch])
-		px += tauschB + abst
-		reiter(paarFuellung, canvas.FeldFuellung)
-	}
-	if schatten {
-		reiter(paarSchatten, canvas.FeldSchatten)
-	}
-	// Pipette rechts in der Zeile (Karte #318): Sie holt eine Farbe für das aktive Feld.
-	{
-		r, an := fw.pipRahmen, e.s.PipetteLaeuft() || e.bfarbe.laeuft // auch während der Farbwahl über KWin (F-1139)
-		grund, rnd := farbeGrund, farbeLinie
-		switch {
-		case an:
-			grund, rnd = farbeAuswahl, farbeAuswahl
-		case fw.pipette.Hovered():
-			rnd = farbeNebentext
-		}
-		paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
-		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
-		seite := r.Dx() - 2*gtx.Dp(2)
-		zeichneSymbol(gtx, icons.Pipette, r.Min.Add(image.Pt(gtx.Dp(2), gtx.Dp(2))), seite, farbeText, farbeAkzent)
-		e.knopfAn(gtx, &fw.pipette, r)
-		fw.pipHinweis = fw.pipette.Hovered() || gtx.Focused(&fw.pipette) // Hinweis in der Fußzeile (F-1139)
-	}
-	return y + h + gtx.Dp(10)
+	paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
+	paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+	seite := r.Dx() - 2*gtx.Dp(2)
+	zeichneSymbol(gtx, icons.Pipette, r.Min.Add(image.Pt(gtx.Dp(2), gtx.Dp(2))), seite, farbeText, farbeAkzent)
+	e.knopfAn(gtx, &fw.pipette, r)
+	fw.pipHinweis = fw.pipette.Hovered() || gtx.Focused(&fw.pipette) // Hinweis in der Fußzeile (F-1139)
+	return y + q + gtx.Dp(10)
 }
 
 // pipettenHinweis ist der Hinweis an der Pipette: Klick nimmt aus dem Bild, Umschalt+Klick vom ganzen Bildschirm.
@@ -801,66 +736,8 @@ func pipettenHinweis() string {
 		kuerzelText(aktBildschirmFarbe) + ")"
 }
 
-// zeichneFarbReiter zeichnet einen Reiter des Farbziels in r: Farbmuster (Schachbrett unter Durchsichtigem, roter
-// Schrägstrich bei „keine“) und Name; aktiv mit heller Fläche, grünem Rand und grüner Unterkante (Grün heißt aktiv,
-// Orange bleibt dem Fokus).
-func (e *editor) zeichneFarbReiter(gtx layout.Context, c *widget.Clickable, r image.Rectangle, feld canvas.Farbfeld, name string, aktiv bool) {
-	farbe := e.s.Farbe(feld)
-	rnd, text := farbeLinie, farbeNebentext
-	switch {
-	case aktiv:
-		paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
-		rnd, text = farbeAuswahl, farbeText
-	case c.Hovered():
-		rnd = farbeNebentext
-	}
-	paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
-	if aktiv {
-		paint.FillShape(gtx.Ops, farbeAuswahl, clip.Rect(image.Rect(r.Min.X, r.Max.Y-gtx.Dp(3), r.Max.X, r.Max.Y)).Op())
-		e.seite.reiterAktiv = r
-	}
-	sq := gtx.Dp(12)
-	mr := image.Rect(r.Min.X+gtx.Dp(5), r.Min.Y+(r.Dy()-sq)/2, r.Min.X+gtx.Dp(5)+sq, r.Min.Y+(r.Dy()-sq)/2+sq)
-	if feld == canvas.FeldVordergrund { // Ring für Strich und Schrift, volles Quadrat für Flächen (ADR-0021 Nachtrag 29)
-		e.farbRing(gtx, farbe, mr, false, false)
-	} else {
-		e.farbFeld(gtx, farbe, mr, false, false)
-	}
-	if farbe.A == 0 {
-		zeichneKeine(gtx, mr)
-	}
-	e.zweiteFarbe(gtx, feld, mr)
-	tx := mr.Max.X + gtx.Dp(4)
-	e.seiteText(gtx, name, 12, text, image.Pt(tx, r.Min.Y+(r.Dy()-gtx.Dp(16))/2), max(0, r.Max.X-gtx.Dp(2)-tx), 1)
-	e.knopfAn(gtx, c, r)
-}
-
-// farbReiterRandDp ist, was ein Reiter neben seinem Namen braucht: Rand, Farbmuster, Abstand, Rand (5 + 12 + 4 + 3).
-const farbReiterRandDp = 24
-
-// farbReiterBreiten verteilt frei Pixel auf die Reiter der Felder: Jeder bekommt, was sein Name braucht (bedarf), der
-// Rest geht zu gleichen Teilen dazu; reicht frei nicht, gleich breit (die Namen kürzt dann die Leiste mit „…“).
-func farbReiterBreiten(frei int, bedarf func(canvas.Farbfeld) int, felder []canvas.Farbfeld) []int {
-	b := make([]int, len(felder))
-	summe := 0
-	for i, f := range felder {
-		b[i] = bedarf(f)
-		summe += b[i]
-	}
-	if summe > frei {
-		for i := range b {
-			b[i] = max(0, frei/len(felder))
-		}
-		return b
-	}
-	for i := range b {
-		b[i] += (frei - summe) / len(felder)
-	}
-	return b
-}
-
-// farbReiterName ist der Name des Reiters zum Feld f (Karte #359, ADR-0031 Nachtrag 13), für Vordergrund und Füllung
-// nach dem Werkzeug w, wenn art (ADR-0021 Nachtrag 29 Punkt 2).
+// farbReiterName ist der Name des Felds f beim Werkzeug w, wenn art (ADR-0031 Nachtrag 17 Punkt 2, vorher ADR-0021
+// Nachtrag 29 Punkt 2): derselbe wie die Zeile im Kopf des Abschnitts Farbe.
 func farbReiterName(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
 	switch f {
 	case canvas.FeldSchatten, canvas.FeldBildschatten:
@@ -878,32 +755,27 @@ func farbReiterName(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
 	return vorn
 }
 
-// farbzielNamen sind die Namen von Vordergrund und Füllung beim Werkzeug w (ADR-0021 Nachtrag 29 Punkt 2); ohne
-// Füllung ist der zweite der allgemeine. Werkzeuge ohne eigene Namen heißen „Farbe“ und „Füllung“.
+// farbzielNamen sind die Namen von Vordergrund und Füllung beim Werkzeug w nach der Regel „Rand = Umrandung, Füllung =
+// Fläche innen“ (ADR-0031 Nachtrag 17 Punkt 2, wie canvas.FarbZeilen): Bei Pfeil, Freihand, Textmarker und Nummer ist
+// der Vordergrund das Objekt selbst, also die Füllung. Werkzeuge ohne eigene Namen heißen „Farbe“ und „Füllung“.
 func farbzielNamen(w canvas.Werkzeug) (vorn, fuellung string) {
 	fuellung = i18n.TK("color field", "Fill")
 	switch w {
-	case canvas.WerkzeugKasten, canvas.WerkzeugEllipse:
-		return i18n.TK("color field", "Outline"), fuellung
-	case canvas.WerkzeugPfeil, canvas.WerkzeugFreihand:
-		return i18n.TK("color field", "Line"), fuellung
-	case canvas.WerkzeugText:
-		return i18n.TK("color field", "Text"), i18n.TK("color field", "Background")
-	case canvas.WerkzeugSprechblase:
-		return i18n.TK("color field", "Text"), i18n.TK("color field", "Bubble")
-	case canvas.WerkzeugNummer:
-		return i18n.TK("color field", "Circle"), fuellung
+	case canvas.WerkzeugKasten, canvas.WerkzeugEllipse, canvas.WerkzeugLupe:
+		return farbzielText(canvas.ZielRand), fuellung
+	case canvas.WerkzeugPfeil, canvas.WerkzeugFreihand, canvas.WerkzeugTextmarker, canvas.WerkzeugNummer:
+		return fuellung, fuellung
+	case canvas.WerkzeugText, canvas.WerkzeugSprechblase:
+		return farbzielText(canvas.ZielSchrift), fuellung
 	case canvas.WerkzeugStempel:
-		return i18n.TK("color field", "Symbol"), i18n.TK("color field", "Badge")
-	case canvas.WerkzeugLupe:
-		return i18n.TK("color field", "Frame"), fuellung
+		return farbzielText(canvas.ZielZeichen), fuellung
 	case canvas.WerkzeugSpotlight:
-		return i18n.TK("color field", "Outline"), i18n.TK("color field", "Dimming")
+		return farbzielText(canvas.ZielRand), farbzielText(canvas.ZielAbdunklung)
 	}
-	return i18n.TK("color field", "Color"), fuellung
+	return farbzielText(canvas.ZielFarbe), fuellung
 }
 
-// farbzielName ist der Name des Felds f für die Farbwahl der Sitzung (Reiter und Hinweise am Farbpaar).
+// farbzielName ist der Name des Felds f für die Farbwahl der Sitzung (Pipettenzeile und Hinweise am Farbpaar).
 func (e *editor) farbzielName(f canvas.Farbfeld) string {
 	w, art := e.s.FarbzielArt()
 	return farbReiterName(f, w, art)

@@ -30,7 +30,8 @@ const (
 type FarbZeile struct {
 	Feld        Farbfeld
 	Name        FarbzielName
-	Abschaltbar bool        // das Kästchen schaltet zwischen der Farbe und „keine“ (Punkt 3)
+	Abschaltbar bool        // die Zeile hat ein Kästchen: es schaltet zwischen der Farbe und „keine“ (Punkt 3)
+	Gesperrt    bool        // das Kästchen steht, lässt sich aber nicht schalten (letztes Sichtbares, Punkt 10 c)
 	An          bool        // Kästchen an: die Farbe ist sichtbar (Deckkraft > 0) bzw. der Schatten/Effekt an
 	Farbe       color.NRGBA // Farbe des Felds (auch aus: der Farbton bleibt, nur die Deckkraft ist 0)
 }
@@ -63,8 +64,8 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 		// Rand und Füllung nicht beide aus: das Kästchen des letzten sichtbaren ist gesperrt (ADR-0031 Nachtrag 17
 		// Punkt 10 c, Q-6); aus lässt es sich immer wieder einschalten.
 		rand, fl := zeile(FeldVordergrund, ZielRand, true), zeile(FeldFuellung, ZielFuellung, true)
-		rand.Abschaltbar = !rand.An || fl.An
-		fl.Abschaltbar = !fl.An || rand.An
+		rand.Gesperrt = rand.An && !fl.An
+		fl.Gesperrt = fl.An && !rand.An
 		z = append(z, rand, fl)
 	case w == WerkzeugPfeil || w == WerkzeugFreihand || w == WerkzeugTextmarker || w == WerkzeugNummer:
 		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
@@ -107,7 +108,7 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 			z, gefunden = x, true
 		}
 	}
-	if !gefunden || !z.Abschaltbar {
+	if !gefunden || !z.Abschaltbar || z.Gesperrt {
 		return false
 	}
 	switch f {

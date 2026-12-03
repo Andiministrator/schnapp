@@ -1,38 +1,38 @@
 [
   {
     "name": "FK1 Klick klappt den Abschnitt Farbe nicht auf",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.seite.farbeZu = false\n",
-    "neu": "\n"
+    "alt": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true",
+    "neu": "\te.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, true, true"
   },
   {
     "name": "FK2 Klick nimmt den Ebenen den Vorrang nicht",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.ebenen.vorrang = false\n\t\te.seite.farbeZeigen = true\n",
-    "neu": "\t\te.seite.farbeZeigen = true\n"
+    "alt": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true",
+    "neu": "\te.seite.farbeZu, e.seite.farbeZeigen, e.seite.fk.auf = false, true, true"
   },
   {
     "name": "FK3 Klick rollt nicht ins Bild",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.seite.farbeZeigen = true\n",
-    "neu": "\n"
+    "alt": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true",
+    "neu": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.fk.auf = false, false, true"
   },
   {
     "name": "FK4 offene Leiste öffnet wieder die Liste (alter Stand)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.seite.farbeZu = false",
-    "neu": "\tif e.seiteZu && seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.seite.farbeZu = false"
+    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()",
+    "neu": "\tif e.seiteZu && seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()"
   },
   {
     "name": "FK5 schmales Fenster öffnet keine Liste",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.seite.farbeZu = false",
-    "neu": "\tif e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.seite.farbeZu = false"
+    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()",
+    "neu": "\tif e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()"
   },
   {
     "name": "FK6 Rollziel wird nicht gesetzt",
@@ -54,5 +54,12 @@
     "paket": "./internal/ui",
     "alt": "\tif !k.ziel.Empty() {\n\t\tk.rollen = rollZeige(",
     "neu": "\tif false && !k.ziel.Empty() {\n\t\tk.rollen = rollZeige("
+  },
+  {
+    "name": "FK9 Klick klappt den Farbwähler nicht auf (Karte #428)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true",
+    "neu": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true"
   }
 ]

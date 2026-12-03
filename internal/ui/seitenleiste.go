@@ -31,7 +31,7 @@ import (
 // zwei Regler, Felder) und der kleinste Ebenen-Abschnitt ohne Hinweis (zeichneEbenen: Trennlinie, Kopf, Deckkraft,
 // eine Zeile, Knöpfe, drei Zeilen Hinweis).
 const (
-	farbwaehlerHoeheDp = 238 // bis unter Hex und Deckkraft, seit #369 mit der Zeile der Reiter (28 + 10, vorher Farbpaar 24 + 10); die Farbfelder darunter rechnet farbfelderHoehe (#364)
+	farbwaehlerHoeheDp = 234 // aufgeklappter Wähler bis unter Hex und Deckkraft, mit der Zeile der Pipette (24 + 10; seit #428 statt der Reiter 28 + 10); die Farbfelder darunter rechnet farbfelderHoehe (#364), den Kopf farbkopfHoeheDp
 	ebenenMindestDp    = 230
 )
 
@@ -59,31 +59,15 @@ type seitenKnoepfe struct {
 	farbeKopf    widget.Clickable // Überschrift „Farbe“: klappt den Abschnitt ein und aus (ADR-0032 Punkt 6)
 	farbeZu      bool
 	farbeZeigen  bool // nächstes Bild: den Abschnitt Farbe ins Bild rollen (Klick aufs Farbpaar links, F-817)
-	// Reiter über dem Farbwähler (ADR-0031 Nachtrag 13): Vordergrund, Füllung, Tauschen, Keine (vorn in den
-	// Farbfeldern), Schatten; Rahmen für Tests (leer: nicht gezeigt).
-	paar        [7]widget.Clickable
-	paarRahmen  [7]image.Rectangle
-	reiterAktiv image.Rectangle // hervorgehobener Reiter beim letzten Zeichnen (Tests, F-879)
-	roll        rollZustand     // Rollen der Leiste bei wenig Höhe (ADR-0031 Nachtrag 8, F-598)
+	// Kopf des Abschnitts Farbe (ADR-0031 Nachtrag 17, Karte #428): Vorschau, Zeilen je Farbziel, ⇄; ersetzt die
+	// Reiter (Nachtrag 13) und „Keine“ in den Farbfeldern.
+	fk   farbKopf
+	roll rollZustand // Rollen der Leiste bei wenig Höhe (ADR-0031 Nachtrag 8, F-598)
 }
-
-// Plätze in seitenKnoepfe.paar.
-const (
-	paarVorn = iota
-	paarFuellung
-	paarTausch
-	paarKeine
-	paarSchatten
-	paarEffRahmen   // Reiter „Border“ der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3)
-	paarEffSchatten // Reiter „Shadow“ der Bildeffekte
-)
 
 // alle sind die Knöpfe der Leiste (Tastaturfokus, editor.fokussierterKnopf).
 func (k *seitenKnoepfe) alle() []*widget.Clickable {
-	var a []*widget.Clickable
-	for i := range k.paar {
-		a = append(a, &k.paar[i])
-	}
+	a := k.fk.alle()
 	for i := range k.farben {
 		a = append(a, &k.farben[i])
 	}
@@ -166,27 +150,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 		}
 	}
 	e.farbfelderAuswerten(gtx)
-	if k.paar[paarVorn].Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldVordergrund)
-	}
-	if k.paar[paarFuellung].Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldFuellung)
-	}
-	if k.paar[paarSchatten].Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldSchatten)
-	}
-	if k.paar[paarEffRahmen].Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldRahmen)
-	}
-	if k.paar[paarEffSchatten].Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldBildschatten)
-	}
-	if k.paar[paarTausch].Clicked(gtx) && an() {
-		e.s.TauscheFarben()
-	}
-	if k.paar[paarKeine].Clicked(gtx) && an() {
-		e.s.KeineFarbe() // Füllung oder Rand eines Spotlights (ADR-0053 Nachtrag 4 Punkt 3)
-	}
+	e.farbkopfAuswerten(gtx)
 	if k.farbeKopf.Clicked(gtx) {
 		if e.ebenen.vorrang && !k.farbeZu { // bei Platzmangel eingeklappt: Farbe öffnen, Ebenen wieder einklappen
 			e.ebenen.vorrang = false
@@ -281,6 +245,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k.ff.name.rahmen, k.ff.feldRahmen, k.ff.mehrRahmen, k.ff.erwRahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	k.fw.flaeche, k.fw.ton, k.fw.deck, k.fw.pipRahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	k.fw.pipHinweis = false
+	k.fk.leeren()
 	k.fw.hex.rahmen, k.fw.deckkraft.rahmen = image.Rectangle{}, image.Rectangle{}
 	if !e.seiteSichtbar(gtx) {
 		return
@@ -402,9 +367,6 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	if inhalt.Vergroesserung { // gewählte Lupe (ADR-0033 Punkt 8)
 		y = e.zeichneVergroesserung(gtx, x, y, spalte)
 	}
-	if inhalt.Farbe && !inhalt.OhneSchatten { // Schatten je Objekt (ADR-0021 Nachtrag 26 Punkt 7), nicht am Spotlight (ADR-0053 Nachtrag 1)
-		y = e.zeichneSchattenLeiste(gtx, x, y, breite, spalte)
-	}
 	if t := seitenHinweisText(inhalt.Hinweis); t != "" {
 		y += e.seiteText(gtx, t, 12, farbeNebentext, image.Pt(x, y), breite, 4)
 	}
@@ -413,10 +375,14 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		y = e.zeichneEffektLeiste(gtx, x, y, breite, spalte)
 	}
 
-	// Reicht die Leiste nicht für Farbwähler und den kleinsten Ebenen-Abschnitt (Verify V23-2, V23-3), klappen die
-	// Ebenen in diesem Bild ein — die Farbe braucht man öfter; ein Klick auf „Ebenen“ gibt ihnen den Vorrang.
-	eng := inhalt.Farbe && !k.farbeZu && !e.ebenen.zu &&
-		unten-y-gtx.Dp(30) < gtx.Dp(unit.Dp(farbwaehlerHoeheDp+ebenenMindestDp))+e.farbfelderHoehe(gtx, breite)
+	// Reicht die Leiste nicht für die Farbe (Kopf, aufgeklappt mit Wähler) und den kleinsten Ebenen-Abschnitt (Verify
+	// V23-2, V23-3), klappen die Ebenen in diesem Bild ein — die Farbe braucht man öfter; ein Klick auf „Ebenen“ gibt
+	// ihnen den Vorrang.
+	farbBedarf := gtx.Dp(unit.Dp(farbkopfHoeheDp + ebenenMindestDp))
+	if k.fk.auf {
+		farbBedarf += gtx.Dp(unit.Dp(farbwaehlerHoeheDp)) + e.farbfelderHoehe(gtx, breite)
+	}
+	eng := inhalt.Farbe && !k.farbeZu && !e.ebenen.zu && unten-y-gtx.Dp(30) < farbBedarf
 	if !eng {
 		e.ebenen.vorrang = false
 	}
@@ -428,7 +394,13 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		y += e.abschnittKopf(gtx, &k.farbeKopf, i18n.T("Color"), zu, x, y, breite) + gtx.Dp(12)
 		if !zu {
 			k.farbeGezeigt = true
-			y = e.zeichneFarbwaehler(gtx, x, y, breite, spalte)
+			y = e.zeichneFarbkopf(gtx, x, y, breite)
+			if k.fk.schattenOffen(e.s.Schatten().An) { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5)
+				y = e.zeichneSchattenEinzelheiten(gtx, x, y, breite, spalte)
+			}
+			if k.fk.auf { // aufgeklappt (ADR-0031 Nachtrag 17 Punkt 4)
+				y = e.zeichneFarbwaehler(gtx, x, y, breite, spalte)
+			}
 			if k.farbeZeigen {
 				k.roll.ziel = image.Rect(x, kopfY, x+breite, y)
 			}

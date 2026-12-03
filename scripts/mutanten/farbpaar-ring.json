@@ -21,60 +21,39 @@
     "neu": "\te.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)\n\tif e.s.Fuellbar() {\n\t\te.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)\n\t}\n"
   },
   {
-    "name": "FR4 Rechteck heißt Farbe",
+    "name": "FR4 Rechteck, Ellipse, Lupe heißen Farbe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "\tcase canvas.WerkzeugKasten, canvas.WerkzeugEllipse:\n\t\treturn i18n.TK(\"color field\", \"Outline\"), fuellung\n",
+    "alt": "\tcase canvas.WerkzeugKasten, canvas.WerkzeugEllipse, canvas.WerkzeugLupe:\n\t\treturn farbzielText(canvas.ZielRand), fuellung\n",
     "neu": ""
   },
   {
-    "name": "FR5 Pfeil heißt Farbe",
+    "name": "FR5 Pfeil heißt Farbe statt Füllung",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "\tcase canvas.WerkzeugPfeil, canvas.WerkzeugFreihand:\n\t\treturn i18n.TK(\"color field\", \"Line\"), fuellung\n",
-    "neu": ""
+    "alt": "\t\treturn fuellung, fuellung",
+    "neu": "\t\treturn farbzielText(canvas.ZielFarbe), fuellung"
   },
   {
-    "name": "FR6 Text ohne Hintergrund",
+    "name": "FR6 Text heißt Farbe statt Schrift",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "return i18n.TK(\"color field\", \"Text\"), i18n.TK(\"color field\", \"Background\")",
-    "neu": "return i18n.TK(\"color field\", \"Text\"), fuellung"
+    "alt": "\t\treturn farbzielText(canvas.ZielSchrift), fuellung",
+    "neu": "\t\treturn farbzielText(canvas.ZielFarbe), fuellung"
   },
   {
-    "name": "FR7 Sprechblase ohne Blase",
+    "name": "FR9 Stempel heißt Farbe statt Zeichen",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "return i18n.TK(\"color field\", \"Text\"), i18n.TK(\"color field\", \"Bubble\")",
-    "neu": "return i18n.TK(\"color field\", \"Text\"), fuellung"
-  },
-  {
-    "name": "FR8 Nummer heißt Farbe",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tcase canvas.WerkzeugNummer:\n\t\treturn i18n.TK(\"color field\", \"Circle\"), fuellung\n",
-    "neu": ""
-  },
-  {
-    "name": "FR9 Stempel heißt Farbe",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tcase canvas.WerkzeugStempel:\n\t\treturn i18n.TK(\"color field\", \"Symbol\"), i18n.TK(\"color field\", \"Badge\")\n",
-    "neu": ""
-  },
-  {
-    "name": "FR10 Lupe heißt Farbe",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "\tcase canvas.WerkzeugLupe:\n\t\treturn i18n.TK(\"color field\", \"Frame\"), fuellung\n",
-    "neu": ""
+    "alt": "\t\treturn farbzielText(canvas.ZielZeichen), fuellung",
+    "neu": "\t\treturn farbzielText(canvas.ZielFarbe), fuellung"
   },
   {
     "name": "FR11 Spotlight ohne Abdunklung",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "return i18n.TK(\"color field\", \"Outline\"), i18n.TK(\"color field\", \"Dimming\")",
-    "neu": "return i18n.TK(\"color field\", \"Outline\"), fuellung"
+    "alt": "return farbzielText(canvas.ZielRand), farbzielText(canvas.ZielAbdunklung)",
+    "neu": "return farbzielText(canvas.ZielRand), fuellung"
   },
   {
     "name": "FR12 Schatten heißt nach dem Werkzeug",
@@ -82,13 +61,6 @@
     "paket": "./internal/ui",
     "alt": "\tcase canvas.FeldSchatten, canvas.FeldBildschatten:\n\t\treturn i18n.TK(\"color field\", \"Shadow\")\n",
     "neu": "\tcase canvas.FeldBildschatten:\n\t\treturn i18n.TK(\"color field\", \"Shadow\")\n"
-  },
-  {
-    "name": "FR13 Reiter nicht nach dem Werkzeug",
-    "datei": "internal/ui/farbwaehler.go",
-    "paket": "./internal/ui",
-    "alt": "e.feldTextBreite(gtx, e.farbzielName(f), 12)",
-    "neu": "e.feldTextBreite(gtx, farbReiterName(f, 0, false), 12)"
   },
   {
     "name": "FR14 gemischte Arten gelten als eine",

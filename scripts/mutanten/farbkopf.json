@@ -1,0 +1,93 @@
+[
+  {
+    "name": "KF1 zweiter Klick auf die Zeile klappt nicht zu",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\tif k.auf && e.s.AktivesFeld() == f {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "KF2 Klick auf die Zeile klappt nicht auf",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn\n\t}\n\tk.auf = true\n",
+    "neu": "\t\treturn\n\t}\n"
+  },
+  {
+    "name": "KF3 Esc klappt nicht zu",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif k.auf {\n\t\t\t\tk.auf = false",
+    "neu": "\t\t\tif false {\n\t\t\t\tk.auf = false"
+  },
+  {
+    "name": "KF4 Esc bei zugeklapptem Wähler behält den Fokus",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t} else {\n\t\t\t\tgtx.Execute(key.FocusCmd{Tag: e})\n\t\t\t}",
+    "neu": "\t\t\t} else {\n\t\t\t\t_ = e\n\t\t\t}"
+  },
+  {
+    "name": "KF5 gesperrtes Kästchen lässt sich schalten",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "if !gefunden || !z.Abschaltbar || z.Gesperrt {",
+    "neu": "if !gefunden || !z.Abschaltbar {"
+  },
+  {
+    "name": "KF6 gesperrtes Kästchen ohne Hinweis",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif z.Gesperrt {\n\t\t\t\tk.hinweis",
+    "neu": "\t\t\tif false {\n\t\t\t\tk.hinweis"
+  },
+  {
+    "name": "KF7 ⇄ auch ohne Füllung",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\tif tauschbar(k.zeilen) {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "KF8 ▸ ohne Wirkung",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tk.schattenAuf = !k.schattenAuf",
+    "neu": "\t\t_ = k.schattenAuf"
+  },
+  {
+    "name": "KF9 Einzelheiten des Schattens ohne ▸",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "return k.schattenAuf && an &&",
+    "neu": "return an &&"
+  },
+  {
+    "name": "KF10 Wähler immer aufgeklappt",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif k.fk.auf { // aufgeklappt",
+    "neu": "\t\t\tif true { // aufgeklappt"
+  },
+  {
+    "name": "KF11 keine Zeile Schatten",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !s.Seitenleiste().OhneSchatten {\n\t\tsch := s.Schatten()",
+    "neu": "\tif false {\n\t\tsch := s.Schatten()"
+  },
+  {
+    "name": "KF12 Kästchen der Schrift (Text ohne „keine“)",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/ui",
+    "alt": "z = append(z, zeile(FeldVordergrund, ZielSchrift, false), zeile(FeldFuellung, ZielFuellung, true))",
+    "neu": "z = append(z, zeile(FeldVordergrund, ZielSchrift, true), zeile(FeldFuellung, ZielFuellung, true))"
+  },
+  {
+    "name": "KF13 Kästchen ohne Klickfläche",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif k.haken[i].Clicked(gtx) && e.seiteAn() && i < len(k.zeilen) {",
+    "neu": "\t\tif k.haken[i].Clicked(gtx) && false && i < len(k.zeilen) {"
+  }
+]
