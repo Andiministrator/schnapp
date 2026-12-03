@@ -93,3 +93,11 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
 ## Fragen an Andi (beantwortet 03.12.2026)
 1. Nummer und Stempel drehbar: ja. 2. Leichtes Einrasten bei 0/90/180/270° ohne Umschalt: ja. 3. Kurzbefehle für 90°:
    jetzt — Strg+R und Strg+Alt+R (Punkt 5, Teil b).
+
+## Nachtrag 1 (03.12.2026, vor der Umsetzung): FormatVersion 11
+
+**Status:** Akzeptiert (Claude Opus 5.5; reine Nummernfolge, keine Entscheidung in der Sache).
+
+Punkt 4 nannte FormatVersion 10; die hat inzwischen der Objektrand belegt (`versionRand`, ADR-0021 Nachtrag 31,
+Karten #429/#430). Die Drehung bekommt **FormatVersion 11** (`versionDrehung`), sonst gilt Punkt 4 unverändert;
+„Dateien mit Drehung lesen nur Versionen ab 11“ (Konsequenzen).
