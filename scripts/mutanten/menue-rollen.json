@@ -1,0 +1,79 @@
+[
+  {
+    "name": "MR1 Liste rollt nie (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tif hoehe > mx.Y {\n\t\thoehe, pfeilH = mx.Y, gtx.Dp(menuePfeilDp)",
+    "neu": "\tif hoehe > mx.Y && false {\n\t\thoehe, pfeilH = mx.Y, gtx.Dp(menuePfeilDp)"
+  },
+  {
+    "name": "MR2 Rad rollt nicht (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tm.rollen, m.rollRest = rollRad(m.rollen, m.rollRest, p.Scroll.Y, m.rollMax)",
+    "neu": "\t\t\t_ = p"
+  },
+  {
+    "name": "MR3 Liste beginnt nicht oben (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tm.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1 // jede Liste beginnt oben",
+    "neu": "\tm.rollRest, m.ueberPfeil = 0, -1 // jede Liste beginnt oben"
+  },
+  {
+    "name": "MR4 Pfeilfeld-Klick rollt nicht (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tm.rollen = rollBegrenze(m.rollen+(2*j-1)*seite, m.rollMax)",
+    "neu": "\t\t\t\t_ = seite"
+  },
+  {
+    "name": "MR5 Überfahren rollt nicht (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tm.rollen += (2*m.ueberPfeil - 1) * zeile",
+    "neu": "\t\t\t\tm.rollen += 0 * zeile"
+  },
+  {
+    "name": "MR6 Verlassen beendet das Überfahren nicht (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif m.ueberPfeil == j {\n\t\t\t\t\tm.ueberPfeil = -1",
+    "neu": "\t\t\t\tif m.ueberPfeil == j && false {\n\t\t\t\t\tm.ueberPfeil = -1"
+  },
+  {
+    "name": "MR7 Fokus wird nicht ins Bild gerollt (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tif m.fokusNach != nil && m.rollMax > 0 { // Tastaturfokus",
+    "neu": "\tif m.fokusNach != nil && m.rollMax < 0 { // Tastaturfokus"
+  },
+  {
+    "name": "MR8 Pos1 lässt den oberen Rand stehen (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif i == 0 { // Rand oben",
+    "neu": "\t\t\t\tif i < 0 { // Rand oben"
+  },
+  {
+    "name": "MR9 weggerollte Zeilen behalten ihren Rahmen (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif v := z.Intersect(sicht); !v.Empty() {",
+    "neu": "\t\tif v := z; true {"
+  },
+  {
+    "name": "MR10 Zeilen ohne Versatz (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\toy := gtx.Dp(6) + sichtOben - m.rollen",
+    "neu": "\toy := gtx.Dp(6) + sichtOben"
+  },
+  {
+    "name": "MR11 Rad außerhalb des Ausschnitts der Liste (Karte #426)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tevent.Op(gtx.Ops, m)\n\toy := gtx.Dp(6)",
+    "neu": "\tevent.Op(gtx.Ops, m)\n\thf.Pop()\n\thf = clip.Rect(image.Rectangle{}).Push(gtx.Ops)\n\toy := gtx.Dp(6)"
+  }
+]

@@ -7,6 +7,9 @@ import (
 	"image"
 	"image/color"
 	"slices"
+	"time"
+
+	"gioui.org/f32"
 
 	"gioui.org/io/event"
 	"gioui.org/io/key"
@@ -175,9 +178,28 @@ type menue struct {
 	// aus (F-512). `tasten` setzt es zu Beginn jedes Bildes zurück.
 	gewechselt bool
 
-	// rahmen: Lage der Zeilen im Fenster beim letzten Zeichnen (Tests und Drehbuch-Koordinaten, F-265).
+	// rahmen: Lage der Zeilen im Fenster beim letzten Zeichnen (Tests und Drehbuch-Koordinaten, F-265); leer, wenn die
+	// Zeile weggerollt ist (ADR-0026 Nachtrag 13 Punkt 4).
 	rahmen [40]image.Rectangle
+
+	// Rollen einer Liste, die auch mit Mindestzeilen nicht ins Fenster passt (ADR-0026 Nachtrag 13): Versatz, Radrest,
+	// größter Versatz beim letzten Zeichnen; pfeil sind die Ziele der Pfeilfelder oben (0) und unten (1), pfeilRahmen
+	// ihre Lage (leer: keins), ueberPfeil das überfahrene (-1: keins) und pfeilNaechst der Zeitpunkt des nächsten
+	// Schritts beim Überfahren.
+	rollen       int
+	rollRest     float32
+	rollMax      int
+	pfeil        [2]int
+	pfeilRahmen  [2]image.Rectangle
+	ueberPfeil   int
+	pfeilNaechst time.Time
 }
+
+// Maße und Takt des Rollens langer Listen (ADR-0026 Nachtrag 13 Punkt 2).
+const (
+	menuePfeilDp   = 16
+	menuePfeilTakt = 60 * time.Millisecond
+)
 
 // menueNaechster liefert den Index des nächsten bedienbaren Eintrags von von aus in Richtung dir (+1 abwärts, -1
 // aufwärts), die Liste läuft an den Enden um (wie die Menüs in KDE/Qt); graue Einträge werden übersprungen, außer sie
@@ -572,6 +594,7 @@ func (e *editor) menueOeffne(i int, perTaste bool) {
 	}
 	m.welches, m.offen, m.cursor = i, true, -1
 	m.perTasteOffen = perTaste
+	m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1 // jede Liste beginnt oben (Nachtrag 13 Punkt 3)
 	if perTaste {
 		if j := menueErster(e.menueEintraege()); j >= 0 {
 			m.cursor, m.fokusNach = j, &m.eintraege[j]
@@ -694,6 +717,7 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 		for i := range m.titel {
 			if i != m.welches && m.titel[i].Hovered() {
 				m.welches, m.cursor = i, -1
+				m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1
 			}
 		}
 	}
@@ -721,9 +745,38 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 			e.menueSchliesse(gtx, false)
 		}
 	}
-	for { // Klicks auf die Fläche zwischen den Einträgen: abholen und nichts tun
-		if _, ok := gtx.Event(pointer.Filter{Target: m, Kinds: pointer.Press}); !ok {
+	for { // Klicks auf die Fläche zwischen den Einträgen: abholen und nichts tun; das Rad rollt eine lange Liste
+		ev, ok := gtx.Event(pointer.Filter{Target: m, Kinds: pointer.Press | pointer.Scroll,
+			ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20}})
+		if !ok {
 			break
+		}
+		if p, ok := ev.(pointer.Event); ok && p.Kind == pointer.Scroll && m.offen {
+			m.rollen, m.rollRest = rollRad(m.rollen, m.rollRest, p.Scroll.Y, m.rollMax)
+		}
+	}
+	for j := range m.pfeil { // Pfeilfelder: Überfahren rollt im Takt, ein Klick um eine Seite (Nachtrag 13 Punkt 2)
+		for {
+			ev, ok := gtx.Event(pointer.Filter{Target: &m.pfeil[j], Kinds: pointer.Enter | pointer.Leave | pointer.Press})
+			if !ok {
+				break
+			}
+			p, ok := ev.(pointer.Event)
+			if !ok || !m.offen {
+				continue
+			}
+			switch p.Kind {
+			case pointer.Enter:
+				m.ueberPfeil, m.pfeilNaechst = j, time.Time{}
+			case pointer.Leave:
+				if m.ueberPfeil == j {
+					m.ueberPfeil = -1
+				}
+			case pointer.Press:
+				seite := max(gtx.Dp(20), m.sichtHoehe()-gtx.Dp(20))
+				m.rollen = rollBegrenze(m.rollen+(2*j-1)*seite, m.rollMax)
+				m.pfeilNaechst = gtx.Now.Add(4 * menuePfeilTakt) // erst nach einer Pause weiter im Takt
+			}
 		}
 	}
 	for i, en := range e.menueEintraege() {
@@ -831,6 +884,41 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		hoehe = gtx.Dp(6)*2 + zeile*len(eintraege)
 		y = 0
 	}
+	// Reicht auch die Mindestzeile nicht, nimmt die Liste die Fensterhöhe ein und rollt (ADR-0026 Nachtrag 13).
+	inhaltH, pfeilH := hoehe, 0
+	if hoehe > mx.Y {
+		hoehe, pfeilH = mx.Y, gtx.Dp(menuePfeilDp)
+	}
+	sichtOben, sichtUnten := pfeilH, hoehe-pfeilH // Zeilen sichtbar dazwischen (Listenkoordinaten)
+	m.rollMax = max(0, inhaltH-(sichtUnten-sichtOben))
+	if pfeilH == 0 {
+		m.rollMax = 0
+	}
+	if m.ueberPfeil >= 0 && m.rollMax > 0 { // Überfahren: eine Zeile je Takt
+		if !gtx.Now.Before(m.pfeilNaechst) {
+			if !m.pfeilNaechst.IsZero() {
+				m.rollen += (2*m.ueberPfeil - 1) * zeile
+			}
+			m.pfeilNaechst = gtx.Now.Add(menuePfeilTakt)
+		}
+		gtx.Execute(op.InvalidateCmd{At: m.pfeilNaechst})
+	}
+	if m.fokusNach != nil && m.rollMax > 0 { // Tastaturfokus: den Eintrag ins Bild rollen
+		oz := gtx.Dp(6)
+		for i := range eintraege {
+			if m.fokusNach == &m.eintraege[i] {
+				r := image.Rect(0, oz+i*zeile, 1, oz+(i+1)*zeile)
+				if i == 0 { // Rand oben und unten mitnehmen: Pos1 und Ende stehen ganz am Anschlag
+					r.Min.Y = 0
+				}
+				if i == len(eintraege)-1 {
+					r.Max.Y = inhaltH
+				}
+				m.rollen = rollZeige(m.rollen, r, 0, sichtUnten-sichtOben, 0, m.rollMax)
+			}
+		}
+	}
+	m.rollen = rollBegrenze(m.rollen, m.rollMax)
 	var links int
 	if liste {
 		links = anker.Min.X
@@ -842,11 +930,13 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 	flaeche := image.Rectangle{Max: image.Pt(breite, hoehe)}
 	paint.FillShape(gtx.Ops, farbeLeisteVoll, clip.Rect(flaeche).Op()) // eckig (Karte #186)
 	paint.FillShape(gtx.Ops, farbeLinie, clip.Stroke{Path: clip.Rect(flaeche).Path(), Width: float32(gtx.Dp(1))}.Op())
-	// Die Fläche selbst fängt Klicks zwischen den Einträgen ab, damit sie nicht als „daneben“ gelten.
+	// Die Fläche selbst fängt Klicks zwischen den Einträgen ab, damit sie nicht als „daneben“ gelten, und das Rad über
+	// der ganzen Liste: Die Zeilen und Pfeilfelder liegen in ihrem Ausschnitt, damit Gio das Rad bis zu ihr weiterreicht.
 	hf := clip.Rect(flaeche).Push(gtx.Ops)
 	event.Op(gtx.Ops, m)
-	hf.Pop()
-	oy := gtx.Dp(6)
+	oy := gtx.Dp(6) + sichtOben - m.rollen
+	sicht := image.Rect(0, sichtOben, breite, sichtUnten)
+	sc := clip.Rect(sicht).Push(gtx.Ops)
 	for i, en := range eintraege {
 		if en.gruppe && i > 0 {
 			ly := oy + trenn/2
@@ -855,15 +945,71 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		if en.gruppe {
 			oy += trenn
 		}
-		m.rahmen[i] = image.Rectangle{Min: ecke.Add(image.Pt(0, oy)), Max: ecke.Add(image.Pt(breite, oy+zeile))}
-		e.menueZeile(gtx, &m.eintraege[i], en, image.Pt(0, oy), image.Pt(breite, zeile), innen, farbFeld)
+		z := image.Rect(0, oy, breite, oy+zeile)
+		m.rahmen[i] = image.Rectangle{}
+		if v := z.Intersect(sicht); !v.Empty() {
+			m.rahmen[i] = v.Add(ecke)
+			e.menueZeile(gtx, &m.eintraege[i], en, image.Pt(0, oy), image.Pt(breite, zeile), innen, farbFeld)
+		}
 		oy += zeile
 	}
+	sc.Pop()
+	m.pfeilRahmen = [2]image.Rectangle{}
+	if pfeilH > 0 {
+		e.menuePfeile(gtx, breite, hoehe, pfeilH, ecke)
+		oben, laenge := rollDaumen(sichtUnten-sichtOben, sichtUnten-sichtOben, inhaltH, m.rollen)
+		paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(image.Rect(breite-gtx.Dp(4), sichtOben+oben, breite-gtx.Dp(1),
+			sichtOben+oben+laenge)).Op())
+	}
+	hf.Pop()
 	t.Pop()
 	if m.fokusNach != nil { // die Klickflächen sind jetzt angemeldet: Fokus in die Liste (F-255)
 		gtx.Execute(key.FocusCmd{Tag: m.fokusNach})
 		gtx.Execute(op.InvalidateCmd{})
 		m.fokusNach = nil
+	}
+}
+
+// sichtHoehe ist die Höhe des sichtbaren Teils einer rollenden Liste (zwischen den Pfeilfeldern).
+func (m *menue) sichtHoehe() int {
+	return m.pfeilRahmen[1].Min.Y - m.pfeilRahmen[0].Max.Y
+}
+
+// menuePfeile zeichnet die Pfeilfelder einer rollenden Liste (Listenkoordinaten, Breite breite, Höhe hoehe) und meldet
+// sie an; ein Feld in einer Richtung, in der es nicht weitergeht, ist blass und rollt nicht.
+func (e *editor) menuePfeile(gtx layout.Context, breite, hoehe, pfeilH int, ecke image.Point) {
+	m := &e.menue
+	for j := range m.pfeil {
+		r := image.Rect(0, 0, breite, pfeilH)
+		if j == 1 {
+			r = image.Rect(0, hoehe-pfeilH, breite, hoehe)
+		}
+		m.pfeilRahmen[j] = r.Add(ecke)
+		weiter := (j == 0 && m.rollen > 0) || (j == 1 && m.rollen < m.rollMax)
+		f := farbeNebentext
+		if weiter {
+			f = farbeText
+		}
+		if m.ueberPfeil == j && weiter {
+			paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
+		}
+		mx, my, d := float32(r.Min.X+r.Dx()/2), float32(r.Min.Y+r.Dy()/2), float32(gtx.Dp(4))
+		var pf clip.Path
+		pf.Begin(gtx.Ops)
+		if j == 0 { // ▲
+			pf.MoveTo(f32.Pt(mx-d, my+d/2))
+			pf.LineTo(f32.Pt(mx+d, my+d/2))
+			pf.LineTo(f32.Pt(mx, my-d/2))
+		} else { // ▼
+			pf.MoveTo(f32.Pt(mx-d, my-d/2))
+			pf.LineTo(f32.Pt(mx+d, my-d/2))
+			pf.LineTo(f32.Pt(mx, my+d/2))
+		}
+		pf.Close()
+		paint.FillShape(gtx.Ops, f, clip.Outline{Path: pf.End()}.Op())
+		c := clip.Rect(r).Push(gtx.Ops)
+		event.Op(gtx.Ops, &m.pfeil[j])
+		c.Pop()
 	}
 }
 
