@@ -1974,3 +1974,17 @@ Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Te
 - **Nach einer Annahme den ganzen ADR nachziehen, nicht nur den Status** (F-1324): Fragen-Abschnitt, Teile und
   Konsequenzen widersprachen Andis Antworten. Mit der Annahme die Fragen als beantwortet umschreiben und jede neue
   Festlegung in Umsetzungsteile und Konsequenzen eintragen; Tastenkürzel gegen `internal/ui/kuerzel.go` prüfen.
+
+## Ebenenliste: Kontextmenü, Ablegen in Gruppen (03.12.2026, Sprint 14, ADR-0032 Nachtrag 3, Karte #424, F-1284, F-1285, F-1325)
+
+- **Zielstellen aufzählen statt aus der Zeigerlage ableiten** (#424): Mit Gruppen hat eine Lücke zwischen Zeilen zwei
+  Bedeutungen (im Kasten / heraus). Eine Liste möglicher Stellen mit eigener Fanghöhe und eigener Linienlage
+  (`ebenenZiele`, `zielBei`) macht jede Bedeutung prüfbar; „ändert das Ablegen etwas?“ fragt die Logik einmal je Ziel.
+- **Die wirksame Gruppe vergleichen, nicht die rohe Kennung** (K-1): Löschen räumt die Kennung des Partners einer
+  Zweiergruppe nicht ab; wer `Ebenenwerte().Gruppe` vergleicht, sieht eine Gruppe, die die Liste nicht zeigt.
+- **Was im Ereignis die Lage verschiebt, gilt erst im nächsten Bild** (K-3): Mitblättern im Drag-Ereignis, Ziel aus
+  den Zeilen des vorigen Bilds — das Ziel nach dem Aufbau aus der letzten Zeigerlage neu bestimmen (wie `ueber`, B-5).
+- **Testereignisse ohne Zeit sind Doppelklicks** (#424): Zwei Drücke auf dieselbe Zeile mit `Time` 0 erfüllen die
+  Doppelklick-Grenze; ein Ziehen im Test begann dann eine Umbenennung. Vor jedem Zug `letzter.id` zurücksetzen.
+- **Ein Kontextmenü am rechten Rand deckt die rechte Leiste** (K-2): Der zweite Rechtsklick auf eine andere Zeile trifft
+  meist das Menü selbst; erreichbar ist er nur außerhalb seiner Höhe. Tests dafür an einer Zeile unter dem Menü.
