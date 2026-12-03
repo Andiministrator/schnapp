@@ -108,6 +108,17 @@ type ziehZustand struct {
 	ablagen []*ziehAblage // älteste zuerst, höchstens ziehBehalten (F-1283)
 	letzter *ziehInhalt   // Inhalt des letzten Ziehens: seine Übergabe über das Portal endet mit dem nächsten
 	antwort chan ziehEnde
+	// geprueft ist der Stand der letzten Prüfung: Ändert sich nichts, prüft das nächste Bild ohne Dateizugriff
+	// (Verify 03.12. V-2). Er trägt auch das Paar Dokument/Pfad, an dem ein Pfadwechsel erkannt wird (V-1).
+	geprueft ziehPruefStand
+}
+
+// ziehPruefStand ist das, wovon die Prüfung der Ablagen abhängt.
+type ziehPruefStand struct {
+	dok     *document.Dokument
+	pfad    string
+	stand   uint64
+	ablagen int
 }
 
 // ziehAblage ist ein Ziehen mit seinen Kopien in einem eigenen Unterordner (ADR-0061 Nachtrag 7, F-1283). Das nächste
@@ -370,6 +381,9 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 		go vorher.schliesse()
 	}
 	e.zieh.letzter = inhalt
+	for _, a := range e.zieh.ablagen { // Gio liefert nur das laufende Ziehen aus: Inhalte davor loslassen (V-5)
+		a.inhalt = nil
+	}
 	if e.zieh.antwort == nil {
 		// Puffer für mehrere: Jedes Ziehen meldet sein Ende, auch wenn ein neues beginnt, bevor das Fenster abholt.
 		e.zieh.antwort = make(chan ziehEnde, 4)
@@ -449,7 +463,14 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 			diagnoseEditor("Ziehen %s: %v", a.name, err)
 			continue
 		}
+		if inhalt.verworfen.Load() { // Quelle inzwischen geschwärzt oder weggeworfen: nicht mehr schreiben (V-4)
+			break
+		}
 		pfad, err := schreibeZiehKopie(ordner, a.name, png)
+		if err == nil && inhalt.verworfen.Load() { // während des Schreibens verworfen: eigene Kopie gleich wieder weg
+			_ = os.Remove(pfad)
+			break
+		}
 		if err != nil {
 			r.gescheitert++
 			diagnoseEditor("Ziehen %s: %v", a.name, err)
@@ -652,10 +673,26 @@ func (e *editor) ziehKopienRaeumen(sofort bool) {
 	if e.s != nil {
 		d = e.s.D
 	}
+	jetzt := ziehPruefStand{dok: d, pfad: offen, ablagen: len(e.zieh.ablagen)}
+	if d != nil {
+		jetzt.stand = d.SchwaerzStand()
+	}
+	vorher := e.zieh.geprueft
+	pruefen := jetzt != vorher
+	e.zieh.geprueft = jetzt
+	// Pfadwechsel desselben Dokuments (Speichern als neue Aufnahme): jedes Ziehen mit dem alten Pfad bekommt den neuen,
+	// auch eines, das die Aufnahme nicht offen zog (Verify 03.12. V-1).
+	if d != nil && vorher.dok == d && vorher.pfad != "" && offen != "" && vorher.pfad != offen {
+		for _, a := range e.zieh.ablagen {
+			if !slices.Contains(a.quellen, offen) && e.ziehQuelle(a, vorher.pfad) {
+				a.quellen = append(a.quellen, offen)
+			}
+		}
+	}
 	behalten := e.zieh.ablagen[:0]
 	for _, a := range e.zieh.ablagen {
 		switch {
-		case a.weg || d == nil:
+		case a.weg || d == nil || !pruefen:
 		case a.dok == d:
 			// Dasselbe Dokument: unabhängig vom Pfad, der sich beim Speichern als neue Aufnahme ändert (Datei von außen,
 			// einfaches Bild, Ausweichen; Kritik 03.12. K-1). Den neuen Pfad merken, damit der Papierkorb ihn findet.
@@ -665,13 +702,16 @@ func (e *editor) ziehKopienRaeumen(sofort bool) {
 			if d.SchwaerzStand() != a.stand {
 				a.weg = true
 			}
-		case e.ziehQuelle(a, offen) && d.SchwaerzStand() != 0:
+		case d.SchwaerzStand() != 0 && e.ziehQuelle(a, offen): // Dateizugriff zuletzt (V-2)
 			// Neu geladen: jede Schwärzung seit dem Laden räumt. Ein fortgesetztes Dokument (verlaufmerker) trägt den
 			// Stand von früher und räumt schon beim Wiedersehen — die sichere Richtung (ADR-0061 Nachtrag 8).
 			a.weg = true
 		}
 		if a.weg {
 			a.inhalt.verwerfe() // auch das PNG im Speicher und die Übergabe (Kritik 03.12. K-3)
+		}
+		if a.fertig && a.unter == "" && a.inhalt == nil {
+			continue // ohne Kopien und ohne lieferbaren Inhalt: nichts mehr zu merken (Verify 03.12. V-5)
 		}
 		if a.weg && a.fertig {
 			switch {

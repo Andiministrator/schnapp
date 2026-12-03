@@ -57,11 +57,11 @@ entsteht je Monitor vor dem Editor, danach legt `cmd/schnapp` ab und öffnet den
    leer, Fehlerausgabe nur mit `SCHNAPP_DEBUG`). Es nimmt wie der globale Kurzbefehl auf — Bereich als Voreinstellung,
    `[capture] delay` (ADR-0042) und `[capture] cursor` (ADR-0043) gelten, weil der neue Prozess die Einstellungen
    selbst liest — legt in der Bibliothek ab und öffnet ein **eigenes Editorfenster**. Das bisherige Fenster bleibt
-   offen und unverändert; ein Abbruch im Overlay (Esc) lässt nichts zurück.
+   offen (seit Nachtrag 3 minimiert) und sonst unverändert; ein Abbruch im Overlay (Esc) lässt nichts zurück.
    - Warum kein Overlay im selben Fenster: `ui.Starte` und die Overlays sind für den Programmstart gebaut, der
      Wechsel ins Overlay und zurück müsste ungesicherte Arbeit, Rettungskopie und Verlauf der offenen Aufnahme
      verwalten. Ein zweiter Prozess braucht nichts davon und ist derselbe Weg wie der Kurzbefehl.
-   - Das offene Fenster ist in der Aufnahme zu sehen, wenn es im Bereich liegt. Es vorher zu minimieren (Gio kann
+   - Das offene Fenster wäre in der Aufnahme zu sehen, wenn es im Bereich liegt. Es vorher zu minimieren (Gio kann
      `xdg_toplevel.set_minimized`) braucht eine Messung in der echten Sitzung (Zeit bis KWin es ausgeblendet hat) und
      kommt als eigene Karte; bis dahin hilft die Verzögerung. — *Seit Nachtrag 3 minimiert es sich vorher.*
    - Mit geerbtem `WAYLAND_SOCKET` fände der neue Prozess den Compositor nicht sicher (wie der Halter der
@@ -137,7 +137,7 @@ Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller 
    Prozess starten (`editor.minimieren` über `system.ActionMinimize`, Naht `perform`). Das Kind wartet nicht extra.
    Wer das Editorfenster aufnehmen will, nimmt den globalen Kurzbefehl.
 2. **Zurück über die Taskleiste:** Unter Wayland kann ein Programm ein minimiertes Fenster nicht selbst zurückholen.
-   Die Fußzeile sagt es („This window is minimized; bring it back from the task bar.“), sichtbar, sobald das Fenster
+   Die Fußzeile sagt es („Starting a new capture… This window is minimized; bring it back from the task bar.“), sichtbar, sobald das Fenster
    zurück ist. Scheitert der Start, bleibt das Fenster minimiert und die Fußzeile meldet den Fehler. Das ist selten:
    Das eigene Programm ist vorher gefunden.
 3. **Gio-Patch:** Gio führt den Zustand „minimiert“ selbst und hob ihn nur bei `wl_surface.enter` auf. Das schickt
@@ -151,3 +151,6 @@ Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller 
    Compositor nicht testbar; die Echtprobe steht als Karte.
 6. **Echtprobe (Andi, 03.12.2026, Plasma):** Strg+N minimiert, nach dem Zurückholen über die Taskleiste minimiert ein
    zweites Strg+N wieder („beide male weg“); der Gio-Patch trägt (F-1332).
+7. **Verify (F-1340):** „Vollbild“ in Punkt 5 meint das von Schnapp selbst gesetzte (heute nur im Probe-Build,
+   `probeAutoWahl`). Ein Vollbild durch KWin meldet Gio nicht (`gio_onToplevelConfigure` wertet die Zustände nicht aus);
+   dort minimiert Schnapp wie gewohnt.

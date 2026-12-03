@@ -54,6 +54,8 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
    Ablegen sofort, Dateimanager kopieren, Mailprogramme hängen an. Eine Kopie bleibt trotzdem eine Weile liegen: Sie
    wird beim nächsten Ziehen ersetzt, und der Start des Editors räumt Kopien älter als einen Tag. Sie trägt keine
    Schwärzung im Klartext und keine Metadaten außer denen des Exports — derselbe Stand wie eine exportierte Datei.
+   — *Seit Nachtrag 7 ersetzt das nächste Ziehen sie nicht mehr: je Ziehen ein eigener Unterordner, bis zu 20 Ziehen
+   bleiben, sofort geräumt wird bei neuer Schwärzung der Quelle und beim Papierkorb.*
 6. **Handlung nur „kopieren“.** Verschieben in den Papierkorb über ein Ziel (Dolphin „Move here“) gibt es nicht; die
    Bibliothek bleibt unberührt.
 7. **Ablegen auf Schnapp selbst** tut nichts (Gio verwirft fremde Angebote außer der Zwischenablage); ein Öffnen per
@@ -97,7 +99,8 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
 3. **Inhalt** (`ziehenVorschauen`, `rendereZiehen`): Aufträge wie beim Export mehrerer (`mehrExportAuftrag`, die
    offene als Abzug), gerendert in einer Goroutine nach `$XDG_CACHE_HOME/schnapp/drag/` (`ziehOrdnerFuer`, 0700,
    Kopien 0600 über `export.SchreibeOhneErsetzenPrivat`, bei Belegung `-2` …); `ziehInhalt.daten` wartet höchstens
-   `ziehWarten` = 20 s. Das nächste Ziehen räumt die Kopien des vorigen (`raeumeKopien`, nur `.png` direkt im Ordner),
+   `ziehWarten` = 20 s. Das nächste Ziehen räumt die Kopien des vorigen (`raeumeKopien`, nur `.png` direkt im Ordner;
+   *überholt durch Nachtrag 7: `ziehKopienRaeumen`, `raeumeZiehOrdner`*),
    der Start des Editors solche älter als `ziehAlter` (`raeumeAlteKopien`). Über dem Budget oder gescheitert: Meldung
    in der Fußzeile (`ziehenAbholen`). Naht `starteZiehen` für Tests.
 4. **Offen in Teil b:** der Empfänger für die Probe im virtuellen KWin (Punkt 8) und die Echtprobe gegen Dolphin,
@@ -165,7 +168,8 @@ reicht dort nicht.
    Dateien mit `RetrieveFiles`; das Portal blendet sie ihm nur lesbar ein.
 2. Die Übergabe entsteht einmal je Ziehen, auf eigener Verbindung, die offen bleibt, bis das nächste Ziehen oder das
    Schließen des Fensters sie beendet (`StopTransfer`, wie die Kopien, F-1283). Ohne Portal liefert der Typ nichts, die
-   übrigen bleiben.
+   übrigen bleiben. *Seit Nachträgen 7 und 8 endet sie zusätzlich, wenn die Kopien wegen Schwärzen oder Papierkorb
+   geräumt werden (`ziehInhalt.verwerfe`).*
 3. Geprüft: Attrappe in `internal/portal/uebergabe_test.go`, Handprobe `TestUebergabeEcht` gegen das Portal der
    Sitzung (bestanden 02.12.2026). Echtprobe Andi 02.12.2026: Gmail in Chrome und Vivaldi (beide Flatpak) nimmt das
    Bild an und zeigt es; Dolphin, Ziehsymbol, Rechtsklick danach, volle Ansicht mit Markierung und Feld „Bild“ ebenso.
@@ -238,3 +242,21 @@ wenn ein Ziel erst spät liest. Echtprobe Andi 03.12.2026: zwei Ziehen nacheinan
 4. **Bewusste Grenze (F-1331):** Ein anderes, neu geladenes oder über den Verlaufmerker fortgesetztes Dokument räumt,
    sobald sein `SchwaerzStand` nicht 0 ist, auch ohne neue Schwärzung seit dem Ziehen. Das ist die sichere Richtung:
    Eine Rettungskopie kann beim Öffnen Schwärzungen anwenden, die die Kopie aus der Datei nicht trägt.
+
+## Nachtrag 9 (03.12.2026): Verify zu Nachtrag 8 (F-1335 bis F-1339)
+
+**Status:** Akzeptiert (Verify Claude Fable 5.2, Umsetzung Claude Opus 5.5).
+
+1. **Pfadwechsel für alle Ziehen (F-1335):** Das Fenster merkt das Paar (Dokument, Pfad) der letzten Prüfung. Wechselt
+   beim selben Dokument der Pfad, bekommt jedes Ziehen mit dem alten Pfad auch den neuen, auch eines, das die Aufnahme
+   nicht offen zog (aus Leiste oder Ansicht).
+2. **Kein Dateizugriff je Bild (F-1336):** Die Prüfung der Ablagen läuft nur, wenn sich Dokument, Pfad,
+   `SchwaerzStand` oder die Zahl der Ziehen geändert haben (`ziehPruefStand`); der Vergleich über Verweise kommt zuletzt.
+   Der Papierkorb mehrerer räumt in einem Durchgang.
+3. **Verworfenes Ziehen schreibt nicht mehr (F-1337):** `rendereZiehen` prüft `verworfen` vor dem Schreiben und
+   entfernt eine eben geschriebene Kopie, wenn das Ziehen währenddessen verworfen wurde.
+4. **Inhalt nur des laufenden Ziehens (F-1338):** Gio liefert nur das laufende Ziehen aus; ein neues Ziehen lässt die
+   Inhalte der vorigen los, und ein Ziehen ohne Kopien und ohne Inhalt fällt aus der Liste.
+5. **Tests (F-1339):** Verdrahtung des Schließens, Vergleich über Verweise, Ende der Übergabe und Abbruch beim Verwerfen
+   (`TestZiehenSchliessenRaeumtNachRendern`, `TestZiehQuelleVerweisUndVerwerfen`, `TestZiehKopienPfadwechselNichtOffen`;
+   Mutanten Z72–Z76, Z67 gestrichen: gleichwertig mit der allgemeinen Weitergabe).

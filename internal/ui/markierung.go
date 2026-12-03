@@ -401,10 +401,12 @@ func (e *editor) papierkorbArbeit(rels []string, offenBleibt bool) {
 		return
 	}
 	e.bibl.loeschRuheBis = leisteUhr().Add(loeschRuhe)
+	abs := make([]string, 0, len(rels))
 	for _, rel := range rels {
-		e.verlaeufe.vergiss(e.absVon(rel))   // F-838 je Aufnahme
-		e.ziehKopienVerwerfen(e.absVon(rel)) // gezogene Kopien gehen mit (F-1283)
+		e.verlaeufe.vergiss(e.absVon(rel)) // F-838 je Aufnahme
+		abs = append(abs, e.absVon(rel))
 	}
+	e.ziehKopienVerwerfen(abs...) // gezogene Kopien gehen mit (F-1283), in einem Durchgang (Verify 03.12. V-2)
 	b, jetzt := e.bib.Bibliothek, leisteUhr()
 	rels = append([]string(nil), rels...)
 	e.bibArbeitenMit(bibArbeit{papierkorb: true, rels: rels, offenBleibt: offenBleibt}, func(a *bibArbeit) {

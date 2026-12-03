@@ -1239,3 +1239,9 @@ wie in Nachtrag 29: Rand = Umrandung, Füllung = Fläche innen.
 9. **Umsetzung in zwei Teilen:** (a) Punkte 2 bis 6 und 8 (document, render, fileformat, annotate) samt Zeichnen im
    Editor, damit eine Datei mit Rand überall gleich aussieht, mit Tests und Mutanten; (b) Punkt 7 (canvas, Leiste)
    mit Sichtprobe.
+10. **Stand 03.12.2026:** Nur das Modell steht (`document.Rand`, `RandVon`/`MitRand`/`RandAuto`/`RandBreite`, Prüfung
+    und Reichweite um die Randbreite, Commit ca9ddc17). Format (`versionRand`, `s:rand`, FormatVersion 10, Beispiel
+    `testdata/format/border`, `docs/format.md`), Renderer, Editor, SVG-Export, annotate und Leiste folgen mit den
+    Karten #429/#430. Hinweise des Verify für Teil a: Der Leser muss eine Breite über `MaxRand` × Faktor klemmen oder
+    ablehnen (`Rand.pruefe` prüft nur `groesse`), und eigene Ausdehnungsrechnungen (`render.ebenenRahmen`,
+    `Pfeil.Gestalt`/`sichtbarIn`, `TextSichtbar`/`koerperSichtbar`, `textReichweite`) brauchen die Randbreite.

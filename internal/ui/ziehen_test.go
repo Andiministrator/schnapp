@@ -25,6 +25,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/libview"
 	"github.com/Andiministrator/schnapp/internal/portal"
 )
@@ -988,5 +989,106 @@ func TestZiehKopienResteUndSpeicher(t *testing.T) {
 	e.ziehenAbwarten(5 * time.Second)
 	if !a.fertig || a.unter != "/x/z-1" {
 		t.Errorf("Rendern beim Schließen nicht abgeholt: %+v", a)
+	}
+}
+
+// Verify 03.12. V-1: Eine Aufnahme, die beim Ziehen nicht offen war, wird geöffnet und als neue Aufnahme gespeichert
+// (Pfadwechsel des offenen Dokuments); eine Schwärzung danach räumt ihre Kopie trotzdem.
+func TestZiehKopienPfadwechselNichtOffen(t *testing.T) {
+	e := &editor{}
+	e.zieh.ordner = t.TempDir()
+	unter, err := os.MkdirTemp(e.zieh.ordner, ziehUnterPraefix+"*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(d)
+	pfad := "/bilder/schnapp/2026-12/x.png"
+	e.pfad = func() string { return pfad }
+	e.zieh.ablagen = []*ziehAblage{{unter: unter, fertig: true, quellen: []string{pfad}, zeit: time.Now()}}
+	e.ziehKopienRaeumen(true) // geöffnet, Stand 0: bleibt
+	pfad = "/bilder/schnapp/2026-12/x-2.png"
+	e.ziehKopienRaeumen(true)
+	if err := d.Schwaerzen(image.Rect(0, 0, 2, 2), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	e.ziehKopienRaeumen(true)
+	if _, err := os.Stat(unter); err == nil {
+		t.Errorf("Kopie liegt nach Pfadwechsel und Schwärzung noch (%d Ziehen)", len(e.zieh.ablagen))
+	}
+}
+
+// Verify 03.12. V-3: Die Quelle wird auch über einen Verweis auf die Ablage erkannt; verwerfe beendet die Übergabe
+// und bricht das Rendern ab; ohne Änderung prüft das nächste Bild ohne Dateizugriff (V-2).
+func TestZiehQuelleVerweisUndVerwerfen(t *testing.T) {
+	wurzel := t.TempDir()
+	ablage := filepath.Join(wurzel, "Bilder", "schnapp")
+	monat := filepath.Join(ablage, "2026-12")
+	if err := os.MkdirAll(monat, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(ablage, filepath.Join(wurzel, "verweis")); err != nil {
+		t.Fatal(err)
+	}
+	x := filepath.Join(monat, "x.png")
+	if err := os.WriteFile(x, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e := &editor{}
+	e.bib = &Anbindung{Bibliothek: library.Neu(library.Orte{Ablage: ablage})}
+	a := &ziehAblage{quellen: []string{x}}
+	if !e.ziehQuelle(a, filepath.Join(wurzel, "verweis", "2026-12", "x.png")) {
+		t.Error("Verweis nicht erkannt")
+	}
+	if e.ziehQuelle(a, filepath.Join(monat, "y.png")) {
+		t.Error("andere Aufnahme als Quelle erkannt")
+	}
+
+	alt := starteUebergabe
+	starteUebergabe = func(context.Context, []string) (*portal.Uebergabe, error) {
+		return &portal.Uebergabe{Schluessel: "k"}, nil
+	}
+	t.Cleanup(func() { starteUebergabe = alt })
+	in := &ziehInhalt{fertig: make(chan struct{}), pfade: []string{x}}
+	close(in.fertig)
+	if _, err := in.daten(mimePortal); err != nil {
+		t.Fatal(err)
+	}
+	in.verwerfe()
+	in.mu.Lock()
+	zu, offen := in.zu, len(in.uebergaben)
+	in.mu.Unlock()
+	if !zu || offen != 0 || !in.abgebrochen.Load() {
+		t.Errorf("verwerfe: zu %v, %d Übergaben offen, abgebrochen %v", zu, offen, in.abgebrochen.Load())
+	}
+}
+
+// Verify 03.12. V-3: Das Schließen holt laufendes Rendern ab und räumt danach ein zum Räumen markiertes Ziehen.
+func TestZiehenSchliessenRaeumtNachRendern(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
+	l.e.zieh.ordner = t.TempDir()
+	unter, err := os.MkdirTemp(l.e.zieh.ordner, ziehUnterPraefix+"*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(unter, "a.png"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	in := &ziehInhalt{fertig: make(chan struct{})}
+	a := &ziehAblage{quellen: []string{"/a/x.png"}, zeit: time.Now(), inhalt: in, weg: true}
+	l.e.zieh.ablagen = []*ziehAblage{a}
+	l.e.zieh.antwort = make(chan ziehEnde, 1)
+	go func() {
+		for !in.abgebrochen.Load() {
+			time.Sleep(time.Millisecond)
+		}
+		l.e.zieh.antwort <- ziehEnde{ablage: a, unter: unter}
+	}()
+	_ = l.e.zerstoert(nil)
+	if _, err := os.Stat(unter); err == nil {
+		t.Error("Kopie des verworfenen Ziehens nach dem Schließen noch da")
 	}
 }

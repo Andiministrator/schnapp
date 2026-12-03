@@ -496,7 +496,7 @@ verstellt man nur mit − / + in 15°.
 4. **Feinabstimmung** (Andis Frage, ob ein Kästchen „Feinabstimmung“ bei vielen Werkzeugen hilft): entschieden von
    Andi am 27.11.2026 („a“): ein Kästchen „Mehr Einstellungen“ je Werkzeug, das seltene Optionen (etwa Strichart,
    Pfeil-Stil, Weichheit und Abstand des Schattens) ein- und ausblendet; Muster und eigener Nachtrag folgen mit Karte
-   #371.
+   #371. — *Umgesetzt in Nachtrag 18 als „More options“ / „Mehr Optionen“.*
 
 Tests `internal/ui/farbpaar_einfach_test.go`, `schattenleiste_test.go`, `internal/canvas/schatten_test.go`
 (`TestSchattenWinkelZu`), Mutanten `scripts/mutanten/farbziel-369.json` (FZ1–FZ27), Sichtprobe
@@ -696,7 +696,9 @@ Werkzeug, das seltene Einstellungen ein- und ausblendet, damit die Leiste kürze
 Werkzeug-Abschnitts, nicht im Abschnitt Farbe.
 
 1. **Name:** „More options“ / „Mehr Optionen“. „Erweitert“ heißt schon der Bereich unter der Palette im Abschnitt Farbe;
-   zwei gleiche Namen mit verschiedener Wirkung verwirren.
+   zwei gleiche Namen mit verschiedener Wirkung verwirren. Der Arbeitsname „Mehr Einstellungen“ aus Nachtrag 13 Punkt 4
+   ist damit ersetzt; Weichheit und Abstand des Schattens bleiben hinter „▸“ an der Zeile Schatten (Nachtrag 17
+   Punkt 5), nicht hinter diesem Kästchen.
 2. **Ort:** letzte Zeile des Werkzeug-Abschnitts, nach Vergrößerung und vor dem Hinweis und dem Abschnitt Farbe. Ein
    Kästchen wie „Fixed width“ (`zeichneKaestchen`), `internal/ui/mehroptionen.go`; in der Fokusfahrt nach „Fixed width“.
 3. **Selten sind:** Strichart (Pfeil, Kasten, Ellipse, Lupe, Textmarker, Freihand, Spotlight), die Spitze am Anfang des

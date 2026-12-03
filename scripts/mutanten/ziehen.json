@@ -424,8 +424,8 @@
     "name": "Z61 neu geladenes Dokument räumt nicht (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\tcase e.ziehQuelle(a, offen) && d.SchwaerzStand() != 0:",
-    "neu": "\t\tcase e.ziehQuelle(a, offen) && false:"
+    "alt": "case d.SchwaerzStand() != 0 && e.ziehQuelle(a, offen):",
+    "neu": "case false && e.ziehQuelle(a, offen):"
   },
   {
     "name": "Z62 Papierkorb räumt nicht (F-1283)",
@@ -438,8 +438,8 @@
     "name": "Z63 Papierkorb mehrerer räumt nicht (F-1283)",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.ziehKopienVerwerfen(e.absVon(rel)) // gezogene Kopien gehen mit (F-1283)\n",
-    "neu": ""
+    "alt": "\te.ziehKopienVerwerfen(abs...) // gezogene Kopien",
+    "neu": "\t_ = abs // gezogene Kopien"
   },
   {
     "name": "Z64 Grenze der Ziehen um eins zu weit (F-1283)",
@@ -461,13 +461,6 @@
     "paket": "./internal/ui",
     "alt": "\t\tcase a.dok == d:\n",
     "neu": "\t\tcase false:\n"
-  },
-  {
-    "name": "Z67 neuer Pfad nicht gemerkt (Kritik 03.12. K-1)",
-    "datei": "internal/ui/ziehen.go",
-    "paket": "./internal/ui",
-    "alt": "\t\t\t\ta.quellen = append(a.quellen, offen)\n",
-    "neu": ""
   },
   {
     "name": "Z68 Rest des Schreibens bleibt (Kritik 03.12. K-2)",
@@ -496,5 +489,40 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\ta.inhalt.abgebrochen.Store(true)\n",
     "neu": ""
+  },
+  {
+    "name": "Z72 Schließen holt Rendern nicht ab (Verify 03.12. V-3)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ziehenAbwarten(ziehSchlussFrist)",
+    "neu": "\t_ = ziehSchlussFrist"
+  },
+  {
+    "name": "Z73 Verweis-Vergleich fehlt (Verify 03.12. V-3)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "okq && rq == r {",
+    "neu": "okq && rq == r && false {"
+  },
+  {
+    "name": "Z74 verwerfe beendet die Übergabe nicht (Verify 03.12. V-3)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tz.abgebrochen.Store(true)\n\tz.schliesse()\n",
+    "neu": "\tz.abgebrochen.Store(true)\n"
+  },
+  {
+    "name": "Z75 verwerfe bricht das Rendern nicht ab (Verify 03.12. V-3)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tz.verworfen.Store(true)\n\tz.abgebrochen.Store(true)\n",
+    "neu": "\tz.verworfen.Store(true)\n"
+  },
+  {
+    "name": "Z76 Pfadwechsel nicht weitergegeben (Verify 03.12. V-1)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif d != nil && vorher.dok == d && vorher.pfad != \"\"",
+    "neu": "\tif false && d != nil && vorher.dok == d && vorher.pfad != \"\""
   }
 ]
