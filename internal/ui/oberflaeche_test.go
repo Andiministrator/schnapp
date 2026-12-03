@@ -353,7 +353,7 @@ func TestKlickInDieMenuezeileSchliesstListe(t *testing.T) {
 // (ADR-0031 Nachtrag 3), Pipette, Hex und Deckkraft (Nachtrag 5) zu den klickbaren Feldern der Fußzeile von links nach
 // rechts: erst Farbe, dann Zoom.
 func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 1200)) // hoch genug für Schnellstile (ADR-0037), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
+	l := neuerMenueLauf(t, image.Pt(1200, 1300)) // hoch genug für Schnellstile (ADR-0037), Drehung (ADR-0062), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
 	mehrOptionenAn(l.e.s)                        // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
 	l.setle()
 	// Vom letzten Werkzeug aus (das Farbpaar links entfällt bei offener Leiste, ADR-0031 Nachtrag 17 Punkt 8).
@@ -393,6 +393,14 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	l.setle()
 	if !l.fokus(&l.e.feld.knopf) {
 		t.Fatalf("Tab nach Spitze: Fokus nicht auf dem Kästchen Fixed width (%s)", menueFokusName(l))
+	}
+	// Darunter Feld und Knöpfe der Drehung (ADR-0062 Punkt 5).
+	for i, k := range []any{&l.e.drehL.feld, &l.e.drehL.knoepfe[0], &l.e.drehL.knoepfe[1], &l.e.drehL.knoepfe[2]} {
+		l.r.MoveFocus(key.FocusForward)
+		l.setle()
+		if !l.fokus(k) {
+			t.Fatalf("Tab %d nach Fixed width: Fokus nicht auf der Drehung (%s)", i+1, menueFokusName(l))
+		}
 	}
 	// Am Ende des Werkzeug-Abschnitts das Kästchen „More options“ (ADR-0031 Nachtrag 18).
 	l.r.MoveFocus(key.FocusForward)

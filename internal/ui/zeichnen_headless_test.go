@@ -178,6 +178,16 @@ func TestEditorZeichnetMehrfachauswahlUndRahmen(t *testing.T) {
 	flaeche := image.Pt(1200, 800)
 	zaehle := func() (rahmen, griffe, getoent int) {
 		b := headlessBild(t, flaeche, func(gtx layout.Context) { l.e.zeichneAuswahl(gtx) })
+		// Den Drehgriff zeigt nur eine einzeln gewählte (ADR-0062 Punkt 5): er zählt nicht zu den Griffen.
+		if g, _, ok := l.e.s.Drehgriff(); ok {
+			for y := int(g.Y) - 12; y <= int(g.Y)+12; y++ {
+				for x := int(g.X) - 12; x <= int(g.X)+12; x++ {
+					if image.Pt(x, y).In(b.Bounds()) {
+						b.SetRGBA(x, y, color.RGBA{})
+					}
+				}
+			}
+		}
 		for y := 0; y < flaeche.Y; y++ {
 			for x := 0; x < flaeche.X; x++ {
 				if p := b.RGBAAt(x, y); p.A > 0 && p.A < 0x40 && p.G > p.R {

@@ -1,0 +1,250 @@
+[
+  {
+    "name": "DC1 Umschalt rastet nicht auf 15°",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Umschalt {\n\t\treturn math.Round(w/DrehRaster) * DrehRaster",
+    "neu": "\tif s.Umschalt && false {\n\t\treturn math.Round(w/DrehRaster) * DrehRaster"
+  },
+  {
+    "name": "DC2 Alt schaltet den Fang an rechten Winkeln nicht ab",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "!s.alt && math.Abs(w-r) <= DrehFang",
+    "neu": "math.Abs(w-r) <= DrehFang"
+  },
+  {
+    "name": "DC3 kein Fang an rechten Winkeln",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "!s.alt && math.Abs(w-r) <= DrehFang",
+    "neu": "!s.alt && math.Abs(w-r) < 0"
+  },
+  {
+    "name": "DC4 Winkel ohne den Zeigerwinkel beim Druck",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "winkelUm(p, s.drehMitteFenster(s.startObj)) - s.drehStart))",
+    "neu": "winkelUm(p, s.drehMitteFenster(s.startObj))))"
+  },
+  {
+    "name": "DC5 Drehgriff dreht nicht mit dem Objekt",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return fuss.Plus(document.Pt(math.Sin(w), -math.Cos(w)).Mal(s.drehAbstandPx())), fuss, true",
+    "neu": "return fuss.Plus(document.Pt(0*w, -1).Mal(s.drehAbstandPx())), fuss, true"
+  },
+  {
+    "name": "DC6 Menü dreht auch mehrere gewählte",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.AnzahlGewaehlt() > 1:\n\t\treturn DrehGrundMehrere",
+    "neu": "\tcase false:\n\t\treturn DrehGrundMehrere"
+  },
+  {
+    "name": "DC7 Drehgriff auch bei mehreren gewählten",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {",
+    "neu": "ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() < 1 {"
+  },
+  {
+    "name": "DC8 Größen-Zeiger dreht nicht mit",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ta := math.Mod(math.Mod(b+w, 180)+180, 180)",
+    "neu": "\ta := b"
+  },
+  {
+    "name": "DC9 Zurücksetzen auch bei 0°",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.KannDrehungSetzen() && ok && document.WinkelVon(o) != 0",
+    "neu": "return s.KannDrehungSetzen() && ok"
+  },
+  {
+    "name": "DC10 Feld der Leiste wirkt auch bei mehreren",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ti.DrehungAn = s.KannDrehungSetzen()",
+    "neu": "\t\ti.DrehungAn = true"
+  },
+  {
+    "name": "DG1 Griffe am ungedrehten Ort",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tgs[i].Ort = dr.Gedreht(gs[i].Ort)",
+    "neu": "\t\t\t_ = dr"
+  },
+  {
+    "name": "DG2 Gegenecke bleibt nicht stehen",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn Verschiebe(neu, d)\n}",
+    "neu": "\t_ = d\n\treturn neu\n}"
+  },
+  {
+    "name": "DG3 gezogener Punkt nicht zurückgedreht",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\tneuL := ZieheGriff(l, art, dr.Lokal(p))",
+    "neu": "\tneuL := ZieheGriff(l, art, p)"
+  },
+  {
+    "name": "DG4 Seitengriff verschiebt die Spitze",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tv := Verschiebe(t, d).(document.Text)\n\t\tv.Spitze = &sp",
+    "neu": "\t\tv := Verschiebe(t, d).(document.Text)\n\t\t_ = sp"
+  },
+  {
+    "name": "DT1 Treffer prüft den Punkt nicht lokal",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn trifft(document.Lokal(o), dr.Lokal(p), tol)",
+    "neu": "\t\treturn trifft(document.Lokal(o), p, tol)"
+  },
+  {
+    "name": "DS1 Drehgriff wird nie gegriffen",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.beginneDrehen(p) { // Drehgriff vor den Griffen",
+    "neu": "\tif false && s.beginneDrehen(p) { // Drehgriff vor den Griffen"
+  },
+  {
+    "name": "DS2 Größe eines gedrehten Objekts rastet ein",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif document.WinkelVon(s.startObj) == 0 || s.griff == GriffSpitze {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "DS3 Loslassen beendet den Drehzug nicht",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase zugObjekt, zugGriff, zugDrehen:\n\t\tif s.bewegt {",
+    "neu": "\tcase zugObjekt, zugGriff:\n\t\tif s.bewegt {"
+  },
+  {
+    "name": "DZ1 kein Drehzeiger über dem Drehgriff",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.drehgriffTrifft(*p) {",
+    "neu": "\tif false && s.drehgriffTrifft(*p) {"
+  },
+  {
+    "name": "DZ2 Zeiger beim Ziehen am Griff dreht nicht mit",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn drehZeiger(s.griff, document.WinkelVon(s.startObj))",
+    "neu": "\t\treturn griffZeiger(s.griff)"
+  },
+  {
+    "name": "DZ3 Zeiger über einem Griff dreht nicht mit",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\treturn drehZeiger(art, document.WinkelVon(sel))",
+    "neu": "\t\t\treturn griffZeiger(art)"
+  },
+  {
+    "name": "DD1 Spitze wandert beim Drehen nicht mit",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tsp := NeueDrehung(NormDrehung(t.Drehung-alt), m).Gedreht(*t.Spitze)",
+    "neu": "\t\t\tsp := NeueDrehung(0*NormDrehung(t.Drehung-alt), m).Gedreht(*t.Spitze)"
+  },
+  {
+    "name": "DD2 Biegepunkt des Pfeils dreht nicht",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
+    "neu": "dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
+  },
+  {
+    "name": "DD3 Freihand gedreht nicht auf Hundertstel",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
+    "neu": "\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
+  },
+  {
+    "name": "DE1 Editor zeichnet gedrehte Objekte ungedreht",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif dr := document.DrehungVon(o); !dr.Null() && e.zeichneGedreht(gtx, o, dr, an, vorschau) {",
+    "neu": "\tif dr := document.DrehungVon(o); false && !dr.Null() && e.zeichneGedreht(gtx, o, dr, an, vorschau) {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE2 Ziffern der gedrehten Nummer fehlen",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.nummerZiffernGedreht(gtx, v, dr, an, vorschau)",
+    "neu": "\t\t\t_ = dr",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE3 Auswahlrahmen ungedreht",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.gedrehterRahmen(gtx, o) {",
+    "neu": "\tif true {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE4 kein Drehgriff gezeichnet",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.zeichneDrehgriff(gtx) // über der Mitte der Oberkante",
+    "neu": "\t// e.zeichneDrehgriff(gtx) // über der Mitte der Oberkante",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE5 Systemzeiger bleibt über dem Drehgriff",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn pointer.CursorNone",
+    "neu": "\t\treturn pointer.CursorDefault",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE6 Teile nicht gedreht",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\tg := dr.Vielecke(teile)",
+    "neu": "\tg := teile",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE7 Glyphen ohne Löcher",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tfuelleGerichtet(gtx, g, farbe, abb)",
+    "neu": "\t\t\tfuelleTeile(gtx, g, farbe, abb)",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE8 Rand eines gedrehten Objekts ungedreht",
+    "datei": "internal/ui/rand.go",
+    "paket": "./internal/ui",
+    "alt": "return abb(dr.Gedreht(p))",
+    "neu": "return abb(p)",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE9 Pfeiltasten im Feld nur +1°",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\t\te.drehFeldPfeil(ev.Name == key.NameUpArrow, ev.Modifiers.Contain(key.ModShift))",
+    "neu": "\t\t\t\t\t\te.drehFeldPfeil(true, false)",
+    "timeout": "20m"
+  },
+  {
+    "name": "DE10 Strg+Alt+R dreht nach rechts",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "Required: key.ModShortcut | key.ModAlt}, akt: aktDrehenLinks},",
+    "neu": "Required: key.ModShortcut | key.ModAlt}, akt: aktDrehenRechts},",
+    "timeout": "20m"
+  }
+]
