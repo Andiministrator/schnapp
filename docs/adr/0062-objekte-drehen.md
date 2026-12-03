@@ -1,0 +1,93 @@
+# ADR-0062: Beschriftungen drehen
+
+## Status
+Vorgeschlagen (Claude Opus 5.5, 03.12.2026, Karte #324 in Sprint 14). Wunsch Andi, 25.11.2026: Objekte nicht nur in
+der Form ändern, sondern auch drehen, wie bei Snagit. Abnahme der Bedienung über das Muster
+`docs/adr/bilder/0062-drehen-muster.png` (Fragen am Ende). Umsetzung erst nach Annahme.
+
+## Kontext
+Alle Beschriftungen liegen achsparallel im Original: Kasten und Ellipse (`document.Kasten`, auch Spotlight), Text und
+Sprechblase (`document.Text`), Nummer, Stempel, Lupe als Rechtecke; Pfeil, Linie, Textmarker und Freihand als Punkte.
+Wer einen Hinweis schräg an eine schräge Kante legen oder einen Stempel „aufdrücken“ will, kann es nicht. Pfeile und
+Freihand drehen sich heute schon über ihre Punkte (Griffe an den Enden), nicht aber als Ganzes.
+
+Die Rechnungen hängen an der Achsparallelität: Treffer, Griffe, Einrasten, `Grenzen`/`Reichweite`/`Huelle`, die
+Sichtbarkeitsprüfungen je Stück (Nähte, Zuschnitt, ADR-0023 Nachträge 13 bis 22), der Renderer (Vielecke in
+Originalkoordinaten, je Stück verschoben), der Editor (Gio, gleiche Teile), der SVG-Export (Elemente je Kachel) und das
+Format. Die Abbildung Original → Ansicht ist je Stück eine reine Verschiebung; eine Drehung in Originalkoordinaten
+verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein achsparalleles).
+
+## Entscheidung
+
+1. **Was sich dreht:**
+   - **Mit Winkel am Objekt:** Kasten und Ellipse, Text und Sprechblase (auch Textfeld mit fester Breite), Nummer
+     (die Ziffer dreht mit), Stempel.
+   - **Über die Punkte:** Pfeil, Linie, Textmarker, Freihand. Drehen rechnet die Punkte (beim gebogenen Pfeil auch
+     den Biegepunkt) um die Mitte ihrer Grenzen neu; kein neues Attribut, kein Formatwechsel. Freihand rundet wie
+     beim Verschieben auf 1/100 px (ADR-0049 Nachtrag 2).
+   - **Nicht:** Schwärzen, Verpixeln, Weichzeichnen (Pixel, ADR-0008), Lupe (Quelle und Ziel bleiben Bildausschnitte
+     in Bildrichtung), Spotlight (die Fläche außen hängt am Bildrand; später möglich, nicht jetzt).
+2. **Modell:** Feld `Drehung float64` an Kasten, Text, Nummer, Stempel — Grad im
+   Uhrzeigersinn um die Mitte des ungedrehten Rahmens, Nullwert 0, gespeichert in (−180, 180], auf 1/100 Grad
+   gerundet. Ort, Größe und Griffe bleiben im ungedrehten Rahmen („lokal“); eine Rechnung `document.Drehung`
+   (Matrix hin und zurück, `Gedreht(p)`, `Lokal(p)`) gilt für Treffer, Hülle, Renderer, Editor und Export.
+   - `Grenzen` (Treffer-Rahmen, Einrasten, Auswahlrahmen mehrerer) wird bei Drehung ≠ 0 das achsparallele Rechteck um
+     die gedrehte Gestalt; `Reichweite`/`Huelle` ebenso. Treffer prüfen den Punkt **lokal** (zurückgedreht).
+   - Die Sprechblase dreht den Körper; die Spitze bleibt ein Punkt im Original (`Text.Spitze`) und wird beim
+     **Drehen** mitgedreht (der Punkt wandert um die Mitte), sonst nicht angefasst. Das Dreieck setzt auf dem gedrehten
+     Körper an (`spitzeAufUmriss` rechnet lokal, Spitze lokal zurückgedreht).
+   - Der Ebenenschatten bleibt in Bildrichtung (Licht von oben links bleibt oben links), weil er aus der Deckung der
+     fertigen Ebene entsteht (`render.schattenEbene`), nicht aus dem Objekt.
+3. **Zeichnen, eine Rechnung:** Alle drehbaren Objekte liefern ihre Teile schon als Vielecke (Kasten-Strich
+   `NeuerKastenStrich`, Ellipse `ZerlegeEllipse`, Stempel `StempelTeile`, Glyphen über `KernPaar`/Umrisse, Schild,
+   Blasenkörper). Gedreht wird **nach** dem Zerlegen: jeder Punkt geht durch `Drehung.Gedreht`. Strichart-Stücke,
+   Ecken und Umbruch bleiben damit lokal gleich. Renderer und Editor füllen dieselben gedrehten Teile (der Editor wie
+   heute aus Teilen, kein `op.Affine` über einer anderen Geometrie), je Stück beschnitten wie bisher.
+   - **Sichtbarkeit** (Text an der Naht, `TextSichtbar`, `koerperSichtbar`, `EllipseSichtbar`, Sprechblasen-Spitze):
+     bei Drehung ≠ 0 prüft eine Rechnung das gedrehte Vieleck der Gestalt (Rahmen bzw. Umriss) gegen die sichtbaren
+     Rechtecke (`Stuecke`); genauer als die Hülle, damit ein ganz verborgener gedrehter Text nicht im SVG landet
+     (Rekonstruktionsregel wie F-760).
+   - **SVG-Export und Arbeitsdatei:** Element mit `transform="rotate(W CX CY)"`; der Export schreibt je Kachel wie
+     bisher. Text bleibt `<text>` (Suchbarkeit); die Glyphen-Darstellung im Editor und Renderer stimmt mit rsvg bis auf
+     die bekannte Schrift-Abweichung überein.
+   - **Budget:** gedrehte Teile kosten gleich viel wie ungedrehte; die Füllkosten zählen die Fläche der Hülle
+     (Trockenlauf wie heute).
+4. **Format:** `s:drehung="GRAD"` an `kasten`, `text`, `nummer`, `stempel` (docs/format.md §8, neuer Absatz),
+   **FormatVersion 10** nur mit einer Drehung ≠ 0 (`versionDrehung`); ältere Leser melden die Datei als neuer
+   (§ Versionsregel), statt sie ungedreht zu zeigen oder beim Speichern die Drehung zu verlieren. Ein Wert außerhalb
+   (−180, 180] oder nicht endlich ist beschädigt. Beispiel `testdata/format/rotation`.
+5. **Bedienung (Muster):**
+   - **Drehgriff:** ein runder Griff 24 dp über der Mitte der Oberkante des (gedrehten) Auswahlrahmens, verbunden
+     durch eine kurze Linie. Ziehen dreht um die Mitte; **Umschalt** rastet in 15°-Schritten ein, nahe 0/90/180/270°
+     rastet es ohne Umschalt auf 2° Nähe ein (wie Einrasten, Alt schaltet es ab). Zeiger: Drehpfeil
+     (`canvas.ZeigerDrehen`; Breeze hat keinen, eigener Zeiger nach ADR-0021 Nachtrag 18 Ausweichliste). Während des
+     Ziehens zeigt die Fußzeile den Winkel.
+   - **Griffe am gedrehten Objekt** stehen an den gedrehten Ecken und Seitenmitten und ändern die Größe lokal (die
+     gegenüberliegende Kante bleibt im Bild stehen); der Größen-Zeiger dreht mit (nächster der vier Pfeilzeiger).
+     Einrasten wirkt beim Verschieben über die Hülle, beim Ändern der Größe eines gedrehten Objekts nicht.
+   - **Leiste:** Feld „Drehung“ (Grad, eintippbar, Pfeil hoch/runter ±1°, mit Umschalt ±15°) mit den Knöpfen ↺ ↻
+     (90°) und „0°“ (zurücksetzen) im Abschnitt der Eigenschaften des gewählten Objekts, bei mehreren „Gemischt“.
+   - **Menü Ebene:** „Um 90° rechts drehen“, „Um 90° links drehen“, „Drehung zurücksetzen“; ohne eigenes Kürzel zum
+     Start (Strg+R und R sind belegt), Zeile in der Übersicht F1 erst mit Kürzel.
+   - **Mehrere / Gruppe:** Der Drehgriff am gemeinsamen Rahmen dreht alle um dessen Mitte: Winkel-Objekte bekommen
+     Winkel **und** neue Lage, Punkt-Objekte neue Punkte; ein Rückgängig-Schritt.
+   - **Texteingabe** an einem gedrehten Text läuft gedreht an Ort und Stelle (Schreibmarke und Markierung gedreht).
+6. **Agenten:** `--annotate`/MCP `rotation` (Grad) bei `rect`, `ellipse`, `text`, `step`, `stamp`; Pfeil, Freihand und
+   Textmarker drehen über ihre Punkte (der Agent gibt die Punkte schon gedreht an).
+7. **Umsetzung in Teilen:** (a) Modell, Renderer, Format, Export, `--annotate` (ohne Oberfläche, Mutanten,
+   Rastervergleich Renderer gegen rsvg je Art bei 0°, 30°, 90°); (b) Editor: Zeichnen, Treffer, Griffe, Drehgriff,
+   Zeiger, Leiste, Menü, Sichtprobe; (c) Drehen mehrerer und von Gruppen, Texteingabe gedreht.
+
+## Konsequenzen
+- Viele Stellen rechnen künftig „lokal“: jede neue Objektart muss sagen, ob sie dreht. Ein Test zählt die Arten
+  (wie `annotate.Typen`) und verlangt die Entscheidung.
+- Sichtbarkeit gedrehter Objekte an Nähten ist genauer als die Hülle, aber eine neue Rechnung (Vieleck gegen Rechteck);
+  sie braucht eigene Mutanten.
+- Der Editor zeichnet Text heute aus Glyphenumrissen (`internal/ui/textsatz.go`); gedrehter Text bleibt auf diesem Weg,
+  nicht über den Gio-Shaper.
+- Kein Weg zurück ohne Formatsprung: Dateien mit Drehung lesen nur Versionen ab 10.
+
+## Offene Fragen an Andi (auf dem Muster)
+1. Nummer und Stempel drehbar (Ziffer bzw. Zeichen dreht mit)? Empfehlung: ja.
+2. Leichtes Einrasten bei 0/90/180/270° ohne Umschalt? Empfehlung: ja (Alt schaltet ab).
+3. Kurzbefehle für 90°-Drehung jetzt oder erst bei Bedarf? Empfehlung: erst bei Bedarf.
