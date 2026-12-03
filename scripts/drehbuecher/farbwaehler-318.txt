@@ -1,26 +1,29 @@
 # Sichtprobe Karte #318 (ADR-0021 Nachtrag 17): Hex-Feld ohne Deckkraft, Pipette rechts in der Zeile des Farbpaars,
 # vier zuletzt benutzte Farben (seit Karte #364 acht, das Raster zeigt nur noch sie).
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-318.txt --bild scripts/drehbuecher/testbild-1200x800.png
-# Seit Karte #362 (Feld „Line style“ unter dem Regler, ADR-0021 Nachtrag 25) liegt alles darunter 38 px tiefer; die
-# Klicks sind verschoben; die Maße in den folgenden Zeilen stammen vom Stand vor Karte #352 und liegen jetzt 60 px tiefer
-# (22 px Regler der Strichstärke, 38 px „Line style“).
-# Seit Karte #363 (Abschnitt „Shadow“ unter den Eigenschaften, ADR-0021 Nachtrag 26) liegt der Abschnitt Farbe weitere
-# 36 px tiefer; die Klicks sind verschoben, die Maße im Text nicht.
-# Bei 1600 × 1000, Skala 1: Deckkraft-Feld bei (1530,513)–(1584,539).
-# Erwartet: 01 Kasten gewählt, Pipette mit Spitze unten links und orangem Tropfen am rechten Ende der Zeile des Farbpaars; 02 Deckkraft
-# 74 %, Hex zeigt weiter #D93A33 (sechs Ziffern); 03 Pipette aktiv (grün).
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf eine Zeile im Kopf
+# der Farbe klickt (hier „Rand“ bei (1480, 373)); die Pipette steht dann rechts über der Farbfläche, nicht mehr in der
+# Zeile des Farbpaars.
+# Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
+# Bei 1600 × 1000, Skala 1, Kasten gewählt, Wähler auf: Deckkraft-Feld bei (1530,647)–(1584,671) (nicht das der Ebenen darunter), Pipette (1560–1584,
+# 437–461); der Wähler steht bei Rand ohne aufgeklappte Schatten-Einzelheiten.
+# Erwartet: 01 Kasten gewählt, Kopf der Farbe mit den Zeilen Rand/Füllung/Schatten, Wähler zu; 02 Wähler auf, Deckkraft
+# 74 %, Hex zeigt weiter #D93A33 (sechs Ziffern), Pipette mit Spitze unten links und orangem Tropfen rechts über der
+# Farbfläche; 03 Pipette aktiv (grün).
 warte 800
 taste R
 ziehe 300 300 600 450
 warte 300
 foto 01-kasten
-doppelklick 1556 622
+klick 1480 373
+warte 400
+doppelklick 1556 659
 taste Strg+A
 schreibe 74
 taste Enter
 warte 300
 foto 02-deckkraft-74
-klick 1572 412
+klick 1572 449
 warte 300
 foto 03-pipette-an
 taste Esc

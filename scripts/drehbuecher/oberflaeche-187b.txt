@@ -1,6 +1,8 @@
 # Sichtprobe ADR-0031 Schritt (b) (Karte #187): rechte Leiste, Listen der Fußzeile, Einklappen.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/oberflaeche-187b.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Fotos unter tmp/probe/fotos/<Zeitstempel>/ mit Read ansehen. Bei 1600 × 1000, Skala 1: rechte Leiste ab x = 1300,
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Blau steht in der Palette unter dem aufgeklappten Wähler
+# (Klick auf die Zeile „Schrift“ (1480, 487), dann (1352, 840)); der Schritt „Farbliste links“ entfällt (siehe Ende).
 # Palette der Beschriftungsfarben 2 × 2 rechts neben der Farbfläche (beim gewählten Text Blau bei 1572,488; nach ADR-0037 und #219).
 # Seit Karte #364 steht Blau in den eigenen Farbfeldern unter Hex (das Raster rechts zeigt nur zuletzt benutzte Farben),
 # seit Karte #363 (Abschnitt „Shadow“) liegt der Abschnitt Farbe 36 px tiefer: beim gewählten Text Blau bei (1352, 729); seit Karte #317 (Zeile „Palette“) bei (1352, 763).
@@ -13,7 +15,9 @@ warte 200
 schreibe Hallo
 warte 300
 foto 02-text-ausgewaehlt
-klick 1352 763
+klick 1480 487
+warte 300
+klick 1352 840
 warte 300
 foto 03-blau
 klick 1565 985
@@ -30,7 +34,6 @@ warte 200
 taste X
 warte 300
 foto 06-stauchen
-# Klick auf das Feld Vordergrund des Farbpaars links unter den Werkzeugen (seit Karte #330 bei 16,788): Farbliste.
-klick 16 788
-warte 300
-foto 07-farbliste-links
+# Der frühere Schritt 07 (Klick aufs Farbpaar links unter den Werkzeugen, Farbliste) entfällt: Das Farbpaar gibt es nicht
+# mehr (ADR-0031 Nachtrag 17 Punkt 14). Die Vorschau der Farbe samt Überlagerung der Leiste unter 752 dp prüft
+# scripts/drehbuecher/farbvorschau-428.txt.

@@ -1,20 +1,24 @@
 # Sichtprobe ADR-0021 Nachtrag 29 Teil c (Karte #317): Bereich „Erweitert“ unter der Palette.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbe-erweitert-317.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000 --sprache de
 # Vorher tmp/probe/home/.config/schnapp/colors.ini entfernen (sonst ist „Erweitert“ vielleicht schon offen).
-# Bei 1600 × 1000, Skala 1: Kopf „Erweitert“ bei (1330, 717) unter der Reihe der Palette.
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man im Kopf der Farbe auf
+# die Zeile „Rand“ klickt (1480, 373).
+# Bei 1600 × 1000, Skala 1: Kopf „Erweitert“ bei (1330, 751) unter der Reihe der Palette (Wähler auf).
 # Erwartet:
 #  01 Rechteck auf der blauen Fläche gezogen und gewählt; unter der Palette „▸ ERWEITERT“, zu.
-#  02 aufgeklappt: „Gut sichtbar hier“ mit Gegenfarbe (kräftiges Orange/Gelb zum Blau), Weiß, Schwarz; darunter
+#  02 aufgeklappt: „Gut sichtbar hier“ mit Gegenfarbe (kräftiges Gelb zum Blau), Weiß, Schwarz; darunter
 #     „Aus dem Bild“ mit den Farben des Testbilds.
 #  03 Klick auf die Gegenfarbe: der Rand des Rechtecks nimmt sie an.
 warte 1500
 taste R
 ziehe 1000 300 1150 450 10
 warte 400
+klick 1480 373
+warte 400
 foto 01-zu
-klick 1330 717
+klick 1330 751
 warte 400
 foto 02-offen
-klick 1327 765
+klick 1327 796
 warte 400
 foto 03-gegenfarbe

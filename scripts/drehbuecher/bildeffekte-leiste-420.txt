@@ -1,35 +1,47 @@
 # Sichtprobe ADR-0060 Nachtrag 7 (Karte #420): Abschnitt „Bildeffekte“ der rechten Leiste bei Auswählen ohne Auswahl.
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428, Teil c): Rahmen und Schatten sind Zeilen im Kopf der
+# Farbe (Kästchen · Name · Farbfeld, „▸“ für die Schlagschatten-Einzelheiten); im Abschnitt Bildeffekte bleiben die
+# Rahmenbreite und „Abgerundete Ecken“; der Wähler klappt per Klick auf eine Zeile auf.
 # Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/bildeffekte-leiste-420.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
 # Die Leiste bleibt offen (dieses Drehbuch braucht sie); Koordinaten für 1600 × 1000.
+# Lagen: zu Beginn Kästchen „Abgerundete Ecken“ (1325, 167), Zeile Rahmen (1416, 264), Zeile Schatten (1416, 286).
+# Mit Rahmen an steht oben die Zeile „Rahmen“ (Regler x 1438–1510, y 168) und die Ecken rücken auf y 199; mit Ecken
+# an kommt eine Zeile „Radius“ dazu, der Kopf der Farbe steht dann bei Rahmen y 332, Schatten y 354 („▸“ bei
+# (1576, 354)). Der Wähler steht unter dem Kopf; Farbfläche (1316–1520, 420–533); mit Schatten-Einzelheiten rückt
+# er nach unten, die Scheibe „Richtung“ hat dann die Mitte (1432, 414).
 # Erwartet:
-#  01 Abschnitt „BILDEFFEKTE“ unter dem Hinweis mit drei leeren Kästchen „Rahmen“, „Abgerundete Ecken“, „Schlagschatten“.
-#  02 Rahmen an: Zeilen „Breite“ (− Regler + „4 px“) und „Farbe“; dunkelgrauer Rahmen um das Bild, Fußzeile „Rahmen an“.
+#  01 Abschnitt „BILDEFFEKTE“ unter dem Hinweis mit dem Kästchen „Abgerundete Ecken“; darunter der Kopf der Farbe mit
+#     den Zeilen „Rahmen“ und „Schatten“ (Kästchen leer).
+#  02 Rahmen an: Zeile „Rahmen“ (− Regler + „4 px“) im Abschnitt; dunkelgrauer Rahmen um das Bild, Fußzeile „Rahmen an“.
 #  03 Regler bis ans Ende gezogen: „40 px“, breiter Rahmen; Ecken an: „Radius 12 px“.
-#  04 Klick auf „Farbe“: Abschnitt „FARBE“ mit genau einem Reiter „Rahmen“ (grün), Hex #333333.
+#  04 Klick auf die Zeile „Rahmen“ im Kopf: Zeile orange gerahmt, Wähler auf (Überschrift „Rahmen“), Hex #333333.
 #  05 Klick in die Farbfläche oben rechts: Rahmen rot, Hex ändert sich.
-#  06 Schlagschatten an: Scheibe „135°“, „Abstand 6 px“, „Weichheit 16 px“, „Farbe“; Reiter „Rahmen“ und „Schatten“.
+#  06 Schlagschatten an (Kästchen der Zeile „Schatten“) und „▸“: Scheibe „135°“, „Abstand 6 px“, „Weichheit 16 px“.
 #  07 Klick rechts auf die Scheibe: „180°“, der Schatten fällt nach rechts.
 #  08 Dreimal Strg+Z: Richtung, Schatten und Farbe zurück; der Rahmen ist wieder grau und 40 px breit.
 warte 800
 foto 01-abschnitt
-klick 1325 167
+klick 1416 264
 warte 400
 foto 02-rahmen
-ziehe 1438 202 1530 202
+ziehe 1438 168 1530 168
 warte 300
-klick 1325 269
+klick 1325 199
 warte 400
 foto 03-breite-ecken
-klick 1417 234
+klick 1480 332
 warte 500
 foto 04-farbe-rahmen
-klick 1505 470
+klick 1510 424
 warte 500
 foto 05-rahmen-rot
-klick 1325 339
+klick 1416 354
+warte 400
+klick 1576 354
 warte 600
 foto 06-schatten
-klick 1451 389
+klick 1451 414
 warte 500
 foto 07-richtung
 taste Strg+Z

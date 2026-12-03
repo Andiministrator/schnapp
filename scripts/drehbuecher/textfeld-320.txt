@@ -1,5 +1,6 @@
 # Sichtprobe ADR-0021 Nachtrag 30 (Karte #320): Textfeld aufziehen, Umbruch, Seitengriff, Kästchen „Feste Breite“,
 # ein Knopf für Text und Sprechblase (Schalter „Spitze“ ohne Auswahl wählt die Art neuer Texte).
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Koordinaten der Kacheln und Knöpfe gelten unverändert.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/textfeld-320.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Vorher im Projekt: rm -f -- tmp/probe/home/.config/schnapp/colors.ini (Palette/„Erweitert“ verschieben die Leiste).
 # Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.

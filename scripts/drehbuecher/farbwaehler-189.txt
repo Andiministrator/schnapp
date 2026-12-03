@@ -1,17 +1,15 @@
 # Sichtprobe ADR-0031 Nachtrag 5 / ADR-0021 Nachtrag 9 (Karte #189): Farbwähler der rechten Leiste.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-189.txt --bild scripts/drehbuecher/testbild-1200x800.png
-# Seit Karte #362 (Feld „Line style“ unter dem Regler, ADR-0021 Nachtrag 25) liegt alles darunter 38 px tiefer; die
-# Klicks sind verschoben; die Maße in den folgenden Zeilen stammen vom Stand vor Karte #352 und liegen jetzt 60 px tiefer
-# (22 px Regler der Strichstärke, 38 px „Line style“).
-# Seit Karte #363 (Abschnitt „Shadow“ unter den Eigenschaften, ADR-0021 Nachtrag 26) liegt der Abschnitt Farbe weitere
-# 36 px tiefer; die Klicks sind verschoben, die Maße im Text nicht.
-# Bei 1600 × 1000, Skala 1, Werkzeug Pfeil: Farbfläche x 1316–1520, y 428–542; Felder 1530–1584 (seit Karte #318 ohne Pipette;
-# die Pipette liegt in der Zeile des Farbpaars bei x 1560–1584, y 394–418); Farbton-Regler y 554–566, Deckkraft-Regler y 577–589 (x 1316–1584); Hex-Feld x 1352–1452, y 603–627
-# (nach den Schnellstilen, ADR-0037, dem Farbpaar, #219, und dem Abschnitt Pfeil-Stil, ADR-0021 Nachtrag 20; nachgemessen
-# mit Karte #351, die Maße davor galten schon seit #315 nicht mehr).
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf die Zeile des
+# Farbziels klickt (beim Pfeil die Zeile „Füllung“, Farbfeld bei (1553, 475)); dann liegt er darunter.
+# Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
+# Bei 1600 × 1000, Skala 1, Werkzeug Pfeil, Pfeil gewählt, Wähler auf: Pipette (1560–1584, 529–553); Farbfläche
+# x 1316–1520, y 563–676; Farbton-Regler y 695, Deckkraft-Regler y 716 (x 1316–1584); Hex-Feld x 1352–1452, y 750;
+# Palette „Standard“ y 817; die zuletzt benutzten Farben
+# stehen im Raster rechts neben der Farbfläche. Foto 01 zeigt noch den zugeklappten Wähler.
 # Erwartet: 01 roter Pfeil; 02 Pfeil blau (Farbton); 03 dunkleres, matteres Blau (Fläche); 04 halb durchsichtig
 # (Deckkraft um 50 %, Felder darunter zeigen Schachbrett); 05 orange nach Hex „ff8800“ (Deckkraft bleibt), die gezogenen
-# Farben stehen als zuletzt benutzte im Raster (seit Karte #364 nur sie, die eigenen Farbfelder stehen unter Hex); 06 Pipette aus dem grünen Streifen: Pfeil grün und deckend;
+# Farben stehen als zuletzt benutzte im Raster; 06 Pipette aus dem grünen Streifen: Pfeil grün und deckend;
 # 07 nach Strg+Z wieder orange.
 warte 800
 taste A
@@ -19,22 +17,24 @@ warte 300
 ziehe 400 300 700 500
 warte 400
 foto 01-pfeil-rot
-ziehe 1330 655 1460 655
+klick 1480 475
+warte 400
+ziehe 1330 695 1460 695
 warte 300
 foto 02-farbton-blau
-ziehe 1500 540 1450 570
+ziehe 1500 580 1450 610
 warte 300
 foto 03-flaeche
-ziehe 1580 677 1450 677
+ziehe 1580 716 1450 716
 warte 300
 foto 04-deckkraft-halb
-klick 1400 711
+klick 1400 750
 warte 150
 schreibe ff8800
 taste Enter
 warte 300
 foto 05-hex-orange
-klick 1572 502
+klick 1572 541
 warte 200
 foto 06a-pipette-an
 klick 700 750

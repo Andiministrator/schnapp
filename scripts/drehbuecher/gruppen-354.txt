@@ -1,5 +1,6 @@
 # Sichtprobe ADR-0044 (Karte #354): Objekte gruppieren, als Ganzes wählen und verschieben, Streifen in der Ebenenliste.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/gruppen-354.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): die Überschrift „Farbe“ liegt bei (1350, 435).
 # Bei 1600 × 1000, Skala 1, deutsche Oberfläche.
 # Erwartet:
 #  01 Pfeil und Kasten gewählt (Umschalt+Klick), Menü „Ebene“ offen: „Gruppieren“ (Strg+G) wählbar,
@@ -43,7 +44,7 @@ klick 1100 800
 warte 200
 klick 375 330
 warte 200
-klick 1350 471
+klick 1350 435
 warte 300
 foto 02-gruppe-gewaehlt
 ziehe 375 330 475 390

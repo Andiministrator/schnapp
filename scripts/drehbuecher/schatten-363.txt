@@ -1,35 +1,42 @@
-# Sichtprobe ADR-0021 Nachtrag 26 Punkt 7 (Karte #363 Teil 2): Abschnitt „Schatten“ (englisch „Shadow“) der rechten Leiste; Lagen seit Karte #369
-# (ADR-0031 Nachtrag 13: Kästchen, Richtungsscheibe, Reiter im Abschnitt Farbe), nachgefahren am 26.11.2026.
+# Sichtprobe ADR-0021 Nachtrag 26 Punkt 7 (Karte #363 Teil 2): Schatten in der rechten Leiste; Lagen seit Karte #369
+# (ADR-0031 Nachtrag 13: Kästchen, Richtungsscheibe).
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): kein Abschnitt „Shadow“ und keine Reiter mehr, sondern
+# die Zeile „Schatten“ im Kopf der Farbe (Kästchen · Name · Farbfeld) mit „▸“ für Richtung, Abstand, Weichheit; der
+# Wähler klappt per Klick auf die Zeile auf.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/schatten-363.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
-# Bei 1600 × 1000, Skala 1, Werkzeug Kasten (R): Kästchen „Schatten“ bei (1325, 321) unter „Line style“. Bei an:
-# Scheibe „Richtung“ (1404,344)–(1460,400), Mitte (1432, 372); Zeilen „Abstand“ y 424 und „Weichheit“ y 456: − bei
-# x 1404–1426, Regler x 1432–1512, + bei x 1518–1540, Wert rechts daneben; Farbfeld „Farbe“ bei (1417, 488). Die
-# Farben der Palette stehen dann bei y 854 (Orange bei x 1484; seit der Zeile „Palette“, Karte #317).
+# Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
+# Bei 1600 × 1000, Skala 1, Werkzeug Kasten (R): Zeile Schatten y 417, Kästchen x 1416, „▸“ x 1576. Bei aufgeklappten
+# Einzelheiten: Scheibe „Richtung“ (1404,438)–(1460,494), Mitte (1432, 466); Zeilen „Abstand“ y 517 und „Weichheit“
+# y 549: − bei x 1404–1426, Regler x 1432–1512, + bei x 1518–1540, Wert rechts daneben. Wähler unten, Palette
+# Standard bei y 860 (Orange bei x 1482).
 # Erwartet:
-#  01 Kästchen an: darunter Richtung 135°, Abstand 6 px, Weichheit 8 px, Farbfeld schwarz (seit Karte #381 deckend).
-#  02 ein Kasten auf Blau mit Schatten, Richtung 165° (Klick auf die Scheibe rechts, etwas unten), Abstand etwa 34 px:
-#     der Schatten liegt deutlich rechts und ein wenig unten; nach dem Klick aufs Farbfeld ist der Reiter „Schatten“
-#     im Abschnitt Farbe hervorgehoben.
+#  01 Kästchen an, „▸“ geklickt: darunter Richtung 135°, Abstand 6 px, Weichheit 8 px, Farbfeld schwarz (seit #381
+#     deckend).
+#  02 ein Kasten auf Blau mit Schatten, Richtung 150° (Klick auf die Scheibe rechts, etwas unten), Abstand 34 px:
+#     der Schatten liegt deutlich rechts und ein wenig unten; nach dem Klick auf die Zeile Schatten ist sie orange
+#     gerahmt und der Wähler steht darunter.
 #  03 nach Orange aus den Farbfeldern: der Schatten ist orange, der Rahmen bleibt rot.
-#  04 ein Text auf Rot mit demselben (orangen) Schatten des Werkzeugs; Leiste beim Text mit Abschnitt Schatten; das
-#     Reiter „Farbe“ ist wieder hervorgehoben (der Werkzeugwechsel gibt das Feld Schatten auf).
+#  04 ein Text auf Rot ohne Schatten (eigener Stil je Werkzeug, ADR-0041: Schatten aus); Leiste beim Text mit Zeile Schatten (Kästchen leer); aktives
+#     Ziel ist „Schrift“ (der Werkzeugwechsel gibt das Ziel Schatten auf).
 #  05 nach Strg+Z ist der Text weg, der Kasten behält seinen orangen Schatten.
 warte 1500
 taste R
 warte 400
-klick 1325 321
+klick 1416 417
+warte 400
+klick 1576 417
 warte 400
 foto 01-schalter
 ziehe 950 200 1200 400 10
 warte 300
-klick 1450 377
+klick 1450 477
 warte 200
-ziehe 1440 424 1500 424 10
+ziehe 1440 517 1500 517 10
 warte 300
-klick 1417 488
+klick 1480 417
 warte 500
 foto 02-farbfeld
-klick 1484 854
+klick 1482 860
 warte 500
 foto 03-orange
 taste Esc

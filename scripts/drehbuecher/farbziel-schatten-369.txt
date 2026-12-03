@@ -1,34 +1,43 @@
-# Sichtprobe ADR-0031 Nachtrag 13 (Karte #369): Farbziel als Reiter, Schatten als Kästchen, Richtung als Scheibe.
+# Sichtprobe ADR-0031 Nachtrag 13 (Karte #369): Farbziel Schatten, Kästchen, Richtung als Scheibe.
+# Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): statt Reiter Farbe/Füllung/Schatten je eine Zeile im
+# Kopf der Farbe (Kästchen · Name · Farbfeld), die Einzelheiten des Schattens unter „▸“, der Wähler klappt per Klick auf
+# eine Zeile auf.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbziel-schatten-369.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
-# Bei 1600 × 1000, Skala 1, Werkzeug Kasten (R), Kasten gewählt: Kästchen „Schatten“ bei (1325, 321). Bei an steht
-# darunter die Richtungsscheibe (1404,344)–(1460,400), Mitte (1432, 372), daneben der Winkel; der Abschnitt Farbe rückt
-# nach unten.
+# Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini (sonst andere Palette).
+# Bei 1600 × 1000, Skala 1, Werkzeug Kasten (R), Kasten gewählt: Zeilen Rand y 373, Füllung y 395, Schatten y 417;
+# Kästchen bei x 1416, Farbfeld bei x 1553, „▸“ bei (1576, 417). Bei aufgeklappten Einzelheiten: Richtungsscheibe
+# (1404,438)–(1460,494), Mitte (1432, 466), daneben der Winkel; Abstand y 517, Weichheit y 549. Der Wähler steht
+# darunter, Palette Standard bei y 860 (Orange bei x 1482).
 # Erwartet:
-#  01 Reiter „Farbe“ (grün, aktiv) · ⇄ · „Füllung“ (Schrägstrich, durchsichtig) und rechts die Pipette; Kästchen
-#     „Schatten“ leer, darunter nichts.
-#  02 Kästchen an (grün mit Haken): Scheibe mit kleinem Quadrat, sein Schatten und der orange Punkt zeigen nach rechts
-#     unten, daneben 135°; Abstand, Weichheit, Farbe darunter; oben ein dritter Reiter „Schatten“.
-#  03 Klick rechts auf die Scheibe: Schatten und Punkt zeigen nach rechts, 180°, die Scheibe trägt den orangen Fokusring (F-875); der Kasten wirft den Schatten nach
-#     rechts.
-#  04 Reiter „Schatten“ geklickt: er ist grün, Hex zeigt #000000 und 40 %; dann Orange aus den Farbfeldern: der
-#     Schatten des Kastens ist orange, der Rahmen bleibt rot, der Reiter zeigt Orange.
-#  05 Reiter „Füllung“: vorn in den Farbfeldern steht „Keine“ (weiß mit rotem Schrägstrich, grün umrandet).
+#  01 Kopf der Farbe: Rand (rot, Rahmen orange = aktives Ziel), Füllung (Kästchen leer, durchsichtig), Schatten
+#     Kästchen leer; Wähler zu.
+#  02 Kästchen Schatten an, „▸“ geklickt: darunter Richtung 135° (Scheibe mit kleinem Quadrat, Punkt rechts unten),
+#     Abstand 6 px, Weichheit 8 px; Farbfeld des Schattens schwarz.
+#  03 Klick rechts auf die Scheibe: Quadrat und Punkt zeigen nach rechts, 180°, orangener Fokusring (F-875).
+#  04 Klick auf die Zeile Schatten: Zeile orange gerahmt, Wähler auf (Überschrift „Schatten“); dann Orange
+#     aus den Farbfeldern: der Schatten des Kastens ist orange, der Rahmen bleibt rot, Farbfeld der Zeile orange.
+#  05 Kästchen Füllung an (Füllung schwarz), danach wieder aus: Füllung „Keine“ (Schrägstrich-Feld, Kästchen leer).
 warte 1500
 taste R
 ziehe 950 200 1200 400 10
 warte 400
 foto 01-reiter
-klick 1325 321
+klick 1416 417
+warte 400
+klick 1576 417
 warte 400
 foto 02-schatten-an
-klick 1452 372
+klick 1452 466
 warte 400
 foto 03-scheibe-rechts
-klick 1511 579
-warte 300
-klick 1484 854
+klick 1480 417
+warte 400
+klick 1482 860
 warte 400
 foto 04-schatten-orange
-klick 1436 579
+klick 1416 395
+warte 400
+foto 05a-fuellung-an
+klick 1416 395
 warte 400
 foto 05-fuellung-keine
