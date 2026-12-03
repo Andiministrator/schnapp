@@ -170,6 +170,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.mehrOptionenAuswerten(gtx)
 	e.freihandAuswerten(gtx)
 	e.schattenAuswerten(gtx)
+	e.randAuswerten(gtx)
 	e.effektAuswerten(gtx)
 	e.pfeilformAuswerten(gtx)
 	e.strichartAuswerten(gtx)
@@ -235,6 +236,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.spitze.rahmen, e.frei.rahmen, e.feld.rahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	e.mehr.rahmen = image.Rectangle{}
 	e.schattenL.leeren()
+	e.randL.leeren()
 	e.effektL.leeren()
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
 	e.strichart.rahm, e.strichart.hinweis = image.Rectangle{}, ""
@@ -388,9 +390,13 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	// Reicht die Leiste nicht für die Farbe (Kopf, aufgeklappt mit Wähler) und den kleinsten Ebenen-Abschnitt (Verify
 	// V23-2, V23-3), klappen die Ebenen in diesem Bild ein — die Farbe braucht man öfter; ein Klick auf „Ebenen“ gibt
 	// ihnen den Vorrang.
-	farbBedarf := gtx.Dp(unit.Dp(farbkopfHoeheDp + ebenenMindestDp))
-	if k.fk.schattenOffen(e.s.FarbZeilen()) { // Richtung, Abstand, Weichheit (Kritik #428 K-3)
+	zeilen := e.s.FarbZeilen()
+	farbBedarf := gtx.Dp(unit.Dp(farbkopfHoehe(len(zeilen)) + ebenenMindestDp))
+	if k.fk.schattenOffen(zeilen) { // Richtung, Abstand, Weichheit (Kritik #428 K-3)
 		farbBedarf += gtx.Dp(unit.Dp(schattenEinzelDp))
+	}
+	if k.fk.randOffen(zeilen) { // Breite des Rands (ADR-0021 Nachtrag 31 Punkt 7)
+		farbBedarf += gtx.Dp(unit.Dp(randEinzelDp))
 	}
 	if e.waehlerSteht() {
 		farbBedarf += gtx.Dp(unit.Dp(farbwaehlerHoeheDp)) + e.farbfelderHoehe(gtx, breite)
@@ -408,6 +414,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		if !zu {
 			k.farbeGezeigt = true
 			y = e.zeichneFarbkopf(gtx, x, y, breite)
+			if k.fk.randOffen(k.fk.zeilen) { // Breite des Rands, über dem Schatten wie die Zeilen (ADR-0021 Nachtrag 31)
+				y = e.zeichneRandEinzelheiten(gtx, x, y, breite, spalte)
+			}
 			if k.fk.schattenOffen(k.fk.zeilen) { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5, Teil c)
 				if inhalt.Bildeffekte {
 					y = e.zeichneEffektSchatten(gtx, x, y, breite, spalte)

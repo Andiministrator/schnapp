@@ -52,6 +52,9 @@ type WerkzeugStil struct {
 	Stempelgroesse float64
 	// MehrOptionen: Kästchen „More options“ der rechten Leiste an (ADR-0031 Nachtrag 18).
 	MehrOptionen bool
+	// Rand: Farbe (Deckkraft 0 = aus, die Farbe bleibt gemerkt) und Breite (0 = automatisch) des Rands neuer Objekte
+	// (ADR-0021 Nachtrag 31 Punkt 7), Schlüssel border = #RRGGBBAA [BREITE].
+	Rand document.Rand
 	// Gesetzt sind die Schlüssel, die beim Lesen gültig in der Datei standen (nil beim Schreiben: alle).
 	Gesetzt map[string]bool
 }
@@ -60,13 +63,13 @@ type WerkzeugStil struct {
 func werkzeugSchluessel(art string) []string {
 	switch art {
 	case ArtPfeil:
-		return []string{"color", "width", "line_style", "start_head", "end_head", "shadow_on", "shadow", "more_options"}
+		return []string{"color", "width", "line_style", "start_head", "end_head", "border", "shadow_on", "shadow", "more_options"}
 	case ArtKasten:
 		return []string{"color", "fill", "width", "corner_radius", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtText: // shape: Form der Sprechblase (ADR-0051 Punkt 6)
-		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shape", "shadow_on", "shadow", "more_options"}
+		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shape", "border", "shadow_on", "shadow", "more_options"}
 	case ArtNummer:
-		return []string{"color", "radius", "shadow_on", "shadow"}
+		return []string{"color", "radius", "border", "shadow_on", "shadow"}
 	case ArtLupe: // dazu die Form (ADR-0050 Punkt 9)
 		return []string{"color", "width", "line_style", "shape", "shadow_on", "shadow", "more_options"}
 	case ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)
@@ -74,7 +77,7 @@ func werkzeugSchluessel(art string) []string {
 	case ArtTextmarker: // wie der Pfeil ohne Köpfe (ADR-0048 Punkt 5), dazu frei oder gerade (ADR-0049 Punkt 5)
 		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow", "more_options"}
 	case ArtFreihand: // ADR-0049 Punkt 4
-		return []string{"color", "width", "line_style", "shadow_on", "shadow", "more_options"}
+		return []string{"color", "width", "line_style", "border", "shadow_on", "shadow", "more_options"}
 	case ArtStempel: // ADR-0052 Punkt 7
 		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}
 	case ArtSpotlight: // wie die Ellipse, dazu die Form wie bei der Lupe (ADR-0053 Punkt 7)
@@ -259,6 +262,10 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 			s.Schatten.An = b
 		}
 		return ok
+	case "border": // ADR-0021 Nachtrag 31 Punkt 7
+		r, ok := randAus(wert)
+		s.Rand = pick(ok, r, s.Rand)
+		return ok
 	case "freehand":
 		b, ok := janein(wert)
 		if ok {
@@ -323,6 +330,8 @@ func FormatWerkzeugStile(stile []WerkzeugStil) (string, error) {
 				}
 			case "shadow_on":
 				w = jaNein(s.Schatten.An)
+			case "border":
+				w = randText(s.Rand)
 			case "freehand":
 				w = jaNein(s.Freihand)
 			case "more_options":
@@ -383,4 +392,33 @@ func SchreibeWerkzeugStileDatei(pfad string, stile []WerkzeugStil) error {
 		return errprefix.Wrap("settings", err)
 	}
 	return errprefix.Wrap("settings", schreibeEigeneDatei(pfad, inhalt, ErrWerkzeugeVerweis, ErrWerkzeugeKeineDatei))
+}
+
+// randAus liest „#RRGGBBAA“ oder „#RRGGBBAA BREITE“ (Breite in Pixeln bei Faktor 1, 0 bis MaxRand; 0 = automatisch).
+func randAus(w string) (document.Rand, bool) {
+	teile := strings.Fields(w)
+	if len(teile) < 1 || len(teile) > 2 {
+		return document.Rand{}, false
+	}
+	c, ok := farbeAus(teile[0])
+	if !ok {
+		return document.Rand{}, false
+	}
+	r := document.Rand{Farbe: c}
+	if len(teile) == 2 {
+		b, err := strconv.ParseFloat(teile[1], 64)
+		if err != nil || !(b >= 0) || b > document.MaxRand {
+			return document.Rand{}, false
+		}
+		r.Breite = b
+	}
+	return r, true
+}
+
+// randText ist der Wert von border: Farbe, mit gesetzter Breite dahinter.
+func randText(r document.Rand) string {
+	if r.Breite > 0 {
+		return farbeText(r.Farbe) + " " + zahlText(r.Breite)
+	}
+	return farbeText(r.Farbe)
 }

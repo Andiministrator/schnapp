@@ -744,6 +744,8 @@ func farbzielNameFuer(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
 		return i18n.TK("color field", "Shadow")
 	case canvas.FeldRahmen:
 		return i18n.TK("color field", "Border")
+	case canvas.FeldRand:
+		return farbzielText(canvas.ZielRand)
 	}
 	if !art {
 		w = canvas.WerkzeugAuswahl

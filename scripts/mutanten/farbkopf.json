@@ -80,8 +80,8 @@
     "name": "KF12 Kästchen der Schrift (Text ohne „keine“)",
     "datei": "internal/canvas/farbziele.go",
     "paket": "./internal/ui",
-    "alt": "z = append(z, zeile(FeldVordergrund, ZielSchrift, false), zeile(FeldFuellung, ZielFuellung, true))",
-    "neu": "z = append(z, zeile(FeldVordergrund, ZielSchrift, true), zeile(FeldFuellung, ZielFuellung, true))"
+    "alt": "z = append(z, zeile(FeldVordergrund, ZielSchrift, false))",
+    "neu": "z = append(z, zeile(FeldVordergrund, ZielSchrift, true))"
   },
   {
     "name": "KF13 Kästchen ohne Klickfläche",
@@ -136,7 +136,7 @@
     "name": "KF20 Hinweis an ausgeschalteter Zeile verspricht den Wähler (Kritik K-6)",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung {",
+    "alt": "\t\tif !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung && z.Feld != canvas.FeldRand {",
     "neu": "\t\tif false {"
   }
 ]

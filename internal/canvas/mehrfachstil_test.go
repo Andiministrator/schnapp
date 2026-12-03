@@ -320,15 +320,15 @@ func TestMehrereTextUndSchnellstil(t *testing.T) {
 	}
 }
 
-// Tauschen: nur Objekte mit Füllung.
+// Tauschen: Objekte mit Füllung tauschen Vordergrund und Füllung, der Pfeil Füllung und Rand (ADR-0021 Nachtrag 31).
 func TestMehrereTauschen(t *testing.T) {
 	s := gemischt(t)
 	s.TauscheFarben()
 	if k := objekt(t, s, 2).(document.Kasten); k.Strich.Farbe != (color.NRGBA{}) || k.Fuellung != mGelb {
 		t.Errorf("Kasten nicht getauscht: %+v", k)
 	}
-	if p := objekt(t, s, 1).(document.Pfeil); p.Strich.Farbe != mRot {
-		t.Errorf("Pfeil geändert")
+	if p := objekt(t, s, 1).(document.Pfeil); p.Strich.Farbe != (color.NRGBA{}) || p.Rand.Farbe != mRot {
+		t.Errorf("Pfeil nicht mit dem Rand getauscht: %+v", p)
 	}
 }
 

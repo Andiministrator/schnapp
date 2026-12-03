@@ -155,6 +155,9 @@ type Stil struct {
 	// MehrOptionen zeigt in der rechten Leiste die seltenen Einstellungen des Werkzeugs (ADR-0031 Nachtrag 18); nur
 	// Bedienung, kein Teil eines Objekts.
 	MehrOptionen bool
+	// Rand neuer Pfeile, Linien, Freihand-Striche, Texte und Nummern (ADR-0021 Nachtrag 31 Punkt 7): aus (Deckkraft 0)
+	// mit der gemerkten Farbe, Breite 0 = automatisch.
+	Rand document.Rand
 }
 
 // StandardStil ist die Voreinstellung (ADR-0021 Punkt 4, Strich seit Nachtrag 16).
@@ -162,7 +165,7 @@ func StandardStil() Stil {
 	sch := document.StandardSchatten(1)
 	sch.An = false // aus, mit der Voreinstellung als Werten (ADR-0021 Nachtrag 26)
 	return Stil{Farbe: Beschriftungsfarben[0], Breite: 6, Eckradius: 0, Schriftgrad: 20, Radius: 14, Schatten: sch,
-		Stempel: StandardStempel, Stempelgroesse: StandardStempelgroesse}
+		Stempel: StandardStempel, Stempelgroesse: StandardStempelgroesse, Rand: StandardRand}
 }
 
 // StilFuer ist die Voreinstellung für ein Bild der Größe g (ADR-0021 Nachtrag 7): Strich, Schriftgrad und

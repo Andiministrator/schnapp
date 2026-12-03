@@ -29,6 +29,8 @@ const (
 	EigGrad                             // Schriftgrad (Text, Sprechblase)
 	EigLupenform                        // Form der Lupe (ADR-0050 Punkt 9)
 	EigBlasenform                       // Form der Sprechblase (nur Texte mit Spitze, ADR-0051 Punkt 6)
+	EigRandFarbe                        // Farbe des Rands (Träger eines Rands, auch ausgeschaltet; ADR-0021 Nachtrag 31)
+	EigRandBreite                       // gesetzte Breite des Rands, 0 = automatisch
 )
 
 // stilMehrere meldet, ob eine Änderung der Leiste mehreren gewählten gilt: mehr als eines gewählt, keine Texteingabe.
@@ -51,6 +53,15 @@ func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
 		return nil, false
 	case EigSchatten:
 		return o.Ebenenwerte().Schatten.An, true
+	case EigRandFarbe, EigRandBreite:
+		r, ok := document.RandVon(o)
+		if !ok {
+			return nil, false
+		}
+		if e == EigRandFarbe {
+			return r.Farbe, true
+		}
+		return r.Breite, true
 	}
 	switch v := o.(type) {
 	case document.Pfeil:
@@ -118,6 +129,8 @@ func feldEigenschaft(f Farbfeld) Eigenschaft {
 		return EigFuellung
 	case FeldSchatten:
 		return EigSchattenFarbe
+	case FeldRand:
+		return EigRandFarbe
 	}
 	return EigFarbe
 }

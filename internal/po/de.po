@@ -1866,6 +1866,17 @@ msgstr "Gepunktet"
 
 # Abschnitt „Shadow“ der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, Karte #363)
 
+msgctxt "outline"
+msgid "Width"
+msgstr "Breite"
+
+msgctxt "outline"
+msgid "Auto"
+msgstr "Automatisch"
+
+msgid "Outline width"
+msgstr "Breite des Rands"
+
 msgctxt "shadow"
 msgid "Direction"
 msgstr "Richtung"

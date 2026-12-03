@@ -192,3 +192,44 @@ func TestRandMitDeckkraft(t *testing.T) {
 		t.Errorf("Rand mit Deckkraft abgeschnitten: %v", c)
 	}
 }
+
+// Punkt 2: Das freie Ende eines Pfeils mit Kopf ist rund um hw + b gewachsen (die Kappe), und ein gestrichelter Strich
+// wächst auch an den geraden Enden seiner Striche um b.
+func TestRandEndenGewachsen(t *testing.T) {
+	d := weissesDokument(t, 160, 80)
+	p := document.GeraderPfeil(document.Pt(30, 20), document.Pt(130, 20), document.Strich{Farbe: schwarz, Breite: 6})
+	p.Rand = document.Rand{Farbe: randRot, Breite: 4}
+	hinzu(t, d, p)
+	g := document.GeraderPfeil(document.Pt(30, 60), document.Pt(130, 60),
+		document.Strich{Farbe: schwarz, Breite: 6, Art: document.StrichGestrichelt}).MitKoepfen(document.KopfKeine, document.KopfKeine)
+	g.Rand = document.Rand{Farbe: randRot, Breite: 4}
+	hinzu(t, d, g)
+	b := bild(t, d)
+	if c := b.NRGBAAt(24, 20); c != randRot { // 6 vor dem Anfang: in der gewachsenen Kappe (hw + b = 7)
+		t.Errorf("freies Ende des Pfeils %v, will rot", c)
+	}
+	if c := b.NRGBAAt(27, 60); c != randRot { // 3 vor dem geraden Ende des ersten Strichs (b = 4)
+		t.Errorf("Ende des ersten Strichs %v, will rot", c)
+	}
+	if c := b.NRGBAAt(24, 60); c != weiss {
+		t.Errorf("vor dem Rand des Strichs %v, will weiß", c)
+	}
+}
+
+// Punkt 5: Der Rand einer Linie wird in jedem Bereich gezeichnet, den er berührt, auch wo die Linie selbst den
+// Bereich nicht erreicht (Suche mit hw + b, nicht mit der halben Breite der Linie).
+func TestRandUeberNaht(t *testing.T) {
+	d := weissesDokument(t, 120, 120)
+	if err := d.SetzeStreifen([]document.Streifen{{Zeilen: true, Von: 52, Bis: 55}}); err != nil {
+		t.Fatal(err)
+	}
+	p := document.GeraderPfeil(document.Pt(20, 50), document.Pt(100, 50), document.Strich{Farbe: schwarz, Breite: 6})
+	p = p.MitKoepfen(document.KopfKeine, document.KopfKeine)
+	p.Rand = document.Rand{Farbe: randRot, Breite: 16}
+	hinzu(t, d, p)
+	b := bild(t, d)
+	// Original y = 66 liegt im Bereich unter der Naht, 16 Pixel unter der Linie (Rand bis 69); in der Ansicht 3 höher.
+	if c := b.NRGBAAt(60, 63); c.R < 200 || c.G > 80 {
+		t.Errorf("Rand unter der Naht %v, will rot", c)
+	}
+}

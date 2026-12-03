@@ -58,6 +58,9 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 	switch {
 	case !art:
 		z = append(z, zeile(FeldVordergrund, ZielFarbe, false))
+		if s.RandTraeger() { // mehrere verschiedener Art, einer trägt einen Rand (ADR-0021 Nachtrag 31)
+			z = append(z, zeile(FeldRand, ZielRand, true))
+		}
 		if s.Fuellbar() {
 			z = append(z, zeile(FeldFuellung, ZielFuellung, true))
 		}
@@ -68,10 +71,19 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 		rand.Gesperrt = rand.An && !fl.An
 		fl.Gesperrt = fl.An && !rand.An
 		z = append(z, rand, fl)
-	case w == WerkzeugPfeil || w == WerkzeugFreihand || w == WerkzeugTextmarker || w == WerkzeugNummer:
+	case w == WerkzeugTextmarker:
 		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
-	case w == WerkzeugText || w == WerkzeugSprechblase:
-		z = append(z, zeile(FeldVordergrund, ZielSchrift, false), zeile(FeldFuellung, ZielFuellung, true))
+	case w == WerkzeugPfeil || w == WerkzeugFreihand || w == WerkzeugNummer: // Füllung · Rand (ADR-0021 Nachtrag 31)
+		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
+		if s.RandTraeger() {
+			z = append(z, zeile(FeldRand, ZielRand, true))
+		}
+	case w == WerkzeugText || w == WerkzeugSprechblase: // Schrift · Rand · Füllung
+		z = append(z, zeile(FeldVordergrund, ZielSchrift, false))
+		if s.RandTraeger() {
+			z = append(z, zeile(FeldRand, ZielRand, true))
+		}
+		z = append(z, zeile(FeldFuellung, ZielFuellung, true))
 	case w == WerkzeugStempel:
 		z = append(z, zeile(FeldVordergrund, ZielZeichen, false), zeile(FeldFuellung, ZielFuellung, true))
 	case w == WerkzeugLupe:
@@ -169,6 +181,9 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 	if s.stilMehrere() { // je Objekt nur die Deckkraft, der Farbton jedes Objekts bleibt (Q-1, wie „Keine“ seit F-948)
 		aus := z.An
 		alpha := func(c color.NRGBA) color.NRGBA {
+			if f == FeldRand && c == (color.NRGBA{}) { // ein Objekt ohne Rand nimmt die gemerkte Farbe, zuerst Weiß
+				c = s.Stil.Rand.Farbe
+			}
 			if aus {
 				c.A = 0
 			} else if c.A == 0 {
@@ -181,9 +196,12 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 			return UmgefaerbtIn(o, f, alpha(c)), ok
 		}, func(w Werkzeug) {
 			s.aendereStil(w, func(st *Stil) {
-				if f == FeldFuellung {
+				switch f {
+				case FeldFuellung:
 					st.Fuellung = alpha(st.Fuellung)
-				} else {
+				case FeldRand:
+					st.Rand.Farbe = alpha(st.Rand.Farbe)
+				default:
 					st.Farbe = alpha(st.Farbe)
 				}
 			})
@@ -194,6 +212,11 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 	}
 	key := farbAlphaSchluessel{s.zielWerkzeug(), f}
 	c := z.Farbe
+	if f == FeldRand && c == (color.NRGBA{}) {
+		// Ein Objekt ohne Rand (Nullwert) nimmt beim Einschalten die gemerkte Farbe des Werkzeugs, zuerst Weiß
+		// (ADR-0021 Nachtrag 31 Punkt 7), nicht Schwarz.
+		c = s.stilVon(s.zielWerkzeug()).Rand.Farbe
+	}
 	if z.An {
 		s.farbAlpha[key], c.A = c.A, 0
 	} else {

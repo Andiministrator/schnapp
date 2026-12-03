@@ -22,6 +22,7 @@ const (
 	FeldSchatten                     // Schatten der Ebene (ADR-0021 Nachtrag 26 Punkt 7), nur wenn er an ist
 	FeldRahmen                       // Rahmen der Bildeffekte (ADR-0060 Nachtrag 7 Punkt 3), kein Feld eines Objekts
 	FeldBildschatten                 // Schlagschatten der Bildeffekte, ebenso
+	FeldRand                         // Rand von Pfeil, Freihand, Text und Nummer (ADR-0021 Nachtrag 31); Deckkraft 0 ist aus
 )
 
 // istEffektFeld meldet, ob f ein Farbziel der Bildeffekte ist (kein Feld eines Objekts oder Werkzeugs).
@@ -82,6 +83,10 @@ func objektFarbe(o document.Objekt, f Farbfeld) (color.NRGBA, bool) {
 	if f == FeldSchatten {
 		return o.Ebenenwerte().Schatten.Farbe, true
 	}
+	if f == FeldRand {
+		r, ok := document.RandVon(o)
+		return r.Farbe, ok
+	}
 	switch v := o.(type) {
 	case document.Pfeil:
 		if f == FeldVordergrund {
@@ -127,6 +132,12 @@ func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt 
 		sch := o.Ebenenwerte().Schatten
 		sch.Farbe = c
 		return mitSchatten(o, sch)
+	}
+	if f == FeldRand {
+		r, _ := document.RandVon(o)
+		r.Farbe = c
+		n, _ := document.MitRand(o, r)
+		return n
 	}
 	switch v := o.(type) {
 	case document.Pfeil:
@@ -174,9 +185,23 @@ func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt 
 	return o
 }
 
-// Getauscht liefert o mit vertauschtem Vordergrund und Füllung (Kasten, Text); sonst o selbst.
+// Getauscht liefert o mit vertauschtem Vordergrund und Füllung (Kasten, Text), bei Pfeil, Freihand und Nummer Füllung
+// (das Objekt selbst) und Rand (ADR-0021 Nachtrag 31 Punkt 7); sonst o selbst.
 func Getauscht(o document.Objekt) document.Objekt {
 	switch v := o.(type) {
+	case document.Pfeil:
+		if !v.Multipliziert() {
+			v.Strich.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Strich.Farbe
+		}
+		return v
+	case document.Freihand:
+		if !v.Multipliziert() {
+			v.Strich.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Strich.Farbe
+		}
+		return v
+	case document.Nummer:
+		v.Farbe, v.Rand.Farbe = v.Rand.Farbe, v.Farbe
+		return v
 	case document.Kasten:
 		v.Strich.Farbe, v.Fuellung = v.Fuellung, v.Strich.Farbe
 		return v
@@ -207,11 +232,13 @@ func (s *Sitzung) paar(w Werkzeug) farbpaar {
 // merkePaarFarbe setzt die Farbe c im Feld f des Stils von w (ohne Füllung beim Pfeil und der Nummer); das Feld
 // Schatten färbt den Schatten des Werkzeugs (seit ADR-0041 je Werkzeug).
 func (s *Sitzung) merkePaarFarbe(w Werkzeug, f Farbfeld, c color.NRGBA) {
-	if f == FeldFuellung && !fuellWerkzeug(paarSchluessel(w)) {
+	if f == FeldFuellung && !fuellWerkzeug(paarSchluessel(w)) || f == FeldRand && !randWerkzeug(w) {
 		return
 	}
 	s.aendereStil(w, func(st *Stil) {
 		switch f {
+		case FeldRand:
+			st.Rand.Farbe = c
 		case FeldSchatten:
 			st.Schatten.Farbe = c
 		case FeldFuellung:
@@ -296,6 +323,9 @@ func (s *Sitzung) AktivesFeld() Farbfeld {
 	if s.feld == FeldSchatten && s.Schatten().An && s.feldZiel() == s.feldSchattenID {
 		return FeldSchatten
 	}
+	if s.feld == FeldRand && s.RandTraeger() { // wie die Füllung auch ausgeschaltet (ADR-0021 Nachtrag 31)
+		return FeldRand
+	}
 	return FeldVordergrund
 }
 
@@ -305,7 +335,8 @@ func (s *Sitzung) SetzeFeld(f Farbfeld) bool {
 	if istEffektFeld(f) {
 		return s.setzeEffektFeld(f)
 	}
-	if s.farbZug || (f == FeldFuellung && !s.Fuellbar()) || (f == FeldSchatten && !s.Schatten().An) {
+	if s.farbZug || (f == FeldFuellung && !s.Fuellbar()) || (f == FeldSchatten && !s.Schatten().An) ||
+		(f == FeldRand && !s.RandTraeger()) {
 		return false
 	}
 	if f == FeldSchatten {
@@ -344,6 +375,8 @@ func (s *Sitzung) Farbe(f Farbfeld) color.NRGBA {
 		return s.Stil.Fuellung
 	case FeldSchatten:
 		return s.Stil.Schatten.Farbe
+	case FeldRand:
+		return s.Stil.Rand.Farbe
 	}
 	return s.Stil.Farbe
 }
@@ -434,8 +467,38 @@ func (s *Sitzung) KeineFarbe() bool {
 	return true
 }
 
-// KannTauschen meldet, ob Farben tauschen wirkt (Knopf, Menü): nur mit Füllung und wenn Bearbeiten nicht ruht.
-func (s *Sitzung) KannTauschen() bool { return !s.Zieht() && !s.gesperrt() && s.Fuellbar() }
+// KannTauschen meldet, ob Farben tauschen wirkt (Knopf, Menü): nur mit Füllung bzw. bei Pfeil, Freihand und Nummer mit
+// Rand (ADR-0021 Nachtrag 31 Punkt 7) und wenn Bearbeiten nicht ruht.
+func (s *Sitzung) KannTauschen() bool {
+	return !s.Zieht() && !s.gesperrt() && (s.Fuellbar() || s.randTauschbar())
+}
+
+// randTauschbar meldet, ob ⇄ Füllung und Rand tauscht: bei Pfeil, Linie, Freihand und Nummer (nicht beim Text: dort
+// bleibt es Schrift und Füllung), am Objekt, bei mehreren an einem der gewählten, sonst am Werkzeug.
+func (s *Sitzung) randTauschbar() bool {
+	if s.stilMehrere() {
+		for _, o := range s.gewaehlteObjekte() {
+			if randGetauscht(o) {
+				return true
+			}
+		}
+		return false
+	}
+	if o, ok := s.farbObjekt(); ok {
+		return randGetauscht(o)
+	}
+	w := paarSchluessel(s.Werkzeug)
+	return randWerkzeug(w) && w != WerkzeugText
+}
+
+// randGetauscht meldet, ob Getauscht an o Füllung und Rand tauscht.
+func randGetauscht(o document.Objekt) bool {
+	switch o.(type) {
+	case document.Pfeil, document.Freihand, document.Nummer:
+		return traegtRand(o)
+	}
+	return false
+}
 
 // TauscheFarben tauscht Vordergrund und Füllung (ADR-0021 Nachtrag 11 Punkt 5): am Objekt, auf das die Farbwahl
 // wirkt (ein Rückgängig-Schritt; in der Texteingabe gehört der Tausch zur Eingabe), sonst im Paar des Werkzeugs.
@@ -446,12 +509,18 @@ func (s *Sitzung) TauscheFarben() bool {
 	}
 	s.hsvGemerkt = false
 	if s.stilMehrere() { // alle gewählten mit Füllung (ADR-0039 Nachtrag 4); das Werkzeug merkt den Tausch nicht
-		s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) { return Getauscht(o), hatFuellung(o) }, nil)
+		s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
+			return Getauscht(o), hatFuellung(o) || randGetauscht(o)
+		}, nil)
 		return true
 	}
 	o, ok := s.farbObjekt()
 	if !ok {
-		s.Stil.Farbe, s.Stil.Fuellung = s.Stil.Fuellung, s.Stil.Farbe
+		if s.Fuellbar() {
+			s.Stil.Farbe, s.Stil.Fuellung = s.Stil.Fuellung, s.Stil.Farbe
+		} else {
+			s.Stil.Farbe, s.Stil.Rand.Farbe = s.Stil.Rand.Farbe, s.Stil.Farbe
+		}
 		return true
 	}
 	neu := Getauscht(o)

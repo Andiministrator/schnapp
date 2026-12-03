@@ -1219,7 +1219,7 @@ msgctxt "image effects"
 msgid "Radius"
 msgstr ""
 
-#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
+#: internal/ui/bildeffekteleiste.go internal/ui/randleiste.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
 msgctxt "status bar"
 msgid "%d px"
 msgstr ""
@@ -2411,6 +2411,10 @@ msgid "Swap colors"
 msgstr ""
 
 #: internal/ui/farbkopf.go
+msgid "Outline width"
+msgstr ""
+
+#: internal/ui/farbkopf.go
 msgid "Shadow details: direction, distance, softness"
 msgstr ""
 
@@ -3417,6 +3421,16 @@ msgstr ""
 
 #: internal/ui/pfeilform.go
 msgid "Arrow style at the end"
+msgstr ""
+
+#: internal/ui/randleiste.go
+msgctxt "outline"
+msgid "Width"
+msgstr ""
+
+#: internal/ui/randleiste.go
+msgctxt "outline"
+msgid "Auto"
 msgstr ""
 
 #: internal/ui/schlagworte_mehrere.go

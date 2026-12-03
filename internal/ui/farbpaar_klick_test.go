@@ -85,7 +85,10 @@ func TestFarbpaarKlickNimmtEbenenVorrang(t *testing.T) {
 
 // In niedrigen Fenstern rollt die Leiste den Abschnitt Farbe ins Bild.
 func TestFarbpaarKlickRolltFarbwaehlerInsBild(t *testing.T) {
-	l, _ := ebenenLauf(t)
+	l, kasten := ebenenLauf(t)
+	// Der Kasten (drei Zeilen im Kopf); der Text der Vorrichtung hat seit dem Rand vier (ADR-0021 Nachtrag 31), dann
+	// passen Kopf und Fläche bei 320 und 340 nicht mehr zusammen ins Bild.
+	l.e.s.Auswahl = kasten
 	geprueft := false
 	for h := 320; h <= 600; h += 20 {
 		l.fenst = image.Pt(1200, h)

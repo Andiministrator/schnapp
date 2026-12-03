@@ -59,6 +59,8 @@ func mitSchatten(o document.Objekt, sch document.Schatten) document.Objekt {
 // mitStilSchatten gibt einem neuen Objekt den Schatten des Werkzeugs, wenn er an ist (sonst bleibt der Nullwert, damit
 // Objekte ohne Schatten nach Speichern und Laden gleich bleiben).
 func (s *Sitzung) mitStilSchatten(o document.Objekt) document.Objekt {
+	// Und den Rand (ADR-0021 Nachtrag 31 Punkt 7): an denselben Stellen neuer Objekte.
+	o = s.mitStilRand(o)
 	if k, ok := o.(document.Kasten); !s.Stil.Schatten.An || ok && k.Aussen { // kein Schatten am Spotlight (ADR-0053 Nachtrag 1)
 		return o
 	}

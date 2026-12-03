@@ -28,20 +28,29 @@ import (
 )
 
 const (
-	farbkopfZeilen  = 4  // höchstens so viele Zeilen (heute drei: Rand, Füllung, Schatten)
+	farbkopfZeilen  = 4  // höchstens so viele Zeilen (Text: Schrift, Rand, Füllung, Schatten)
 	farbVorschauDp  = 64 // Seite der Vorschau
 	farbZeileDp     = 20 // Höhe einer Zeile; drei Zeilen mit zwei Abständen sind so hoch wie die Vorschau
 	farbZeileAbstDp = 2
-	farbkopfHoeheDp = farbVorschauDp + 10 // Kopf samt Abstand darunter (Platzrechnung in zeichneSeitenleiste)
+	farbkopfHoeheDp = farbVorschauDp + 10 // Kopf bis drei Zeilen samt Abstand darunter (farbkopfHoehe)
 )
+
+// farbkopfHoehe ist die Höhe des Kopfs mit n Zeilen samt Abstand darunter in dp (wie zeichneFarbkopf): die Vorschau,
+// mit vier Zeilen (Text mit Rand, ADR-0021 Nachtrag 31) die Zeilen.
+func farbkopfHoehe(n int) int {
+	n = min(n, farbkopfZeilen)
+	return max(farbVorschauDp, n*farbZeileDp+max(0, n-1)*farbZeileAbstDp) + 10
+}
 
 // farbKopf hält Knöpfe, Lage und Zustand des Kopfs; die Rahmen sind die Lage beim letzten Zeichnen (Tests).
 type farbKopf struct {
 	zeile, haken           [farbkopfZeilen]widget.Clickable
-	tausch, mehr           widget.Clickable
+	tausch, mehr, randMehr widget.Clickable
 	zeilRahmen, hakRahmen  [farbkopfZeilen]image.Rectangle
 	tauschRahmen, vorschau image.Rectangle
 	mehrRahmen             image.Rectangle    // „▸“ der Zeile Schatten (Punkt 5, Karte #427)
+	randMehrRahmen         image.Rectangle    // „▸“ der Zeile Rand (ADR-0021 Nachtrag 31 Punkt 7)
+	randAuf                bool               // Breite des Rands aufgeklappt (je Fenster, beim Start zu)
 	zeilen                 []canvas.FarbZeile // gezeigte Zeilen
 	auf                    bool               // Farbwähler aufgeklappt (je Fenster, beim Start zu, Punkt 4)
 	schattenAuf            bool               // Einzelheiten des Schattens aufgeklappt (je Fenster, beim Start zu, Punkt 5)
@@ -55,7 +64,12 @@ func (k *farbKopf) alle() []*widget.Clickable {
 	for i := range k.zeile {
 		a = append(a, &k.haken[i], &k.zeile[i])
 	}
-	return append(a, &k.tausch, &k.mehr)
+	return append(a, &k.tausch, &k.randMehr, &k.mehr)
+}
+
+// randOffen meldet, ob die Breite des Rands unter dem Kopf steht: aufgeklappt und mit Zeile Rand, die an ist.
+func (k *farbKopf) randOffen(zeilen []canvas.FarbZeile) bool {
+	return k.randAuf && slices.ContainsFunc(zeilen, func(z canvas.FarbZeile) bool { return z.Feld == canvas.FeldRand && z.An })
 }
 
 // schattenOffen meldet, ob die Einzelheiten des Schattens unter dem Kopf stehen: aufgeklappt und mit Zeile Schatten,
@@ -88,6 +102,8 @@ func (k *farbKopf) knopfGezeigt(c *widget.Clickable) bool {
 		return !k.tauschRahmen.Empty()
 	case &k.mehr:
 		return !k.mehrRahmen.Empty()
+	case &k.randMehr:
+		return !k.randMehrRahmen.Empty()
 	}
 	return false
 }
@@ -96,6 +112,7 @@ func (k *farbKopf) knopfGezeigt(c *widget.Clickable) bool {
 func (k *farbKopf) leeren() {
 	k.zeilRahmen, k.hakRahmen = [farbkopfZeilen]image.Rectangle{}, [farbkopfZeilen]image.Rectangle{}
 	k.tauschRahmen, k.vorschau, k.mehrRahmen, k.zeilen, k.hinweis = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}, nil, ""
+	k.randMehrRahmen = image.Rectangle{}
 }
 
 // farbzielText ist der Name einer Zeile (Regel „Rand = Umrandung, Füllung = Fläche innen“, Punkt 2).
@@ -138,6 +155,9 @@ func (e *editor) farbkopfAuswerten(gtx layout.Context) {
 	}
 	if k.mehr.Clicked(gtx) && !e.hilfeOffen { // nur Ansicht; nichts hinter der Übersicht (F-1323), ändert nichts am Bild: auch während des Speicherns
 		k.schattenAuf = !k.schattenAuf
+	}
+	if k.randMehr.Clicked(gtx) && !e.hilfeOffen { // wie „▸“ des Schattens
+		k.randAuf = !k.randAuf
 	}
 }
 
@@ -226,14 +246,16 @@ func (e *editor) farbkopfTasten(gtx layout.Context) {
 	}
 }
 
-// tauschbar meldet, ob ⇄ steht: nur wo es Rand bzw. Schrift und Füllung gibt.
+// tauschbar meldet, ob ⇄ steht: nur wo es Rand bzw. Schrift und Füllung gibt, bei Pfeil, Freihand und Nummer Füllung
+// und Rand (ADR-0021 Nachtrag 31 Punkt 7; beim Text bleibt es Schrift und Füllung).
 func tauschbar(zeilen []canvas.FarbZeile) bool {
-	vorn, fl := false, false
+	vorn, fl, rand := false, false, false
 	for _, z := range zeilen {
 		vorn = vorn || z.Feld == canvas.FeldVordergrund
 		fl = fl || z.Feld == canvas.FeldFuellung
+		rand = rand || z.Feld == canvas.FeldRand
 	}
-	return vorn && fl
+	return vorn && (fl || rand)
 }
 
 // zeichneFarbkopf zeichnet den Kopf ab y in der Breite breite bei x und liefert das neue y.
@@ -262,6 +284,17 @@ func (e *editor) zeichneFarbkopf(gtx layout.Context, x, y, breite int) int {
 		e.tauschKnopf(gtx, &k.tausch, k.tauschRahmen)
 		if k.tausch.Hovered() || gtx.Focused(&k.tausch) {
 			k.hinweis = i18n.T("Swap colors") + " (" + kuerzelText(aktFarbenTauschen) + ")"
+		}
+	}
+	if pf := k.randMehrRahmen; !pf.Empty() { // vor dem des Schattens: die Zeile Rand steht darüber (Tab-Reihenfolge)
+		c := farbeNebentext
+		if k.randMehr.Hovered() {
+			c = farbeText
+		}
+		zeichneKlappPfeil(gtx, pf, k.randAuf, c)
+		e.knopfAn(gtx, &k.randMehr, pf)
+		if k.randMehr.Hovered() || gtx.Focused(&k.randMehr) {
+			k.hinweis = i18n.T("Outline width")
 		}
 	}
 	if pf := k.mehrRahmen; !pf.Empty() {
@@ -329,13 +362,16 @@ func (e *editor) zeichneFarbzeile(gtx layout.Context, i int, z canvas.FarbZeile,
 	e.knopfAn(gtx, &k.zeile[i], zr)
 	if k.zeile[i].Hovered() || gtx.Focused(&k.zeile[i]) {
 		k.hinweis = fmt.Sprintf(i18n.T("Edit %s: click to open or close the color picker"), name)
-		if !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung {
+		if !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung && z.Feld != canvas.FeldRand {
 			// Schatten, Rahmen, Schlagschatten: aus lassen sie sich nicht wählen (Kritik #428 K-6).
 			k.hinweis = fmt.Sprintf(i18n.T("%s is off: tick the box to turn it on"), name)
 		}
 	}
 	if z.Name == canvas.ZielSchatten && z.An { // „▸“ klappt Richtung, Abstand und Weichheit auf (Punkt 5)
 		k.mehrRahmen = pf // gezeichnet und angemeldet nach ⇄ (zeichneFarbkopf)
+	}
+	if z.Feld == canvas.FeldRand && z.An { // „▸“ klappt die Breite auf (ADR-0021 Nachtrag 31 Punkt 7)
+		k.randMehrRahmen = pf
 	}
 }
 
@@ -493,6 +529,23 @@ func (e *editor) vorschauObjekt(gtx layout.Context, r image.Rectangle) {
 				s.Fuellung = sch.Farbe
 			}
 			mini(s, versatz)
+		}
+		if rand := e.s.Rand(); e.s.RandTraeger() && rand.An() && art {
+			// Rand (ADR-0021 Nachtrag 31): das Bild in der Randfarbe, deckend in acht Richtungen um 1,5 dp versetzt, als
+			// Ganzes mit der Deckkraft des Rands unter dem Bild — ein Umriss, wie ihn Leinwand und Export zeigen.
+			s := st
+			c := rand.Farbe
+			c.A = 255
+			s.Farbe = c
+			if s.Fuellung.A > 0 {
+				s.Fuellung = c
+			}
+			ebene := paint.PushOpacity(gtx.Ops, float32(rand.Farbe.A)/255)
+			for i := range 8 {
+				w := float64(i) * math.Pi / 4
+				mini(s, f32.Pt(float32(1.5*math.Cos(w)), float32(1.5*math.Sin(w))))
+			}
+			ebene.Pop()
 		}
 		mini(st, f32.Point{})
 	}

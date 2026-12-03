@@ -52,8 +52,8 @@ func namen(k *seitenKnoepfe) []canvas.FarbzielName {
 func TestFarbkopfZeilenNachWerkzeug(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	k := &l.e.seite
-	// Vorrichtung: ein Text ist gewählt — Schrift, Füllung, Schatten, dazwischen ⇄.
-	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielSchrift, canvas.ZielFuellung, canvas.ZielSchatten}) {
+	// Vorrichtung: ein Text ist gewählt — Schrift, Rand, Füllung, Schatten (ADR-0021 Nachtrag 31), dazwischen ⇄.
+	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielSchrift, canvas.ZielRand, canvas.ZielFuellung, canvas.ZielSchatten}) {
 		t.Fatalf("Text: Zeilen %v", n)
 	}
 	if k.fk.tauschRahmen.Empty() || k.fk.vorschau.Empty() {
@@ -69,15 +69,24 @@ func TestFarbkopfZeilenNachWerkzeug(t *testing.T) {
 			t.Errorf("Zeile %d bei %v, davor %v", i, k.fk.zeilRahmen[i], k.fk.zeilRahmen[i-1])
 		}
 	}
-	// Pfeil ohne Auswahl: nur Füllung (der Pfeil selbst) und Schatten, kein ⇄.
+	// Pfeil ohne Auswahl: Füllung (der Pfeil selbst), Rand und Schatten, ⇄ tauscht Füllung und Rand (ADR-0021
+	// Nachtrag 31 Punkt 7); der Textmarker nur Füllung und Schatten, kein ⇄.
 	l.e.s.Auswahl = 0
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugPfeil)
 	l.setle()
-	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielFuellung, canvas.ZielSchatten}) {
+	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielFuellung, canvas.ZielRand, canvas.ZielSchatten}) {
 		t.Errorf("Pfeil: Zeilen %v", n)
 	}
+	if k.fk.tauschRahmen.Empty() {
+		t.Error("Pfeil: kein ⇄")
+	}
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugTextmarker)
+	l.setle()
+	if n := namen(k); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielFuellung, canvas.ZielSchatten}) {
+		t.Errorf("Textmarker: Zeilen %v", n)
+	}
 	if !k.fk.tauschRahmen.Empty() {
-		t.Errorf("Pfeil: ⇄ bei %v", k.fk.tauschRahmen)
+		t.Errorf("Textmarker: ⇄ bei %v", k.fk.tauschRahmen)
 	}
 }
 

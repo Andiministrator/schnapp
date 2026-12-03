@@ -1,0 +1,57 @@
+# Sichtprobe ADR-0021 Nachtrag 31 (Karten #429, #430): Zeile „Rand“ im Kopf der Farbe, „▸“ mit Breite und „Auto“.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/rand-429.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Vorher im Projekt: tools.ini im Probe-Heim entfernen (gemerkte Stile verschieben die Leiste):
+# rm -f -- tmp/probe/home/.config/schnapp/tools.ini
+# Bei 1600 × 1000, Skala 1.
+# Erwartet:
+#  01 Pfeil gezeichnet: Zeilen Füllung · Rand · Schatten, Rand aus, kein „▸“ am Rand, ⇄ links der Zeilen.
+#  02 Kästchen Rand an: weißer Rand um Schaft und Spitze (2 px), Feld weiß, „▸“ an der Zeile Rand.
+#  03 „▸“: darunter „Breite“ mit − / Regler / + und „2 px“, „[x] Automatisch“.
+#  04 Regler nach rechts gezogen: breiter Rand (16 px), „Automatisch“ aus.
+#  05 „Automatisch“ wieder an: 2 px.
+#  06 ⇄: Pfeil weiß, Rand rot.
+#  07 Text „Hallo“ mit Rand (Werkzeug merkt ihn nicht vom Pfeil: Zeile Rand aus), Kästchen an: Rand um das Schild.
+#  08 Nummer mit eingeschaltetem Rand.
+warte 1500
+taste A
+ziehe 700 300 1000 450 10
+warte 400
+foto 01-pfeil
+klick 1416 447
+warte 400
+foto 02-rand-an
+klick 1576 447
+warte 400
+foto 03-einzelheiten
+ziehe 1437 502 1520 502 8
+warte 400
+foto 04-breit
+klick 1413 533
+warte 400
+foto 05-automatisch
+klick 1394 447
+warte 400
+foto 06-getauscht
+taste Escape
+warte 200
+taste T
+warte 300
+klick 200 600
+warte 300
+schreibe Hallo
+warte 300
+taste Return
+warte 400
+foto 07a-text
+klick 1416 472
+warte 400
+foto 07b-text-rand
+taste Escape
+warte 200
+taste N
+warte 300
+klick 300 750
+warte 400
+klick 1416 255
+warte 400
+foto 08-nummer-rand

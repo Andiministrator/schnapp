@@ -152,6 +152,7 @@ func stilMal(st Stil, f float64) Stil {
 	st.Eckradius *= f
 	st.Schatten.Laenge *= f
 	st.Schatten.Weich *= f
+	st.Rand.Breite *= f // 0 (automatisch) bleibt 0
 	return st
 }
 
@@ -162,6 +163,7 @@ func gerundet(st Stil) Stil {
 	st.Breite, st.Schriftgrad, st.Radius, st.Eckradius = r(st.Breite), r(st.Schriftgrad), r(st.Radius), r(st.Eckradius)
 	st.Stempelgroesse = r(st.Stempelgroesse)
 	st.Schatten.Laenge, st.Schatten.Weich = r(st.Schatten.Laenge), r(st.Schatten.Weich)
+	st.Rand.Breite = r(st.Rand.Breite)
 	return st
 }
 
@@ -185,7 +187,7 @@ func (s *Sitzung) WerkzeugStile() []settings.WerkzeugStil {
 				Schatten: st.Schatten},
 			Strichart: st.Strichart, KopfEnde: st.KopfEnde, KopfAnfang: st.KopfAnfang.Art(), Eckradius: st.Eckradius,
 			Freihand: st.Freihand, Lupenform: st.Lupenform, Blasenform: st.Blasenform,
-			Stempel: st.Stempel, Stempelgroesse: st.Stempelgroesse, MehrOptionen: st.MehrOptionen,
+			Stempel: st.Stempel, Stempelgroesse: st.Stempelgroesse, MehrOptionen: st.MehrOptionen, Rand: st.Rand,
 		})
 	}
 	return r
@@ -290,6 +292,9 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 		}
 		if gilt("shadow_on") {
 			st.Schatten.An = e.Schatten.An
+		}
+		if gilt("border") && randWerkzeug(w) { // ADR-0021 Nachtrag 31 Punkt 7; die Breite mal Faktor, begrenzt
+			st.Rand = document.Rand{Farbe: e.Rand.Farbe, Breite: begrenze(e.Rand.Breite, document.MaxRand*f)}
 		}
 		if paarSchluessel(w) == s.paarWerkzeug() {
 			s.Stil = st

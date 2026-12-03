@@ -39,12 +39,13 @@ func TestFarbZeilenJeWerkzeug(t *testing.T) {
 	}{
 		{WerkzeugKasten, []FarbzielName{ZielRand, ZielFuellung, ZielSchatten}},
 		{WerkzeugEllipse, []FarbzielName{ZielRand, ZielFuellung, ZielSchatten}},
-		{WerkzeugPfeil, []FarbzielName{ZielFuellung, ZielSchatten}},
-		{WerkzeugFreihand, []FarbzielName{ZielFuellung, ZielSchatten}},
+		// Rand an Pfeil, Freihand, Nummer, Text und Sprechblase, nicht am Textmarker (ADR-0021 Nachtrag 31 Punkt 7).
+		{WerkzeugPfeil, []FarbzielName{ZielFuellung, ZielRand, ZielSchatten}},
+		{WerkzeugFreihand, []FarbzielName{ZielFuellung, ZielRand, ZielSchatten}},
 		{WerkzeugTextmarker, []FarbzielName{ZielFuellung, ZielSchatten}},
-		{WerkzeugNummer, []FarbzielName{ZielFuellung, ZielSchatten}},
-		{WerkzeugText, []FarbzielName{ZielSchrift, ZielFuellung, ZielSchatten}},
-		{WerkzeugSprechblase, []FarbzielName{ZielSchrift, ZielFuellung, ZielSchatten}},
+		{WerkzeugNummer, []FarbzielName{ZielFuellung, ZielRand, ZielSchatten}},
+		{WerkzeugText, []FarbzielName{ZielSchrift, ZielRand, ZielFuellung, ZielSchatten}},
+		{WerkzeugSprechblase, []FarbzielName{ZielSchrift, ZielRand, ZielFuellung, ZielSchatten}},
 		{WerkzeugStempel, []FarbzielName{ZielZeichen, ZielFuellung, ZielSchatten}},
 		{WerkzeugLupe, []FarbzielName{ZielRand, ZielSchatten}},
 		{WerkzeugSpotlight, []FarbzielName{ZielRand, ZielAbdunklung}},

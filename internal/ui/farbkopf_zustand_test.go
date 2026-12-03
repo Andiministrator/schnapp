@@ -262,13 +262,14 @@ func TestFarbkopfZustandFokusZeileNachWerkzeugtaste(t *testing.T) {
 	}
 	l.fokusiere(&k.fk.zeile[2])
 	l.setle()
-	l.taste("A", 0)
+	// Textmarker: zwei Zeilen, die dritte verschwindet (der Pfeil hat seit dem Rand drei, ADR-0021 Nachtrag 31).
+	l.taste("H", 0)
 	l.setle()
 	l.setle()
-	if l.e.s.Werkzeug != canvas.WerkzeugPfeil {
-		t.Skipf("Taste A wechselte nicht zum Pfeil (Werkzeug %v)", l.e.s.Werkzeug)
+	if l.e.s.Werkzeug != canvas.WerkzeugTextmarker {
+		t.Skipf("Taste H wechselte nicht zum Textmarker (Werkzeug %v)", l.e.s.Werkzeug)
 	}
-	t.Logf("nach A: %d Zeilen, Fokus an Zeile[2] %v, an Leinwand %v", len(k.fk.zeilen), l.fokus(&k.fk.zeile[2]), l.fokus(l.e))
+	t.Logf("nach H: %d Zeilen, Fokus an Zeile[2] %v, an Leinwand %v", len(k.fk.zeilen), l.fokus(&k.fk.zeile[2]), l.fokus(l.e))
 	l.taste("E", 0) // Ellipse
 	l.setle()
 	t.Logf("nach E: Werkzeug %v (Ellipse wäre %v)", l.e.s.Werkzeug, canvas.WerkzeugEllipse)

@@ -407,11 +407,11 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	if !l.fokus(&l.e.seite.farbeKopf) {
 		t.Fatalf("Tab nach der Schrift: Fokus nicht auf der Überschrift Farbe (%s)", menueFokusName(l))
 	}
-	// Der Kopf (ADR-0031 Nachtrag 17 Punkt 7): je Zeile Kästchen und Zeile — Schrift ohne Kästchen, Füllung, Schatten —,
-	// dann ⇄, dann die Pipette über der Fläche des aufgeklappten Wählers.
+	// Der Kopf (ADR-0031 Nachtrag 17 Punkt 7): je Zeile Kästchen und Zeile — Schrift ohne Kästchen, Rand (ADR-0021
+	// Nachtrag 31), Füllung, Schatten —, dann ⇄, dann die Pipette über der Fläche des aufgeklappten Wählers.
 	fk := &l.e.seite.fk
-	for i, c := range []*widget.Clickable{&fk.zeile[0], &fk.haken[1], &fk.zeile[1], &fk.haken[2], &fk.zeile[2], &fk.tausch,
-		&l.e.seite.fw.pipette} {
+	for i, c := range []*widget.Clickable{&fk.zeile[0], &fk.haken[1], &fk.zeile[1], &fk.haken[2], &fk.zeile[2], &fk.haken[3],
+		&fk.zeile[3], &fk.tausch, &l.e.seite.fw.pipette} {
 		l.r.MoveFocus(key.FocusForward)
 		l.setle()
 		if !l.fokus(c) {
