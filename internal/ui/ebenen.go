@@ -146,10 +146,11 @@ type ebenenDruck struct {
 	id     int   // gedrückte Zeile (beim Kopf: das oberste Mitglied)
 	ids    []int // was das Ziehen bewegt: die Zeile bzw. alle Mitglieder des Kastens
 	block  bool  // Gruppenkopf: nur an Grenzen von Einheiten ablegen
-	gruppe int   // Gruppe der gezogenen Zeile (0 ohne): in ihrem eigenen Kasten darf sie umgeordnet werden
 	startY float32
 	zieht  bool
 	ziel   ebenenZiel // Stelle unter dem Zeiger, nur beim Ziehen
+	// geprueft: aendert gilt für ziel (ebenenZielSetzen).
+	geprueft bool
 	// aendert: Das Ablegen am Ziel änderte etwas; sonst keine Linie und kein Schritt (F-1284).
 	aendert bool
 }
@@ -396,7 +397,7 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 				e.umbenennenBeginnen(gtx)
 				return
 			}
-			k.druck = ebenenDruck{aktiv: true, id: z.id, ids: []int{z.id}, gruppe: z.gruppe, startY: pe.Position.Y}
+			k.druck = ebenenDruck{aktiv: true, id: z.id, ids: []int{z.id}, startY: pe.Position.Y}
 		}
 	case pointer.Drag:
 		if !k.druck.aktiv {
@@ -413,9 +414,7 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 			case p.Y > k.liste.Max.Y-rand:
 				k.versatz = max(0, min(k.inhaltH-k.liste.Dy(), k.versatz+k.zeileH/3))
 			}
-			k.druck.ziel = zielBei(k.ebenenZiele(k.druck), p.Y)
-			// Eine einzelne Zeile bekommt die Gruppe des Ziels, auch 0 (heraus); ein Block behält seine.
-			k.druck.aendert = e.s.OrdnenAendert(k.druck.ids, k.druck.ziel.slot, k.druck.ziel.gruppe, !k.druck.block)
+			e.ebenenZielSetzen(p.Y)
 		}
 	case pointer.Release:
 		d := k.druck
@@ -431,6 +430,26 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 	case pointer.Cancel:
 		k.druck = ebenenDruck{}
 	}
+}
+
+// ebenenZielSetzen bestimmt das Ziel des laufenden Zugs für den Zeiger bei y (Inhaltskoordinaten der Leiste) aus den
+// zuletzt gezeichneten Zeilen. Ob das Ablegen etwas ändert, fragt es nur bei einem neuen Ziel (Kritik #424 K-6: die
+// Frage kopiert die Objektliste). Eine einzelne Zeile bekommt die Gruppe des Ziels, auch 0 (heraus); ein Block behält
+// seine.
+func (e *editor) ebenenZielSetzen(y int) {
+	d := &e.ebenen.druck
+	z := zielBei(e.ebenen.ebenenZiele(*d), y)
+	if z == d.ziel && d.geprueft {
+		return
+	}
+	d.ziel, d.geprueft = z, true
+	d.aendert = e.s.OrdnenAendert(d.ids, z.slot, z.gruppe, !d.block)
+}
+
+// ebenenZeileUnter meldet, ob p (Inhaltskoordinaten der Leiste) auf einem Eintrag der Ebenenliste liegt.
+func (e *editor) ebenenZeileUnter(p image.Point) bool {
+	_, ok := e.ebenen.zeileBei(p)
+	return ok && e.ebenen.gezeigt && !e.bibl.offen
 }
 
 // ebenenKontext öffnet am Punkt p (Inhaltskoordinaten der Leiste) das Kontextmenü der Zeile darunter (ADR-0032
@@ -739,6 +758,10 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 		if !da {
 			delete(k.eingeklappt, g)
 		}
+	}
+	if k.druck.zieht && k.zeigerDa {
+		// Das Mitblättern am Rand verschiebt die Zeilen: Ziel aus der neuen Lage bestimmen (Kritik #424 K-3).
+		e.ebenenZielSetzen(k.zeiger.Y)
 	}
 	if d := k.druck; d.zieht && d.aendert { // Einfügestelle; ohne Änderung keine (F-1284)
 		if d.ziel.inGruppe && d.ziel.gruppe != 0 { // der Kasten, in den die Zeile kommt

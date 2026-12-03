@@ -59,8 +59,8 @@
     "name": "EL9 Gruppe beim Ablegen nicht gesetzt (Karte #424)",
     "datei": "internal/canvas/ebenenbloecke.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif inGruppe && o.Ebenenwerte().Gruppe != gruppe {",
-    "neu": "\t\tif false && o.Ebenenwerte().Gruppe != gruppe {"
+    "alt": "\t\t\tneu = append(neu, mitGruppe(o, gruppe))",
+    "neu": "\t\t\tneu = append(neu, o)"
   },
   {
     "name": "EL10 Neuordnen hält wieder vom Anfang an (F-1285)",
@@ -101,8 +101,8 @@
     "name": "EL15 Einfügelinie auch ohne Änderung (F-1284)",
     "datei": "internal/ui/ebenen.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tk.druck.aendert = e.s.OrdnenAendert(",
-    "neu": "\t\t\tk.druck.aendert = true || e.s.OrdnenAendert("
+    "alt": "\td.aendert = e.s.OrdnenAendert(",
+    "neu": "\td.aendert = true || e.s.OrdnenAendert("
   },
   {
     "name": "EL16 Block bekommt Ziele im Kasten (Karte #424)",
@@ -138,5 +138,33 @@
     "paket": "./internal/ui",
     "alt": "\t\toffen, objekt = e.s.KontextGruppe(z.gruppe), true",
     "neu": "\t\toffen, objekt = e.s.KontextGruppe(z.gruppe), false"
+  },
+  {
+    "name": "EL21 verwaiste Kennung zählt beim Ablegen (Kritik #424 K-1)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif inGruppe && s.GruppeVon(id) != gruppe {",
+    "neu": "\t\tif inGruppe && o.Ebenenwerte().Gruppe != gruppe {"
+  },
+  {
+    "name": "EL22 zweiter Rechtsklick übergeht die Ebenenliste (Kritik #424 K-2)",
+    "datei": "internal/ui/kontext_vorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.ebenenZeileUnter(liste):",
+    "neu": "\tcase false && e.ebenenZeileUnter(liste):"
+  },
+  {
+    "name": "EL23 Ziel nach dem Mitblättern nicht neu (Kritik #424 K-3)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif k.druck.zieht && k.zeigerDa {",
+    "neu": "\tif false && k.zeigerDa {"
+  },
+  {
+    "name": "EL24 gleiches Ziel wird nie neu geprüft (Kritik #424 K-6)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif z == d.ziel && d.geprueft {",
+    "neu": "\tif d.geprueft {"
   }
 ]

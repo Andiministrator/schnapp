@@ -255,3 +255,51 @@ func TestZielBei(t *testing.T) {
 		}
 	}
 }
+
+// Kritik #424 K-2 (ADR-0038, K-6 #313a): Ein zweiter Rechtsklick auf eine andere Zeile bei offenem Menü öffnet es für
+// die neue Zeile.
+func TestEbenenZweiterRechtsklick(t *testing.T) {
+	l, ids, _ := gruppierterLauf(t)
+	l.rechtsklick(mitte(l.eintrag(eintragZeile, ids[1]).rahmen))
+	if !l.e.menue.offen || l.e.s.Auswahl != ids[1] {
+		t.Fatalf("Vorlauf: offen %v, Auswahl %d", l.e.menue.offen, l.e.s.Auswahl)
+	}
+	// Das Menü deckt im schmalen Fenster die Leiste in seiner Höhe; das Bild liegt darunter.
+	b := l.eintrag(eintragBild, 0)
+	if r := l.e.menue.rahmen[len(l.e.menueEintraege())-1]; b.rahmen.Min.Y < r.Max.Y {
+		t.Fatalf("Bild %v liegt unter dem Menü (bis %v)", b.rahmen, r)
+	}
+	l.rechtsklick(mitte(b.rahmen))
+	if !l.e.menue.offen || l.e.s.Auswahl != 0 || l.e.kontext.objekt {
+		t.Errorf("zweiter Rechtsklick aufs Bild: offen %v, Auswahl %d, objekt %v", l.e.menue.offen, l.e.s.Auswahl,
+			l.e.kontext.objekt)
+	}
+}
+
+// Kritik #424 K-3: Blättert die Liste beim Ziehen am Rand mit, bestimmt das nächste Bild das Ziel aus der neuen Lage
+// der Zeilen, nicht aus der vor dem Blättern.
+func TestEbenenZielNachMitblaettern(t *testing.T) {
+	l, _, _ := gruppierterLauf(t)
+	for i := range 12 { // lange Liste, die blättert
+		x := float64(2 + i%8*4)
+		if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(x, 16), document.Pt(x+3, 20)),
+			Strich: document.Strich{Farbe: canvas.Schwaerzfarbe, Breite: 1}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	l.setle()
+	eb := &l.e.ebenen
+	if eb.inhaltH <= eb.liste.Dy() {
+		t.Fatalf("Liste blättert nicht: Inhalt %d, sichtbar %d", eb.inhaltH, eb.liste.Dy())
+	}
+	von := mitte(eb.zeilen[0].rahmen)          // oberste Zeile
+	unten := image.Pt(von.X, eb.liste.Max.Y-2) // am unteren Rand: die Liste blättert mit
+	l.ziehHalten(von, unten)
+	if eb.versatz == 0 {
+		t.Fatal("kein Mitblättern")
+	}
+	if soll := zielBei(eb.ebenenZiele(eb.druck), eb.zeiger.Y); eb.druck.ziel != soll {
+		t.Errorf("Ziel aus der Lage vor dem Blättern: %+v, Soll %+v", eb.druck.ziel, soll)
+	}
+	l.ziehLoslassen(unten)
+}

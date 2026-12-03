@@ -296,7 +296,7 @@ func (s *Sitzung) ordneFolge(ids []int, slot, gruppe int, inGruppe bool) ([]docu
 		if !ok {
 			return nil, false
 		}
-		if inGruppe && o.Ebenenwerte().Gruppe != gruppe {
+		if inGruppe && s.GruppeVon(id) != gruppe { // die wirksame Gruppe: eine verwaiste Kennung zählt nicht (Kritik #424 K-1)
 			neu = append(neu, mitGruppe(o, gruppe))
 		}
 	}

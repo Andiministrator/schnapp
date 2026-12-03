@@ -412,11 +412,14 @@ func (e *editor) dateimanagerAbholen() bool {
 // kontextErneut: Ein zweiter Rechtsklick bei offenem Kontextmenü öffnet es am neuen Punkt q (Fensterpixel) für das neue
 // Ziel, wie in Qt/KDE (Kritik K-6 #313a) — auf der Leinwand, an einer Vorschau der Leiste oder der vollen Ansicht.
 func (e *editor) kontextErneut(gtx layout.Context, q image.Point) {
+	liste := q.Add(image.Pt(0, e.seite.roll.rollen)) // Inhaltskoordinaten der rechten Leiste
 	switch {
 	case e.bibl.offen: // die Leinwand ist dann nicht zu sehen, leinwandRahmen stammt von früher
 		if i := e.bibStelleBei(q); i >= 0 {
 			e.bibKontext(gtx, i, q, false)
 		}
+	case e.ebenenZeileUnter(liste): // Ebenenliste, vor der Leinwand: als Überlagerung liegt die Leiste darüber (Kritik #424 K-2)
+		e.ebenenKontext(liste)
 	case q.In(e.leinwandRahmen):
 		e.kontextRechtsklick(q.Sub(e.leinwandUrsprung))
 	default:

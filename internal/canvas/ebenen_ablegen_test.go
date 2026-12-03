@@ -97,3 +97,25 @@ func TestKontextEbene(t *testing.T) {
 		t.Error("Kontextmenü während des Speicherns")
 	}
 }
+
+// Kritik #424 K-1: Eine verwaiste Gruppenkennung (Partner gelöscht) zählt beim Ablegen nicht; an der eigenen Stelle
+// ohne Gruppe ändert sich nichts, kein leerer Schritt. In eine bestehende Gruppe kommt die Zeile trotzdem.
+func TestOrdneEbeneInVerwaisteKennung(t *testing.T) {
+	s, _ := gruppe34(t)
+	s.WaehleEbene(4)
+	if !s.Loeschen() || !slices.Equal(folge(s), []int{1, 2, 3, 5}) {
+		t.Fatalf("Vorlauf: Folge %v", folge(s))
+	}
+	vor := s.D.Stand()
+	if s.OrdnenAendert([]int{3}, 1, 0, true) || s.OrdneEbeneIn(3, 1, 0) || s.D.Stand() != vor {
+		t.Error("Ablegen an der eigenen Stelle mit verwaister Kennung meldet eine Änderung")
+	}
+	// Gruppe 1+2 anlegen, 3 hineinlegen: es bekommt deren Kennung
+	s.WaehleEbene(1)
+	s.WaehleEbeneMehr(2, true)
+	s.GruppierenZusammen()
+	g := s.GruppeVon(1)
+	if !s.OrdneEbeneIn(3, 3, g) || s.GruppeVon(3) != g {
+		t.Errorf("verwaiste Zeile kommt nicht in die Gruppe: %d (Soll %d), Folge %v", s.GruppeVon(3), g, folge(s))
+	}
+}

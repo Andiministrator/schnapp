@@ -264,3 +264,23 @@ Tests `internal/ui/oeffnen_test.go`, `internal/portal/portal_test.go` (`TestOeff
   der Aufnahme in der Bibliothek; Neue Aufnahme startet einen eigenen Prozess mit eigenem Fenster.
 - Beide wirken auch bei offener Bibliotheksansicht (`bibliothekErlaubt`). Die Übersicht F1 fasst sie mit Speichern bzw.
   Öffnen auf je eine Zeile (`hilfePaare`).
+
+## Nachtrag 13 (03.12.2026): Lange Listen rollen (Karte #426, F-1296, F-1034)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Vorschlag der Kritik #317 K-10).
+
+Anlass: Ist das Fenster niedriger als eine Liste der Menü-Mechanik (Menüs, Aufklapplisten der Leiste und der
+Fußzeile, Kontextmenü), stauchte Schnapp bisher die Zeilen bis 20 dp (F-252) und schnitt den Rest ab. Die Auswahl der
+Palette (bis 38 Einträge) und das Menü „Werkzeuge“ im kleinsten Fenster (F-1034) ragten so unter den Rand; per Maus
+waren die unteren Einträge unerreichbar.
+
+1. **Erst stauchen, dann rollen.** Bleibt es beim Stauchen zwischen 32 und 20 dp (Gruppenabstände fallen weg), ändert
+   sich nichts. Reicht auch die Mindesthöhe nicht, nimmt die Liste die ganze Fensterhöhe ein, die Zeilen bleiben 20 dp
+   hoch, und die Liste **rollt**.
+2. **Bedienung:** Mausrad über der Liste rollt. Pfeile, Pos1 und Ende rollen den Eintrag mit Fokus ins Bild. Am oberen
+   bzw. unteren Rand steht, solange es dort weitergeht, ein Pfeilfeld (▲/▼, 16 dp): Überfahren rollt fortlaufend eine
+   Zeile je 60 ms (wie Qt-Menüs), ein Klick darauf rollt eine Seite und schließt die Liste nicht. Rechts zeigt ein
+   schmaler Balken die Lage.
+3. Jede neu geöffnete Liste beginnt oben; per Tastatur geöffnet steht der erste Eintrag mit Fokus ohnehin dort.
+4. Ein Eintrag, der hinter einem Pfeilfeld oder außerhalb der Liste liegt, nimmt keinen Klick an (sein Rahmen ist
+   leer); `menue.rahmen` trägt nur sichtbare Einträge.
