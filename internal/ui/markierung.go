@@ -402,7 +402,8 @@ func (e *editor) papierkorbArbeit(rels []string, offenBleibt bool) {
 	}
 	e.bibl.loeschRuheBis = leisteUhr().Add(loeschRuhe)
 	for _, rel := range rels {
-		e.verlaeufe.vergiss(e.absVon(rel)) // F-838 je Aufnahme
+		e.verlaeufe.vergiss(e.absVon(rel))   // F-838 je Aufnahme
+		e.ziehKopienVerwerfen(e.absVon(rel)) // gezogene Kopien gehen mit (F-1283)
 	}
 	b, jetzt := e.bib.Bibliothek, leisteUhr()
 	rels = append([]string(nil), rels...)

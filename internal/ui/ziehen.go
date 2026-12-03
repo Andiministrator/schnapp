@@ -19,6 +19,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -31,6 +32,7 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -47,8 +49,16 @@ var ziehWarten = 20 * time.Second
 // ziehGrenze: höchstens so viele Aufnahmen gehen mit einem Ziehen (wie „Im Dateimanager zeigen“, Kritik #340 K-2).
 var ziehGrenze = 100 // Variable: Tests setzen eine kleinere Grenze
 
-// ziehAlter: Kopien unter drag/, die älter sind, räumt der Start des Editors (ADR-0061 Punkt 5).
+// ziehAlter: Kopien unter drag/, die älter sind, räumen der Start des Editors und jedes neue Ziehen (ADR-0061 Punkt 5,
+// Nachtrag 7).
 const ziehAlter = 24 * time.Hour
+
+// ziehBehalten: So viele Ziehen eines Fensters behalten ihre Kopien höchstens; ein weiteres räumt das älteste
+// (ADR-0061 Nachtrag 7). Ziele, die erst spät lesen (Mail beim Senden), haben damit Zeit, ohne dass der Cache wächst.
+var ziehBehalten = 20 // Variable: Tests setzen eine kleinere Zahl
+
+// ziehUnterPraefix beginnt den Namen des Unterordners je Ziehen (ADR-0061 Nachtrag 7); nur solche Ordner räumt Schnapp.
+const ziehUnterPraefix = "z-"
 
 // mimePNG und mimeURIListe sind die angebotenen Typen.
 const (
@@ -88,13 +98,29 @@ func (z ziehDruck) ueberSchwelle(p f32.Point, schwellePx float32) bool {
 	return d.X*d.X+d.Y*d.Y > schwellePx*schwellePx
 }
 
-// ziehZustand gehört dem Editor: der Ordner der Kopien, die Kopien des letzten Ziehens (das nächste ersetzt sie) und
-// die Meldung aus der Goroutine.
+// ziehZustand gehört dem Editor: der Ordner der Kopien, die Ziehen dieses Fensters, deren Kopien noch liegen, und die
+// Meldung aus der Goroutine.
 type ziehZustand struct {
-	ordner  string      // $XDG_CACHE_HOME/schnapp/drag; leer: ohne Bibliothek kein Ziehen
-	kopien  []string    // Dateien des letzten Ziehens
-	letzter *ziehInhalt // Inhalt des letzten Ziehens: seine Übergabe über das Portal endet mit dem nächsten
+	ordner  string        // $XDG_CACHE_HOME/schnapp/drag; leer: ohne Bibliothek kein Ziehen
+	ablagen []*ziehAblage // älteste zuerst, höchstens ziehBehalten (F-1283)
+	letzter *ziehInhalt   // Inhalt des letzten Ziehens: seine Übergabe über das Portal endet mit dem nächsten
 	antwort chan ziehEnde
+}
+
+// ziehAblage ist ein Ziehen mit seinen Kopien in einem eigenen Unterordner (ADR-0061 Nachtrag 7, F-1283). Das nächste
+// Ziehen räumt sie nicht: Ein Ziel, das erst spät liest, behält sie. Geräumt wird, sobald eine Quelle in diesem Fenster
+// neu geschwärzt wird oder in den Papierkorb geht, sonst nach ziehAlter oder als älteste über ziehBehalten.
+// Nur das Fenster (Ereignisschleife) liest und schreibt sie.
+type ziehAblage struct {
+	unter   string    // Unterordner der Kopien, sobald gerendert; leer: (noch) keiner
+	fertig  bool      // das Rendern ist abgeholt
+	weg     bool      // räumen, sobald fertig
+	zeit    time.Time // Beginn des Ziehens
+	quellen []string  // die gezogenen Aufnahmen (absolute Pfade)
+	// dok und stand: das offene Dokument beim Ziehen und sein SchwaerzStand; ein anderes Dokument derselben Datei ist
+	// neu geladen und vergleicht gegen 0.
+	dok   *document.Dokument
+	stand uint64
 }
 
 // ziehEnde meldet das Ergebnis des Renderns an das Fenster.
@@ -102,6 +128,8 @@ type ziehEnde struct {
 	zuGross, gescheitert int
 	frist                bool // das Ziel fragte und bekam nach ziehWarten nichts
 	kopien               []string
+	unter                string      // Unterordner der Kopien ("" ohne)
+	ablage               *ziehAblage // das Ziehen, zu dem es gehört
 }
 
 // ziehInhalt ist das Ergebnis des Renderns eines Ziehens: das PNG (nur bei einer Aufnahme) und die Liste der Kopien.
@@ -222,10 +250,17 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 	}
 	ablage := e.bib.Bibliothek.Orte.Ablage
 	auftraege := make([]mehrExportAuftrag, 0, len(rels))
+	quellen := make([]string, 0, len(rels))
+	var dok *document.Dokument
 	for _, rel := range rels {
 		abs := filepath.Join(ablage, filepath.FromSlash(rel))
+		quellen = append(quellen, abs)
 		a := mehrExportAuftrag{name: strings.TrimSuffix(filepath.Base(abs), filepath.Ext(abs)), abs: abs}
 		if e.istOffen(abs) {
+			dok = e.s.D
+			if e.pfad != nil {
+				quellen = append(quellen, e.pfad()) // die Datei, die den Stand trägt, kann anders heißen
+			}
 			e.s.TextBestaetigen()
 			if d, err := e.s.D.Abzug(); err != nil {
 				a.err = err
@@ -241,7 +276,7 @@ func (e *editor) ziehenVorschauen(rels []string) bool {
 			symbol = ziehSymbol(b, len(rels))
 		}
 	}
-	return e.ziehenAuftraege(auftraege, symbol)
+	return e.ziehenAuftraege(auftraege, symbol, quellen, dok)
 }
 
 // meldeZiehenGesperrt sagt in der Fußzeile, warum ein Ziehen nicht beginnt (Kritik C-3, wie gesperrte Klicks F-759).
@@ -281,12 +316,20 @@ func (e *editor) ziehenBild() bool {
 	if e.bildPixel != nil {
 		symbol = ziehSymbol(e.bildPixel, 1)
 	}
-	return e.ziehenAuftraege([]mehrExportAuftrag{a}, symbol)
+	var quellen []string
+	if e.pfad != nil {
+		if p := e.pfad(); p != "" {
+			quellen = append(quellen, p)
+		}
+	}
+	return e.ziehenAuftraege([]mehrExportAuftrag{a}, symbol, quellen, e.s.D)
 }
 
 // ziehenAuftraege bietet die Aufträge zum Ziehen an und rendert sie im Hintergrund. Ohne Ordner der Kopien gibt es
-// keine text/uri-list, dann nur das PNG einer einzelnen Aufnahme.
-func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Image) bool {
+// keine text/uri-list, dann nur das PNG einer einzelnen Aufnahme. quellen sind die gezogenen Aufnahmen, dok das offene
+// Dokument, wenn es darunter ist (sonst nil): Wird eine Quelle später geschwärzt oder weggeworfen, gehen die Kopien.
+func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Image, quellen []string,
+	dok *document.Dokument) bool {
 	var mimes []string
 	if e.zieh.ordner != "" {
 		mimes = append(mimes, mimeURIListe, mimePortal, mimePortalAlt)
@@ -302,21 +345,32 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 		diagnoseEditor("Ziehen: %v", err)
 		return false
 	}
-	alt := e.zieh.kopien
-	e.zieh.kopien = nil
 	if vorher := e.zieh.letzter; vorher != nil {
-		go vorher.schliesse() // wie die Kopien: das nächste Ziehen ersetzt die Übergabe (F-1283)
+		// Die Übergabe über das Portal endet mit dem nächsten Ziehen; das Ziel hat sie beim Ablegen abgeholt (autostop,
+		// ADR-0061 Nachträge 5 und 6). Die Kopien selbst bleiben (Nachtrag 7).
+		go vorher.schliesse()
 	}
 	e.zieh.letzter = inhalt
 	if e.zieh.antwort == nil {
-		e.zieh.antwort = make(chan ziehEnde, 1)
+		// Puffer für mehrere: Jedes Ziehen meldet sein Ende, auch wenn ein neues beginnt, bevor das Fenster abholt.
+		e.zieh.antwort = make(chan ziehEnde, 4)
 	}
+	jetzt := time.Now()
+	ab := &ziehAblage{zeit: jetzt, quellen: quellen, dok: dok}
+	if dok != nil {
+		ab.stand = dok.SchwaerzStand()
+	}
+	e.zieh.ablagen = append(e.zieh.ablagen, ab)
+	e.ziehAblagenBegrenzen(jetzt)
 	ordner, ch, wecker := e.zieh.ordner, e.zieh.antwort, e.wecker
 	go func() {
-		raeumeKopien(ordner, alt)
+		if ordner != "" {
+			raeumeAlteKopien(ordner, ziehAlter, jetzt) // auch in langen Sitzungen nichts älter als ziehAlter
+		}
 		ende := rendereZiehen(auftraege, ordner, inhalt)
 		close(inhalt.fertig)
 		ende.frist = inhalt.frist.Load()
+		ende.ablage = ab
 		ch <- ende
 		if wecker != nil {
 			wecker.Anfordern()
@@ -330,7 +384,13 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInhalt) ziehEnde {
 	var r ziehEnde
 	if ordner != "" {
-		if err := ziehOrdnerBereit(ordner); err != nil {
+		err := ziehOrdnerBereit(ordner)
+		if err == nil {
+			// Eigener Zufallsordner je Ziehen (ADR-0061 Nachtrag 7): Eine dauerhafte Freigabe des Portals für einen Pfad
+			// gibt nie eine spätere Kopie preis (Kritik A-4), und Kopien verschiedener Ziehen stören einander nicht.
+			ordner, err = os.MkdirTemp(ordner, ziehUnterPraefix+"*")
+		}
+		if err != nil {
 			diagnoseEditor("Ziehen: %v", err)
 			if len(auftraege) != 1 {
 				r.gescheitert = len(auftraege)
@@ -338,6 +398,7 @@ func rendereZiehen(auftraege []mehrExportAuftrag, ordner string, inhalt *ziehInh
 			}
 			ordner = "" // eine Aufnahme: das angebotene PNG gibt es auch ohne Ordner (Kritik C-2)
 		}
+		r.unter = ordner
 	}
 	if ordner == "" { // ohne Bibliothek oder Ordner: nur das PNG
 		for _, a := range auftraege {
@@ -454,20 +515,34 @@ func schreibeZiehKopie(ordner, name string, png []byte) (string, error) {
 	return "", fmt.Errorf("%w: %s.png", fs.ErrExist, name)
 }
 
-// raeumeKopien entfernt die Kopien eines früheren Ziehens: nur Dateien direkt in ordner mit Endung .png.
-func raeumeKopien(ordner string, kopien []string) {
-	if info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)
+// raeumeZiehOrdner entfernt den Unterordner unter eines Ziehens: nur, wenn er direkt in ordner liegt, mit
+// ziehUnterPraefix beginnt und ein echter Ordner ist (kein Verweis, Kritik C-2); darin nur reguläre .png-Dateien, danach
+// den Ordner, wenn er leer ist. Anderes bleibt liegen.
+func raeumeZiehOrdner(ordner, unter string) {
+	if filepath.Dir(unter) != ordner || !strings.HasPrefix(filepath.Base(unter), ziehUnterPraefix) {
 		return
 	}
-	for _, p := range kopien {
-		if filepath.Dir(p) == ordner && strings.HasSuffix(p, ".png") {
-			_ = os.Remove(p)
+	if info, err := os.Lstat(ordner); err != nil || !info.IsDir() {
+		return
+	}
+	if info, err := os.Lstat(unter); err != nil || !info.IsDir() {
+		return
+	}
+	eintraege, err := os.ReadDir(unter)
+	if err != nil {
+		return
+	}
+	for _, en := range eintraege {
+		if en.Type().IsRegular() && strings.HasSuffix(en.Name(), ".png") {
+			_ = os.Remove(filepath.Join(unter, en.Name()))
 		}
 	}
+	_ = os.Remove(unter) // nur leer
 }
 
-// raeumeAlteKopien entfernt reguläre .png-Dateien in ordner, die älter als alter sind (Start des Editors). Andere
-// Dateien und Unterordner bleiben.
+// raeumeAlteKopien räumt in ordner, was älter als alter ist (Start des Editors und jedes Ziehen): Unterordner der
+// Ziehen über raeumeZiehOrdner und reguläre .png-Dateien direkt im Ordner (Kopien von Fassungen vor Nachtrag 7).
+// Andere Dateien und Ordner bleiben.
 func raeumeAlteKopien(ordner string, alter time.Duration, jetzt time.Time) {
 	if info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik #340 K-4)
 		return
@@ -477,20 +552,101 @@ func raeumeAlteKopien(ordner string, alter time.Duration, jetzt time.Time) {
 		return
 	}
 	for _, en := range eintraege {
-		if !en.Type().IsRegular() || !strings.HasSuffix(en.Name(), ".png") {
+		info, err := en.Info()
+		if err != nil || jetzt.Sub(info.ModTime()) <= alter {
 			continue
 		}
-		if info, err := en.Info(); err == nil && jetzt.Sub(info.ModTime()) > alter {
+		switch {
+		case en.Type().IsDir() && strings.HasPrefix(en.Name(), ziehUnterPraefix):
+			raeumeZiehOrdner(ordner, filepath.Join(ordner, en.Name()))
+		case en.Type().IsRegular() && strings.HasSuffix(en.Name(), ".png"):
 			_ = os.Remove(filepath.Join(ordner, en.Name()))
 		}
 	}
+}
+
+// ziehAblagenBegrenzen markiert die Ziehen, die über ziehBehalten hinausgehen oder älter als ziehAlter sind, zum
+// Räumen.
+func (e *editor) ziehAblagenBegrenzen(jetzt time.Time) {
+	n := len(e.zieh.ablagen)
+	for i, a := range e.zieh.ablagen {
+		if n-i > ziehBehalten || jetzt.Sub(a.zeit) > ziehAlter {
+			a.weg = true
+		}
+	}
+	e.ziehKopienPruefen()
+}
+
+// ziehKopienVerwerfen räumt die Kopien aller Ziehen, die eine der Aufnahmen abs mitnahmen (Papierkorb, F-1283).
+func (e *editor) ziehKopienVerwerfen(abs ...string) {
+	for _, a := range e.zieh.ablagen {
+		for _, q := range a.quellen {
+			if slices.Contains(abs, q) {
+				a.weg = true
+				break
+			}
+		}
+	}
+	e.ziehKopienPruefen()
+}
+
+// ziehKopienPruefen läuft in jedem Bild: Ist die offene Aufnahme Quelle eines Ziehens und seitdem neu geschwärzt
+// (SchwaerzStand anders als beim Ziehen), gehen dessen Kopien, auch ungespeichert (F-1283). Gerenderte Ziehen, die
+// zum Räumen markiert sind, räumt es im Hintergrund.
+func (e *editor) ziehKopienPruefen() { e.ziehKopienRaeumen(false) }
+
+// ziehKopienRaeumen ist ziehKopienPruefen; mit sofort räumt es im Aufruf (Schließen des Fensters: eine Goroutine
+// käme nicht mehr dran).
+func (e *editor) ziehKopienRaeumen(sofort bool) {
+	if len(e.zieh.ablagen) == 0 {
+		return
+	}
+	offen := ""
+	if e.pfad != nil {
+		offen = e.pfad()
+	}
+	var d *document.Dokument
+	if e.s != nil {
+		d = e.s.D
+	}
+	behalten := e.zieh.ablagen[:0]
+	for _, a := range e.zieh.ablagen {
+		if !a.weg && offen != "" && d != nil && slices.Contains(a.quellen, offen) {
+			soll := uint64(0)
+			if a.dok == d {
+				soll = a.stand
+			}
+			if d.SchwaerzStand() != soll {
+				a.weg = true
+			}
+		}
+		if a.weg && a.fertig {
+			switch {
+			case a.unter == "":
+			case sofort:
+				raeumeZiehOrdner(e.zieh.ordner, a.unter)
+			default:
+				go raeumeZiehOrdner(e.zieh.ordner, a.unter)
+			}
+			continue
+		}
+		behalten = append(behalten, a)
+	}
+	clear(e.zieh.ablagen[len(behalten):])
+	e.zieh.ablagen = behalten
 }
 
 // ziehenAbholen nimmt das Ergebnis des Renderns an; über dem Budget oder gescheitert sagt es die Fußzeile.
 func (e *editor) ziehenAbholen() bool {
 	select {
 	case r := <-e.zieh.antwort: // nil-Kanal: default
-		e.zieh.kopien = append(e.zieh.kopien, r.kopien...)
+		if a := r.ablage; a != nil {
+			a.unter, a.fertig = r.unter, true
+			if a.unter == "" {
+				a.weg = true // keine Kopien: nichts zu merken
+			}
+			e.ziehKopienPruefen() // inzwischen geschwärzt oder weggeworfen: gleich räumen
+		}
 		switch {
 		case r.zuGross > 0:
 			e.meldeNebenbei(fmt.Sprintf(i18n.N("%d capture is too large to drag.", "%d captures are too large to drag.",

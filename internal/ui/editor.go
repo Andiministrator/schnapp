@@ -754,7 +754,10 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Ebenso der Export mehrerer: er schreibt nur außerhalb der Ablage, sein Warten kommt nach dem Notspeichern
 	// (ADR-0055 Punkt 5, Kritik 7eb99f1 K-3).
 	e.exportMehrereAbwarten(exportMehrereFrist)
-	e.zieh.letzter.schliesse()  // endet mit dem Fenster, ohne auf das Portal zu warten (ADR-0061 Nachträge 5 und 6)
+	// Die Übergabe über das Portal endet mit dem Fenster, ohne auf das Portal zu warten (ADR-0061 Nachträge 5 und 6). Die
+	// Kopien bleiben für Ziele, die spät lesen; der nächste Start räumt sie nach ziehAlter (Nachtrag 7).
+	e.zieh.letzter.schliesse()
+	e.ziehKopienRaeumen(true)   // was bis jetzt geschwärzt oder weggeworfen wurde, geht noch
 	e.druckAbwarten(druckFrist) // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }
@@ -1622,6 +1625,7 @@ func (e *editor) frame(gtx layout.Context) {
 	_ = e.exportAbholen()
 	_ = e.exportMehrereAbholen()
 	_ = e.ziehenAbholen()
+	e.ziehKopienPruefen() // Kopien eines Ziehens gehen, sobald ihre Quelle neu geschwärzt ist (F-1283)
 	_ = e.druckAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()

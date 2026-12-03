@@ -248,7 +248,7 @@
     "name": "MK36 Verlauf der mehreren bleibt gemerkt",
     "datei": "internal/ui/markierung.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.verlaeufe.vergiss(e.absVon(rel)) // F-838 je Aufnahme",
+    "alt": "\t\te.verlaeufe.vergiss(e.absVon(rel))   // F-838 je Aufnahme",
     "neu": "\t\t_ = rel"
   },
   {

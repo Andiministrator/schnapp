@@ -23,6 +23,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/libview"
 	"github.com/Andiministrator/schnapp/internal/portal"
@@ -75,7 +76,8 @@ func uriPfade(t *testing.T, b []byte) []string {
 }
 
 // Ziehen an einer Vorschau der Leiste über die Schwelle: StartDrag mit uri-list und PNG, gerendert als Kopie 0600
-// unter drag/, ohne die Aufnahme zu öffnen; das nächste Ziehen räumt die Kopie.
+// in einem eigenen Unterordner von drag/, ohne die Aufnahme zu öffnen; das nächste Ziehen lässt die Kopie liegen
+// (ADR-0061 Nachtrag 7, F-1283).
 func TestZiehenLeiste(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
 	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
@@ -97,7 +99,9 @@ func TestZiehenLeiste(t *testing.T) {
 		t.Fatal(err)
 	}
 	pfade := uriPfade(t, uris)
-	if len(pfade) != 1 || filepath.Dir(pfade[0]) != l.e.zieh.ordner || filepath.Base(pfade[0]) != basis(l.pfade[0])+".png" {
+	unter := filepath.Dir(pfade[0])
+	if len(pfade) != 1 || filepath.Dir(unter) != l.e.zieh.ordner || !strings.HasPrefix(filepath.Base(unter), ziehUnterPraefix) ||
+		filepath.Base(pfade[0]) != basis(l.pfade[0])+".png" {
 		t.Fatalf("Kopien %q", pfade)
 	}
 	st, err := os.Stat(pfade[0])
@@ -128,21 +132,40 @@ func TestZiehenLeiste(t *testing.T) {
 	if _, err := q.Data("text/plain"); err == nil {
 		t.Error("Inhalt für einen nicht angebotenen Typ")
 	}
-	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 1 })
 	if len(l.aufrufe()) != 0 {
 		t.Errorf("Ziehen öffnete %q", l.aufrufe())
 	}
-	// Das nächste Ziehen ersetzt die Kopien.
+	if st, err := os.Stat(unter); err != nil || st.Mode().Perm() != 0o700 {
+		t.Errorf("Unterordner %v %v", st, err)
+	}
+	// Das nächste Ziehen lässt die Kopien liegen (ein spät lesendes Ziel braucht sie) und nimmt einen neuen Ordner.
 	l.zieheVon(l.kachel(2), f32.Pt(-30, 0), false)
 	if len(*quellen) != 2 {
 		t.Fatal("zweites Ziehen nicht begonnen")
 	}
-	if _, err := (*quellen)[1].Data(mimeURIListe); err != nil {
+	uris2, err := (*quellen)[1].Data(mimeURIListe)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := os.Stat(pfade[0]); !errors.Is(err, os.ErrNotExist) {
-		t.Errorf("alte Kopie liegt noch: %v", err)
+	if p2 := uriPfade(t, uris2); filepath.Dir(p2[0]) == unter {
+		t.Errorf("zweites Ziehen im selben Ordner %q", p2[0])
 	}
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 2 })
+	if _, err := os.Stat(pfade[0]); err != nil {
+		t.Errorf("alte Kopie vom nächsten Ziehen geräumt: %v", err)
+	}
+}
+
+// ziehAbgeholt zählt die Ziehen, deren Rendern das Fenster abgeholt hat und deren Kopien noch liegen.
+func ziehAbgeholt(e *editor) int {
+	n := 0
+	for _, a := range e.zieh.ablagen {
+		if a.fertig {
+			n++
+		}
+	}
+	return n
 }
 
 // Unter der Schwelle bleibt es ein Klick (öffnet), ein abgelehntes StartDrag tut nichts.
@@ -262,17 +285,60 @@ func TestZiehenFristUndAufraeumen(t *testing.T) {
 			t.Errorf("%s: vorhanden %v, soll %v", filepath.Base(p), err == nil, soll)
 		}
 	}
-	// raeumeKopien nimmt nur Dateien direkt im Ordner.
-	draussen := filepath.Join(t.TempDir(), "x.png")
-	if err := os.WriteFile(draussen, nil, 0o600); err != nil {
+	// Unterordner der Ziehen (Nachtrag 7): alte gehen samt .png, neue und fremde bleiben.
+	unter := func(name string, alter time.Duration, dateien ...string) string {
+		u := filepath.Join(ordner, name)
+		if err := os.Mkdir(u, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range dateien {
+			if err := os.WriteFile(filepath.Join(u, d), []byte("x"), 0o600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Chtimes(u, jetzt.Add(-alter), jetzt.Add(-alter)); err != nil {
+			t.Fatal(err)
+		}
+		return u
+	}
+	altU := unter("z-alt", 25*time.Hour, "a.png", "b.png")
+	neuU := unter("z-neu", time.Hour, "a.png")
+	fremdU := unter("fremd", 48*time.Hour, "a.png")
+	gemischtU := unter("z-gemischt", 48*time.Hour, "a.png", "notiz.txt")
+	raeumeAlteKopien(ordner, ziehAlter, jetzt)
+	for p, soll := range map[string]bool{altU: false, neuU: true, fremdU: true, gemischtU: true,
+		filepath.Join(gemischtU, "a.png"): false, filepath.Join(gemischtU, "notiz.txt"): true} {
+		if _, err := os.Stat(p); (err == nil) != soll {
+			t.Errorf("%s: vorhanden %v, soll %v", p, err == nil, soll)
+		}
+	}
+	// raeumeZiehOrdner nimmt nur Unterordner direkt im Ordner mit dem Präfix.
+	draussen := t.TempDir()
+	if err := os.WriteFile(filepath.Join(draussen, "x.png"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	raeumeKopien(ordner, []string{draussen, neu})
-	if _, err := os.Stat(draussen); err != nil {
-		t.Error("Datei außerhalb des Ordners geräumt")
+	draussenZ := filepath.Join(draussen, "z-x")
+	if err := os.Mkdir(draussenZ, 0o700); err != nil {
+		t.Fatal(err)
 	}
-	if _, err := os.Stat(neu); err == nil {
-		t.Error("Kopie nicht geräumt")
+	if err := os.WriteFile(filepath.Join(draussenZ, "x.png"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	raeumeZiehOrdner(ordner, draussen)
+	raeumeZiehOrdner(ordner, draussenZ)
+	raeumeZiehOrdner(ordner, fremdU)
+	if _, err := os.Stat(filepath.Join(draussen, "x.png")); err != nil {
+		t.Error("Ordner außerhalb geräumt")
+	}
+	if _, err := os.Stat(filepath.Join(draussenZ, "x.png")); err != nil {
+		t.Error("Ordner mit Präfix außerhalb geräumt")
+	}
+	if _, err := os.Stat(filepath.Join(fremdU, "a.png")); err != nil {
+		t.Error("Ordner ohne Präfix geräumt")
+	}
+	raeumeZiehOrdner(ordner, neuU)
+	if _, err := os.Stat(neuU); err == nil {
+		t.Error("Unterordner nicht geräumt")
 	}
 	if ziehOrdnerFuer("/c/schnapp/vorschau") != "/c/schnapp/drag" || ziehOrdnerFuer("") != "" {
 		t.Error("Ordner der Kopien")
@@ -451,7 +517,7 @@ func TestZiehenAbbruchFristGrenze(t *testing.T) {
 	if !l.e.ziehenVorschauen([]string{rel(l.pfade[0])}) || len(*quellen) != 1 || (*quellen)[0].Ended == nil {
 		t.Error("eine Aufnahme nicht gezogen oder ohne Ende")
 	}
-	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 1 })
 }
 
 // Kritik #340 K-7: Eine Sperre für alle Auslöser — Einstellungstafel, Arbeit der Bibliothek, Ruhe nach dem Löschen,
@@ -484,7 +550,7 @@ func TestZiehenGesperrt(t *testing.T) {
 	if !l.e.ziehenVorschauen([]string{filepath.ToSlash(rel)}) {
 		t.Error("ohne Sperre nicht gezogen")
 	}
-	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 1 })
 }
 
 // Kritik #340 K-8: Rückt zwischen Druck und Ziehen eine andere Aufnahme an die Stelle, gilt der Druck nicht.
@@ -582,7 +648,7 @@ func TestZiehenUebergabePortal(t *testing.T) {
 	if !slices.Equal(angemeldet[0], uriPfade(t, uris)) {
 		t.Errorf("angemeldet %q", angemeldet[0])
 	}
-	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 1 })
 	erstes := l.e.zieh.letzter
 	l.zieheVon(l.kachel(1), f32.Pt(30, -40), false)
 	l.warte(func() bool {
@@ -593,7 +659,7 @@ func TestZiehenUebergabePortal(t *testing.T) {
 	if _, err := q.Data(mimePortal); err == nil {
 		t.Error("Übergabe nach dem nächsten Ziehen")
 	}
-	l.warte(func() bool { return len(l.e.zieh.kopien) == 1 })
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 2 }) // die Kopien des ersten bleiben (Nachtrag 7)
 	// Ohne Portal: kein Inhalt für den Typ, das Ziehen bleibt.
 	starteUebergabe = func(context.Context, []string) (*portal.Uebergabe, error) { return nil, portal.ErrKeineUebergabe }
 	in := &ziehInhalt{fertig: make(chan struct{}), pfade: []string{"/x.png"}}
@@ -661,7 +727,7 @@ func TestZiehenUebergabeRandfaelle(t *testing.T) {
 		t.Error("Ende nach einer Anfrage bricht das Rendern ab")
 	}
 	close(in3.fertig)
-	// Verweis als Ordner: raeumeKopien rührt nichts an
+	// Verweis als Ordner: raeumeZiehOrdner rührt nichts an, weder als Ordner noch als Unterordner
 	basis := t.TempDir()
 	ziel := filepath.Join(basis, "echt")
 	if err := os.Mkdir(ziel, 0o700); err != nil {
@@ -675,7 +741,12 @@ func TestZiehenUebergabeRandfaelle(t *testing.T) {
 	if err := os.Symlink(ziel, verweis); err != nil {
 		t.Fatal(err)
 	}
-	raeumeKopien(verweis, []string{filepath.Join(verweis, "a.png")})
+	zVerweis := filepath.Join(basis, "z-verweis")
+	if err := os.Symlink(ziel, zVerweis); err != nil {
+		t.Fatal(err)
+	}
+	raeumeZiehOrdner(basis, zVerweis)
+	raeumeZiehOrdner(verweis, filepath.Join(verweis, "z-x"))
 	if _, err := os.Stat(datei); err != nil {
 		t.Error("durch den Verweis geräumt")
 	}
@@ -688,5 +759,126 @@ func TestZiehenUebergabeRandfaelle(t *testing.T) {
 	r := rendereZiehen([]mehrExportAuftrag{{name: "a", d: d}}, verweis, in4)
 	if in4.png == nil || r.gescheitert != 0 {
 		t.Errorf("ohne Ordner kein PNG: %+v", r)
+	}
+}
+
+// F-1283, ADR-0061 Nachtrag 7: Die Kopien eines Ziehens gehen, sobald die offene Quelle neu geschwärzt wird (auch
+// ungespeichert) oder eine Quelle in den Papierkorb geht; Kopien anderer Ziehen bleiben. Über ziehBehalten räumt das
+// nächste Ziehen das älteste.
+func TestZiehKopienGehenMitDerQuelle(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
+	l.e.zieh.ordner = filepath.Join(t.TempDir(), "drag")
+	quellen := mitZiehen(t, nil)
+	kopie := func(i int) string {
+		t.Helper()
+		uris, err := (*quellen)[i].Data(mimeURIListe)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return uriPfade(t, uris)[0]
+	}
+	weg := func(p string) func() bool {
+		return func() bool { _, err := os.Stat(p); return errors.Is(err, os.ErrNotExist) }
+	}
+	if !l.e.istOffen(l.pfade[1]) {
+		t.Fatal("Stelle 1 nicht offen")
+	}
+	l.zieheVon(l.kachel(1), f32.Pt(30, -40), false) // die offene
+	offen := kopie(0)
+	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false) // eine andere
+	andere := kopie(1)
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 2 })
+	l.bild()
+	if _, err := os.Stat(offen); err != nil {
+		t.Fatalf("Kopie ohne Schwärzen geräumt: %v", err)
+	}
+	if err := l.e.s.D.Schwaerzen(image.Rect(0, 0, 4, 4), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	l.warte(weg(offen))
+	if _, err := os.Stat(filepath.Dir(offen)); err == nil {
+		t.Error("Unterordner der geschwärzten Quelle liegt noch")
+	}
+	if _, err := os.Stat(andere); err != nil {
+		t.Errorf("Kopie einer anderen Quelle geräumt: %v", err)
+	}
+	// Papierkorb einer Quelle räumt ihre Kopien.
+	rel, _ := l.b.Relativ(l.pfade[0])
+	l.e.papierkorbAnfrage(rel, false, nil)
+	l.warte(weg(andere))
+	l.warte(func() bool { return !l.e.bibl.arbeitLaeuft && !l.e.loeschRuht() && len(l.e.unten.l.Eintraege()) == 2 })
+
+	// ziehBehalten: das dritte Ziehen bei Grenze 2 räumt das erste.
+	alt := ziehBehalten
+	ziehBehalten = 2
+	t.Cleanup(func() { ziehBehalten = alt })
+	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false)
+	k1 := kopie(2)
+	l.zieheVon(l.kachel(1), f32.Pt(30, -40), false)
+	k2 := kopie(3)
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 2 })
+	l.zieheVon(l.kachel(0), f32.Pt(30, -40), false)
+	k3 := kopie(4)
+	l.warte(weg(k1))
+	for _, p := range []string{k2, k3} {
+		if _, err := os.Stat(p); err != nil {
+			t.Errorf("%s geräumt: %v", p, err)
+		}
+	}
+	// Papierkorb mehrerer (papierkorbArbeit) räumt ebenso.
+	l.warte(func() bool { return ziehAbgeholt(l.e) == 2 })
+	rel2, _ := l.b.Relativ(l.pfade[2])
+	l.e.papierkorbArbeit([]string{rel2}, false)
+	l.warte(weg(k2))
+	if _, err := os.Stat(k3); err != nil {
+		t.Errorf("Kopie der offenen geräumt: %v", err)
+	}
+	l.warte(func() bool { return !l.e.bibl.arbeitLaeuft })
+}
+
+// Ein Dokument, das nach dem Ziehen neu geladen wurde (Wechsel und zurück), vergleicht gegen 0: Erst eine neue
+// Schwärzung räumt, das Laden allein nicht.
+func TestZiehKopienNeuGeladen(t *testing.T) {
+	e := &editor{}
+	e.zieh.ordner = t.TempDir()
+	unter, err := os.MkdirTemp(e.zieh.ordner, ziehUnterPraefix+"*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	kopie := filepath.Join(unter, "a.png")
+	if err := os.WriteFile(kopie, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	alt, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := alt.Schwaerzen(image.Rect(0, 0, 2, 2), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	e.zieh.ablagen = []*ziehAblage{{unter: unter, fertig: true, quellen: []string{"/a/x.png"}, dok: alt,
+		stand: alt.SchwaerzStand(), zeit: time.Now()}}
+	// Dasselbe Dokument mit einer Schwärzung schon vor dem Ziehen: kein Räumen ohne neue.
+	e.s = canvas.NeueSitzung(alt)
+	e.pfad = func() string { return "/a/x.png" }
+	e.ziehKopienRaeumen(true)
+	if len(e.zieh.ablagen) != 1 {
+		t.Fatal("Schwärzung vor dem Ziehen räumt")
+	}
+	neu, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(neu)
+	e.ziehKopienRaeumen(true)
+	if len(e.zieh.ablagen) != 1 {
+		t.Fatal("neu geladenes Dokument ohne Schwärzung räumt")
+	}
+	if err := neu.Schwaerzen(image.Rect(0, 0, 2, 2), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	e.ziehKopienRaeumen(true)
+	if _, err := os.Stat(unter); !errors.Is(err, os.ErrNotExist) || len(e.zieh.ablagen) != 0 {
+		t.Errorf("nach neuer Schwärzung liegt %v, %d Ziehen", err, len(e.zieh.ablagen))
 	}
 }

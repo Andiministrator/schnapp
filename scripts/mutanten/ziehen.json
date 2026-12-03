@@ -21,32 +21,32 @@
     "neu": "export.SchreibeOhneErsetzen(pfad,"
   },
   {
-    "name": "Z4 altes Ziehen nicht geräumt (Karte #340)",
+    "name": "Z4 Ziehen ohne eigenen Unterordner (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\traeumeKopien(ordner, alt)\n",
-    "neu": "\t\t_ = alt\n"
+    "alt": "ordner, err = os.MkdirTemp(ordner, ziehUnterPraefix+\"*\")",
+    "neu": "ordner, err = ordner, nil"
   },
   {
     "name": "Z5 Alter umgekehrt (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "jetzt.Sub(info.ModTime()) > alter",
-    "neu": "jetzt.Sub(info.ModTime()) < alter"
+    "alt": "if err != nil || jetzt.Sub(info.ModTime()) <= alter {",
+    "neu": "if err != nil || jetzt.Sub(info.ModTime()) > alter {"
   },
   {
     "name": "Z6 fremde Dateien geräumt (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif !en.Type().IsRegular() || !strings.HasSuffix(en.Name(), \".png\") {",
-    "neu": "\t\tif !en.Type().IsRegular() {"
+    "alt": "case en.Type().IsRegular() && strings.HasSuffix(en.Name(), \".png\"):",
+    "neu": "case en.Type().IsRegular():"
   },
   {
     "name": "Z7 Kopien außerhalb geräumt (Karte #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif filepath.Dir(p) == ordner && strings.HasSuffix(p, \".png\") {",
-    "neu": "\t\tif strings.HasSuffix(p, \".png\") {"
+    "alt": "if filepath.Dir(unter) != ordner || !strings.HasPrefix",
+    "neu": "if !strings.HasPrefix"
   },
   {
     "name": "Z8 offene aus der Datei (Karte #340)",
@@ -105,11 +105,11 @@
     "neu": "e.bib.Bibliothek == nil {"
   },
   {
-    "name": "Z16 Kopien nicht gemerkt (Karte #340)",
+    "name": "Z16 Rendern nicht als fertig gemerkt (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.zieh.kopien = append(e.zieh.kopien, r.kopien...)\n",
-    "neu": ""
+    "alt": "a.unter, a.fertig = r.unter, true",
+    "neu": "a.unter = r.unter"
   },
   {
     "name": "Z17 Frist fehlt (Karte #340)",
@@ -391,5 +391,68 @@
     "paket": "./internal/portal",
     "alt": "\t\t_, _ = bus.Rufe(ctx, \"StopTransfer\", schluessel)",
     "neu": "\t\t_, _ = ctx, schluessel"
+  },
+  {
+    "name": "Z57 fremde Dateien im Unterordner geräumt (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "if en.Type().IsRegular() && strings.HasSuffix(en.Name(), \".png\") {",
+    "neu": "if en.Type().IsRegular() {"
+  },
+  {
+    "name": "Z58 Unterordner ohne Präfix geräumt (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "if filepath.Dir(unter) != ordner || !strings.HasPrefix(filepath.Base(unter), ziehUnterPraefix) {",
+    "neu": "if filepath.Dir(unter) != ordner {"
+  },
+  {
+    "name": "Z59 Schwärzen räumt nicht (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "if d.SchwaerzStand() != soll {",
+    "neu": "if false {"
+  },
+  {
+    "name": "Z60 Stand beim Ziehen übergangen (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tsoll = a.stand\n",
+    "neu": ""
+  },
+  {
+    "name": "Z61 neu geladenes Dokument gegen alten Stand (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "if a.dok == d {",
+    "neu": "if true {"
+  },
+  {
+    "name": "Z62 Papierkorb räumt nicht (F-1283)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ziehKopienVerwerfen(abs) //",
+    "neu": "\t_ = abs //"
+  },
+  {
+    "name": "Z63 Papierkorb mehrerer räumt nicht (F-1283)",
+    "datei": "internal/ui/markierung.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.ziehKopienVerwerfen(e.absVon(rel)) // gezogene Kopien gehen mit (F-1283)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z64 Grenze der Ziehen um eins zu weit (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "n-i > ziehBehalten",
+    "neu": "n-i > ziehBehalten+1"
+  },
+  {
+    "name": "Z65 nächstes Ziehen räumt das vorige (F-1283)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ziehAblagenBegrenzen(jetzt)\n",
+    "neu": "\tfor _, a := range e.zieh.ablagen[:len(e.zieh.ablagen)-1] {\n\t\ta.weg = true\n\t}\n\te.ziehAblagenBegrenzen(jetzt)\n"
   }
 ]

@@ -149,7 +149,8 @@ nicht. `wlSeat.serial` ist der Serial des **letzten** Eingabeereignisses (auch T
    der Bibliothek, Ruhe nach dem Löschen (K-7). Der Druck merkt den Pfad der Vorschau; rückt bis zum Ziehen eine andere
    an die Stelle, gilt er nicht (K-8).
 5. **Symbol:** höchstens 4 × 4 Proben je Pixel des Symbols, auch aus sehr großen Leinwandbildern (K-9).
-6. Offen als F-1283: Lebensdauer der Kopien (Räumen bei Schwärzen, Papierkorb, Schließen gegen spät lesende Ziele).
+6. Offen als F-1283: Lebensdauer der Kopien (Räumen bei Schwärzen, Papierkorb, Schließen gegen spät lesende Ziele);
+   entschieden in Nachtrag 7.
 
 ## Nachtrag 5 (02.12.2026): Programme in einer Sandbox
 
@@ -186,3 +187,36 @@ reicht dort nicht.
    Räumen geprüft; ohne brauchbaren Ordner gibt es das PNG einer Aufnahme trotzdem (C-2). Ein gesperrtes Ziehen sagt
    es in der Fußzeile (C-3). Das Ziehsymbol rundet die Schrittweite auf (höchstens 4 × 4 Proben).
 5. Verify Nachtrag 4: alle sieben Behebungen tragen.
+
+## Nachtrag 7 (03.12.2026): Lebensdauer der Kopien (F-1283, Karte #423)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Anlass: Kritik #340 K-5 und Portal A-4. Punkt 5 galt in zwei Richtungen
+nicht: Kopien blieben nach Schwärzen und Papierkorb liegen, und das nächste Ziehen löschte die vorigen sofort, auch
+wenn ein Ziel erst spät liest. Echtprobe Andi 03.12.2026: zwei Ziehen nacheinander in dieselbe Gmail-Mail kommen an
+(Gmail lädt beim Ablegen hoch); Thunderbird ungeprüft, liest Anhänge aber womöglich erst beim Senden.
+
+1. **Ein Unterordner je Ziehen:** `drag/z-<Zufall>/` (`os.MkdirTemp`, 0700), darin `<Aufnahme>.png` wie bisher. Kein
+   Pfad wird je wiederverwendet: Eine dauerhafte Freigabe des Portals für einen Pfad gibt nie eine spätere Kopie
+   preis (A-4), und Ziehen stören einander nicht.
+2. **Das nächste Ziehen räumt nicht mehr.** Ein Ziel, das spät liest, behält seine Kopien. Das Fenster merkt sich
+   höchstens `ziehBehalten` = 20 Ziehen; das 21. räumt das älteste.
+3. **Sofort räumen, wenn die Quelle es verlangt:**
+   - **Schwärzen:** In jedem Bild prüft das Fenster, ob die offene Aufnahme Quelle eines Ziehens ist und seitdem neu
+     geschwärzt wurde (`SchwaerzStand` anders als beim Ziehen). Geprüft wird auch ungespeichert und für Ziehen, die
+     andere Aufnahmen mitnahmen und die jetzt offen sind. Ein neu geladenes Dokument vergleicht gegen 0. Rückgängig
+     bis zum Stand des Ziehens räumt nicht.
+   - **Papierkorb:** Kopien gehen in jedem Weg des Papierkorbs mit (✕, Entf, Markierung, offene über den Wechsel),
+     schon bei der Anfrage. Scheitert das Verschieben, sind nur die Kopien weg.
+4. **Alter:** Der Start des Editors und jedes neue Ziehen räumen Unterordner (und lose `.png` älterer Fassungen),
+   die älter als `ziehAlter` = 24 h sind. Geräumt werden nur reguläre `.png` in Unterordnern mit dem Präfix `z-`
+   direkt unter `drag/`, keinem Verweis folgend, danach der leere Ordner.
+5. **Schließen räumt nicht.** Die Kopien tragen denselben Stand wie ein Export (Punkt 5). Was bis zum Schließen
+   geschwärzt oder weggeworfen wurde, räumt das Schließen noch im Aufruf (`ziehKopienRaeumen(true)`). Die Übergaben
+   über das Portal enden wie bisher mit dem nächsten Ziehen bzw. dem Fenster.
+6. **Bewusste Grenzen:**
+   - Ein anderes Fenster (oder ein anderer Prozess), das die Quelle schwärzt, sieht die Kopien dieses Fensters nicht;
+     sie gehen nach Punkt 4.
+   - Ein Ziel, das erst nach einer neuen Schwärzung liest, bekommt nichts. Das ist gewollt: Der ungeschwärzte Stand
+     soll nicht mehr hinausgehen.
+   Prüfung: `TestZiehKopienGehenMitDerQuelle`, `TestZiehKopienNeuGeladen`, `TestZiehenFristUndAufraeumen`; Mutanten
+   Z4–Z7, Z16 (neu gefasst), Z57–Z65 in `scripts/mutanten/ziehen.json`.

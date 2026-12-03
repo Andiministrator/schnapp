@@ -143,7 +143,7 @@
     "name": "V22 Papierkorb einer nicht offenen vergisst nicht (F-838)",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\te.verlaeufe.vergiss(filepath.Join(e.bib.Bibliothek.Orte.Ablage, filepath.FromSlash(rel)))\n",
+    "alt": "\te.verlaeufe.vergiss(abs)\n",
     "neu": ""
   },
   {

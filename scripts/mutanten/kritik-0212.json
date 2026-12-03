@@ -24,8 +24,8 @@
     "name": "KP4 Räumen folgt Verweis (Kritik 02.12.)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\tif info, err := os.Lstat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)",
-    "neu": "\tif info, err := os.Stat(ordner); err != nil || !info.IsDir() { // kein Verweis (Kritik C-2)"
+    "alt": "\tif info, err := os.Lstat(unter); err != nil || !info.IsDir() {",
+    "neu": "\tif info, err := os.Stat(unter); err != nil || !info.IsDir() {"
   },
   {
     "name": "KP5 kein PNG ohne Ordner (Kritik 02.12.)",
