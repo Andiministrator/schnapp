@@ -1,0 +1,51 @@
+# Sichtprobe ADR-0062 Teil b (Karte #324, Nachtrag 4): Beschriftungen drehen im Editor.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/drehen-324.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.
+# Erwartet:
+#  01 Kasten (300,300)–(500,420), per Klick auf den linken Strich gewählt: Auswahlrahmen mit acht Griffen, darüber der Drehgriff (heller Kreis) bei
+#     etwa (400,271), mit einer kurzen grünen Linie zur Mitte der Oberkante.
+#  02 Während des Ziehens am Drehgriff (Zeiger rechts oben der Mitte): Kasten um 30° im Uhrzeigersinn gedreht, Rahmen
+#     und Griffe gedreht mit ihm, statt des Systemzeigers ein heller Drehpfeil am Zeiger; Fußzeile „Rotation 30°“.
+#  03 Losgelassen: der Kasten bleibt bei 30°, die Fußzeile zeigt wieder die Größe der Auswahl.
+#  04 Strg+R: 120°, Fußzeile „Rotation 120°“.
+#     Rechts in der Leiste (bei 1600 px offen) die Zeile „Drehung [120 °] ↺ ↻ 0°“ unter der Strichstärke.
+#  05 Text „Hallo Welt“ bei (800,600), bestätigt, gewählt und mit Strg+Alt+R um 90° nach links gedreht: der Text steht
+#     senkrecht von unten nach oben, das Schild dreht mit.
+warte 1500
+taste R
+warte 300
+ziehe 300 300 500 420 10
+warte 300
+taste V
+warte 300
+klick 300 360
+warte 400
+foto 01-drehgriff
+zeiger 400 272
+warte 200
+druecke 400 272
+bewege 440 290 4
+bewege 480 221 6
+warte 400
+foto 02-ziehen-30
+loslassen
+warte 400
+foto 03-losgelassen
+taste Strg+R
+warte 400
+foto 04-strg-r
+taste T
+warte 300
+klick 800 600
+warte 300
+schreibe Hallo Welt
+warte 200
+taste Enter
+warte 300
+taste V
+warte 300
+klick 840 612
+warte 300
+taste Strg+Alt+R
+warte 500
+foto 05-text-links

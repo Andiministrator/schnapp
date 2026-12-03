@@ -167,3 +167,63 @@ Karten #429/#430). Die Drehung bekommt **FormatVersion 11** (`versionDrehung`), 
    ohne Face; gleich breite Zellen über den Vorschub der Zeile ließen sich mit gestapelten Zeichen ohne Vorschub
    unterlaufen, Verify V-1, F-1382). Die Schätzung liegt bewusst über den echten Füllungen (Zelle seitlich um die Hülle
    der Schrift geweitet).
+
+## Nachtrag 4 (03.12.2026, Teil b umgesetzt): Festlegungen der Oberfläche
+
+**Status:** Akzeptiert (Claude Opus 5.5, Karte #324 Teil b; Festlegungen im Rahmen von Punkt 5, dazu die zwei Fragen,
+die der Auftrag offen ließ: mehrere gewählt, Punkt 1). Die Nummer folgt auf Nachtrag 3 (Nacharbeit der Kritik an
+Teil a).
+
+1. **Mehrere gewählt (Teil b):** Menü „Rotate 90° right/left“, Strg+R, Strg+Alt+R und „Reset rotation“ sind **grau mit
+   Erklärung** („Select a single object to rotate it.“), das Feld „Rotation“ zeigt den Winkel bzw. „Mixed“, ist aber
+   gesperrt (grau, kein Fokusziel), ↺ ↻ 0° wirken nicht, und es gibt keinen Drehgriff. Begründung: Jedes um seine eigene
+   Mitte zu drehen, bekäme in Teil c eine andere Bedeutung (gemeinsame Mitte, Punkt 5); eine Bedienung, die später
+   still ihre Wirkung ändert, ist schlechter als eine, die bis dahin fehlt. Eine gewählte Gruppe zählt als mehrere.
+2. **Was dreht wo:** Drehgriff, Feld und Knöpfe nur an Objekten mit Winkel (Kasten, Ellipse, Text, Sprechblase, Nummer,
+   Stempel); Menü und Kürzel auch an Pfeil, Linie, Textmarker und Freihand (`document.DreheUm`: Punkte samt Biegepunkt
+   um die Mitte der Grenzen, Freihand auf 1/100 px); „Reset rotation“ nur bei einem Winkel ≠ 0 (sonst grau, „The object
+   is not rotated.“). Lupe und Spotlight grau („Magnifiers and spotlights cannot be rotated.“), gesperrte oder
+   ausgeblendete Ebene grau. Drehen bestätigt eine laufende Texteingabe vorher. Jedes Drehen ist ein Rückgängig-Schritt
+   (`Dokument.Ersetzen`, am Drehgriff ein Zug am Dokument); die Spitze einer Sprechblase wandert um den gespeicherten
+   Winkelunterschied mit (`DrehMitte`).
+3. **Drehgriff:** `canvas.Sitzung.Drehgriff` (Fensterpunkte): Mitte der Oberkante des gedrehten Auswahlrahmens
+   (`drehRahmen`: Grenzen des ungedrehten Objekts, beim Text dessen `Huelle`), 24 dp plus 2 dp Rahmenabstand nach außen
+   (`SetzeDrehgriffAbstand`), Fangradius max(Toleranz, Abstand/4), geprüft vor den Griffen. Ziehen (`zugDrehen`):
+   Winkel beim Druck plus überstrichener Winkel um `document.DrehMitte`; Umschalt rastet auf 15°, sonst nahe einem
+   Vielfachen von 90° auf 2°; **nur Alt** schaltet diesen Fang ab, der Menüschalter „Snap to objects“ nicht (er gilt
+   Objekten). Alt wirkt sofort (`AltTaste` rechnet auch den Drehzug neu). Die Fußzeile zeigt im Feld Auswahl
+   „Rotation N°“, solange gezogen wird (`FussFeld.Dreht`). Gezeichnet: Linie und heller Kreis 6 dp, unter den Griffen.
+4. **Zeiger des Drehgriffs:** Gio hat keinen solchen Zeiger, Breeze keinen Namen dafür; ein neuer Name hieße den
+   Gio-Patch ändern. Stattdessen verbirgt die Leinwand den Systemzeiger (`pointer.CursorNone` für
+   `canvas.ZeigerDrehen`) und zeichnet den Drehpfeil `icons.DrehenRechts` selbst am Zeiger (`zeichneDrehzeiger`).
+   Grenze: Er folgt dem Bildtakt des Editors, nicht dem Compositor; ein echter Zeigername über den Gio-Patch bleibt
+   möglich.
+5. **Griffe und Größe:** `canvas.Griffe` setzt am gedrehten Objekt die Griffe des ungedrehten (`document.Lokal`) an die
+   gedrehten Orte; `ZieheGriff` dreht den gezogenen Punkt zurück, ändert die Größe lokal und verschiebt danach so, dass
+   der gegenüberliegende Griff (beim Text die obere Ecke der Gegenseite) im Bild stehen bleibt (`zieheGriffGedreht`);
+   die Spitze wird direkt gesetzt. Der Größen-Zeiger ist der nächste der vier Pfeilzeiger zur gedrehten Richtung des
+   Griffs (`drehZeiger`), beim Zeigen und beim Ziehen. Beim Ändern der Größe eines gedrehten Objekts rastet nichts ein
+   (keine Hilfslinien); die Spitze rastet weiter, Verschieben rastet über die Hülle wie bisher.
+6. **Treffer:** `canvas.trifft` prüft den zurückgedrehten Punkt gegen das ungedrehte Objekt (ebenso `seitengriffGilt`).
+7. **Zeichnen:** `internal/ui/drehung.go` zeichnet Kasten, Ellipse, Text, Sprechblase und Stempel gedreht aus
+   denselben Teilen wie `render/drehung.go` (Ellipse `ZerlegeEllipse`, runder Strich `NeuerKastenStrich`, gemustert
+   `ZerlegeRundenRahmen`/`RahmenTeile`, Glyphen über `render.GlyphUmrisse`, je Zeile gemerkt und gerichtet gefüllt),
+   je sichtbarem Bereich der Hülle beschnitten (`fuelleGedreht` über `jeStueck`), auch in der Vorschau der
+   Ebenenliste; der Kreis der Nummer bleibt wie ungedreht, ihre Ziffern kommen aus `render.NummerZiffern`. Der Rand
+   dreht über `ZerlegeRand(Lokal(o))` mit gedrehten Punkten. Der Auswahlrahmen eines gedrehten Objekts ist das gedrehte
+   Viereck (`canvas.AuswahlUmriss`), 2 dp nach außen. Vergleich mit dem Renderer ohne Fenster bei 0°, 30°, 90°
+   (`TestEditorZeichnetGedrehtWieRenderer`: bei 30° und 90° kein grob abweichendes Pixel; bei 0° ohne die Ziffern der
+   Nummer, die der Editor ungedreht weiter über Gio setzt).
+8. **Texteingabe an einem gedrehten Text (bis Teil c):** Der Text steht während der Eingabe **ungedreht** an seinem
+   lokalen Ort (samt zurückgedrehter Spitze und Rand), wie die Einfügemarke; nach dem Bestätigen dreht er wieder. Der
+   Drehgriff fehlt in der Eingabe.
+9. **Leiste:** Zeile „Rotation“ (Feld, ↺ −90°, ↻ +90°, „0°“) am Ende der Eigenschaften vor „More options“
+   (`SeitenInhalt.Drehung`/`DrehungAn`); das Feld nimmt Zahlen mit Komma oder Punkt, „°“ und „−“
+   (`canvas.DrehungAusText`), normiert wie gespeichert (370 → 10); Pfeil hoch/runter ±1°, mit Umschalt ±15°, eine
+   angefangene Eingabe wird vorher übernommen.
+10. **Menü und Übersicht:** Menü Ebene trägt die drei Einträge nach „Ungroup“, die Fußzeile nennt nach dem Drehen
+    „Rotation N°“. Die Übersicht F1 hat das Paar „Rotate 90° right / left“ und, damit sie im Startfenster 1200×800
+    weiter nicht rollt, das neue Paar „Edit text / select all“.
+11. **Offen für Teil c:** Drehen mehrerer und von Gruppen um die gemeinsame Mitte (Drehgriff am gemeinsamen Rahmen,
+    Menü, Feld für alle); Texteingabe gedreht an Ort und Stelle; Griffquadrate selbst gedreht zeichnen (heute
+    achsparallel an den gedrehten Orten).
