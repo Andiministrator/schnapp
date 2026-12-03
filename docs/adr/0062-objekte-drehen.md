@@ -4,7 +4,7 @@
 Akzeptiert (Andi, 03.12.2026: „ich folge deinen empfehlungen, aber die kurzbefehle für 90° hätte ich schon gern jetzt“;
 Fragen 1 und 2 wie empfohlen, Frage 3 siehe Punkt 5). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #324 in Sprint 14. Wunsch Andi, 25.11.2026: Objekte nicht nur in
 der Form ändern, sondern auch drehen, wie bei Snagit. Abnahme der Bedienung über das Muster
-`docs/adr/bilder/0062-drehen-muster.png` (Fragen am Ende). Umsetzung erst nach Annahme.
+`docs/adr/bilder/0062-drehen-muster.png` (Fragen am Ende, beantwortet).
 
 ## Kontext
 Alle Beschriftungen liegen achsparallel im Original: Kasten und Ellipse (`document.Kasten`, auch Spotlight), Text und
@@ -78,7 +78,8 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
    Textmarker drehen über ihre Punkte (der Agent gibt die Punkte schon gedreht an).
 7. **Umsetzung in Teilen:** (a) Modell, Renderer, Format, Export, `--annotate` (ohne Oberfläche, Mutanten,
    Rastervergleich Renderer gegen rsvg je Art bei 0°, 30°, 90°); (b) Editor: Zeichnen, Treffer, Griffe, Drehgriff,
-   Zeiger, Leiste, Menü, Sichtprobe; (c) Drehen mehrerer und von Gruppen, Texteingabe gedreht.
+   Zeiger, Leiste, Menü Ebene mit den 90°-Kürzeln Strg+R/Strg+Alt+R (Andi wollte sie „jetzt“: mit Teil b, dem
+   ersten Teil, in dem Winkel-Objekte im Editor drehen), Sichtprobe; (c) Drehen mehrerer und von Gruppen, Texteingabe gedreht.
 
 ## Konsequenzen
 - Viele Stellen rechnen künftig „lokal“: jede neue Objektart muss sagen, ob sie dreht. Ein Test zählt die Arten
@@ -89,7 +90,6 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
   nicht über den Gio-Shaper.
 - Kein Weg zurück ohne Formatsprung: Dateien mit Drehung lesen nur Versionen ab 10.
 
-## Offene Fragen an Andi (auf dem Muster)
-1. Nummer und Stempel drehbar (Ziffer bzw. Zeichen dreht mit)? Empfehlung: ja.
-2. Leichtes Einrasten bei 0/90/180/270° ohne Umschalt? Empfehlung: ja (Alt schaltet ab).
-3. Kurzbefehle für 90°-Drehung jetzt oder erst bei Bedarf? Empfehlung: erst bei Bedarf.
+## Fragen an Andi (beantwortet 03.12.2026)
+1. Nummer und Stempel drehbar: ja. 2. Leichtes Einrasten bei 0/90/180/270° ohne Umschalt: ja. 3. Kurzbefehle für 90°:
+   jetzt — Strg+R und Strg+Alt+R (Punkt 5, Teil b).

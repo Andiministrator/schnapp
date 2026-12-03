@@ -1,4 +1,4 @@
-# Sichtprobe Karte #318 (ADR-0021 Nachtrag 17): Hex-Feld ohne Deckkraft, Pipette rechts in der Zeile des Farbpaars,
+# Sichtprobe Karte #318 (ADR-0021 Nachtrag 17): Hex-Feld ohne Deckkraft, Pipette (heute rechts über der Farbfläche),
 # vier zuletzt benutzte Farben (seit Karte #364 acht, das Raster zeigt nur noch sie).
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-318.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf eine Zeile im Kopf

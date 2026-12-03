@@ -1,3 +1,5 @@
+# ABGELÖST (03.12.2026): Das Farbpaar unter der Werkzeugleiste gibt es seit ADR-0031 Nachtrag 17 Punkt 14 (Karte #428
+# Teil d) nicht mehr; dieses Drehbuch läuft ins Leere und bleibt nur als Geschichte. Sichtproben heute: farbkopf-428.txt und farbvorschau-428*.txt.
 # Sichtprobe ADR-0021 Nachtrag 11 (Karte #219): zwei Farben je Beschriftung, Farbpaar unter der Werkzeugleiste,
 # Zeile über dem Farbwähler, Tauschen.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbpaar-219.txt --bild scripts/drehbuecher/testbild-1200x800.png

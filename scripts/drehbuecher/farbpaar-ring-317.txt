@@ -1,3 +1,5 @@
+# ABGELÖST (03.12.2026): Das Farbpaar unter der Werkzeugleiste gibt es seit ADR-0031 Nachtrag 17 Punkt 14 (Karte #428
+# Teil d) nicht mehr; dieses Drehbuch läuft ins Leere und bleibt nur als Geschichte. Sichtproben heute: farbkopf-428.txt und farbvorschau-428*.txt.
 # Sichtprobe ADR-0021 Nachtrag 29 Teil a (Karte #317): Farbpaar als Ring und Quadrat, Namen der Farbziele je Werkzeug.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbpaar-ring-317.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000 --sprache de
 # Erwartet:

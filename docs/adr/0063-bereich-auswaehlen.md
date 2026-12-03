@@ -4,7 +4,7 @@
 Akzeptiert (Andi, 03.12.2026: „ich folge deiner empfehlung, aber ‚Bereich ausschneiden‘ und/oder ‚Bereich
 löschen‘/Entf wären schon schön“ — dafür Punkt 3a). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14. Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
 man einen Bereich des Bilds markiert, und danach etwas damit tut. Abnahme über das Muster
-`docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende). Umsetzung erst nach Annahme.
+`docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende, beantwortet).
 
 ## Kontext
 Heute markiert jedes Werkzeug seinen Bereich selbst: Schwärzen, Verpixeln, Weichzeichnen (Rechteck, ADR-0022,
@@ -27,7 +27,7 @@ Pixelschnitt.
    Rettungskopie; gezeigt als „Ameisenlinie“ (schwarz-weiß gestrichelt, nicht animiert) mit Griffen bei Rechteck und
    Ellipse (Lasso: neu ziehen). Koordinaten in **Ansichtspixeln** wie der Bereichsmodus der Texterkennung; Rand der
    Leinwand und Streifen gelten wie dort. Esc, ein Klick daneben oder ein Werkzeugwechsel verwirft ihn; ein neuer Zug
-   ersetzt ihn (Umschalt beim Ziehen: hinzufügen, erst Teil c).
+   ersetzt ihn (Hinzufügen in Teil c mit Strg beim Ziehen; Umschalt bleibt Quadrat bzw. Kreis).
 3. **Was man damit tut** (Leiste „Bereich“, Kontextmenü auf dem Bereich, Tasten):
    - **Kopieren** (Strg+C): das, was man sieht — Bild **mit** Beschriftungen, gerendert wie „Bild kopieren“, auf den
      Bereich beschnitten; außerhalb von Ellipse und Lasso durchsichtig. Strg+C mit Bereich kopiert nie Objekte.
@@ -37,7 +37,7 @@ Pixelschnitt.
    - **Zuschneiden** auf den umgebenden Rahmen des Bereichs (ein Rückgängig-Schritt, wie ein übernommener Rahmen).
    - **Spotlight** aus dem Bereich (Rechteck oder Ellipse; Lasso grau): legt ein Spotlight-Objekt an (ADR-0053).
    - **Text aus dem Bereich** (Strg+Umschalt+T): erkennt nur den Bereich, ohne den Bereichsmodus.
-   - **Als Ausschnitt einfügen** (Strg+D, Teil c): ein neues Objekt „Ausschnitt“ = eine Lupe mit Faktor 1 ohne
+   - **Als Ausschnitt einfügen** (Teil c; Kürzel mit Teil c, Strg+D ist Doppeln): ein neues Objekt „Ausschnitt“ = eine Lupe mit Faktor 1 ohne
      Linie und ohne Rahmen (ADR-0033), verschiebbar; das Original bleibt. So geht „Teil des Bilds woandershin legen“
      nicht zerstörend, ohne neue Objektart im Format.
    - **Entf / „Bereich löschen“** und **Strg+X / „Bereich ausschneiden“** (= Kopieren, dann Löschen), Punkt 3a.
@@ -53,18 +53,15 @@ Pixelschnitt.
 5. **Agenten:** keine Änderung — `--annotate` und MCP haben schon `redact`, `pixelate`, `blur` mit Rechteck; Formen
    folgen mit Teil b, wenn sie im Dokument stehen.
 6. **Umsetzung in Teilen:** (a) Werkzeug mit Rechteck und Ellipse, Ameisenlinie, Griffe, Kopieren, Zuschneiden,
-   Schwärzen-Arten mit Rechteck, Text aus dem Bereich; (b) Lasso, Schwärzen in Form (Dokument, Rettungskopie),
-   Spotlight aus dem Bereich; (c) Ausschnitt als Lupe, Bereiche addieren.
+   Schwärzen-Arten mit Rechteck, Text aus dem Bereich, Löschen und Ausschneiden als Abdeckung (Punkt 3a) für Rechteck
+   und Ellipse; (b) Lasso (auch als Abdeckung), Schwärzen in Form (Dokument, Rettungskopie), Spotlight aus dem Bereich; (c) Ausschnitt als Lupe, Bereiche addieren.
 
 ## Konsequenzen
-- Strg+C, B, P, U und Strg+Umschalt+T wirken anders, solange ein Bereich steht; die Fußzeile nennt es, das Menü
-  Bearbeiten zeigt „Bereich kopieren“.
+- Strg+C, Strg+X, Entf, B, P, U und Strg+Umschalt+T wirken auf den Bereich, solange er steht; die Fußzeile nennt es,
+  das Menü Bearbeiten zeigt „Bereich kopieren/ausschneiden/löschen“.
 - Schwärzen in Form ändert die Rettungskopie (Format 3) und braucht eigene Mutanten am [S]-Pfad.
-- Q ist danach belegt.
+- Q ist vergeben.
 
-## Offene Fragen an Andi (auf dem Muster)
-1. Taste **Q** für das Werkzeug? (Frei sind G, I, J, O, Q, W, Y, Z; M und L sind Lupe und Spotlight.)
-2. Kopieren mit Beschriftungen (was man sieht) — Empfehlung — oder nur die Pixel des Bilds?
-3. Entf: ohne Wirkung mit Hinweis — Empfehlung — oder „abdecken“ (legt einen Kasten in der Leinwandfarbe darüber,
-   entfernbar, ausdrücklich **kein** Schwärzen)?
-4. Teil c (Ausschnitt als verschiebbares Objekt) gewünscht?
+## Fragen an Andi (beantwortet 03.12.2026: „ich folge deiner empfehlung, aber …“)
+1. Taste Q: ja. 2. Kopieren mit Beschriftungen: ja. 3. Entf: löscht als Abdeckung, dazu Ausschneiden (Punkt 3a).
+4. Teil c: ja.
