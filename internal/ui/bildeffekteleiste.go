@@ -2,11 +2,12 @@
 
 package ui
 
-// Abschnitt „Image effects“ der rechten Leiste (ADR-0060 Nachtrag 7, Karte #420): solange Auswählen ohne gewähltes
-// Objekt aktiv ist, drei Kästchen „Border“, „Rounded corners“, „Drop shadow“ und darunter die Werte der eingeschalteten
-// Effekte — Breite und Farbe des Rahmens, Radius der Ecken, Richtung (Scheibe), Abstand, Weichheit und Farbe des
-// Schlagschattens. Regler und Scheibe sind dieselben Bausteine wie beim Schatten der Ebenen (schattenleiste.go); die
-// Logik steht in canvas (bildeffekteleiste.go).
+// Abschnitt „Image effects“ der rechten Leiste (ADR-0060 Nachtrag 7, Karte #420; seit ADR-0031 Nachtrag 17 Teil c,
+// Karte #428, in der Form des Farbkopfs): solange Auswählen ohne gewähltes Objekt aktiv ist, das Kästchen „Rounded
+// corners“ mit dem Radius und, bei eingeschaltetem Rahmen, dessen Breite. Rahmen und Schlagschatten schalten und färben
+// die Zeilen „Border“ und „Shadow“ im Kopf der Farbe; Richtung, Abstand und Weichheit des Schlagschattens stehen unter
+// „▸“ der Zeile Shadow (zeichneEffektSchatten). Regler und Scheibe sind dieselben Bausteine wie beim Schatten der Ebenen
+// (schattenleiste.go); die Logik steht in canvas (bildeffekteleiste.go).
 
 import (
 	"fmt"
@@ -18,7 +19,6 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
-	"gioui.org/op"
 	"gioui.org/widget"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
@@ -31,15 +31,13 @@ const effektScheibe = 4
 // effektLeiste hält Knöpfe und Lagen des Abschnitts; die Rahmen sind Inhaltskoordinaten der Leiste beim letzten
 // Zeichnen (leer: nicht gezeigt), für Tests und den Zeiger.
 type effektLeiste struct {
-	schalter      [3]widget.Clickable // Border, Rounded corners, Drop shadow (canvas.Bildeffekt)
-	schalterRahm  [3]image.Rectangle
+	schalter      widget.Clickable // Rounded corners (Rahmen und Schlagschatten im Kopf der Farbe)
+	schalterRahm  image.Rectangle
 	stufe         [4][2]widget.Clickable // − und + je canvas.EffektWert
 	stufeRahmen   [4][2]image.Rectangle
 	regler        [4]image.Rectangle // Regler je canvas.EffektWert, zugleich Ziele ihrer Zeigerereignisse
 	scheibe       widget.Clickable   // Tastaturfokus der Richtungsscheibe
 	scheibeRahmen image.Rectangle
-	farbe         [2]widget.Clickable // Farbe des Rahmens, des Schlagschattens
-	farbRahmen    [2]image.Rectangle
 	zieht         int    // gezogen wird an Art zieht−1 (ein canvas.EffektWert oder effektScheibe); 0: an keinem
 	richtText     string // angezeigte Richtung beim letzten Zeichnen (Tests)
 	gezeigt       bool   // der Abschnitt stand beim letzten Zeichnen da
@@ -47,10 +45,10 @@ type effektLeiste struct {
 
 // alle sind die gezeigten Knöpfe (fokussierterKnopf).
 func (k *effektLeiste) alle() []*widget.Clickable {
-	if !k.gezeigt {
-		return nil
+	var a []*widget.Clickable
+	if k.gezeigt {
+		a = append(a, &k.schalter)
 	}
-	a := []*widget.Clickable{&k.schalter[0], &k.schalter[1], &k.schalter[2]}
 	for i := range k.stufe {
 		if !k.regler[i].Empty() {
 			a = append(a, &k.stufe[i][0], &k.stufe[i][1])
@@ -59,18 +57,13 @@ func (k *effektLeiste) alle() []*widget.Clickable {
 	if !k.scheibeRahmen.Empty() {
 		a = append(a, &k.scheibe)
 	}
-	for i := range k.farbe {
-		if !k.farbRahmen[i].Empty() {
-			a = append(a, &k.farbe[i])
-		}
-	}
 	return a
 }
 
 // leeren vergisst die Lagen vor dem Zeichnen (zeichneSeitenleiste).
 func (k *effektLeiste) leeren() {
-	k.schalterRahm, k.stufeRahmen, k.regler = [3]image.Rectangle{}, [4][2]image.Rectangle{}, [4]image.Rectangle{}
-	k.scheibeRahmen, k.farbRahmen, k.richtText, k.gezeigt = image.Rectangle{}, [2]image.Rectangle{}, "", false
+	k.schalterRahm, k.stufeRahmen, k.regler = image.Rectangle{}, [4][2]image.Rectangle{}, [4]image.Rectangle{}
+	k.scheibeRahmen, k.richtText, k.gezeigt = image.Rectangle{}, "", false
 }
 
 // effektMeldeAbgelehnt sagt in der Fußzeile, dass Effekte über dem Budget nicht übernommen wurden (ADR-0060 Nachtrag 7
@@ -84,11 +77,9 @@ func (e *editor) effektMeldeAbgelehnt() {
 // effektAuswerten verarbeitet Klicks und Ziehen des Abschnitts; während des Speicherns ruht das Bearbeiten.
 func (e *editor) effektAuswerten(gtx layout.Context) {
 	k := &e.effektL
-	for i, w := range []canvas.Bildeffekt{canvas.EffektRahmen, canvas.EffektEcken, canvas.EffektSchatten} {
-		if k.schalter[i].Clicked(gtx) && e.seiteAn() {
-			if an, ok := e.s.SchalteBildeffekt(w); ok {
-				e.melde(bildeffektMeldung(w, an), false)
-			}
+	if k.schalter.Clicked(gtx) && e.seiteAn() {
+		if an, ok := e.s.SchalteBildeffekt(canvas.EffektEcken); ok {
+			e.melde(bildeffektMeldung(canvas.EffektEcken, an), false)
 		}
 	}
 	for i := range k.stufe {
@@ -96,14 +87,6 @@ func (e *editor) effektAuswerten(gtx layout.Context) {
 			if k.stufe[i][j].Clicked(gtx) && e.seiteAn() {
 				e.s.EffektStufe(canvas.EffektWert(i), dir)
 			}
-		}
-	}
-	for i, f := range []canvas.Farbfeld{canvas.FeldRahmen, canvas.FeldBildschatten} {
-		if k.farbe[i].Clicked(gtx) && e.seiteAn() && e.s.SetzeFeld(f) {
-			// Der Farbwähler wirkt jetzt auf diesen Effekt: Abschnitt „Farbe“ aufklappen und ins Bild rollen, wie das
-			// Farbfeld des Ebenenschattens.
-			e.farbeAufklappen()
-			gtx.Execute(op.InvalidateCmd{})
 		}
 	}
 	for i := range k.regler {
@@ -192,61 +175,47 @@ func (e *editor) zeichneEffektLeiste(gtx layout.Context, x, y, breite, spalte in
 	k.gezeigt = true
 	be := e.s.D.Bildeffekte()
 	hoch := gtx.Dp(26)
-	beschrift := func(text string, y int) {
-		e.seiteText(gtx, text, 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
-	}
-	// Überschrift wie der Kopf der Leiste (Versalien, Nebentext); nicht einklappbar, der Abschnitt ist kurz, solange
-	// nichts an ist.
+	// Überschrift wie der Kopf der Leiste (Versalien, Nebentext); nicht einklappbar, der Abschnitt ist kurz.
 	y += e.seiteText(gtx, strings.ToUpper(i18n.T("Image effects")), 12, farbeNebentext, image.Pt(x, y), breite, 1) + gtx.Dp(10)
-
-	kaestchen := func(i int, text string, an bool) {
-		q := gtx.Dp(18)
-		kr := image.Rect(x, y+(hoch-q)/2, x+q, y+(hoch-q)/2+q)
-		zeichneKaestchen(gtx, kr, an)
-		e.seiteText(gtx, text, 13, farbeText, image.Pt(kr.Max.X+gtx.Dp(8), y+gtx.Dp(4)), breite-q-gtx.Dp(8), 1)
-		r := image.Rect(x, y, x+breite, y+hoch)
-		k.schalterRahm[i] = r
-		e.knopfAn(gtx, &k.schalter[i], r)
-		y += hoch + gtx.Dp(8)
+	if be.Rahmen > 0 { // Breite des Rahmens; an und aus und die Farbe in der Zeile Border des Farbkopfs
+		y = e.effektRegler(gtx, canvas.EffektWertRahmen, i18n.T("Border width"), x, y, breite, spalte)
 	}
-	regler := func(w canvas.EffektWert, text string) {
-		y = e.zeichneWertRegler(gtx, &k.regler[w], &k.stufe[w], &k.stufeRahmen[w], text, e.s.EffektReglerLage(w),
-			fmt.Sprintf(i18n.TK("status bar", "%d px"), int(math.Round(e.s.EffektWertVon(w)))), x, y, breite, spalte)
-	}
-	farbe := func(i int, f canvas.Farbfeld) {
-		beschrift(i18n.TK("shadow", "Color"), y)
-		r := image.Rect(x+spalte, y, x+spalte+hoch, y+hoch)
-		k.farbRahmen[i] = r
-		e.farbFeld(gtx, e.s.Farbe(f), r, e.s.AktivesFeld() == f, k.farbe[i].Hovered())
-		e.knopfAn(gtx, &k.farbe[i], r)
-		y += hoch + gtx.Dp(10)
-	}
-
-	kaestchen(0, i18n.T("Border"), be.Rahmen > 0)
-	if be.Rahmen > 0 {
-		regler(canvas.EffektWertRahmen, i18n.TK("image effects", "Width"))
-		farbe(0, canvas.FeldRahmen)
-	}
-	kaestchen(1, i18n.T("Rounded corners"), be.Ecken > 0)
+	q := gtx.Dp(18)
+	kr := image.Rect(x, y+(hoch-q)/2, x+q, y+(hoch-q)/2+q)
+	zeichneKaestchen(gtx, kr, be.Ecken > 0)
+	e.seiteText(gtx, i18n.T("Rounded corners"), 13, farbeText, image.Pt(kr.Max.X+gtx.Dp(8), y+gtx.Dp(4)), breite-q-gtx.Dp(8), 1)
+	k.schalterRahm = image.Rect(x, y, x+breite, y+hoch)
+	e.knopfAn(gtx, &k.schalter, k.schalterRahm)
+	y += hoch + gtx.Dp(8)
 	if be.Ecken > 0 {
-		regler(canvas.EffektWertEcken, i18n.TK("image effects", "Radius"))
-		y += gtx.Dp(4)
-	}
-	kaestchen(2, i18n.T("Drop shadow"), be.Schatten.An)
-	if be.Schatten.An {
-		beschrift(i18n.TK("shadow", "Direction"), y)
-		d := gtx.Dp(scheibeDp)
-		sr := image.Rect(x+spalte, y, x+spalte+d, y+d)
-		k.scheibeRahmen = sr
-		e.zeichneScheibe(gtx, sr, be.Schatten.Winkel, gtx.Focused(&k.scheibe))
-		e.knopfAn(gtx, &k.scheibe, sr)
-		reglerAnmelden(gtx, &k.scheibeRahmen, sr)
-		k.richtText = fmt.Sprintf(i18n.TK("shadow", "%d°"), int(math.Round(be.Schatten.Winkel))%360)
-		e.seiteText(gtx, k.richtText, 13, farbeText, image.Pt(sr.Max.X+gtx.Dp(12), y+(d-gtx.Dp(16))/2), gtx.Dp(60), 1)
-		y += d + gtx.Dp(10)
-		regler(canvas.EffektWertLaenge, i18n.TK("shadow", "Distance"))
-		regler(canvas.EffektWertWeich, i18n.TK("shadow", "Softness"))
-		farbe(1, canvas.FeldBildschatten)
+		y = e.effektRegler(gtx, canvas.EffektWertEcken, i18n.TK("image effects", "Radius"), x, y, breite, spalte) + gtx.Dp(4)
 	}
 	return y
+}
+
+// effektRegler zeichnet den Regler des Werts w mit − / + und liefert das neue y.
+func (e *editor) effektRegler(gtx layout.Context, w canvas.EffektWert, text string, x, y, breite, spalte int) int {
+	k := &e.effektL
+	return e.zeichneWertRegler(gtx, &k.regler[w], &k.stufe[w], &k.stufeRahmen[w], text, e.s.EffektReglerLage(w),
+		fmt.Sprintf(i18n.TK("status bar", "%d px"), int(math.Round(e.s.EffektWertVon(w)))), x, y, breite, spalte)
+}
+
+// zeichneEffektSchatten zeichnet Richtung, Abstand und Weichheit des Schlagschattens unter dem Kopf der Farbe (über
+// „▸“ der Zeile Shadow, wie beim Schatten der Ebenen) und liefert das neue y.
+func (e *editor) zeichneEffektSchatten(gtx layout.Context, x, y, breite, spalte int) int {
+	k := &e.effektL
+	be := e.s.D.Bildeffekte()
+	e.seiteText(gtx, i18n.TK("shadow", "Direction"), 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
+	d := gtx.Dp(scheibeDp)
+	sr := image.Rect(x+spalte, y, x+spalte+d, y+d)
+	k.scheibeRahmen = sr
+	e.zeichneScheibe(gtx, sr, be.Schatten.Winkel, gtx.Focused(&k.scheibe))
+	e.knopfAn(gtx, &k.scheibe, sr)
+	reglerAnmelden(gtx, &k.scheibeRahmen, sr)
+	k.richtText = fmt.Sprintf(i18n.TK("shadow", "%d°"), int(math.Round(be.Schatten.Winkel))%360)
+	e.seiteText(gtx, k.richtText, 13, farbeText, image.Pt(sr.Max.X+gtx.Dp(12), y+(d-gtx.Dp(16))/2), gtx.Dp(60), 1)
+	y += d + gtx.Dp(10)
+	y = e.effektRegler(gtx, canvas.EffektWertLaenge, i18n.TK("shadow", "Distance"), x, y, breite, spalte)
+	y = e.effektRegler(gtx, canvas.EffektWertWeich, i18n.TK("shadow", "Softness"), x, y, breite, spalte)
+	return y + gtx.Dp(4)
 }

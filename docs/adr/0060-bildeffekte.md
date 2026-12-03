@@ -207,6 +207,8 @@ F-1257 bis F-1260 sind damit abgenommen.
 
 ## Nachtrag 7 (02.12.2026): Feineinstellung in der rechten Leiste (Teil 2, Karte #420)
 
+> **Geändert durch ADR-0031 Nachtrag 17 Punkt 12** (Karte #428): Rahmen und Schlagschatten schalten und färben die Zeilen *Border* und *Shadow* im Kopf der Farbe; die Einzelheiten des Schattens stehen unter „▸“. Der Abschnitt trägt nur noch Rahmenbreite und „Rounded corners“.
+
 **Status:** Akzeptiert (Claude Opus 5.5; Punkt 10 sah Teil 2 vor, Andi 30.11.: „arbeite selbstständig“).
 
 1. **Abschnitt „Image effects“** (deutsch „Bildeffekte“) der rechten Leiste, solange das Werkzeug Auswählen ohne

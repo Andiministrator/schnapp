@@ -10,20 +10,21 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 )
 
-// ADR-0060 Nachtrag 7 Punkt 1: Der Abschnitt steht bei Auswählen ohne Auswahl da, ohne Abschnitt „Shadow“ der Ebenen;
-// die Farbe erst mit einem gewählten Farbziel eines eingeschalteten Effekts. Ein gewähltes Objekt, die Texteingabe
+// ADR-0060 Nachtrag 7 Punkt 1: Der Abschnitt steht bei Auswählen ohne Auswahl da, ohne Schatten der Ebenen; die Farbe
+// steht immer (Zeilen Rahmen und Schatten, ADR-0031 Nachtrag 17 Teil c), der Wähler wirkt erst mit einem gewählten
+// Farbziel eines eingeschalteten Effekts (EffektFarbe). Ein gewähltes Objekt, die Texteingabe
 // oder ein anderes Werkzeug zeigen ihn nicht.
 func TestBildeffekteImInhalt(t *testing.T) {
 	s, _, _ := sitzung(t)
 	i := s.Seitenleiste()
-	if !i.Bildeffekte || !i.OhneSchatten || i.Farbe {
+	if !i.Bildeffekte || !i.OhneSchatten || !i.Farbe || i.EffektFarbe {
 		t.Fatalf("Auswählen ohne Auswahl: %+v", i)
 	}
 	if s.SetzeFeld(FeldRahmen) {
 		t.Error("Farbziel Rahmen ohne Rahmen gewählt")
 	}
 	s.SchalteBildeffekt(EffektRahmen)
-	if !s.SetzeFeld(FeldRahmen) || !s.Seitenleiste().Farbe || s.AktivesFeld() != FeldRahmen {
+	if !s.SetzeFeld(FeldRahmen) || !s.Seitenleiste().EffektFarbe || s.AktivesFeld() != FeldRahmen {
 		t.Fatal("Farbziel Rahmen nicht gewählt")
 	}
 	if s.Farbe(FeldRahmen) != document.StandardRahmenFarbe {
@@ -58,8 +59,8 @@ func TestBildeffekteImInhalt(t *testing.T) {
 		t.Errorf("Feld %v nach Rahmen aus, Soll Bildschatten", s.AktivesFeld())
 	}
 	s.SchalteBildeffekt(EffektSchatten)
-	if s.Seitenleiste().Farbe {
-		t.Error("Farbe ohne eingeschalteten Effekt")
+	if s.Seitenleiste().EffektFarbe {
+		t.Error("Farbziel ohne eingeschalteten Effekt")
 	}
 }
 

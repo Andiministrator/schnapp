@@ -18,7 +18,7 @@ func TestSeitenleisteJeWerkzeug(t *testing.T) {
 		kante   bool
 		hinweis SeitenHinweis
 	}{
-		{WerkzeugAuswahl, false, false, SeitenHinweisNichts},
+		{WerkzeugAuswahl, true, false, SeitenHinweisNichts}, // Bildeffekte: Zeilen Rahmen und Schatten (ADR-0031 Nachtrag 17 Teil c)
 		{WerkzeugPfeil, true, false, SeitenHinweisKeiner},
 		{WerkzeugKasten, true, false, SeitenHinweisKeiner},
 		{WerkzeugText, true, false, SeitenHinweisKeiner},

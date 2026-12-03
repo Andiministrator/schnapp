@@ -1,0 +1,20 @@
+# Sichtprobe ADR-0031 Nachtrag 17 Teil c (Karte #428): Bildeffekte im Kopf der Farbe — Zeilen Border und Shadow mit
+# Kästchen, Rundung und Rahmenbreite im Abschnitt, Schlagschatten-Einzelheiten unter „▸“.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/bildeffekte-kopf-428.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+warte 1500
+taste V
+warte 400
+foto 01-effekte-aus
+# Kästchen Rahmen: im Abschnitt erscheint die Rahmenbreite, der Kopf rückt um eine Reglerzeile nach unten.
+klick 1416 264
+warte 400
+foto 02-rahmen-an
+klick 1416 318
+warte 400
+foto 03-schatten-an
+klick 1576 318
+warte 400
+foto 04-schatten-einzelheiten
+klick 1480 296
+warte 400
+foto 05-ziel-rahmen

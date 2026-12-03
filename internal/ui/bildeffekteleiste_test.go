@@ -25,40 +25,61 @@ func effektLauf(t *testing.T) *menueLauf {
 	return l
 }
 
-// ADR-0060 Nachtrag 7 Punkt 1: Die drei Kästchen schalten wie das Menü; erst eingeschaltet stehen Regler, Scheibe und
-// Farbfelder da. Ein gewähltes Objekt nimmt den Abschnitt weg.
+// ADR-0060 Nachtrag 7 Punkt 1, seit ADR-0031 Nachtrag 17 Teil c: Rahmen und Schlagschatten schalten die Kästchen der
+// Zeilen Border und Shadow im Kopf der Farbe (mit Meldung wie das Menü), die Ecken das Kästchen des Abschnitts. Erst
+// eingeschaltet stehen die Regler da, die des Schlagschattens erst unter „▸“. Ein gewähltes Objekt nimmt den Abschnitt weg.
 func TestEffektLeisteKaestchen(t *testing.T) {
 	l := effektLauf(t)
 	k := &l.e.effektL
-	if !k.gezeigt || k.schalterRahm[0].Empty() || !k.regler[0].Empty() || !k.scheibeRahmen.Empty() {
+	se := &l.e.seite
+	if !k.gezeigt || k.schalterRahm.Empty() || !k.regler[0].Empty() || !k.scheibeRahmen.Empty() {
 		t.Fatal("Abschnitt fehlt oder zeigt Regler ohne Effekt")
 	}
-	if zeileVon(&l.e.seite, canvas.FeldSchatten) >= 0 {
+	if zeileVon(se, canvas.FeldSchatten) >= 0 {
 		t.Error("Zeile Schatten der Ebenen bei Auswählen ohne Auswahl")
 	}
-	for i := range k.schalter {
-		l.klick(mitte(k.schalterRahm[i]))
-		l.setle()
+	if n := namen(se); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielRahmen, canvas.ZielSchatten}) {
+		t.Fatalf("Zeilen %v", n)
 	}
+	if !se.fw.flaeche.Empty() {
+		t.Error("Farbwähler ohne Farbziel der Bildeffekte")
+	}
+	l.klick(mitte(hakenRahmen(se, canvas.FeldRahmen)))
+	l.setle()
+	l.klick(mitte(k.schalterRahm))
+	l.setle()
+	l.klick(mitte(hakenRahmen(se, canvas.FeldBildschatten)))
+	l.setle()
 	e := l.e.s.D.Bildeffekte()
 	if e.Rahmen != document.StandardRahmen || e.Ecken != document.StandardEcken || !e.Schatten.An {
 		t.Fatalf("Effekte nach drei Klicks %+v", e)
 	}
+	if !strings.Contains(l.e.meldung.Text, "Drop shadow on") {
+		t.Errorf("Meldung %q", l.e.meldung.Text)
+	}
+	if k.regler[canvas.EffektWertRahmen].Empty() || k.regler[canvas.EffektWertEcken].Empty() || !k.scheibeRahmen.Empty() {
+		t.Fatal("Regler von Rahmen und Ecken fehlen oder der Schlagschatten steht ohne ▸ da")
+	}
+	if se.fk.mehrRahmen.Empty() {
+		t.Fatal("▸ an der Zeile Shadow fehlt")
+	}
+	l.klick(mitte(se.fk.mehrRahmen))
+	l.setle()
 	for i := range k.regler {
 		if k.regler[i].Empty() {
 			t.Errorf("Regler %d fehlt", i)
 		}
 	}
-	if k.scheibeRahmen.Empty() || k.farbRahmen[0].Empty() || k.farbRahmen[1].Empty() || k.richtText != "135°" {
-		t.Fatalf("Scheibe oder Farbfelder fehlen, Richtung %q", k.richtText)
+	if k.scheibeRahmen.Empty() || k.richtText != "135°" {
+		t.Fatalf("Scheibe fehlt, Richtung %q", k.richtText)
 	}
-	if !strings.Contains(l.e.meldung.Text, "Drop shadow on") {
-		t.Errorf("Meldung %q", l.e.meldung.Text)
-	}
-	l.klick(mitte(k.schalterRahm[0]))
+	l.klick(mitte(hakenRahmen(se, canvas.FeldRahmen)))
 	l.setle()
 	if l.e.s.D.Bildeffekte().Rahmen != 0 || !k.regler[canvas.EffektWertRahmen].Empty() {
 		t.Error("Rahmen nicht aus")
+	}
+	if !strings.Contains(l.e.meldung.Text, "Border off") {
+		t.Errorf("Meldung %q", l.e.meldung.Text)
 	}
 	id, _ := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(5, 5), document.Pt(40, 40)),
 		Strich: document.Strich{Farbe: color.NRGBA{R: 200, A: 255}, Breite: 2}})
@@ -76,6 +97,7 @@ func TestEffektLeisteRegler(t *testing.T) {
 	k := &l.e.effektL
 	l.e.s.SchalteBildeffekt(canvas.EffektRahmen)
 	l.e.s.SchalteBildeffekt(canvas.EffektSchatten)
+	l.e.seite.fk.schattenAuf = true // Einzelheiten des Schlagschattens unter „▸“
 	l.setle()
 	stand := l.e.s.D.Stand()
 	r := k.regler[canvas.EffektWertRahmen]
@@ -111,21 +133,20 @@ func TestEffektLeisteRegler(t *testing.T) {
 	}
 }
 
-// Punkt 3: Das Farbfeld macht den Rahmen zum Ziel des Farbwählers; der Abschnitt Farbe zeigt nur die Reiter der
-// Bildeffekte, Ziehen in der Farbfläche färbt den Rahmen als einen Schritt, nicht das Werkzeug.
+// Punkt 3: Die Zeile Border macht den Rahmen zum Ziel des Farbwählers und klappt ihn auf; der Kopf zeigt nur die Zeilen
+// der Bildeffekte, Ziehen in der Farbfläche färbt den Rahmen als einen Schritt, nicht das Werkzeug.
 func TestEffektLeisteFarbe(t *testing.T) {
 	l := effektLauf(t)
-	k := &l.e.effektL
-	if l.e.seite.farbeGezeigt {
-		t.Fatal("Farbe ohne Farbziel")
-	}
+	l.e.seite.fk.auf = false
 	l.e.s.SchalteBildeffekt(canvas.EffektRahmen)
 	l.e.s.SchalteBildeffekt(canvas.EffektSchatten)
 	l.setle()
-	l.e.seite.farbeZu = true // eingeklappt: das Farbfeld klappt ihn auf
-	l.klick(mitte(k.farbRahmen[0]))
+	if !l.e.seite.fw.flaeche.Empty() {
+		t.Fatal("Wähler vor dem Klick offen")
+	}
+	l.klick(mitte(zeileRahmen(&l.e.seite, canvas.FeldRahmen)))
 	l.setle()
-	if l.e.s.AktivesFeld() != canvas.FeldRahmen || !l.e.seite.farbeGezeigt || l.e.seite.farbeZu {
+	if l.e.s.AktivesFeld() != canvas.FeldRahmen || !l.e.seite.farbeGezeigt || l.e.seite.fw.flaeche.Empty() {
 		t.Fatalf("Feld %v, Farbe gezeigt %v", l.e.s.AktivesFeld(), l.e.seite.farbeGezeigt)
 	}
 	if n := namen(&l.e.seite); !slices.Equal(n, []canvas.FarbzielName{canvas.ZielRahmen, canvas.ZielSchatten}) || !l.e.seite.fk.auf {
@@ -152,7 +173,6 @@ func TestEffektLeisteFarbe(t *testing.T) {
 // Punkt 5: Über dem Budget sagt die Fußzeile es, und nichts ändert sich.
 func TestEffektLeisteBudget(t *testing.T) {
 	l := effektLauf(t)
-	k := &l.e.effektL
 	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 40, 30)))
 	if err != nil {
 		t.Fatal(err)
@@ -166,7 +186,7 @@ func TestEffektLeisteBudget(t *testing.T) {
 	}
 	l.setle()
 	l.e.s.EffektePassen = func(image.Point, int, document.Bildeffekte, document.Bildeffekte) bool { return false }
-	l.klick(mitte(k.schalterRahm[0]))
+	l.klick(mitte(hakenRahmen(&l.e.seite, canvas.FeldRahmen)))
 	l.setle()
 	if l.e.s.D.Bildeffekte().Rahmen != 0 || !strings.Contains(l.e.meldung.Text, "too large") || !l.e.meldung.Fehler {
 		t.Errorf("Rahmen %d, Meldung %q", l.e.s.D.Bildeffekte().Rahmen, l.e.meldung.Text)

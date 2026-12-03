@@ -57,10 +57,11 @@ func (k *farbKopf) alle() []*widget.Clickable {
 	return append(a, &k.tausch, &k.mehr)
 }
 
-// schattenOffen meldet, ob die Einzelheiten des Schattens unter dem Kopf stehen: aufgeklappt, mit Zeile Schatten und
-// eingeschaltetem Schatten (aus gibt es nichts einzustellen).
-func (k *farbKopf) schattenOffen(an bool) bool {
-	return k.schattenAuf && an && slices.ContainsFunc(k.zeilen, func(z canvas.FarbZeile) bool { return z.Feld == canvas.FeldSchatten })
+// schattenOffen meldet, ob die Einzelheiten des Schattens unter dem Kopf stehen: aufgeklappt und mit Zeile Schatten,
+// die an ist (aus gibt es nichts einzustellen). Gilt für den Schatten der Ebenen wie für den Schlagschatten der
+// Bildeffekte (Teil c).
+func (k *farbKopf) schattenOffen() bool {
+	return k.schattenAuf && slices.ContainsFunc(k.zeilen, func(z canvas.FarbZeile) bool { return z.Name == canvas.ZielSchatten && z.An })
 }
 
 // leeren setzt die Lagen zurück (jedes Bild, bevor die Leiste zeichnet).
@@ -95,7 +96,10 @@ func (e *editor) farbkopfAuswerten(gtx layout.Context) {
 	k := &e.seite.fk
 	for i := range k.zeile {
 		if k.haken[i].Clicked(gtx) && e.seiteAn() && i < len(k.zeilen) {
-			e.s.SchalteFarbziel(k.zeilen[i].Feld)
+			f := k.zeilen[i].Feld
+			if e.s.SchalteFarbziel(f) {
+				e.bildeffektGeschaltet(f)
+			}
 		}
 		if k.zeile[i].Clicked(gtx) && e.seiteAn() && i < len(k.zeilen) {
 			e.farbzielWaehlen(k.zeilen[i].Feld)
@@ -107,6 +111,21 @@ func (e *editor) farbkopfAuswerten(gtx layout.Context) {
 	if k.mehr.Clicked(gtx) { // nur Ansicht, ändert nichts am Bild: auch während des Speicherns
 		k.schattenAuf = !k.schattenAuf
 	}
+}
+
+// bildeffektGeschaltet meldet in der Fußzeile, dass ein Kästchen der Bildeffekte (Rahmen, Schlagschatten) einen
+// Effekt geschaltet hat, wie das Menü Bild (ADR-0060 Nachtrag 7).
+func (e *editor) bildeffektGeschaltet(f canvas.Farbfeld) {
+	w := canvas.EffektRahmen
+	switch f {
+	case canvas.FeldRahmen:
+	case canvas.FeldBildschatten:
+		w = canvas.EffektSchatten
+	default:
+		return
+	}
+	e.melde(bildeffektMeldung(w, e.s.BildeffektAn(w)), false)
+	e.effektMeldeAbgelehnt()
 }
 
 // farbzielWaehlen ist der Klick auf eine Zeile: Ziel wählen und den Wähler aufklappen; die Zeile des schon gewählten
@@ -256,7 +275,7 @@ func (e *editor) zeichneFarbzeile(gtx layout.Context, i int, z canvas.FarbZeile,
 	if k.zeile[i].Hovered() || gtx.Focused(&k.zeile[i]) {
 		k.hinweis = fmt.Sprintf(i18n.T("Edit %s: click to open or close the color picker"), name)
 	}
-	if z.Feld == canvas.FeldSchatten && z.An { // „▸“ klappt Richtung, Abstand und Weichheit auf (Punkt 5)
+	if z.Name == canvas.ZielSchatten && z.An { // „▸“ klappt Richtung, Abstand und Weichheit auf (Punkt 5)
 		k.mehrRahmen = pf // gezeichnet und angemeldet nach ⇄ (zeichneFarbkopf)
 	}
 }

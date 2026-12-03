@@ -39,9 +39,10 @@ type SeitenInhalt struct {
 	Lupenform      bool // Form der Lupe wählbar (Werkzeug oder gewählte Lupe, ADR-0050 Punkt 9)
 	Blasenform     bool // Form der Sprechblase wählbar (Werkzeug Sprechblase oder gewählter Text mit Spitze, ADR-0051)
 	Stempel        bool // Zeichen und Größe des Stempels (Werkzeug Stempel oder gewählter Stempel, ADR-0052)
-	// Bildeffekte: Abschnitt „Image effects“ (Auswählen ohne Auswahl, ADR-0060 Nachtrag 7 Punkt 1); Farbe heißt dann,
-	// dass ein Farbziel der Bildeffekte gewählt ist.
-	Bildeffekte bool
+	// Bildeffekte: Abschnitt „Image effects“ (Auswählen ohne Auswahl, ADR-0060 Nachtrag 7 Punkt 1). Farbe steht dann
+	// immer (die Zeilen Rahmen und Schatten im Kopf der Farbe schalten die Effekte, ADR-0031 Nachtrag 17 Teil c);
+	// EffektFarbe heißt, dass ein Farbziel der Bildeffekte gewählt ist — nur dann wirkt der Farbwähler.
+	Bildeffekte, EffektFarbe bool
 	// Anzahl ist die Zahl der gewählten Objekte, wenn mehrere gewählt sind (sonst 0): Der Kopf nennt sie, und die
 	// Abschnitte sind die aller gewählten Arten (ADR-0039 Nachtrag 4 Punkt 4); Werkzeug ist das der Hauptauswahl.
 	Anzahl  int
@@ -147,7 +148,8 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	case WerkzeugAuswahl:
 		i.Hinweis = SeitenHinweisNichts
 		if s.bildeffektModus() {
-			_, i.Farbe = s.effektFeldAktiv()
+			_, i.EffektFarbe = s.effektFeldAktiv()
+			i.Farbe = true
 			i.Bildeffekte, i.OhneSchatten = true, true
 		}
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln:

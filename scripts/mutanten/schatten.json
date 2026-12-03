@@ -283,8 +283,8 @@
     "name": "SH41 Kästchen der Zeile Schatten wirkungslos (seit #428)",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\te.s.SchalteFarbziel(k.zeilen[i].Feld)",
-    "neu": "\t\t\t_ = k.zeilen[i].Feld"
+    "alt": "\t\t\tif e.s.SchalteFarbziel(f) {",
+    "neu": "\t\t\tif _ = f; false {"
   },
   {
     "name": "SH43 Regler Softness setzt die Länge",
@@ -304,8 +304,8 @@
     "name": "SH45 Einstellungen auch ohne Schatten",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "return k.schattenAuf && an &&",
-    "neu": "return k.schattenAuf &&"
+    "alt": "return z.Name == canvas.ZielSchatten && z.An })",
+    "neu": "return z.Name == canvas.ZielSchatten })"
   },
   {
     "name": "SH46 Reiter Schatten heißt Farbe",
@@ -318,7 +318,7 @@
     "name": "SH47 Leiste ohne Einzelheiten des Schattens",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif k.fk.schattenOffen(e.s.Schatten().An) {",
+    "alt": "\t\t\tif k.fk.schattenOffen() {",
     "neu": "\t\t\tif false {"
   },
   {

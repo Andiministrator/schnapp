@@ -1206,23 +1206,8 @@ msgstr ""
 msgid "Image effects"
 msgstr ""
 
-#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
-msgctxt "status bar"
-msgid "%d px"
-msgstr ""
-
 #: internal/ui/bildeffekteleiste.go
-msgctxt "shadow"
-msgid "Color"
-msgstr ""
-
-#: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
-msgid "Border"
-msgstr ""
-
-#: internal/ui/bildeffekteleiste.go
-msgctxt "image effects"
-msgid "Width"
+msgid "Border width"
 msgstr ""
 
 #: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
@@ -1234,8 +1219,9 @@ msgctxt "image effects"
 msgid "Radius"
 msgstr ""
 
-#: internal/ui/bildeffekteleiste.go internal/ui/oberflaeche.go
-msgid "Drop shadow"
+#: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go internal/ui/schriftwahl.go internal/ui/seitenleiste.go
+msgctxt "status bar"
+msgid "%d px"
 msgstr ""
 
 #: internal/ui/bildeffekteleiste.go internal/ui/schattenleiste.go
@@ -3154,6 +3140,14 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Original size"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Border"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Drop shadow"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

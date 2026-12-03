@@ -395,10 +395,16 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		if !zu {
 			k.farbeGezeigt = true
 			y = e.zeichneFarbkopf(gtx, x, y, breite)
-			if k.fk.schattenOffen(e.s.Schatten().An) { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5)
-				y = e.zeichneSchattenEinzelheiten(gtx, x, y, breite, spalte)
+			if k.fk.schattenOffen() { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5, Teil c)
+				if inhalt.Bildeffekte {
+					y = e.zeichneEffektSchatten(gtx, x, y, breite, spalte)
+				} else {
+					y = e.zeichneSchattenEinzelheiten(gtx, x, y, breite, spalte)
+				}
 			}
-			if k.fk.auf { // aufgeklappt (ADR-0031 Nachtrag 17 Punkt 4)
+			// Aufgeklappt (ADR-0031 Nachtrag 17 Punkt 4); bei den Bildeffekten nur mit gewähltem Farbziel, sonst färbte
+			// der Wähler das Werkzeug Auswählen.
+			if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {
 				y = e.zeichneFarbwaehler(gtx, x, y, breite, spalte)
 			}
 			if k.farbeZeigen {

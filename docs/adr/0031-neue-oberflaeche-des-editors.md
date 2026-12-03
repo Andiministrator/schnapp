@@ -614,8 +614,17 @@ sehen wollte.
     Zeile hat ein Kästchen) von `Gesperrt` (Punkt 10 c). Esc an Kästchen, Zeile, ⇄ oder „▸“ klappt den Wähler zu, ist
     er schon zu, geht der Fokus an die Leinwand (`farbkopfTasten`, vor `tasten`). Der Wähler zählt für die Schwelle
     der Ebenen (`farbBedarf`) nur, wenn er offen ist. Die Bildeffekte zeigen ihre Zeilen Rahmen und Schatten im selben
-    Kopf (Teil c offen: ihr eigener Abschnitt mit Kästchen und Farbfeldern steht noch daneben).
+    Kopf (Teil c, Punkt 12).
     Tests `internal/ui/farbpaar_einfach_test.go` und die angepassten der Leiste (die Wähler-Tests laufen mit
     aufgeklapptem Wähler, `neuerMenueLauf`), Mutanten `scripts/mutanten/farbkopf.json` (KF1–KF13) und angepasste in
     `farbpaar-klick`, `farbpaar-ring`, `farbziel-369`, `schatten`, `spotlight-treffer`, `ui-seitenleiste`,
     `bildeffekte`, `farbfelder`, `farbwaehler-318`, `farbwahl`; Sichtprobe `scripts/drehbuecher/farbkopf-428.txt`.
+12. **Umsetzung Teil c (03.12.2026, Claude Opus 5.5):** Bei Auswählen ohne Auswahl steht der Abschnitt Farbe immer
+    (`canvas.SeitenInhalt.Farbe`), mit den Zeilen *Border* und *Shadow*: ihre Kästchen schalten Rahmen und
+    Schlagschatten (mit der Meldung des Menüs Bild, `bildeffektGeschaltet`), ihre Zeilen wählen das Farbziel; der Wähler
+    klappt nur mit gewähltem Farbziel auf (`SeitenInhalt.EffektFarbe`), sonst färbte er das Werkzeug Auswählen. „▸“ der
+    Zeile *Shadow* zeigt Richtung, Abstand und Weichheit des Schlagschattens (`zeichneEffektSchatten`). Der Abschnitt
+    „Image effects“ trägt nur noch die Rahmenbreite (bei eingeschaltetem Rahmen, „Border width“) und das Kästchen
+    „Rounded corners“ mit dem Radius; seine Kästchen Border und Drop shadow und die Farbfelder entfallen (ändert ADR-0060
+    Nachtrag 7 Punkte 1 und 3). Die Vorschau zeigt ein kleines Bild mit Rahmen, Ecken und Schatten. Mutanten BE131,
+    BE134, BE143, BE160–BE163 (`bildeffekte.json`), Sichtprobe `scripts/drehbuecher/bildeffekte-kopf-428.txt`.

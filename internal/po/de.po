@@ -1879,10 +1879,6 @@ msgid "Softness"
 msgstr "Weichheit"
 
 msgctxt "shadow"
-msgid "Color"
-msgstr "Farbe"
-
-msgctxt "shadow"
 msgid "%d°"
 msgstr "%d°"
 
@@ -2654,10 +2650,6 @@ msgid "Image effects"
 msgstr "Bildeffekte"
 
 msgctxt "image effects"
-msgid "Width"
-msgstr "Breite"
-
-msgctxt "image effects"
 msgid "Radius"
 msgstr "Radius"
 
@@ -2931,3 +2923,6 @@ msgstr "%s ändern: Klick klappt den Farbwähler auf oder zu"
 
 msgid "Shadow details: direction, distance, softness"
 msgstr "Einzelheiten des Schattens: Richtung, Abstand, Weichheit"
+
+msgid "Border width"
+msgstr "Rahmenbreite"

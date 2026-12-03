@@ -99,7 +99,9 @@ bar shows the output size. A PDF keeps its page size, only its resolution change
 around the image, rounded corners and a soft shadow down and to the right. Like the output size they are settings of
 the screenshot, not a change to its pixels: the editor shows them around the canvas, saved image, export, copy and
 print carry them (border and shadow make the picture a little larger), choosing an entry again removes the effect,
-and *Undo* takes it back.
+and *Undo* takes it back. With the select tool and nothing selected the sidebar shows them too: the *Border* and
+*Shadow* rows of the colour section switch and colour border and drop shadow (**▸** opens the shadow's direction,
+distance and softness), and *Image effects* above holds the border width and *Rounded corners* with its radius.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
 colour swatch below the tools; it recolours the selected annotation. Below the hex and opacity fields you choose a
 **palette**: the built-in *Standard*, *High contrast*, *Muted*, *Pastel* and *Grayscale*, *From image* (the most

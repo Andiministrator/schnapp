@@ -59,15 +59,15 @@
     "name": "KF9 Einzelheiten des Schattens ohne ▸",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "return k.schattenAuf && an &&",
-    "neu": "return an &&"
+    "alt": "return k.schattenAuf && slices.ContainsFunc",
+    "neu": "return slices.ContainsFunc"
   },
   {
     "name": "KF10 Wähler immer aufgeklappt",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif k.fk.auf { // aufgeklappt",
-    "neu": "\t\t\tif true { // aufgeklappt"
+    "alt": "if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {",
+    "neu": "if true {"
   },
   {
     "name": "KF11 keine Zeile Schatten",

@@ -885,8 +885,8 @@
     "name": "BE131 Abschnitt fehlt im Inhalt",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif s.bildeffektModus() {\n\t\t\t_, i.Farbe = s.effektFeldAktiv()",
-    "neu": "\t\tif false {\n\t\t\t_, i.Farbe = s.effektFeldAktiv()"
+    "alt": "\t\tif s.bildeffektModus() {\n\t\t\t_, i.EffektFarbe = s.effektFeldAktiv()",
+    "neu": "\t\tif false {\n\t\t\t_, i.EffektFarbe = s.effektFeldAktiv()"
   },
   {
     "name": "BE132 Editor ohne Budget",
@@ -903,11 +903,11 @@
     "neu": "\te.s.EffektePassen = nil\n\t_ = render.EffekteAnnehmbar\n"
   },
   {
-    "name": "BE134 Kästchen ohne Wirkung",
+    "name": "BE134 Kästchen Rounded corners ohne Wirkung",
     "datei": "internal/ui/bildeffekteleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif an, ok := e.s.SchalteBildeffekt(w); ok {\n\t\t\t\te.melde(bildeffektMeldung(w, an), false)\n\t\t\t}",
-    "neu": "\t\t\t_ = w"
+    "alt": "\t\tif an, ok := e.s.SchalteBildeffekt(canvas.EffektEcken); ok {\n\t\t\te.melde(bildeffektMeldung(canvas.EffektEcken, an), false)\n\t\t}",
+    "neu": "\t\t_ = canvas.EffektEcken"
   },
   {
     "name": "BE135 Stufen ohne Wirkung",
@@ -915,13 +915,6 @@
     "paket": "./internal/ui",
     "alt": "\t\t\t\te.s.EffektStufe(canvas.EffektWert(i), dir)",
     "neu": "\t\t\t\t_ = dir"
-  },
-  {
-    "name": "BE136 Farbfeld zeigt den Farbwähler nicht",
-    "datei": "internal/ui/bildeffekteleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\t\t\te.farbeAufklappen()",
-    "neu": ""
   },
   {
     "name": "BE137 Ablehnung ohne Meldung",
@@ -969,14 +962,7 @@
     "name": "BE143 Regler des Rahmens fehlt",
     "datei": "internal/ui/bildeffekteleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\tregler(canvas.EffektWertRahmen, i18n.TK(\"image effects\", \"Width\"))",
-    "neu": ""
-  },
-  {
-    "name": "BE144 Farbfeld des Schattens fehlt",
-    "datei": "internal/ui/bildeffekteleiste.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tfarbe(1, canvas.FeldBildschatten)",
+    "alt": "\t\ty = e.effektRegler(gtx, canvas.EffektWertRahmen, i18n.T(\"Border width\"), x, y, breite, spalte)\n",
     "neu": ""
   },
   {
@@ -1069,5 +1055,33 @@
     "paket": "./internal/canvas",
     "alt": "\treturn !s.Zieht() && s.zug != zugText",
     "neu": "\treturn s.zug == keinZug"
+  },
+  {
+    "name": "BE160 Kästchen Border/Shadow im Kopf ohne Meldung (#428 Teil c)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.s.SchalteFarbziel(f) {\n\t\t\t\te.bildeffektGeschaltet(f)",
+    "neu": "\t\t\tif e.s.SchalteFarbziel(f) {\n\t\t\t\t_ = f"
+  },
+  {
+    "name": "BE161 Einzelheiten des Schlagschattens fehlen unter ▸",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\ty = e.zeichneEffektSchatten(gtx, x, y, breite, spalte)\n",
+    "neu": ""
+  },
+  {
+    "name": "BE162 Wähler ohne Farbziel der Bildeffekte",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {",
+    "neu": "if k.fk.auf {"
+  },
+  {
+    "name": "BE163 Farbe bei den Bildeffekten nicht gezeigt",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\ti.Farbe = true\n",
+    "neu": ""
   }
 ]
