@@ -24,9 +24,10 @@ import (
 // Nachtrag 25) oder einem Schatten (ADR-0021 Nachtrag 26), sonst 1 — Dateien ohne all das bleiben für ältere Leser lesbar.
 // 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053), 6 nur mit
 // einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
-// Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060); die vollständige Liste steht an den Konstanten darunter und in
+// Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060), 10 nur mit einem Rand an einem Objekt (ADR-0021 Nachtrag 31,
+// versionRand in rand.go); die vollständige Liste steht an den Konstanten darunter und in
 // docs/format.md §12 Regel 7.
-const FormatVersion = 9
+const FormatVersion = 10
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -78,6 +79,9 @@ func dokumentVersion(d *document.Dokument) int {
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
+	if hatRand(objekte) { // ein Rand an einem Objekt braucht Version 10 (ADR-0021 Nachtrag 31 Punkt 6)
+		return versionRand
+	}
 	for _, o := range objekte { // ein Textfeld mit fester Breite braucht Version 9 (ADR-0021 Nachtrag 30 Punkt 7)
 		if t, ok := o.(document.Text); ok && t.BreiteGrenze > 0 {
 			return versionUmbruch
@@ -497,7 +501,9 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.attr("s:anfang", a.Name())
 			}
 			s.strichart(o.Strich)
+			s.randAttr(o)
 			s.WriteString(`>`)
+			s.randDarstellung(o, false)
 			s.pfeilDarstellung(o)
 			s.WriteString(`</g>`)
 		case document.Freihand: // ADR-0049 Punkt 6
@@ -507,7 +513,9 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:punkte", strings.Join(punkteRelativ(o.Punkte()), " "))
 			s.attr("s:strich", strich(o.Strich))
 			s.strichart(o.Strich)
+			s.randAttr(o)
 			s.WriteString(`>`)
+			s.randDarstellung(o, false)
 			s.freihandDarstellung(o)
 			s.WriteString(`</g>`)
 		case document.Stempel:
@@ -555,10 +563,12 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			if a := ausrichtungText(o.Ausrichtung); a != "" {
 				s.attr("s:ausrichtung", a)
 			}
+			s.randAttr(o)
 			s.WriteString(`>`)
 			// Nur die Spitze (Dreieck bzw. Kreise der Gedankenblase) ist sichtbar: weder Körper noch Schild in die Datei,
 			// sonst stünden deren Lage und Maße darin (F-728, F-1079).
 			nurSpitze := s.ohneText != nil && s.ohneText(o)
+			s.randDarstellung(o, nurSpitze)
 			if a, sp, b, ok := o.Spitzendreieck(); ok {
 				// Sprechblase (ADR-0021 Nachtrag 13 Punkte 2 und 3): ein Pfad aus Schild und Dreieck in der Füllfarbe,
 				// ohne Füllung nur die beiden Schenkel als Linie in der Schriftfarbe (wie document.Sprechblase im Renderer).
@@ -682,7 +692,10 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:wert", strconv.Itoa(o.Wert))
 			s.attr("s:radius", zahl(o.Radius))
 			s.attr("s:farbe", farbeHex(o.Farbe))
-			s.WriteString(`><circle`)
+			s.randAttr(o)
+			s.WriteString(`>`)
+			s.randDarstellung(o, false)
+			s.WriteString(`<circle`)
 			s.attr("cx", zahl(o.Mitte.X))
 			s.attr("cy", zahl(o.Mitte.Y))
 			s.attr("r", zahl(o.Radius))
@@ -796,6 +809,7 @@ type leser struct {
 	// freiRest zählt die Freihand-Punkte, die der Leser der ganzen Datei noch annimmt (document.MaxFreihandGesamt,
 	// F-1049); nil = ohne Zählung (Werte außerhalb einer Datei).
 	freiRest *int
+	groesse  image.Point // Größe des Originals (s:width, s:height), für die Obergrenze der Randbreite
 }
 
 func (l *leser) fehler(format string, args ...any) {
@@ -1021,7 +1035,7 @@ func (l *leser) objekt(typ string) document.Objekt {
 	if o == nil {
 		return nil
 	}
-	return document.MitEbene(o, leseEbene(l.a, l.version))
+	return l.leseRand(document.MitEbene(o, leseEbene(l.a, l.version)))
 }
 
 func (l *leser) objektOhneEbene(typ string) document.Objekt {
@@ -1133,7 +1147,7 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 			if inObjekt > 0 {
 				continue // Darstellung eines Objekts
 			}
-			l := &leser{a: attrs(t), version: version, freiRest: &freiRest}
+			l := &leser{a: attrs(t), version: version, freiRest: &freiRest, groesse: image.Pt(in.breite, in.hoehe)}
 			// Ein Element mit s:typ ist ein Objekt (docs/format.md 8); die Strukturelemente tragen es nie, auch nicht
 			// leer. Ein leeres s:typ ist ebenfalls beschädigt, nicht „kein Objekt“.
 			_, hatTyp := l.a["typ"]

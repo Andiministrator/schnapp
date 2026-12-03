@@ -157,8 +157,8 @@
     "name": "ST23 Pfeil ohne s:strichart",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\ts.strichart(o.Strich)\n\t\t\ts.WriteString(`>`)\n\t\t\ts.pfeilDarstellung(o)",
-    "neu": "\t\t\ts.WriteString(`>`)\n\t\t\ts.pfeilDarstellung(o)"
+    "alt": "\t\t\ts.strichart(o.Strich)\n\t\t\ts.randAttr(o)\n\t\t\ts.WriteString(`>`)\n\t\t\ts.randDarstellung(o, false)\n\t\t\ts.pfeilDarstellung(o)",
+    "neu": "\t\t\ts.randAttr(o)\n\t\t\ts.WriteString(`>`)\n\t\t\ts.randDarstellung(o, false)\n\t\t\ts.pfeilDarstellung(o)"
   },
   {
     "name": "ST24 Kasten im SVG voll gezeichnet",

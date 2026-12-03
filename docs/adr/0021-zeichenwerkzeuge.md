@@ -1245,3 +1245,41 @@ wie in Nachtrag 29: Rand = Umrandung, Füllung = Fläche innen.
     Karten #429/#430. Hinweise des Verify für Teil a: Der Leser muss eine Breite über `MaxRand` × Faktor klemmen oder
     ablehnen (`Rand.pruefe` prüft nur `groesse`), und eigene Ausdehnungsrechnungen (`render.ebenenRahmen`,
     `Pfeil.Gestalt`/`sichtbarIn`, `TextSichtbar`/`koerperSichtbar`, `textReichweite`) brauchen die Randbreite.
+11. **Teil a umgesetzt (03.12.2026, Claude Opus 5.5):**
+    - **Eine Zerlegung** `render.ZerlegeRand(o, nurSpitze)` (`internal/render/rand.go`) für Renderer (`zeichner.randZeichnen`
+      vor jedem `objekt`, also auch im Zwischenbild der Ebene, im Schatten, in `ObjektePNG` und der Objektebene) und
+      Editor (`internal/ui/rand.go`, `fuelleRand` füllt `AlleTeile` als **einen** Pfad; Freihand merkt den Rand mit dem
+      Strich in `freihandmerker.go`, vor dem Strich aufgezeichnet). Die Gestalt eines Texts liefert `document.TextGestalt`,
+      dieselbe Rechnung nimmt der SVG-Schreiber.
+    - **Striche wachsen als ein Linienstrich**, nicht Teil für Teil: Linie und voller Freihand-Strich als Linienstrich
+      mit halber Breite + Randbreite (genau die gewachsene Fläche); der Schaft eines Pfeils mit Kopf mit geraden Enden
+      (`zerlegeLinie` ohne Kappen), freie Enden als Scheibe hw + b, Köpfe als Vieleck samt Ring (`gewachsen`);
+      gemustert je Strich ein Linienstrich mit geraden Enden plus die Kante jedes Endes um b gewachsen, je Punkt eine
+      Scheibe. Der erste Ansatz (jedes Teil samt Ring) gab gebogenen Pfeilen eine gezackte Außenkante: Die gewachsenen
+      Nachbarteile hatten fast gleiche Außenkanten, und der Renderer addiert deren Kantenglättung (677 Farbwerte bis 156
+      Stufen gegen den Export). **Bewusste Grenze:** Wo sich Teile des Rands tangential berühren (Kappe gegen Seite,
+      Ecken eines gewachsenen Kopfs), addiert sich die Kantenglättung noch an einzelnen Pixeln (gemessen höchstens 51
+      Stufen), wie an gefalteten Gelenken des Strichs selbst (F-814). Die halbe Scheibe hinter einem Kopf am gepunkteten
+      Schaft wächst als ganze Scheibe hw + b (ihre vordere Hälfte liegt im gewachsenen Kopf).
+    - **Text ohne Füllung** (Punkt 3): ein Ring um den Umriss des Schilds, halb innen und halb außen, so breit wie der
+      Rand (`neuerLinienStrich(…, b/2)`, SVG `stroke-width` = b ohne Fläche) — die ganze gewachsene Fläche hätte das
+      leere Schild in der Randfarbe gefüllt.
+    - **Reichweite:** `document.Reichweite` und `render.ebenenRahmen` nehmen bei einem Text mit Rand die Hülle des
+      Schilds dazu (ohne Füllung reicht die Reichweite sonst nur um die Tinte). `TextSichtbar`/`koerperSichtbar`
+      bleiben ohne Rand: Liegt nur der Rand eines Texts im Sichtbaren, schreibt der SVG-Export weder Text noch Rand
+      (kein Klartext für einen Randstreifen); Renderer und Editor zeigen den Streifen (Grenze, wie F-760).
+    - **Format:** `s:rand` an `pfeil`, `freihand`, `text`, `nummer`, nur bei Deckkraft > 0 und nicht am Textmarker;
+      Version 10 vor allen anderen Regeln in `schreibVersion`. Der Leser übergeht ein ungültiges `s:rand` (Syntax wie
+      jede Zahl, 5.2) und begrenzt die Breite auf `MaxRand` × `KantenFaktor` des Originals (`leser.groesse`), in
+      älteren Versionen übergeht er das Attribut. Darstellung (`internal/fileformat/rand.go`): Gruppe in der Randfarbe
+      mit `opacity`, Linienzüge mit `stroke-width` = 2 (hw + b) (gerade Enden am Kopf, sonst rund), Flächen gefüllt
+      und mit 2b gestrichen, Scheiben als `circle`, Punkte auf Hundertstel gerundet.
+    - **Editor:** Das Schild eines Texts ohne Spitze füllt der Editor jetzt mit Bruchteilen wie der Renderer
+      (`fuelleTeile` statt `clip.Rect` auf ganzen Pixeln), sonst stand die Kante des Schilds bis zu einem Pixel neben
+      dem Rand darunter.
+    - **annotate/MCP:** `border` (Farbe) und `border_width` (> 0, höchstens `MaxRand` × Faktor) bei `arrow`,
+      `freehand`, `text`, `step`; `border_width` ohne `border` und ein Rand am `highlight` sind Fehler. Einen Typ
+      `line` gibt es nicht: eine Linie ist `arrow` mit `start_head`/`end_head` `none`.
+    - **Tests und Mutanten:** `internal/render/rand_test.go`, `internal/ui/rand_zeichnen_test.go` (Editor gegen
+      Renderer), `internal/fileformat/rand_test.go` und `rand_raster_test.go` (Export gegen Renderer per rsvg),
+      `internal/annotate/rand_test.go`; Mutanten `scripts/mutanten/rand.json` (RA, FR, AN, UI).

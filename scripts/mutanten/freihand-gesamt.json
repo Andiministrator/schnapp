@@ -24,8 +24,8 @@
     "name": "FG4 Zähler beginnt je Element neu",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "version: version, freiRest: &freiRest}",
-    "neu": "version: version, freiRest: func() *int { x := freiRest; return &x }()}"
+    "alt": "version: version, freiRest: &freiRest, groesse:",
+    "neu": "version: version, freiRest: func() *int { x := freiRest; return &x }(), groesse:"
   },
   {
     "name": "FG6 PruefeInhalt prüft die Gesamtpunkte nicht",

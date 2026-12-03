@@ -2086,11 +2086,15 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 	if !vorschau { // Schatten unter dem Objekt, in der Deckkraft der Ebene (ADR-0021 Nachtrag 26 Punkt 4)
 		e.zeichneSchatten(gtx, o)
 	}
+	e.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt, in derselben Ebene (ADR-0021 Nachtrag 31)
 	switch v := o.(type) {
 	case document.Freihand: // dieselben Teile wie der Renderer, je Bereich abgespielt (ADR-0049 Punkt 2), gemerkt (F-1038)
-		if v.Strich.Breite > 0 && v.Strich.Farbe.A > 0 {
+		if v.Strich.Breite > 0 && (v.Strich.Farbe.A > 0 || document.RandBreite(v) > 0) {
 			b := e.freihandFuer(gtx, v, vorschau)
 			if vorschau {
+				if !b.rand.Leer() {
+					fuelleTeile(gtx, b.rand.AlleTeile(), b.rand.Farbe, an)
+				}
 				fuelleTeile(gtx, b.sz.Teile, v.Strich.Farbe, an)
 			} else {
 				e.spieleJeStueck(gtx, e.stueckeFuer(b), b.aufruf)
@@ -2312,9 +2316,11 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 				paint.FillShape(gtx.Ops, v.Hintergrund, clip.Outline{Path: pfad.End()}.Op())
 			})
 		} else if v.Hintergrund.A > 0 && !nurSpitze {
+			// Mit Bruchteilen wie der Renderer (rundesRechteck): ganze Pixel versetzten die Kante gegen den Rand darunter
+			// (ADR-0021 Nachtrag 31).
 			g := v.Grenzen()
-			a, b := an(g.Min), an(g.Max)
-			paint.FillShape(gtx.Ops, v.Hintergrund, clip.Rect(image.Rect(int(a.X), int(a.Y), int(b.X), int(b.Y))).Op())
+			fuelleTeile(gtx, [][]document.Punkt{{g.Min, document.Pt(g.Max.X, g.Min.Y), g.Max, document.Pt(g.Min.X, g.Max.Y)}},
+				v.Hintergrund, an)
 		}
 		// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze wie im Renderer, aus denselben Umrissen.
 		kreise, umrisse := v.Gedankenkreise()

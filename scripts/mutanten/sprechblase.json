@@ -166,8 +166,8 @@
     "name": "S24 annotate erlaubt tip nicht",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\"align\", \"tip\", \"width\", \"shadow\"},",
-    "neu": "\"align\", \"width\", \"shadow\"},"
+    "alt": "\"align\", \"tip\", \"width\", \"shadow\", \"border\", \"border_width\"},",
+    "neu": "\"align\", \"width\", \"shadow\", \"border\", \"border_width\"},"
   },
   {
     "name": "S25 annotate prüft tip nicht im Bild",

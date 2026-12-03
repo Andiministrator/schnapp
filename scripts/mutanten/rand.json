@@ -1,0 +1,214 @@
+[
+  {
+    "name": "RA1 Rand der Linie ohne Randbreite",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "z.mitStrich(f.Schaft, hw+b)",
+    "neu": "z.mitStrich(f.Schaft, hw)"
+  },
+  {
+    "name": "RA2 Suche des Linienrands ohne halbe Breite",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "z.Suche = hw + 1",
+    "neu": "z.Suche = 1 + 0*hw"
+  },
+  {
+    "name": "RA3 Schaft mit Kopf ohne Randbreite",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "zerlegeLinie(f.Schaft, false, hw+b, false)",
+    "neu": "zerlegeLinie(f.Schaft, false, hw, false)"
+  },
+  {
+    "name": "RA4 freies Ende ohne gewachsene Kappe",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: f.Schaft[0], Radius: hw + b})",
+    "neu": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: f.Schaft[0], Radius: hw + 0*b})"
+  },
+  {
+    "name": "RA5 Kopf kaum gewachsen",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "gewachsen([][]document.Punkt{k.Umriss(hw)}, b)",
+    "neu": "gewachsen([][]document.Punkt{k.Umriss(hw)}, b/4)"
+  },
+  {
+    "name": "RA6 gewachsen ohne das Teil selbst",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\t\taus = append(aus, t)\n",
+    "neu": "\t\t_ = t\n"
+  },
+  {
+    "name": "RA7 Ring des leeren Schilds doppelt breit",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "neuerLinienStrich(g, true, b/2)",
+    "neu": "neuerLinienStrich(g, true, b)"
+  },
+  {
+    "name": "RA8 leeres Schild ganz gefüllt",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif v.Hintergrund.A > 0 {\n\t\t\tz.Teile = gewachsen(gestalt, b)",
+    "neu": "\t\tif true {\n\t\t\tz.Teile = gewachsen(gestalt, b)"
+  },
+  {
+    "name": "RA9 Nummer ohne Rand",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "Radius: v.Radius + b}}",
+    "neu": "Radius: v.Radius + 0*b}}"
+  },
+  {
+    "name": "RA10 Muster ohne gewachsene Enden",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tz.Teile = append(z.Teile, neuerLinienStrich([]document.Punkt{e[0].Minus(q), e[0].Plus(q)}, false, b).teile...)\n",
+    "neu": "\t\t\t_ = q\n"
+  },
+  {
+    "name": "RA11 Punkte des Musters ohne Randbreite",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: p, Radius: hw + b})",
+    "neu": "z.Kreise = append(z.Kreise, document.Kreis{Mitte: p, Radius: hw + 0*b})"
+  },
+  {
+    "name": "RA12 Trockenlauf zählt den Rand nicht",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\tz.ellipsenKosten(punkte)\n",
+    "neu": "\t_ = punkte\n"
+  },
+  {
+    "name": "RA13 Rand nie gezeichnet",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\tz.randZeichnen(o) // Rand",
+    "neu": "\t// z.randZeichnen(o) // Rand"
+  },
+  {
+    "name": "RA14 Ebenenrahmen ohne Randbreite",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\trand += b\n\t\tif t, ok := o.(document.Text); ok {",
+    "neu": "\t\t_ = b\n\t\tif t, ok := o.(document.Text); ok {"
+  },
+  {
+    "name": "RA15 Textmarker mit Rand",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "\tif !ok || !r.An() || !(b > 0) {\n\t\treturn RandZerlegung{}",
+    "neu": "\tif !r.An() || !(b > 0) {\n\t\t_ = ok\n\t\treturn RandZerlegung{}"
+  },
+  {
+    "name": "FR1 Version ohne Rand",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif hatRand(objekte) {",
+    "neu": "\tif false && hatRand(objekte) {"
+  },
+  {
+    "name": "FR2 s:rand nicht geschrieben",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\ts.attr(\"s:rand\", randText(r))\n",
+    "neu": "\t\t_ = randText(r)\n"
+  },
+  {
+    "name": "FR3 s:rand auch in älteren Versionen",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "if !da || l.version < versionRand {",
+    "neu": "if !da {"
+  },
+  {
+    "name": "FR4 Breite unbegrenzt",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "r.Breite = math.Min(w, document.MaxRand*float64(document.KantenFaktor(g)))",
+    "neu": "r.Breite = w + 0*float64(document.KantenFaktor(g))"
+  },
+  {
+    "name": "FR5 negative Breite angenommen",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "if !ok || math.IsNaN(w) || math.IsInf(w, 0) || w < 0 {",
+    "neu": "if !ok || math.IsNaN(w) || math.IsInf(w, 0) {"
+  },
+  {
+    "name": "FR6 Darstellung ohne Deckkraft",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif r.Farbe.A < 255 {\n\t\ts.attr(\"opacity\"",
+    "neu": "\tif false {\n\t\ts.attr(\"opacity\""
+  },
+  {
+    "name": "FR7 Ring doppelt breit",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "\ts.attr(\"fill\", \"none\")\n\ts.attr(\"stroke-width\", zahl(b))",
+    "neu": "\ts.attr(\"fill\", \"none\")\n\ts.attr(\"stroke-width\", zahl(2*b))"
+  },
+  {
+    "name": "FR8 Fläche nur einfach gestrichen",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "\ts.attr(\"d\", vieleckPfad(pts, true))\n\ts.attr(\"stroke-width\", zahl(2*b))",
+    "neu": "\ts.attr(\"d\", vieleckPfad(pts, true))\n\ts.attr(\"stroke-width\", zahl(b))"
+  },
+  {
+    "name": "FR9 Linie ohne Randbreite",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "s.randLinie(f.Schaft, hw+b, len(f.Koepfe) > 0)",
+    "neu": "s.randLinie(f.Schaft, hw, len(f.Koepfe) > 0)"
+  },
+  {
+    "name": "FR10 Nummer im SVG ohne Rand",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "s.randKreis(v.Mitte, v.Radius+b)",
+    "neu": "s.randKreis(v.Mitte, v.Radius+0*b)"
+  },
+  {
+    "name": "AN1 border_width ohne border",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif e.Border == nil {\n\t\t\t\treturn erg, f(`\"border_width\" needs \"border\"`)\n\t\t\t}\n",
+    "neu": "\t\t\tif e.Border == nil {\n\t\t\t\te.Border = new(string)\n\t\t\t}\n"
+  },
+  {
+    "name": "AN2 border_width unbegrenzt",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "*e.BorderWidth <= 0 || *e.BorderWidth > grenze {",
+    "neu": "*e.BorderWidth <= 0 || *e.BorderWidth > 1e9+grenze {"
+  },
+  {
+    "name": "AN3 border_width ohne Wirkung",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\t\tr.Breite = *e.BorderWidth\n",
+    "neu": "\t\t\t\t_ = r\n"
+  },
+  {
+    "name": "UI1 Editor ohne Rand",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt",
+    "neu": "\t// e.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt",
+    "timeout": "20m"
+  },
+  {
+    "name": "UI2 Freihand im Editor ohne Rand",
+    "datei": "internal/ui/freihandmerker.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfuelleTeile(g, b.rand.AlleTeile(), b.rand.Farbe, punktF32)\n",
+    "neu": "\t\t_ = g\n",
+    "timeout": "20m"
+  }
+]

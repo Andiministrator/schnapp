@@ -533,6 +533,13 @@ func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
 	case document.Freihand: // Grenzen tragen die halbe Breite schon; starr verschobene Teile an einer Naht ragen darüber
 		rand += 0.5 * v.Strich.Breite
 	}
+	// Der Rand wächst um die Gestalt (ADR-0021 Nachtrag 31 Punkt 4); ohne Füllung umgibt er das Schild eines Texts.
+	if b := document.RandBreite(o); b > 0 {
+		rand += b
+		if t, ok := o.(document.Text); ok {
+			g = g.Vereint(t.Huelle())
+		}
+	}
 	r := document.R(z.ansicht(g.Min), z.ansicht(g.Max))
 	starr := func(anker document.Punkt) {
 		d := z.ansicht(anker).Minus(anker)
@@ -602,6 +609,7 @@ func mischeMultipliziert(p []byte, s color.NRGBA, ma uint32) {
 }
 
 func (z zeichner) objekt(o document.Objekt) error {
+	z.randZeichnen(o) // Rand unter dem Objekt, in derselben Ebene (ADR-0021 Nachtrag 31 Punkt 2)
 	switch v := o.(type) {
 	case document.Pfeil:
 		// Abgeschnitten wie im SVG-Export (F-748, ADR-0023 Nachtrag 17): Jeder sichtbare Bereich zeichnet die Strecken in

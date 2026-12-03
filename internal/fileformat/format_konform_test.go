@@ -138,6 +138,21 @@ func beispiele() []beispiel {
 				Hintergrund: color.NRGBA{255, 230, 40, 255}, Ausrichtung: document.AusrichtungMitte})
 			return d
 		}, Metadaten{}, false},
+		{"border", func(t *testing.T) *document.Dokument { // Rand an Objekten, Version 10 (ADR-0021 Nachtrag 31)
+			d := beispielDok(t, 160, 80)
+			fuege(t, d, document.Pfeil{A: document.Pt(10, 60), B: document.Pt(70, 14), K: document.Pt(20, 14),
+				Strich: document.Strich{Farbe: color.NRGBA{217, 58, 51, 255}, Breite: 4},
+				Rand:   document.Rand{Farbe: color.NRGBA{255, 255, 255, 255}}})
+			fuege(t, d, document.Pfeil{A: document.Pt(10, 72), B: document.Pt(90, 72), K: document.Pt(50, 72),
+				Strich: document.Strich{Farbe: color.NRGBA{40, 90, 200, 255}, Breite: 3, Art: document.StrichGestrichelt},
+				Rand:   document.Rand{Farbe: color.NRGBA{0, 0, 0, 128}, Breite: 3}}.MitKoepfen(document.KopfKeine, document.KopfKeine))
+			fuege(t, d, document.Text{Ort: document.Pt(90, 10), Inhalt: "Note", Schriftgrad: 12,
+				Farbe: color.NRGBA{0, 0, 0, 255}, Hintergrund: color.NRGBA{255, 255, 255, 255},
+				Rand: document.Rand{Farbe: color.NRGBA{255, 210, 0, 255}}})
+			fuege(t, d, document.Nummer{Mitte: document.Pt(135, 55), Wert: 2, Radius: 10, Farbe: color.NRGBA{217, 58, 51, 255},
+				Rand: document.Rand{Farbe: color.NRGBA{30, 30, 30, 255}, Breite: 2}})
+			return d
+		}, Metadaten{}, false},
 		{"layers", func(t *testing.T) *document.Dokument { // Angaben der Ebenen (ADR-0032 Punkt 9)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Kasten{Ebene: document.Ebene{Name: "Frame"}.MitDeckkraft(50),
@@ -906,7 +921,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 	wortliste := []string{"format", "meta", "autor", "erstellt", "quelle", "bearbeitet", "schlagwort", "ansicht", "zuschnitt",
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
-		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
+		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "rand", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
 		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten"}
 	for _, w := range wortliste {
 		if !gesehen[w] {

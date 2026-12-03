@@ -177,6 +177,12 @@ light comes from, degrees, 0 = from the right, counter-clockwise, default 135), 
 `softness` (blur radius, 0 to 200, default 8; both in pixels and, like widths, larger on large screenshots) and `color`
 (`#RRGGBB` or `#RRGGBBAA`).
 
+`arrow` (also a plain line), `freehand`, `text` and `step` also take `border`: an outline of this colour around the
+whole shape (line and heads, the label or speech bubble, the circle), below it; `border_width` sets its width in
+pixels of the visible image (more than 0, at most 16, larger on large screenshots), without it the width is automatic
+(a third of the line width, a twelfth of the text size, a sixteenth of the step's diameter, at least 1).
+`border_width` needs `border`; a highlighter and the other types take no outline.
+
 Points are `[x, y]` in pixels of the **visible** image at 100 % (the `width` and `height` that `library_read` and
 `--annotate --json` report; with an output scale, not the size of an exported file), origin top
 left, and must lie inside it. Colours are `#RRGGBB` or `#RRGGBBAA`; `fill` may also be `"none"`. Missing values take

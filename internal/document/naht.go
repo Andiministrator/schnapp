@@ -75,6 +75,9 @@ func Reichweite(o Objekt) Rechteck {
 	r := reichweiteOhneRand(o)
 	// Der Rand liegt außen um die Gestalt (ADR-0021 Nachtrag 31 Punkt 4).
 	if b := RandBreite(o); b > 0 {
+		if t, ok := o.(Text); ok { // ohne Füllung umgibt der Rand das leere Schild, nicht nur die Tinte
+			r = r.Vereint(t.Huelle())
+		}
 		r = Rechteck{Min: r.Min.Minus(Pt(b, b)), Max: r.Max.Plus(Pt(b, b))}
 	}
 	return r

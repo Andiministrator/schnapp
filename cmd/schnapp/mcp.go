@@ -341,6 +341,8 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"line_style":{"enum":["solid","dashed","dotted"],"description":"arrow, highlight, freehand, rect, ellipse and spotlight only (default solid)"},` +
 				`"shape":{"enum":["rectangle","rounded","ellipse"],"description":"spotlight only: shape of the bright area from..to; fill darkens everything outside it (default black at 50 %), color, width and line_style outline it (default none; width and line_style need color); no shadow"},` +
 				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
+				`"border":{"type":"string","description":"arrow, freehand, text, step: outline around the shape, #RRGGBB or #RRGGBBAA (default none)"},` +
+				`"border_width":{"type":"number","description":"width of the outline in pixels of the visible image (default: automatic, from the line width, text size or radius); needs border"},` +
 				`"text":{"type":"string"},"color":{"type":"string","description":"#RRGGBB or #RRGGBBAA"},` +
 				`"fill":{"type":"string","description":"#RRGGBB, #RRGGBBAA or none"},` +
 				`"width":{"type":"number","description":"line width; text: fixed width of a text field (lines wrap, height grows)"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +

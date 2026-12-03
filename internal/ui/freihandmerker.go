@@ -31,6 +31,7 @@ const freihandBytesJePunkt = 48
 type freihandBild struct {
 	o      document.Freihand
 	sz     render.StrichZerlegung
+	rand   render.RandZerlegung // Rand unter dem Strich (ADR-0021 Nachtrag 31), in aufruf vor dem Strich
 	ops    op.Ops
 	aufruf op.CallOp // die Teile im Original (Abbildung ohne Umrechnung), aufgezeichnet in ops
 	// stuecke gelten für ansicht (Dokument, Zuschnitt, Streifen, Kante).
@@ -61,13 +62,17 @@ func (e *editor) freihandFuer(gtx layout.Context, v document.Freihand, vorschau 
 		delete(e.freihand, schl)
 	}
 	e.freihandNeu++
-	b := &freihandBild{o: v, sz: render.ZerlegeStrich(v.Punkte(), v.Strich), runde: e.freihandRunde}
+	b := &freihandBild{o: v, sz: render.ZerlegeStrich(v.Punkte(), v.Strich), rand: render.ZerlegeRand(v, false),
+		runde: e.freihandRunde}
 	m := op.Record(&b.ops)
 	g := gtx
 	g.Ops = &b.ops
+	if !b.rand.Leer() {
+		fuelleTeile(g, b.rand.AlleTeile(), b.rand.Farbe, punktF32)
+	}
 	fuelleTeile(g, b.sz.Teile, v.Strich.Farbe, punktF32)
 	b.aufruf = m.Stop()
-	for _, t := range b.sz.Teile {
+	for _, t := range append(b.sz.Teile[:len(b.sz.Teile):len(b.sz.Teile)], b.rand.AlleTeile()...) {
 		b.bytes += len(t) * freihandBytesJePunkt
 	}
 	e.freihandVerdraengen(b.bytes)
@@ -85,7 +90,8 @@ func (e *editor) stueckeFuer(b *freihandBild) []document.Stueck {
 	}
 	b.stuecke, b.ansicht, b.stueckeDa = nil, ansicht, true
 	if len(b.sz.Zug) > 0 {
-		for _, st := range d.StreckenStuecke(b.sz.Zug, b.sz.Zu, b.sz.Suche) {
+		// Der Rand reicht um seine Breite weiter als der Strich (ADR-0021 Nachtrag 31 Punkt 5).
+		for _, st := range d.StreckenStuecke(b.sz.Zug, b.sz.Zu, b.sz.Suche+document.RandBreite(b.o)) {
 			b.stuecke = append(b.stuecke, st.Stueck)
 		}
 	}

@@ -78,6 +78,10 @@ type Eintrag struct {
 	Shape         *string  `json:"shape,omitempty"`      // spotlight: rectangle, rounded, ellipse (ADR-0053 Punkt 9)
 	// Shadow: true, false oder {"angle", "distance", "softness", "color"} (ADR-0021 Nachtrag 26 Punkt 9).
 	Shadow json.RawMessage `json:"shadow,omitempty"`
+	// Border ist die Farbe des Rands, BorderWidth seine Breite in Pixeln der Ansicht (ohne: automatisch); arrow,
+	// freehand, text, step (ADR-0021 Nachtrag 31 Punkt 8).
+	Border      *string  `json:"border,omitempty"`
+	BorderWidth *float64 `json:"border_width,omitempty"`
 }
 
 // schattenAngabe ist die ausführliche Form von "shadow".
@@ -107,13 +111,13 @@ func (p *Punkt) UnmarshalJSON(b []byte) error {
 // erlaubt sind die Schlüssel je Typ; Pflicht die, ohne die ein Eintrag nicht geht.
 var (
 	erlaubt = map[string][]string{
-		"arrow":     {"from", "to", "color", "width", "start_head", "end_head", "line_style", "shadow"},
+		"arrow":     {"from", "to", "color", "width", "start_head", "end_head", "line_style", "shadow", "border", "border_width"},
 		"rect":      {"from", "to", "color", "fill", "width", "line_style", "shadow"},
-		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow"},   // ADR-0047 Punkt 7
-		"highlight": {"from", "to", "points", "color", "width", "line_style", "shadow"}, // ADR-0048 Punkt 8, ADR-0049 Punkt 7
-		"freehand":  {"points", "color", "width", "line_style", "shadow"},               // ADR-0049 Punkt 7
-		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow"},
-		"step":      {"at", "color", "radius", "shadow"},
+		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow"},               // ADR-0047 Punkt 7
+		"highlight": {"from", "to", "points", "color", "width", "line_style", "shadow"},             // ADR-0048 Punkt 8, ADR-0049 Punkt 7
+		"freehand":  {"points", "color", "width", "line_style", "shadow", "border", "border_width"}, // ADR-0049 Punkt 7
+		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow", "border", "border_width"},
+		"step":      {"at", "color", "radius", "shadow", "border", "border_width"},
 		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},              // ADR-0052 Punkt 8
 		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
 		"redact":    {"from", "to"},
@@ -668,6 +672,28 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			eb := o.Ebenenwerte() // nur den Schatten setzen: die Mischung des Textmarkers bleibt (Kritik #329 K-1, F-1029)
 			eb.Schatten = sch
 			o = document.MitEbene(o, eb)
+		}
+		if e.Border != nil || e.BorderWidth != nil { // Rand (ADR-0021 Nachtrag 31 Punkt 8)
+			if e.Border == nil {
+				return erg, f(`"border_width" needs "border"`)
+			}
+			c, err := farbe("border", e.Border, color.NRGBA{}, false)
+			if err != nil {
+				return erg, err
+			}
+			r := document.Rand{Farbe: c}
+			if e.BorderWidth != nil {
+				grenze := float64(document.MaxRand * d.KantenFaktor())
+				if !endlich(*e.BorderWidth) || *e.BorderWidth <= 0 || *e.BorderWidth > grenze {
+					return erg, f(`"border_width" must be greater than 0 and at most %g`, grenze)
+				}
+				r.Breite = *e.BorderWidth
+			}
+			neu, ok := document.MitRand(o, r)
+			if !ok { // highlight: der Textmarker multipliziert, er trägt keinen Rand (Punkt 1)
+				return erg, f(`%q takes no "border"`, e.Type)
+			}
+			o = neu
 		}
 		if _, err := d.Hinzufuegen(o); err != nil {
 			return erg, f("rejected by the document (values or limits out of range)")
