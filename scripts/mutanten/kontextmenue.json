@@ -24,15 +24,15 @@
     "name": "KM4 Texteingabe nicht bestätigt",
     "datei": "internal/canvas/kontext.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.textBestaetigen()\n\t// Pipette und Bereichsmodus",
-    "neu": "\t// Pipette und Bereichsmodus"
+    "alt": "\ts.textBestaetigen()\n\ts.pipette = false",
+    "neu": "\ts.pipette = false"
   },
   {
     "name": "KM5 gesperrt geöffnet",
     "datei": "internal/canvas/kontext.go",
     "paket": "./internal/canvas",
-    "alt": "if s.Zieht() || s.gesperrt() {\n\t\treturn false, false",
-    "neu": "if s.Zieht() {\n\t\treturn false, false"
+    "alt": "if s.Zieht() || s.gesperrt() {\n\t\treturn false\n\t}\n\ts.textBestaetigen()",
+    "neu": "if s.Zieht() {\n\t\treturn false\n\t}\n\ts.textBestaetigen()"
   },
   {
     "name": "KM6 Anker ohne Abbildung",
@@ -122,7 +122,7 @@
     "name": "KM18 alte Ablehnung bleibt",
     "datei": "internal/canvas/kontext.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.abgelehnt = AblehnungKeine // keine alte Ablehnungsmeldung wiederholen (K-5)\n",
+    "alt": "\ts.abgelehnt = AblehnungKeine\n",
     "neu": ""
   },
   {

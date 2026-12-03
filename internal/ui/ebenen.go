@@ -149,8 +149,23 @@ type ebenenDruck struct {
 	gruppe int   // Gruppe der gezogenen Zeile (0 ohne): in ihrem eigenen Kasten darf sie umgeordnet werden
 	startY float32
 	zieht  bool
-	slot   int // Einfügestelle in der Liste (0 = über der obersten Zeile), nur beim Ziehen
-	linieY int // Lage der Einfügelinie im Fenster
+	ziel   ebenenZiel // Stelle unter dem Zeiger, nur beim Ziehen
+	// aendert: Das Ablegen am Ziel änderte etwas; sonst keine Linie und kein Schritt (F-1284).
+	aendert bool
+}
+
+// ebenenZiel ist eine Stelle, an der eine gezogene Zeile oder ein Block landen kann (ADR-0032 Nachtrag 3 Punkt 2):
+// Einfügestelle slot in der Liste (0 = über der obersten Zeile), mit inGruppe die Gruppe, der eine einzelne Zeile dort
+// angehört (0: keine), fang die Höhe, an der der Zeiger sie nimmt, linie die Lage der Einfügelinie (Fensterpixel; auf:
+// keine Linie, die Zeile kommt auf eine eingeklappte Kopfzeile), kasten der Kasten, der beim Ablegen hervorgehoben ist.
+type ebenenZiel struct {
+	slot     int
+	gruppe   int
+	inGruppe bool
+	fang     int
+	linie    int
+	auf      bool
+	kasten   image.Rectangle
 }
 
 // knoepfe sind die Knöpfe des Abschnitts (Tastaturfokus, seitenKnoepfe.alle).
@@ -345,6 +360,10 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 	case pointer.Leave:
 		k.ueberHat = false
 	case pointer.Press:
+		if pe.Buttons == pointer.ButtonSecondary && an {
+			e.ebenenKontext(p)
+			return
+		}
 		if pe.Buttons != pointer.ButtonPrimary || !an {
 			return
 		}
@@ -394,7 +413,9 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 			case p.Y > k.liste.Max.Y-rand:
 				k.versatz = max(0, min(k.inhaltH-k.liste.Dy(), k.versatz+k.zeileH/3))
 			}
-			k.druck.slot, k.druck.linieY = k.slotBei(p.Y, len(e.s.Ebenen()), k.druck)
+			k.druck.ziel = zielBei(k.ebenenZiele(k.druck), p.Y)
+			// Eine einzelne Zeile bekommt die Gruppe des Ziels, auch 0 (heraus); ein Block behält seine.
+			k.druck.aendert = e.s.OrdnenAendert(k.druck.ids, k.druck.ziel.slot, k.druck.ziel.gruppe, !k.druck.block)
 		}
 	case pointer.Release:
 		d := k.druck
@@ -402,10 +423,39 @@ func (e *editor) ebenenZeiger(gtx layout.Context, pe pointer.Event, an bool) {
 		if !d.zieht || !an {
 			return
 		}
-		e.s.OrdneEbenen(d.ids, d.slot)
+		if !d.block && len(d.ids) == 1 {
+			e.s.OrdneEbeneIn(d.ids[0], d.ziel.slot, d.ziel.gruppe)
+			return
+		}
+		e.s.OrdneEbenen(d.ids, d.ziel.slot)
 	case pointer.Cancel:
 		k.druck = ebenenDruck{}
 	}
+}
+
+// ebenenKontext öffnet am Punkt p (Inhaltskoordinaten der Leiste) das Kontextmenü der Zeile darunter (ADR-0032
+// Nachtrag 3 Punkt 1): eine Ebene wie auf der Leinwand, eine Kopfzeile für die ganze Gruppe, das Bild ohne Auswahl.
+func (e *editor) ebenenKontext(p image.Point) {
+	k := &e.ebenen
+	z, ok := k.zeileBei(p)
+	if !ok {
+		return
+	}
+	k.druck, k.letzter.id, k.letzter.zeit = ebenenDruck{}, 0, 0
+	var offen, objekt bool
+	switch z.art {
+	case eintragZeile:
+		offen, objekt = e.s.KontextEbene(z.id), true
+	case eintragKopf:
+		offen, objekt = e.s.KontextGruppe(z.gruppe), true
+	case eintragBild:
+		offen = e.s.KontextBild()
+	}
+	if !offen {
+		return
+	}
+	k.letzteAuswahl = e.s.Auswahl // die Wahl kam aus der Liste: nicht blättern
+	e.kontextAmPunkt(p.Sub(image.Pt(0, e.seite.roll.rollen)), objekt, false)
 }
 
 // ebenenKopfDruck verarbeitet einen Druck auf die Kopfzeile eines Gruppenkastens (ADR-0032 Nachtrag 1 Punkt 5): Auge
@@ -448,40 +498,61 @@ func (k *ebenenLeiste) zeileBei(p image.Point) (ebenenZeileLage, bool) {
 	return ebenenZeileLage{}, false
 }
 
-// slotBei ist die Einfügestelle für den Zeiger bei y (Fensterpixel) und die Lage der Einfügelinie: über dem ersten
-// Eintrag, dessen Mitte unter y liegt; n (über dem Bild) unter allen. Ein Block (d.block) landet nur an Grenzen von
-// Einheiten (Kopfzeilen, Zeilen außerhalb von Kästen, Bild), sonst zerrisse er eine andere Gruppe; was gezogen wird,
-// zählt nicht als Ziel.
-func (k *ebenenLeiste) slotBei(y, n int, d ebenenDruck) (int, int) {
-	gezogen := map[int]bool{}
-	for _, id := range d.ids {
-		gezogen[id] = true
-	}
-	for _, z := range k.zeilen {
-		switch {
-		case z.art == eintragZeile && gezogen[z.id]:
-			continue
-		case z.art == eintragKopf && d.block && len(z.ids) > 0 && gezogen[z.ids[0]]:
-			continue
-		case d.block && z.art == eintragZeile && z.gruppe != 0:
-			continue
-		case !d.block && z.art == eintragZeile && z.gruppe != 0 && z.gruppe != d.gruppe:
-			continue // nicht ins Innere eines fremden Kastens (Kritik B-2; Ablegen in eine Gruppe folgt mit #424)
-		}
-		top := z.rahmen.Min.Y
-		for _, ka := range k.kaesten { // über einem Kasten: die Linie über dem Kasten
-			if z.art == eintragKopf && ka.gruppe == z.gruppe && ka.rahmen.Min.Y <= top && ka.rahmen.Max.Y > top {
-				top = ka.rahmen.Min.Y
+// ebenenZiele zählt die Stellen auf, an denen der Zug d landen kann (ADR-0032 Nachtrag 3 Punkte 2 und 3), von oben:
+// über jeder Zeile außerhalb von Kästen, über jedem Kasten und über dem Bild. Eine einzelne Zeile hat dazu im Inneren
+// jedes offenen Kastens Stellen über jedem Mitglied und unter dem letzten (sie wird dort Mitglied) und auf jeder
+// eingeklappten Kopfzeile (zuoberst in die Gruppe); über dem Kopf und unter dem Kasten liegt sie außerhalb. Ein Block
+// (d.block) landet nur zwischen Einheiten, sonst zerrisse er eine Gruppe.
+func (k *ebenenLeiste) ebenenZiele(d ebenenDruck) []ebenenZiel {
+	kastenVon := func(z ebenenZeileLage) image.Rectangle {
+		for _, ka := range k.kaesten {
+			if ka.gruppe == z.gruppe && ka.rahmen.Min.Y <= z.rahmen.Min.Y && ka.rahmen.Max.Y >= z.rahmen.Max.Y {
+				return ka.rahmen
 			}
 		}
-		if y < (z.rahmen.Min.Y+z.rahmen.Max.Y)/2 {
-			return min(z.slot, n), top
+		return z.rahmen
+	}
+	var ziele []ebenenZiel
+	for i, z := range k.zeilen {
+		switch {
+		case z.art == eintragBild, z.art == eintragZeile && z.gruppe == 0:
+			ziele = append(ziele, ebenenZiel{slot: z.slot, fang: z.rahmen.Min.Y, linie: z.rahmen.Min.Y})
+		case z.art == eintragKopf:
+			ka := kastenVon(z)
+			ziele = append(ziele, ebenenZiel{slot: z.slot, fang: ka.Min.Y, linie: ka.Min.Y})
+			if !d.block && k.eingeklappt[z.gruppe] { // auf die eingeklappte Kopfzeile: zuoberst in die Gruppe
+				ziele = append(ziele, ebenenZiel{slot: z.slot, gruppe: z.gruppe, inGruppe: true, auf: true,
+					fang: (z.rahmen.Min.Y + z.rahmen.Max.Y) / 2, linie: z.rahmen.Min.Y, kasten: ka})
+			}
+		case !d.block: // Mitglied im offenen Kasten
+			ka := kastenVon(z)
+			ziele = append(ziele, ebenenZiel{slot: z.slot, gruppe: z.gruppe, inGruppe: true, fang: z.rahmen.Min.Y,
+				linie: z.rahmen.Min.Y, kasten: ka})
+			if i+1 >= len(k.zeilen) || k.zeilen[i+1].art != eintragZeile || k.zeilen[i+1].gruppe != z.gruppe {
+				// Unter dem letzten Mitglied, noch im Kasten: Das untere Viertel der Zeile fängt, die Linie steht im
+				// Abstand zum Kastenrand.
+				ziele = append(ziele, ebenenZiel{slot: z.slot + 1, gruppe: z.gruppe, inGruppe: true,
+					fang: z.rahmen.Max.Y - z.rahmen.Dy()/4, linie: ka.Max.Y, kasten: ka})
+			}
 		}
 	}
-	if len(k.zeilen) > 0 {
-		return n, k.zeilen[len(k.zeilen)-1].rahmen.Max.Y
+	return ziele
+}
+
+// zielBei ist das Ziel, dessen Fanghöhe y am nächsten liegt (bei Gleichstand das obere).
+func zielBei(ziele []ebenenZiel, y int) ebenenZiel {
+	var best ebenenZiel
+	abstand := -1
+	for _, z := range ziele {
+		a := z.fang - y
+		if a < 0 {
+			a = -a
+		}
+		if abstand < 0 || a < abstand {
+			best, abstand = z, a
+		}
 	}
-	return n, k.liste.Min.Y
+	return best
 }
 
 // abschnittKopf zeichnet eine einklappbare Überschrift (Versalien, Dreieck) über die Breite und liefert ihre Höhe.
@@ -669,9 +740,14 @@ func (e *editor) zeichneEbenen(gtx layout.Context, x, y, breite, spalte, unten i
 			delete(k.eingeklappt, g)
 		}
 	}
-	if k.druck.zieht { // Einfügestelle
-		ly := k.druck.linieY - m.abstand/2
-		paint.FillShape(gtx.Ops, farbeAkzent, clip.Rect(image.Rect(k.liste.Min.X, ly-gtx.Dp(1), k.liste.Max.X, ly+gtx.Dp(1))).Op())
+	if d := k.druck; d.zieht && d.aendert { // Einfügestelle; ohne Änderung keine (F-1284)
+		if d.ziel.inGruppe && d.ziel.gruppe != 0 { // der Kasten, in den die Zeile kommt
+			rahmen(gtx.Ops, d.ziel.kasten, gtx.Dp(2), farbeAkzent)
+		}
+		if !d.ziel.auf {
+			ly := d.ziel.linie - m.abstand/2
+			paint.FillShape(gtx.Ops, farbeAkzent, clip.Rect(image.Rect(k.liste.Min.X, ly-gtx.Dp(1), k.liste.Max.X, ly+gtx.Dp(1))).Op())
+		}
 	}
 	// Ereignisfläche der Liste: unter den Feldern der Zeile (Namensfeld), weil vorher angemeldet.
 	ec := clip.Rect(k.liste).Push(gtx.Ops)

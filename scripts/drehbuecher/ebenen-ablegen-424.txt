@@ -1,0 +1,75 @@
+# Sichtprobe ADR-0032 Nachtrag 3 (Karte #424): Kontextmenü an Zeilen der Ebenenliste, Einfügelinie nur bei Änderung
+# (F-1284), Ablegen in eine Gruppe und heraus.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/ebenen-ablegen-424.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1. Aufbau wie ebenen-314.txt: von unten Pfeil, Rechteck, Nummer, Text; Pfeil und Nummer
+# gruppiert. Liste danach: Text y 640–678, Kopf 686–708, Nummer 710–750, Pfeil 754–795, Rechteck 800–838, Bild 845–884.
+# Erwartet:
+#  01 Rechtsklick auf die Zeile Rechteck: Rechteck gewählt (Zeile grün), Kontextmenü des Objekts am Klickpunkt
+#     (Ausschneiden … Ebene ausblenden, Sperren, Umbenennen …)
+#  02 Rechtsklick auf die Kopfzeile: Gruppe gewählt, Menü mit „Gruppierung aufheben“
+#  03 Rechteck-Zeile gezogen über die Zeile Pfeil: oranger Rahmen um den Gruppenkasten, orange Linie zwischen Nummer
+#     und Pfeil
+#  04 losgelassen: Kasten „Gruppe · 3 Objekte“ mit Nummer, Rechteck, Pfeil
+#  05 Nummer (jetzt y 710–750) über das Bild gezogen: Linie über dem Bild, kein Kastenrahmen
+#  06 losgelassen: Kasten „Gruppe · 2 Objekte“ (Rechteck, Pfeil), Nummer allein über dem Bild
+#  07 Kopfzeile nur 8 px gezogen: keine Linie (F-1284)
+warte 800
+taste A
+ziehe 300 300 600 420
+warte 200
+taste R
+ziehe 650 250 900 450
+warte 200
+taste N
+klick 520 620
+warte 200
+taste T
+klick 300 680
+warte 200
+schreibe Achtung
+taste Enter
+warte 400
+taste V
+klick 450 360
+taste-halten Umschalt
+klick 520 620
+taste-loslassen Umschalt
+warte 200
+taste Strg+G
+warte 400
+klick 1370 80
+warte 200
+klick 1350 374
+warte 400
+rechtsklick 1450 819
+warte 400
+foto 01-menue-zeile
+taste Escape
+warte 200
+rechtsklick 1450 697
+warte 400
+foto 02-menue-kopf
+taste Escape
+warte 200
+druecke 1450 819
+bewege 1450 790 4
+bewege 1450 757 4
+warte 300
+foto 03-ziehen-in-gruppe
+loslassen
+warte 400
+foto 04-in-gruppe
+druecke 1450 730
+bewege 1450 800 4
+bewege 1450 890 6
+warte 300
+foto 05-ziehen-heraus
+loslassen
+warte 400
+foto 06-heraus
+druecke 1450 697
+bewege 1450 705 4
+warte 300
+foto 07-kleiner-zug-ohne-linie
+loslassen
+warte 300

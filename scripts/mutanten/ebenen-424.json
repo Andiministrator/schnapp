@@ -1,0 +1,142 @@
+[
+  {
+    "name": "EL1 Kontext der Zeile ohne Werkzeug Auswählen (Karte #424)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Werkzeug != WerkzeugAuswahl {\n\t\ts.SetzeWerkzeug(WerkzeugAuswahl)\n\t}\n\tif s.IstGewaehlt(id) {",
+    "neu": "\tif s.IstGewaehlt(id) {"
+  },
+  {
+    "name": "EL2 Kontext der Zeile wählt immer allein (Karte #424)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.IstGewaehlt(id) {\n\t\ts.setzeAuswahl(id, s.Gewaehlt())",
+    "neu": "\tif false {\n\t\ts.setzeAuswahl(id, s.Gewaehlt())"
+  },
+  {
+    "name": "EL3 Kontext der Zeile wählt die Zeile nicht (Karte #424)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\t} else {\n\t\ts.waehleNur(id)\n\t}",
+    "neu": "\t} else {\n\t}"
+  },
+  {
+    "name": "EL4 Kontext des Bilds behält die Auswahl (Karte #424)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.waehleNur(0)\n\treturn true\n}",
+    "neu": "\treturn true\n}"
+  },
+  {
+    "name": "EL5 Kontext der Kopfzeile wählt die Gruppe nicht (Karte #424)",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "if !s.kontextVorbereiten() || !s.WaehleGruppe(g) {",
+    "neu": "if !s.kontextVorbereiten() {"
+  },
+  {
+    "name": "EL6 Ablegen ohne Aufräumen der Restgruppe (Karte #424)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tfor _, o := range s.mitAufgeraeumt(neu) {\n\t\t\tersetzt[o.Kennung()] = o\n\t\t}\n\t\tfor i, o := range folge {",
+    "neu": "\t\tfor _, o := range neu {\n\t\t\tersetzt[o.Kennung()] = o\n\t\t}\n\t\tfor i, o := range folge {"
+  },
+  {
+    "name": "EL7 Ablegen in eine Gruppe ohne zwei Mitglieder (Karte #424)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "if inGruppe && gruppe != 0 && s.gruppenGroesse()[gruppe] < 2 {",
+    "neu": "if inGruppe && gruppe != 0 && s.gruppenGroesse()[gruppe] < 0 {"
+  },
+  {
+    "name": "EL8 Ablegen meldet immer eine Änderung (F-1284)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn folge, !gleicheFolge(os, folge)",
+    "neu": "\treturn folge, true"
+  },
+  {
+    "name": "EL9 Gruppe beim Ablegen nicht gesetzt (Karte #424)",
+    "datei": "internal/canvas/ebenenbloecke.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif inGruppe && o.Ebenenwerte().Gruppe != gruppe {",
+    "neu": "\t\tif false && o.Ebenenwerte().Gruppe != gruppe {"
+  },
+  {
+    "name": "EL10 Neuordnen hält wieder vom Anfang an (F-1285)",
+    "datei": "internal/document/neuordnen.go",
+    "paket": "./internal/document",
+    "alt": "\tfor von < bis && alt[von].Kennung() == neu[von].Kennung()",
+    "neu": "\tfor false && alt[von].Kennung() == neu[von].Kennung()"
+  },
+  {
+    "name": "EL11 Neuordnen hält wieder bis zum Ende (F-1285)",
+    "datei": "internal/document/neuordnen.go",
+    "paket": "./internal/document",
+    "alt": "\tfor bis > von && alt[bis-1].Kennung() == neu[bis-1].Kennung()",
+    "neu": "\tfor false && alt[bis-1].Kennung() == neu[bis-1].Kennung()"
+  },
+  {
+    "name": "EL12 Spanne vergleicht nur Kennungen (F-1285)",
+    "datei": "internal/document/neuordnen.go",
+    "paket": "./internal/document",
+    "alt": "\tfor bis > von && alt[bis-1].Kennung() == neu[bis-1].Kennung() && Gleich(alt[bis-1], neu[bis-1]) {",
+    "neu": "\tfor bis > von && alt[bis-1].Kennung() == neu[bis-1].Kennung() {"
+  },
+  {
+    "name": "EL13 Rechtsklick in der Liste ohne Wirkung (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif pe.Buttons == pointer.ButtonSecondary && an {",
+    "neu": "\t\tif false && an {"
+  },
+  {
+    "name": "EL14 Loslassen nimmt die Gruppe des Ziels nicht (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !d.block && len(d.ids) == 1 {",
+    "neu": "\t\tif false && len(d.ids) == 1 {"
+  },
+  {
+    "name": "EL15 Einfügelinie auch ohne Änderung (F-1284)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tk.druck.aendert = e.s.OrdnenAendert(",
+    "neu": "\t\t\tk.druck.aendert = true || e.s.OrdnenAendert("
+  },
+  {
+    "name": "EL16 Block bekommt Ziele im Kasten (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase !d.block: // Mitglied im offenen Kasten",
+    "neu": "\t\tcase true: // Mitglied im offenen Kasten"
+  },
+  {
+    "name": "EL17 kein Ziel auf der eingeklappten Kopfzeile (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif !d.block && k.eingeklappt[z.gruppe] {",
+    "neu": "\t\t\tif false && k.eingeklappt[z.gruppe] {"
+  },
+  {
+    "name": "EL18 kein Ziel unter dem letzten Mitglied (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif i+1 >= len(k.zeilen) || k.zeilen[i+1].art != eintragZeile || k.zeilen[i+1].gruppe != z.gruppe {",
+    "neu": "\t\t\tif i < 0 && (k.zeilen[i+1].art != eintragZeile || k.zeilen[i+1].gruppe != z.gruppe) {"
+  },
+  {
+    "name": "EL19 zielBei nimmt das erste statt des nächsten (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif abstand < 0 || a < abstand {",
+    "neu": "\t\tif abstand < 0 {"
+  },
+  {
+    "name": "EL20 Kopfzeile öffnet das Menü des Bilds (Karte #424)",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\toffen, objekt = e.s.KontextGruppe(z.gruppe), true",
+    "neu": "\t\toffen, objekt = e.s.KontextGruppe(z.gruppe), false"
+  }
+]

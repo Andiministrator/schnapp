@@ -257,22 +257,67 @@ func ordneEbenen(os []document.Objekt, ids []int, slot int) []document.Objekt {
 }
 
 // OrdneEbenen bringt die Objekte ids (eine Zeile oder ein Gruppenblock der Ebenenliste) an die Stelle slot der Liste
-// (von oben gezählt, ADR-0032 Nachtrag 1 Punkt 5), als ein Schritt.
+// (von oben gezählt, ADR-0032 Nachtrag 1 Punkt 5), als ein Schritt; ihre Gruppen bleiben.
 func (s *Sitzung) OrdneEbenen(ids []int, slot int) bool {
-	if len(ids) == 0 || !s.ebenenBereit() {
+	if !s.ebenenBereit() {
 		return false
 	}
+	folge, ok := s.ordneFolge(ids, slot, 0, false)
+	return ok && s.neuordnenAlsSchritt(folge)
+}
+
+// OrdneEbeneIn bringt die Zeile id an die Stelle slot der Liste und macht sie zum Mitglied der Gruppe gruppe (0: keine
+// Gruppe), als ein Schritt (ADR-0032 Nachtrag 3 Punkt 3). Bleibt ihre alte Gruppe mit einem Mitglied zurück, verliert
+// es die Kennung im selben Schritt.
+func (s *Sitzung) OrdneEbeneIn(id, slot, gruppe int) bool {
+	if !s.ebenenBereit() {
+		return false
+	}
+	folge, ok := s.ordneFolge([]int{id}, slot, gruppe, true)
+	return ok && s.neuordnenAlsSchritt(folge)
+}
+
+// OrdnenAendert meldet, ob das Ablegen der Zeilen ids an slot (mit gruppe, falls inGruppe) etwas änderte: Ohne Änderung
+// zeigt die Liste keine Einfügelinie (F-1284).
+func (s *Sitzung) OrdnenAendert(ids []int, slot, gruppe int, inGruppe bool) bool {
+	_, ok := s.ordneFolge(ids, slot, gruppe, inGruppe)
+	return ok
+}
+
+// ordneFolge ist die Folge nach dem Ablegen; ok ist falsch, wenn sich nichts änderte oder ein Objekt fehlt. Mit
+// inGruppe bekommen die ids die Gruppe gruppe (nur eine bestehende, wirksame Gruppe oder 0).
+func (s *Sitzung) ordneFolge(ids []int, slot, gruppe int, inGruppe bool) ([]document.Objekt, bool) {
+	if len(ids) == 0 {
+		return nil, false
+	}
+	var neu []document.Objekt
 	for _, id := range ids {
-		if _, ok := s.D.Objekt(id); !ok {
-			return false
+		o, ok := s.D.Objekt(id)
+		if !ok {
+			return nil, false
 		}
+		if inGruppe && o.Ebenenwerte().Gruppe != gruppe {
+			neu = append(neu, mitGruppe(o, gruppe))
+		}
+	}
+	if inGruppe && gruppe != 0 && s.gruppenGroesse()[gruppe] < 2 {
+		return nil, false // keine neue Gruppe aus der Liste: nur in bestehende
 	}
 	os := s.D.Objekte()
 	folge := ordneEbenen(os, ids, slot)
-	if gleicheFolge(os, folge) {
-		return false
+	if len(neu) > 0 {
+		ersetzt := map[int]document.Objekt{}
+		for _, o := range s.mitAufgeraeumt(neu) {
+			ersetzt[o.Kennung()] = o
+		}
+		for i, o := range folge {
+			if r, ok := ersetzt[o.Kennung()]; ok {
+				folge[i] = r
+			}
+		}
+		return folge, true
 	}
-	return s.neuordnenAlsSchritt(folge)
+	return folge, !gleicheFolge(os, folge)
 }
 
 // WaehleGruppe wählt die ganze Gruppe g (Kopfzeile des Kastens); Hauptauswahl wird das oberste Mitglied.

@@ -115,7 +115,7 @@
     "name": "EB17 Neuordnen ohne Schritt bei Gleichem (Karte #314)",
     "datei": "internal/document/neuordnen.go",
     "paket": "./internal/document",
-    "alt": "\tif !gleich {",
-    "neu": "\tif !gleich || true {"
+    "alt": "geaenderteSpanne(d.objekte, neu); von < bis {",
+    "neu": "geaenderteSpanne(d.objekte, neu); von <= bis {"
   }
 ]

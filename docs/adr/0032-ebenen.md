@@ -148,3 +148,30 @@ jede Ebene als eigene Zeile mit fester Spaltenordnung, Miniatur, Kennzeichen der
    Gruppen, die es gibt, und nicht über einen Wechsel der Aufnahme (B-6); jede Wahl aus der Liste blättert nicht weg
    vom Zeiger (P-1); der Kopf liest denselben Stand wie die Zeilen (P-3).
 5. Offen: Einfügelinie eines Blockzugs (B-7) mit Karte #424; Speicher des Neuordnens im Verlauf (P-2) als F-1285.
+
+## Nachtrag 3 (03.12.2026): Kontextmenü, Einfügelinie, Ablegen in eine Gruppe (Karte #424)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Umfang aus Nachtrag 1 Punkt 9, von Andi am 02.12.2026 mit „alle Vorschläge
+umsetzen“ abgenommen).
+
+1. **Rechtsklick auf eine Zeile** wählt sie wie ein Rechtsklick auf der Leinwand (ADR-0038): eine schon gewählte wird
+   Hauptauswahl und die übrigen bleiben gewählt, sonst steht sie allein; das Werkzeug wird Auswählen. Danach öffnet
+   dasselbe Kontextmenü wie auf der Leinwand (`listeKontext`, Einträge des Objekts) am Klickpunkt. Rechtsklick auf
+   eine Kopfzeile wählt die Gruppe und öffnet das Menü des Objekts (mit „Ungroup“), auf das Bild das Menü des Bilds
+   ohne Auswahl. Eine laufende Texteingabe wird bestätigt, Pipette und Bereichsmodus enden wie beim Rechtsklick auf
+   der Leinwand. Gesperrte und ausgeblendete Zeilen öffnen ihr Menü ebenso (Entsperren, Einblenden stehen darin).
+2. **Einfügelinie:** Beim Ziehen steht eine orange Linie an der Stelle, an der die Zeile bzw. der Block landet. Die
+   möglichen Stellen sind ausdrücklich aufgezählt (`ebenenZiele`), der Zeiger nimmt die nächste. **Würde das Ablegen
+   nichts ändern** (eigene Stelle, gleiche Gruppe), steht keine Linie da (F-1284).
+3. **Ablegen in eine Gruppe** (ADR-0044): Eine einzelne Zeile hat im Inneren jedes offenen Kastens Stellen über jedem
+   Mitglied und unter dem letzten; dort abgelegt wird sie Mitglied dieser Gruppe. Über einer eingeklappten Kopfzeile
+   (mittleres Drittel) abgelegt kommt sie zuoberst in die Gruppe. Stellen über dem Kopf und unter dem Kasten liegen
+   außerhalb: dort abgelegt verlässt ein Mitglied seine Gruppe. Bleibt eine Gruppe dabei mit einem Mitglied zurück,
+   verliert es die Kennung im selben Schritt (wie F-962). Der Zielkasten trägt während des Ziehens einen orangen
+   Rahmen. Ein Block (Kopfzeile) landet weiter nur zwischen Einheiten; Gruppen in Gruppen gibt es nicht.
+   Umordnen und Gruppenwechsel sind **ein** Rückgängig-Schritt (`canvas.Sitzung.OrdneEbenenIn`).
+4. **Neuordnen hält nur den geänderten Abschnitt** (F-1285): Der Schritt von `document.Neuordnen` merkt sich die
+   Spanne `[von, bis)` der Stapelfolge, in der sich Stelle oder Objekt ändern, und nur deren Objekte vorher und
+   nachher. Ein Blockschritt einer Gruppe (Strg+Bild↑ in Tastenwiederholung) hält damit Gruppe plus Nachbarn statt
+   zweimal die ganze Liste. Ein Zug von ganz oben nach ganz unten hält weiterhin die ganze Spanne — das ist die
+   Änderung selbst.

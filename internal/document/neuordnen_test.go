@@ -56,3 +56,67 @@ func TestNeuordnen(t *testing.T) {
 		}
 	}
 }
+
+// F-1285 (ADR-0032 Nachtrag 3 Punkt 4): Der Schritt hält nur die geänderte Spanne; Rückgängig und Wiederholen stellen
+// die ganze Liste her, auch wenn ein Objekt in der Spanne sich ändert und an den Rändern Gleiches steht.
+func TestNeuordnenHaeltNurSpanne(t *testing.T) {
+	d, err := Neu(testbild(40, 30))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := range 10 {
+		if _, err := d.Hinzufuegen(Kasten{Bereich: R(Pt(float64(i), 0), Pt(float64(i+5), 5)), Strich: Strich{Breite: 1}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	alt := d.Objekte()
+	neu := append([]Objekt(nil), alt...)
+	neu[4], neu[5] = neu[5], neu[4] // Stellen 4 und 5 tauschen, 6 ändert sich nur im Objekt
+	k := neu[6].(Kasten)
+	k.Ebene.Gruppe = 3
+	neu[6] = k
+	if err := d.Neuordnen(neu); err != nil {
+		t.Fatal(err)
+	}
+	b, ok := d.verlauf.erledigt[len(d.verlauf.erledigt)-1].b.(neuordnen)
+	if !ok || b.von != 4 || len(b.vorher) != 3 || len(b.nachher) != 3 {
+		t.Fatalf("Schritt hält %d ab %d, Spanne 4..7 erwartet", len(b.vorher), b.von)
+	}
+	kennungen := func(os []Objekt) (k []int) {
+		for _, o := range os {
+			k = append(k, o.Kennung())
+		}
+		return k
+	}
+	gleich := func(a, b []Objekt) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		for i := range a {
+			if a[i].Kennung() != b[i].Kennung() || !Gleich(a[i], b[i]) {
+				return false
+			}
+		}
+		return true
+	}
+	if !gleich(d.Objekte(), neu) {
+		t.Fatalf("nach Neuordnen %v", kennungen(d.Objekte()))
+	}
+	if d.Rueckgaengig() != nil || !gleich(d.Objekte(), alt) {
+		t.Fatalf("zurück %v, erwartet %v", kennungen(d.Objekte()), kennungen(alt))
+	}
+	if d.Wiederholen() != nil || !gleich(d.Objekte(), neu) {
+		t.Fatalf("wiederholt %v", kennungen(d.Objekte()))
+	}
+	// nur ein Objekt am Ende geändert: Spanne der Länge 1
+	neu2 := d.Objekte()
+	k9 := neu2[9].(Kasten)
+	k9.Ebene.Gruppe = 5
+	neu2[9] = k9
+	if err := d.Neuordnen(neu2); err != nil {
+		t.Fatal(err)
+	}
+	if b := d.verlauf.erledigt[len(d.verlauf.erledigt)-1].b.(neuordnen); b.von != 9 || len(b.vorher) != 1 {
+		t.Errorf("Spanne %d+%d, erwartet 9+1", b.von, len(b.vorher))
+	}
+}

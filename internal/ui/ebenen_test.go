@@ -88,7 +88,7 @@ func TestEbenenLeisteZiehenUndKnoepfe(t *testing.T) {
 	l.setle()
 	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(float32(b.X), float32(b.Y))})
 	l.setle()
-	if !eb.druck.zieht || eb.druck.slot != 2 {
+	if !eb.druck.zieht || eb.druck.ziel.slot != 2 {
 		t.Fatalf("Ziehen: %+v", eb.druck)
 	}
 	l.r.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(float32(b.X), float32(b.Y))})
