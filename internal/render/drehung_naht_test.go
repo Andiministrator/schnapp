@@ -4,8 +4,8 @@ package render
 
 import (
 	"image"
-	"math"
 	"image/color"
+	"math"
 	"strings"
 	"testing"
 	"unicode/utf8"
