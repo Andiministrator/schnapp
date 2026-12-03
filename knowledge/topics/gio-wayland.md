@@ -30,6 +30,10 @@ Gio-Quelltext im Go-Modulcache (`go list -m -f '{{.Dir}}' gioui.org`) und eigene
 - Zeigerbild bei wechselnder Skala neu laden (F-78, ADR-0015 Nachtrag 1; jeder Skalenwechsel läuft über `updateOutputs` → `updateCursor`, auch bei ruhendem Zeiger im Fenster); ein Thema-Bild, dessen Größe nicht durch die Puffer-Skala teilbar ist, zeigt der Zeiger über einen eigenen `wp_viewport` in logischer Größe statt doppelt groß (F-123, Sprint 10; ohne Viewporter bleibt Puffer-Skala 1); `wp_viewporter` und `wp_fractional_scale_manager_v1` werden mit der Verbindung zerstört (F-42); Bild-MIME-Typen in der Zwischenablage
   (`writeClipboard` bietet bei `image/…` genau diesen Typ an, `gio_onDataSourceSend` schreibt in einer Schleife bis
   alles übergeben ist, ADR-0015 Nachtrag 2).
+- **Minimieren (ADR-0046 Nachtrag 3, 03.12.2026):** Gio hob `Minimized` nur bei `wl_surface.enter` auf. KWin schickt
+  das beim Zurückholen über die Taskleiste nicht, ein zweites `ActionMinimize` blieb wirkungslos. Der Patch setzt den
+  Modus beim Tastaturfokus (`gio_onKeyboardEnter`) auf `Windowed`. KWin blendet ein minimiertes Fenster ohne
+  merkliche Animation aus (< 150 ms gemessen).
 - **Multiplizieren (ADR-0048, 28.11.2026):** Gio mischt nur „über“. Eine Deckkraft-Ebene (`paint.PushOpacity`) zeichnet
   Gio aber erst in eine eigene Textur und blittet sie dann (`drawLayers` ersetzt die Ops der Ebene durch ein
   Textur-Op). Dort setzt der Patch an: `paint.PushMultiply` schreibt ein Byte mehr an den Deckkraft-Op

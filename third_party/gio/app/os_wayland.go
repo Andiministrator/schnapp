@@ -1547,6 +1547,11 @@ func gio_onKeyboardEnter(data unsafe.Pointer, keyboard *C.struct_wl_keyboard, se
 	s.keyboardFocus = w
 	s.disp.repeat.Stop(0)
 	w.config.Focused = true
+	if w.config.Mode == Minimized {
+		// Schnapp patch (Karte #395): a minimized window gets no keyboard focus, so it was brought back up. KWin sends
+		// no wl_surface.enter for that; without this the mode stayed Minimized and a second minimize did nothing.
+		w.config.Mode = Windowed
+	}
 	w.ProcessEvent(ConfigEvent{Config: w.config})
 }
 

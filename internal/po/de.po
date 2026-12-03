@@ -2271,8 +2271,8 @@ msgstr "Nicht verfügbar: Dieses Fenster läuft über eine geerbte Wayland-Verbi
 msgid "Could not start a new capture."
 msgstr "Neue Aufnahme ließ sich nicht starten."
 
-msgid "Starting a new capture…"
-msgstr "Neue Aufnahme startet …"
+msgid "Starting a new capture… This window is minimized; bring it back from the task bar."
+msgstr "Neue Aufnahme startet … Dieses Fenster ist minimiert; über die Taskleiste kommt es zurück."
 
 msgid "Ellipse"
 msgstr "Ellipse"

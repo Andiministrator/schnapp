@@ -5,7 +5,8 @@ package ui
 // Datei → „New capture“ (Strg+N, ADR-0046 Punkt 7): startet dasselbe Programm mit NeueAufnahmeArgument als abgelösten
 // Prozess.
 // Er nimmt auf wie der globale Kurzbefehl (Bereich als Voreinstellung, [capture] delay und cursor liest er selbst),
-// legt in der Bibliothek ab und öffnet ein eigenes Editorfenster; dieses Fenster bleibt, wie es ist.
+// legt in der Bibliothek ab und öffnet ein eigenes Editorfenster. Dieses Fenster minimiert sich vorher, damit es nicht
+// in der Aufnahme steht (ADR-0046 Nachtrag 3, Karte #395); zurück kommt es über die Taskleiste.
 
 import (
 	"os"
@@ -13,6 +14,8 @@ import (
 	"strconv"
 	"syscall"
 	"time"
+
+	"gioui.org/io/system"
 
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/wlclip"
@@ -84,6 +87,10 @@ func (e *editor) neueAufnahme(sek int) {
 	}
 	programm, err := neueAufnahmeProgramm()
 	if err == nil {
+		// Erst minimieren, dann starten (ADR-0046 Nachtrag 3): KWin blendet das Fenster aus, bevor der neue Prozess
+		// seine erste Aufnahme hat (gemessen < 150 ms, dazu Start und Aufnahme ~80 ms). Scheitert der Start, bleibt es
+		// minimiert; die Fußzeile sagt es, sobald es zurück ist.
+		e.minimieren()
 		err = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))
 	}
 	if err != nil {
@@ -92,5 +99,16 @@ func (e *editor) neueAufnahme(sek int) {
 		return
 	}
 	e.neuGestartet = time.Now()
-	e.meldeNebenbei(i18n.T("Starting a new capture…"), false)
+	e.meldeNebenbei(i18n.T("Starting a new capture… This window is minimized; bring it back from the task bar."), false)
+}
+
+// minimieren minimiert das Fenster in der eigenen Schleife (Naht perform für Tests ohne Fenster).
+func (e *editor) minimieren() {
+	if e.perform != nil {
+		e.perform(system.ActionMinimize)
+		return
+	}
+	if e.w != nil {
+		e.w.Perform(system.ActionMinimize)
+	}
 }

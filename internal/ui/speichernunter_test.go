@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/io/system"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
@@ -332,13 +333,26 @@ func TestNeueAufnahmeStartetEigenenProzess(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
 	kastenDazu(t, l.e.s.D)
 	gestartet := mitNeuerAufnahme(t, nil)
+	var aktionen []system.Action
+	var startsBeimMinimieren []int
+	l.e.perform = func(a system.Action) {
+		aktionen = append(aktionen, a)
+		startsBeimMinimieren = append(startsBeimMinimieren, len(*gestartet))
+	}
 	titel := l.e.titel
 	l.taste("N", key.ModShortcut)
 	l.bild()
 	if len(*gestartet) != 1 || (*gestartet)[0] != "/pfad/zu/schnapp" {
 		t.Fatalf("gestartet %v", *gestartet)
 	}
-	// Das Fenster bleibt, wie es ist.
+	// Vor dem Start minimiert (ADR-0046 Nachtrag 3, Karte #395), und die Fußzeile sagt, wie es zurückkommt.
+	if !slices.Equal(aktionen, []system.Action{system.ActionMinimize}) || startsBeimMinimieren[0] != 0 {
+		t.Errorf("Aktionen %v, Starts beim Minimieren %v", aktionen, startsBeimMinimieren)
+	}
+	if !strings.Contains(l.e.meldung.Text, "task bar") {
+		t.Errorf("Meldung %q", l.e.meldung.Text)
+	}
+	// Das Fenster bleibt sonst, wie es ist.
 	if l.e.titel != titel || !l.e.s.Geaendert() || l.e.meldung.Fehler {
 		t.Errorf("Fenster verändert: Titel %q, geändert %v, Meldung %q", l.e.titel, l.e.s.Geaendert(), l.e.meldung.Text)
 	}
@@ -372,6 +386,8 @@ func TestNeueAufnahmeFehlerUndGeerbterSocket(t *testing.T) {
 		t.Errorf("Startfehler: %q", l.e.meldung.Text)
 	}
 	gestartet := mitNeuerAufnahme(t, nil)
+	var aktionen []system.Action
+	l.e.perform = func(a system.Action) { aktionen = append(aktionen, a) }
 	t.Setenv("WAYLAND_SOCKET", "3")
 	en := eintragVon(l.e.menueEintraegeRoh(menueDatei), aktNeueAufnahme)
 	if en.an || en.erklaerung == "" {
@@ -379,8 +395,8 @@ func TestNeueAufnahmeFehlerUndGeerbterSocket(t *testing.T) {
 	}
 	l.taste("N", key.ModShortcut)
 	l.bild()
-	if len(*gestartet) != 0 {
-		t.Errorf("mit WAYLAND_SOCKET gestartet")
+	if len(*gestartet) != 0 || len(aktionen) != 0 {
+		t.Errorf("mit WAYLAND_SOCKET gestartet %d, minimiert %v", len(*gestartet), aktionen)
 	}
 }
 

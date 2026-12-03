@@ -294,5 +294,19 @@
     "paket": "./internal/ui",
     "alt": "func stderrWeitergeben(debug, pipe bool) bool { return debug && !pipe }",
     "neu": "func stderrWeitergeben(debug, pipe bool) bool { return debug }"
+  },
+  {
+    "name": "NA12 kein Minimieren vor der neuen Aufnahme (Karte #395)",
+    "datei": "internal/ui/neueaufnahme.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.minimieren()\n\t\terr = neueAufnahmeStart(",
+    "neu": "\t\terr = neueAufnahmeStart("
+  },
+  {
+    "name": "NA13 Minimieren erst nach dem Start (Karte #395)",
+    "datei": "internal/ui/neueaufnahme.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.minimieren()\n\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n",
+    "neu": "\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n\t\te.minimieren()\n"
   }
 ]

@@ -63,7 +63,7 @@ entsteht je Monitor vor dem Editor, danach legt `cmd/schnapp` ab und öffnet den
      verwalten. Ein zweiter Prozess braucht nichts davon und ist derselbe Weg wie der Kurzbefehl.
    - Das offene Fenster ist in der Aufnahme zu sehen, wenn es im Bereich liegt. Es vorher zu minimieren (Gio kann
      `xdg_toplevel.set_minimized`) braucht eine Messung in der echten Sitzung (Zeit bis KWin es ausgeblendet hat) und
-     kommt als eigene Karte; bis dahin hilft die Verzögerung.
+     kommt als eigene Karte; bis dahin hilft die Verzögerung. — *Seit Nachtrag 3 minimiert es sich vorher.*
    - Mit geerbtem `WAYLAND_SOCKET` fände der neue Prozess den Compositor nicht sicher (wie der Halter der
      Zwischenablage, ADR-0024 Nachtrag 5): Der Eintrag ist dann grau mit Erklärung. Scheitert der Start, sagt es die
      Fußzeile. Bei offener Bibliotheksansicht geht es.
@@ -126,3 +126,22 @@ entsteht je Monitor vor dem Editor, danach legt `cmd/schnapp` ab und öffnet den
 3. **Rechte (F-1021):** Eine neue Kopie entsteht mit 0600; ein bestätigt ersetztes Ziel behält seine Rechte. Das README
    sagt beides.
 4. Testlücken des Verify (F-1020) und Doku-Nachzug (F-1022) — ohne Änderung der Entscheidung.
+
+## Nachtrag 3 (03.12.2026): Fenster vor der neuen Aufnahme minimieren (Karte #395)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Messung Andi, 03.12.2026, echte Plasma-Sitzung: Nach `set_minimized` zeigt
+schon die erste Aufnahme des ganzen Bildschirms (fertig nach 144 ms) das Editorfenster nicht mehr. KWin blendet ohne
+Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller Monitore (~80 ms) bis zum Overlay.
+
+1. **Immer minimieren, ohne Einstellung:** Strg+N und „New capture in N s“ minimieren das Fenster, bevor sie den neuen
+   Prozess starten (`editor.minimieren` über `system.ActionMinimize`, Naht `perform`). Das Kind wartet nicht extra.
+   Wer das Editorfenster aufnehmen will, nimmt den globalen Kurzbefehl.
+2. **Zurück über die Taskleiste:** Unter Wayland kann ein Programm ein minimiertes Fenster nicht selbst zurückholen.
+   Die Fußzeile sagt es („This window is minimized; bring it back from the task bar.“), sichtbar, sobald das Fenster
+   zurück ist. Scheitert der Start, bleibt das Fenster minimiert und die Fußzeile meldet den Fehler. Das ist selten:
+   Das eigene Programm ist vorher gefunden.
+3. **Gio-Patch:** Gio führt den Zustand „minimiert“ selbst und hob ihn nur bei `wl_surface.enter` auf. Das schickt
+   KWin beim Zurückholen nicht, also blieb ein zweites Minimieren wirkungslos. Der Patch hebt ihn auch beim
+   Tastaturfokus auf (`gio_onKeyboardEnter`): Ein minimiertes Fenster bekommt keinen Fokus. Ohne Compositor ist das
+   nicht testbar; Echtprobe gebündelt mit Andi.
+4. Gesperrt bleibt alles wie in Punkt 7: Mit geerbtem `WAYLAND_SOCKET` wird weder minimiert noch gestartet.

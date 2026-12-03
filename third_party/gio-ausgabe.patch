@@ -342,7 +342,7 @@ index 4db5b0b..e3b37fc 100644
  
  const struct wl_seat_listener gio_seat_listener = {
 diff --git a/app/os_wayland.go b/app/os_wayland.go
-index 3c893a7..bf01263 100644
+index 3c893a7..10550dc 100644
 --- a/app/os_wayland.go
 +++ b/app/os_wayland.go
 @@ -10,11 +10,14 @@ import (
@@ -942,7 +942,19 @@ index 3c893a7..bf01263 100644
  	C.wl_surface_attach(w.cursor.surf, buf, 0, 0)
  	C.wl_surface_damage(w.cursor.surf, 0, 0, C.int32_t(img.width), C.int32_t(img.height))
  	C.wl_surface_commit(w.cursor.surf)
-@@ -1573,12 +1861,21 @@ func (w *window) destroy() {
+@@ -1259,6 +1547,11 @@ func gio_onKeyboardEnter(data unsafe.Pointer, keyboard *C.struct_wl_keyboard, se
+ 	s.keyboardFocus = w
+ 	s.disp.repeat.Stop(0)
+ 	w.config.Focused = true
++	if w.config.Mode == Minimized {
++		// Schnapp patch (Karte #395): a minimized window gets no keyboard focus, so it was brought back up. KWin sends
++		// no wl_surface.enter for that; without this the mode stayed Minimized and a second minimize did nothing.
++		w.config.Mode = Windowed
++	}
+ 	w.ProcessEvent(ConfigEvent{Config: w.config})
+ }
+ 
+@@ -1573,12 +1866,21 @@ func (w *window) destroy() {
  		C.wl_callback_destroy(w.lastFrameCallback)
  		w.lastFrameCallback = nil
  	}
@@ -964,7 +976,7 @@ index 3c893a7..bf01263 100644
  	if w.topLvl != nil {
  		C.xdg_toplevel_destroy(w.topLvl)
  	}
-@@ -1653,7 +1950,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
+@@ -1653,7 +1955,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
  	sel := w.w.EditorState().Selection
  	top := sel.Transform.Transform(sel.Caret.Pos.Sub(f32.Pt(0, sel.Caret.Ascent)))
  	bottom := sel.Transform.Transform(sel.Caret.Pos.Add(f32.Pt(0, sel.Caret.Descent)))
@@ -973,7 +985,7 @@ index 3c893a7..bf01263 100644
  	minX, maxX := min(top.X, bottom.X)/scale, max(top.X, bottom.X)/scale
  	minY, maxY := min(top.Y, bottom.Y)/scale, max(top.Y, bottom.Y)/scale
  	x, y := math.Floor(float64(minX)), math.Floor(float64(minY))
-@@ -1792,21 +2089,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
+@@ -1792,21 +2094,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
  //export gio_onDataSourceSend
  func gio_onDataSourceSend(data unsafe.Pointer, source *C.struct_wl_data_source, mime *C.char, fd C.int32_t) {
  	s := callbackLoad(data).(*wlSeat)
@@ -1059,7 +1071,7 @@ index 3c893a7..bf01263 100644
  }
  
  //export gio_onDataSourceDNDDropPerformed
-@@ -1815,6 +2174,136 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
+@@ -1815,6 +2179,136 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
  
  //export gio_onDataSourceDNDFinished
  func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
@@ -1196,7 +1208,7 @@ index 3c893a7..bf01263 100644
  }
  
  //export gio_onDataSourceAction
-@@ -1863,8 +2352,8 @@ func (w *window) flushScroll() {
+@@ -1863,8 +2357,8 @@ func (w *window) flushScroll() {
  func (w *window) onPointerMotion(x, y C.wl_fixed_t, t C.uint32_t) {
  	w.flushScroll()
  	w.lastPos = f32.Point{
@@ -1207,7 +1219,7 @@ index 3c893a7..bf01263 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -1941,7 +2430,12 @@ func (w *window) updateOutputs() {
+@@ -1941,7 +2435,12 @@ func (w *window) updateOutputs() {
  	}
  	if found && scale != w.scale {
  		w.scale = scale
@@ -1221,7 +1233,7 @@ index 3c893a7..bf01263 100644
  		w.draw(true)
  	}
  	if found {
-@@ -1950,10 +2444,42 @@ func (w *window) updateOutputs() {
+@@ -1950,10 +2449,42 @@ func (w *window) updateOutputs() {
  }
  
  func (w *window) getConfig() (image.Point, unit.Metric) {
@@ -1267,7 +1279,7 @@ index 3c893a7..bf01263 100644
  	}
  }
  
-@@ -1966,6 +2492,9 @@ func (w *window) draw(sync bool) {
+@@ -1966,6 +2497,9 @@ func (w *window) draw(sync bool) {
  	if cfg == (unit.Metric{}) {
  		return
  	}
@@ -1277,7 +1289,7 @@ index 3c893a7..bf01263 100644
  	if size != w.config.Size {
  		w.config.Size = size
  		w.ProcessEvent(ConfigEvent{Config: w.config})
-@@ -2198,6 +2727,14 @@ func (d *wlDisplay) destroy() {
+@@ -2198,6 +2732,14 @@ func (d *wlDisplay) destroy() {
  	if d.wm != nil {
  		C.xdg_wm_base_destroy(d.wm)
  	}

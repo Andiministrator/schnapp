@@ -3035,7 +3035,7 @@ msgid "Could not start a new capture."
 msgstr ""
 
 #: internal/ui/neueaufnahme.go
-msgid "Starting a new capture…"
+msgid "Starting a new capture… This window is minimized; bring it back from the task bar."
 msgstr ""
 
 #: internal/ui/oberflaeche.go
