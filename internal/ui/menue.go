@@ -193,6 +193,8 @@ type menue struct {
 	pfeilRahmen  [2]image.Rectangle
 	ueberPfeil   int
 	pfeilNaechst time.Time
+	// aktivZeigen: Das erste Bild nach dem Öffnen rollt den aktiven Eintrag ins Bild (Nachtrag 13 Punkt 3).
+	aktivZeigen bool
 }
 
 // Maße und Takt des Rollens langer Listen (ADR-0026 Nachtrag 13 Punkt 2).
@@ -594,7 +596,8 @@ func (e *editor) menueOeffne(i int, perTaste bool) {
 	}
 	m.welches, m.offen, m.cursor = i, true, -1
 	m.perTasteOffen = perTaste
-	m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1 // jede Liste beginnt oben (Nachtrag 13 Punkt 3)
+	m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1 // jede Liste beginnt oben (Nachtrag 13 Punkt 3) …
+	m.aktivZeigen = true                          // … außer der aktive Eintrag läge außer Sicht
 	if perTaste {
 		if j := menueErster(e.menueEintraege()); j >= 0 {
 			m.cursor, m.fokusNach = j, &m.eintraege[j]
@@ -894,7 +897,8 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 	if pfeilH == 0 {
 		m.rollMax = 0
 	}
-	if m.ueberPfeil >= 0 && m.rollMax > 0 { // Überfahren: eine Zeile je Takt
+	weiter := (m.ueberPfeil == 0 && m.rollen > 0) || (m.ueberPfeil == 1 && m.rollen < m.rollMax)
+	if weiter { // Überfahren: eine Zeile je Takt; am Anschlag kein Takt (Kritik #426 K-1)
 		if !gtx.Now.Before(m.pfeilNaechst) {
 			if !m.pfeilNaechst.IsZero() {
 				m.rollen += (2*m.ueberPfeil - 1) * zeile
@@ -903,10 +907,11 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		}
 		gtx.Execute(op.InvalidateCmd{At: m.pfeilNaechst})
 	}
-	if m.fokusNach != nil && m.rollMax > 0 { // Tastaturfokus: den Eintrag ins Bild rollen
+	if (m.fokusNach != nil || m.aktivZeigen) && m.rollMax > 0 {
+		// Tastaturfokus bzw. beim Öffnen der aktive Eintrag (Palette, Zoom; Kritik #426 K-5): ins Bild rollen.
 		oz := gtx.Dp(6)
-		for i := range eintraege {
-			if m.fokusNach == &m.eintraege[i] {
+		for i, en := range eintraege {
+			if m.fokusNach == &m.eintraege[i] || (m.fokusNach == nil && m.aktivZeigen && en.aktiv) {
 				r := image.Rect(0, oz+i*zeile, 1, oz+(i+1)*zeile)
 				if i == 0 { // Rand oben und unten mitnehmen: Pos1 und Ende stehen ganz am Anschlag
 					r.Min.Y = 0
@@ -918,6 +923,7 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 			}
 		}
 	}
+	m.aktivZeigen = false
 	m.rollen = rollBegrenze(m.rollen, m.rollMax)
 	var links int
 	if liste {
@@ -947,8 +953,12 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		}
 		z := image.Rect(0, oy, breite, oy+zeile)
 		m.rahmen[i] = image.Rectangle{}
-		if v := z.Intersect(sicht); !v.Empty() {
-			m.rahmen[i] = v.Add(ecke)
+		if v := z.Intersect(sicht); !v.Empty() || gtx.Focused(&m.eintraege[i]) {
+			// Eine weggerollte Zeile mit Fokus bleibt angemeldet (im Ausschnitt ohne Fläche, also ohne Klick), sonst
+			// ließe Gio den Fokus fallen (Kritik #426 K-2).
+			if !v.Empty() {
+				m.rahmen[i] = v.Add(ecke)
+			}
 			e.menueZeile(gtx, &m.eintraege[i], en, image.Pt(0, oy), image.Pt(breite, zeile), innen, farbFeld)
 		}
 		oy += zeile

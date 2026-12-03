@@ -45,8 +45,8 @@
     "name": "MR7 Fokus wird nicht ins Bild gerollt (Karte #426)",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\tif m.fokusNach != nil && m.rollMax > 0 { // Tastaturfokus",
-    "neu": "\tif m.fokusNach != nil && m.rollMax < 0 { // Tastaturfokus"
+    "alt": "\tif (m.fokusNach != nil || m.aktivZeigen) && m.rollMax > 0 {",
+    "neu": "\tif (m.fokusNach != nil || m.aktivZeigen) && m.rollMax < 0 {"
   },
   {
     "name": "MR8 Pos1 lässt den oberen Rand stehen (Karte #426)",
@@ -59,8 +59,8 @@
     "name": "MR9 weggerollte Zeilen behalten ihren Rahmen (Karte #426)",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif v := z.Intersect(sicht); !v.Empty() {",
-    "neu": "\t\tif v := z; true {"
+    "alt": "\t\t\tif !v.Empty() {\n\t\t\t\tm.rahmen[i] = v.Add(ecke)",
+    "neu": "\t\t\tif true {\n\t\t\t\tm.rahmen[i] = z.Add(ecke)"
   },
   {
     "name": "MR10 Zeilen ohne Versatz (Karte #426)",
@@ -75,5 +75,49 @@
     "paket": "./internal/ui",
     "alt": "\tevent.Op(gtx.Ops, m)\n\toy := gtx.Dp(6)",
     "neu": "\tevent.Op(gtx.Ops, m)\n\thf.Pop()\n\thf = clip.Rect(image.Rectangle{}).Push(gtx.Ops)\n\toy := gtx.Dp(6)"
+  },
+  {
+    "name": "MR12 Takt auch am Anschlag (Kritik #426 K-1)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tweiter := (m.ueberPfeil == 0 && m.rollen > 0) || (m.ueberPfeil == 1 && m.rollen < m.rollMax)",
+    "neu": "\tweiter := m.ueberPfeil >= 0 && m.rollMax > 0"
+  },
+  {
+    "name": "MR13 weggerollte Zeile verliert den Fokus (Kritik #426 K-2)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "!v.Empty() || gtx.Focused(&m.eintraege[i]) {",
+    "neu": "!v.Empty() {"
+  },
+  {
+    "name": "MR14 Wechsel per Überfahren behält den Versatz (Kritik #426 K-4)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tm.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1\n",
+    "neu": "\t\t\t\tm.rollRest, m.ueberPfeil = 0, -1\n",
+    "aequivalent": true,
+    "grund": "Eine rollende Liste nimmt die ganze Fensterhöhe ein und deckt im schmalen Fenster die Titel der Menüzeile; ein Wechsel per Überfahren erreicht so kein rollendes Nachbarmenü (Probe 03.12.: weder „Ebene“ rechts noch „Werkzeuge“ von „Ebene“ aus). Das Zurücksetzen bleibt als Schutz."
+  },
+  {
+    "name": "MR15 Ende lässt den unteren Rand stehen (Kritik #426 K-4)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif i == len(eintraege)-1 {",
+    "neu": "\t\t\t\tif i < 0 {"
+  },
+  {
+    "name": "MR16 Überfahren rollt über das Ende (Kritik #426 K-4)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tm.aktivZeigen = false\n\tm.rollen = rollBegrenze(m.rollen, m.rollMax)",
+    "neu": "\tm.aktivZeigen = false"
+  },
+  {
+    "name": "MR17 aktiver Eintrag bleibt außer Sicht (Kritik #426 K-5)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tm.aktivZeigen = true ",
+    "neu": "\tm.aktivZeigen = false "
   }
 ]

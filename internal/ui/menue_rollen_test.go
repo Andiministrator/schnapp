@@ -85,7 +85,9 @@ func TestMenueRolltImKleinstenFenster(t *testing.T) {
 	if m.offen || l.e.s.Werkzeug != en[letzter].werkzeug {
 		t.Errorf("Klick auf den letzten Eintrag: offen %v, Werkzeug %v (Soll %v)", m.offen, l.e.s.Werkzeug, en[letzter].werkzeug)
 	}
-	// Neu geöffnet beginnt sie oben
+	// Neu geöffnet beginnt sie oben, auch wenn der aktive Eintrag (Mitte) in beiden Lagen zu sehen ist
+	l.e.s.SetzeWerkzeug(en[len(en)/2].werkzeug)
+	l.maus(pointer.Move, image.Pt(5, 200), 0)
 	l.werkzeugMenue()
 	if m.rollen != 0 {
 		t.Errorf("neu geöffnet bei %d", m.rollen)
@@ -152,5 +154,101 @@ func TestMenueOhneRollen(t *testing.T) {
 	l.menueRad(mitte(m.rahmen[0]), 500)
 	if m.rollen != 0 || l.e.s.Werkzeug != canvas.WerkzeugAuswahl {
 		t.Errorf("Rad ohne Rollen: rollen %d", m.rollen)
+	}
+}
+
+// Kritik #426 K-2: Rollt das Rad die Zeile mit Tastaturfokus weg, behält sie den Fokus; Enter löst sie aus wie vorher.
+func TestMenueFokusUeberlebtWegrollen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(480, 320))
+	en := l.werkzeugMenue()
+	m := &l.e.menue
+	l.e.menueOeffne(m.welches, true) // schließen …
+	l.e.menueOeffne(m.welches, true) // … und per Tastatur öffnen: Fokus auf dem ersten Eintrag
+	l.setle()
+	if !l.fokus(&m.eintraege[0]) {
+		t.Fatal("Vorlauf: Fokus nicht auf dem ersten Eintrag")
+	}
+	l.e.s.SetzeWerkzeug(en[1].werkzeug)
+	mitteListe := image.Pt(m.pfeilRahmen[0].Min.X+20, (m.pfeilRahmen[0].Max.Y+m.pfeilRahmen[1].Min.Y)/2)
+	l.menueRad(mitteListe, 10000)
+	if !m.rahmen[0].Empty() || !l.fokus(&m.eintraege[0]) {
+		t.Fatalf("weggerollt: Rahmen %v, Fokus %v", m.rahmen[0], l.fokus(&m.eintraege[0]))
+	}
+	l.taste(key.NameReturn, 0)
+	if m.offen || l.e.s.Werkzeug != en[0].werkzeug {
+		t.Errorf("Enter nach dem Wegrollen: offen %v, Werkzeug %v", m.offen, l.e.s.Werkzeug)
+	}
+}
+
+// Kritik #426 K-1: Ein ruhender Zeiger auf dem Pfeilfeld am Anschlag weckt das Fenster nicht.
+func TestMenuePfeilfeldAmAnschlagRuht(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(480, 320))
+	l.werkzeugMenue()
+	m := &l.e.menue
+	l.maus(pointer.Move, mitte(m.pfeilRahmen[0]), 0) // oben, rollen 0
+	l.setle()
+	if m.ueberPfeil != 0 {
+		t.Fatalf("Überfahren nicht erkannt: %d", m.ueberPfeil)
+	}
+	n := 0
+	for range 20 {
+		l.bild()
+		if _, ok := l.r.WakeupTime(); ok {
+			n++
+		}
+	}
+	if n > 2 { // ohne Zeiger auf dem Feld weckt der Editor höchstens vereinzelt (Kritik-Kontrolle: 1 von 20)
+		t.Errorf("am Anschlag %d von 20 Bildern mit Weckruf", n)
+	}
+}
+
+// Kritik #426 K-4: Ende rollt bis an den unteren Anschlag; das Überfahren bleibt darin; ein Wechsel durch Überfahren
+// eines anderen Titels beginnt oben; Skala 2 rollt und klickt ebenso.
+func TestMenueRollenRaender(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(480, 320))
+	l.werkzeugMenue()
+	m := &l.e.menue
+	m.perTasteOffen = true
+	l.taste(key.NameEnd, 0)
+	if m.rollen != m.rollMax {
+		t.Errorf("Ende: rollen %d, Soll %d", m.rollen, m.rollMax)
+	}
+	l.maus(pointer.Move, mitte(m.pfeilRahmen[1]), 0)
+	l.setle()
+	m.rollen = m.rollMax - 1 // eine Zeile Takt darüber hinaus darf nicht über das Ende
+	m.pfeilNaechst = time.Time{}.Add(-time.Second)
+	l.bild()
+	if m.rollen != m.rollMax {
+		t.Errorf("Überfahren über das Ende: %d > %d", m.rollen, m.rollMax)
+	}
+	g := neuerMenueLauf(t, image.Pt(960, 640))
+	g.skala = 2
+	g.setle()
+	en := g.werkzeugMenue()
+	gm := &g.e.menue
+	g.menueRad(image.Pt(gm.pfeilRahmen[0].Min.X+20, (gm.pfeilRahmen[0].Max.Y+gm.pfeilRahmen[1].Min.Y)/2), 100000)
+	if _, letzter := g.pruefeSichtbar(en); letzter != len(en)-1 {
+		t.Fatalf("Skala 2: letzter sichtbar %d", letzter)
+	}
+	g.klick(mitte(gm.rahmen[len(en)-1]))
+	if gm.offen || g.e.s.Werkzeug != en[len(en)-1].werkzeug {
+		t.Error("Skala 2: Klick auf den letzten Eintrag wirkt nicht")
+	}
+}
+
+// Kritik #426 K-5: Beim Öffnen rollt der aktive Eintrag ins Bild (hier das gewählte Werkzeug ganz unten).
+func TestMenueAktiverEintragImBild(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(480, 320))
+	en := l.werkzeugMenue()
+	l.e.menueSchliesse(l.gtx(), false)
+	l.e.s.SetzeWerkzeug(en[len(en)-1].werkzeug)
+	l.setle()
+	en = l.werkzeugMenue()
+	m := &l.e.menue
+	if !en[len(en)-1].aktiv {
+		t.Fatalf("Vorlauf: letzter Eintrag nicht aktiv: Werkzeug %v, Eintrag %v %q", l.e.s.Werkzeug, en[len(en)-1].werkzeug, en[len(en)-1].text)
+	}
+	if _, letzter := l.pruefeSichtbar(en); letzter != len(en)-1 || m.rollen == 0 {
+		t.Errorf("aktiver Eintrag außer Sicht: letzter sichtbar %d, rollen %d", letzter, m.rollen)
 	}
 }

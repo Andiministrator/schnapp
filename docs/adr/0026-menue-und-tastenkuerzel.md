@@ -278,9 +278,11 @@ waren die unteren Einträge unerreichbar.
    sich nichts. Reicht auch die Mindesthöhe nicht, nimmt die Liste die ganze Fensterhöhe ein, die Zeilen bleiben 20 dp
    hoch, und die Liste **rollt**.
 2. **Bedienung:** Mausrad über der Liste rollt. Pfeile, Pos1 und Ende rollen den Eintrag mit Fokus ins Bild. Am oberen
-   bzw. unteren Rand steht, solange es dort weitergeht, ein Pfeilfeld (▲/▼, 16 dp): Überfahren rollt fortlaufend eine
+   und unteren Rand steht je ein Pfeilfeld (▲/▼, 16 dp; blass, wo es nicht weitergeht): Überfahren rollt fortlaufend eine
    Zeile je 60 ms (wie Qt-Menüs), ein Klick darauf rollt eine Seite und schließt die Liste nicht. Rechts zeigt ein
    schmaler Balken die Lage.
-3. Jede neu geöffnete Liste beginnt oben; per Tastatur geöffnet steht der erste Eintrag mit Fokus ohnehin dort.
+3. Jede neu geöffnete Liste beginnt oben, außer ihr aktiver Eintrag (gewählte Palette, Zoomstufe) läge außer Sicht:
+   dann rollt er ins Bild (Kritik K-5). Am Anschlag weckt ein ruhender Zeiger auf dem Pfeilfeld das Fenster nicht
+   (K-1); eine weggerollte Zeile behält den Tastaturfokus (K-2).
 4. Ein Eintrag, der hinter einem Pfeilfeld oder außerhalb der Liste liegt, nimmt keinen Klick an (sein Rahmen ist
    leer); `menue.rahmen` trägt nur sichtbare Einträge.
