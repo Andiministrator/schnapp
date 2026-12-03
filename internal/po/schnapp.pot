@@ -2870,7 +2870,7 @@ msgstr ""
 msgid "PgDn"
 msgstr ""
 
-#: internal/ui/leiste_unten.go
+#: internal/ui/leiste_unten.go internal/ui/mauszeiger.go
 msgid "Could not remember the setting: %v"
 msgstr ""
 
@@ -2969,6 +2969,14 @@ msgid "%d capture selected — Del moves it to the trash, Esc clears the selecti
 msgid_plural "%d captures selected — Del moves them to the trash, Esc clears the selection"
 msgstr[0] ""
 msgstr[1] ""
+
+#: internal/ui/mauszeiger.go
+msgid "The next captures include the mouse pointer"
+msgstr ""
+
+#: internal/ui/mauszeiger.go
+msgid "The next captures leave out the mouse pointer"
+msgstr ""
 
 #: internal/ui/mehroptionen.go
 msgid "More options"
@@ -3084,6 +3092,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "New capture in %d s"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Include mouse pointer"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

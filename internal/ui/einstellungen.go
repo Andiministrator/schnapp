@@ -126,7 +126,10 @@ func (e *editor) einstellungenSchliessen(gtx layout.Context) {
 var schreibeEinstellungen = settings.SchreibeDatei
 
 // merkbar sind die Schlüssel (Abschnitt, Schlüssel), die merkeEinstellung außerhalb der Tafel schreiben darf.
-var merkbar = map[[2]string]bool{{"library", "bar"}: true}
+var merkbar = map[[2]string]bool{
+	{"library", "bar"}:    true,
+	{"capture", "cursor"}: true, // Menü Datei → „Include mouse pointer“ (ADR-0043 Nachtrag 1)
+}
 
 // errNichtMerkbar: merkeEinstellung bekam einen Schlüssel außerhalb von merkbar (ein Programmfehler).
 var errNichtMerkbar = errors.New("setting cannot be remembered outside the settings panel")
@@ -166,6 +169,10 @@ func (e *editor) einstellungenSpeichern(gtx layout.Context) {
 	if e.unten.l != nil && e.einst.wert.Leiste != leisteVorher && e.unten.an != e.einst.wert.Leiste {
 		e.unten.an = e.einst.wert.Leiste
 	}
+	// Der Haken „Include mouse pointer“ zeigt den Wert der Datei (ADR-0043 Nachtrag 1 Punkt 3): Die Tafel hat sie beim
+	// Öffnen frisch gelesen und eben geschrieben. Anders als die Leiste ändert der Wert nichts im Fenster, also gilt er
+	// immer, auch ohne Änderung in der Tafel (dann holt er den Stand eines zweiten Fensters nach).
+	e.mauszeiger = e.einst.wert.Mauszeiger
 }
 
 // einstellungenListe öffnet die Auswahlliste der Zeile z; per Tastatur steht der Fokus auf dem gewählten Eintrag.

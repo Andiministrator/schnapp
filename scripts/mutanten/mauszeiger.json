@@ -89,5 +89,82 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\t\"  --cursor, --no-cursor \" + i18n.T(\"Include the mouse pointer or not (default: as set in the settings, off)\") + \"\\n\" +\n",
     "neu": ""
+  },
+  {
+    "name": "MZ14 Haken folgt dem Schreiben nicht",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "alt": "\te.mauszeiger = neu\n",
+    "neu": ""
+  },
+  {
+    "name": "MZ15 Haken auch bei gescheitertem Schreiben",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn\n\t}\n\te.mauszeiger = neu",
+    "neu": "\t\te.mauszeiger = neu\n\t\treturn\n\t}\n\te.mauszeiger = neu"
+  },
+  {
+    "name": "MZ16 schreibt immer yes",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "alt": "\tif neu {\n\t\twert = \"yes\"\n\t}",
+    "neu": "\twert = \"yes\""
+  },
+  {
+    "name": "MZ17 capture.cursor nicht merkbar",
+    "datei": "internal/ui/einstellungen.go",
+    "paket": "./internal/ui",
+    "alt": "\t{\"capture\", \"cursor\"}: true,",
+    "neu": "\t{\"capture\", \"cursor\"}: false,"
+  },
+  {
+    "name": "MZ18 Editor liest cursor beim Öffnen nicht",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.mauszeiger = ladeMauszeiger() // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)\n",
+    "neu": ""
+  },
+  {
+    "name": "MZ19 Tafel gleicht den Haken nicht an",
+    "datei": "internal/ui/einstellungen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.mauszeiger = e.einst.wert.Mauszeiger\n",
+    "neu": ""
+  },
+  {
+    "name": "MZ20 Haken ohne Zustand",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: true, aktiv: e.mauszeiger}",
+    "neu": "an: true}"
+  },
+  {
+    "name": "MZ21 Eintrag grau",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "text: i18n.T(\"Include mouse pointer\"), an: true,",
+    "neu": "text: i18n.T(\"Include mouse pointer\"), an: false,"
+  },
+  {
+    "name": "MZ22 Menüeintrag ohne Wirkung",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn func(layout.Context) { e.schalteMauszeiger() }\n",
+    "neu": "\t\treturn func(layout.Context) {}\n"
+  },
+  {
+    "name": "MZ23 in der Bibliothek gesperrt",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "aktNeuAusZwischenablage, aktMauszeiger,\n",
+    "neu": "aktNeuAusZwischenablage,\n"
+  },
+  {
+    "name": "MZ24 Fehler als Hinweis gemeldet",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "alt": "fehlerGrund(err)), true)",
+    "neu": "fehlerGrund(err)), false)"
   }
 ]

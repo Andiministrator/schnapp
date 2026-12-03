@@ -1,0 +1,36 @@
+# Sichtprobe ADR-0043 Nachtrag 1 (Karte #386): Menü Datei → Schalter „Mauszeiger mit aufnehmen“ ([capture] cursor).
+# Vorher: tmp/probe/home/.config/schnapp/settings.ini ohne [capture] cursor (oder fehlend).
+# Aufruf: scripts/probe.sh --sprache de --ende 20 --drehbuch scripts/drehbuecher/mauszeiger-schalter-386.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1200 --hoehe 800
+# Erwartet:
+#  01 Menü Datei offen: unter „Neue Aufnahme in 10 s“ der Eintrag „Mauszeiger mit aufnehmen“ ohne Kürzel, nicht hervorgehoben,
+#     danach „Neu aus Zwischenablage“.
+#  02 Nach Enter: Menü zu, Fußzeile „Die nächsten Aufnahmen zeigen den Mauszeiger“.
+#  03 Menü Datei wieder offen: „Mauszeiger mit aufnehmen“ grün hervorgehoben (eingeschaltet, wie die Schalter im Menü
+#     Ansicht).
+#  Danach steht in tmp/probe/home/.config/schnapp/settings.ini unter [capture] „cursor = yes“.
+warte 800
+taste F10
+warte 300
+taste Runter
+warte 400
+taste Runter
+warte 150
+taste Runter
+warte 150
+taste Runter
+warte 150
+taste Runter
+warte 300
+foto 01-menue-datei
+taste Return
+warte 500
+foto 02-eingeschaltet
+taste F10
+warte 300
+taste Runter
+warte 400
+foto 03-haken
+taste Escape
+warte 200
+taste Escape
+warte 300

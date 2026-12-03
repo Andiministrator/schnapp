@@ -3,7 +3,8 @@
 ## Status
 Akzeptiert für Teil 1 (Claude Opus 5.5, 27.11.2026, Karte #343 in Sprint 14; Andi 25.11.2026: „wir brauchen eine
 schnell-setting – ob man den mauszeiger mit aufnehmen will“; Andi 27.11.: „arbeite selbstständig“). Ergänzt ADR-0007
-(KWin-Schnittstelle), ADR-0017 (Aufruf) und ADR-0018 (Einstellungen).
+(KWin-Schnittstelle), ADR-0017 (Aufruf) und ADR-0018 (Einstellungen). Teil 2 entschieden in Nachtrag 1 (03.12.2026, Karte #386):
+Schalter im Menü Datei statt im Overlay.
 
 ## Kontext
 KWin ScreenShot2/3 kennen die Option `include-cursor`; `capture.Optionen.Mauszeiger` reicht sie schon durch, gesetzt
@@ -16,7 +17,7 @@ wurde sie bisher nie. Für Anleitungen will man den Zeiger oft im Bild haben, f�
    ebenso mit einer Datei oder ohne Aufnahme.
 3. **Gilt für jede Aufnahmeart**: Bildschirm, alle Monitore, Fenster, Wiederholen und Bereich. Beim Bereich steht der
    Zeiger im eingefrorenen Bild dort, wo er beim Auslösen war (KWin nimmt vor dem Overlay auf).
-4. **Teil 2, offen:** ein Schalter im Overlay (Taste, Hinweis unten) und im Menü „Neue Aufnahme“ (#341). Der Overlay-
+4. **Teil 2 (überholt durch Nachtrag 1):** ein Schalter im Overlay (Taste, Hinweis unten) und im Menü „Neue Aufnahme“ (#341). Der Overlay-
    Schalter bräuchte je Monitor zwei Aufnahmen (mit und ohne Zeiger) vor dem Overlay, also doppelte Zeit und doppelten
    Speicher, bevor das Overlay erscheint — erst in der echten Sitzung messen, dann entscheiden. Der MCP-Server nimmt
    weiter ohne Zeiger auf.
@@ -25,3 +26,25 @@ wurde sie bisher nie. Für Anleitungen will man den Zeiger oft im Bild haben, f�
 `internal/settings` (`Einstellungen.Mauszeiger`), `cmd/schnapp` (`Aufruf.Mauszeiger`, `Auftrag.Mauszeiger`,
 `capture.Optionen` in `aufnehmen`), Tafel `internal/ui/einstellungen_logik.go`; Tests, Mutanten
 `scripts/mutanten/mauszeiger.json`. Echtlauf (Zeiger wirklich im Bild) nur in der Plasma-Sitzung prüfbar.
+
+## Nachtrag 1 (03.12.2026, Karte #386): Schalter im Menü Datei statt im Overlay
+
+**Status:** Akzeptiert (Claude Opus 5.5; Andi 03.12.2026: „ich folge deiner empfehlung“).
+
+**Messung** in der echten Plasma-Sitzung (Andi, 03.12.2026, alle Monitore vor dem Overlay, je dreimal): ohne Zeiger
+84/79/79 ms, mit Zeiger 79/71/77 ms. Der Zeiger kostet nichts Messbares; ein Overlay-Schalter bräuchte aber zwei
+Aufnahmen je Monitor vorab, also bei **jeder** Aufnahme rund +80 ms bis zum Overlay und den doppelten Bildspeicher.
+Eine zweite Aufnahme erst beim Umschalten im Overlay nähme das Overlay selbst mit ins Bild.
+
+1. **Kein Schalter im Overlay.** Punkt 4 (Teil 2) entfällt in dieser Form.
+2. **Menü Datei → „Include mouse pointer“** als Schalter (eingeschaltet grün hervorgehoben wie die Schalter im Menü Ansicht), unter den Einträgen „New capture …“, ohne Kürzel.
+   Er schaltet `[capture] cursor` und schreibt die Datei sofort über `merkeEinstellung` (`merkbar` um
+   `capture.cursor` erweitert, ADR-0034 Punkt 6 bleibt: der MCP-Server erreicht den Schreiber nicht). Er wirkt ab der
+   nächsten Aufnahme, gleich wie ausgelöst (Tastenkürzel des Systems, Strg+N, „New capture in N s“): jede Aufnahme
+   liest die Einstellung frisch, das Kind von Strg+N ebenso.
+3. **Stand im Fenster:** Der Schalter zeigt den Wert, den das Fenster beim Öffnen gelesen, zuletzt selbst geschrieben oder
+   über die Einstellungstafel gespeichert hat. Ändert ein zweites Fenster den Wert, sieht dieses es nicht (wie bei
+   `[library] bar`, ADR-0036 Punkt 2). Scheitert das Schreiben, bleibt der Schalter beim alten Wert und die Fußzeile
+   meldet den Grund.
+4. **Bedienbar auch bei offener voller Ansicht der Bibliothek** (gehört zu den Aufnahme-Einträgen, nicht zum Bild).
+5. `--cursor`/`--no-cursor` (Punkt 2) gehen weiter vor; der MCP-Server nimmt weiter ohne Zeiger auf.

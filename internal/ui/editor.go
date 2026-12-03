@@ -199,6 +199,7 @@ func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettun
 	e.s.EffektePassen = render.EffekteAnnehmbar // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
 	// Systemschriften im Hintergrund suchen, damit die Schriftliste sie kennt (ADR-0021 Nachtrag 10 Punkt 3).
 	fonts.StarteSuche(e.w.Invalidate)
+	e.mauszeiger = ladeMauszeiger() // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)
 	e.stileLaden()
 	e.farbfelderLaden()
 	e.werkzeugStileLaden() // Stil je Werkzeug aus tools.ini (ADR-0041)
@@ -246,6 +247,9 @@ type editor struct {
 	schnell     schnellLeiste  // Abschnitt „Schnellstile“ der rechten Leiste (ADR-0037)
 	meldung     canvas.Meldung // Zeile in der Fußzeile (Speichern, Hinweis, Fehler); Vorrang regelt canvas.StatusZeile (F-151)
 	titelSet    string
+	// mauszeiger ist der Stand von [capture] cursor, wie dieses Fenster ihn kennt (Haken im Menü Datei, ADR-0043
+	// Nachtrag 1 Punkt 3).
+	mauszeiger bool
 
 	// fokusHolen: die Leinwand holt sich beim nächsten Bild den Tastaturfokus (Öffnen, Wechsel; F-907). fokusBleibt:
 	// der laufende Wechsel kam per Taste an einer Vorschau der Leiste, der Fokus bleibt dort (F-912, F-918).

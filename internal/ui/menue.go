@@ -376,6 +376,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10:
 		sek := neueAufnahmeStufen[a-aktNeueAufnahme3]
 		return func(layout.Context) { e.neueAufnahme(sek) }
+	case aktMauszeiger:
+		return func(layout.Context) { e.schalteMauszeiger() }
 	case aktRueckgaengig:
 		return func(layout.Context) { e.rueckgaengig() }
 	case aktWiederholen:

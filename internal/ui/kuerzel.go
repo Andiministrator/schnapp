@@ -98,6 +98,8 @@ const (
 	aktNeueAufnahme3
 	aktNeueAufnahme5
 	aktNeueAufnahme10
+	// „Include mouse pointer“ (ADR-0043 Nachtrag 1): Schalter für [capture] cursor, ohne Kürzel.
+	aktMauszeiger
 	// Menü Bild (ADR-0059 Punkt 3): „Add margin“ erweitert die Leinwand um einen Rand, „Canvas: …“ wechselt dessen Farbe
 	// reihum; beide ohne Kürzel.
 	aktRandErweitern

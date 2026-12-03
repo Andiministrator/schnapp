@@ -118,6 +118,8 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 				an: neueAufnahmeGrau() == "", erklaerung: neueAufnahmeGrau()},
 			{akt: aktNeueAufnahme10, text: fmt.Sprintf(i18n.T("New capture in %d s"), neueAufnahmeStufen[2]),
 				an: neueAufnahmeGrau() == "", erklaerung: neueAufnahmeGrau()},
+			// Gilt für jede nächste Aufnahme, auch die per Tastenkürzel des Systems: nie grau (ADR-0043 Nachtrag 1).
+			{akt: aktMauszeiger, text: i18n.T("Include mouse pointer"), an: true, aktiv: e.mauszeiger},
 			{akt: aktNeuAusZwischenablage, text: i18n.T("New from clipboard"), an: e.neuGrau() == "" && !e.einf.laeuft,
 				erklaerung: e.neuGrau()},
 			{akt: aktSpeichern, text: i18n.T("Save"), an: true, gruppe: true},

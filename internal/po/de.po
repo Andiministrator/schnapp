@@ -2943,3 +2943,12 @@ msgstr "Rahmen"
 
 msgid "%s is off: tick the box to turn it on"
 msgstr "%s ist aus: zum Einschalten das Kästchen ankreuzen"
+
+msgid "Include mouse pointer"
+msgstr "Mauszeiger mit aufnehmen"
+
+msgid "The next captures include the mouse pointer"
+msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger"
+
+msgid "The next captures leave out the mouse pointer"
+msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger nicht"
