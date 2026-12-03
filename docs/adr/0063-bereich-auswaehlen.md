@@ -1,7 +1,8 @@
 # ADR-0063: Bildbereiche auswählen (Rechteck, Ellipse, Lasso)
 
 ## Status
-Vorgeschlagen (Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14). Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
+Akzeptiert (Andi, 03.12.2026: „ich folge deiner empfehlung, aber ‚Bereich ausschneiden‘ und/oder ‚Bereich
+löschen‘/Entf wären schon schön“ — dafür Punkt 3a). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14. Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
 man einen Bereich des Bilds markiert, und danach etwas damit tut. Abnahme über das Muster
 `docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende). Umsetzung erst nach Annahme.
 
@@ -39,8 +40,13 @@ Pixelschnitt.
    - **Als Ausschnitt einfügen** (Strg+D, Teil c): ein neues Objekt „Ausschnitt“ = eine Lupe mit Faktor 1 ohne
      Linie und ohne Rahmen (ADR-0033), verschiebbar; das Original bleibt. So geht „Teil des Bilds woandershin legen“
      nicht zerstörend, ohne neue Objektart im Format.
-   - **Entf** löscht keine Pixel. Ohne Wirkung, die Fußzeile sagt: „Pixel bleiben erhalten — Schwärzen (B) entfernt
-     endgültig.“ (Frage 3.)
+   - **Entf / „Bereich löschen“** und **Strg+X / „Bereich ausschneiden“** (= Kopieren, dann Löschen), Punkt 3a.
+3a. **Löschen ohne Pixelschnitt (Andi, 03.12.2026):** Löschen legt eine **Abdeckung** in Form des Bereichs an — ein
+    Objekt (Rechteck/Ellipse als Kasten ohne Rand, Lasso als geschlossene Fläche ab Teil b) mit der Farbe, die am Rand
+    des Bereichs am häufigsten vorkommt (bei Bildschirmfotos der Hintergrund; bei durchsichtiger Leinwand am Bildrand
+    durchsichtig ausgeschlossen, dann Weiß). Jeder Export zeigt den Bereich damit gelöscht; die Arbeitsdatei behält das
+    Original (Prinzip 1), die Abdeckung lässt sich wieder entfernen oder umfärben. Die Fußzeile sagt einmal: „Erased
+    as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets.“ Ein Schritt rückgängig.
 4. **Grenzen:** Ellipse und Lasso haben je Bereich höchstens 4096 Punkte (wie Freihand, vereinfacht beim Loslassen);
    ein Bereich unter `MinObjekt` in der Ansicht verfällt. Budget: Kopieren und Schwärzen prüfen wie bisher
    (`render.Pruefe`, Flächenbudget der Schwärzungen).

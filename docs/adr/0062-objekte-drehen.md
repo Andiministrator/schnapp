@@ -1,7 +1,8 @@
 # ADR-0062: Beschriftungen drehen
 
 ## Status
-Vorgeschlagen (Claude Opus 5.5, 03.12.2026, Karte #324 in Sprint 14). Wunsch Andi, 25.11.2026: Objekte nicht nur in
+Akzeptiert (Andi, 03.12.2026: „ich folge deinen empfehlungen, aber die kurzbefehle für 90° hätte ich schon gern jetzt“;
+Fragen 1 und 2 wie empfohlen, Frage 3 siehe Punkt 5). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #324 in Sprint 14. Wunsch Andi, 25.11.2026: Objekte nicht nur in
 der Form ändern, sondern auch drehen, wie bei Snagit. Abnahme der Bedienung über das Muster
 `docs/adr/bilder/0062-drehen-muster.png` (Fragen am Ende). Umsetzung erst nach Annahme.
 
@@ -67,8 +68,9 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
      Einrasten wirkt beim Verschieben über die Hülle, beim Ändern der Größe eines gedrehten Objekts nicht.
    - **Leiste:** Feld „Drehung“ (Grad, eintippbar, Pfeil hoch/runter ±1°, mit Umschalt ±15°) mit den Knöpfen ↺ ↻
      (90°) und „0°“ (zurücksetzen) im Abschnitt der Eigenschaften des gewählten Objekts, bei mehreren „Gemischt“.
-   - **Menü Ebene:** „Um 90° rechts drehen“, „Um 90° links drehen“, „Drehung zurücksetzen“; ohne eigenes Kürzel zum
-     Start (Strg+R und R sind belegt), Zeile in der Übersicht F1 erst mit Kürzel.
+   - **Menü Ebene:** „Um 90° rechts drehen“ (**Strg+R**), „Um 90° links drehen“ (**Strg+Alt+R**), „Drehung
+     zurücksetzen“ (ohne Kürzel); Strg+R ist frei (R allein ist das Rechteck, Strg+Umschalt+R die Leiste der
+     Aufnahmen), F1-Paar „Drehen 90° rechts / links“. Wirkt auf alle gewählten (mehrere um die gemeinsame Mitte).
    - **Mehrere / Gruppe:** Der Drehgriff am gemeinsamen Rahmen dreht alle um dessen Mitte: Winkel-Objekte bekommen
      Winkel **und** neue Lage, Punkt-Objekte neue Punkte; ein Rückgängig-Schritt.
    - **Texteingabe** an einem gedrehten Text läuft gedreht an Ort und Stelle (Schreibmarke und Markierung gedreht).
