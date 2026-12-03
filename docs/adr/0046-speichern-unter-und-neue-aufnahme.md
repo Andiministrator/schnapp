@@ -145,3 +145,7 @@ Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller 
    Tastaturfokus auf (`gio_onKeyboardEnter`): Ein minimiertes Fenster bekommt keinen Fokus. Ohne Compositor ist das
    nicht testbar; Echtprobe gebündelt mit Andi.
 4. Gesperrt bleibt alles wie in Punkt 7: Mit geerbtem `WAYLAND_SOCKET` wird weder minimiert noch gestartet.
+5. **Nach der Kritik (Fable, F-1332):** Ist das Fenster im Vollbild, minimiert Gio nicht. Dann minimiert Schnapp
+   nicht und die Fußzeile sagt nur „Starting a new capture…“ (Modus aus `app.ConfigEvent`, `editor.fensterModus`).
+   Die Reihenfolge Minimieren vor Start bleibt (Messung). Der echte Weg (Gio-Patch, `Window.Perform`) ist ohne
+   Compositor nicht testbar; die Echtprobe steht als Karte.

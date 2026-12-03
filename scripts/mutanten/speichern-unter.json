@@ -299,14 +299,21 @@
     "name": "NA12 kein Minimieren vor der neuen Aufnahme (Karte #395)",
     "datei": "internal/ui/neueaufnahme.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.minimieren()\n\t\terr = neueAufnahmeStart(",
-    "neu": "\t\terr = neueAufnahmeStart("
+    "alt": "\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n",
+    "neu": ""
   },
   {
     "name": "NA13 Minimieren erst nach dem Start (Karte #395)",
     "datei": "internal/ui/neueaufnahme.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.minimieren()\n\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n",
-    "neu": "\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n\t\te.minimieren()\n"
+    "alt": "\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n",
+    "neu": "\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n"
+  },
+  {
+    "name": "NA14 Vollbild meldet Minimieren (Kritik 03.12. K-5)",
+    "datei": "internal/ui/neueaufnahme.go",
+    "paket": "./internal/ui",
+    "alt": "minimiert := e.fensterModus != app.Fullscreen",
+    "neu": "minimiert := true"
   }
 ]

@@ -2,7 +2,11 @@
 
 package canvas
 
-import "github.com/Andiministrator/schnapp/internal/document"
+import (
+	"slices"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
 
 // Inhalt der rechten Leiste ohne Gio (ADR-0031 Punkt 3, Nachtrag 3): Die Oberfläche setzt die Texte, hier steht nur,
 // was die Leiste zeigt.
@@ -114,28 +118,53 @@ func formWerkzeug(w Werkzeug) bool { return w == WerkzeugLupe || w == WerkzeugSp
 func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	i := s.seitenleisteRoh()
 	i.Strichart, i.KopfAnfang, i.TextSelten = i.Strich, i.Pfeilform, i.Text
-	i.MehrOptionen = i.Strich || i.Text
-	if !i.MehrOptionen {
-		return i
+	ws, spotlight := s.mehrWerkzeuge(i)
+	i.MehrOptionen = len(ws) > 0
+	for _, w := range ws {
+		i.Mehr = i.Mehr || s.stilVon(w).MehrOptionen
 	}
-	i.Mehr = s.stilVon(i.Werkzeug).MehrOptionen
-	if !i.Mehr {
+	if i.MehrOptionen && !i.Mehr {
 		i.Strichart, i.KopfAnfang, i.TextSelten, i.FesteBreite = false, false, false, false
-		if i.Werkzeug == WerkzeugLupe { // beim Spotlight ist die Form die Sache selbst (ADR-0053 Punkt 7)
+		if !spotlight { // beim Spotlight ist die Form die Sache selbst (ADR-0053 Punkt 7)
 			i.Lupenform = false
 		}
 	}
 	return i
 }
 
-// SchalteMehrOptionen schaltet das Kästchen „More options“ des Werkzeugs, dessen Einstellungen die Leiste zeigt (bei
-// einer Auswahl das des Objekts); gemerkt im Stil des Werkzeugs (tools.ini), kein Rückgängig-Schritt.
+// mehrWerkzeuge sind die Werkzeuge, deren Zustand „More options“ die Leiste zeigt (Kritik 03.12. K-7): das der
+// Einstellungen bzw. des gewählten Objekts, bei mehreren gewählten die aller gewählten Arten mit seltenen Einstellungen
+// (Strich oder Text). spotlight meldet, ob ein Spotlight dabei ist.
+func (s *Sitzung) mehrWerkzeuge(i SeitenInhalt) (ws []Werkzeug, spotlight bool) {
+	nimm := func(w Werkzeug) {
+		spotlight = spotlight || w == WerkzeugSpotlight
+		if (strichWerkzeug(w) || textWerkzeug(w)) && !slices.Contains(ws, paarSchluessel(w)) {
+			ws = append(ws, paarSchluessel(w))
+		}
+	}
+	if i.Auswahl && s.stilMehrere() {
+		for _, g := range s.gewaehlteObjekte() {
+			if w, ok := objektWerkzeug(g); ok {
+				nimm(w)
+			}
+		}
+		return ws, spotlight
+	}
+	nimm(i.Werkzeug)
+	return ws, spotlight
+}
+
+// SchalteMehrOptionen schaltet das Kästchen „More options“ der Werkzeuge, deren Einstellungen die Leiste zeigt (bei
+// einer Auswahl die der Objekte); gemerkt im Stil der Werkzeuge (tools.ini), kein Rückgängig-Schritt.
 func (s *Sitzung) SchalteMehrOptionen() {
-	i := s.seitenleisteRoh()
-	if !i.Strich && !i.Text {
+	i := s.Seitenleiste()
+	if !i.MehrOptionen {
 		return
 	}
-	s.aendereStil(i.Werkzeug, func(z *Stil) { z.MehrOptionen = !z.MehrOptionen })
+	ws, _ := s.mehrWerkzeuge(s.seitenleisteRoh())
+	for _, w := range ws {
+		s.aendereStil(w, func(z *Stil) { z.MehrOptionen = !i.Mehr })
+	}
 }
 
 // seitenleisteRoh ist der Inhalt der Leiste ohne die Regeln des Kästchens „More options“.

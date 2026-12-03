@@ -220,3 +220,21 @@ wenn ein Ziel erst spät liest. Echtprobe Andi 03.12.2026: zwei Ziehen nacheinan
      soll nicht mehr hinausgehen.
    Prüfung: `TestZiehKopienGehenMitDerQuelle`, `TestZiehKopienNeuGeladen`, `TestZiehenFristUndAufraeumen`; Mutanten
    Z4–Z7, Z16 (neu gefasst), Z57–Z65 in `scripts/mutanten/ziehen.json`.
+
+## Nachtrag 8 (03.12.2026): Kritik Fable zu Nachtrag 7 (F-1328 bis F-1331)
+
+**Status:** Akzeptiert (Kritik Claude Fable 5.2, Umsetzung Claude Opus 5.5).
+
+1. **Dokument vor Pfad (F-1328):** Ein Ziehen merkt das offene Dokument. Ist es noch offen, entscheidet sein
+   `SchwaerzStand`, gleich welcher Pfad gerade gilt (Speichern als neue Aufnahme bei einer Datei von außen, einem
+   einfachen Bild, dem Ausweichen). Den neuen Pfad hängt es an die Quellen, damit der Papierkorb ihn findet. Pfade
+   vergleicht es wie `istOffen` auch über die Bibliothek (Verweise, F-657).
+2. **Reste und Schließen (F-1329):** Das Räumen nimmt auch `.schnapp-export-*` (abgebrochenes Schreiben) im
+   Unterordner mit. Das Schließen bricht laufendes Rendern ab und holt höchstens `ziehSchlussFrist` = 2 s die
+   Antworten ab, dann räumt es (`ziehenAbwarten`).
+3. **Inhalt im Speicher (F-1330):** Mit den Kopien geht auch das PNG im Speicher und die Übergabe über das Portal
+   (`ziehInhalt.verwerfe`); eine spätere Anfrage des Ziels bekommt nichts. Das gilt auch für ein Ziehen ohne Kopien
+   (ohne Bibliothek nur PNG): Es bleibt gemerkt.
+4. **Bewusste Grenze (F-1331):** Ein anderes, neu geladenes oder über den Verlaufmerker fortgesetztes Dokument räumt,
+   sobald sein `SchwaerzStand` nicht 0 ist, auch ohne neue Schwärzung seit dem Ziehen. Das ist die sichere Richtung:
+   Eine Rettungskopie kann beim Öffnen Schwärzungen anwenden, die die Kopie aus der Datei nicht trägt.

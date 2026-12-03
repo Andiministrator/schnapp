@@ -882,3 +882,111 @@ func TestZiehKopienNeuGeladen(t *testing.T) {
 		t.Errorf("nach neuer Schwärzung liegt %v, %d Ziehen", err, len(e.zieh.ablagen))
 	}
 }
+
+// Kritik 03.12. K-1: Der Pfad der offenen Datei wechselt beim Speichern als neue Aufnahme (Datei von außen, einfaches
+// Bild, Ausweichen), das Dokument bleibt dasselbe. Eine Schwärzung danach räumt die Kopie trotzdem, und der neue Pfad
+// gilt für den Papierkorb.
+func TestZiehKopienPfadwechsel(t *testing.T) {
+	e := &editor{}
+	e.zieh.ordner = t.TempDir()
+	neuKopie := func() string {
+		t.Helper()
+		unter, err := os.MkdirTemp(e.zieh.ordner, ziehUnterPraefix+"*")
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(unter, "a.png"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return unter
+	}
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(d)
+	pfad := "/aussen/x.png"
+	e.pfad = func() string { return pfad }
+	alt := pfad
+	u1 := neuKopie()
+	e.zieh.ablagen = []*ziehAblage{{unter: u1, fertig: true, quellen: []string{pfad}, dok: d, zeit: time.Now()}}
+	pfad = "/bilder/schnapp/2026-12/x.png" // Übernahme: neuer Pfad, dasselbe Dokument
+	e.ziehKopienRaeumen(true)
+	e.ziehKopienVerwerfen(pfad) // der Papierkorb der neuen Aufnahme findet es (räumt im Hintergrund)
+	for ende := time.Now().Add(5 * time.Second); time.Now().Before(ende); time.Sleep(time.Millisecond) {
+		if _, err := os.Stat(u1); err != nil {
+			break
+		}
+	}
+	if _, err := os.Stat(u1); err == nil || len(e.zieh.ablagen) != 0 {
+		t.Fatalf("Papierkorb nach Pfadwechsel: %v, %d Ziehen", err, len(e.zieh.ablagen))
+	}
+	u2 := neuKopie()
+	e.zieh.ablagen = []*ziehAblage{{unter: u2, fertig: true, quellen: []string{alt}, dok: d, zeit: time.Now()}}
+	if err := d.Schwaerzen(image.Rect(0, 0, 2, 2), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	e.ziehKopienRaeumen(true)
+	if _, err := os.Stat(u2); err == nil || len(e.zieh.ablagen) != 0 {
+		t.Errorf("Schwärzen nach Pfadwechsel: %v, %d Ziehen", err, len(e.zieh.ablagen))
+	}
+}
+
+// Kritik 03.12. K-2 und K-3: Reste eines abgebrochenen Schreibens gehen mit; nach dem Räumen liefert der Inhalt im
+// Speicher nichts mehr; das Schließen holt laufendes Rendern ab.
+func TestZiehKopienResteUndSpeicher(t *testing.T) {
+	ordner := t.TempDir()
+	unter, err := os.MkdirTemp(ordner, ziehUnterPraefix+"*")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rest := filepath.Join(unter, ".schnapp-export-0011223344556677")
+	if err := os.WriteFile(rest, []byte("png-inhalt"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	alt := time.Now().Add(-48 * time.Hour)
+	if err := os.Chtimes(unter, alt, alt); err != nil {
+		t.Fatal(err)
+	}
+	raeumeAlteKopien(ordner, ziehAlter, time.Now())
+	if _, err := os.Stat(unter); err == nil {
+		t.Error("Rest des Schreibens hält den Ordner")
+	}
+
+	e := &editor{}
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.s = canvas.NeueSitzung(d)
+	e.pfad = func() string { return "/a/x.png" }
+	in := &ziehInhalt{fertig: make(chan struct{}), png: []byte("png")}
+	close(in.fertig)
+	e.zieh.ablagen = []*ziehAblage{{fertig: true, quellen: []string{"/a/x.png"}, dok: d, zeit: time.Now(), inhalt: in}}
+	if _, err := in.daten(mimePNG); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Schwaerzen(image.Rect(0, 0, 2, 2), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	e.ziehKopienRaeumen(true)
+	if _, err := in.daten(mimePNG); err == nil {
+		t.Error("PNG nach der Schwärzung noch ausgeliefert")
+	}
+
+	// Schließen: ein laufendes Rendern wird abgebrochen und abgeholt.
+	in2 := &ziehInhalt{fertig: make(chan struct{})}
+	a := &ziehAblage{quellen: []string{"/a/y.png"}, zeit: time.Now(), inhalt: in2}
+	e.zieh.ablagen = []*ziehAblage{a}
+	e.zieh.antwort = make(chan ziehEnde, 1)
+	go func() {
+		for !in2.abgebrochen.Load() {
+			time.Sleep(time.Millisecond)
+		}
+		e.zieh.antwort <- ziehEnde{ablage: a, unter: "/x/z-1"}
+	}()
+	e.ziehenAbwarten(5 * time.Second)
+	if !a.fertig || a.unter != "/x/z-1" {
+		t.Errorf("Rendern beim Schließen nicht abgeholt: %+v", a)
+	}
+}

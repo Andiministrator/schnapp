@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"gioui.org/app"
 	"gioui.org/io/system"
 
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -90,8 +91,16 @@ func (e *editor) neueAufnahme(sek int) {
 		// Erst minimieren, dann starten (ADR-0046 Nachtrag 3): KWin blendet das Fenster aus, bevor der neue Prozess
 		// seine erste Aufnahme hat (gemessen < 150 ms, dazu Start und Aufnahme ~80 ms). Scheitert der Start, bleibt es
 		// minimiert; die Fußzeile sagt es, sobald es zurück ist.
-		e.minimieren()
+		minimiert := e.fensterModus != app.Fullscreen // Gio minimiert ein Vollbild nicht (Kritik 03.12. K-5)
+		if minimiert {
+			e.minimieren()
+		}
 		err = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))
+		if err == nil && !minimiert {
+			e.neuGestartet = time.Now()
+			e.meldeNebenbei(i18n.T("Starting a new capture…"), false)
+			return
+		}
 	}
 	if err != nil {
 		diagnoseEditor("Neue Aufnahme: %v", err)

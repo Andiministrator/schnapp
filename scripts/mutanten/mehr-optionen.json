@@ -3,15 +3,15 @@
     "name": "MO1 Kästchen bei jedem Werkzeug (Karte #371)",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\ti.MehrOptionen = i.Strich || i.Text\n",
+    "alt": "\ti.MehrOptionen = len(ws) > 0\n",
     "neu": "\ti.MehrOptionen = true\n"
   },
   {
     "name": "MO2 seltene Zeilen auch ohne Kästchen (Karte #371)",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\tif !i.Mehr {\n\t\ti.Strichart, i.KopfAnfang",
-    "neu": "\tif false {\n\t\ti.Strichart, i.KopfAnfang"
+    "alt": "\tif i.MehrOptionen && !i.Mehr {",
+    "neu": "\tif false {"
   },
   {
     "name": "MO3 Feste Breite nicht selten (Karte #371)",
@@ -19,13 +19,6 @@
     "paket": "./internal/canvas",
     "alt": "i.TextSelten, i.FesteBreite = false, false, false, false",
     "neu": "i.TextSelten = false, false, false"
-  },
-  {
-    "name": "MO4 Form des Spotlights versteckt (Karte #371)",
-    "datei": "internal/canvas/seitenleiste.go",
-    "paket": "./internal/canvas",
-    "alt": "\t\tif i.Werkzeug == WerkzeugLupe { // beim Spotlight",
-    "neu": "\t\tif true { // beim Spotlight"
   },
   {
     "name": "MO5 Form der Lupe nicht selten (Karte #371)",
@@ -38,15 +31,15 @@
     "name": "MO6 Zustand nicht je Werkzeug (Karte #371)",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\ti.Mehr = s.stilVon(i.Werkzeug).MehrOptionen",
-    "neu": "\ti.Mehr = s.Stil.MehrOptionen"
+    "alt": "\t\ti.Mehr = i.Mehr || s.stilVon(w).MehrOptionen",
+    "neu": "\t\ti.Mehr = i.Mehr || s.Stil.MehrOptionen"
   },
   {
     "name": "MO7 Schalten ohne seltene Einstellungen (Karte #371)",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "\tif !i.Strich && !i.Text {\n\t\treturn\n\t}\n\ts.aendereStil",
-    "neu": "\ts.aendereStil"
+    "alt": "if (strichWerkzeug(w) || textWerkzeug(w)) && !slices.Contains",
+    "neu": "if true && !slices.Contains"
   },
   {
     "name": "MO8 tools.ini liest more_options nicht (Karte #371)",
@@ -103,5 +96,26 @@
     "paket": "./internal/ui",
     "alt": "\t\ty = e.zeichneMehrOptionen(gtx, x, y, breite, inhalt.Mehr)\n",
     "neu": ""
+  },
+  {
+    "name": "MO16 mehrere: nur Hauptauswahl (Kritik 03.12. K-7)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif i.Auswahl && s.stilMehrere() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "MO17 Form des mitgewählten Spotlights versteckt (Kritik 03.12. K-7)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !spotlight { //",
+    "neu": "\t\tif true { //"
+  },
+  {
+    "name": "MO18 hinter der Übersicht (Kritik 03.12. K-6)",
+    "datei": "internal/ui/mehroptionen.go",
+    "paket": "./internal/ui",
+    "alt": " && !e.hilfeOffen {",
+    "neu": " {"
   }
 ]

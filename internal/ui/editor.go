@@ -384,9 +384,11 @@ type editor struct {
 	lupe lupenLeiste
 	// spitze: Schalter „Spitze“ der rechten Leiste (ADR-0021 Nachtrag 13, spitze.go).
 	spitze spitzenLeiste
-	feld   breitenLeiste  // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
-	mehr   mehrLeiste     // Kästchen „More options“ (ADR-0031 Nachtrag 18)
-	frei   freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
+	feld   breitenLeiste // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
+	mehr   mehrLeiste    // Kästchen „More options“ (ADR-0031 Nachtrag 18)
+	// fensterModus ist der zuletzt gemeldete Modus des Fensters (app.ConfigEvent).
+	fensterModus app.WindowMode
+	frei         freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
 	// schattenL: Einzelheiten des Schattens unter „▸“ der Zeile Schatten (ADR-0021 Nachtrag 26 Punkt 7, ADR-0031 Nachtrag 17 Punkt 5, schattenleiste.go).
 	schattenL schattenLeiste
 	effektL   effektLeiste // Abschnitt „Image effects“ (ADR-0060 Nachtrag 7, bildeffekteleiste.go)
@@ -568,6 +570,7 @@ func (e *editor) laufen() error {
 			}
 		case app.ConfigEvent:
 			e.fensterFokus(ev.Config.Focused)
+			e.fensterModus = ev.Config.Mode // Vollbild minimiert Gio nicht (Kritik 03.12. K-5)
 		case app.FrameEvent:
 			e.bilder++
 			var bildStart time.Time
@@ -758,8 +761,9 @@ func (e *editor) zerstoert(fensterErr error) error {
 	// Die Übergabe über das Portal endet mit dem Fenster, ohne auf das Portal zu warten (ADR-0061 Nachträge 5 und 6). Die
 	// Kopien bleiben für Ziele, die spät lesen; der nächste Start räumt sie nach ziehAlter (Nachtrag 7).
 	e.zieh.letzter.schliesse()
-	e.ziehKopienRaeumen(true)   // was bis jetzt geschwärzt oder weggeworfen wurde, geht noch
-	e.druckAbwarten(druckFrist) // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
+	e.ziehenAbwarten(ziehSchlussFrist) // laufendes Rendern abholen (Kritik 03.12. K-2)
+	e.ziehKopienRaeumen(true)          // was bis jetzt geschwärzt oder weggeworfen wurde, geht noch
+	e.druckAbwarten(druckFrist)        // ein bestätigter Druck geht noch hinaus (ADR-0057 Nachtrag 1, Kritik 3245c15 K-3)
 	return errors.Join(fensterErr, e.schlussErr, err)
 }
 

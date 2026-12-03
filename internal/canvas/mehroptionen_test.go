@@ -93,3 +93,42 @@ func TestMehrOptionenBeiAuswahl(t *testing.T) {
 		t.Error("Schalten ist ein Rückgängig-Schritt")
 	}
 }
+
+// Kritik 03.12. K-7: Bei mehreren gewählten gilt das Kästchen für alle gewählten Arten mit seltenen Einstellungen,
+// nicht für das Werkzeug der Hauptauswahl allein (Nummer hat keinen Zustand); die Form eines mitgewählten Spotlights
+// bleibt sichtbar.
+func TestMehrOptionenMehrere(t *testing.T) {
+	s, _, _ := sitzung(t)
+	nr, _ := s.D.Hinzufuegen(document.Nummer{Mitte: document.Pt(20, 20), Wert: 1, Radius: 8, Farbe: color.NRGBA{A: 255}})
+	pf, _ := s.D.Hinzufuegen(document.GeraderPfeil(document.Pt(40, 40), document.Pt(90, 40),
+		document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 4}))
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.waehleNur(pf)
+	s.SchalteGewaehlt(nr)
+	if s.Auswahl != nr || s.AnzahlGewaehlt() != 2 {
+		t.Fatalf("Vorbedingung: Hauptauswahl %d (Nummer %d), %d gewählt", s.Auswahl, nr, s.AnzahlGewaehlt())
+	}
+	if i := s.Seitenleiste(); !i.MehrOptionen || i.Mehr || i.Strichart {
+		t.Fatalf("Nummer+Pfeil aus: %+v", i)
+	}
+	s.SchalteMehrOptionen()
+	if i := s.Seitenleiste(); !i.Mehr || !i.Strichart {
+		t.Fatalf("Nummer+Pfeil an: %+v", i)
+	}
+	if !s.stilVon(WerkzeugPfeil).MehrOptionen || s.stilVon(WerkzeugNummer).MehrOptionen {
+		t.Error("Zustand nicht im Pfeil gemerkt")
+	}
+	// Lupe (aus) und Spotlight: die Form bleibt.
+	lu, _ := s.D.Hinzufuegen(document.Lupe{Quelle: document.R(document.Pt(5, 5), document.Pt(15, 15)),
+		Ziel: document.R(document.Pt(120, 5), document.Pt(140, 25)), Strich: document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 2}})
+	sp, _ := s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(50, 60), document.Pt(80, 90)), Aussen: true,
+		Fuellung: color.NRGBA{A: 128}})
+	s.waehleNur(sp)
+	s.SchalteGewaehlt(lu)
+	if s.Auswahl != lu {
+		t.Fatalf("Vorbedingung: Hauptauswahl %d (Lupe %d)", s.Auswahl, lu)
+	}
+	if i := s.Seitenleiste(); i.Mehr || !i.Lupenform {
+		t.Errorf("Lupe+Spotlight: Mehr %v, Form %v", i.Mehr, i.Lupenform)
+	}
+}

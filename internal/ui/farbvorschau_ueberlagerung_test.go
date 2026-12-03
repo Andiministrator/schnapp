@@ -365,6 +365,34 @@ func TestLeertasteUeberschriftHinterUebersicht(t *testing.T) {
 	}
 }
 
+// Kritik 03.12. K-6: Auch „More options“ schaltet hinter der Übersicht nicht (Gegenprobe ohne Übersicht).
+func TestMehrOptionenHinterUebersicht(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	l.e.s.Auswahl = 0
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugPfeil)
+	l.setle()
+	leertaste := func() {
+		l.r.Queue(key.Event{Name: key.NameSpace, State: key.Press})
+		l.setle()
+		l.r.Queue(key.Event{Name: key.NameSpace, State: key.Release})
+		l.setle()
+	}
+	l.fokusiere(&l.e.mehr.knopf)
+	l.e.hilfeOffen = true
+	l.setle()
+	leertaste()
+	if l.e.s.Seitenleiste().Mehr {
+		t.Error("Kästchen hinter der Übersicht geschaltet")
+	}
+	l.e.hilfeOffen = false
+	l.setle()
+	l.fokusiere(&l.e.mehr.knopf)
+	leertaste()
+	if !l.e.s.Seitenleiste().Mehr {
+		t.Error("Gegenprobe: Leertaste schaltet ohne Übersicht nicht")
+	}
+}
+
 // F-1323 (Verify V-3): F2 im schmalen Fenster benennt die Ebene in der Überlagerung um, statt abzulehnen.
 func TestUmbenennenSchmalUeberlagerung(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(700, 800))

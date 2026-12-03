@@ -108,8 +108,8 @@
     "name": "Z16 Rendern nicht als fertig gemerkt (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "a.unter, a.fertig = r.unter, true",
-    "neu": "a.unter = r.unter"
+    "alt": "(K-3).\n\t\t\ta.unter, a.fertig = r.unter, true\n",
+    "neu": "(K-3).\n\t\t\ta.unter = r.unter\n"
   },
   {
     "name": "Z17 Frist fehlt (Karte #340)",
@@ -396,8 +396,8 @@
     "name": "Z57 fremde Dateien im Unterordner geräumt (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "if en.Type().IsRegular() && strings.HasSuffix(en.Name(), \".png\") {",
-    "neu": "if en.Type().IsRegular() {"
+    "alt": "(strings.HasSuffix(en.Name(), \".png\") ||",
+    "neu": "(true ||"
   },
   {
     "name": "Z58 Unterordner ohne Präfix geräumt (F-1283)",
@@ -410,22 +410,22 @@
     "name": "Z59 Schwärzen räumt nicht (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "if d.SchwaerzStand() != soll {",
-    "neu": "if false {"
+    "alt": "\t\t\tif d.SchwaerzStand() != a.stand {",
+    "neu": "\t\t\tif false {"
   },
   {
     "name": "Z60 Stand beim Ziehen übergangen (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tsoll = a.stand\n",
-    "neu": ""
+    "alt": "\t\t\tif d.SchwaerzStand() != a.stand {",
+    "neu": "\t\t\tif d.SchwaerzStand() != 0 {"
   },
   {
-    "name": "Z61 neu geladenes Dokument gegen alten Stand (F-1283)",
+    "name": "Z61 neu geladenes Dokument räumt nicht (F-1283)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "if a.dok == d {",
-    "neu": "if true {"
+    "alt": "\t\tcase e.ziehQuelle(a, offen) && d.SchwaerzStand() != 0:",
+    "neu": "\t\tcase e.ziehQuelle(a, offen) && false:"
   },
   {
     "name": "Z62 Papierkorb räumt nicht (F-1283)",
@@ -454,5 +454,47 @@
     "paket": "./internal/ui",
     "alt": "\te.ziehAblagenBegrenzen(jetzt)\n",
     "neu": "\tfor _, a := range e.zieh.ablagen[:len(e.zieh.ablagen)-1] {\n\t\ta.weg = true\n\t}\n\te.ziehAblagenBegrenzen(jetzt)\n"
+  },
+  {
+    "name": "Z66 Pfadwechsel: Dokument nicht erkannt (Kritik 03.12. K-1)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase a.dok == d:\n",
+    "neu": "\t\tcase false:\n"
+  },
+  {
+    "name": "Z67 neuer Pfad nicht gemerkt (Kritik 03.12. K-1)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\ta.quellen = append(a.quellen, offen)\n",
+    "neu": ""
+  },
+  {
+    "name": "Z68 Rest des Schreibens bleibt (Kritik 03.12. K-2)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": " || strings.HasPrefix(en.Name(), \".schnapp-export-\")",
+    "neu": ""
+  },
+  {
+    "name": "Z69 Inhalt im Speicher nicht verworfen (Kritik 03.12. K-3)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\ta.inhalt.verwerfe()",
+    "neu": "\t\t\t_ = a.inhalt"
+  },
+  {
+    "name": "Z70 verworfener Inhalt ausgeliefert (Kritik 03.12. K-3)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase z.verworfen.Load():\n\t\treturn nil, errors.New(\"ui: Inhalt des Ziehens verworfen\")\n",
+    "neu": ""
+  },
+  {
+    "name": "Z71 Schließen bricht Rendern nicht ab (Kritik 03.12. K-2)",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\ta.inhalt.abgebrochen.Store(true)\n",
+    "neu": ""
   }
 ]

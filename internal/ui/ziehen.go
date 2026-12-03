@@ -53,6 +53,9 @@ var ziehGrenze = 100 // Variable: Tests setzen eine kleinere Grenze
 // Nachtrag 7).
 const ziehAlter = 24 * time.Hour
 
+// ziehSchlussFrist: So lange wartet das Schließen höchstens auf laufendes Rendern eines Ziehens.
+var ziehSchlussFrist = 2 * time.Second
+
 // ziehBehalten: So viele Ziehen eines Fensters behalten ihre Kopien höchstens; ein weiteres räumt das älteste
 // (ADR-0061 Nachtrag 7). Ziele, die erst spät lesen (Mail beim Senden), haben damit Zeit, ohne dass der Cache wächst.
 var ziehBehalten = 20 // Variable: Tests setzen eine kleinere Zahl
@@ -121,6 +124,8 @@ type ziehAblage struct {
 	// neu geladen und vergleicht gegen 0.
 	dok   *document.Dokument
 	stand uint64
+	// inhalt ist der Inhalt im Speicher (PNG, Liste, Übergabe): Er wird mit den Kopien verworfen (Kritik 03.12. K-3).
+	inhalt *ziehInhalt
 }
 
 // ziehEnde meldet das Ergebnis des Renderns an das Fenster.
@@ -140,6 +145,7 @@ type ziehInhalt struct {
 	png         []byte
 	uris        []byte
 	abgebrochen atomic.Bool
+	verworfen   atomic.Bool // Quelle geschwärzt oder weggeworfen: nichts mehr ausliefern (Kritik 03.12. K-3)
 	frist       atomic.Bool
 	pfade       []string // die Kopien, für die Übergabe über das Portal
 
@@ -206,6 +212,17 @@ func (z *ziehInhalt) schliesse() {
 	}
 }
 
+// verwerfe gibt nichts mehr aus (die Quelle wurde geschwärzt oder weggeworfen), bricht das Rendern ab und beendet die
+// Übergaben über das Portal.
+func (z *ziehInhalt) verwerfe() {
+	if z == nil {
+		return
+	}
+	z.verworfen.Store(true)
+	z.abgebrochen.Store(true)
+	z.schliesse()
+}
+
 // ende ist DragSource.Ended: ohne Ablage braucht niemand die übrigen Kopien — es sei denn, das Ziel hat schon
 // angefragt und wartet (Kritik C-1: sonst bekäme es still eine halbe Liste).
 func (z *ziehInhalt) ende(abgelegt bool) {
@@ -224,6 +241,8 @@ func (z *ziehInhalt) daten(mime string) ([]byte, error) {
 		return nil, errors.New("ui: Rendern für das Ziehen dauert zu lange")
 	}
 	switch {
+	case z.verworfen.Load():
+		return nil, errors.New("ui: Inhalt des Ziehens verworfen")
 	case mime == mimePortal || mime == mimePortalAlt:
 		return z.portalSchluessel()
 	case mime == mimePNG && z.png != nil:
@@ -356,7 +375,7 @@ func (e *editor) ziehenAuftraege(auftraege []mehrExportAuftrag, symbol image.Ima
 		e.zieh.antwort = make(chan ziehEnde, 4)
 	}
 	jetzt := time.Now()
-	ab := &ziehAblage{zeit: jetzt, quellen: quellen, dok: dok}
+	ab := &ziehAblage{zeit: jetzt, quellen: quellen, dok: dok, inhalt: inhalt}
 	if dok != nil {
 		ab.stand = dok.SchwaerzStand()
 	}
@@ -533,7 +552,8 @@ func raeumeZiehOrdner(ordner, unter string) {
 		return
 	}
 	for _, en := range eintraege {
-		if en.Type().IsRegular() && strings.HasSuffix(en.Name(), ".png") {
+		// Dazu Reste eines abgebrochenen Schreibens (export: .schnapp-export-*, Kritik 03.12. K-2).
+		if en.Type().IsRegular() && (strings.HasSuffix(en.Name(), ".png") || strings.HasPrefix(en.Name(), ".schnapp-export-")) {
 			_ = os.Remove(filepath.Join(unter, en.Name()))
 		}
 	}
@@ -580,14 +600,37 @@ func (e *editor) ziehAblagenBegrenzen(jetzt time.Time) {
 // ziehKopienVerwerfen räumt die Kopien aller Ziehen, die eine der Aufnahmen abs mitnahmen (Papierkorb, F-1283).
 func (e *editor) ziehKopienVerwerfen(abs ...string) {
 	for _, a := range e.zieh.ablagen {
-		for _, q := range a.quellen {
-			if slices.Contains(abs, q) {
+		for _, p := range abs {
+			if e.ziehQuelle(a, p) {
 				a.weg = true
 				break
 			}
 		}
 	}
 	e.ziehKopienPruefen()
+}
+
+// ziehQuelle meldet, ob abs eine Quelle des Ziehens a ist, auch über einen Verweis (wie istOffen, F-657).
+func (e *editor) ziehQuelle(a *ziehAblage, abs string) bool {
+	if abs == "" {
+		return false
+	}
+	if slices.Contains(a.quellen, abs) {
+		return true
+	}
+	if e.bib == nil || e.bib.Bibliothek == nil {
+		return false
+	}
+	r, ok := e.bib.Bibliothek.Relativ(abs)
+	if !ok {
+		return false
+	}
+	for _, q := range a.quellen {
+		if rq, okq := e.bib.Bibliothek.Relativ(q); okq && rq == r {
+			return true
+		}
+	}
+	return false
 }
 
 // ziehKopienPruefen läuft in jedem Bild: Ist die offene Aufnahme Quelle eines Ziehens und seitdem neu geschwärzt
@@ -611,14 +654,24 @@ func (e *editor) ziehKopienRaeumen(sofort bool) {
 	}
 	behalten := e.zieh.ablagen[:0]
 	for _, a := range e.zieh.ablagen {
-		if !a.weg && offen != "" && d != nil && slices.Contains(a.quellen, offen) {
-			soll := uint64(0)
-			if a.dok == d {
-				soll = a.stand
+		switch {
+		case a.weg || d == nil:
+		case a.dok == d:
+			// Dasselbe Dokument: unabhängig vom Pfad, der sich beim Speichern als neue Aufnahme ändert (Datei von außen,
+			// einfaches Bild, Ausweichen; Kritik 03.12. K-1). Den neuen Pfad merken, damit der Papierkorb ihn findet.
+			if offen != "" && !e.ziehQuelle(a, offen) {
+				a.quellen = append(a.quellen, offen)
 			}
-			if d.SchwaerzStand() != soll {
+			if d.SchwaerzStand() != a.stand {
 				a.weg = true
 			}
+		case e.ziehQuelle(a, offen) && d.SchwaerzStand() != 0:
+			// Neu geladen: jede Schwärzung seit dem Laden räumt. Ein fortgesetztes Dokument (verlaufmerker) trägt den
+			// Stand von früher und räumt schon beim Wiedersehen — die sichere Richtung (ADR-0061 Nachtrag 8).
+			a.weg = true
+		}
+		if a.weg {
+			a.inhalt.verwerfe() // auch das PNG im Speicher und die Übergabe (Kritik 03.12. K-3)
 		}
 		if a.weg && a.fertig {
 			switch {
@@ -636,15 +689,38 @@ func (e *editor) ziehKopienRaeumen(sofort bool) {
 	e.zieh.ablagen = behalten
 }
 
+// ziehenAbwarten läuft beim Schließen: Laufendes Rendern hört nach der aktuellen Aufnahme auf; höchstens frist lang
+// holt es die Antworten ab, damit ein zum Räumen markiertes Ziehen seine Kopien noch räumt (Kritik 03.12. K-2).
+func (e *editor) ziehenAbwarten(frist time.Duration) {
+	offen := 0
+	for _, a := range e.zieh.ablagen {
+		if !a.fertig {
+			offen++
+			if a.inhalt != nil && a.inhalt.anfragen.Load() == 0 {
+				a.inhalt.abgebrochen.Store(true)
+			}
+		}
+	}
+	ende := time.After(frist)
+	for ; offen > 0; offen-- {
+		select {
+		case r := <-e.zieh.antwort:
+			if a := r.ablage; a != nil {
+				a.unter, a.fertig = r.unter, true
+			}
+		case <-ende:
+			return
+		}
+	}
+}
+
 // ziehenAbholen nimmt das Ergebnis des Renderns an; über dem Budget oder gescheitert sagt es die Fußzeile.
 func (e *editor) ziehenAbholen() bool {
 	select {
 	case r := <-e.zieh.antwort: // nil-Kanal: default
 		if a := r.ablage; a != nil {
+			// Auch ohne Kopien bleibt das Ziehen gemerkt: Sein PNG im Speicher geht mit einer neuen Schwärzung (K-3).
 			a.unter, a.fertig = r.unter, true
-			if a.unter == "" {
-				a.weg = true // keine Kopien: nichts zu merken
-			}
 			e.ziehKopienPruefen() // inzwischen geschwärzt oder weggeworfen: gleich räumen
 		}
 		switch {

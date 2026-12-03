@@ -718,3 +718,6 @@ Werkzeug-Abschnitts, nicht im Abschnitt Farbe.
    `scripts/drehbuecher/mehr-optionen-371.txt`.
 8. **Prüfung:** `TestMehrOptionenJeWerkzeug`, `TestMehrOptionenBeiAuswahl` (canvas), `TestMehrOptionenKaestchen` (ui),
    Fokusfahrt in `TestTabFolgtDerReihenfolgeDerFussfelder`; Mutanten `scripts/mutanten/mehr-optionen.json`.
+9. **Nach der Kritik (Fable, F-1333, F-1334):** Das Kästchen wirkt nicht hinter der Übersicht F1. Bei mehreren
+   gewählten gilt es für alle gewählten Arten mit seltenen Einstellungen: an, sobald eine davon an ist; Schalten setzt
+   alle (`mehrWerkzeuge`). Die Form bleibt sichtbar, sobald ein Spotlight gewählt ist.

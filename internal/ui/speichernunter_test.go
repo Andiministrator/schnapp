@@ -21,6 +21,7 @@ import (
 	"testing"
 	"time"
 
+	"gioui.org/app"
 	"gioui.org/io/key"
 	"gioui.org/io/system"
 
@@ -352,6 +353,16 @@ func TestNeueAufnahmeStartetEigenenProzess(t *testing.T) {
 	if !strings.Contains(l.e.meldung.Text, "task bar") {
 		t.Errorf("Meldung %q", l.e.meldung.Text)
 	}
+	// Im Vollbild minimiert Gio nicht: kein Minimieren, die Fußzeile behauptet es nicht (Kritik 03.12. K-5).
+	l.e.neuGestartet, l.e.fensterModus = time.Time{}, app.Fullscreen
+	aktionen = nil
+	l.taste("N", key.ModShortcut)
+	l.bild()
+	if len(*gestartet) != 2 || len(aktionen) != 0 || strings.Contains(l.e.meldung.Text, "task bar") {
+		t.Errorf("Vollbild: %d Starts, Aktionen %v, Meldung %q", len(*gestartet), aktionen, l.e.meldung.Text)
+	}
+	l.e.fensterModus = app.Windowed
+	*gestartet = (*gestartet)[:1]
 	// Das Fenster bleibt sonst, wie es ist.
 	if l.e.titel != titel || !l.e.s.Geaendert() || l.e.meldung.Fehler {
 		t.Errorf("Fenster verändert: Titel %q, geändert %v, Meldung %q", l.e.titel, l.e.s.Geaendert(), l.e.meldung.Text)

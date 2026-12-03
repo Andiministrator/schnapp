@@ -22,7 +22,8 @@ type mehrLeiste struct {
 // mehrOptionenAuswerten verarbeitet einen Klick auf das Kästchen; es ist Bedienung, kein Bearbeiten, und wirkt daher
 // auch während des Speicherns.
 func (e *editor) mehrOptionenAuswerten(gtx layout.Context) {
-	if e.mehr.knopf.Clicked(gtx) && !e.mehr.rahmen.Empty() {
+	// Nicht hinter der Übersicht F1 (wie die Überschriften, F-1323; Kritik 03.12. K-6).
+	if e.mehr.knopf.Clicked(gtx) && !e.mehr.rahmen.Empty() && !e.hilfeOffen {
 		e.s.SchalteMehrOptionen()
 	}
 }

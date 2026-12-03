@@ -3035,6 +3035,10 @@ msgid "Not available: this window was started on an inherited Wayland connection
 msgstr ""
 
 #: internal/ui/neueaufnahme.go
+msgid "Starting a new capture…"
+msgstr ""
+
+#: internal/ui/neueaufnahme.go
 msgid "Could not start a new capture."
 msgstr ""
 
