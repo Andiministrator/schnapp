@@ -38,7 +38,7 @@ type druckZustand struct {
 // Exports mehrerer, Druck. Alle Starts und Menüeinträge fragen diese eine Funktion (Sitzungs-QA 30.11. Q-3, ADR-0055
 // und ADR-0057: ein Dateidialog zugleich).
 func (e *editor) dateidialogOffen() bool {
-	return e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen()
+	return e.exportOffen || e.oeffnenOffen || e.unter.offen || e.mexp.dialog || e.druckDialogOffen() || e.einst.arch.offen
 }
 
 // druckDialogOffen meldet, ob gerade der Druckdialog offen ist (Sperre der übrigen Dateidialoge, Kritik 3245c15 K-2).

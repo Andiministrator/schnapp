@@ -45,6 +45,12 @@ func fehlerGrund(err error) string {
 		{settings.ErrFarbenUnlesbar, i18n.T("the color swatches file cannot be read, so it is left as it is")},
 		{settings.ErrFarbenGesperrt, i18n.T("the color swatches file is locked by another window")},
 		{settings.ErrFarbenSicherung, i18n.T("the color swatches file has parts that cannot be read and colors.ini.bak already exists, so it is left as it is")},
+		// Archiv der Einstellungen (ADR-0064)
+		{settings.ErrArchivZuGross, i18n.T("the settings archive is larger than 1 MiB")},
+		{settings.ErrArchivFormat, i18n.T("the file is not a Schnapp settings archive")},
+		{settings.ErrArchivVersion, i18n.T("the settings archive was written by a newer Schnapp")},
+		{settings.ErrArchivLeer, i18n.T("the settings archive contains no settings")},
+		{settings.ErrArchivDatei, i18n.T("a file in the settings archive is invalid")},
 		// Bibliothek (volle Ansicht: Schlagworte, Papierkorb; Sitzungs-QA 24.11. abends)
 		{library.ErrGeaendert, i18n.T("the capture was changed in another window or program in the meantime")},
 		{library.ErrPfad, i18n.T("the capture is not inside the library folder")},

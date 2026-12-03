@@ -1,0 +1,179 @@
+[
+  {
+    "name": "AR1 Archiv ohne Größengrenze",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(daten) > MaxArchiv {\n\t\treturn Archiv{}, ErrArchivZuGross",
+    "neu": "\tif false {\n\t\treturn Archiv{}, ErrArchivZuGross"
+  },
+  {
+    "name": "AR2 fremdes Format angenommen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "if dec.More() || roh.Format != ArchivFormat || roh.Version < 1 {",
+    "neu": "if dec.More() || roh.Version < 1 {"
+  },
+  {
+    "name": "AR3 Rest hinter dem JSON angenommen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "if dec.More() || roh.Format != ArchivFormat || roh.Version < 1 {",
+    "neu": "if roh.Format != ArchivFormat || roh.Version < 1 {"
+  },
+  {
+    "name": "AR4 neuere Version angenommen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif roh.Version > ArchivVersion {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AR5 unbekannte Datei nicht gemerkt",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\ta.Unbekannt = append(a.Unbekannt, name)\n",
+    "neu": ""
+  },
+  {
+    "name": "AR6 leeres Archiv angenommen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(a.Dateien) == 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AR7 Warnung des Lesers übergangen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(warn) > 0 {\n\t\treturn &ArchivDateiFehler{Name: name, Grund: warn[0]}",
+    "neu": "\tif false {\n\t\treturn &ArchivDateiFehler{Name: name, Grund: warn[0]}"
+  },
+  {
+    "name": "AR8 keine Freigabe als abweichend",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "if eigeneW[i].Wert != fremdW[i].Wert {",
+    "neu": "if false {"
+  },
+  {
+    "name": "AR9 eigene Freigaben nicht in den Text",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tneu = setzeZeilen(neu, behalten)\n",
+    "neu": ""
+  },
+  {
+    "name": "AR10 Datei des MCP-Servers nicht geschrieben",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(v.agentenEigens) > 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AR11 gleiche Datei gilt als ersetzt",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "if da && string(alt) == neu {",
+    "neu": "if da && string(alt) == neu+\"x\" {"
+  },
+  {
+    "name": "AR12 keine Sicherung",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "} else if err := schreibeAtomar(filepath.Dir(ziel), ziel+SicherungEndung, alt, 0o600); err != nil {",
+    "neu": "} else if false {"
+  },
+  {
+    "name": "AR13 kein Zurückrollen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\t_ = schreibeAtomar(filepath.Dir(g.ziel), g.ziel, g.alt, g.modus)\n",
+    "neu": ""
+  },
+  {
+    "name": "AR14 neue Datei bleibt beim Zurückrollen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\t_ = os.Remove(g.ziel)\n",
+    "neu": ""
+  },
+  {
+    "name": "AU1 Export in den Ordner der Einstellungen erlaubt",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn i18n.T(\"Choose a place outside the settings folder.\")",
+    "neu": "\t\treturn \"\""
+  },
+  {
+    "name": "AU2 Import per Taste mit Freigaben",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "if !p.importBereit() || (p.mitAgenten && !perZeiger) {",
+    "neu": "if !p.importBereit() {",
+    "aequivalent": true,
+    "grund": "archivTaste weist Enter/Leertaste auf „Import“ bei eingeschaltetem Kästchen selbst ab (einziger Tastenweg); die Bedingung in archivImportieren ist ein zweiter Schutz. Geprüft in TestArchivImportAgentenNurPerKlickNachSperre."
+  },
+  {
+    "name": "AU3 Klick in der Sperre übernimmt Freigaben",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "if !p.mitAgenten || p.frei.klick(jetzt) {",
+    "neu": "if true {"
+  },
+  {
+    "name": "AU4 Kästchen rechnet die Vorschau nicht neu",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tp.mitAgenten, p.v = !p.mitAgenten, v\n",
+    "neu": "\tp.mitAgenten, p.v = !p.mitAgenten, p.v\n\t_ = v\n"
+  },
+  {
+    "name": "AU5 Import lädt den Mauszeiger nicht neu",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\te.mauszeiger = ladeMauszeiger()\n\tif e.unten.l != nil",
+    "neu": "\tif e.unten.l != nil"
+  },
+  {
+    "name": "AU6 Tafel nach dem Import nicht frisch",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.arch.tafelNeu = true\n",
+    "neu": ""
+  },
+  {
+    "name": "AU7 Dialogantwort nie abgeholt",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t_ = e.archivAbholen() ",
+    "neu": "\t_ = 0 // "
+  },
+  {
+    "name": "AU8 Esc in der Vorschau wirkungslos",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase key.NameEscape:\n\t\tt.archivAbbrechen()\n",
+    "neu": "\tcase key.NameEscape:\n"
+  },
+  {
+    "name": "AU9 ungültiges Archiv öffnet trotzdem",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.fehler = archivFehlerText(err)\n\t\treturn\n\t}\n\tt.arch.vor = &archivVorschau",
+    "neu": "\t\tt.fehler = archivFehlerText(err)\n\t}\n\tt.arch.vor = &archivVorschau"
+  },
+  {
+    "name": "AU10 Dialog der Tafel sperrt die Dateidialoge nicht",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": " || e.einst.arch.offen",
+    "neu": ""
+  },
+  {
+    "name": "AU11 Knopf Import ohne Wirkung",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a.importK.Clicked(gtx) {\n\t\te.archivImportStarten()",
+    "neu": "\tif a.importK.Clicked(gtx) {\n\t\t_ = 0"
+  }
+]

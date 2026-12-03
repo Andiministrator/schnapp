@@ -229,6 +229,30 @@ func (e *editor) einstellungenAuswerten(gtx layout.Context) {
 			break
 		}
 	}
+	if e.archivAuswerten(gtx) { // Vorschau eines Imports offen (ADR-0064): Reiter und Felder ruhen
+		if !t.offen {
+			return
+		}
+		if t.kreuz.Clicked(gtx) {
+			e.einstellungenSchliessen(gtx)
+			return
+		}
+		if !gtx.Focused(t) {
+			gtx.Execute(key.FocusCmd{Tag: t})
+		}
+		for {
+			ev, ok := gtx.Event(e.einstellungenFilter()...)
+			if !ok {
+				return
+			}
+			if k, ok := ev.(key.Event); ok && k.State == key.Press {
+				e.archivTaste(k.Name, k.Modifiers)
+				if t.arch.vor == nil {
+					return
+				}
+			}
+		}
+	}
 	for i := range t.reiterKnopf {
 		if t.reiterKnopf[i].Clicked(gtx) {
 			t.waehleReiter(tafelReiter(i))
@@ -381,6 +405,23 @@ func (e *editor) zeichneEinstellungen(gtx layout.Context) {
 		s.setze(gtx, image.Pt(r.Min.X+dp(12), r.Min.Y+(r.Dy()-s.groesse.Y)/2))
 		tafelKnopf(gtx, &t.reiterKnopf[i], r)
 		t.rahmen.reiter[i] = fenster(r)
+	}
+	e.zeichneArchivKnoepfe(gtx, image.Rect(0, kopf, links, H-fuss), fenster) // ADR-0064 Nachtrag 1 Punkt 1
+	if t.arch.vor != nil {
+		e.zeichneArchivVorschau(gtx, inhalt, fenster, ring)
+		fy := H - fuss
+		ok := image.Rect(W-dp(20)-dp(108), fy+(fuss-dp(32))/2, W-dp(20), fy+(fuss-dp(32))/2+dp(32))
+		ab := image.Rect(ok.Min.X-dp(12)-dp(110), ok.Min.Y, ok.Min.X-dp(12), ok.Max.Y)
+		e.zeichneArchivFuss(gtx, ab, ok, fenster, ring)
+		t.gezeigteFehler = ""
+		if t.fehler != "" {
+			s := e.tafelText(gtx, t.fehler, unit.Sp(12), farbeRot, ab.Min.X-dp(40), 2, false)
+			s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
+			t.gezeigteFehler = t.fehler
+		}
+		rand.Pop()
+		off.Pop()
+		return
 	}
 
 	// Zeilen des Reiters
@@ -536,6 +577,9 @@ func (e *editor) zeichneEinstellungen(gtx layout.Context) {
 		s := e.tafelText(gtx, t.fehler, unit.Sp(12), farbeRot, tb, 2, false)
 		s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
 		t.gezeigteFehler = t.fehler
+	} else if t.arch.hinweis != "" {
+		s := e.tafelText(gtx, t.arch.hinweis, unit.Sp(12), farbeGruenText, tb, 2, false)
+		s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
 	} else {
 		h := e.tafelText(gtx, reiterWirkung(t.reiter), unit.Sp(12), farbeNebentext, tb, 1, false)
 		if w := t.fussWarnung(); w != "" {

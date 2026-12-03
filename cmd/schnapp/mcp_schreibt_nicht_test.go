@@ -36,7 +36,8 @@ const (
 //     ADR-0043 Nachtrag 1) nennen genau einstellungen.go, leiste_unten.go und mauszeiger.go, nie die Datei von Bestaetige.
 //  5. Über alle Pakete des Moduls (F-630): Ein Selektor auf das Paket …/internal/settings, dessen Name mit „Schreibe“
 //     oder „Aendere“ beginnt, steht nur in internal/ui/einstellungen.go, (nur SchreibeStile) internal/ui/schnellstile.go und (nur
-//     AenderePaletten) internal/ui/farbfelder.go und (nur SchreibeWerkzeugStile) internal/ui/werkzeugstile.go; einen
+//     AenderePaletten) internal/ui/farbfelder.go und (nur SchreibeWerkzeugStile) internal/ui/werkzeugstile.go und (nur
+//     SchreibeImport, ADR-0064 Punkt 4) internal/ui/einstellungen_archiv.go; einen
 //     Punkt-Import des Pakets gibt es nicht.
 //
 // Die Pakete settings und ui erkennt der Test an den Importen jeder Datei (importNamen), nicht am Bezeichner im
@@ -166,7 +167,9 @@ func TestMCPErreichtDenSchreiberNicht(t *testing.T) {
 					// keine Einwilligung eines Agenten, nur Farben und Maße.
 					// Ebenso colors.ini, die eigenen Farbfelder (ADR-0021 Nachtrag 24): nur Farben.
 					// Ebenso tools.ini, der Stil je Werkzeug (ADR-0041): nur Farben, Maße und Schriftnamen.
+					// Und der Import der Tafel (ADR-0064 Punkt 4): Teil der Einstellungstafel, nur per Knopf.
 					if filepath.Base(d) != "einstellungen.go" && !(filepath.Base(d) == "schnellstile.go" && stileSchreiber(x.Sel.Name)) &&
+						!(filepath.Base(d) == "einstellungen_archiv.go" && x.Sel.Name == "SchreibeImport") &&
 						!(filepath.Base(d) == "farbfelder.go" && x.Sel.Name == "AenderePaletten") &&
 						!(filepath.Base(d) == "werkzeugstile.go" && x.Sel.Name == "SchreibeWerkzeugStile") {
 						t.Errorf("%s ruft settings.%s", filepath.Base(d), x.Sel.Name)
@@ -210,7 +213,8 @@ func TestMCPErreichtDenSchreiberNicht(t *testing.T) {
 		case a.datei == "internal/ui/einstellungen.go",
 			a.datei == "internal/ui/schnellstile.go" && stileSchreiber(a.name),
 			a.datei == "internal/ui/farbfelder.go" && a.name == "AenderePaletten",
-			a.datei == "internal/ui/werkzeugstile.go" && a.name == "SchreibeWerkzeugStile":
+			a.datei == "internal/ui/werkzeugstile.go" && a.name == "SchreibeWerkzeugStile",
+			a.datei == "internal/ui/einstellungen_archiv.go" && a.name == "SchreibeImport":
 			erlaubt++
 		default:
 			t.Errorf("%s ruft settings.%s (nur die Einstellungstafel schreibt, ADR-0034 Punkt 6)", a.datei, a.name)

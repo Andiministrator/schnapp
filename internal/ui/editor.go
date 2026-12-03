@@ -624,6 +624,9 @@ func (e *editor) nachEreignis() {
 	if e.speichernUnterAbholen() {
 		e.wecker.Anfordern()
 	}
+	if e.archivAbholen() {
+		e.wecker.Anfordern()
+	}
 	if e.exportAbholen() {
 		e.wecker.Anfordern()
 	}
@@ -1640,6 +1643,7 @@ func (e *editor) frame(gtx layout.Context) {
 	_ = e.druckAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()
+	_ = e.archivAbholen()    // Dateidialog der Einstellungstafel (ADR-0064)
 	_ = e.speichernAbholen() // ebenso die Antwort des Speicherns und des Kopierens (ADR-0020 Nachtrag 6)
 	_ = e.wechselAbholen()   // und des Wechsels der Aufnahme und des Index der Leiste (ADR-0036)
 	_ = e.leisteIndexAbholen()

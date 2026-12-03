@@ -121,6 +121,9 @@ type tafel struct {
 	listeZeile int         // Zeile, deren Auswahlliste offen ist bzw. zuletzt offen war
 	sprachen   []string    // wählbare Sprachen (ohne „auto“)
 	roll       rollZustand // Rollen des Inhalts, wenn er nicht in die Tafel passt (F-709, tafelrollen.go)
+	// arch: Export und Import der Einstellungen (ADR-0064, einstellungen_archiv.go); bleibt über oeffne hinweg (ein
+	// Dialog kann noch antworten).
+	arch archivZustand
 
 	// Knöpfe und Lage beim letzten Zeichnen (Fensterpixel; Tests und Drehbücher).
 	reiterKnopf    [reiterAnzahl]widget.Clickable
@@ -135,6 +138,7 @@ type tafel struct {
 // oeffne setzt die Tafel auf die gelesenen Werte; pfad ist der Ort der Datei (zum Zählen der Zeilenwarnungen).
 func (t *tafel) oeffne(werte settings.Einstellungen, warn []string, pfad string, sprachen []string) {
 	t.offen, t.reiter, t.fehler = true, reiterAllgemein, ""
+	t.arch.vor, t.arch.hinweis = nil, "" // eine Vorschau gilt nur bis zum Schließen (ADR-0064 Nachtrag 1)
 	t.geladen, t.wert = werte, werte
 	t.pfad, t.pfadFehler, t.agentenDatei, t.agentenOhneOrt = pfad, nil, "", false
 	t.warnZeilen, t.warnMehr, t.warnDatei = warnungenZaehlen(pfad, warn)

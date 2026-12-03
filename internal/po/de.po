@@ -2952,3 +2952,81 @@ msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger"
 
 msgid "The next captures leave out the mouse pointer"
 msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger nicht"
+
+msgid "the settings archive is larger than 1 MiB"
+msgstr "das Einstellungsarchiv ist größer als 1 MiB"
+
+msgid "the file is not a Schnapp settings archive"
+msgstr "die Datei ist kein Einstellungsarchiv von Schnapp"
+
+msgid "the settings archive was written by a newer Schnapp"
+msgstr "das Einstellungsarchiv stammt von einem neueren Schnapp"
+
+msgid "the settings archive contains no settings"
+msgstr "das Einstellungsarchiv enthält keine Einstellungen"
+
+msgid "a file in the settings archive is invalid"
+msgstr "eine Datei im Einstellungsarchiv ist ungültig"
+
+msgid "Schnapp settings"
+msgstr "Schnapp-Einstellungen"
+
+msgid "Export settings"
+msgstr "Einstellungen exportieren"
+
+msgid "Import settings"
+msgstr "Einstellungen importieren"
+
+msgid "Only local files can be used."
+msgstr "Nur lokale Dateien sind möglich."
+
+msgid "Choose a place outside the settings folder."
+msgstr "Bitte einen Ort außerhalb des Einstellungsordners wählen."
+
+msgid "Could not export the settings: %v"
+msgstr "Einstellungen nicht exportiert: %v"
+
+msgid "Settings exported to %s."
+msgstr "Einstellungen nach %s exportiert."
+
+msgid "Could not import the settings: %v"
+msgstr "Einstellungen nicht importiert: %v"
+
+msgid "Click “Import” to take over the agent permissions."
+msgstr "Zum Übernehmen der Agenten-Freigaben auf „Importieren“ klicken."
+
+msgid "Settings imported. The replaced files were kept as *.vor-import."
+msgstr "Einstellungen importiert. Die ersetzten Dateien liegen als *.vor-import daneben."
+
+msgid "replaced"
+msgstr "wird ersetzt"
+
+msgid "unchanged"
+msgstr "unverändert"
+
+msgid "not in the archive – stays"
+msgstr "nicht im Archiv – bleibt"
+
+msgid "Import…"
+msgstr "Importieren …"
+
+msgid "IMPORT SETTINGS"
+msgstr "EINSTELLUNGEN IMPORTIEREN"
+
+msgid "Nothing is written until you click “Import”. Every replaced file is kept as *.vor-import next to it."
+msgstr "Geschrieben wird erst mit „Importieren“. Jede ersetzte Datei bleibt als *.vor-import daneben liegen."
+
+msgid "Skipped (unknown to this version): %s"
+msgstr "Übergangen (dieser Version unbekannt): %s"
+
+msgid "The archive has other agent permissions than yours:"
+msgstr "Das Archiv hat andere Agenten-Freigaben als die eigenen:"
+
+msgid "Also import agent permissions"
+msgstr "Agenten-Freigaben mit importieren"
+
+msgid "Without it, your own agent permissions stay."
+msgstr "Ohne Haken bleiben die eigenen Agenten-Freigaben."
+
+msgid "Import"
+msgstr "Importieren"

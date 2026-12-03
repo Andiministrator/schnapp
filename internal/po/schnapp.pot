@@ -233,7 +233,7 @@ msgstr ""
 msgid "Cannot read the annotation list %s: %s"
 msgstr ""
 
-#: cmd/schnapp/countdown.go internal/ui/einstellungen.go
+#: cmd/schnapp/countdown.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go
 msgid "Cancel"
 msgstr ""
 
@@ -1494,7 +1494,7 @@ msgstr ""
 msgid "PDF document"
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go
+#: internal/ui/editor.go internal/ui/einstellungen_archiv.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go
 msgid "No file dialog available (desktop portal missing)."
 msgstr ""
 
@@ -1870,6 +1870,102 @@ msgstr ""
 
 #: internal/ui/einstellungen.go internal/ui/oberflaeche.go
 msgid "Save"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Schnapp settings"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Export settings"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Import settings"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go internal/ui/oeffnen.go internal/ui/speichernunter.go
+msgid "Could not show the file dialog."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Only local files can be used."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Choose a place outside the settings folder."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go internal/ui/speichernunter.go
+msgid "Choose a place outside the library; the library keeps its captures itself."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Could not export the settings: %v"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Settings exported to %s."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Could not import the settings: %v"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Settings imported. The replaced files were kept as *.vor-import."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Click “Import” to take over the agent permissions."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "replaced"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "unchanged"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "not in the archive – stays"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Export…"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Import…"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "IMPORT SETTINGS"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Nothing is written until you click “Import”. Every replaced file is kept as *.vor-import next to it."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Skipped (unknown to this version): %s"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "The archive has other agent permissions than yours:"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Also import agent permissions"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Without it, your own agent permissions stay."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Import"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2507,6 +2603,26 @@ msgid "the color swatches file has parts that cannot be read and colors.ini.bak 
 msgstr ""
 
 #: internal/ui/fehlergruende.go
+msgid "the settings archive is larger than 1 MiB"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "the file is not a Schnapp settings archive"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "the settings archive was written by a newer Schnapp"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "the settings archive contains no settings"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "a file in the settings archive is invalid"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
 msgid "the capture was changed in another window or program in the meantime"
 msgstr ""
 
@@ -2743,10 +2859,6 @@ msgid "Paste"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Export…"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Copy text from image"
 msgstr ""
 
@@ -2978,6 +3090,10 @@ msgstr ""
 msgid "The next captures leave out the mouse pointer"
 msgstr ""
 
+#: internal/ui/oberflaeche.go
+msgid "Include mouse pointer"
+msgstr ""
+
 #: internal/ui/mehroptionen.go
 msgid "More options"
 msgstr ""
@@ -3092,10 +3208,6 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "New capture in %d s"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
-msgid "Include mouse pointer"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
@@ -3341,10 +3453,6 @@ msgstr[1] ""
 
 #: internal/ui/oeffnen.go
 msgid "Images"
-msgstr ""
-
-#: internal/ui/oeffnen.go internal/ui/speichernunter.go
-msgid "Could not show the file dialog."
 msgstr ""
 
 #: internal/ui/oeffnen.go
@@ -3632,10 +3740,6 @@ msgstr ""
 
 #: internal/ui/speichernunter.go
 msgid "This is the file open in this window. Choose another name."
-msgstr ""
-
-#: internal/ui/speichernunter.go
-msgid "Choose a place outside the library; the library keeps its captures itself."
 msgstr ""
 
 #: internal/ui/speichernunter.go

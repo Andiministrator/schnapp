@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+import (
+	"context"
+	"encoding/json"
+	"image"
+	"image/png"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"gioui.org/io/key"
+	"gioui.org/io/pointer"
+	"gioui.org/layout"
+
+	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/portal"
+	"github.com/Andiministrator/schnapp/internal/settings"
+)
+
+// archivLauf öffnet die Tafel über einem Editor mit eigenem Konfigurationsordner (settings.ini mit inhalt) und setzt
+// die Nähte der Dialoge auf ziel (beide Richtungen) und die Uhr auf eine feste Zeit, die der Test vorstellt.
+type archivLauf struct {
+	*menueLauf
+	ordner string // Konfigurationsordner
+	ziel   string // Datei, die die Dialoge wählen
+	uhr    time.Time
+}
+
+func neuerArchivLauf(t *testing.T, inhalt string) *archivLauf {
+	t.Helper()
+	p := eigeneEinstellungen(t, inhalt)
+	l := &archivLauf{ordner: filepath.Dir(p), ziel: filepath.Join(t.TempDir(), "mitnehmen.json"),
+		uhr: time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)}
+	if err := os.MkdirAll(l.ordner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	dialog := func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{URI: (&url.URL{Scheme: "file", Path: l.ziel}).String()}, nil
+	}
+	alt := []any{archivDialogSpeichern, archivDialogOeffnen, archivOrte, archivJetzt}
+	archivDialogSpeichern, archivDialogOeffnen = dialog, dialog
+	archivOrte = func() (settings.ImportOrte, error) {
+		return settings.ImportOrte{Ordner: l.ordner, AgentenDatei: filepath.Join(l.ordner, "settings.ini")}, nil
+	}
+	archivJetzt = func() time.Time { return l.uhr }
+	t.Cleanup(func() {
+		archivDialogSpeichern = alt[0].(func(context.Context, portal.Anfrage) (portal.Ergebnis, error))
+		archivDialogOeffnen = alt[1].(func(context.Context, portal.Anfrage) (portal.Ergebnis, error))
+		archivOrte = alt[2].(func() (settings.ImportOrte, error))
+		archivJetzt = alt[3].(func() time.Time)
+	})
+	l.menueLauf = neuerMenueLauf(t, image.Pt(1200, 800))
+	l.taste(",", key.ModShortcut)
+	if !l.e.einst.offen {
+		t.Fatal("Tafel nicht offen")
+	}
+	return l
+}
+
+func (l *archivLauf) warteDialog(t *testing.T) {
+	t.Helper()
+	l.warteBis(t, "Dateidialog", func() bool { return !l.e.einst.arch.offen })
+	l.setle()
+}
+
+// Export: „Export…“ in der Spalte der Reiter schreibt das Archiv 0600 an den gewählten Ort; der Fuß sagt es.
+func TestArchivExportPerKnopf(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	a := &l.e.einst.arch
+	if a.exportR.Empty() || a.importR.Empty() {
+		t.Fatalf("Knöpfe nicht gezeichnet: %v %v", a.exportR, a.importR)
+	}
+	l.klick(mittenPunkt(a.exportR))
+	l.warteDialog(t)
+	daten, err := os.ReadFile(l.ziel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var roh struct {
+		Format string            `json:"format"`
+		Files  map[string]string `json:"files"`
+	}
+	if err := json.Unmarshal(daten, &roh); err != nil || roh.Format != settings.ArchivFormat ||
+		roh.Files["settings.ini"] != "[capture]\ndelay = 3\n" {
+		t.Fatalf("Archiv: %s %v", daten, err)
+	}
+	if info, _ := os.Stat(l.ziel); info.Mode().Perm() != 0o600 {
+		t.Errorf("Rechte %v", info.Mode())
+	}
+	if !strings.Contains(a.hinweis, "mitnehmen.json") || l.e.einst.fehler != "" {
+		t.Errorf("Fuß: %q / %q", a.hinweis, l.e.einst.fehler)
+	}
+}
+
+// Ins Konfigurationsverzeichnis exportiert es nicht: dort ersetzte JSON eine Einstellungsdatei.
+func TestArchivExportNichtInDieEinstellungen(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	l.ziel = filepath.Join(l.ordner, "settings.ini")
+	l.e.archivExportStarten()
+	l.warteDialog(t)
+	if l.e.einst.fehler != i18n.T("Choose a place outside the settings folder.") {
+		t.Errorf("Fehler: %q", l.e.einst.fehler)
+	}
+	if b, _ := os.ReadFile(l.ziel); string(b) != "[capture]\ndelay = 3\n" {
+		t.Errorf("settings.ini überschrieben: %q", b)
+	}
+}
+
+func schreibeArchiv(t *testing.T, pfad string, files map[string]string) {
+	t.Helper()
+	b, _ := json.Marshal(map[string]any{"format": settings.ArchivFormat, "version": 1, "files": files})
+	if err := os.WriteFile(pfad, b, 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Import ohne abweichende Freigaben: Vorschau, Enter spielt ein, die Tafel zeigt danach den neuen Stand.
+func TestArchivImportOhneAgenten(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = 5\ncursor = yes\n"})
+	l.klick(mittenPunkt(l.e.einst.arch.importR))
+	l.warteDialog(t)
+	p := l.e.einst.arch.vor
+	if p == nil {
+		t.Fatalf("keine Vorschau: %q", l.e.einst.fehler)
+	}
+	if p.v.Dateien[0].Lage != settings.LageErsetzt || len(p.v.Agenten) != 0 || p.fokus != 1 {
+		t.Fatalf("Vorschau: %+v Fokus %d", p.v, p.fokus)
+	}
+	l.taste(key.NameTab, 0) // auf „Import“
+	l.taste(key.NameReturn, 0)
+	if l.e.einst.arch.vor != nil {
+		t.Fatalf("Vorschau nach Enter offen: %q", l.e.einst.fehler)
+	}
+	l.setle()
+	if !l.e.einst.offen || l.e.einst.wert.Verzoegerung != 5 || !l.e.mauszeiger {
+		t.Errorf("nach dem Import: offen %v, delay %d, Mauszeiger %v", l.e.einst.offen, l.e.einst.wert.Verzoegerung, l.e.mauszeiger)
+	}
+	if b, _ := os.ReadFile(filepath.Join(l.ordner, "settings.ini"+settings.SicherungEndung)); string(b) != "[capture]\ndelay = 3\n" {
+		t.Errorf("Sicherung: %q", b)
+	}
+	if l.e.einst.arch.hinweis == "" {
+		t.Error("kein Hinweis im Fuß")
+	}
+}
+
+// Mit abweichenden Freigaben: ohne Kästchen bleiben die eigenen; mit Kästchen nimmt „Import“ weder eine Taste noch
+// einen Klick in der Sperre an, erst einen Klick danach.
+func TestArchivImportAgentenNurPerKlickNachSperre(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	p := l.e.einst.arch.vor
+	if p == nil || len(p.v.Agenten) != 1 || p.fokus != 0 || p.kaestchenR.Empty() {
+		t.Fatalf("Vorschau: %+v", p)
+	}
+	l.taste(key.NameSpace, 0) // Kästchen an
+	if !p.mitAgenten {
+		t.Fatal("Leertaste schaltet das Kästchen nicht")
+	}
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameReturn, 0) // „Import“ per Taste: nein
+	if l.e.einst.arch.vor == nil {
+		t.Fatal("Import per Taste mit Freigaben")
+	}
+	klick := func() {
+		r := mittenPunkt(p.importR)
+		l.maus(pointer.Move, r, 0)
+		l.maus(pointer.Press, r, pointer.ButtonPrimary)
+		l.maus(pointer.Release, r, 0)
+		l.setle()
+	}
+	klick() // in der Sperre
+	if l.e.einst.arch.vor == nil {
+		t.Fatal("Klick in der Sperre übernimmt die Freigaben")
+	}
+	l.uhr = l.uhr.Add(bestaetigenSperre + time.Millisecond)
+	l.setle()
+	klick()
+	if l.e.einst.arch.vor != nil {
+		t.Fatalf("Klick nach der Sperre wirkt nicht: %q", l.e.einst.fehler)
+	}
+	if e, _ := settings.LadeDatei(filepath.Join(l.ordner, "settings.ini")); !e.Agenten.Aufnehmen {
+		t.Error("Freigabe nicht übernommen")
+	}
+}
+
+// Ohne Kästchen spielt Enter ein und lässt die eigenen Freigaben stehen; Esc in der Vorschau bricht nur sie ab.
+func TestArchivImportAgentenOhneKaestchen(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = 7\n[agents]\ncapture = yes\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	l.taste(key.NameEscape, 0)
+	if l.e.einst.arch.vor != nil || !l.e.einst.offen {
+		t.Fatal("Esc: Vorschau offen oder Tafel zu")
+	}
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameReturn, 0)
+	if l.e.einst.arch.vor != nil {
+		t.Fatalf("Import ohne Kästchen nicht geschrieben: %q", l.e.einst.fehler)
+	}
+	e, _ := settings.LadeDatei(filepath.Join(l.ordner, "settings.ini"))
+	if e.Agenten.Aufnehmen || e.Verzoegerung != 7 {
+		t.Errorf("nach dem Import: %+v", e)
+	}
+}
+
+// Ein ungültiges Archiv öffnet keine Vorschau, der Fuß nennt den Grund.
+func TestArchivImportUngueltig(t *testing.T) {
+	l := neuerArchivLauf(t, "")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = viel\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if l.e.einst.arch.vor != nil || !strings.Contains(l.e.einst.fehler, "settings.ini") {
+		t.Errorf("Vorschau %v, Fehler %q", l.e.einst.arch.vor != nil, l.e.einst.fehler)
+	}
+}
+
+// Die Vorschau eines Imports mit abweichenden Freigaben ist gezeichnet: Kasten mit orangem Streifen, Kästchen, die
+// Knöpfe „Export…“/„Import…“ in der Spalte der Reiter. Mit SCHNAPP_BILD_ORDNER legt der Test das Bild dort ab
+// (Sichtprobe ohne Portal-Dialog, den der virtuelle KWin nicht hat).
+func TestArchivVorschauGezeichnet(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[agents]\ncapture = yes\nedit = yes\n",
+		"colors.ini": "[palette]\nname = Haus\ncolor = #112233\n", "stamps/a.svg": "x"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if l.e.einst.arch.vor == nil {
+		t.Fatalf("keine Vorschau: %q", l.e.einst.fehler)
+	}
+	bild := headlessBild(t, l.fenst, func(gtx layout.Context) { l.e.frame(gtx) })
+	if zaehleFarbe(bild, farbeAkzent) < 50 {
+		t.Error("kein oranger Streifen am Kasten der Freigaben")
+	}
+	if o := os.Getenv("SCHNAPP_BILD_ORDNER"); o != "" {
+		f, err := os.Create(filepath.Join(o, "archiv-vorschau.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, bild); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// Ein offener Dateidialog der Tafel sperrt die übrigen Dateidialoge (und einen zweiten der Tafel).
+func TestArchivDialogSperrtDateidialoge(t *testing.T) {
+	e := testEditor(t)
+	e.einst.arch.offen = true
+	if !e.dateidialogOffen() {
+		t.Error("offener Dialog der Tafel sperrt die Dateidialoge nicht")
+	}
+}

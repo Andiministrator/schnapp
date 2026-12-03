@@ -63,3 +63,30 @@ eine Sicherheitsentscheidung des Menschen am eigenen Rechner.
 ## Fragen an Andi (beantwortet 03.12.2026)
 1. JSON statt ZIP: ja. 2. `[agents]`: exportieren, beim Import nur nach eigener Bestätigung. 3. Knöpfe in der
    Einstellungstafel: ja.
+
+## Nachtrag 1 (03.12.2026, Umsetzung Karte #425)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Andi 03.12.2026: „arbeite selbstständig“). Hält fest, wo die Umsetzung den
+Punkten oben eine Form gibt.
+
+1. **Ort der Knöpfe:** „Export…“ und „Import…“ stehen unten in der Spalte der Reiter, nicht im Fuß: Der Fuß trägt
+   links den Hinweis bzw. Fehler und rechts „Cancel“/„Save“; zwei weitere Knöpfe ließen dem Text im kleinsten Fenster
+   keinen Platz. Ist die Tafel so niedrig, dass sie unter den Reitern nicht passen, fehlen sie.
+2. **Strenge Prüfung (zu Punkt 3):** „nimmt der Leser nicht an“ heißt: mindestens eine Warnung (unbekannter Schlüssel,
+   ungültiger Wert, über einer Grenze). Ein Archiv einer neueren Version mit neuen Schlüsseln lehnt eine ältere also
+   ganz ab; der Fuß nennt die Warnung des Lesers wörtlich (`settings.ArchivDateiFehler`). Ein Archiv ohne eine einzige
+   bekannte Datei ist ungültig (`ErrArchivLeer`).
+3. **Freigaben ohne Kästchen:** Nur die **abweichenden** Schlüssel aus `[agents]` werden vor dem Schreiben im Text
+   des Archivs auf den eigenen Wert gesetzt (`setzeZeilen`); kein Augenblick, in dem fremde Freigaben auf der Platte
+   stehen. Liegt die Datei des MCP-Servers (`AgentenPfad`) anderswo als `settings.ini`, schreibt der Import mit
+   Kästchen die abweichenden Freigaben zusätzlich dorthin, ohne Kästchen bleibt sie unberührt.
+4. **Schreiber:** `settings.SchreibeImport` (Name mit „Schreibe“, damit `TestMCPErreichtDenSchreiberNicht` ihn
+   bewacht), Aufrufer nur `internal/ui/einstellungen_archiv.go`. `settings.ini` und `tools.ini` haben keine Sperre;
+   `styles.ini` und `colors.ini` werden unter ihrer `.lock`-Sperre ersetzt.
+5. **Exportziel:** nicht im Ordner der Einstellungen (dort ersetzte JSON eine Einstellungsdatei) und nicht in der
+   Ablage der Bibliothek; ohne Endung wird `.json` angehängt und ein vorhandenes Ziel nicht still ersetzt.
+6. **Bedienung der Vorschau:** Tab/Umschalt+Tab wandern zwischen Kästchen, „Cancel“ und „Import“, Leertaste schaltet
+   das Kästchen, Enter löst aus, Esc schließt nur die Vorschau. Mit Kästchen nimmt „Import“ keine Taste an und einen
+   Klick erst, wenn Drücken und Loslassen nach der Sperre (`bestaetigenSperre`, ab dem Einschalten) liegen.
+7. **Nach dem Import** liest die Tafel ihre Werte frisch; das Fenster lädt Schnellstile, Paletten, Werkzeugstile und
+   die Schalter „Include mouse pointer“ und „Recent captures“ neu.
