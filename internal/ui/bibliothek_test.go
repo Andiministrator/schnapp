@@ -604,7 +604,7 @@ func TestBibliothekFusslistenGesperrt(t *testing.T) {
 	e := l.e
 	for _, c := range []*widget.Clickable{&e.knoepfe.fussZoom} {
 		e.knopfPerTaste(c)
-		if e.menue.offen && (e.menue.welches == listeFarbe || e.menue.welches == listeZoom) {
+		if e.menue.offen && e.menue.welches == listeZoom {
 			t.Errorf("Liste %d bei offener Ansicht geöffnet", e.menue.welches)
 		}
 	}
@@ -617,7 +617,7 @@ func TestBibliothekFusslistenGesperrt(t *testing.T) {
 		}
 		l.klick(mittenPunkt(r))
 		l.setle()
-		if e.menue.offen && (e.menue.welches == listeFarbe || e.menue.welches == listeZoom) {
+		if e.menue.offen && e.menue.welches == listeZoom {
 			t.Errorf("Klick auf Feld %v öffnet Liste %d bei offener Ansicht", art, e.menue.welches)
 		}
 	}

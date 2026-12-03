@@ -178,7 +178,9 @@ in `internal/ui/hilfe.go`; Tastentabelle in `internal/ui/kuerzel.go`; Logik der 
   rechts, ⇄ oben rechts); ein Klick auf ein Feld macht es aktiv und wirkt dann wie hier beschrieben, das graue Feld
   Füllung tut nichts. Tab: Vordergrund, Füllung, ⇄; in der rechten Leiste steht unter der Überschrift „Farbe“ die Zeile
   Vordergrund, Füllung, ⇄, „Keine“ vor den Farbfeldern. *Seit ADR-0021 Nachtrag 23:* ohne Füllung nur das Feld des
-  Vordergrunds, „Keine“ als Feld mit Schrägstrich.
+  Vordergrunds, „Keine“ als Feld mit Schrägstrich. *Abgelöst durch Nachtrag 17 Punkte 8 und 14 (#428):* Farbpaar und
+  Farbliste entfallen; bei nicht angedockter Leiste steht dort eine Vorschau, ein Klick (auch Enter/Leertaste) zeigt
+  den Abschnitt Farbe der Leiste, unter 752 dp als Überlagerung über der Leinwand.
 - **Listen der Fußzeile:** Farbe und Zoom klappen eine Liste über dem Feld auf (▾ am Feld): Farbe mit Farbquadrat,
   Name und Hex; Zoom mit Einpassen (Strg+0), 25, 50, 100 (Strg+1), 200, 400 % (`canvas.ZoomStufen`,
   `canvas.Sitzung.SetzeZoom` um die Fenstermitte). Die aktuelle Wahl ist grün. Die Listen laufen über dieselbe
@@ -206,6 +208,8 @@ in `internal/ui/hilfe.go`; Tastentabelle in `internal/ui/kuerzel.go`; Logik der 
 - **Tab-Reihenfolge:** Menütitel, Werkzeuge, Farbfeld links, Strich − und + (Pfeil, Kasten), Kantenknöpfe (Stauchen),
   Farben der rechten Leiste, Fußfeld Farbe, Fußfeld Zoom.
 - **Anker der Listen (A-1):** Die Zoomliste hängt immer am Zoomfeld; nur die Farbliste kann am Farbfeld links hängen.
+  *Seit Nachtrag 17 Punkt 14 gibt es Farbfeld links und Farbliste nicht mehr* (Vorschau ohne Liste; Tab: Vorschau,
+  nur bei nicht angedockter Leiste).
 - **Tastatur (A-5, A-6):** Ein grauer Stufenknopf und ein grauer Kantenknopf bleiben fokussierbar (ein Klick tut dort nichts; Kantenknöpfe seit dem Verify, N-9), damit der Fokus
   nach dem Schritt auf die letzte Stufe nicht ins Leere fällt. Strg+Umschalt+B gibt beim Einklappen den Fokus an die
   Leinwand. Die Leertaste an den Feldern mit Liste (Fußfelder Farbe und Zoom, Farbfeld links) öffnet die Liste wie
@@ -430,6 +434,10 @@ Tests `internal/ui/hilfe_modal_test.go`, Mutanten `scripts/mutanten/hilfe-modal.
 **Status:** Akzeptiert (Claude Opus 5.5). Ersetzt aus Nachtrag 3 den Teilsatz „sonst (Leiste schon offen, …) öffnet er
 die Farbliste am Farbfeld“ für die Maus; die Tastatur bleibt, wie sie ist.
 
+> **Abgelöst durch Nachtrag 17 Punkte 8 und 14** (Karte #428): Das Farbpaar entfällt. Bei nicht angedockter Leiste
+> steht eine Vorschau in der Werkzeugleiste; Maus, Enter und Leertaste zeigen gleich den Abschnitt Farbe (aufgeklappt,
+> Vorrang vor den Ebenen, ins Bild gerollt wie hier), unter 752 dp als Überlagerung. Eine Farbliste gibt es nicht mehr.
+
 **Befund.** Andi (25.11.2026): „die farbauswahl unter der werkzeugleiste funktioniert nicht“. Die Klicks kamen an
 (Sichtprobe im virtuellen KWin bei Skala 1 und 1,25), aber bei offener Leiste öffnete ein Klick nur die kleine Liste mit
 den vier Beschriftungsfarben statt des Farbwählers daneben, und ein eingeklappter Abschnitt „Farbe“ oder eine nach unten
@@ -516,7 +524,8 @@ Ansichtsschalter (Raster, Einrasten) stehen bei einigen als Symbol am rechten Ra
    **Zoom** mit Liste. Wird es eng, fallen die Angaben von links her weg (zuerst Bild), Schalter und Zoom zuletzt.
 2. **Farbe und Schriftgrad entfallen** in der Fußzeile: Die Farbe steht im Farbpaar unter der Werkzeugleiste und in der
    rechten Leiste, der Schriftgrad in der rechten Leiste. Die Farbliste (`listeFarbe`) bleibt am Farbknopf der
-   Werkzeugleiste. Ein Schnellstil-Umschalter an ihrer Stelle unterbleibt: Die Schnellstile stehen in der rechten
+   Werkzeugleiste. *Seit Nachtrag 17 Punkt 14:* Farbpaar und Farbliste entfallen, die Farbe steht nur in der rechten
+   Leiste (bei eingeklappter Leiste als Vorschau unten in der Werkzeugleiste). Ein Schnellstil-Umschalter an ihrer Stelle unterbleibt: Die Schnellstile stehen in der rechten
    Leiste, ein zweiter Ort wäre wieder eine Doppelung.
 3. **Schalter** wirken wie die Einträge im Menü Ansicht (dieselben Aktionen, dieselben Bedingungen: grau, wenn der
    Menüeintrag grau ist); unter dem Zeiger oder mit Fokus nennt die linke Seite der Fußzeile Name, Zustand und Kürzel.
@@ -602,7 +611,7 @@ sehen wollte.
     ADR-0053 Nachtrag 4 Punkt 3 für den Rand des Rechtecks). (d) Das Kästchen lässt das aktive Feld samt gemerktem
     Farbton des Wählers stehen.
 9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; (d) Punkt 8; danach die
-   Drehbücher mit Leistenkoordinaten neu fahren. *Stand 03.12.2026:* a, b, c umgesetzt (Punkte 11 bis 13), d offen.
+   Drehbücher mit Leistenkoordinaten neu fahren. *Stand 03.12.2026:* a, b, c umgesetzt (Punkte 11 bis 13), d umgesetzt (Punkt 14).
    (Punkt 10 steht aus der Sitzungs-QA vor Punkt 9; die Zählung bleibt, damit Verweise gelten.)
 11. **Umsetzung Teile a (Logik a, Oberfläche a2) und b (03.12.2026, Claude Opus 5.5):** `internal/ui/farbkopf.go` (`zeichneFarbkopf`,
     `zeichneFarbzeile`, Vorschau `zeichneFarbVorschau` über die Mini-Darstellung der Schnellstile `zeichneMini`, Stempel
@@ -641,3 +650,19 @@ sehen wollte.
     Kästchen einschaltet. (g) **Ausnahme zu Punkt 3:** Rahmen und Schlagschatten der Bildeffekte kommen beim Einschalten
     mit der Voreinstellung zurück, nicht mit der zuletzt gewählten Farbe (der Effekt liegt am Dokument; aus heißt nicht
     gesetzt, ADR-0060). Tests `internal/ui/farbkopf_zustand_test.go`, Mutanten KF14–KF20.
+14. **Umsetzung Teil d (03.12.2026, Claude Opus 5.5; Punkt 8, F-1308):** Farbpaar (`farbpaarRahmen`, `paarRing`,
+    `paarFeld`, Knöpfe `fuellung` und `tausch`) und Farbliste (`listeFarbe`, `menueEintrag.farbe`, `farbName`) sind
+    entfernt. Steht die Leiste nicht angedockt (`seiteAngedockt`: eingeblendet und Platz genug) und hat das Werkzeug
+    bzw. die Auswahl eine Farbe, zeichnet `farbKnopf` unten in der Werkzeugleiste die Vorschau des Kopfs
+    (`zeichneFarbVorschau`) mit dem Hinweis „Color: show in the sidebar“. Ein Klick (Enter, Leertaste über Gio)
+    ruft `farbKnopfGeklickt`: Passt die Leiste ins Fenster, klappt sie auf (`seiteZu = false`), sonst liegt sie als
+    Überlagerung über der Leinwand (`seiteUeber`, gezeichnet nach der Leiste unten, die Leinwand behält ihre Breite);
+    in beiden Fällen klappt der Abschnitt Farbe auf, mit Vorrang vor den Ebenen und ins Bild gerollt
+    (`farbeAufklappen`, wie Nachtrag 12). Unter der Überlagerung meldet `ueberlagerungAnmelden` eine Fläche über dem
+    Fenster unter der Menüzeile an: ein Druck daneben schließt sie und wirkt sonst nicht; Esc schließt sie ebenso
+    (`ueberlagerungAuswerten`, vor `tasten`, nicht bei offener Liste oder Übersicht); beide geben den Fokus an die
+    Leinwand. Wird das Fenster breit genug, endet die Überlagerung (`seiteUeberlagert`), dann gilt wieder `seiteZu`.
+    `seiteSichtbar` = angedockt oder überlagert. Tests `internal/ui/farbpaar_klick_test.go`
+    (`TestFarbpaarKlickSchmalUeberlagerung` u. a.), Mutanten FK4, FK5, FK10–FK15 (`farbpaar-klick.json`), QA-U4b,
+    S187-11 (`ui-seitenleiste.json`); gestrichen mit dem Farbpaar FR1–FR3, F359-2, QA-U4a (gleichwertig: ohne Farbe
+    keine Vorschau), QA-U7, QA-U15, QA-A6, N8, S187-8, U219-1, U219-2, KU219-1, KU219-2, KU219-4, KU219-6.

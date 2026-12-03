@@ -1,12 +1,5 @@
 [
   {
-    "name": "F359-2 Füllfeld links auch ohne Füllung",
-    "datei": "internal/ui/oberflaeche.go",
-    "paket": "./internal/ui",
-    "alt": "\tif e.s.Fuellbar() {\n\t\t// Die Füllung liegt hinten",
-    "neu": "\tif true {\n\t\t// Die Füllung liegt hinten"
-  },
-  {
     "name": "F359-5 Reiter Füllung heißt Farbe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",

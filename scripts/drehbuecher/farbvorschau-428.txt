@@ -1,0 +1,20 @@
+# Sichtprobe ADR-0031 Nachtrag 17 Punkt 14 (Karte #428 Teil d, F-1308): Vorschau der Farbe unten in der
+# Werkzeugleiste statt Farbpaar; unter 752 dp öffnet ein Klick die rechte Leiste als Überlagerung über der Leinwand,
+# Esc und ein Klick daneben schließen sie.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbvorschau-428.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 700 --hoehe 600
+warte 1500
+taste R
+ziehe 200 200 400 350 10
+warte 400
+foto 01-schmal-vorschau
+klick 25 535
+warte 500
+foto 02-ueberlagerung-offen
+taste Esc
+warte 400
+foto 03-esc-zu
+klick 25 535
+warte 500
+klick 150 450
+warte 400
+foto 04-klick-daneben-zu

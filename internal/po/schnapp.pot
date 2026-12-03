@@ -630,15 +630,15 @@ msgstr ""
 msgid "Could not write %s: %s"
 msgstr ""
 
-#: internal/canvas/schnellstile.go internal/ui/oberflaeche.go
+#: internal/canvas/schnellstile.go
 msgid "Red"
 msgstr ""
 
-#: internal/canvas/schnellstile.go internal/ui/oberflaeche.go
+#: internal/canvas/schnellstile.go
 msgid "Blue"
 msgstr ""
 
-#: internal/canvas/schnellstile.go internal/ui/oberflaeche.go
+#: internal/canvas/schnellstile.go
 msgid "Green"
 msgstr ""
 
@@ -3198,12 +3198,12 @@ msgstr ""
 msgid "About Schnapp"
 msgstr ""
 
-#: internal/ui/oberflaeche.go
-msgid "Dark grey"
-msgstr ""
-
 #: internal/ui/oberflaeche.go internal/ui/seitenleiste.go
 msgid "Speech bubble"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Color: show in the sidebar"
 msgstr ""
 
 #: internal/ui/oberflaeche.go

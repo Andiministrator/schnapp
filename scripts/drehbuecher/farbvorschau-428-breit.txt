@@ -1,0 +1,13 @@
+# Sichtprobe ADR-0031 Nachtrag 17 Punkt 14 (Karte #428 Teil d): breites Fenster, Leiste eingeklappt (Strg+Umschalt+B)
+# — unten in der Werkzeugleiste steht die Vorschau; ein Klick klappt die Leiste angedockt auf (keine Überlagerung).
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbvorschau-428-breit.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+warte 1500
+taste R
+ziehe 300 300 600 500 10
+warte 400
+taste Strg+Umschalt+B
+warte 400
+foto 01-eingeklappt-vorschau
+klick 25 798
+warte 500
+foto 02-angedockt

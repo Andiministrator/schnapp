@@ -3,8 +3,8 @@
     "name": "AQ1 Fußlisten bei offener Ansicht nicht gesperrt",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "if e.bibl.offen && (i == listeFarbe || i == listeZoom) {",
-    "neu": "if false && e.bibl.offen && (i == listeFarbe || i == listeZoom) {",
+    "alt": "if e.bibl.offen && i == listeZoom {",
+    "neu": "if false && e.bibl.offen && i == listeZoom {",
     "timeout": "4m"
   },
   {

@@ -96,8 +96,8 @@ func TestUeberfahrenWechseltOffenesMenue(t *testing.T) {
 }
 
 // TestWerkzeugleisteKlick: Ein Klick auf den Knopf in der Leiste links wählt das Werkzeug (Lage aus werkzeugRahmen). Ein
-// Klick auf das Farbfeld klappt die eingeklappte rechte Leiste auf; zeigt sie die Farbe schon, öffnet er die Farbliste
-// am Farbfeld, und ein Eintrag setzt die Farbe (ADR-0031 Nachtrag 3).
+// Klick auf die Vorschau der Farbe (nur bei eingeklappter Leiste, ADR-0031 Nachtrag 17 Punkt 8) klappt die rechte Leiste
+// auf; die Farbliste am Farbfeld gibt es nicht mehr.
 func TestWerkzeugleisteKlick(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	ws := l.e.werkzeugKnoepfe()
@@ -112,44 +112,19 @@ func TestWerkzeugleisteKlick(t *testing.T) {
 		t.Errorf("Klick auf „Text“ links: Werkzeug %v", l.e.s.Werkzeug)
 	}
 	l.e.seiteZu = true
-	l.klick(mittenPunkt(vornVon(farbe)))
-	if l.e.seiteZu || l.e.menue.offen {
-		t.Fatalf("Klick auf das Farbfeld bei eingeklappter Leiste: zu %v, Liste offen %v", l.e.seiteZu, l.e.menue.offen)
-	}
-	l.klick(mittenPunkt(vornVon(farbe)))
-	if l.e.menue.offen || !l.e.seite.farbeGezeigt {
-		t.Fatalf("zweiter Klick auf das Farbfeld (F-817): Liste offen %v, Farbe gezeigt %v", l.e.menue.offen,
-			l.e.seite.farbeGezeigt)
-	}
-	// Die Farbliste am Farbfeld gibt es nur noch, wo die Leiste die Farbe nicht zeigen kann: im schmalen Fenster.
-	l.fenst = image.Pt(700, 800)
 	l.setle()
-	_, farbe = werkzeugRahmen(l.gtx(), ws)
-	l.klick(mittenPunkt(vornVon(farbe)))
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe {
-		t.Fatalf("Klick auf das Farbfeld im schmalen Fenster: Liste offen %v (%d)", l.e.menue.offen, l.e.menue.welches)
+	if l.e.farbKnopfRahmen != farbe {
+		t.Fatalf("Vorschau %v, Platz unter den Werkzeugen %v", l.e.farbKnopfRahmen, farbe)
 	}
-	// Unter dem Farbfeld, oder darüber, wenn unten der Platz fehlt (seit dem Textmarker, ADR-0048, liegt das Farbfeld
-	// in 700 × 800 so tief, dass die Liste nach oben aufklappt).
-	r, letzte := l.e.menue.rahmen[0], l.e.menue.rahmen[len(l.e.menue.rahmen)-1]
-	if (r.Min.Y < farbe.Max.Y && letzte.Max.Y > farbe.Min.Y) || r.Min.X != farbe.Min.X {
-		t.Errorf("Farbliste hängt nicht am Farbfeld: %v bis %v, Farbfeld %v", r, letzte, farbe)
+	l.klick(mittenPunkt(farbe))
+	if l.e.seiteZu || l.e.menue.offen || !l.e.seite.farbeGezeigt {
+		t.Fatalf("Klick auf die Vorschau: zu %v, Liste offen %v, Farbe %v", l.e.seiteZu, l.e.menue.offen, l.e.seite.farbeGezeigt)
 	}
-	{ // oben nur, weil unten der Platz fehlt — in einem höheren Fenster hängt sie immer unten (Verify #329; seit dem
-		// Weichzeichnen, ADR-0058, liegt das Farbfeld auch in 700 × 1000 zu tief, deshalb 1100)
-		l.taste(key.NameEscape, 0)
-		l.fenst = image.Pt(700, 1100)
-		l.setle()
-		_, hoch := werkzeugRahmen(l.gtx(), ws)
-		l.klick(mittenPunkt(vornVon(hoch)))
-		if r := l.e.menue.rahmen[0]; !l.e.menue.offen || r.Min.Y < hoch.Max.Y || r.Min.X != hoch.Min.X {
-			t.Errorf("700 × 1100: Farbliste hängt nicht unter dem Farbfeld: %v, Farbfeld %v", r, hoch)
-		}
-	}
-	l.e.s.Auswahl = 0
-	l.klick(l.e.menue.rahmen[2].Min.Add(l.e.menue.rahmen[2].Max).Div(2))
-	if l.e.menue.offen || l.e.s.Stil.Farbe != canvas.Beschriftungsfarben[2] {
-		t.Errorf("Eintrag 3 der Farbliste: offen %v, Farbe %v", l.e.menue.offen, l.e.s.Stil.Farbe)
+	// Der Platz bleibt bei offener Leiste leer: ein Klick dort tut nichts.
+	l.setle()
+	l.klick(mittenPunkt(farbe))
+	if l.e.menue.offen || l.e.seiteZu {
+		t.Errorf("Klick auf den leeren Platz: Liste offen %v, Leiste zu %v", l.e.menue.offen, l.e.seiteZu)
 	}
 }
 
@@ -374,34 +349,13 @@ func TestKlickInDieMenuezeileSchliesstListe(t *testing.T) {
 	}
 }
 
-// TestFarbHinweisNichtUeberOffenerListe (F-515): Wie die Hinweise der Werkzeuge verschwindet der Hinweis am Farbfeld,
-// solange eine Liste offen ist.
-func TestFarbHinweisNichtUeberOffenerListe(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	l.fokusiere(&l.e.knoepfe.farbe)
-	if !l.e.farbHinweisZeigen(l.gtx()) {
-		t.Fatal("Vorbedingung: Hinweis bei Tastaturfokus")
-	}
-	l.e.menue.offen = true
-	if l.e.farbHinweisZeigen(l.gtx()) {
-		t.Error("Hinweis am Farbfeld steht über der offenen Liste")
-	}
-}
-
 // TestTabFolgtDerReihenfolgeDerFussfelder (F-515): Vom Farbfeld links springt Tab durch die Farben der rechten Leiste
 // (ADR-0031 Nachtrag 3), Pipette, Hex und Deckkraft (Nachtrag 5) zu den klickbaren Feldern der Fußzeile von links nach
 // rechts: erst Farbe, dann Zoom.
 func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1200)) // hoch genug für Schnellstile (ADR-0037), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
-	l.fokusiere(&l.e.knoepfe.farbe)
-	// Farbpaar der Werkzeugleiste: Vordergrund, Füllung, Tauschen (ADR-0021 Nachtrag 11).
-	for i, k := range []*widget.Clickable{&l.e.knoepfe.fuellung, &l.e.knoepfe.tausch} {
-		l.r.MoveFocus(key.FocusForward)
-		l.setle()
-		if !l.fokus(k) {
-			t.Fatalf("Tab %d im Farbpaar: Fokus auf %s", i+1, menueFokusName(l))
-		}
-	}
+	// Vom letzten Werkzeug aus (das Farbpaar links entfällt bei offener Leiste, ADR-0031 Nachtrag 17 Punkt 8).
+	l.fokusiere(&l.e.knoepfe.stauchen)
 	// Zuerst der Abschnitt Schnellstile (ADR-0037): Überschrift, die Kacheln, „+“.
 	schnell := []*widget.Clickable{&l.e.schnell.kopf}
 	for j := range l.e.schnell.liste {

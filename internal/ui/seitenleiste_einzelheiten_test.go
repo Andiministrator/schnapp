@@ -17,19 +17,11 @@ import (
 
 func mittenPunkt(r image.Rectangle) image.Point { return r.Min.Add(r.Max).Div(2) }
 
-// vornVon ist das Feld Vordergrund im Farbpaar r der Werkzeugleiste (ADR-0021 Nachtrag 11).
-func vornVon(r image.Rectangle) image.Rectangle { v, _, _ := farbpaarRahmen(r); return v }
-
-// A-1: Nach der Farbliste am Farbfeld links hängt die Zoomliste trotzdem am Zoomfeld, per Maus und per Tastatur.
+// A-1: Die Zoomliste hängt am Zoomfeld, per Maus und per Tastatur (seit ADR-0031 Nachtrag 17 Punkt 8 ohne Farbliste
+// am Farbfeld links).
 func TestZoomListeNachFarbKnopf(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	// Per Tastatur öffnet das Farbfeld links immer die Liste an sich (die Maus zeigt seit F-817 den Farbwähler).
-	l.fokusiere(&l.e.knoepfe.farbe)
-	l.taste(key.NameReturn, 0)
-	if !l.e.menue.offen || l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
-		t.Fatalf("Vorbedingung: Farbliste am Farbfeld offen %v, Anker %v", l.e.menue.offen, l.e.listenAnker(listeFarbe))
-	}
-	l.taste(key.NameEscape, 0)
+	l.setle()
 	zoom := l.e.fussFeldRahmen[canvas.FeldZoom]
 	l.klick(mittenPunkt(zoom))
 	n := len(l.e.menueEintraege())
@@ -116,12 +108,6 @@ func TestLeisteUndListenEinzelheiten(t *testing.T) {
 		t.Error("Haken bei eingeklappter Leiste")
 	}
 	l.e.seiteZu = false
-	l.e.s.SetzeFarbe(canvas.Beschriftungsfarben[2])
-	for i, en := range l.e.menueEintraegeVon(listeFarbe) {
-		if en.aktiv != (i == 2) || menueKuerzel(en) != fmt.Sprintf("#%02X%02X%02X", en.farbe.R, en.farbe.G, en.farbe.B) {
-			t.Errorf("Farbliste Eintrag %d: aktiv %v, Kürzel %q", i, en.aktiv, menueKuerzel(en))
-		}
-	}
 	l.e.s.SetzeZoom(100) // auf einer Stufe, dann eingepasst: grün ist nur „Einpassen“, auch wenn der Zoom 100 % ist
 	l.e.s.Einpassen()
 	if !l.e.s.Eingepasst() {
@@ -175,25 +161,27 @@ func TestLeisteUndListenEinzelheiten(t *testing.T) {
 	}
 }
 
-// A-3 (U4a, U4b): Das Farbfeld links klappt die Leiste nur auf, wenn sie die Farbe zeigen kann; sonst öffnet es die
-// Farbliste.
+// A-3 (U4a, U4b), seit ADR-0031 Nachtrag 17 Punkt 8: Ohne Farbe im Werkzeug (Schwärzen) steht links keine Vorschau,
+// auch nicht im schmalen Fenster; mit Farbe steht sie im schmalen Fenster auch bei „eingeblendeter“ Leiste.
 func TestFarbKnopfOhneFarbeOderSchmal(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.Auswahl = 0
 	l.taste("B", 0) // Schwärzen: keine Farbe in der Leiste
 	l.e.seiteZu = true
 	l.setle()
-	_, farbe := werkzeugRahmen(l.gtx(), l.e.werkzeugKnoepfe())
-	l.klick(mittenPunkt(vornVon(farbe)))
-	if !l.e.seiteZu || !l.e.menue.offen || l.e.menue.welches != listeFarbe {
-		t.Errorf("Werkzeug ohne Farbe: zu %v, Liste offen %v", l.e.seiteZu, l.e.menue.offen)
+	if !l.e.farbKnopfRahmen.Empty() {
+		t.Errorf("Werkzeug ohne Farbe: Vorschau %v", l.e.farbKnopfRahmen)
 	}
 	l = neuerMenueLauf(t, image.Pt(700, 600))
-	l.e.seiteZu = true
-	_, farbe = werkzeugRahmen(l.gtx(), l.e.werkzeugKnoepfe())
-	l.klick(mittenPunkt(vornVon(farbe)))
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe {
-		t.Errorf("schmales Fenster: Liste offen %v", l.e.menue.offen)
+	l.setle()
+	if l.e.seiteZu || l.e.farbKnopfRahmen.Empty() {
+		t.Errorf("schmales Fenster: Leiste zu %v, Vorschau %v", l.e.seiteZu, l.e.farbKnopfRahmen)
+	}
+	l.e.s.Auswahl = 0
+	l.taste("B", 0)
+	l.setle()
+	if !l.e.farbKnopfRahmen.Empty() {
+		t.Errorf("schmales Fenster ohne Farbe: Vorschau %v", l.e.farbKnopfRahmen)
 	}
 }
 
@@ -222,17 +210,16 @@ func TestLeisteTastaturfokus(t *testing.T) {
 	if !l.fok(&l.e.knoepfe.fussZoom) {
 		t.Errorf("Esc nach Leertaste: Fokus %s", menueFokusName(l))
 	}
-	// Ebenso am Farbfeld links (Sitzungs-QA N-8); dort hängt die Liste am Farbfeld.
+	// Die Vorschau der Farbe links (bei eingeklappter Leiste) ist ein Knopf ohne Liste: Leertaste zeigt die Leiste
+	// mit dem Abschnitt Farbe (ADR-0031 Nachtrag 17 Punkt 8; vorher Farbliste, Sitzungs-QA N-8).
+	l.setle()
 	l.fokusiere(&l.e.knoepfe.farbe)
-	l.taste(key.NameSpace, 0)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || !l.e.menue.perTasteOffen || menueFokusNr(l) != 0 ||
-		l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
-		t.Errorf("Leertaste am Farbfeld links: offen %v, per Taste %v, Fokus %d, Anker %v", l.e.menue.offen,
-			l.e.menue.perTasteOffen, menueFokusNr(l), l.e.listenAnker(listeFarbe))
-	}
-	l.taste(key.NameEscape, 0)
-	if !l.fok(&l.e.knoepfe.farbe) {
-		t.Errorf("Esc: Fokus %s", menueFokusName(l))
+	l.taste(key.NameSpace, 0) // Gio löst die Leertaste am Knopf beim Loslassen aus
+	l.r.Queue(key.Event{Name: key.NameSpace, State: key.Release})
+	l.setle()
+	if l.e.menue.offen || l.e.seiteZu || !l.e.seite.farbeGezeigt {
+		t.Errorf("Leertaste an der Vorschau: Liste %v, Leiste zu %v, Farbe gezeigt %v", l.e.menue.offen, l.e.seiteZu,
+			l.e.seite.farbeGezeigt)
 	}
 }
 

@@ -21,18 +21,18 @@
     "neu": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.fk.auf = false, false, true"
   },
   {
-    "name": "FK4 offene Leiste öffnet wieder die Liste (alter Stand)",
+    "name": "FK4 schmales Fenster öffnet keine Überlagerung (F-1308)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()",
-    "neu": "\tif e.seiteZu && seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()"
+    "alt": "\t\te.seiteUeber = true\n\t}\n\te.farbeAufklappen()",
+    "neu": "\t}\n\te.farbeAufklappen()"
   },
   {
-    "name": "FK5 schmales Fenster öffnet keine Liste",
+    "name": "FK5 Vorschau klappt den Abschnitt Farbe nicht auf",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif seitePasst(gtx) && e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()",
-    "neu": "\tif e.s.Seitenleiste().Farbe {\n\t\te.seiteZu = false\n\t\te.farbeAufklappen()"
+    "alt": "\t}\n\te.farbeAufklappen()\n\tgtx.Execute(op.InvalidateCmd{})",
+    "neu": "\t}\n\tgtx.Execute(op.InvalidateCmd{})"
   },
   {
     "name": "FK6 Rollziel wird nicht gesetzt",
@@ -61,5 +61,47 @@
     "paket": "./internal/ui",
     "alt": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true",
     "neu": "\te.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen = false, false, true"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK10 Esc schließt die Überlagerung nicht",
+    "alt": "\t\tif k, ok := ev.(key.Event); ok && k.State == key.Press {\n\t\t\te.seiteUeber = false",
+    "neu": "\t\tif k, ok := ev.(key.Event); ok && k.State == key.Press {\n\t\t\t_ = 0"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK11 Klick daneben schließt die Überlagerung nicht",
+    "alt": "\t\tif _, ok := ev.(pointer.Event); ok && e.seiteUeber {\n\t\t\te.seiteUeber = false",
+    "neu": "\t\tif _, ok := ev.(pointer.Event); ok && e.seiteUeber {\n\t\t\t_ = 0"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK12 breites Fenster beendet die Überlagerung nicht",
+    "alt": "\tif e.seiteUeber && seitePasst(gtx) {\n\t\te.seiteUeber = false\n\t}",
+    "neu": "\tif false {\n\t}"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK13 Klick daneben wird nicht abgefangen",
+    "alt": "\tevent.Op(gtx.Ops, &e.ueberZu)\n",
+    "neu": "\t_ = e.ueberZu\n"
+  },
+  {
+    "name": "FK14 Überlagerung macht die Leinwand schmaler",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.seiteAngedockt(gtx) {\n\t\trechts -= gtx.Dp(seiteDp)",
+    "neu": "\tif e.seiteSichtbar(gtx) {\n\t\trechts -= gtx.Dp(seiteDp)"
+  },
+  {
+    "name": "FK15 Vorschau links auch bei angedockter Leiste",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "if !e.seiteAngedockt(gtx) && e.s.Seitenleiste().Farbe {",
+    "neu": "if e.s.Seitenleiste().Farbe {"
   }
 ]

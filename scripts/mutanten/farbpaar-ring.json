@@ -1,26 +1,5 @@
 [
   {
-    "name": "FR1 Felder überlappen nicht",
-    "datei": "internal/ui/oberflaeche.go",
-    "paket": "./internal/ui",
-    "alt": "\ts := r.Dx() * 5 / 8\n",
-    "neu": "\ts := r.Dx() / 2\n"
-  },
-  {
-    "name": "FR2 Vordergrund nicht zuerst angemeldet (Tab)",
-    "datei": "internal/ui/oberflaeche.go",
-    "paket": "./internal/ui",
-    "alt": "\t\tevent.Op(gtx.Ops, &k.farbe)\n",
-    "neu": "\t\t_ = k\n"
-  },
-  {
-    "name": "FR3 Füllung über dem Vordergrund (Reihenfolge vertauscht)",
-    "datei": "internal/ui/oberflaeche.go",
-    "paket": "./internal/ui",
-    "alt": "\tif e.s.Fuellbar() {\n\t\t// Die Füllung liegt hinten und wird zuerst angemeldet, damit das vordere Feld im Überlapp den Zeiger bekommt.\n\t\t// Die Tab-Reihenfolge folgt der ersten Anmeldung eines Ziels (Gio keyQueue.inputOp): eine leere Fläche\n\t\t// meldet den Vordergrund vorher an, so bleibt sie vorn, hinten, Tauschen.\n\t\tleer := clip.Rect(image.Rectangle{}).Push(gtx.Ops)\n\t\tevent.Op(gtx.Ops, &k.farbe)\n\t\tleer.Pop()\n\t\te.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)\n\t\te.zweiteFarbe(gtx, canvas.FeldFuellung, fuel)\n\t}\n\te.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)\n\te.zweiteFarbe(gtx, canvas.FeldVordergrund, vorn)\n",
-    "neu": "\te.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)\n\tif e.s.Fuellbar() {\n\t\te.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)\n\t}\n"
-  },
-  {
     "name": "FR4 Rechteck, Ellipse, Lupe heißen Farbe",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",

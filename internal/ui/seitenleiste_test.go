@@ -86,49 +86,30 @@ func TestSeitenleisteFarbeUndKante(t *testing.T) {
 	}
 }
 
-// Die Listen per Tastatur: Enter auf dem Farbfeld der Werkzeugleiste bzw. dem Zoomfeld der Fußzeile öffnet die Liste
-// mit Fokus auf dem ersten Eintrag, Pfeile links und rechts wechseln nicht in die Menüzeile, Esc gibt den Fokus an das
-// Feld zurück, Enter auf einem Eintrag setzt die Farbe.
+// Die Zoomliste per Tastatur: Enter auf dem Zoomfeld der Fußzeile öffnet die Liste mit Fokus auf dem ersten Eintrag,
+// Pfeile links und rechts wechseln nicht in die Menüzeile, Esc gibt den Fokus an das Feld zurück, Enter auf einem
+// Eintrag setzt den Zoom. (Die Farbliste am Farbfeld links entfiel mit ADR-0031 Nachtrag 17 Punkt 8.)
 func TestFussListePerTastatur(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.Auswahl = 0
-	l.fokusiere(&l.e.knoepfe.farbe)
+	l.fokusiere(&l.e.knoepfe.fussZoom)
 	l.taste(key.NameReturn, 0)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || menueFokusNr(l) != 0 {
-		t.Fatalf("Enter auf dem Farbfeld: offen %v (%d), Fokus %s", l.e.menue.offen, l.e.menue.welches, menueFokusName(l))
+	if !l.e.menue.offen || l.e.menue.welches != listeZoom || menueFokusNr(l) != 0 {
+		t.Fatalf("Enter auf dem Zoomfeld: offen %v (%d), Fokus %s", l.e.menue.offen, l.e.menue.welches, menueFokusName(l))
 	}
 	l.taste(key.NameRightArrow, 0)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe {
+	if !l.e.menue.offen || l.e.menue.welches != listeZoom {
 		t.Errorf("Pfeil rechts verlässt die Liste: offen %v (%d)", l.e.menue.offen, l.e.menue.welches)
 	}
 	l.taste(key.NameEscape, 0)
-	if l.e.menue.offen || !l.fokus(&l.e.knoepfe.farbe) {
+	if l.e.menue.offen || !l.fokus(&l.e.knoepfe.fussZoom) {
 		t.Errorf("Esc: offen %v, Fokus %s", l.e.menue.offen, menueFokusName(l))
 	}
-	l.taste(key.NameReturn, 0)
-	l.taste(key.NameEnd, 0)
-	l.taste(key.NameReturn, 0)
-	if l.e.menue.offen || l.e.s.Stil.Farbe != canvas.Beschriftungsfarben[len(canvas.Beschriftungsfarben)-1] {
-		t.Errorf("Ende und Enter: offen %v, Farbe %v", l.e.menue.offen, l.e.s.Stil.Farbe)
-	}
-
-	l.fokusiere(&l.e.knoepfe.fussZoom)
 	l.taste(key.NameReturn, 0)
 	l.taste(key.NameDownArrow, 0) // 25 %
 	l.taste(key.NameReturn, 0)
 	if l.e.s.Abb.Zoom != 0.25 {
 		t.Errorf("Zoomliste per Tastatur: Zoom %v, soll 0,25", l.e.s.Abb.Zoom)
-	}
-
-	// Das Farbfeld der Werkzeugleiste öffnet per Tastatur die Liste an sich selbst; Esc gibt ihm den Fokus zurück.
-	l.fokusiere(&l.e.knoepfe.farbe)
-	l.taste(key.NameReturn, 0)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || l.e.listenAnker(listeFarbe) != l.e.farbKnopfRahmen {
-		t.Fatalf("Enter am Farbfeld links: offen %v, Anker %v", l.e.menue.offen, l.e.listenAnker(listeFarbe))
-	}
-	l.taste(key.NameEscape, 0)
-	if !l.fokus(&l.e.knoepfe.farbe) {
-		t.Errorf("Esc nach der Liste am Farbfeld links: Fokus %s", menueFokusName(l))
 	}
 }
 

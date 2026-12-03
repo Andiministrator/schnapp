@@ -58,16 +58,15 @@ const (
 // Klick daneben, Sperre beim Speichern), haben aber keinen Titel in der Menüzeile: menue.welches trägt dann eine
 // dieser Nummern hinter den Menüs.
 const (
-	listeFarbe = menueAnzahl + iota
-	listeZoom
-	listeEinstellung   // Auswahl in der Einstellungstafel (ADR-0034), Anker am Feld der Tafel
-	listeZeitraum      // Zeitraum in der vollen Ansicht der Bibliothek (ADR-0036 Punkt 3), Anker am Feld im Kopf
-	listeKopfAnfang    // Spitze am Anfang des Pfeils (ADR-0021 Nachtrag 20), Anker am Feld der rechten Leiste
-	listeKopfEnde      // Spitze am Ende des Pfeils
-	listeStrichart     // Strichart (ADR-0021 Nachtrag 25), Anker am Feld der rechten Leiste
-	listeKontext       // Kontextmenü der Leinwand (ADR-0038), Anker am Punkt des Rechtsklicks
-	listePalette       // Auswahl der Palette (ADR-0021 Nachtrag 29), Anker am Feld der rechten Leiste
-	listePalettenMenue // Menü „⋯“ bzw. Rechtsklick an einem Farbfeld der Palette
+	listeZoom          = menueAnzahl + iota // (die Farbliste am Farbpaar entfiel mit ADR-0031 Nachtrag 17 Punkt 8)
+	listeEinstellung                        // Auswahl in der Einstellungstafel (ADR-0034), Anker am Feld der Tafel
+	listeZeitraum                           // Zeitraum in der vollen Ansicht der Bibliothek (ADR-0036 Punkt 3), Anker am Feld im Kopf
+	listeKopfAnfang                         // Spitze am Anfang des Pfeils (ADR-0021 Nachtrag 20), Anker am Feld der rechten Leiste
+	listeKopfEnde                           // Spitze am Ende des Pfeils
+	listeStrichart                          // Strichart (ADR-0021 Nachtrag 25), Anker am Feld der rechten Leiste
+	listeKontext                            // Kontextmenü der Leinwand (ADR-0038), Anker am Punkt des Rechtsklicks
+	listePalette                            // Auswahl der Palette (ADR-0021 Nachtrag 29), Anker am Feld der rechten Leiste
+	listePalettenMenue                      // Menü „⋯“ bzw. Rechtsklick an einem Farbfeld der Palette
 )
 
 // istListe meldet, ob i eine Aufklappliste der Fußzeile ist (kein Menü der Zeile).
@@ -218,12 +217,6 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktTastenkuerzel, text: i18n.T("Keyboard shortcuts"), an: true},
 			{akt: aktUeber, text: i18n.T("About Schnapp"), an: true},
 		}
-	case listeFarbe:
-		var en []menueEintrag
-		for j, c := range canvas.Beschriftungsfarben {
-			en = append(en, menueEintrag{farbe: c, hatFarbe: true, text: farbName(j), an: true, aktiv: s.AktuelleFarbe() == c})
-		}
-		return en
 	case listeZoom:
 		en := []menueEintrag{{hatZoom: true, text: i18n.T("Fit"), an: true, aktiv: s.Eingepasst()}}
 		jetzt := int(math.Round(s.Abb.Zoom * 100))
@@ -250,24 +243,16 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 	return nil
 }
 
-// farbName ist der Name der Beschriftungsfarbe j (Reihenfolge von canvas.Beschriftungsfarben).
-func farbName(j int) string {
-	switch j {
-	case 0:
-		return i18n.T("Red")
-	case 1:
-		return i18n.T("Blue")
-	case 2:
-		return i18n.T("Green")
-	case 3:
-		return i18n.T("Dark grey")
-	}
-	return ""
-}
-
 // seiteSichtbar meldet, ob die rechte Leiste gezeigt wird: eingeblendet (Ansicht → Seitenleiste, Strg+Umschalt+B) und
 // breit genug für sie und die Mindest-Leinwand (ADR-0031 Nachtrag 3).
+// Als Überlagerung (seiteUeber, ADR-0031 Nachtrag 17 Punkt 8) steht sie auch in schmalen Fenstern, nimmt der Leinwand
+// aber keinen Platz (seiteAngedockt).
 func (e *editor) seiteSichtbar(gtx layout.Context) bool {
+	return e.seiteAngedockt(gtx) || (e.seiteUeber && !seitePasst(gtx))
+}
+
+// seiteAngedockt meldet, ob die Leiste rechts neben der Leinwand steht (eingeblendet und Platz genug).
+func (e *editor) seiteAngedockt(gtx layout.Context) bool {
 	return !e.seiteZu && seitePasst(gtx)
 }
 
@@ -281,7 +266,7 @@ func seitePasst(gtx layout.Context) bool {
 func (e *editor) leinwandFlaeche(gtx layout.Context) image.Rectangle {
 	mx := gtx.Constraints.Max
 	rechts := mx.X
-	if e.seiteSichtbar(gtx) {
+	if e.seiteAngedockt(gtx) {
 		rechts -= gtx.Dp(seiteDp)
 	}
 	r := image.Rect(gtx.Dp(werkzeugeDp), gtx.Dp(menuezeileDp), rechts, mx.Y-gtx.Dp(fusszeileDp))
@@ -496,8 +481,11 @@ func (e *editor) zeichneWerkzeugleiste(gtx layout.Context) {
 		}
 		e.werkzeugKnopfZeichnen(gtx, w.c, rahmen[i], sym, aktiv)
 	}
-	e.farbKnopfRahmen = farbe
-	e.farbKnopf(gtx, farbe)
+	e.farbKnopfRahmen = image.Rectangle{}
+	if !e.seiteAngedockt(gtx) && e.s.Seitenleiste().Farbe { // nur bei eingeklappter Leiste (Nachtrag 17 Punkt 8)
+		e.farbKnopfRahmen = farbe
+		e.farbKnopf(gtx, farbe)
+	}
 	if e.menue.offen {
 		return
 	}
@@ -546,95 +534,19 @@ func (e *editor) werkzeugKnopfZeichnen(gtx layout.Context, c *widget.Clickable, 
 	t.Pop()
 }
 
-// farbpaarRahmen teilt das Quadrat r unter den Werkzeugen (ADR-0021 Nachträge 11 und 29): Vordergrund vorn oben links,
-// Füllung hinten unten rechts, beide 5/8 der Seite und überlappend wie in Bildbearbeitungen; Tauschen oben rechts in
-// der freien Ecke. Im Überlapp trifft ein Klick das vordere Feld (farbKnopf meldet es zuletzt an).
-func farbpaarRahmen(r image.Rectangle) (vorn, fuellung, tausch image.Rectangle) {
-	s := r.Dx() * 5 / 8
-	vorn = image.Rectangle{Min: r.Min, Max: r.Min.Add(image.Pt(s, s))}
-	fuellung = image.Rectangle{Min: r.Max.Sub(image.Pt(s, s)), Max: r.Max}
-	tausch = image.Rect(vorn.Max.X, r.Min.Y, r.Max.X, fuellung.Min.Y)
-	return vorn, fuellung, tausch
-}
-
-// farbKnopf ist das Farbpaar unter den Werkzeugen: Ein Klick auf ein Feld macht es aktiv und klappt die rechte Leiste
-// auf oder öffnet die Farbliste (editor.farbKnopfGeklickt, ADR-0031 Nachtrag 3); ⇄ tauscht die Farben. Vorn steht der
-// Vordergrund als Ring über der Füllung als vollem Quadrat (ADR-0021 Nachtrag 29 Punkt 1).
+// farbKnopf ist die Vorschau der Farbe unten in der Werkzeugleiste, solange die rechte Leiste eingeklappt ist (ADR-0031
+// Nachtrag 17 Punkt 8; vorher das Farbpaar aus Ring und Quadrat, ADR-0021 Nachträge 11 und 29): dieselbe Vorschau wie im
+// Kopf der Farbe. Ein Klick zeigt den Abschnitt Farbe der Leiste (editor.farbKnopfGeklickt).
 func (e *editor) farbKnopf(gtx layout.Context, r image.Rectangle) {
-	k := &e.knoepfe
-	vorn, fuel, tausch := farbpaarRahmen(r)
-	aktiv := e.s.AktivesFeld()
-	// Ohne Füllung (Pfeil, Lupe, Nummer, Werkzeuge ohne Farbe) nur das eine Feld: kein graues Füllfeld, kein ⇄, die
-	// verwirrten (Karte #359, ADR-0021 Nachtrag 23). Nicht angemeldet, also auch nicht per Tab erreichbar.
-	if e.s.Fuellbar() {
-		// Die Füllung liegt hinten und wird zuerst angemeldet, damit das vordere Feld im Überlapp den Zeiger bekommt.
-		// Die Tab-Reihenfolge folgt der ersten Anmeldung eines Ziels (Gio keyQueue.inputOp): eine leere Fläche
-		// meldet den Vordergrund vorher an, so bleibt sie vorn, hinten, Tauschen.
-		leer := clip.Rect(image.Rectangle{}).Push(gtx.Ops)
-		event.Op(gtx.Ops, &k.farbe)
-		leer.Pop()
-		e.paarFeld(gtx, &k.fuellung, fuel, e.s.Farbe(canvas.FeldFuellung), true, aktiv == canvas.FeldFuellung)
-		e.zweiteFarbe(gtx, canvas.FeldFuellung, fuel)
-	}
-	e.paarRing(gtx, &k.farbe, vorn, e.s.Farbe(canvas.FeldVordergrund), aktiv == canvas.FeldVordergrund)
-	e.zweiteFarbe(gtx, canvas.FeldVordergrund, vorn)
-	if e.s.Fuellbar() {
-		e.tauschKnopf(gtx, &k.tausch, tausch)
-	}
-	if !e.farbHinweisZeigen(gtx) {
-		return
-	}
-	hinweis := func(c *widget.Clickable, text string, q image.Rectangle) {
-		if c.Hovered() || gtx.Focused(c) {
-			e.zeichneHinweis(gtx, text, image.Pt(r.Max.X+gtx.Dp(8), q.Min.Y+gtx.Dp(4)))
-		}
-	}
-	hinweis(&k.farbe, e.farbzielName(canvas.FeldVordergrund), vorn)
-	hinweis(&k.fuellung, e.farbzielName(canvas.FeldFuellung), fuel)
-	hinweis(&k.tausch, tauschHinweis(), tausch)
-}
-
-// paarRing zeichnet das vordere Feld des Farbpaars als Ring und meldet es als Knopf an; „keine“ mit rotem Schrägstrich.
-func (e *editor) paarRing(gtx layout.Context, c *widget.Clickable, r image.Rectangle, farbe color.NRGBA, aktiv bool) {
-	e.farbRing(gtx, farbe, r, aktiv, c.Hovered())
-	if farbe.A == 0 {
-		zeichneKeine(gtx, r)
-	}
-	seiteKnopf(gtx, c, r)
-}
-
-// farbHinweisZeigen: Die Hinweise am Farbpaar stehen bei Zeiger und bei Tastaturfokus, wie die Hinweise der Werkzeuge
-// nicht über einer offenen Liste (F-515).
-func (e *editor) farbHinweisZeigen(gtx layout.Context) bool {
-	if e.menue.offen {
-		return false
-	}
-	for _, c := range []*widget.Clickable{&e.knoepfe.farbe, &e.knoepfe.fuellung, &e.knoepfe.tausch} {
-		if c.Hovered() || gtx.Focused(c) {
-			return true
-		}
-	}
-	return false
-}
-
-// tauschHinweis ist der Hinweis am Knopf ⇄: Name und Kürzel.
-func tauschHinweis() string {
-	return i18n.T("Swap colors") + " (" + kuerzelText(aktFarbenTauschen) + ")"
-}
-
-// paarFeld zeichnet ein Feld des Farbpaars und meldet es als Knopf an: aktiv grün umrandet, ohne Füllung (an false)
-// grau; eine Füllung „keine“ zeigt das Schachbrett mit rotem Schrägstrich.
-func (e *editor) paarFeld(gtx layout.Context, c *widget.Clickable, r image.Rectangle, farbe color.NRGBA, an, aktiv bool) {
-	if an {
-		e.farbFeld(gtx, farbe, r, aktiv, c.Hovered())
-		if farbe.A == 0 {
-			zeichneKeine(gtx, r)
-		}
-	} else {
-		paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(r).Op())
+	c := &e.knoepfe.farbe
+	e.zeichneFarbVorschau(gtx, r)
+	if c.Hovered() {
 		paint.FillShape(gtx.Ops, farbeNebentext, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
 	}
 	seiteKnopf(gtx, c, r)
+	if !e.menue.offen && (c.Hovered() || gtx.Focused(c)) {
+		e.zeichneHinweis(gtx, i18n.T("Color: show in the sidebar"), image.Pt(r.Max.X+gtx.Dp(8), r.Min.Y+gtx.Dp(4)))
+	}
 }
 
 // zeichneKeine legt den roten Schrägstrich „keine Füllung“ über r.
@@ -1110,9 +1022,6 @@ func (e *editor) listenAnker(i int) image.Rectangle {
 			return e.einst.rahmen.feld[z]
 		}
 		return image.Rectangle{}
-	}
-	if i == listeFarbe { // am Farbpaar der Werkzeugleiste (ADR-0031 Nachtrag 14)
-		return e.farbKnopfRahmen
 	}
 	if r, ok := e.fussFeldRahmen[canvas.FeldZoom]; ok {
 		return r

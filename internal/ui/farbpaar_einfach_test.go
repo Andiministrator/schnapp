@@ -173,30 +173,6 @@ func TestFarbReiterName(t *testing.T) {
 	}
 }
 
-// Unter der Werkzeugleiste: Ohne Füllung sind Füllfeld und ⇄ nicht angemeldet — der Zeiger darüber zeigt keinen
-// Hinweis und trifft keinen Knopf.
-func TestFarbpaarLinksOhneFuellungNichtAngemeldet(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	_, farbe := werkzeugRahmen(l.gtx(), l.e.werkzeugKnoepfe())
-	_, fuel, tausch := farbpaarRahmen(farbe)
-	l.maus(pointer.Move, mittenPunkt(fuel), 0)
-	l.setle()
-	if !l.e.knoepfe.fuellung.Hovered() {
-		t.Fatal("Vorbedingung: mit Füllung ist das Füllfeld unter dem Zeiger")
-	}
-	l.e.s.Auswahl = 0
-	l.e.s.SetzeWerkzeug(canvas.WerkzeugPfeil)
-	l.setle()
-	for _, p := range []image.Point{mittenPunkt(fuel), mittenPunkt(tausch)} {
-		l.maus(pointer.Move, p, 0)
-		l.setle()
-		if l.e.knoepfe.fuellung.Hovered() || l.e.knoepfe.tausch.Hovered() {
-			t.Errorf("Pfeil: Zeiger bei %v trifft Füllung %v / Tauschen %v", p, l.e.knoepfe.fuellung.Hovered(),
-				l.e.knoepfe.tausch.Hovered())
-		}
-	}
-}
-
 // Punkt 4: Beim Start ist der Wähler zu; ein Klick auf eine Zeile wählt das Ziel und klappt ihn auf, ein zweiter Klick
 // auf dieselbe Zeile klappt ihn zu, ein Klick auf eine andere wechselt nur das Ziel; Esc an der Zeile klappt zu.
 func TestFarbkopfStartZuUndAufklappen(t *testing.T) {

@@ -910,8 +910,8 @@ msgstr "Blau"
 msgid "Green"
 msgstr "Grün"
 
-msgid "Dark grey"
-msgstr "Dunkelgrau"
+msgid "Color: show in the sidebar"
+msgstr "Farbe: in der Seitenleiste zeigen"
 
 msgid "Tool: %s"
 msgstr "Werkzeug: %s"

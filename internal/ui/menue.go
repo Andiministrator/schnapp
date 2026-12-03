@@ -40,12 +40,10 @@ type menueEintrag struct {
 	werkzeug    canvas.Werkzeug
 	hatWerkzeug bool
 	aktiv       bool
-	// Aufklapplisten der Fußzeile (ADR-0031 Nachtrag 3): eine Farbe (hatFarbe) bzw. eine Zoomstufe in Prozent
-	// (hatZoom; 0 heißt Einpassen) statt einer Handlung.
-	farbe    color.NRGBA
-	hatFarbe bool
-	zoom     int
-	hatZoom  bool
+	// Aufklappliste der Fußzeile (ADR-0031 Nachtrag 3): eine Zoomstufe in Prozent (hatZoom; 0 heißt Einpassen) statt
+	// einer Handlung. Die Farbliste am Farbpaar (hatFarbe) entfiel mit ADR-0031 Nachtrag 17 Punkt 8.
+	zoom    int
+	hatZoom bool
 	// Auswahlliste der Einstellungstafel (ADR-0034): Stelle der Option in tafel.optionen.
 	wahl    int
 	hatWahl bool
@@ -137,9 +135,6 @@ func menueKuerzel(en menueEintrag) string {
 	}
 	if en.hatWerkzeug {
 		return werkzeugKuerzel(en.werkzeug)
-	}
-	if en.hatFarbe {
-		return fmt.Sprintf("#%02X%02X%02X", en.farbe.R, en.farbe.G, en.farbe.B)
 	}
 	if en.hatZoom {
 		switch en.zoom {
@@ -557,9 +552,9 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 // nächsten Bild (F-255 V-3).
 func (e *editor) menueOeffne(i int, perTaste bool) {
 	m := &e.menue
-	if e.bibl.offen && (i == listeFarbe || i == listeZoom) {
-		// Die volle Ansicht der Bibliothek sperrt die Farbliste des Farbpaars und den Zoom der Fußzeile auf jedem Weg, auch per F10, Tab und
-		// Enter (ADR-0036 Teil 2 Punkt 5, ADR-0026 Nachtrag 10, F-674).
+	if e.bibl.offen && i == listeZoom {
+		// Die volle Ansicht der Bibliothek sperrt den Zoom der Fußzeile auf jedem Weg, auch per F10, Tab und Enter
+		// (ADR-0036 Teil 2 Punkt 5, ADR-0026 Nachtrag 10, F-674).
 		return
 	}
 	if m.offen && m.welches == i {
@@ -638,18 +633,6 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 	case &e.seite.ff.mehr:
 		e.palettenMenueOeffnen(true)
 		return
-	case &e.knoepfe.farbe, &e.knoepfe.fuellung:
-		// Per Tastatur öffnet ein Farbfeld der Werkzeugleiste immer die Liste für sein Feld; die rechte Leiste klappt
-		// Strg+Umschalt+B auf. Das graue Feld Füllung tut nichts (ADR-0021 Nachtrag 11).
-		f := canvas.FeldVordergrund
-		if c == &e.knoepfe.fuellung {
-			f = canvas.FeldFuellung
-		}
-		if !e.s.SetzeFeld(f) {
-			return
-		}
-		e.menueOeffne(listeFarbe, true)
-		return
 	}
 	c.Click()
 }
@@ -657,11 +640,6 @@ func (e *editor) knopfPerTaste(c *widget.Clickable) {
 // listenKnopf ist der Knopf, der das Menü bzw. die Liste i öffnet: der Menütitel oder das Feld der Fußzeile.
 func (e *editor) listenKnopf(i int) *widget.Clickable {
 	switch i {
-	case listeFarbe: // nur noch am Farbpaar der Werkzeugleiste (ADR-0031 Nachtrag 14)
-		if e.s.AktivesFeld() == canvas.FeldFuellung {
-			return &e.knoepfe.fuellung
-		}
-		return &e.knoepfe.farbe
 	case listeZoom:
 		return &e.knoepfe.fussZoom
 	case listeEinstellung:
@@ -748,9 +726,6 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 				e.s.SetzeWerkzeug(en.werkzeug)
 				e.meldeAnsicht() // ADR-0023 Nachtrag 23
 				continue
-			case en.hatFarbe:
-				e.s.SetzeFarbe(en.farbe)
-				continue
 			case en.hatZoom && en.zoom == 0:
 				e.s.Einpassen()
 				continue
@@ -823,10 +798,6 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 	}
 	breite := innen + textB + gtx.Dp(32) + kuerzelB + innen
 	farbFeld := 0
-	if liste && m.welches == listeFarbe {
-		farbFeld = gtx.Dp(14 + 10) // Farbquadrat vor dem Namen
-		breite += farbFeld
-	}
 	if liste && (m.welches == listeKopfAnfang || m.welches == listeKopfEnde || m.welches == listeStrichart) {
 		farbFeld = gtx.Dp(44 + 12) // Vorschau der Spitze bzw. Strichart vor dem Namen
 		breite += farbFeld
@@ -931,13 +902,6 @@ func (e *editor) menueZeile(gtx layout.Context, c *widget.Clickable, en menueEin
 		tt := op.Offset(image.Pt(x, (groesse.Y-d.Size.Y)/2)).Push(gtx.Ops)
 		call.Add(gtx.Ops)
 		tt.Pop()
-	}
-	if farbFeld > 0 && en.hatFarbe {
-		q := gtx.Dp(14)
-		fr := image.Rect(innen, (groesse.Y-q)/2, innen+q, (groesse.Y-q)/2+q)
-		paint.FillShape(gtx.Ops, en.farbe, clip.Rect(fr).Op())
-		paint.FillShape(gtx.Ops, farbeText, clip.Stroke{Path: clip.Rect(fr).Path(), Width: float32(gtx.Dp(1))}.Op())
-		textX += farbFeld
 	}
 	if farbFeld > 0 && en.hatKopf {
 		h := gtx.Dp(16)

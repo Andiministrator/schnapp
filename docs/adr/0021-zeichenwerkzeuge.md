@@ -338,7 +338,7 @@ Hintergrundsuche neu. Die Unterschneidung ist mit der synthetischen Testschrift 
 
 ## Nachtrag 11 (23.11.2026): Zweite Farbe „Füllung“, Farbpaar je Werkzeug, Tauschen (Karte #219)
 
-> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Die Farben stehen in der rechten Leiste als Zeilen je Farbziel mit Kästchen und Farbfeld; das Farbpaar unter den Werkzeugen und seine Farbliste entfallen mit Teil d (Punkt 8). Tauschen bleibt (⇄ neben der Vorschau, Strg+Umschalt+X).
+> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Die Farben stehen in der rechten Leiste als Zeilen je Farbziel mit Kästchen und Farbfeld; das Farbpaar unter den Werkzeugen und seine Farbliste sind mit Teil d entfallen (Punkte 8 und 14; bei nicht angedockter Leiste steht dort eine Vorschau). Tauschen bleibt (⇄ neben der Vorschau, Strg+Umschalt+X).
 
 **Status:** Akzeptiert (Claude Opus 5.5). Grundlage: Entscheidung vom 22.11.2026 an Karte #189 (Andi fragte nach einer
 Hintergrundfarbe: „zwei Farben wie in Bildprogrammen“), Muster v2 (zwei Felder unter der Werkzeugleiste). Löst
@@ -1073,7 +1073,7 @@ Bei mehreren gewählten Objekten gehört das Feld Schatten (Nachtrag 26) der Aus
 
 ## Nachtrag 29 (02.12.2026): Farbpaar als Ring und Quadrat, Namen der Farbziele, Paletten, „Erweitert“ (Karte #317)
 
-> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Punkt 2 (Namen der Farbziele) gilt in der Regel „Rand = Umrandung, Füllung = Fläche innen“ (Nachtrag 17 Punkt 2; Pfeil, Freihand, Textmarker und Nummer heißen *Füllung*); Punkt 1 (Farbpaar links) entfällt mit Teil d.
+> **Geändert durch ADR-0031 Nachtrag 17** (Karte #428): Punkt 2 (Namen der Farbziele) gilt in der Regel „Rand = Umrandung, Füllung = Fläche innen“ (Nachtrag 17 Punkt 2; Pfeil, Freihand, Textmarker und Nummer heißen *Füllung*); Punkt 1 (Farbpaar links) ist mit Teil d entfallen (Nachtrag 17 Punkt 14).
 
 **Status:** Akzeptiert (Andi, 02.12.2026, nach einem Muster: „ja, passt“ zu Farbpaar und Namen, „max. 8“ Farben je
 Palette, kein Import/Export von `.gpl`: „nein, das ist zuviel“; Ausgestaltung Claude Opus 5.5).

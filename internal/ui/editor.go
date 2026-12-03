@@ -362,13 +362,17 @@ type editor struct {
 		freihand                                            widget.Clickable // Werkzeug Freihand (ADR-0049)
 		stempel                                             widget.Clickable // Werkzeug Stempel (ADR-0052)
 		spotlight                                           widget.Clickable // Werkzeug Spotlight (ADR-0053)
-		fuellung, tausch                                    widget.Clickable // Farbpaar der Werkzeugleiste (ADR-0021 Nachtrag 11)
 		schwaerzen, verpixeln, weich, zuschneiden, stauchen widget.Clickable
 		fussZoom, fussEinrasten, fussNavigator, fussLeiste  widget.Clickable
 	}
 	// seiteZu: Die rechte Leiste ist eingeklappt (Ansicht → Seitenleiste, Strg+Umschalt+B; ADR-0031 Punkt 3). Der
 	// Nullwert zeigt sie, sofern das Fenster breit genug ist (seiteSichtbar).
 	seiteZu bool
+	// seiteUeber: Die rechte Leiste liegt als Überlagerung über der Leinwand, weil das Fenster für sie zu schmal ist und
+	// die Vorschau der Farbe in der Werkzeugleiste sie geöffnet hat (ADR-0031 Nachtrag 17 Punkt 8, F-1308). Esc oder
+	// ein Klick daneben schließt sie; wird das Fenster breit genug, gilt wieder seiteZu.
+	seiteUeber bool
+	ueberZu    int // Zeigerziel der Fläche neben der Überlagerung (ueberlagerungAnmelden)
 	// seite: Knöpfe der rechten Leiste (seitenleiste.go).
 	seite seitenKnoepfe
 	// ebenen ist der Abschnitt „Ebenen“ der rechten Leiste (ADR-0032, ebenen.go).
@@ -408,8 +412,8 @@ type editor struct {
 	satz          textsatz // Glyphenumrisse der Beschriftungen (textsatz.go)
 	// nav: Zustand des Navigators auf der Leinwand (navigator.go, ADR-0031 Nachtrag 9); die Adresse ist das Zeigerziel.
 	nav navigatorZustand
-	// fussFeldRahmen: Lage der Felder der Fußzeile beim letzten Zeichnen (fehlt: nicht gezeigt), farbKnopfRahmen die des
-	// Farbfelds der Werkzeugleiste; die Aufklapplisten hängen sich daran (listenAnker).
+	// fussFeldRahmen: Lage der Felder der Fußzeile beim letzten Zeichnen (fehlt: nicht gezeigt), farbKnopfRahmen die der
+	// Vorschau der Farbe in der Werkzeugleiste (leer: nicht gezeigt, ADR-0031 Nachtrag 17 Punkt 8).
 	fussFeldRahmen  map[canvas.FeldArt]image.Rectangle
 	farbKnopfRahmen image.Rectangle
 	// zeigerFenster ist der Zeigerort über der Leinwand in Fensterpixeln (nil: außerhalb), für die
@@ -1630,8 +1634,9 @@ func (e *editor) frame(gtx layout.Context) {
 	e.einstellungenAuswerten(gtx)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
-	e.feldTasten(gtx)     // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
-	e.farbkopfTasten(gtx) // vor tasten: Esc an einer Zeile der Farbe klappt den Wähler zu (ADR-0031 Nachtrag 17 Punkt 4)
+	e.feldTasten(gtx)             // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
+	e.farbkopfTasten(gtx)         // vor tasten: Esc an einer Zeile der Farbe klappt den Wähler zu (ADR-0031 Nachtrag 17 Punkt 4)
+	e.ueberlagerungAuswerten(gtx) // vor tasten: Esc schließt die Leiste als Überlagerung (Punkt 8)
 	e.tasten(gtx)
 	// Menü zuerst: Startet ein Eintrag das Speichern, wirken Klicks auf Leisten im selben Bild nicht mehr (F-280).
 	// Bei offener Ansicht der Bibliothek sind Werkzeugleiste, rechte Leiste und Leiste unten nicht gezeichnet und
@@ -1661,11 +1666,18 @@ func (e *editor) frame(gtx layout.Context) {
 
 		e.zeichneMenuezeile(gtx)
 		e.zeichneWerkzeugleiste(gtx)
-		e.zeichneSeitenleiste(gtx)
+		ueber := e.seiteUeberlagert(gtx)
+		if !ueber {
+			e.zeichneSeitenleiste(gtx)
+		}
 		if e.leisteSichtbar(gtx) { // unter der Leinwand, so breit wie sie (ADR-0036 Punkt 1)
 			e.zeichneLeisteUnten(gtx, image.Rect(flaeche.Min.X, flaeche.Max.Y, flaeche.Max.X, flaeche.Max.Y+gtx.Dp(leisteUntenDp)))
 		} else {
 			e.leisteVerborgen()
+		}
+		if ueber { // über Leinwand und Leiste unten, mit einer Fläche daneben, die sie schließt
+			e.ueberlagerungAnmelden(gtx)
+			e.zeichneSeitenleiste(gtx)
 		}
 		e.zeichneFusszeile(gtx)
 		e.zeichneSchriftliste(gtx) // über Leisten und Fußzeile, unter Hilfe und Menü
@@ -2887,7 +2899,7 @@ func (e *editor) leertastenZiele() []event.Tag {
 	z = append(z, e.schnell.ziele()...)
 	z = append(z, e.unten.ziele()...)
 	z = append(z, &e.pfeilform.feld[0], &e.pfeilform.feld[1], &e.strichart.feld, &e.seite.ff.feld, &e.seite.ff.mehr)
-	return append(z, &e.knoepfe.fussZoom, &e.knoepfe.farbe, &e.knoepfe.fuellung)
+	return append(z, &e.knoepfe.fussZoom)
 }
 
 func (e *editor) tasten(gtx layout.Context) {
@@ -3024,7 +3036,7 @@ func (e *editor) tasten(gtx layout.Context) {
 			if i := e.menueTitelFokus(gtx); i >= 0 {
 				e.menueOeffne(i, true)
 			} else if c := e.fokussierterKnopf(gtx); c == &e.knoepfe.fussZoom ||
-				c == &e.knoepfe.farbe || c == &e.knoepfe.fuellung || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||
+				c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||
 				c == &e.strichart.feld || c == &e.pfeilform.feld[0] || c == &e.pfeilform.feld[1] {
 				// Felder mit Liste der rechten Leiste wie Enter (Kritik #317 K-8; Strichart und Pfeil-Stil standen in
 				// leertastenZiele, die Leertaste tat dort aber nichts)
@@ -3149,7 +3161,7 @@ func (e *editor) tasten(gtx layout.Context) {
 // fokussierterKnopf liefert den Knopf der Leiste, der gerade den Tastaturfokus hat (nil: keiner).
 func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	k := &e.knoepfe
-	alle := []*widget.Clickable{&k.farbe, &k.fuellung, &k.tausch, &k.fussEinrasten, &k.fussNavigator, &k.fussLeiste,
+	alle := []*widget.Clickable{&k.farbe, &k.fussEinrasten, &k.fussNavigator, &k.fussLeiste,
 		&k.fussZoom}
 	alle = append(alle, e.seite.alle()...)
 	alle = append(alle, e.ebenen.alleKnoepfe()...)
@@ -3209,34 +3221,73 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 			e.meldeAnsicht() // ein offener Rahmen wurde übernommen (ADR-0023 Nachtrag 23)
 		}
 	}
-	// Farbpaar (ADR-0021 Nachtrag 11 Punkt 3): Ein Klick auf ein Feld macht es aktiv und zeigt die Farbe wie bisher;
-	// das graue Feld Füllung (Pfeil, Nummer) tut nichts.
-	if k.farbe.Clicked(gtx) && an() {
-		e.s.SetzeFeld(canvas.FeldVordergrund)
+	// Vorschau der Farbe bei eingeklappter Leiste (ADR-0031 Nachtrag 17 Punkt 8): zeigt den Abschnitt Farbe.
+	if k.farbe.Clicked(gtx) {
 		e.farbKnopfGeklickt(gtx)
-	}
-	if k.fuellung.Clicked(gtx) && an() && e.s.SetzeFeld(canvas.FeldFuellung) {
-		e.farbKnopfGeklickt(gtx)
-	}
-	if k.tausch.Clicked(gtx) && an() {
-		e.s.TauscheFarben()
 	}
 }
 
-// farbKnopfGeklickt: Das Farbfeld der Werkzeugleiste zeigt die Farbe in der rechten Leiste (ADR-0031 Punkt 2). Kann die
-// Leiste die Farbe zeigen, klappt es Leiste und Abschnitt „Farbe“ auf, gibt der Farbe den Vorrang vor den Ebenen und
-// rollt den Kopf der Farbe ins Bild, mit aufgeklapptem Wähler — auch wenn die Leiste schon offen ist (ADR-0031
-// Nachträge 12 und 17, F-817). Bei Auswählen ohne Auswahl zeigt es die Zeilen der Bildeffekte (ein Wähler steht erst mit
-// gewähltem Farbziel). Nur wenn die Leiste die Farbe nicht zeigen kann (Fenster zu schmal, Werkzeug ohne Farbe), öffnet
-// es die Farbliste am Farbfeld (entfällt mit ADR-0031 Nachtrag 17 Punkt 8, Teil d).
+// farbKnopfGeklickt: Die Vorschau der Farbe in der Werkzeugleiste (bei eingeklappter Leiste) zeigt den Abschnitt Farbe
+// der rechten Leiste, aufgeklappt, mit Vorrang vor den Ebenen und ins Bild gerollt (ADR-0031 Nachtrag 17 Punkt 8; vorher
+// das Farbpaar, Nachtrag 12, F-817). Ist das Fenster zu schmal für die Leiste, liegt sie als Überlagerung über der
+// Leinwand (F-1308).
 func (e *editor) farbKnopfGeklickt(gtx layout.Context) {
-	if seitePasst(gtx) && e.s.Seitenleiste().Farbe {
-		e.seiteZu = false
-		e.farbeAufklappen()
-		gtx.Execute(op.InvalidateCmd{})
+	if !e.s.Seitenleiste().Farbe {
 		return
 	}
-	e.menueOeffne(listeFarbe, false)
+	if seitePasst(gtx) {
+		e.seiteZu = false
+	} else {
+		e.seiteUeber = true
+	}
+	e.farbeAufklappen()
+	gtx.Execute(op.InvalidateCmd{})
+}
+
+// seiteUeberlagert meldet, ob die Leiste in diesem Bild als Überlagerung steht; ein breit genug gewordenes Fenster
+// beendet die Überlagerung (dann gilt seiteZu).
+func (e *editor) seiteUeberlagert(gtx layout.Context) bool {
+	if e.seiteUeber && seitePasst(gtx) {
+		e.seiteUeber = false
+	}
+	return e.seiteUeber
+}
+
+// ueberlagerungAnmelden meldet unter der Überlagerung eine Fläche über dem Fenster unter der Menüzeile an: Ein Druck
+// daneben schließt die Leiste und wirkt sonst nicht (wie ein Klick neben eine offene Liste).
+func (e *editor) ueberlagerungAnmelden(gtx layout.Context) {
+	mx := gtx.Constraints.Max
+	c := clip.Rect(image.Rect(0, gtx.Dp(menuezeileDp), mx.X, mx.Y)).Push(gtx.Ops)
+	event.Op(gtx.Ops, &e.ueberZu)
+	c.Pop()
+}
+
+// ueberlagerungAuswerten schließt die Überlagerung bei einem Druck daneben oder bei Esc (vor tasten, damit Esc nicht
+// anderswo wirkt). Ohne Überlagerung meldet es nichts an.
+func (e *editor) ueberlagerungAuswerten(gtx layout.Context) {
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: &e.ueberZu, Kinds: pointer.Press})
+		if !ok {
+			break
+		}
+		if _, ok := ev.(pointer.Event); ok && e.seiteUeber {
+			e.seiteUeber = false
+			gtx.Execute(key.FocusCmd{Tag: e})
+		}
+	}
+	if !e.seiteUeber || e.menue.offen || e.hilfeOffen {
+		return
+	}
+	for {
+		ev, ok := gtx.Event(key.Filter{Name: key.NameEscape})
+		if !ok {
+			break
+		}
+		if k, ok := ev.(key.Event); ok && k.State == key.Press {
+			e.seiteUeber = false
+			gtx.Execute(key.FocusCmd{Tag: e})
+		}
+	}
 }
 
 type werkzeugKnopf struct {

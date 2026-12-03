@@ -28,8 +28,7 @@ func TestHilfeKlickAufFarbtauschWirktNicht(t *testing.T) {
 	}
 	l.e.s.Gespeichert()
 	l.setle()
-	_, farbe := werkzeugRahmen(l.gtx(), l.e.werkzeugKnoepfe())
-	_, _, tausch := farbpaarRahmen(farbe)
+	tausch := l.e.seite.fk.tauschRahmen // ⇄ im Kopf der Farbe (ADR-0031 Nachtrag 17)
 	alt, stand := l.text(), l.e.s.D.Stand()
 	hilfeKlick(l, mittenPunkt(tausch))
 	if l.e.hilfeOffen {

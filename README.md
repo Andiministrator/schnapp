@@ -103,8 +103,7 @@ and *Undo* takes it back. With the select tool and nothing selected the sidebar 
 *Shadow* rows of the colour section switch and colour border and drop shadow (**▸** opens the shadow's direction,
 distance and softness), and *Image effects* above holds the border width and *Rounded corners* with its radius. Unlike annotation colours,
 border and drop shadow come back with their default colour when you switch them on again.
-Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
-colour swatch below the tools; it recolours the selected annotation. Below the hex and opacity fields you choose a
+Pick a colour from the swatches in the sidebar on the right; it recolours the selected annotation. Below the hex and opacity fields you choose a
 **palette**: the built-in *Standard*, *High contrast*, *Muted*, *Pastel* and *Grayscale*, *From image* (the most
 common colours of the capture) or one of your own (at most 32, with up to 8 colours each). The **⋯** button next to it
 saves the shown palette as a new one of your own (also a built-in one; you type its name), creates an empty one,
@@ -122,8 +121,9 @@ and one row per colour: a checkbox (off means no colour, on brings back the colo
 that cannot be empty have none, and outline and fill of a rectangle cannot both be off), the name and a swatch. Click a
 row to choose it (orange frame) and to open the colour picker below; click it again or press **Esc** to close the
 picker (a shadow or image effect that is off must be ticked first). **⇄** next to the preview (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps outline or text with the fill; **▸**
-at the end of the shadow row shows its direction, distance and softness. Below the tools the foreground is a ring in
-front, the fill a full square behind it; a click there opens the colour section of the sidebar. Each drawing
+at the end of the shadow row shows its direction, distance and softness. When the sidebar is folded away, a small
+colour preview sits at the bottom of the tool bar; a click there opens the sidebar with its colour section (in windows
+narrower than 752 dp it lies over the canvas until you press **Esc** or click beside it). Each drawing
 tool keeps all of its own settings — colours, line width and style, arrow heads, font, shadow — and they carry over to
 the next editor window (`~/.config/schnapp/tools.ini`, written when a window closes): switching tools never passes one
 tool's settings on to another. Changing a selected annotation also changes the settings of its tool. Out of the box,

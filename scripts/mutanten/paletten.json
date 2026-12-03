@@ -325,8 +325,8 @@
     "name": "KR8 Leertaste an Palette ohne Wirkung (K-8)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": " || c == &e.seite.ff.feld || c == &e.seite.ff.mehr ||",
-    "neu": " ||"
+    "alt": "\t\t\t\tc == &e.seite.ff.feld || c == &e.seite.ff.mehr ||\n",
+    "neu": "\t\t\t\tfalse ||\n"
   },
   {
     "name": "KR9 Namensfeld überlebt das Einklappen (K-9)",

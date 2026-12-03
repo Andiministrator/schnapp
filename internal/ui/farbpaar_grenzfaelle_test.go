@@ -26,46 +26,13 @@ func TestTonReglerAufKeinerFuellung(t *testing.T) {
 	}
 }
 
-// TestFuellungPerTastatur: Leertaste am Feld Füllung der Werkzeugleiste öffnet die Farbliste für die Füllung, Esc
-// gibt den Fokus an das Feld zurück.
-func TestFuellungPerTastatur(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	k := &l.e.knoepfe
-	l.e.s.SetzeFeld(canvas.FeldVordergrund)
-	l.fokusiere(&k.fuellung)
-	l.taste(key.NameSpace, 0)
-	if !l.e.menue.offen || l.e.menue.welches != listeFarbe || l.e.s.AktivesFeld() != canvas.FeldFuellung {
-		t.Fatalf("Leertaste am Feld Füllung: offen %v, Menü %d, Feld %v", l.e.menue.offen, l.e.menue.welches, l.e.s.AktivesFeld())
-	}
-	l.taste(key.NameEscape, 0)
-	if !l.fokus(&k.fuellung) {
-		t.Errorf("nach Esc liegt der Fokus nicht am Feld Füllung")
-	}
-}
-
-// TestGrauesFeldPerTastatur: Enter und Leertaste am grauen Feld Füllung (Pfeil) tun nichts.
-func TestGrauesFeldPerTastatur(t *testing.T) {
-	l := neuerMenueLauf(t, image.Pt(1200, 800))
-	l.e.s.Auswahl = 0
-	l.e.s.SetzeWerkzeug(canvas.WerkzeugPfeil)
-	l.setle()
-	for _, n := range []key.Name{key.NameReturn, key.NameSpace} {
-		l.fokusiere(&l.e.knoepfe.fuellung)
-		l.taste(n, 0)
-		if l.e.menue.offen || l.e.s.AktivesFeld() != canvas.FeldVordergrund {
-			t.Errorf("%q am grauen Feld Füllung: Liste offen %v", n, l.e.menue.offen)
-			l.taste(key.NameEscape, 0)
-		}
-	}
-}
-
 // TestEnterAmTauschKnopf: Enter am Knopf ⇄ tauscht Schrift und Schild in einem Schritt, statt eine Texteingabe zu
 // beginnen.
 func TestEnterAmTauschKnopf(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.e.s.SetzeFarbe(canvas.Beschriftungsfarben[1])
 	alt, vor := l.text(), l.e.s.D.Stand()
-	l.fokusiere(&l.e.knoepfe.tausch)
+	l.fokusiere(&l.e.seite.fk.tausch) // ⇄ im Kopf der Farbe (ADR-0031 Nachtrag 17)
 	l.taste(key.NameReturn, 0)
 	if l.e.s.TextLaeuft() {
 		t.Fatal("Enter am Knopf ⇄ begann eine Texteingabe")
