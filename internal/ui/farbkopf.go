@@ -136,7 +136,7 @@ func (e *editor) farbkopfAuswerten(gtx layout.Context) {
 	if k.tausch.Clicked(gtx) && e.seiteAn() {
 		e.s.TauscheFarben()
 	}
-	if k.mehr.Clicked(gtx) { // nur Ansicht, ändert nichts am Bild: auch während des Speicherns
+	if k.mehr.Clicked(gtx) && !e.hilfeOffen { // nur Ansicht; nichts hinter der Übersicht (F-1323), ändert nichts am Bild: auch während des Speicherns
 		k.schattenAuf = !k.schattenAuf
 	}
 }

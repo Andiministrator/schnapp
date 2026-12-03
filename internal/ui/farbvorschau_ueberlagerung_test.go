@@ -13,6 +13,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
+	"gioui.org/widget"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 )
@@ -309,5 +310,89 @@ func TestUeberlagerungWerkzeugUndBibliothek(t *testing.T) {
 	b.warte(func() bool { return b.e.bibl.offen })
 	if b.e.seiteUeber {
 		t.Error("Bibliotheksansicht lässt die Überlagerung stehen")
+	}
+}
+
+// F-1323 (Verify V-1): Der Bereich der Texterkennung wird auch bei offener Überlagerung im Bild gezogen; Esc beendet
+// erst den Bereichsmodus, nicht die Überlagerung.
+func TestUeberlagerungTextBereich(t *testing.T) {
+	l := schmalMitUeberlagerung(t)
+	if !l.e.s.BeginneTextBereich() {
+		t.Fatal("Vorbedingung: Bereichsmodus beginnt nicht")
+	}
+	l.setle()
+	l.taste(key.NameEscape, 0)
+	if l.e.s.TextBereichLaeuft() || !l.e.seiteUeber {
+		t.Errorf("Esc: Bereichsmodus %v, Überlagerung %v", l.e.s.TextBereichLaeuft(), l.e.seiteUeber)
+	}
+	l = schmalMitUeberlagerung(t)
+	l.e.s.BeginneTextBereich()
+	l.setle()
+	a, b := l.bildFenster(image.Pt(2, 2)), l.bildFenster(image.Pt(10, 8))
+	l.maus(pointer.Move, a, 0)
+	l.setle()
+	l.maus(pointer.Press, a, pointer.ButtonPrimary)
+	l.setle()
+	l.maus(pointer.Move, b, pointer.ButtonPrimary)
+	l.setle()
+	_, _, rahmen := l.e.s.TextBereichRahmen()
+	l.maus(pointer.Release, b, 0)
+	l.setle()
+	if !rahmen || !l.e.seiteUeber {
+		t.Errorf("Zug daneben: Rahmen %v, Überlagerung %v", rahmen, l.e.seiteUeber)
+	}
+}
+
+// F-1323 (Verify V-2): Die Überschriften der Leiste und „▸“ wirken hinter der Übersicht nicht, auch nicht per Leertaste.
+func TestLeertasteUeberschriftHinterUebersicht(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	for _, c := range []*widget.Clickable{&l.e.seite.farbeKopf, &l.e.ebenen.kopf, &l.e.schnell.kopf} {
+		l.e.hilfeOffen = false
+		l.setle()
+		l.fokusiere(c)
+		farbe, ebenen, schnell, vorrang := l.e.seite.farbeZu, l.e.ebenen.zu, l.e.schnell.zu, l.e.ebenen.vorrang
+		l.e.hilfeOffen = true
+		l.setle()
+		l.r.Queue(key.Event{Name: key.NameSpace, State: key.Press})
+		l.setle()
+		l.r.Queue(key.Event{Name: key.NameSpace, State: key.Release})
+		l.setle()
+		// Bei Platzmangel schaltet die Überschrift der Ebenen den Vorrang statt „zu“ (ADR-0032 Punkt 6).
+		if l.e.seite.farbeZu != farbe || l.e.ebenen.zu != ebenen || l.e.schnell.zu != schnell || l.e.ebenen.vorrang != vorrang {
+			t.Errorf("Überschrift hinter der Übersicht geklappt (Farbe %v→%v, Ebenen %v→%v, Schnellstile %v→%v)", farbe,
+				l.e.seite.farbeZu, ebenen, l.e.ebenen.zu, schnell, l.e.schnell.zu)
+		}
+	}
+}
+
+// F-1323 (Verify V-3): F2 im schmalen Fenster benennt die Ebene in der Überlagerung um, statt abzulehnen.
+func TestUmbenennenSchmalUeberlagerung(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(700, 800))
+	if l.e.s.Auswahl == 0 {
+		t.Fatal("Vorbedingung: ein Objekt ist gewählt")
+	}
+	l.fokusiere(l.e)
+	l.taste(key.NameF2, 0)
+	if !l.e.seiteUeber || l.e.ebenen.umbenennen == 0 {
+		t.Errorf("F2 schmal: Überlagerung %v, Umbenennung %d, Meldung %q", l.e.seiteUeber, l.e.ebenen.umbenennen, l.e.meldung.Text)
+	}
+}
+
+// F-1323 (Verify V-4): Der Wechsel der Aufnahme schließt die Überlagerung.
+func TestUeberlagerungWechselSchliesst(t *testing.T) {
+	b := neuerLeistenLauf(t, image.Pt(700, 900), 2)
+	b.klick(mittenPunkt(b.e.farbKnopfRahmen))
+	b.setle()
+	if !b.e.seiteUeber {
+		t.Fatal("Vorbedingung: Überlagerung offen")
+	}
+	g, err := b.oeffnen(b.pfade[0])
+	if err != nil {
+		t.Fatal(err)
+	}
+	b.e.uebernimm(g)
+	b.setle()
+	if b.e.seiteUeber {
+		t.Error("Wechsel lässt die Überlagerung stehen")
 	}
 }

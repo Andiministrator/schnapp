@@ -1949,3 +1949,28 @@ Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Te
   Lauf meldet FEHLER statt ROT. Den Ausdruck erweitern (`if i == oben || i >= 0`), nicht ersetzen.
 - **Ein offener Zustand gilt nur für den Stand, an dem er entstand** (#422): Der offene Zuschnittrahmen merkt den
   Dokumentstand; jede Änderung (Rückgängig, Wiederholen) macht ihn ungültig, statt ihn auf ein anderes Bild anzuwenden.
+
+## Farbvorschau, Überlagerung der Leiste (03.12.2026, Sprint 14, ADR-0031 Nachtrag 17 Punkte 14 und 15, Karten #428 Teil d, #433, F-1308, F-1319 bis F-1324)
+
+- **gofmt richtet Endkommentare benachbarter Zeilen aus und bricht damit fremde Mutanten-Muster** (#433): Eine neue
+  Zeile mit Endkommentar neben `e.merkeVerlassene() // …` verschob dessen Leerzeichen; die Muster KM17 und V12 fanden
+  die Zeile nicht mehr. Neue kommentierte Zeilen nicht direkt neben fremde kommentierte Zeilen setzen, und nach jedem
+  `gofmt -w` alle Gruppen trocken prüfen (`scripts/mutanten -trocken`), nicht nur die eigene.
+- **Gio bedient die Leertaste am Knopf mit Fokus selbst, beim Loslassen** (F-1321, F-1323): Wer einen Knopf aus
+  `leertastenZiele` nimmt, verliert die Sperre in `tasten`; hinter Übersicht und Tafel wirkte er dann. Die Sperre gehört
+  in die Auswertung des Klicks (`Clicked(gtx) && !e.hilfeOffen`), und jeder Test der Leertaste schickt Press **und**
+  Release. Bei einer neuen Sperre alle Knöpfe derselben Art mitnehmen (Überschriften, „▸“), nicht nur den gemeldeten.
+- **Eine Überlagerung über der Leinwand muss jeden Modus kennen, der im Bild gezogen wird** (F-1319, F-1323): Pipette
+  und Bereich der Texterkennung brauchen den Klick daneben; die Fläche, die die Überlagerung schließt, fehlt dann, und
+  Esc gehört zuerst dem Modus. Beim nächsten Bildmodus (Bereich, ADR-0063) dieselbe Ausnahme setzen.
+- **Ein Testklick „daneben“ mit festen Koordinaten kann ein Feld der Leiste treffen** (#433): Der Klick über der Leiste
+  der letzten Aufnahmen traf ein Feld mit Liste; ein Kürzel danach blieb wirkungslos, weil die Liste offen war. Nach
+  einem Klick prüfen, dass keine Liste offen ist, und Punkte aus dem Aufbau rechnen.
+- **Codearbeit, während ein Sub-Agent Drehbücher fährt, im Worktree** (F-790, #433): `probe.sh` baut den Hauptbaum;
+  halbfertiger Code dort verfälscht seine Läufe. Fix im Worktree unter `tmp/sprint14/`, Mutanten dort fahren
+  (`-wurzel ../..` aus dem Worktree), danach per Squash zurück. Drehbücher erst nach dem letzten Umbau nachziehen lassen.
+- **Beim Streichen einer Oberfläche die Probedateien mitnehmen** (F-1324): Zwei Drehbücher beschrieben nach Teil d ein
+  Farbpaar, das es nicht mehr gab. Beim Entfernen eines Bedienelements `git grep -l <Name>` über `scripts/drehbuecher`.
+- **Nach einer Annahme den ganzen ADR nachziehen, nicht nur den Status** (F-1324): Fragen-Abschnitt, Teile und
+  Konsequenzen widersprachen Andis Antworten. Mit der Annahme die Fragen als beantwortet umschreiben und jede neue
+  Festlegung in Umsetzungsteile und Konsequenzen eintragen; Tastenkürzel gegen `internal/ui/kuerzel.go` prüfen.

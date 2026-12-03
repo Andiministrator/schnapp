@@ -1370,10 +1370,6 @@ msgctxt "status bar"
 msgid "%d%%"
 msgstr ""
 
-#: internal/ui/ebenen.go
-msgid "The window is too narrow for the sidebar; widen it to rename a layer."
-msgstr ""
-
 #: internal/ui/ebenen.go internal/ui/farbwaehler.go
 msgid "Opacity"
 msgstr ""

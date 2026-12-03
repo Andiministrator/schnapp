@@ -263,6 +263,8 @@ Farbe und der Deckkraft in ADR-0021 Nachtrag 9.
 **Status:** Akzeptiert (Claude Opus 5.5). Füllt den Block „Werkzeug: Text“ des Musters v2; Bedeutung in ADR-0021
 Nachtrag 10.
 
+  *Seit Nachtrag 17 Punkt 14 gibt es Farbfeld links und Farbliste nicht mehr; die Farbe steht im Kopf der Farbe und,
+  bei nicht angedockter Leiste, als Vorschau in der Werkzeugleiste.*
 - **Aufbau** (beim Text-Werkzeug oder gewählten Text, über der Farbe): Zeile **Schrift** mit einem Feld (Name, ▾;
   fehlt die Familie hier, „Name (missing)“), Zeile **Größe** mit − / + und der Größe in px wie bei der Strichstärke,
   Zeile **Stil** mit vier Umschaltern (F, K, U, S auf Deutsch; B, I, U, S auf Englisch; an = grün) und Zeile
@@ -678,4 +680,10 @@ sehen wollte.
     Gio am Knopf selbst bedient (F-1321, F-257). (f) Festlegung: ein Werkzeugwechsel lässt die Überlagerung stehen
     (sie zeigt dann das Werkzeug), Wechsel der Aufnahme und volle Bibliotheksansicht schließen sie. Tests
     `internal/ui/farbvorschau_ueberlagerung_test.go`, Mutanten FK16–FK29 (`farbpaar-klick.json`), nachgezogen
-    S187-11, QA-U4b, QA-U5.
+    S187-11, QA-U4b, QA-U5. **Nach dem Verify (03.12.2026, Fable, F-1323):** (g) Der Bereichsmodus der Texterkennung zählt wie
+    die Pipette (keine Fläche daneben, Esc beendet zuerst ihn). (h) Auch die Überschriften Farbe, Ebenen, Schnellstile
+    und „▸“ wirken nicht hinter der Übersicht. (i) F2 bzw. Umbenennen im schmalen Fenster öffnet die Überlagerung,
+    statt mit „Fenster zu schmal“ abzulehnen. (j) Die Breite für den Haken (`seiteBreit`) gilt auch bei offener
+    Bibliotheksansicht. Esc bei laufender Texteingabe schließt zuerst die Überlagerung, der Text bleibt (Stufen).
+    Tests `TestUeberlagerungTextBereich`, `TestLeertasteUeberschriftHinterUebersicht`, `TestUmbenennenSchmalUeberlagerung`,
+    `TestUeberlagerungWechselSchliesst`, Mutanten FK30–FK35.

@@ -249,9 +249,8 @@ func (e *editor) umbenennenBeginnen(gtx layout.Context) {
 	if !e.s.KannEbene() || !e.seiteAn() {
 		return
 	}
-	if !seitePasst(gtx) {
-		e.melde(i18n.T("The window is too narrow for the sidebar; widen it to rename a layer."), false)
-		return
+	if !seitePasst(gtx) { // schmales Fenster: die Leiste als Überlagerung zeigen (ADR-0031 Nachtrag 17 Punkt 15 g, F-1323)
+		e.seiteUeber = true
 	}
 	e.s.TextBestaetigen()
 	if !e.s.KannEbene() { // eine leere Texteingabe war die Auswahl und ist weg (F-587)
@@ -281,7 +280,7 @@ func (e *editor) namensFeld(f *eingabe) bool { return f == &e.ebenen.name || f =
 func (e *editor) ebenenAuswerten(gtx layout.Context) {
 	k := &e.ebenen
 	an := e.seiteAn()
-	if k.kopf.Clicked(gtx) {
+	if k.kopf.Clicked(gtx) && !e.hilfeOffen { // nichts hinter der Übersicht (F-1323)
 		if k.autoZu { // bei Platzmangel: Ebenen öffnen, dafür die Farbe einklappen
 			k.vorrang, k.zu = true, false
 		} else {

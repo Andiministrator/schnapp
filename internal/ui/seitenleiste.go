@@ -152,7 +152,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	}
 	e.farbfelderAuswerten(gtx)
 	e.farbkopfAuswerten(gtx)
-	if k.farbeKopf.Clicked(gtx) {
+	if k.farbeKopf.Clicked(gtx) && !e.hilfeOffen { // nichts hinter der Übersicht, auch per Leertaste (F-1323)
 		if e.ebenen.vorrang && !k.farbeZu { // bei Platzmangel eingeklappt: Farbe öffnen, Ebenen wieder einklappen
 			e.ebenen.vorrang = false
 		} else {

@@ -108,22 +108,22 @@
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
     "name": "FK16 Pipette: Fläche daneben schluckt den Klick (F-1319)",
-    "alt": "\tif e.s.PipetteLaeuft() {\n\t\treturn\n\t}\n\tmx := gtx.Constraints.Max",
-    "neu": "\tmx := gtx.Constraints.Max"
+    "alt": "if e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() { // auch der Bereich",
+    "neu": "if e.s.TextBereichLaeuft() { // auch der Bereich"
   },
   {
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
     "name": "FK17 Esc im Zug schließt die Überlagerung (F-1319)",
-    "alt": " || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() {",
-    "neu": " || e.seite.sw.offen || e.s.PipetteLaeuft() {"
+    "alt": " || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() {",
+    "neu": " || e.seite.sw.offen || e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() {"
   },
   {
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
     "name": "FK18 Esc bei scharfer Pipette schließt die Überlagerung (F-1319)",
-    "alt": " || e.s.Zieht() || e.s.PipetteLaeuft() {",
-    "neu": " || e.s.Zieht() {"
+    "alt": " || e.s.Zieht() || e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() {",
+    "neu": " || e.s.Zieht() || e.s.TextBereichLaeuft() {"
   },
   {
     "datei": "internal/ui/editor.go",
@@ -201,5 +201,47 @@
     "paket": "./internal/ui",
     "alt": "\te.seiteUeber = false // die Ansicht ersetzt die Leinwand",
     "neu": "\t_ = 0 // die Ansicht ersetzt die Leinwand"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK30 Wechsel lässt die Überlagerung stehen (F-1323)",
+    "datei": "internal/ui/wechsel.go",
+    "alt": "\te.seiteUeber = false // eine neue Aufnahme",
+    "neu": "\t_ = 0 // eine neue Aufnahme"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK31 Bereich der Texterkennung: Fläche daneben schluckt den Zug (F-1323)",
+    "datei": "internal/ui/editor.go",
+    "alt": "if e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() { // auch der Bereich",
+    "neu": "if e.s.PipetteLaeuft() { // auch der Bereich"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK32 Esc im Bereichsmodus schließt die Überlagerung (F-1323)",
+    "datei": "internal/ui/editor.go",
+    "alt": "|| e.s.Zieht() || e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() {",
+    "neu": "|| e.s.Zieht() || e.s.PipetteLaeuft() {"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK33 Überschrift Farbe klappt hinter der Übersicht (F-1323)",
+    "datei": "internal/ui/seitenleiste.go",
+    "alt": "if k.farbeKopf.Clicked(gtx) && !e.hilfeOffen {",
+    "neu": "if k.farbeKopf.Clicked(gtx) {"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK34 Überschrift Ebenen klappt hinter der Übersicht (F-1323)",
+    "datei": "internal/ui/ebenen.go",
+    "alt": "if k.kopf.Clicked(gtx) && !e.hilfeOffen {",
+    "neu": "if k.kopf.Clicked(gtx) {"
+  },
+  {
+    "paket": "./internal/ui",
+    "name": "FK35 F2 im schmalen Fenster öffnet die Überlagerung nicht (F-1323)",
+    "datei": "internal/ui/ebenen.go",
+    "alt": "\t\te.seiteUeber = true\n\t}\n\te.s.TextBestaetigen()",
+    "neu": "\t}\n\te.s.TextBestaetigen()"
   }
 ]

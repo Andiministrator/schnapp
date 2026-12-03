@@ -1650,6 +1650,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.seiteAuswerten(gtx)
 	e.leisteAuswerten(gtx)
 	paint.Fill(gtx.Ops, farbeFenster)
+	e.seiteBreit = seitePasst(gtx) // auch bei offener Bibliotheksansicht, für den Haken (F-1323)
 	if e.bibl.offen {
 		mx := gtx.Constraints.Max
 		e.zeichneBibliothek(gtx, image.Rect(0, gtx.Dp(menuezeileDp), mx.X, max(gtx.Dp(menuezeileDp), mx.Y-gtx.Dp(fusszeileDp))))
@@ -1670,7 +1671,6 @@ func (e *editor) frame(gtx layout.Context) {
 		e.zeichneMenuezeile(gtx)
 		e.zeichneWerkzeugleiste(gtx)
 		ueber := e.seiteUeberlagert(gtx)
-		e.seiteBreit = seitePasst(gtx)
 		if !ueber {
 			e.zeichneSeitenleiste(gtx)
 		}
@@ -3264,7 +3264,7 @@ func (e *editor) seiteUeberlagert(gtx layout.Context) bool {
 // daneben schließt die Leiste und wirkt sonst nicht (wie ein Klick neben eine offene Liste).
 // Bei scharfer Pipette fehlt die Fläche: der Klick ins Bild nimmt die Farbe, die Leiste bleibt offen (F-1319).
 func (e *editor) ueberlagerungAnmelden(gtx layout.Context) {
-	if e.s.PipetteLaeuft() {
+	if e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() { // auch der Bereich der Texterkennung wird im Bild gezogen (F-1323)
 		return
 	}
 	mx := gtx.Constraints.Max
@@ -3288,7 +3288,7 @@ func (e *editor) ueberlagerungAuswerten(gtx layout.Context) {
 	}
 	// Esc gehört zuerst dem, was über oder in der Leiste läuft: Liste, Übersicht, Schriftliste, ein Zug (Farbfläche,
 	// Regler) und die Pipette — dort bricht Sitzung.Esc in Stufen ab, erst das nächste Esc schließt (F-1319, F-1320).
-	if !e.seiteUeber || e.menue.offen || e.hilfeOffen || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() {
+	if !e.seiteUeber || e.menue.offen || e.hilfeOffen || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() || e.s.TextBereichLaeuft() {
 		return
 	}
 	for {

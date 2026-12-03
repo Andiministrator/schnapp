@@ -153,7 +153,7 @@ func (e *editor) eigeneAusDatei(roh []settings.Stil) {
 // Kacheln des letzten Bilds; zeigt die Leiste inzwischen eine andere Art, wirken sie nicht.
 func (e *editor) schnellAuswerten(gtx layout.Context) {
 	k := &e.schnell
-	if k.kopf.Clicked(gtx) {
+	if k.kopf.Clicked(gtx) && !e.hilfeOffen { // nichts hinter der Übersicht (F-1323)
 		k.zu = !k.zu
 	}
 	art, ok := e.s.SchnellArt()
