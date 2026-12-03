@@ -152,7 +152,7 @@ Karten #429/#430). Die Drehung bekommt **FormatVersion 11** (`versionDrehung`), 
 
 ## Nachtrag 3 (03.12.2026, Kritik an Teil a): Sichtbarkeit, nur Spitze, Glyphen je Bereich
 
-**Status:** Akzeptiert (Claude Opus 5.5 nach der Kritik von Fable 5.2, Karte #324; F-1373, F-1375 bis F-1378).
+**Status:** Akzeptiert (Claude Opus 5.5 nach Kritik und Verify von Fable 5.2, Karte #324; F-1373, F-1375 bis F-1378, F-1382, F-1383).
 
 1. **Sichtbarkeit gedrehter Objekte** (F-1373): `ObjektSichtbar` prüft bei Drehung ≠ 0 das gedrehte Viereck der
    Reichweite des ungedrehten Objekts (`rechteckSichtbar`), nicht die achsparallele Hülle. Ragt nur eine leere Ecke der
@@ -163,4 +163,7 @@ Karten #429/#430). Die Drehung bekommt **FormatVersion 11** (`versionDrehung`), 
 3. **Glyphen je Bereich** (F-1375): Gedrehter Text und gedrehte Ziffern füllen je Glyphe nur die Bereiche ihrer
    gedrehten Hülle (Binärsuche über die Abschnitte wie beim ungedrehten Text), nicht die Zeile je Bereich der
    Zeilenhülle. Jeder weitere Bereich einer Glyphe kostet im Trockenlauf eine Glyphe und einen Aufruf
-   (`glyphBereichKosten`; Lage je Glyphe geschätzt in gleich breiten Zellen über den Vorschub, ohne Umrisse zu laden).
+   (`glyphBereichKosten`; Lage je Glyphe aus dem Vorschub der Schrift samt Unterschneidung über sfnt, ohne Umrisse und
+   ohne Face; gleich breite Zellen über den Vorschub der Zeile ließen sich mit gestapelten Zeichen ohne Vorschub
+   unterlaufen, Verify V-1, F-1382). Die Schätzung liegt bewusst über den echten Füllungen (Zelle seitlich um die Hülle
+   der Schrift geweitet).

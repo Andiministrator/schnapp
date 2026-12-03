@@ -7,7 +7,6 @@ import (
 	"image/color"
 	"math"
 	"strconv"
-	"unicode/utf8"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/sfnt"
@@ -170,7 +169,7 @@ func (z zeichner) textGedreht(v, l document.Text, dr document.Drehung) error {
 		}
 		spalten, reihen := z.gedrehteBaender(dr.Huelle(r))
 		z.auf.glyph += glyphKostenIn(sch, zeichenzahl(zeile.Text), grad)
-		z.glyphBereichKosten(sch, zeile.Text, zeile.X, zeile.Vorschub, zeile.Grundlinie, grad, dr, spalten, reihen)
+		z.glyphBereichKosten(sch, zeile.Text, zeile.X, zeile.Grundlinie, grad, dr, spalten, reihen)
 		if z.trocken() {
 			continue
 		}
@@ -195,28 +194,43 @@ func (z zeichner) gedrehteBaender(h document.Rechteck) (spalten, reihen []band) 
 	return baender(xs, z.rand.Min.X, z.rand.Max.X), baender(ys, z.rand.Min.Y, z.rand.Max.Y)
 }
 
-// glyphBereichKosten zählt für die Zeile s (lokal ab x, Vorschub vorschub) die Bereiche, die ihre Glyphen gedreht
+// glyphBereichKosten zählt für die Zeile s (lokal ab x auf der Grundlinie) die Bereiche, die ihre Glyphen gedreht
 // berühren: Jeder Bereich über den ersten hinaus rastert die Glyphe noch einmal (glyphKostenIn einer Glyphe) und ist
-// ein eigener Aufruf (aufrufGewicht). Die Lage je Glyphe ist geschätzt (gleich breite Zellen über den Vorschub, seitlich
-// um die Hülle der Schrift geweitet), ohne Umrisse zu laden; das gilt im Trockenlauf und beim Zeichnen gleich.
-func (z zeichner) glyphBereichKosten(sch *fonts.Schrift, s string, x, vorschub, grundlinie, grad float64,
-	dr document.Drehung, spalten, reihen []band) {
-	n := utf8.RuneCountInString(s)
-	if n == 0 || len(spalten) == 0 || len(reihen) == 0 {
+// ein eigener Aufruf (aufrufGewicht). Die Lage je Glyphe kommt aus dem Vorschub der Schrift samt Unterschneidung
+// (sfnt, ohne Umrisse und ohne font.Face, also auch im Trockenlauf), die Zelle ist Ursprung bis Ursprung plus Vorschub,
+// seitlich um die Hülle der Schrift geweitet. Gleich breite Zellen über den Vorschub der Zeile (bis zum Verify zu
+// F-1375) ließen sich mit gestapelten Zeichen ohne Vorschub um das 265-Fache unterlaufen (F-1382).
+func (z zeichner) glyphBereichKosten(sch *fonts.Schrift, s string, x, grundlinie, grad float64, dr document.Drehung,
+	spalten, reihen []band) {
+	if s == "" || len(spalten) == 0 || len(reihen) == 0 {
 		return
 	}
 	oben, unten, seitlich := sch.Huelle()
-	w := vorschub / float64(n)
 	eine := glyphKostenIn(sch, 1, grad)
-	for i := range n {
-		zelle := document.Rechteck{Min: document.Pt(x+float64(i)*w-seitlich*grad, grundlinie-oben*grad),
-			Max: document.Pt(x+float64(i+1)*w+seitlich*grad, grundlinie+unten*grad)}
+	var puffer sfnt.Buffer
+	sf := sch.Font
+	ppem := fixed.Int26_6(math.Round(grad * 64))
+	dot := fixed.Int26_6(math.Round(x * 64))
+	vorher := rune(-1)
+	for _, c := range s {
+		if vorher >= 0 {
+			dot += document.KernPaar(sf, &puffer, vorher, c, grad)
+		}
+		vorher = c
+		var adv fixed.Int26_6
+		if gi, err := sf.GlyphIndex(&puffer, c); err == nil {
+			adv, _ = sf.GlyphAdvance(&puffer, gi, ppem, font.HintingNone)
+		}
+		ox, aw := float64(dot)/64, math.Max(0, float64(adv)/64)
+		zelle := document.Rechteck{Min: document.Pt(ox-seitlich*grad, grundlinie-oben*grad),
+			Max: document.Pt(ox+aw+seitlich*grad, grundlinie+unten*grad)}
 		h := dr.Huelle(zelle)
-		k := len(baenderIn(spalten, h.Min.X, h.Max.X)) * len(baenderIn(reihen, h.Min.Y, h.Max.Y))
+		k := len(baenderIn(spalten, h.Min.X-1, h.Max.X+1)) * len(baenderIn(reihen, h.Min.Y-1, h.Max.Y+1))
 		if k > 1 {
 			z.auf.glyph += float64(k-1) * eine
 			z.auf.kanten += float64(k-1) * aufrufGewicht
 		}
+		dot += adv
 	}
 }
 
@@ -283,7 +297,7 @@ func (z zeichner) nummerGedreht(v document.Nummer, dr document.Drehung) error {
 	sch := fonts.Laden(fonts.Go, fonts.Fett)
 	box := document.Rechteck{Min: m.Minus(document.Pt(halb, grad)), Max: m.Plus(document.Pt(halb, grad))}
 	spalten, reihen := z.gedrehteBaender(dr.Huelle(box))
-	z.glyphBereichKosten(sch, s, m.X-halb, 2*halb, m.Y, grad, dr, spalten, reihen) // wie beim Text (F-1375)
+	z.glyphBereichKosten(sch, s, m.X-halb, m.Y, grad, dr, spalten, reihen) // wie beim Text (F-1375); Ursprung großzügig links
 	if z.trocken() {
 		return nil
 	}

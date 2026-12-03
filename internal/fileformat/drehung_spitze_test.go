@@ -153,3 +153,64 @@ func TestGedrehteNurSpitzeRandGedreht(t *testing.T) {
 		t.Errorf("Rand der Spitze nicht gedreht geschrieben, Soll %q", want)
 	}
 }
+
+// Nur die Spitze sichtbar, auch bei der Gedankenblase (Kreise) und ohne Füllung (Schenkel): alles schon gedreht, keine
+// rotate-Gruppe, die Filterfläche umfasst die gedrehten Kreise (Verify #324 V-2).
+func TestGedrehteNurSpitzeKreiseUndSchenkel(t *testing.T) {
+	sp := document.Pt(300, 300)
+	for _, fall := range []struct {
+		name  string
+		form  document.Blasenform
+		grund color.NRGBA
+	}{
+		{"Gedankenblase", document.BlaseWolke, color.NRGBA{R: 255, G: 230, B: 120, A: 255}},
+		{"ohne Füllung", document.BlaseEckig, color.NRGBA{}},
+	} {
+		d := beispielDok(t, 400, 400)
+		tx := document.Text{Ort: document.Pt(60, 60), Inhalt: "GEHEIM\nGEHEIM", Schriftgrad: 16,
+			Farbe: color.NRGBA{A: 255}, Hintergrund: fall.grund, Spitze: &sp, Blasenform: fall.form, Drehung: 30}
+		tx.Ebene.Schatten = document.StandardSchatten(1)
+		tx.Ebene.Schatten.An = true
+		fuege(t, d, tx)
+		if err := d.SetzeZuschnitt(image.Rect(260, 260, 340, 340)); err != nil {
+			t.Fatal(err)
+		}
+		if schrift, spitze := d.TextSichtbar(tx); schrift || !spitze {
+			t.Fatalf("%s: Vorbedingung nur Spitze sichtbar: %v %v", fall.name, schrift, spitze)
+		}
+		var buf bytes.Buffer
+		if err := ExportiereSVG(&buf, d); err != nil {
+			t.Fatal(err)
+		}
+		svg := buf.String()
+		if strings.Contains(svg, "rotate(") || strings.Contains(svg, "GEHEIM") {
+			t.Errorf("%s: rotate-Gruppe oder Text im Export", fall.name)
+		}
+		dr := document.DrehungVon(tx)
+		if kreise, _ := tx.Gedankenkreise(); len(kreise) > 0 {
+			f := regexp.MustCompile(`<filter[^>]* x="([^"]*)" y="([^"]*)" width="([^"]*)" height="([^"]*)"`).FindStringSubmatch(svg)
+			if f == nil {
+				t.Fatalf("%s: kein Filter", fall.name)
+			}
+			z := func(s string) float64 { v, _ := strconv.ParseFloat(s, 64); return v }
+			fr := document.Rechteck{Min: document.Pt(z(f[1]), z(f[2])), Max: document.Pt(z(f[1])+z(f[3]), z(f[2])+z(f[4]))}
+			for _, k := range kreise {
+				m := dr.Gedreht(k.Mitte)
+				if !strings.Contains(svg, `cx="`+zahl(m.X)+`" cy="`+zahl(m.Y)+`"`) {
+					t.Errorf("%s: Kreis nicht gedreht geschrieben, Soll Mitte %v", fall.name, m)
+				}
+				if !fr.Enthaelt(m) {
+					t.Errorf("%s: Filterfläche %v ohne gedrehten Kreis %v", fall.name, fr, m)
+				}
+			}
+		} else {
+			a, s2, b, ok := tx.Spitzendreieck()
+			if !ok {
+				t.Fatalf("%s: kein Dreieck", fall.name)
+			}
+			if want := "M" + punkt(dr.Gedreht(a)) + " L" + punkt(dr.Gedreht(s2)) + " L" + punkt(dr.Gedreht(b)); !strings.Contains(svg, `d="`+want+`"`) {
+				t.Errorf("%s: Schenkel nicht gedreht geschrieben, Soll %q", fall.name, want)
+			}
+		}
+	}
+}

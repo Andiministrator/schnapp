@@ -132,3 +132,32 @@ func Sammlung(tb testing.TB, roh ...[]byte) []byte {
 	}
 	return out
 }
+
+// NullVorschubRoh sind die Bytes von Go Regular, bei der das Zeichen r den Vorschub 0 hat (in hmtx), seine Umrisse
+// aber bleiben: wie kombinierende Zeichen in Systemschriften, die sich an einer Stelle stapeln (F-1382).
+func NullVorschubRoh(tb testing.TB, r rune) []byte {
+	tb.Helper()
+	b := append([]byte(nil), goregular.TTF...)
+	ok, err := sfnt.Parse(b)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	var puf sfnt.Buffer
+	gi, err := ok.GlyphIndex(&puf, r)
+	if err != nil || gi == 0 {
+		tb.Fatalf("kein %q: %v", r, err)
+	}
+	t := tabellen(b)
+	if int(gi) >= int(binary.BigEndian.Uint16(b[t["hhea"]+34:])) {
+		tb.Fatalf("%q hat keinen eigenen Eintrag in hmtx", r)
+	}
+	binary.BigEndian.PutUint16(b[t["hmtx"]+4*int(gi):], 0)
+	f, err := sfnt.Parse(b)
+	if err != nil {
+		tb.Fatal(err)
+	}
+	if a, err := f.GlyphAdvance(&puf, gi, fixed.I(16), font.HintingNone); err != nil || a != 0 {
+		tb.Fatalf("Vorbedingung: Vorschub %v, %v", a, err)
+	}
+	return b
+}
