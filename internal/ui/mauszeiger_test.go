@@ -5,9 +5,12 @@ package ui
 import (
 	"errors"
 	"image"
+	"os"
 	"testing"
 
+	"gioui.org/f32"
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -49,9 +52,14 @@ func TestMauszeigerSchalterSchreibtEinstellung(t *testing.T) {
 		if l.e.meldung.Fehler {
 			t.Fatalf("Meldung als Fehler: %q", l.e.meldung.Text)
 		}
-	}
-	if l.e.meldung.Text != i18n.T("The next captures leave out the mouse pointer") {
-		t.Errorf("Meldung nach dem Ausschalten: %q", l.e.meldung.Text)
+		// Die Fußzeile sagt, was geschrieben wurde (F-1351, Kritik #386 K-3).
+		soll := i18n.T("The next captures leave out the mouse pointer")
+		if w.Mauszeiger {
+			soll = i18n.T("The next captures include the mouse pointer")
+		}
+		if l.e.meldung.Text != soll {
+			t.Errorf("Meldung nach dem Schalten auf %v: %q", w.Mauszeiger, l.e.meldung.Text)
+		}
 	}
 }
 
@@ -127,5 +135,73 @@ func TestMerkeEinstellungMauszeiger(t *testing.T) {
 func TestMauszeigerInDerBibliothek(t *testing.T) {
 	if !bibliothekErlaubt(aktMauszeiger) {
 		t.Error("„Include mouse pointer“ bei offener Bibliothek gesperrt")
+	}
+}
+
+// F-1349 (Kritik #386 K-1): Ein zweites Fenster (nach Strg+N) schaltet um; beim Öffnen des Menüs Datei, per Klick wie
+// per Überfahren, liest dieses Fenster den Stand frisch.
+func TestMauszeigerMenueLiestFrisch(t *testing.T) {
+	p := eigeneEinstellungen(t, "# leer\n")
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := os.WriteFile(p, []byte("[capture]\ncursor = yes\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l.klick(menueKnopfMitte(l))
+	if !l.e.menue.offen || l.e.menue.welches != menueDatei || !l.e.mauszeiger {
+		t.Fatalf("Klick auf „Datei“: offen %v, Menü %d, Haken %v", l.e.menue.offen, l.e.menue.welches, l.e.mauszeiger)
+	}
+	// Über „Bild“ und zurück über „Datei“: das Überfahren liest ebenfalls.
+	ueber := func(m int) {
+		r := l.e.menue.titelRahmen[m]
+		q := r.Min.Add(r.Max).Div(2)
+		l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: f32.Pt(float32(q.X), float32(q.Y))})
+		l.setle()
+	}
+	ueber(menueBild)
+	if err := os.WriteFile(p, []byte("[capture]\ncursor = no\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ueber(menueDatei)
+	if l.e.menue.welches != menueDatei || l.e.mauszeiger {
+		t.Errorf("Überfahren von „Datei“: Menü %d, Haken %v", l.e.menue.welches, l.e.mauszeiger)
+	}
+}
+
+// F-1350 (Kritik #386 K-2): Speichern der Tafel ohne Änderung holt einen von außen geänderten Stand; ein gescheitertes
+// Speichern lässt den Haken stehen.
+func TestMauszeigerTafelOhneAenderungUndFehler(t *testing.T) {
+	p := eigeneEinstellungen(t, "# leer\n")
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.taste(",", key.ModShortcut)
+	if err := os.WriteFile(p, []byte("[capture]\ncursor = yes\n"), 0o600); err != nil { // zweites Fenster, Tafel offen
+		t.Fatal(err)
+	}
+	l.e.einstellungenSpeichern(l.gtx())
+	if l.e.einst.offen || !l.e.mauszeiger {
+		t.Fatalf("Speichern ohne Änderung: offen %v, Haken %v", l.e.einst.offen, l.e.mauszeiger)
+	}
+	alt := schreibeEinstellungen
+	schreibeEinstellungen = func(string, []settings.Aenderung) error { return errors.New("kaputt") }
+	t.Cleanup(func() { schreibeEinstellungen = alt })
+	l.taste(",", key.ModShortcut)
+	l.e.einst.wert.Mauszeiger = false
+	l.e.einstellungenSpeichern(l.gtx())
+	if !l.e.einst.offen || !l.e.mauszeiger {
+		t.Errorf("gescheitertes Speichern: offen %v, Haken %v", l.e.einst.offen, l.e.mauszeiger)
+	}
+}
+
+// F-1354 (Kritik #386 K-6): Ein Titelmenü mit eingeschaltetem Schalter beginnt auch im niedrigen Fenster oben; zum
+// aktiven Eintrag rollen nur Listen mit einer Wahl (Auswahllisten, Menü Werkzeuge).
+func TestMauszeigerMenueBeginntOben(t *testing.T) {
+	eigeneEinstellungen(t, "[capture]\ncursor = yes\n")
+	l := neuerMenueLauf(t, image.Pt(900, 150))
+	l.klick(menueKnopfMitte(l))
+	l.setle()
+	if !l.e.menue.offen || !l.e.mauszeiger || l.e.menue.rollMax <= 0 {
+		t.Fatalf("Vorbedingung: offen %v, Haken %v, rollMax %d", l.e.menue.offen, l.e.mauszeiger, l.e.menue.rollMax)
+	}
+	if l.e.menue.rollen != 0 {
+		t.Errorf("Menü Datei gerollt: %d", l.e.menue.rollen)
 	}
 }

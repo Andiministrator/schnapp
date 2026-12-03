@@ -199,7 +199,7 @@ func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettun
 	e.s.EffektePassen = render.EffekteAnnehmbar // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
 	// Systemschriften im Hintergrund suchen, damit die Schriftliste sie kennt (ADR-0021 Nachtrag 10 Punkt 3).
 	fonts.StarteSuche(e.w.Invalidate)
-	e.mauszeiger = ladeMauszeiger() // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)
+	e.mauszeiger = ladeMauszeiger() && !probeLeisteAus // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)
 	e.stileLaden()
 	e.farbfelderLaden()
 	e.werkzeugStileLaden() // Stil je Werkzeug aus tools.ini (ADR-0041)

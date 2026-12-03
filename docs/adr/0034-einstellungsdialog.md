@@ -161,6 +161,6 @@ F-629, F-630. Ändert Punkte 3, 5 und 6.
 4. **Präzisiert (24.11.2026, Sitzungs-QA, Karte #252):** „Speichert die Tafel diesen Schlüssel“ heißt: Der Wert in
    der Tafel weicht von dem beim Öffnen gelesenen ab (F-655). Ein Speichern ohne Änderung an `bar` lässt die Leiste,
    wie sie ist, auch wenn das Fenster von der Datei abweicht (Probe-Lauf, gescheitertes Merken, zweites Fenster).
-   `merkeEinstellung` nimmt nur die Schlüssel aus `merkbar` an (heute nur `library.bar`) und lehnt jeden anderen ab;
+   `merkeEinstellung` nimmt nur die Schlüssel aus `merkbar` an (heute `library.bar` und `capture.cursor`, ADR-0043 Nachtrag 1) und lehnt jeden anderen ab;
    `TestMCPErreichtDenSchreiberNicht` lässt den Namen nur in `einstellungen.go` und `leiste_unten.go` zu, nie neben
    `Bestaetige` (F-658).

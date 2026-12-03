@@ -94,8 +94,8 @@
     "name": "MZ14 Haken folgt dem Schreiben nicht",
     "datei": "internal/ui/mauszeiger.go",
     "paket": "./internal/ui",
-    "alt": "\te.mauszeiger = neu\n",
-    "neu": ""
+    "alt": "\t\treturn\n\t}\n\te.mauszeiger = neu\n",
+    "neu": "\t\treturn\n\t}\n"
   },
   {
     "name": "MZ15 Haken auch bei gescheitertem Schreiben",
@@ -122,14 +122,14 @@
     "name": "MZ18 Editor liest cursor beim Öffnen nicht",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.mauszeiger = ladeMauszeiger() // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)\n",
+    "alt": "\te.mauszeiger = ladeMauszeiger() && !probeLeisteAus // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)\n",
     "neu": ""
   },
   {
     "name": "MZ19 Tafel gleicht den Haken nicht an",
     "datei": "internal/ui/einstellungen.go",
     "paket": "./internal/ui",
-    "alt": "\te.mauszeiger = e.einst.wert.Mauszeiger\n",
+    "alt": "\te.menueFrisch(menueDatei)\n",
     "neu": ""
   },
   {
@@ -166,5 +166,40 @@
     "paket": "./internal/ui",
     "alt": "fehlerGrund(err)), true)",
     "neu": "fehlerGrund(err)), false)"
+  },
+  {
+    "name": "MZ25 Menü Datei liest beim Öffnen nicht frisch",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tm.welches, m.offen, m.cursor = i, true, -1\n\te.menueFrisch(i)\n",
+    "neu": "\tm.welches, m.offen, m.cursor = i, true, -1\n"
+  },
+  {
+    "name": "MZ26 Überfahren liest nicht frisch",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.menueFrisch(i)\n",
+    "neu": ""
+  },
+  {
+    "name": "MZ27 Meldung beim Einschalten falsch",
+    "datei": "internal/ui/mauszeiger.go",
+    "paket": "./internal/ui",
+    "alt": "\tif neu {\n\t\te.meldeNebenbei(",
+    "neu": "\tif false {\n\t\te.meldeNebenbei("
+  },
+  {
+    "name": "MZ28 gescheitertes Speichern der Tafel setzt den Haken",
+    "datei": "internal/ui/einstellungen.go",
+    "paket": "./internal/ui",
+    "alt": "\tgeschrieben, ok := e.einst.speichere(schreibeEinstellungen)\n\tif !ok {\n",
+    "neu": "\tgeschrieben, ok := e.einst.speichere(schreibeEinstellungen)\n\tif !ok {\n\t\te.mauszeiger = e.einst.wert.Mauszeiger\n"
+  },
+  {
+    "name": "MZ29 Menü mit Schaltern rollt zum aktiven Eintrag",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\twahl := istListe(m.welches) || m.welches == menueWerkzeuge\n",
+    "neu": "\t\t\twahl := true\n"
   }
 ]

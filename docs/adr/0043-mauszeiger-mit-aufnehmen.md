@@ -42,9 +42,15 @@ Eine zweite Aufnahme erst beim Umschalten im Overlay nähme das Overlay selbst m
    `capture.cursor` erweitert, ADR-0034 Punkt 6 bleibt: der MCP-Server erreicht den Schreiber nicht). Er wirkt ab der
    nächsten Aufnahme, gleich wie ausgelöst (Tastenkürzel des Systems, Strg+N, „New capture in N s“): jede Aufnahme
    liest die Einstellung frisch, das Kind von Strg+N ebenso.
-3. **Stand im Fenster:** Der Schalter zeigt den Wert, den das Fenster beim Öffnen gelesen, zuletzt selbst geschrieben oder
-   über die Einstellungstafel gespeichert hat. Ändert ein zweites Fenster den Wert, sieht dieses es nicht (wie bei
-   `[library] bar`, ADR-0036 Punkt 2). Scheitert das Schreiben, bleibt der Schalter beim alten Wert und die Fußzeile
-   meldet den Grund.
+3. **Stand im Fenster:** Der Schalter liest `[capture] cursor` beim Öffnen des Fensters, bei jedem Öffnen des Menüs
+   Datei (auch beim Wechsel per Überfahren) und nach dem Speichern der Einstellungstafel frisch aus der Datei: Nach
+   Strg+N gibt es regelmäßig zwei Fenster, und der Wert wirkt auf jede nächste Aufnahme, gleich aus welchem
+   (Kritik #386 K-1, F-1349; anders als `[library] bar`, das nur das eigene Fenster betrifft). Scheitert das Schreiben,
+   bleibt der Schalter beim alten Wert und die Fußzeile meldet den Grund.
 4. **Bedienbar auch bei offener voller Ansicht der Bibliothek** (gehört zu den Aufnahme-Einträgen, nicht zum Bild).
 5. `--cursor`/`--no-cursor` (Punkt 2) gehen weiter vor; der MCP-Server nimmt weiter ohne Zeiger auf.
+6. **Drehbuch-Lauf** (`probeLeisteAus`, nur Probe-Build): Der Schalter beginnt aus, schaltet nur das Fenster und
+   schreibt nichts, wie die Leiste (Lehre F-539; Kritik #386 K-4, F-1352). Sonst erbte jeder spätere Probe-Lauf den
+   Zeiger.
+7. **Menü mit Schaltern beginnt oben:** Zum aktiven Eintrag rollen beim Öffnen nur Listen mit einer Wahl
+   (Auswahllisten, Menü Werkzeuge), nicht Datei, Ansicht oder Bild (Kritik #386 K-6, F-1354).

@@ -47,9 +47,10 @@ func TestTafelSchaltetLeisteNurBeiAenderung(t *testing.T) {
 	}
 }
 
-// F-658 (KB-9): merkeEinstellung schreibt nur library.bar; jeder andere Schlüssel, vor allem eine Einwilligung der
-// Agenten, wird abgelehnt und nichts geschrieben.
-func TestMerkeEinstellungNurLeiste(t *testing.T) {
+// F-658 (KB-9): merkeEinstellung schreibt nur die Schlüssel aus merkbar (library.bar, capture.cursor —
+// TestMerkeEinstellungMauszeiger); jeder andere, vor allem eine Einwilligung der Agenten, wird abgelehnt und nichts
+// geschrieben.
+func TestMerkeEinstellungNurMerkbare(t *testing.T) {
 	p := eigeneEinstellungen(t, "")
 	for _, a := range []settings.Aenderung{
 		{Abschnitt: "agents", Schluessel: "capture", Wert: "yes"},

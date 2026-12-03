@@ -597,6 +597,7 @@ func (e *editor) menueOeffne(i int, perTaste bool) {
 		return
 	}
 	m.welches, m.offen, m.cursor = i, true, -1
+	e.menueFrisch(i)
 	m.perTasteOffen = perTaste
 	m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1 // jede Liste beginnt oben (Nachtrag 13 Punkt 3) …
 	m.aktivZeigen = true                          // … außer der aktive Eintrag läge außer Sicht
@@ -722,6 +723,7 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 		for i := range m.titel {
 			if i != m.welches && m.titel[i].Hovered() {
 				m.welches, m.cursor = i, -1
+				e.menueFrisch(i)
 				m.rollen, m.rollRest, m.ueberPfeil = 0, 0, -1
 				m.aktivZeigen = true // wie beim Öffnen (Verify V-3)
 			}
@@ -914,7 +916,10 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		// Tastaturfokus bzw. beim Öffnen der aktive Eintrag (Palette, Zoom; Kritik #426 K-5): ins Bild rollen.
 		oz := gtx.Dp(6)
 		for i, en := range eintraege {
-			if m.fokusNach == &m.eintraege[i] || (m.fokusNach == nil && m.aktivZeigen && en.aktiv) {
+			// Zum aktiven Eintrag rollen nur Listen mit einer Wahl (Auswahllisten, Menü Werkzeuge); ein Menü mit Schaltern
+			// (Datei, Ansicht, Bild) beginnt oben (Kritik #386 K-6, F-1354).
+			wahl := istListe(m.welches) || m.welches == menueWerkzeuge
+			if m.fokusNach == &m.eintraege[i] || (m.fokusNach == nil && m.aktivZeigen && en.aktiv && wahl) {
 				r := image.Rect(0, oz+i*zeile, 1, oz+(i+1)*zeile)
 				if i == 0 { // Rand oben und unten mitnehmen: Pos1 und Ende stehen ganz am Anschlag
 					r.Min.Y = 0

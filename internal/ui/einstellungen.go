@@ -135,7 +135,8 @@ var merkbar = map[[2]string]bool{
 var errNichtMerkbar = errors.New("setting cannot be remembered outside the settings panel")
 
 // merkeEinstellung schreibt einen einzelnen Schlüssel mit dem Schreiber der Tafel (schreibeEinstellungen) an den Ort
-// von settings.Pfad: der Menüschalter der Leiste der letzten Aufnahmen (ADR-0036 Punkt 2, ADR-0034 Nachtrag 2). Er
+// von settings.Pfad: die Menüschalter der Leiste der letzten Aufnahmen (ADR-0036 Punkt 2, ADR-0034 Nachtrag 2) und
+// „Include mouse pointer“ (ADR-0043 Nachtrag 1). Er
 // steht hier, weil nur die Tafel schreibt (ADR-0034 Punkt 6, TestMCPErreichtDenSchreiberNicht). Er nimmt nur die
 // Schlüssel aus merkbar an (F-658): Sonst wäre er aus jeder Datei des Pakets ein Schreiber für beliebige Schlüssel,
 // auch die Einwilligungen der Agenten.
@@ -169,10 +170,9 @@ func (e *editor) einstellungenSpeichern(gtx layout.Context) {
 	if e.unten.l != nil && e.einst.wert.Leiste != leisteVorher && e.unten.an != e.einst.wert.Leiste {
 		e.unten.an = e.einst.wert.Leiste
 	}
-	// Der Haken „Include mouse pointer“ zeigt den Wert der Datei (ADR-0043 Nachtrag 1 Punkt 3): Die Tafel hat sie beim
-	// Öffnen frisch gelesen und eben geschrieben. Anders als die Leiste ändert der Wert nichts im Fenster, also gilt er
-	// immer, auch ohne Änderung in der Tafel (dann holt er den Stand eines zweiten Fensters nach).
-	e.mauszeiger = e.einst.wert.Mauszeiger
+	// Der Haken „Include mouse pointer“ zeigt den Stand der Datei nach dem Speichern (ADR-0043 Nachtrag 1 Punkt 3), nicht
+	// den der Tafel: Ein zweites Fenster kann zwischen Öffnen und Speichern geschaltet haben (Kritik #386 K-2, F-1350).
+	e.menueFrisch(menueDatei)
 }
 
 // einstellungenListe öffnet die Auswahlliste der Zeile z; per Tastatur steht der Fokus auf dem gewählten Eintrag.
