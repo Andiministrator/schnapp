@@ -3057,3 +3057,42 @@ msgstr "und %d weitere"
 
 msgid "The tool styles of this window could not be saved first (%v); the archive has those on disk."
 msgstr "Die Werkzeugstile dieses Fensters ließen sich nicht vorher sichern (%v); das Archiv trägt den Stand auf der Platte."
+
+msgid "Rotation"
+msgstr "Drehung"
+
+msgid "Rotation %s°"
+msgstr "Drehung %s°"
+
+msgid "Rotate 90° right"
+msgstr "Um 90° rechts drehen"
+
+msgid "Rotate 90° left"
+msgstr "Um 90° links drehen"
+
+msgid "Reset rotation"
+msgstr "Drehung zurücksetzen"
+
+msgid "Rotate 90° right / left"
+msgstr "Um 90° rechts / links drehen"
+
+msgid "Edit text / select all"
+msgstr "Text bearbeiten / alles auswählen"
+
+msgid "Select an object to rotate it."
+msgstr "Zum Drehen ein Objekt auswählen."
+
+msgid "Select a single object to rotate it."
+msgstr "Zum Drehen genau ein Objekt auswählen."
+
+msgid "Magnifiers and spotlights cannot be rotated."
+msgstr "Lupen und Spotlights lassen sich nicht drehen."
+
+msgid "The layer is locked or hidden."
+msgstr "Die Ebene ist gesperrt oder ausgeblendet."
+
+msgid "The object is not rotated."
+msgstr "Das Objekt ist nicht gedreht."
+
+msgid "↑/↓: ±1°, Shift: ±15°. Enter applies."
+msgstr "↑/↓: ±1°, Umschalt: ±15°. Enter übernimmt."

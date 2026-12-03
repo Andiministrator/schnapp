@@ -45,6 +45,8 @@ const (
 	zugRahmen
 	// zugMehrere: gemeinsames Verschieben der gewählten Objekte (ADR-0039 Punkt 3).
 	zugMehrere
+	// zugDrehen: Ziehen am Drehgriff (ADR-0062 Punkt 5, drehung.go).
+	zugDrehen
 )
 
 // Sitzung ist der Zustand des Editors ohne Gio (ADR-0020 Punkt 2): Dokument, Abbildung, Auswahl und laufender Zug.
@@ -173,6 +175,9 @@ type Sitzung struct {
 	tb textBereich
 	// mf ist die Mehrfachauswahl (mehrfach.go, ADR-0039).
 	mf mehrfach
+	// Drehgriff (drehung.go, ADR-0062 Punkt 5): Abstand über dem Auswahlrahmen in Fensterpixeln (0: DrehgriffDp),
+	// Winkel des Zeigers um die Mitte beim Druck und der Winkel des Objekts im laufenden Zug (Fußzeile).
+	drehAbstand, drehStart, drehWinkel float64
 }
 
 // NeueSitzung beginnt mit eingepasster Ansicht, ohne Auswahl, mit dem Werkzeug Auswählen und dem Standardstil.
@@ -324,6 +329,9 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		return
 	}
 	q := s.original(p)
+	if s.beginneDrehen(p) { // Drehgriff vor den Griffen (ADR-0062 Punkt 5)
+		return
+	}
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {
 		if art, ok := GriffTreffer(sel, q, s.toleranz()); ok && s.seitengriffGilt(sel, art, q) && s.D.BeginneZug(sel.Kennung()) == nil {
 			s.zug, s.griff, s.startObj = zugGriff, art, sel
@@ -418,7 +426,12 @@ func (s *Sitzung) Ziehen(p document.Punkt) {
 		s.linien = nurWennGleich(linien, d, e)
 		_ = s.D.ZugSetze(Verschiebe(s.startObj, e))
 	case zugGriff:
-		q, linien := s.rastePunkt(s.original(p), s.startObj.Kennung())
+		q, linien := s.original(p), []Hilfslinie(nil)
+		// Die Größe eines gedrehten Objekts rastet nicht ein (ADR-0062 Punkt 5): Kanten und Mitten anderer Objekte
+		// liegen achsparallel, die gezogene Kante nicht. Die Spitze ist ein Punkt und rastet weiter.
+		if document.WinkelVon(s.startObj) == 0 || s.griff == GriffSpitze {
+			q, linien = s.rastePunkt(q, s.startObj.Kennung())
+		}
 		if s.griff == GriffSpitze { // die Spitze bleibt im sichtbaren Bild, sonst wäre sie nicht mehr zu greifen
 			q = s.D.ZuOriginal(s.klemmeAnsicht(s.D.ZuAnsicht(q)))
 		}
@@ -433,6 +446,8 @@ func (s *Sitzung) Ziehen(p document.Punkt) {
 		s.mf.rahmenB = p
 	case zugMehrere:
 		s.zieheMehrere(p)
+	case zugDrehen:
+		s.zieheDrehung(p)
 	}
 }
 
@@ -457,7 +472,7 @@ func (s *Sitzung) Loslassen(p document.Punkt) {
 	s.Ziehen(p)
 	vor := s.D.Stand()
 	switch s.zug {
-	case zugObjekt, zugGriff:
+	case zugObjekt, zugGriff, zugDrehen:
 		if s.bewegt {
 			_ = s.D.BeendeZug() // ein unveränderter Zug hinterlässt keinen neuen Stand
 		} else {
@@ -523,7 +538,7 @@ func (s *Sitzung) Abbrechen() {
 	switch s.zug {
 	case zugText:
 		return
-	case zugObjekt, zugGriff, zugMehrere:
+	case zugObjekt, zugGriff, zugMehrere, zugDrehen:
 		_ = s.D.BrecheZugAb()
 	case zugNeu:
 		if s.neuID != 0 {

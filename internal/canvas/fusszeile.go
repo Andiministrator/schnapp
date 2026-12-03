@@ -36,6 +36,9 @@ type FussFeld struct {
 	Klickbar    bool        // Zoom: klappt eine Liste auf
 	Schalter    bool        // Ansichtsschalter (Symbolknopf)
 	An          bool        // Schalter: eingeschaltet (für die Oberfläche maßgeblich ist der Menüeintrag, editor.fussFelder)
+	// Dreht: FeldAuswahl während des Ziehens am Drehgriff; Drehung ist dann der Winkel in Grad (ADR-0062 Punkt 5).
+	Dreht   bool
+	Drehung float64
 }
 
 // ZeigerOrt rechnet einen Zeigerort in Ansichtskoordinaten in den Ort im Original um (die Koordinaten der Objekte und
@@ -68,8 +71,9 @@ func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
 		}
 	}
 	if g, ok := s.auswahlRahmen(); ok {
+		w, dreht := s.DrehWinkel()
 		f = append(f, FussFeld{Art: FeldAuswahl, Groesse: image.Pt(int(math.Round(g.Max.X-g.Min.X)),
-			int(math.Round(g.Max.Y-g.Min.Y)))})
+			int(math.Round(g.Max.Y-g.Min.Y))), Dreht: dreht, Drehung: w})
 	}
 	return append(f,
 		FussFeld{Art: FeldStand, Ungesichert: s.Ungesichert()},

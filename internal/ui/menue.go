@@ -525,6 +525,20 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 				e.bibl.ziel = bibZielSuche
 			}
 		}
+	case aktDrehenRechts, aktDrehenLinks:
+		// Um 90° um die eigene Mitte, ein Rückgängig-Schritt (ADR-0062 Punkt 5); die Fußzeile nennt den neuen Winkel.
+		delta := map[aktion]float64{aktDrehenRechts: 90, aktDrehenLinks: -90}[a]
+		return func(layout.Context) {
+			if e.s.Drehe(delta) {
+				e.drehungMelden()
+			}
+		}
+	case aktDrehungZuruecksetzen:
+		return func(layout.Context) {
+			if e.s.DrehungZuruecksetzen() {
+				e.drehungMelden()
+			}
+		}
 	case aktDoppeln:
 		return func(layout.Context) { e.doppeln() }
 	case aktAllesWaehlen:

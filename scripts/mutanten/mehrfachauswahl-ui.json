@@ -332,8 +332,8 @@
     "name": "MU49 Rahmen der Hauptauswahl versetzt (N9)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)))\n\t}\n\th := gtx.Dp(5)",
-    "neu": "\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)).Add(image.Pt(0, 3)))\n\t}\n\th := gtx.Dp(5)"
+    "alt": "\t\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)))\n\t\t}\n\t}\n\th := gtx.Dp(5)",
+    "neu": "\t\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)).Add(image.Pt(0, 3)))\n\t\t}\n\t}\n\th := gtx.Dp(5)"
   },
   {
     "name": "MU50 Mausklick lässt den Fokus in der Leiste (F-918)",
@@ -353,7 +353,7 @@
     "name": "MU52 Rahmen der Hauptauswahl waagerecht versetzt (Kritik 2 A-3)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)))\n\t}\n\th := gtx.Dp(5)",
-    "neu": "\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)).Add(image.Pt(3, 0)))\n\t}\n\th := gtx.Dp(5)"
+    "alt": "\t\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)))\n\t\t}\n\t}\n\th := gtx.Dp(5)",
+    "neu": "\t\t\tauswahlLinie(gtx, r.Inset(-gtx.Dp(2)).Add(image.Pt(3, 0)))\n\t\t}\n\t}\n\th := gtx.Dp(5)"
   }
 ]

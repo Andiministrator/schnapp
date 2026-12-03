@@ -22,12 +22,14 @@ func (e *editor) zeichneRand(gtx layout.Context, o document.Objekt, an func(docu
 	if t, ok := o.(document.Text); ok && !vorschau {
 		nurSpitze = e.s.D.NurSpitzeSichtbar(t)
 	}
-	rz := render.ZerlegeRand(o, nurSpitze)
+	// Gedreht (ADR-0062 Punkt 3): zerlegt im ungedrehten Rahmen wie im Renderer, jeder Punkt danach gedreht.
+	rz := render.ZerlegeRand(document.Lokal(o), nurSpitze)
 	if rz.Leer() {
 		return
 	}
-	e.jeStueck(gtx, rz.Huelle, 1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
-		fuelleRand(gtx, rz, abb)
+	dr := document.DrehungVon(o)
+	e.jeStueck(gtx, dr.Huelle(rz.Huelle), 1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
+		fuelleRand(gtx, rz, func(p document.Punkt) f32.Point { return abb(dr.Gedreht(p)) })
 	})
 }
 

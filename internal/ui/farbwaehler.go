@@ -84,7 +84,7 @@ func (fw *farbwaehler) eingaben() []*eingabe { return []*eingabe{&fw.hex, &fw.de
 // eingaben sind alle Eingabefelder der Leiste in Tab-Reihenfolge: Hex und Deckkraft der Farbe, Deckkraft der Ebene und,
 // während einer Umbenennung, der Name (ADR-0032 Punkt 6).
 func (e *editor) eingaben() []*eingabe {
-	f := append(e.seite.fw.eingaben(), &e.ebenen.deck)
+	f := append(e.seite.fw.eingaben(), &e.ebenen.deck, &e.drehL.feld)
 	if e.ebenen.umbenennen != 0 {
 		f = append(f, &e.ebenen.name)
 	}
@@ -112,6 +112,9 @@ func (e *editor) feldWert(f *eingabe) string {
 	if f == &e.seite.ff.name {
 		return e.seite.ff.umbenennen
 	}
+	if f == &e.drehL.feld {
+		return e.drehFeldWert()
+	}
 	c := e.s.AktuelleFarbe()
 	if f == &e.seite.fw.hex {
 		return canvas.HexText(c)
@@ -127,6 +130,9 @@ func (e *editor) feldZeichen(f *eingabe, r rune) bool {
 	if f == &e.seite.fw.hex {
 		return r == '#' || (r >= '0' && r <= '9') || (r >= 'a' && r <= 'f') || (r >= 'A' && r <= 'F')
 	}
+	if f == &e.drehL.feld { // Grad mit Vorzeichen und Bruchteil (ADR-0062 Punkt 5)
+		return (r >= '0' && r <= '9') || r == '-' || r == '−' || r == '.' || r == ',' || r == '°'
+	}
 	return (r >= '0' && r <= '9') || r == '%'
 }
 
@@ -138,6 +144,9 @@ func (e *editor) feldLaenge(f *eingabe) int {
 		return settings.MaxPalettenName
 	}
 	if f == &e.seite.fw.hex {
+		return 9
+	}
+	if f == &e.drehL.feld {
 		return 9
 	}
 	return 4
@@ -156,6 +165,8 @@ func (e *editor) feldUebernehmen(f *eingabe) {
 		ok = e.paletteNameUebernehmen(f.text)
 	case &e.ebenen.deck:
 		ok = e.s.SetzeEbenenDeckkraftText(f.text)
+	case &e.drehL.feld:
+		ok = e.s.SetzeDrehungText(f.text)
 	case &e.seite.fw.hex:
 		ok = e.s.SetzeHex(f.text)
 	default:
@@ -236,6 +247,11 @@ func (e *editor) feldTasten(gtx layout.Context) {
 			for _, n := range []key.Name{key.NameReturn, key.NameEnter, key.NameEscape, key.NameDeleteBackward} {
 				filter = append(filter, key.Filter{Focus: f, Name: n, Optional: key.ModShift})
 			}
+			if f == &e.drehL.feld { // Pfeil hoch/runter: ±1°, mit Umschalt ±15° (ADR-0062 Punkt 5)
+				for _, pfeil := range []key.Name{key.NameUpArrow, key.NameDownArrow} {
+					filter = append(filter, key.Filter{Focus: f, Name: pfeil, Optional: key.ModShift})
+				}
+			}
 			if e.s.TextLaeuft() {
 				// Während einer Texteingabe gibt Tab aus dem Feld den Fokus an die Leinwand zurück, statt zum nächsten
 				// Knopf zu fahren: Dort gingen weitere getippte Zeichen verloren (Karte #233, F-608). Ohne Texteingabe
@@ -304,6 +320,10 @@ func (e *editor) feldTasten(gtx layout.Context) {
 				case key.NameTab:
 					// Der Fokuswechsel übernimmt die Eingabe (FocusEvent oben, Zweig „Tab oder ein Fokuswechsel“).
 					gtx.Execute(key.FocusCmd{Tag: e})
+				case key.NameUpArrow, key.NameDownArrow:
+					if f == &e.drehL.feld {
+						e.drehFeldPfeil(ev.Name == key.NameUpArrow, ev.Modifiers.Contain(key.ModShift))
+					}
 				case key.NameDeleteBackward:
 					if f.neu { // vom reinen Wert ohne Einheit aus (A-8: „50 %“ ließ sonst ein Leerzeichen stehen)
 						f.neu, f.text = false, e.feldRohwert(f)
@@ -347,6 +367,10 @@ func (e *editor) feldRohwert(f *eingabe) string {
 	if f == &e.ebenen.deck {
 		eb, _ := e.s.GewaehlteEbene()
 		return strconv.Itoa(eb.Deckkraft())
+	}
+	if f == &e.drehL.feld {
+		w, _, _ := e.s.DrehungWert()
+		return drehText(w)
 	}
 	c := e.s.AktuelleFarbe()
 	if f == &e.seite.fw.hex {

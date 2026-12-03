@@ -101,8 +101,8 @@
     "name": "E15 Griff rastet nicht ein",
     "datei": "internal/canvas/sitzung.go",
     "paket": "./internal/canvas",
-    "alt": "q, linien := s.rastePunkt(s.original(p), s.startObj.Kennung())",
-    "neu": "q, linien := s.original(p), []Hilfslinie(nil)"
+    "alt": "\t\t\tq, linien = s.rastePunkt(q, s.startObj.Kennung())",
+    "neu": "\t\t\t_ = linien"
   },
   {
     "name": "E16 Verschieben rastet nicht ein",

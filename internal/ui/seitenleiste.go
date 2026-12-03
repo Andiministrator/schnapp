@@ -177,6 +177,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.lupenformAuswerten(gtx)
 	e.blasenformAuswerten(gtx)
 	e.stempelAuswerten(gtx)
+	e.drehungAuswerten(gtx)
 	for j, f := range kantenFormen {
 		if k.kanten[j].Clicked(gtx) && an() && e.s.SetzeKante(f) {
 			e.melde(kantenMeldung(f), false)
@@ -243,6 +244,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
 	e.blasenform.rahmen, e.blasenform.hinweis = [5]image.Rectangle{}, ""
 	e.stempelL.leeren()
+	e.drehL.leeren()
 	e.schnell.gezeigt, e.schnell.hinweis = false, ""
 	k.farbRahmen, k.kantRahmen, k.strRahmen = [farbPlaetze]image.Rectangle{}, [3]image.Rectangle{}, [2]image.Rectangle{}
 	k.strRegler = image.Rectangle{}
@@ -375,6 +377,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Vergroesserung { // gewählte Lupe (ADR-0033 Punkt 8)
 		y = e.zeichneVergroesserung(gtx, x, y, spalte)
+	}
+	if inhalt.Drehung { // Winkel des gewählten Objekts (ADR-0062 Punkt 5)
+		y = e.zeichneDrehleiste(gtx, x, y, breite, spalte, inhalt.DrehungAn)
 	}
 	if inhalt.MehrOptionen { // am Ende des Werkzeug-Abschnitts (ADR-0031 Nachtrag 18)
 		y = e.zeichneMehrOptionen(gtx, x, y, breite, inhalt.Mehr)

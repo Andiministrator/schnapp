@@ -1293,6 +1293,46 @@ msgstr ""
 msgid "Shape"
 msgstr ""
 
+#: internal/ui/drehung.go
+msgid "Rotation"
+msgstr ""
+
+#: internal/ui/drehung.go internal/ui/oberflaeche.go
+msgid "Rotate 90° left"
+msgstr ""
+
+#: internal/ui/drehung.go internal/ui/oberflaeche.go
+msgid "Rotate 90° right"
+msgstr ""
+
+#: internal/ui/drehung.go internal/ui/oberflaeche.go
+msgid "Reset rotation"
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "↑/↓: ±1°, Shift: ±15°. Enter applies."
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "Select an object to rotate it."
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "Select a single object to rotate it."
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "Magnifiers and spotlights cannot be rotated."
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "The layer is locked or hidden."
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "Rotation %s°"
+msgstr ""
+
 #: internal/ui/drucken.go
 msgid "The print dialog is open."
 msgstr ""
@@ -2850,6 +2890,14 @@ msgstr ""
 msgid "Library / settings"
 msgstr ""
 
+#: internal/ui/hilfe.go
+msgid "Rotate 90° right / left"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Edit text / select all"
+msgstr ""
+
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
 msgid "Keyboard shortcuts"
 msgstr ""
@@ -3320,6 +3368,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Drop shadow"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "The object is not rotated."
 msgstr ""
 
 #: internal/ui/oberflaeche.go

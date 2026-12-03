@@ -269,8 +269,8 @@
     "name": "MA39 F-898 Alt rechnet den Zug über mehrere nicht neu",
     "datei": "internal/canvas/einrasten.go",
     "paket": "./internal/canvas",
-    "alt": " || s.zug == zugNeu || s.zug == zugMehrere) {\n\t\ts.Ziehen(s.zugOrt)",
-    "neu": " || s.zug == zugNeu) {\n\t\ts.Ziehen(s.zugOrt)"
+    "alt": " || s.zug == zugNeu || s.zug == zugMehrere ||\n\t\ts.zug == zugDrehen) {",
+    "neu": " || s.zug == zugNeu ||\n\t\ts.zug == zugDrehen) {"
   },
   {
     "name": "MA40 F-898 Zeiger beim Zug über mehrere nicht Verschieben",

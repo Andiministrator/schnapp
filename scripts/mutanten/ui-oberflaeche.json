@@ -136,8 +136,8 @@
     "name": "U10 Fußfeld Auswahl: Höhe = Breite",
     "datei": "internal/canvas/fusszeile.go",
     "paket": "./internal/canvas",
-    "alt": "int(math.Round(g.Max.Y-g.Min.Y)))})",
-    "neu": "int(math.Round(g.Max.X-g.Min.X)))})"
+    "alt": "int(math.Round(g.Max.Y-g.Min.Y))), Dreht:",
+    "neu": "int(math.Round(g.Max.X-g.Min.X))), Dreht:"
   },
   {
     "name": "U11 Fußfeld Bild nie „gestaucht“",

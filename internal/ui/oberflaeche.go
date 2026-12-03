@@ -192,6 +192,12 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		eb, _ := s.GewaehlteEbene()
 		an := s.KannEbene()
 		aus, sperr := ebenenSchalterTexte(s, eb)
+		drehAn := s.DrehenGrund() == canvas.DrehGrundKeiner
+		drehGrau := drehGrundText(s.DrehenGrund())
+		zuruecksetzenGrau := drehGrau
+		if drehAn && !s.KannDrehungZuruecksetzen() {
+			zuruecksetzenGrau = i18n.T("The object is not rotated.")
+		}
 		return []menueEintrag{
 			{akt: aktDoppeln, text: i18n.T("Duplicate"), an: an},
 			{akt: aktUmbenennen, text: i18n.T("Rename…"), an: an},
@@ -202,6 +208,11 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktGruppierungAufheben, text: i18n.T("Ungroup"), an: s.KannGruppierungAufheben()},
 			{akt: aktEbeneVor, text: i18n.T("Bring forward"), an: s.KannEbeneSchritt(1), gruppe: true},
 			{akt: aktEbeneZurueck, text: i18n.T("Send backward"), an: s.KannEbeneSchritt(-1)},
+			// Drehen (ADR-0062 Punkt 5; Teil b: nur ein einzeln gewähltes Objekt, sonst grau mit Erklärung)
+			{akt: aktDrehenRechts, text: i18n.T("Rotate 90° right"), an: drehAn, erklaerung: drehGrau, gruppe: true},
+			{akt: aktDrehenLinks, text: i18n.T("Rotate 90° left"), an: drehAn, erklaerung: drehGrau},
+			{akt: aktDrehungZuruecksetzen, text: i18n.T("Reset rotation"), an: s.KannDrehungZuruecksetzen(),
+				erklaerung: zuruecksetzenGrau},
 			{akt: aktEbeneDarueber, text: i18n.T("Select layer above"), an: len(s.D.Objekte()) > 0, gruppe: true},
 			{akt: aktEbeneDarunter, text: i18n.T("Select layer below"), an: len(s.D.Objekte()) > 0},
 			// Ausrichten und Verteilen der Mehrfachauswahl (ADR-0039 Punkt 3)
@@ -661,6 +672,9 @@ func (e *editor) zeichneHinweis(gtx layout.Context, text string, ecke image.Poin
 func fussText(f canvas.FussFeld) string {
 	switch f.Art {
 	case canvas.FeldAuswahl:
+		if f.Dreht { // während des Ziehens am Drehgriff der Winkel (ADR-0062 Punkt 5)
+			return drehMeldung(f.Drehung)
+		}
 		return fmt.Sprintf(i18n.TK("status bar", "Selection %d × %d px"), f.Groesse.X, f.Groesse.Y)
 	case canvas.FeldZeiger:
 		return fmt.Sprintf(i18n.TK("status bar", "at %d, %d"), f.Ort.X, f.Ort.Y)

@@ -70,6 +70,11 @@ func (s *Sitzung) VerborgenesSpotlight() bool {
 const randEps = 1e-6
 
 func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
+	if dr := document.DrehungVon(o); !dr.Null() {
+		// Gedreht (ADR-0062 Punkt 2): der Punkt zurückgedreht gegen das ungedrehte Objekt (die Drehung ist starr, die
+		// Toleranz bleibt).
+		return trifft(document.Lokal(o), dr.Lokal(p), tol)
+	}
 	switch v := o.(type) {
 	case document.Pfeil:
 		// Schaft und Köpfe wie gezeichnet (document.Pfeil.Form, ADR-0021 Nachtrag 19).

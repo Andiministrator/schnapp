@@ -35,7 +35,8 @@ func (s *Sitzung) AltTaste(an bool) {
 		return
 	}
 	s.alt = an
-	if s.bewegt && !s.pan && (s.zug == zugObjekt || s.zug == zugGriff || s.zug == zugNeu || s.zug == zugMehrere) {
+	if s.bewegt && !s.pan && (s.zug == zugObjekt || s.zug == zugGriff || s.zug == zugNeu || s.zug == zugMehrere ||
+		s.zug == zugDrehen) { // auch das Einrasten des Drehgriffs nahe den rechten Winkeln (ADR-0062 Punkt 5)
 		s.Ziehen(s.zugOrt)
 	}
 }

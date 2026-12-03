@@ -210,6 +210,10 @@ var (
 		9, 10, 7, 10.5, 5, 12, 3, 13.5))}
 	KanteZacken = Symbol{"seam-zigzag", teile(vieleck(3, 3, 21, 3, 21, 14, 19, 11, 17, 14, 15, 11, 13, 14, 11, 11,
 		9, 14, 7, 11, 5, 14, 3, 11))}
+	// Drehen um 90° (ADR-0062 Punkt 5): eckiger Umlauf mit Spitze am Ende, links gegen, rechts mit dem Uhrzeigersinn;
+	// DrehenRechts ist zugleich das Zeichen des Drehgriffs als Zeiger.
+	DrehenLinks  = Symbol{"rotate-left", teile(zug(5, 11, 5, 19, 19, 19, 19, 6, 11, 6), vieleck(4, 6, 11, 1.5, 11, 10.5))}
+	DrehenRechts = Symbol{"rotate-right", teile(zug(19, 11, 19, 19, 5, 19, 5, 6, 13, 6), vieleck(20, 6, 13, 1.5, 13, 10.5))}
 )
 
 // Ebenen.
@@ -253,7 +257,8 @@ func Gruppen() []Gruppe {
 			LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Weichzeichnen, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},
-		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken}},
+		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken,
+			DrehenLinks, DrehenRechts}},
 		{"layers", []Symbol{Sichtbar, Verborgen, Hoch, Runter, Doppeln, Loeschen, Sperren}},
 		{"status", []Symbol{Gespeichert, Ungesichert, Warnung, Fehler}},
 		{"other", []Symbol{Bibliothek, Einstellungen, Einrasten, Navigator, LeisteUnten}},

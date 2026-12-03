@@ -388,8 +388,10 @@ type editor struct {
 	lupe lupenLeiste
 	// spitze: Schalter „Spitze“ der rechten Leiste (ADR-0021 Nachtrag 13, spitze.go).
 	spitze spitzenLeiste
-	feld   breitenLeiste // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
-	mehr   mehrLeiste    // Kästchen „More options“ (ADR-0031 Nachtrag 18)
+	// drehL: Feld „Rotation“ mit ↺ ↻ 0° und gemerkte Glyphen gedrehter Texte (ADR-0062 Punkt 5, drehung.go).
+	drehL drehLeiste
+	feld  breitenLeiste // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
+	mehr  mehrLeiste    // Kästchen „More options“ (ADR-0031 Nachtrag 18)
 	// fensterModus ist der zuletzt gemeldete Modus des Fensters (app.ConfigEvent).
 	fensterModus app.WindowMode
 	frei         freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
@@ -1716,6 +1718,8 @@ func (e *editor) frame(gtx layout.Context) {
 func (e *editor) leinwand(gtx layout.Context) {
 	groesse := gtx.Constraints.Max
 	e.s.SetzeFenster(groesse)
+	// Abstand des Drehgriffs: 24 dp über dem Rahmen, der selbst 2 dp vom Objekt absteht (ADR-0062 Punkt 5).
+	e.s.SetzeDrehgriffAbstand(float64(gtx.Dp(canvas.DrehgriffDp + 2)))
 	e.zeiger(gtx)
 	e.ocrBereichPruefen() // Bereich gewählt (Loslassen hier, Enter in tasten): Erkennung starten (ADR-0035)
 	e.bildPruefen()
@@ -1758,6 +1762,7 @@ func (e *editor) leinwand(gtx layout.Context) {
 	e.zeichneEinfuegemarke(gtx)
 
 	e.zeigerForm = e.s.Zeiger(e.zeigerFenster) // ein Zug oder die Sperre ändern die Form auch ohne Bewegung
+	e.zeichneDrehzeiger(gtx)                   // eigener Zeiger des Drehgriffs (ADR-0062 Nachtrag 4)
 	systemZeiger(e.zeigerForm).Add(gtx.Ops)    // je Lage: Griffe, Objekte, Werkzeug (Karte #323)
 	event.Op(gtx.Ops, e)
 	c.Pop()
@@ -2014,6 +2019,10 @@ func systemZeiger(z canvas.ZeigerArt) pointer.Cursor {
 		return pointer.CursorNorthSouthResize
 	case canvas.ZeigerOW:
 		return pointer.CursorEastWestResize
+	case canvas.ZeigerDrehen:
+		// Gio und Breeze kennen keinen Drehzeiger: der Systemzeiger verschwindet, der Editor zeichnet den Drehpfeil
+		// selbst (zeichneDrehzeiger, ADR-0062 Nachtrag 4).
+		return pointer.CursorNone
 	}
 	return pointer.CursorDefault
 }
@@ -2087,6 +2096,11 @@ func (e *editor) zeichneObjekte(gtx layout.Context) {
 // ohne Ansicht abbildet (das Bild einer Lupe liegt dann nicht in Ansichtskoordinaten, ADR-0033).
 func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(document.Punkt) f32.Point, sicht image.Rectangle,
 	vorschau bool) {
+	if t, ok := e.s.TextObjekt(); ok && t.ID == o.Kennung() && !vorschau {
+		// Ein gedrehter Text in der Eingabe steht ungedreht an seinem Ort, wie die Einfügemarke (ADR-0062 Nachtrag 4;
+		// die Eingabe gedreht ist Teil c).
+		o = document.Lokal(o)
+	}
 	if p := o.Ebenenwerte().Deckkraft(); o.Ebenenwerte().Multipliziert() {
 		// Textmarker: Gios Ebene, multiplizierend eingemischt (Gio-Patch, ADR-0048 Punkt 3)
 		defer paint.PushMultiply(gtx.Ops, float32(p)/100).Pop()
@@ -2097,6 +2111,9 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 		e.zeichneSchatten(gtx, o)
 	}
 	e.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt, in derselben Ebene (ADR-0021 Nachtrag 31)
+	if dr := document.DrehungVon(o); !dr.Null() && e.zeichneGedreht(gtx, o, dr, an, vorschau) {
+		return // gedreht: dieselben gedrehten Teile wie der Renderer (ADR-0062 Punkt 3, drehung.go)
+	}
 	switch v := o.(type) {
 	case document.Freihand: // dieselben Teile wie der Renderer, je Bereich abgespielt (ADR-0049 Punkt 2), gemerkt (F-1038)
 		if v.Strich.Breite > 0 && (v.Strich.Farbe.A > 0 || document.RandBreite(v) > 0) {
@@ -2229,10 +2246,16 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 			kr := image.Rect(int(math.Round(float64(m.X-rad))), int(math.Round(float64(m.Y-rad))),
 				int(math.Round(float64(m.X+rad))), int(math.Round(float64(m.Y+rad))))
 			paint.FillShape(gtx.Ops, v.Farbe, clip.Ellipse(kr).Op(gtx.Ops))
+			if v.Drehung != 0 {
+				return // die Ziffern drehen mit, aus den Umrissen des Renderers (unten)
+			}
 			// Grundlinie wie im Renderer: eine halbe Versalhöhe unter der Mitte (document.Nummer.Grundlinie).
 			e.textBei(gtx, fmt.Sprint(v.Wert), float32(v.Radius*1.2), f32.Pt(m.X, m.Y+nummerGrundlinieAnsicht(v)), true,
 				color.NRGBA{R: 255, G: 255, B: 255, A: 255})
 		})
+		if dr := document.DrehungVon(v); !dr.Null() {
+			e.nummerZiffernGedreht(gtx, v, dr, an, vorschau)
+		}
 	case document.Lupe:
 		e.zeichneLupe(gtx, v, an, vorschau)
 	case document.Stempel:
@@ -2830,6 +2853,9 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 			continue
 		}
 		if w, ok := e.s.D.Objekt(id); ok {
+			if e.gedrehterRahmen(gtx, w) { // gedreht wie das Objekt (ADR-0062 Punkt 5)
+				continue
+			}
 			for _, g := range auswahlRechtecke(w) {
 				r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()
 				auswahlLinie(gtx, r.Inset(-gtx.Dp(2)))
@@ -2846,14 +2872,17 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 	if !ok || o.Ebenenwerte().Ausgeblendet { // Ausgeblendetes zeigt keinen Rahmen (ADR-0032 Punkt 4)
 		return
 	}
-	for _, g := range auswahlRechtecke(o) {
-		r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()
-		auswahlLinie(gtx, r.Inset(-gtx.Dp(2)))
+	if !e.gedrehterRahmen(gtx, o) {
+		for _, g := range auswahlRechtecke(o) {
+			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()
+			auswahlLinie(gtx, r.Inset(-gtx.Dp(2)))
+		}
 	}
 	h := gtx.Dp(5)
 	if o.Ebenenwerte().Gesperrt {
 		return // gesperrt: Rahmen ohne Griffe (Punkt 5)
 	}
+	e.zeichneDrehgriff(gtx) // über der Mitte der Oberkante, unter den Griffen (ADR-0062 Punkt 5)
 	for _, gr := range canvas.Griffe(o) {
 		m := fe(gr.Ort)
 		q := image.Rect(m.X-h, m.Y-h, m.X+h, m.Y+h)
@@ -3206,6 +3235,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.lupenform.alle()...)
 	alle = append(alle, e.blasenform.alle()...)
 	alle = append(alle, e.stempelL.alle()...)
+	alle = append(alle, e.drehL.alle()...)
 	alle = append(alle, e.pfeilform.alle()...)
 	alle = append(alle, e.schnell.alle()...)
 	alle = append(alle, e.unten.alle()...) // Vorschauen der Leiste (ADR-0036)
@@ -3429,6 +3459,9 @@ func (e *editor) hinweis() string {
 	}
 	if e.stempelL.hinweis != "" { // Kachel eines Stempelzeichens (ADR-0052 Punkt 7)
 		return e.stempelL.hinweis
+	}
+	if e.drehL.hinweis != "" { // Feld oder Knopf der Drehung (ADR-0062 Punkt 5)
+		return e.drehL.hinweis
 	}
 	if e.unten.hinweis != "" { // Vorschau der Leiste mit Fokus oder Zeiger (ADR-0036)
 		return e.unten.hinweis

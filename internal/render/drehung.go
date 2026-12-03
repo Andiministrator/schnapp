@@ -312,6 +312,27 @@ func (z zeichner) nummerGedreht(v document.Nummer, dr document.Drehung) error {
 	return nil
 }
 
+// NummerSchrift ist die Schrift der Ziffern einer Schritt-Nummer (Go Fett, im Grad Radius × 1,2).
+func NummerSchrift() *fonts.Schrift { return fonts.Laden(fonts.Go, fonts.Fett) }
+
+// NummerZiffern liefert die Umrisse der Ziffern der Nummer v im ungedrehten Rahmen (gerichtet, Löcher gegenläufig),
+// mittig um die Mitte gesetzt wie nummerGedreht (dieselbe Rechnung, dort mit dem Merker der Faces); face ist
+// NummerSchrift im Grad v.Radius·1,2. Der Editor füllt dieselben Umrisse gedreht (ADR-0062 Punkt 3).
+func NummerZiffern(face font.Face, v document.Nummer) [][]document.Punkt {
+	s := strconv.Itoa(v.Wert)
+	grad := v.Radius * 1.2
+	sch := NummerSchrift()
+	breite := zeilenBreite(face, sch, s, grad)
+	hoehe := float64(face.Metrics().CapHeight) / 64
+	return glyphUmrisse(face, sch, s, v.Mitte.X-breite/2, v.Mitte.Y+hoehe/2, grad)
+}
+
+// GlyphUmrisse ist glyphUmrisse für den Editor: die Umrisse der Glyphen von s ab (x, grundlinie) im Grad, gesetzt wie
+// der Renderer, gerichtet (Löcher gegenläufig, Füllregel nonzero).
+func GlyphUmrisse(face font.Face, sch *fonts.Schrift, s string, x, grundlinie, grad float64) [][]document.Punkt {
+	return glyphUmrisse(face, sch, s, x, grundlinie, grad)
+}
+
 // glyphUmrisse liefert die Umrisse der Glyphen der Zeile s ab (x, grundlinie) als Vielecke (Original, y nach unten),
 // gesetzt wie textBaender: Ursprung auf 1/64 Pixel gerundet, Paarunterschneidung im Grad (document.KernPaar), Vorschub
 // aus face.GlyphAdvance. Kurven werden in Strecken zerlegt (flach). Jeder Umriss behält seine Richtung (Löcher).

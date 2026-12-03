@@ -112,6 +112,11 @@ const (
 	aktBildRahmen
 	aktBildEcken
 	aktBildSchatten
+	// Menü Ebene (ADR-0062 Punkt 5): um 90° rechts (Strg+R) bzw. links (Strg+Alt+R) drehen, Drehung zurücksetzen (ohne
+	// Kürzel).
+	aktDrehenRechts
+	aktDrehenLinks
+	aktDrehungZuruecksetzen
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)
@@ -193,6 +198,9 @@ func tastenTabelle() []taste {
 		strg(key.NamePageDown, aktEbeneZurueck),
 		{filter: key.Filter{Name: key.NamePageUp, Required: key.ModAlt}, akt: aktEbeneDarueber},
 		{filter: key.Filter{Name: key.NamePageDown, Required: key.ModAlt}, akt: aktEbeneDarunter},
+		// R allein ist das Werkzeug Kasten, Strg+Umschalt+R die Leiste der Aufnahmen; Strg+R war frei (ADR-0062 Punkt 5).
+		strg("R", aktDrehenRechts),
+		{filter: key.Filter{Name: "R", Required: key.ModShortcut | key.ModAlt}, akt: aktDrehenLinks},
 		// X allein ist Stauchen; Umschalt+X allein träfe beim Tippen eines großen X (ADR-0021 Nachtrag 11 Punkt 5).
 		{filter: key.Filter{Name: "X", Required: key.ModShortcut | key.ModShift}, akt: aktFarbenTauschen},
 		// T allein ist das Werkzeug Text; Strg+Umschalt+T war frei (ADR-0035 Punkt 5).

@@ -19,6 +19,7 @@ const (
 	ZeigerNOSW                         // Größe ändern, Diagonale rechts oben – links unten
 	ZeigerNS                           // Größe ändern, senkrecht
 	ZeigerOW                           // Größe ändern, waagerecht
+	ZeigerDrehen                       // Drehgriff (ADR-0062 Punkt 5)
 )
 
 // griffZeiger ist der Zeiger zu einem Griff: Ecken und Kanten zeigen die Richtung, in der sie die Größe ändern,
@@ -66,17 +67,24 @@ func (s *Sitzung) Zeiger(p *document.Punkt) ZeigerArt {
 		return ZeigerGreifend
 	case s.zug == zugAnsicht && s.leertaste: // gedrückt, noch unter der Ziehschwelle
 		return ZeigerGreifen
-	case s.zug == zugGriff, s.zug == zugZuschnitt:
+	case s.zug == zugGriff:
+		return drehZeiger(s.griff, document.WinkelVon(s.startObj)) // dreht mit dem Objekt (ADR-0062 Punkt 5)
+	case s.zug == zugZuschnitt:
 		return griffZeiger(s.griff)
+	case s.zug == zugDrehen:
+		return ZeigerDrehen
 	case s.zug == zugObjekt, s.zug == zugMehrere: // auch beim Ziehen mehrerer gewählter (F-898)
 		return ZeigerVerschieben
 	case s.zug != keinZug, p == nil:
 		return s.werkzeugZeiger()
 	}
 	q := s.original(*p)
+	if s.drehgriffTrifft(*p) {
+		return ZeigerDrehen
+	}
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {
 		if art, ok := GriffTreffer(sel, q, s.toleranz()); ok {
-			return griffZeiger(art)
+			return drehZeiger(art, document.WinkelVon(sel))
 		}
 	}
 	if s.Werkzeug == WerkzeugZuschneiden {

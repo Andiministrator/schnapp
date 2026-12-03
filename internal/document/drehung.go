@@ -196,6 +196,61 @@ func DrehungVon(o Objekt) Drehung {
 
 func mitteVon(r Rechteck) Punkt { return Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
 
+// DrehMitte ist der Punkt, um den o mit Winkel dreht (wie DrehungVon, auch bei Drehung 0): Mitte des Bereichs (Kasten,
+// Stempel), des Kreises (Nummer) bzw. des Schilds (Text). false für Objekte ohne Winkel (Pfeil, Freihand, Lupe,
+// Spotlight). Der Drehgriff der Oberfläche dreht um diesen Punkt (ADR-0062 Punkt 5).
+func DrehMitte(o Objekt) (Punkt, bool) {
+	switch v := o.(type) {
+	case Kasten:
+		if !v.Aussen {
+			return mitteVon(R(v.Bereich.Min, v.Bereich.Max)), true
+		}
+	case Text:
+		return mitteVon(v.schild()), true
+	case Nummer:
+		return v.Mitte, true
+	case Stempel:
+		return mitteVon(v.Bereich), true
+	}
+	return Punkt{}, false
+}
+
+// DreheUm liefert o um delta Grad im Uhrzeigersinn gedreht (ADR-0062 Punkte 1 und 5): Objekte mit Winkel bekommen den
+// Winkel w+delta (normiert, NormDrehung) um ihre Mitte, die Spitze einer Sprechblase wandert um dieselbe Mitte mit
+// (neuer Zeiger); um den tatsächlich gespeicherten Unterschied, damit Körper und Spitze gleich weit drehen. Pfeil,
+// Linie, Textmarker und Freihand drehen ihre Punkte (beim Pfeil auch den Biegepunkt) um die Mitte ihrer Grenzen,
+// Freihand auf 1/100 px gerundet (MitPunkten). false für Objekte, die nicht drehen (Lupe, Spotlight), und bei delta 0.
+func DreheUm(o Objekt, delta float64) (Objekt, bool) {
+	if delta == 0 || math.IsNaN(delta) || math.IsInf(delta, 0) {
+		return o, false
+	}
+	switch DrehartVon(o) {
+	case DrehtMitWinkel:
+		alt := WinkelVon(o)
+		neu, ok := MitDrehung(o, alt+delta)
+		if !ok {
+			return o, false
+		}
+		if t, ist := neu.(Text); ist && t.Spitze != nil {
+			m, _ := DrehMitte(t)
+			sp := NeueDrehung(NormDrehung(t.Drehung-alt), m).Gedreht(*t.Spitze)
+			t.Spitze = &sp
+			neu = t
+		}
+		return neu, true
+	case DrehtUeberPunkte:
+		dr := NeueDrehung(delta, mitteVon(o.Grenzen()))
+		switch v := o.(type) {
+		case Pfeil:
+			v.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)
+			return v, true
+		case Freihand:
+			return v.MitPunkten(dr.Vieleck(v.Punkte())), true
+		}
+	}
+	return o, false
+}
+
 // Lokal liefert o ungedreht im eigenen Rahmen: Drehung 0, bei einer Sprechblase die Spitze in den Rahmen
 // zurückgedreht. Wer o ohne Drehung zerlegt (Renderer, Export), dreht die Teile danach mit DrehungVon(o).Gedreht.
 // Ohne Drehung ist es o.

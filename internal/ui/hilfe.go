@@ -117,6 +117,9 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktFarbenTauschen: {aktBildschirmFarbe, func() string { return i18n.T("Swap colors / pick color from screen") }},
 	// Werkzeug Weichzeichnen (ADR-0058): noch eine Zeile, noch ein Paar.
 	aktBibliothek: {aktEinstellungen, func() string { return i18n.T("Library / settings") }},
+	// Drehen (ADR-0062 Punkt 5): zwei Kürzel, ein Paar.
+	aktDrehenRechts:   {aktDrehenLinks, func() string { return i18n.T("Rotate 90° right / left") }},
+	aktTextBearbeiten: {aktAllesWaehlen, func() string { return i18n.T("Edit text / select all") }},
 }
 
 // hilfePaarZweite sind die zweiten Handlungen der Paare.

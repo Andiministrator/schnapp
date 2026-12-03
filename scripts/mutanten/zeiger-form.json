@@ -24,8 +24,8 @@
     "name": "ZF4 Griffzug verliert die Form",
     "datei": "internal/canvas/zeiger.go",
     "paket": "./internal/canvas",
-    "alt": "\tcase s.zug == zugGriff, s.zug == zugZuschnitt:",
-    "neu": "\tcase s.zug == zugZuschnitt:"
+    "alt": "\tcase s.zug == zugGriff:\n\t\treturn drehZeiger(s.griff, document.WinkelVon(s.startObj))",
+    "neu": "\tcase false:\n\t\treturn drehZeiger(s.griff, document.WinkelVon(s.startObj))"
   },
   {
     "name": "ZF5 Objekte ohne Verschieben-Zeiger",
@@ -38,8 +38,8 @@
     "name": "ZF6 gesperrte Auswahl zeigt Griffe",
     "datei": "internal/canvas/zeiger.go",
     "paket": "./internal/canvas",
-    "alt": "!ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn griffZeiger(art)",
-    "neu": "!ohneGriffe(s.Werkzeug) {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn griffZeiger(art)"
+    "alt": "!ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))",
+    "neu": "!ohneGriffe(s.Werkzeug) {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))"
   },
   {
     "name": "ZF7 Zuschneiden ohne Rahmengriffe",

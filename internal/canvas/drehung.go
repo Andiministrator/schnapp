@@ -1,0 +1,310 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package canvas
+
+import (
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
+
+// Drehen in der Oberfläche (ADR-0062 Punkt 5, Teil b, Nachtrag 4): Drehgriff über dem gedrehten Auswahlrahmen, Feld
+// „Rotation“ der Leiste, Menü Ebene → um 90° rechts/links (Strg+R, Strg+Alt+R) und „Reset rotation“. Teil b dreht nur
+// ein einzeln gewähltes Objekt; bei mehreren gewählten sind Menü und Feld grau (das gemeinsame Drehen um die Mitte des
+// gemeinsamen Rahmens ist Teil c). Rechnungen der Gestalt bleiben lokal (document.Lokal); Treffer und Griffe drehen
+// den Punkt zurück bzw. ihre Orte hin (objekte.go, griffe.go).
+
+// DrehgriffDp ist der Abstand des Drehgriffs über der Mitte der Oberkante des Auswahlrahmens in dp; die Oberfläche
+// meldet ihn in Fensterpixeln (SetzeDrehgriffAbstand).
+const DrehgriffDp = 24
+
+// DrehRaster ist der Schritt, auf den Umschalt beim Ziehen am Drehgriff rastet (Grad); DrehFang die Nähe, in der der
+// Winkel ohne Umschalt an 0/90/180/270° einrastet (Alt schaltet es ab).
+const (
+	DrehRaster = 15.0
+	DrehFang   = 2.0
+)
+
+// DrehGrund sagt, warum Drehen über Menü, Kürzel oder Leiste nicht geht (DrehGrundKeiner: es geht).
+type DrehGrund int
+
+const (
+	DrehGrundKeiner       DrehGrund = iota
+	DrehGrundNichts                 // nichts gewählt
+	DrehGrundMehrere                // mehrere gewählt (gemeinsames Drehen: Teil c)
+	DrehGrundArt                    // Lupe, Spotlight: dreht nicht (ADR-0062 Punkt 1)
+	DrehGrundGesperrt               // Ebene gesperrt oder ausgeblendet
+	DrehGrundBeschaeftigt           // Zug, Speichern, Laden
+)
+
+// SetzeDrehgriffAbstand meldet den Abstand des Drehgriffs in Fensterpixeln (DrehgriffDp in der Dichte des Fensters).
+func (s *Sitzung) SetzeDrehgriffAbstand(px float64) {
+	if px > 0 && !math.IsInf(px, 0) {
+		s.drehAbstand = px
+	}
+}
+
+func (s *Sitzung) drehAbstandPx() float64 {
+	if s.drehAbstand > 0 {
+		return s.drehAbstand
+	}
+	return DrehgriffDp
+}
+
+// drehgriffToleranz ist der Fangradius des Drehgriffs in Fensterpixeln: mindestens Toleranz, sonst ein Viertel des
+// Abstands (der gezeichnete Griff hat 6 dp Radius).
+func (s *Sitzung) drehgriffToleranz() float64 { return math.Max(Toleranz, s.drehAbstandPx()/4) }
+
+// DrehenGrund meldet, ob Drehen jetzt geht, und sonst warum nicht. Eine laufende Texteingabe hindert nicht: Drehen
+// bestätigt sie vorher.
+func (s *Sitzung) DrehenGrund() DrehGrund {
+	if s.gesperrt() || s.Zieht() {
+		return DrehGrundBeschaeftigt
+	}
+	o, ok := s.D.Objekt(s.Auswahl)
+	switch {
+	case !ok:
+		return DrehGrundNichts
+	case s.AnzahlGewaehlt() > 1:
+		return DrehGrundMehrere
+	case document.DrehartVon(o) == document.DrehtNicht:
+		return DrehGrundArt
+	case !o.Ebenenwerte().Bearbeitbar():
+		return DrehGrundGesperrt
+	}
+	return DrehGrundKeiner
+}
+
+// Drehe dreht das gewählte Objekt um delta Grad im Uhrzeigersinn (Menü: ±90°), ein Rückgängig-Schritt: Objekte mit
+// Winkel um ihre Mitte, Pfeil und Freihand über ihre Punkte (document.DreheUm).
+func (s *Sitzung) Drehe(delta float64) bool {
+	if s.DrehenGrund() != DrehGrundKeiner {
+		return false
+	}
+	if s.zug == zugText {
+		s.textBestaetigen()
+	}
+	o, ok := s.D.Objekt(s.Auswahl)
+	if !ok {
+		return false // ein leerer Text fällt beim Bestätigen weg
+	}
+	neu, ok := document.DreheUm(o, delta)
+	if !ok {
+		return false
+	}
+	vor := s.D.Stand()
+	ok = s.D.Ersetzen(neu) == nil
+	s.merkeAenderung(vor)
+	return ok
+}
+
+// DrehungWert ist der Winkel des gewählten Objekts für die Leiste; gemischt, wenn mehrere Objekte mit Winkel gewählt
+// sind und ihre Winkel verschieden sind (angezeigt wird dann der des obersten). false: kein gewähltes Objekt trägt
+// einen Winkel.
+func (s *Sitzung) DrehungWert() (w float64, gemischt, ok bool) {
+	for _, o := range s.drehTraeger() {
+		if !ok {
+			w, ok = document.WinkelVon(o), true
+			continue
+		}
+		if document.WinkelVon(o) != w {
+			gemischt = true
+		}
+	}
+	return w, gemischt, ok
+}
+
+// drehTraeger sind die gewählten Objekte mit Winkel, die Hauptauswahl zuerst.
+func (s *Sitzung) drehTraeger() []document.Objekt {
+	var r []document.Objekt
+	if o, ok := s.D.Objekt(s.Auswahl); ok && document.DrehartVon(o) == document.DrehtMitWinkel {
+		r = append(r, o)
+	}
+	if s.AnzahlGewaehlt() > 1 {
+		for _, o := range s.gewaehlteObjekte() {
+			if o.Kennung() != s.Auswahl && document.DrehartVon(o) == document.DrehtMitWinkel {
+				r = append(r, o)
+			}
+		}
+	}
+	return r
+}
+
+// KannDrehungSetzen meldet, ob Feld und Knöpfe der Leiste wirken: genau ein bearbeitbares Objekt mit Winkel.
+func (s *Sitzung) KannDrehungSetzen() bool {
+	o, ok := s.D.Objekt(s.Auswahl)
+	return s.DrehenGrund() == DrehGrundKeiner && ok && document.DrehartVon(o) == document.DrehtMitWinkel
+}
+
+// SetzeDrehung setzt den Winkel des gewählten Objekts auf w (normiert), ein Rückgängig-Schritt; die Spitze einer
+// Sprechblase wandert mit. Ohne Änderung kein Schritt (true).
+func (s *Sitzung) SetzeDrehung(w float64) bool {
+	if !s.KannDrehungSetzen() || math.IsNaN(w) || math.IsInf(w, 0) {
+		return false
+	}
+	o, _ := s.D.Objekt(s.Auswahl)
+	delta := document.NormDrehung(w) - document.WinkelVon(o)
+	if delta == 0 {
+		return true
+	}
+	return s.Drehe(delta)
+}
+
+// SetzeDrehungText übernimmt den Text des Felds „Rotation“: eine Zahl in Grad, Komma oder Punkt, „°“ erlaubt.
+func (s *Sitzung) SetzeDrehungText(t string) bool {
+	w, ok := DrehungAusText(t)
+	return ok && s.SetzeDrehung(w)
+}
+
+// DrehungAusText liest einen Winkel in Grad aus t („-15“, „30,5°“, „ 90 “); false bei leerem oder ungültigem Text.
+func DrehungAusText(t string) (float64, bool) {
+	t = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(t), "°"))
+	t = strings.ReplaceAll(strings.ReplaceAll(t, ",", "."), "−", "-")
+	w, err := strconv.ParseFloat(t, 64)
+	if err != nil || math.IsNaN(w) || math.IsInf(w, 0) {
+		return 0, false
+	}
+	return w, true
+}
+
+// DrehungStufe dreht das gewählte Objekt mit Winkel um delta (Pfeiltasten im Feld: ±1°, mit Umschalt ±15°; Knöpfe
+// ±90°).
+func (s *Sitzung) DrehungStufe(delta float64) bool {
+	return s.KannDrehungSetzen() && s.Drehe(delta)
+}
+
+// KannDrehungZuruecksetzen meldet, ob „Reset rotation“ wirkt: ein einzeln gewähltes Objekt mit Winkel ungleich 0.
+func (s *Sitzung) KannDrehungZuruecksetzen() bool {
+	o, ok := s.D.Objekt(s.Auswahl)
+	return s.KannDrehungSetzen() && ok && document.WinkelVon(o) != 0
+}
+
+// DrehungZuruecksetzen setzt den Winkel des gewählten Objekts auf 0, ein Rückgängig-Schritt.
+func (s *Sitzung) DrehungZuruecksetzen() bool {
+	return s.KannDrehungZuruecksetzen() && s.SetzeDrehung(0)
+}
+
+// drehgriffObjekt ist das Objekt, das einen Drehgriff zeigt: genau eins gewählt, bearbeitbar, mit Winkel, ein Werkzeug
+// mit Griffen, keine Texteingabe.
+func (s *Sitzung) drehgriffObjekt() (document.Objekt, bool) {
+	if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {
+		return nil, false
+	}
+	o, ok := s.D.Objekt(s.Auswahl)
+	if !ok || !o.Ebenenwerte().Bearbeitbar() || document.DrehartVon(o) != document.DrehtMitWinkel {
+		return nil, false
+	}
+	return o, true
+}
+
+// drehRahmen ist der Auswahlrahmen von o im ungedrehten Rahmen (Text samt Spitze: Huelle des lokalen Texts) und die
+// Drehung, mit der er im Original steht.
+func drehRahmen(o document.Objekt) (document.Rechteck, document.Drehung) {
+	l := document.Lokal(o)
+	r := l.Grenzen()
+	if t, ok := l.(document.Text); ok {
+		r = t.Huelle()
+	}
+	return r, document.DrehungVon(o)
+}
+
+// AuswahlUmriss liefert die vier Ecken des gedrehten Auswahlrahmens von o im Original (im Uhrzeigersinn ab der
+// gedrehten Ecke links oben); false, wenn o nicht gedreht ist (die Oberfläche zeichnet dann das Rechteck).
+func AuswahlUmriss(o document.Objekt) ([]document.Punkt, bool) {
+	if document.DrehartVon(o) != document.DrehtMitWinkel || document.WinkelVon(o) == 0 {
+		return nil, false
+	}
+	r, dr := drehRahmen(o)
+	return dr.Ecken(r), true
+}
+
+// Drehgriff liefert den Ort des Drehgriffs und den Fuß seiner Linie (Mitte der Oberkante des gedrehten
+// Auswahlrahmens) in Fensterpunkten; false, wenn kein Objekt einen Drehgriff zeigt (drehgriffObjekt).
+func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
+	o, ok := s.drehgriffObjekt()
+	if !ok {
+		return griff, fuss, false
+	}
+	r, dr := drehRahmen(o)
+	fuss = s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt((r.Min.X+r.Max.X)/2, r.Min.Y))))
+	w := dr.Winkel * math.Pi / 180
+	return fuss.Plus(document.Pt(math.Sin(w), -math.Cos(w)).Mal(s.drehAbstandPx())), fuss, true
+}
+
+// drehgriffTrifft meldet, ob der Fensterpunkt p den Drehgriff trifft.
+func (s *Sitzung) drehgriffTrifft(p document.Punkt) bool {
+	g, _, ok := s.Drehgriff()
+	return ok && p.Minus(g).Laenge() <= s.drehgriffToleranz()
+}
+
+// drehMitteFenster ist die Mitte der Drehung von o in Fensterpunkten.
+func (s *Sitzung) drehMitteFenster(o document.Objekt) document.Punkt {
+	m, _ := document.DrehMitte(o)
+	return s.Abb.ZuFenster(s.D.ZuAnsicht(m))
+}
+
+// winkelUm ist der Winkel von p um m in Grad im Uhrzeigersinn (y nach unten).
+func winkelUm(p, m document.Punkt) float64 {
+	return math.Atan2(p.Y-m.Y, p.X-m.X) * 180 / math.Pi
+}
+
+// beginneDrehen beginnt den Zug am Drehgriff (aus druecken); false, wenn der Druck den Griff nicht trifft.
+func (s *Sitzung) beginneDrehen(p document.Punkt) bool {
+	if !s.drehgriffTrifft(p) {
+		return false
+	}
+	o, _ := s.drehgriffObjekt()
+	if s.D.BeginneZug(o.Kennung()) != nil {
+		return false
+	}
+	s.zug, s.startObj = zugDrehen, o
+	s.drehStart = winkelUm(p, s.drehMitteFenster(o))
+	s.drehWinkel = document.WinkelVon(o)
+	return true
+}
+
+// drehRasten rastet den Winkel w (Grad) ein: mit Umschalt auf DrehRaster, sonst nahe einem Vielfachen von 90° auf
+// DrehFang, außer Alt ist gedrückt (ADR-0062 Punkt 5).
+func (s *Sitzung) drehRasten(w float64) float64 {
+	if s.Umschalt {
+		return math.Round(w/DrehRaster) * DrehRaster
+	}
+	if r := math.Round(w/90) * 90; !s.alt && math.Abs(w-r) <= DrehFang {
+		return r
+	}
+	return w
+}
+
+// zieheDrehung führt den Zug am Drehgriff zum Fensterpunkt p: Winkel beim Druck plus der überstrichene Winkel um die
+// Mitte, eingerastet; das Objekt vom Zugbeginn wird gedreht (die Spitze einer Sprechblase wandert mit).
+func (s *Sitzung) zieheDrehung(p document.Punkt) {
+	w0 := document.WinkelVon(s.startObj)
+	w := document.NormDrehung(s.drehRasten(w0 + winkelUm(p, s.drehMitteFenster(s.startObj)) - s.drehStart))
+	s.drehWinkel = w
+	neu := s.startObj
+	if d := w - w0; d != 0 {
+		neu, _ = document.DreheUm(s.startObj, d)
+	}
+	_ = s.D.ZugSetze(neu)
+}
+
+// DrehWinkel liefert während des Ziehens am Drehgriff den Winkel (Fußzeile); false sonst.
+func (s *Sitzung) DrehWinkel() (float64, bool) {
+	return s.drehWinkel, s.zug == zugDrehen && s.bewegt
+}
+
+// drehZeiger ist der Größen-Zeiger des Griffs art an einem um w Grad gedrehten Objekt: der nächste der vier
+// Pfeilzeiger zur gedrehten Richtung des Griffs (ADR-0062 Punkt 5). Punktgriffe behalten ihren Zeiger.
+func drehZeiger(art GriffArt, w float64) ZeigerArt {
+	z := griffZeiger(art)
+	basis := map[ZeigerArt]float64{ZeigerOW: 0, ZeigerNWSO: 45, ZeigerNS: 90, ZeigerNOSW: 135}
+	b, ok := basis[z]
+	if !ok || w == 0 {
+		return z
+	}
+	a := math.Mod(math.Mod(b+w, 180)+180, 180)
+	stufe := int(math.Round(a/45)) % 4
+	return []ZeigerArt{ZeigerOW, ZeigerNWSO, ZeigerNS, ZeigerNOSW}[stufe]
+}

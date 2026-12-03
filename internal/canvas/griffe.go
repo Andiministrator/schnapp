@@ -47,6 +47,15 @@ type Griff struct {
 // rechts in der Mitte seines Schilds je einen Griff für die feste Breite (ADR-0021 Nachtrag 30 Punkt 4), eine
 // Sprechblase (Text mit Spitze) dazu den an der Spitze.
 func Griffe(o document.Objekt) []Griff {
+	if dr := document.DrehungVon(o); !dr.Null() {
+		// Gedreht (ADR-0062 Punkt 5): die Griffe des ungedrehten Objekts an die gedrehten Orte; die Spitze einer
+		// Sprechblase liegt im lokalen Text zurückgedreht und kommt so wieder an ihren Ort im Original.
+		gs := Griffe(document.Lokal(o))
+		for i := range gs {
+			gs[i].Ort = dr.Gedreht(gs[i].Ort)
+		}
+		return gs
+	}
 	switch v := o.(type) {
 	case document.Text:
 		var r []Griff
@@ -97,6 +106,9 @@ func GriffTreffer(o document.Objekt, p document.Punkt, toleranz float64) (GriffA
 // Die Oberfläche wendet ZieheGriff während eines Zugs immer auf das Objekt vom Zugbeginn an, nicht auf das Zwischen-
 // ergebnis — so bleibt ein Griff derselbe, auch wenn der Kasten beim Überziehen umklappt.
 func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Objekt {
+	if dr := document.DrehungVon(o); !dr.Null() {
+		return zieheGriffGedreht(o, dr, art, p)
+	}
 	switch v := o.(type) {
 	case document.Text:
 		switch {
@@ -159,6 +171,62 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 	return o
 }
 
+// gegenGriff ist der Griff gegenüber von art (Ecke ↔ Ecke, Seite ↔ Seite); 0 für Punktgriffe.
+func gegenGriff(art GriffArt) GriffArt {
+	return map[GriffArt]GriffArt{GriffNW: GriffSO, GriffSO: GriffNW, GriffNO: GriffSW, GriffSW: GriffNO,
+		GriffN: GriffS, GriffS: GriffN, GriffO: GriffW, GriffW: GriffO}[art]
+}
+
+// zieheGriffGedreht ist ZieheGriff an einem um dr gedrehten Objekt (ADR-0062 Punkt 5): Die Größe ändert sich im
+// ungedrehten Rahmen (der Punkt wird zurückgedreht), und danach wird das Objekt so verschoben, dass der
+// gegenüberliegende Griff im Bild stehen bleibt — mit der neuen Größe wandert die Mitte, um die es dreht. Die Spitze
+// einer Sprechblase ist ein Punkt im Original und wird direkt gesetzt.
+func zieheGriffGedreht(o document.Objekt, dr document.Drehung, art GriffArt, p document.Punkt) document.Objekt {
+	if t, ok := o.(document.Text); ok && art == GriffSpitze && t.Spitze != nil {
+		sp := p // neuer Zeiger: der alte gehört dem Stand vor dem Zug
+		t.Spitze = &sp
+		return t
+	}
+	l := document.Lokal(o)
+	// Der Ort, der stehen bleibt (lokal): der Gegengriff; beim Text die obere Ecke der Gegenseite (die Oberkante bleibt
+	// beim Umbruch stehen, die Mitte der Seite nicht). Seine lokalen Koordinaten ändert der Griff nicht, auch wenn der
+	// Rahmen beim Überziehen umklappt und der Punkt danach anders heißt.
+	fest, festDa := document.Punkt{}, false
+	if g := gegenGriff(art); g != 0 {
+		for _, gr := range Griffe(l) {
+			if gr.Art == g {
+				fest, festDa = gr.Ort, true
+			}
+		}
+		if t, ist := l.(document.Text); ist && festDa {
+			fest.Y = t.Grenzen().Min.Y
+		}
+	}
+	neuL := ZieheGriff(l, art, dr.Lokal(p))
+	neu, ok := document.MitDrehung(neuL, dr.Winkel)
+	if !ok {
+		return o
+	}
+	if t, ist := neu.(document.Text); ist && t.Spitze != nil {
+		sp := *o.(document.Text).Spitze // die Spitze bleibt im Original, wo sie war
+		t.Spitze = &sp
+		neu = t
+	}
+	if !festDa {
+		return neu
+	}
+	// Wo der feste Ort jetzt stünde: lokal unverändert, aber um die neue Mitte gedreht. Der Unterschied zum alten Ort im
+	// Bild ist die Verschiebung.
+	d := dr.Gedreht(fest).Minus(document.DrehungVon(neu).Gedreht(fest))
+	if t, ist := neu.(document.Text); ist && t.Spitze != nil {
+		sp := *t.Spitze // Verschiebe nähme die Spitze mit; sie bleibt
+		v := Verschiebe(t, d).(document.Text)
+		v.Spitze = &sp
+		return v
+	}
+	return Verschiebe(neu, d)
+}
+
 // zieheGriff ist ZieheGriff in der Ansicht der Sitzung: Bei der Lupe folgen Größe und Seitenverhältnis der Quelle in
 // der Ansicht (ADR-0033 Nachtrag 2 Punkt 2); ZieheGriff allein kennt keine Ansicht und nimmt die Quelle im Original.
 func (s *Sitzung) zieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Objekt {
@@ -206,6 +274,9 @@ func (s *Sitzung) seitengriffGilt(sel document.Objekt, art GriffArt, q document.
 	t, ok := sel.(document.Text)
 	if !ok || (art != GriffW && art != GriffO) {
 		return true
+	}
+	if dr := document.DrehungVon(t); !dr.Null() { // im ungedrehten Rahmen (ADR-0062 Punkt 5)
+		t, q = document.Lokal(t).(document.Text), dr.Lokal(q)
 	}
 	g := t.Grenzen()
 	if q.X <= g.Min.X || q.X >= g.Max.X || q.Y <= g.Min.Y || q.Y >= g.Max.Y {
