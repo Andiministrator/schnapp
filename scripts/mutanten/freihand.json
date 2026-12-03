@@ -140,8 +140,8 @@
     "name": "FH20 tools.ini ohne freehand",
     "datei": "internal/settings/werkzeugstile.go",
     "paket": "./internal/settings",
-    "alt": "\t\treturn []string{\"color\", \"width\", \"line_style\", \"freehand\", \"shadow_on\", \"shadow\"}",
-    "neu": "\t\treturn []string{\"color\", \"width\", \"line_style\", \"shadow_on\", \"shadow\"}"
+    "alt": "\t\treturn []string{\"color\", \"width\", \"line_style\", \"freehand\", \"shadow_on\", \"shadow\", \"more_options\"}",
+    "neu": "\t\treturn []string{\"color\", \"width\", \"line_style\", \"shadow_on\", \"shadow\", \"more_options\"}"
   },
   {
     "name": "FH21 Werkzeugstil übernimmt freehand nicht",

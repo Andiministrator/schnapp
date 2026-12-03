@@ -687,3 +687,34 @@ sehen wollte.
     Bibliotheksansicht. Esc bei laufender Texteingabe schließt zuerst die Überlagerung, der Text bleibt (Stufen).
     Tests `TestUeberlagerungTextBereich`, `TestLeertasteUeberschriftHinterUebersicht`, `TestUmbenennenSchmalUeberlagerung`,
     `TestUeberlagerungWechselSchliesst`, Mutanten FK30–FK35.
+
+## Nachtrag 18 (03.12.2026): Kästchen „More options“ je Werkzeug (Karte #371)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Andi, 27.11.2026, Antwort „a“ auf Nachtrag 13 Punkt 4: ein Kästchen je
+Werkzeug, das seltene Einstellungen ein- und ausblendet, damit die Leiste kürzer wird. Muster
+`tmp/sprint14/muster371/muster.png` abgenommen am 03.12.2026; das Kästchen steht nach Andis Hinweis am Ende des
+Werkzeug-Abschnitts, nicht im Abschnitt Farbe.
+
+1. **Name:** „More options“ / „Mehr Optionen“. „Erweitert“ heißt schon der Bereich unter der Palette im Abschnitt Farbe;
+   zwei gleiche Namen mit verschiedener Wirkung verwirren.
+2. **Ort:** letzte Zeile des Werkzeug-Abschnitts, nach Vergrößerung und vor dem Hinweis und dem Abschnitt Farbe. Ein
+   Kästchen wie „Fixed width“ (`zeichneKaestchen`), `internal/ui/mehroptionen.go`; in der Fokusfahrt nach „Fixed width“.
+3. **Selten sind:** Strichart (Pfeil, Kasten, Ellipse, Lupe, Textmarker, Freihand, Spotlight), die Spitze am Anfang des
+   Pfeils, Unterstrichen und Durchgestrichen (Fett und Kursiv bleiben), die Ausrichtung, „Fixed width“ eines gewählten
+   Texts, die Form der Lupe. Beim Spotlight bleibt die Form sichtbar: Sie ist die Sache selbst (ADR-0053 Punkt 7).
+4. **Je Werkzeug, Voreinstellung aus:** Das Kästchen zeigt sich nur bei Werkzeugen mit seltenen Einstellungen (Strich
+   oder Text). Sein Zustand ist Teil des Stils je Werkzeug (`canvas.Stil.MehrOptionen`, Text und Sprechblase teilen
+   sich einen); bei einer Auswahl gilt das Werkzeug des Objekts (bei mehreren das der Hauptauswahl). Gemerkt in
+   `tools.ini` als `more_options = yes|no` (`settings.WerkzeugStil.MehrOptionen`). Kein Rückgängig-Schritt, keine
+   Angabe am Objekt; Schnellstile tragen ihn nicht. Es wirkt auch während des Speicherns (Bedienung, kein Bearbeiten).
+5. **Logik ohne Gio:** `canvas.SeitenInhalt` trägt `MehrOptionen`, `Mehr` und die seltenen Zeilen `Strichart`,
+   `KopfAnfang`, `TextSelten`; ist `Mehr` aus, sind sie sowie `FesteBreite` und (bei der Lupe) `Lupenform` aus.
+   Schalten über `Sitzung.SchalteMehrOptionen`.
+6. **Bewusste Grenze:** Eine ausgeblendete Einstellung wirkt weiter. Ein gestrichelter Pfeil bleibt gestrichelt, auch
+   wenn die Leiste die Strichart nicht zeigt; das Bild zeigt sie.
+7. **Folgen für Drehbücher:** Sichtproben mit festen Leistenkoordinaten unter Pfeil, Text oder Lupe (etwa
+   `pfeilform-351.txt`, `textfeld-320.txt`, `lupenform-322.txt`) brauchen jetzt erst einen Klick auf das Kästchen;
+   sie werden beim nächsten Lauf nachgezogen (fahren, nicht umrechnen). Neue Sichtprobe
+   `scripts/drehbuecher/mehr-optionen-371.txt`.
+8. **Prüfung:** `TestMehrOptionenJeWerkzeug`, `TestMehrOptionenBeiAuswahl` (canvas), `TestMehrOptionenKaestchen` (ui),
+   Fokusfahrt in `TestTabFolgtDerReihenfolgeDerFussfelder`; Mutanten `scripts/mutanten/mehr-optionen.json`.

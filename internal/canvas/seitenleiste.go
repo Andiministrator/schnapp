@@ -47,6 +47,11 @@ type SeitenInhalt struct {
 	// Abschnitte sind die aller gewählten Arten (ADR-0039 Nachtrag 4 Punkt 4); Werkzeug ist das der Hauptauswahl.
 	Anzahl  int
 	Hinweis SeitenHinweis
+	// Kästchen „More options“ (ADR-0031 Nachtrag 18, Karte #371): MehrOptionen zeigt es (das Werkzeug hat seltene
+	// Einstellungen), Mehr ist sein Zustand. Strichart, KopfAnfang und TextSelten (Unterstrichen, Durchgestrichen,
+	// Ausrichtung) sind die seltenen Zeilen; ist Mehr aus, sind sie, FesteBreite und die Form der Lupe aus.
+	MehrOptionen, Mehr                bool
+	Strichart, KopfAnfang, TextSelten bool
 }
 
 // objektWerkzeug ist das Werkzeug, das o zeichnet (false: keines, etwa eine unbekannte Art).
@@ -107,6 +112,34 @@ func formWerkzeug(w Werkzeug) bool { return w == WerkzeugLupe || w == WerkzeugSp
 // Seitenleiste liefert den Inhalt der rechten Leiste. Ein gewähltes Objekt geht dem Werkzeug vor: Seine Farbe ändert
 // die Farbwahl (SetzeFarbe färbt es um). Ohne Objekt zeigt Auswählen keine Farbe, denn sie wirkte auf nichts.
 func (s *Sitzung) Seitenleiste() SeitenInhalt {
+	i := s.seitenleisteRoh()
+	i.Strichart, i.KopfAnfang, i.TextSelten = i.Strich, i.Pfeilform, i.Text
+	i.MehrOptionen = i.Strich || i.Text
+	if !i.MehrOptionen {
+		return i
+	}
+	i.Mehr = s.stilVon(i.Werkzeug).MehrOptionen
+	if !i.Mehr {
+		i.Strichart, i.KopfAnfang, i.TextSelten, i.FesteBreite = false, false, false, false
+		if i.Werkzeug == WerkzeugLupe { // beim Spotlight ist die Form die Sache selbst (ADR-0053 Punkt 7)
+			i.Lupenform = false
+		}
+	}
+	return i
+}
+
+// SchalteMehrOptionen schaltet das Kästchen „More options“ des Werkzeugs, dessen Einstellungen die Leiste zeigt (bei
+// einer Auswahl das des Objekts); gemerkt im Stil des Werkzeugs (tools.ini), kein Rückgängig-Schritt.
+func (s *Sitzung) SchalteMehrOptionen() {
+	i := s.seitenleisteRoh()
+	if !i.Strich && !i.Text {
+		return
+	}
+	s.aendereStil(i.Werkzeug, func(z *Stil) { z.MehrOptionen = !z.MehrOptionen })
+}
+
+// seitenleisteRoh ist der Inhalt der Leiste ohne die Regeln des Kästchens „More options“.
+func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 	if s.Auswahl != 0 {
 		if o, ok := s.D.Objekt(s.Auswahl); ok {
 			if w, ok := objektWerkzeug(o); ok {

@@ -143,6 +143,7 @@ func TestTextfeldKaestchen(t *testing.T) {
 		t.Fatal("ohne Auswahl wirkt das Kästchen")
 	}
 	s.waehleNur(id)
+	s.SchalteMehrOptionen() // „Fixed width“ ist eine seltene Einstellung (ADR-0031 Nachtrag 18)
 	if _, an := s.FesteBreite(); an || !s.KannFesteBreite() || !s.Seitenleiste().FesteBreite {
 		t.Fatalf("gewählter freier Text: an %v, kann %v, Leiste %v", an, s.KannFesteBreite(), s.Seitenleiste().FesteBreite)
 	}

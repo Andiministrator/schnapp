@@ -19,6 +19,8 @@ import (
 // gewählte Objekt als einen Rückgängig-Schritt. Der Name steht im Feld und in der Statuszeile.
 func TestStrichartKlappfeld(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	l.setle()
 	if !l.e.strichart.rahm.Empty() {
 		t.Fatal("Strichart an einem gewählten Text")

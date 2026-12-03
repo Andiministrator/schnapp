@@ -554,6 +554,8 @@ func TestPaletteNamensfeldEndetBeimEinklappen(t *testing.T) {
 // Nebenbefund zu K-8: Auch an der Strichart öffnet die Leertaste die Liste wie Enter.
 func TestStrichartLeertaste(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	l.e.s.Auswahl = 0
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugKasten)
 	l.setle()

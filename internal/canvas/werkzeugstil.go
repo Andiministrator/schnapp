@@ -185,7 +185,7 @@ func (s *Sitzung) WerkzeugStile() []settings.WerkzeugStil {
 				Schatten: st.Schatten},
 			Strichart: st.Strichart, KopfEnde: st.KopfEnde, KopfAnfang: st.KopfAnfang.Art(), Eckradius: st.Eckradius,
 			Freihand: st.Freihand, Lupenform: st.Lupenform, Blasenform: st.Blasenform,
-			Stempel: st.Stempel, Stempelgroesse: st.Stempelgroesse,
+			Stempel: st.Stempel, Stempelgroesse: st.Stempelgroesse, MehrOptionen: st.MehrOptionen,
 		})
 	}
 	return r
@@ -255,6 +255,9 @@ func (s *Sitzung) SetzeWerkzeugStile(liste []settings.WerkzeugStil) {
 		}
 		if gilt("end_head") {
 			st.KopfEnde = e.KopfEnde
+		}
+		if gilt("more_options") {
+			st.MehrOptionen = e.MehrOptionen
 		}
 		if gilt("freehand") && w == WerkzeugTextmarker {
 			st.Freihand = e.Freihand

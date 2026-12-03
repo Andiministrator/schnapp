@@ -397,6 +397,9 @@ msgstr "Sprechblase"
 msgid "Tail"
 msgstr "Spitze"
 
+msgid "More options"
+msgstr "Mehr Optionen"
+
 msgid "Fixed width"
 msgstr "Feste Breite"
 

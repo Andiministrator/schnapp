@@ -2966,6 +2966,10 @@ msgid_plural "%d captures selected — Del moves them to the trash, Esc clears t
 msgstr[0] ""
 msgstr[1] ""
 
+#: internal/ui/mehroptionen.go
+msgid "More options"
+msgstr ""
+
 #: internal/ui/menue.go
 msgid "Seam style: wave"
 msgstr ""

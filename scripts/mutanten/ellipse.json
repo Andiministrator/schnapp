@@ -178,7 +178,7 @@
     "name": "EL26 tools.ini ohne Ellipse",
     "datei": "internal/settings/werkzeugstile.go",
     "paket": "./internal/settings",
-    "alt": "\tcase ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)\n\t\treturn []string{\"color\", \"fill\", \"width\", \"line_style\", \"shadow_on\", \"shadow\"}\n",
+    "alt": "\tcase ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)\n\t\treturn []string{\"color\", \"fill\", \"width\", \"line_style\", \"shadow_on\", \"shadow\", \"more_options\"}\n",
     "neu": ""
   },
   {

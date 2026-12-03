@@ -167,6 +167,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.lupeAuswerten(gtx)
 	e.spitzeAuswerten(gtx)
 	e.festeBreiteAuswerten(gtx)
+	e.mehrOptionenAuswerten(gtx)
 	e.freihandAuswerten(gtx)
 	e.schattenAuswerten(gtx)
 	e.effektAuswerten(gtx)
@@ -232,6 +233,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	k := &e.seite
 	k.kopf, k.farbeGezeigt, k.sw.gezeigt = "", false, false
 	e.spitze.rahmen, e.frei.rahmen, e.feld.rahmen = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	e.mehr.rahmen = image.Rectangle{}
 	e.schattenL.leeren()
 	e.effektL.leeren()
 	e.pfeilform.rahm, e.pfeilform.hinweis = [2]image.Rectangle{}, ""
@@ -308,7 +310,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		y += hoch + gtx.Dp(10)
 	}
 	if inhalt.Text { // Schrift, Größe, Stil, Ausrichtung (ADR-0031 Nachtrag 6)
-		y = e.zeichneSchriftwahl(gtx, x, y, breite, spalte) + gtx.Dp(10)
+		y = e.zeichneSchriftwahl(gtx, x, y, breite, spalte, inhalt.TextSelten) + gtx.Dp(10)
 	}
 	if inhalt.Spitze { // Schalter „Spitze“ (ADR-0021 Nachtrag 13 Punkt 6)
 		y = e.zeichneSpitze(gtx, x, y, spalte)
@@ -356,10 +358,12 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		e.textMittig(gtx, k.strichText, 13, farbeText, wert)
 		y += hoch + gtx.Dp(6)
 		y = e.zeichneStrichRegler(gtx, x, y, breite) + gtx.Dp(10)
-		y = e.zeichneStrichart(gtx, x, y, breite, spalte) // Pfeil, Kasten, Lupe (ADR-0021 Nachtrag 25)
+		if inhalt.Strichart { // Pfeil, Kasten, Lupe (ADR-0021 Nachtrag 25); selten (ADR-0031 Nachtrag 18)
+			y = e.zeichneStrichart(gtx, x, y, breite, spalte)
+		}
 	}
 	if inhalt.Pfeilform { // Spitzenart und Enden (ADR-0021 Nachtrag 19)
-		y = e.zeichnePfeilform(gtx, x, y, breite, spalte)
+		y = e.zeichnePfeilform(gtx, x, y, breite, spalte, inhalt.KopfAnfang)
 	}
 	if inhalt.Freihand { // freier Textmarker (ADR-0049 Punkt 5)
 		y = e.zeichneFreihand(gtx, x, y, spalte)
@@ -369,6 +373,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Vergroesserung { // gewählte Lupe (ADR-0033 Punkt 8)
 		y = e.zeichneVergroesserung(gtx, x, y, spalte)
+	}
+	if inhalt.MehrOptionen { // am Ende des Werkzeug-Abschnitts (ADR-0031 Nachtrag 18)
+		y = e.zeichneMehrOptionen(gtx, x, y, breite, inhalt.Mehr)
 	}
 	if t := seitenHinweisText(inhalt.Hinweis); t != "" {
 		y += e.seiteText(gtx, t, 12, farbeNebentext, image.Pt(x, y), breite, 4)

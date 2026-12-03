@@ -152,6 +152,9 @@ type Stil struct {
 	// Zeichen und Kantenlänge neuer Stempel (ADR-0052 Punkt 7).
 	Stempel        string
 	Stempelgroesse float64
+	// MehrOptionen zeigt in der rechten Leiste die seltenen Einstellungen des Werkzeugs (ADR-0031 Nachtrag 18); nur
+	// Bedienung, kein Teil eines Objekts.
+	MehrOptionen bool
 }
 
 // StandardStil ist die Voreinstellung (ADR-0021 Punkt 4, Strich seit Nachtrag 16).

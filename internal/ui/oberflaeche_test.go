@@ -354,6 +354,8 @@ func TestKlickInDieMenuezeileSchliesstListe(t *testing.T) {
 // rechts: erst Farbe, dann Zoom.
 func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1200)) // hoch genug für Schnellstile (ADR-0037), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
+	mehrOptionenAn(l.e.s)                        // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	// Vom letzten Werkzeug aus (das Farbpaar links entfällt bei offener Leiste, ADR-0031 Nachtrag 17 Punkt 8).
 	l.fokusiere(&l.e.knoepfe.stauchen)
 	// Zuerst der Abschnitt Schnellstile (ADR-0037): Überschrift, die Kacheln, „+“.
@@ -391,6 +393,12 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	l.setle()
 	if !l.fokus(&l.e.feld.knopf) {
 		t.Fatalf("Tab nach Spitze: Fokus nicht auf dem Kästchen Fixed width (%s)", menueFokusName(l))
+	}
+	// Am Ende des Werkzeug-Abschnitts das Kästchen „More options“ (ADR-0031 Nachtrag 18).
+	l.r.MoveFocus(key.FocusForward)
+	l.setle()
+	if !l.fokus(&l.e.mehr.knopf) {
+		t.Fatalf("Tab nach Fixed width: Fokus nicht auf More options (%s)", menueFokusName(l))
 	}
 	// Der Schalter „Shadow“ steht seit ADR-0031 Nachtrag 17 Punkt 5 als Kästchen im Kopf der Farbe.
 	// Die Überschrift „Farbe“ klappt den Abschnitt ein und aus (ADR-0032 Punkt 6).

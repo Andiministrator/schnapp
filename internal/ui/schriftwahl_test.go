@@ -105,6 +105,8 @@ func TestSchriftListeTastatur(t *testing.T) {
 // Rückgängig-Schritt; eine fehlende Familie steht mit „(missing)“ im Feld.
 func TestSchriftGroesseStilAusrichtung(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	sw := &l.e.seite.sw
 	vor := l.e.s.D.Stand()
 	l.klick(mittenPunkt(sw.grRahmen[1])) // 12 → 14

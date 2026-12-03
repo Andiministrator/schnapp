@@ -282,7 +282,7 @@ func (e *editor) schriftAuswerten(gtx layout.Context) {
 }
 
 // zeichneSchriftwahl zeichnet den Abschnitt ab y und liefert das neue y.
-func (e *editor) zeichneSchriftwahl(gtx layout.Context, x, y, breite, spalte int) int {
+func (e *editor) zeichneSchriftwahl(gtx layout.Context, x, y, breite, spalte int, selten bool) int {
 	sw := &e.seite.sw
 	sw.gezeigt = true
 	st := e.s.AktuellerTextStil()
@@ -333,15 +333,23 @@ func (e *editor) zeichneSchriftwahl(gtx layout.Context, x, y, breite, spalte int
 	e.textMittig(gtx, sw.grText, 13, farbeText, wert)
 	y += hoch + gtx.Dp(8)
 
-	// Stil: F K U S.
+	// Stil: F K, mit „More options“ auch U S (ADR-0031 Nachtrag 18).
 	e.seiteText(gtx, i18n.T("Style"), 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
 	q, abst := gtx.Dp(26), gtx.Dp(4)
-	for j, a := range stilArten {
+	sw.stilRahmen, sw.ausrRahmen = [4]image.Rectangle{}, [3]image.Rectangle{}
+	arten := stilArten
+	if !selten {
+		arten = stilArten[:2]
+	}
+	for j, a := range arten {
 		r := image.Rect(x+spalte+j*(q+abst), y, x+spalte+j*(q+abst)+q, y+hoch)
 		sw.stilRahmen[j] = r
 		e.knopfFlaeche(gtx, &sw.stil[j], r, st.An(a), true)
 		e.zeichneStilBuchstabe(gtx, a, r)
 		e.knopfAn(gtx, &sw.stil[j], r)
+	}
+	if !selten {
+		return y + hoch
 	}
 	y += hoch + gtx.Dp(8)
 

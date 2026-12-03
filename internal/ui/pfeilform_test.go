@@ -23,6 +23,8 @@ func stelleDerArt(k document.Kopfart) int { return slices.Index(document.Kopfart
 // gewählten Pfeil als einen Rückgängig-Schritt. Der Name steht im Feld und in der Statuszeile.
 func TestPfeilformKlappfelder(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	l.setle()
 	if !l.e.pfeilform.rahm[0].Empty() {
 		t.Fatal("Pfeilform an einem gewählten Text")

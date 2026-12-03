@@ -1,0 +1,107 @@
+[
+  {
+    "name": "MO1 Kästchen bei jedem Werkzeug (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\ti.MehrOptionen = i.Strich || i.Text\n",
+    "neu": "\ti.MehrOptionen = true\n"
+  },
+  {
+    "name": "MO2 seltene Zeilen auch ohne Kästchen (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !i.Mehr {\n\t\ti.Strichart, i.KopfAnfang",
+    "neu": "\tif false {\n\t\ti.Strichart, i.KopfAnfang"
+  },
+  {
+    "name": "MO3 Feste Breite nicht selten (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "i.TextSelten, i.FesteBreite = false, false, false, false",
+    "neu": "i.TextSelten = false, false, false"
+  },
+  {
+    "name": "MO4 Form des Spotlights versteckt (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif i.Werkzeug == WerkzeugLupe { // beim Spotlight",
+    "neu": "\t\tif true { // beim Spotlight"
+  },
+  {
+    "name": "MO5 Form der Lupe nicht selten (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ti.Lupenform = false\n",
+    "neu": "\t\t\t_ = i.Lupenform\n"
+  },
+  {
+    "name": "MO6 Zustand nicht je Werkzeug (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\ti.Mehr = s.stilVon(i.Werkzeug).MehrOptionen",
+    "neu": "\ti.Mehr = s.Stil.MehrOptionen"
+  },
+  {
+    "name": "MO7 Schalten ohne seltene Einstellungen (Karte #371)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !i.Strich && !i.Text {\n\t\treturn\n\t}\n\ts.aendereStil",
+    "neu": "\ts.aendereStil"
+  },
+  {
+    "name": "MO8 tools.ini liest more_options nicht (Karte #371)",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tst.MehrOptionen = e.MehrOptionen\n",
+    "neu": ""
+  },
+  {
+    "name": "MO9 tools.ini schreibt more_options nicht (Karte #371)",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": ", MehrOptionen: st.MehrOptionen,",
+    "neu": ","
+  },
+  {
+    "name": "MO10 Klick schaltet nicht (Karte #371)",
+    "datei": "internal/ui/mehroptionen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.s.SchalteMehrOptionen()\n",
+    "neu": ""
+  },
+  {
+    "name": "MO11 Strichart immer gezeichnet (Karte #371)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif inhalt.Strichart { // Pfeil",
+    "neu": "\t\tif inhalt.Strich { // Pfeil"
+  },
+  {
+    "name": "MO12 Anfang des Pfeils immer gezeichnet (Karte #371)",
+    "datei": "internal/ui/pfeilform.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif j == 0 && !mitAnfang {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "MO13 Unterstrichen immer gezeichnet (Karte #371)",
+    "datei": "internal/ui/schriftwahl.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tarten = stilArten[:2]\n",
+    "neu": ""
+  },
+  {
+    "name": "MO14 Ausrichtung immer gezeichnet (Karte #371)",
+    "datei": "internal/ui/schriftwahl.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !selten {\n\t\treturn y + hoch\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "MO15 Kästchen nicht gezeichnet (Karte #371)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ty = e.zeichneMehrOptionen(gtx, x, y, breite, inhalt.Mehr)\n",
+    "neu": ""
+  }
+]

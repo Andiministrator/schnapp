@@ -108,12 +108,15 @@ func (e *editor) pfeilformAuswerten(gtx layout.Context) {
 }
 
 // zeichnePfeilform zeichnet Überschrift und die beiden Felder bei y und liefert das neue y.
-func (e *editor) zeichnePfeilform(gtx layout.Context, x, y, breite, spalte int) int {
+func (e *editor) zeichnePfeilform(gtx layout.Context, x, y, breite, spalte int, mitAnfang bool) int {
 	k := &e.pfeilform
 	anfang, ende := e.s.Pfeilform()
 	y += e.seiteText(gtx, i18n.T("Arrow style"), 12, farbeNebentext, image.Pt(x, y), breite, 1) + gtx.Dp(4)
 	hoch := gtx.Dp(28)
 	for j, art := range []document.Kopfart{anfang, ende} {
+		if j == 0 && !mitAnfang { // seltene Einstellung (ADR-0031 Nachtrag 18)
+			continue
+		}
 		titel := i18n.TK("arrow end", "Start")
 		if j == 1 {
 			titel = i18n.TK("arrow end", "End")

@@ -343,6 +343,8 @@ func TestEditorAuswahlrahmenSprechblase(t *testing.T) {
 // Nachtrag 30 Punkt 5); ohne gewählten Text fehlt es.
 func TestFesteBreiteKaestchen(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugAuswahl)
 	l.e.s.Auswahl = 0
 	l.setle()

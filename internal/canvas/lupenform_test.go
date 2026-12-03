@@ -14,6 +14,10 @@ import (
 func TestLupenformWerkzeugUndAuswahl(t *testing.T) {
 	s, _, _ := sitzung(t)
 	s.SetzeWerkzeug(WerkzeugLupe)
+	if s.Seitenleiste().Lupenform { // seltene Einstellung der Lupe (ADR-0031 Nachtrag 18)
+		t.Fatal("Form ohne „More options“")
+	}
+	s.SchalteMehrOptionen()
 	if !s.Seitenleiste().Lupenform || s.Lupenform() != document.LupeRechteck {
 		t.Fatalf("Leiste %+v, Form %v", s.Seitenleiste(), s.Lupenform())
 	}
@@ -106,6 +110,7 @@ func TestLupenformMehrere(t *testing.T) {
 	if !s.WaehleAlle() {
 		t.Fatal("nichts gewählt")
 	}
+	s.SchalteMehrOptionen() // ADR-0031 Nachtrag 18
 	if !s.Seitenleiste().Lupenform {
 		t.Error("Leiste ohne Lupenform bei mehreren mit Lupe")
 	}

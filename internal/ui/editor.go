@@ -385,6 +385,7 @@ type editor struct {
 	// spitze: Schalter „Spitze“ der rechten Leiste (ADR-0021 Nachtrag 13, spitze.go).
 	spitze spitzenLeiste
 	feld   breitenLeiste  // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
+	mehr   mehrLeiste     // Kästchen „More options“ (ADR-0031 Nachtrag 18)
 	frei   freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
 	// schattenL: Einzelheiten des Schattens unter „▸“ der Zeile Schatten (ADR-0021 Nachtrag 26 Punkt 7, ADR-0031 Nachtrag 17 Punkt 5, schattenleiste.go).
 	schattenL schattenLeiste
@@ -3174,7 +3175,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.seite.alle()...)
 	alle = append(alle, e.ebenen.alleKnoepfe()...)
 	alle = append(alle, e.lupe.alle()...)
-	alle = append(alle, &e.spitze.knopf, &e.feld.knopf, &e.frei.knopf)
+	alle = append(alle, &e.spitze.knopf, &e.feld.knopf, &e.frei.knopf, &e.mehr.knopf)
 	alle = append(alle, e.schattenL.alle()...)
 	alle = append(alle, e.effektL.alle()...)
 	alle = append(alle, e.strichart.alle()...)

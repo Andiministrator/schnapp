@@ -79,6 +79,8 @@ func TestEditorZeichnetLupenformWieRenderer(t *testing.T) {
 // Lupe als einen Rückgängig-Schritt, die Statuszeile nennt die Form; bei anderen Objekten fehlt der Abschnitt.
 func TestLupenformLeiste(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	mehrOptionenAn(l.e.s) // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
+	l.setle()
 	if !l.e.lupenform.rahmen[0].Empty() {
 		t.Fatal("Form beim gewählten Text sichtbar")
 	}

@@ -50,6 +50,8 @@ type WerkzeugStil struct {
 	// Stempel: Name des Zeichens und Kantenlänge (ADR-0052 Punkt 7); ob das Zeichen bekannt ist, prüft canvas.
 	Stempel        string
 	Stempelgroesse float64
+	// MehrOptionen: Kästchen „More options“ der rechten Leiste an (ADR-0031 Nachtrag 18).
+	MehrOptionen bool
 	// Gesetzt sind die Schlüssel, die beim Lesen gültig in der Datei standen (nil beim Schreiben: alle).
 	Gesetzt map[string]bool
 }
@@ -58,25 +60,25 @@ type WerkzeugStil struct {
 func werkzeugSchluessel(art string) []string {
 	switch art {
 	case ArtPfeil:
-		return []string{"color", "width", "line_style", "start_head", "end_head", "shadow_on", "shadow"}
+		return []string{"color", "width", "line_style", "start_head", "end_head", "shadow_on", "shadow", "more_options"}
 	case ArtKasten:
-		return []string{"color", "fill", "width", "corner_radius", "line_style", "shadow_on", "shadow"}
+		return []string{"color", "fill", "width", "corner_radius", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtText: // shape: Form der Sprechblase (ADR-0051 Punkt 6)
-		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shape", "shadow_on", "shadow"}
+		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shape", "shadow_on", "shadow", "more_options"}
 	case ArtNummer:
 		return []string{"color", "radius", "shadow_on", "shadow"}
 	case ArtLupe: // dazu die Form (ADR-0050 Punkt 9)
-		return []string{"color", "width", "line_style", "shape", "shadow_on", "shadow"}
+		return []string{"color", "width", "line_style", "shape", "shadow_on", "shadow", "more_options"}
 	case ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)
-		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow"}
+		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtTextmarker: // wie der Pfeil ohne Köpfe (ADR-0048 Punkt 5), dazu frei oder gerade (ADR-0049 Punkt 5)
-		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow"}
+		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow", "more_options"}
 	case ArtFreihand: // ADR-0049 Punkt 4
-		return []string{"color", "width", "line_style", "shadow_on", "shadow"}
+		return []string{"color", "width", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtStempel: // ADR-0052 Punkt 7
 		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}
 	case ArtSpotlight: // wie die Ellipse, dazu die Form wie bei der Lupe (ADR-0053 Punkt 7)
-		return []string{"color", "fill", "width", "line_style", "shape"} // ohne Schatten (ADR-0053 Nachtrag 1)
+		return []string{"color", "fill", "width", "line_style", "shape", "more_options"} // ohne Schatten (ADR-0053 Nachtrag 1)
 	}
 	return nil
 }
@@ -263,6 +265,12 @@ func setzeWerkzeugWert(s *WerkzeugStil, k, wert string) bool {
 			s.Freihand = b
 		}
 		return ok
+	case "more_options": // ADR-0031 Nachtrag 18
+		b, ok := janein(wert)
+		if ok {
+			s.MehrOptionen = b
+		}
+		return ok
 	case "shadow":
 		sch, ok := schattenAus(wert)
 		if ok {
@@ -317,6 +325,8 @@ func FormatWerkzeugStile(stile []WerkzeugStil) (string, error) {
 				w = jaNein(s.Schatten.An)
 			case "freehand":
 				w = jaNein(s.Freihand)
+			case "more_options":
+				w = jaNein(s.MehrOptionen)
 			case "shadow":
 				w = schattenText(s.Schatten)
 			case "color":

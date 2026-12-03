@@ -1,0 +1,29 @@
+# Sichtprobe ADR-0031 Nachtrag 18 (Karte #371): Kästchen „More options“ am Ende des Werkzeug-Abschnitts.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/mehr-optionen-371.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Vorher im Projekt: tools.ini und colors.ini im Probe-Heim entfernen (der Zustand des Kästchens und die Palette
+# verschieben die Leiste): rm -f -- tmp/probe/home/.config/schnapp/tools.ini tmp/probe/home/.config/schnapp/colors.ini
+# Bei 1600 × 1000, Skala 1.
+# Erwartet:
+#  01 Werkzeug Pfeil: Strichstärke, Regler, „Arrow style“ nur mit „End“, darunter „[ ] More options“, dann Farbe.
+#  02 Kästchen an: „Line style“ unter dem Regler, „Start“ über „End“, Kästchen angehakt und weiter unten.
+#  03 Werkzeug Text: Schrift, Größe, Stil nur F K, „Spitze“, „[ ] More options“; keine Ausrichtung.
+#  04 Kästchen an: Stil F K U S, Ausrichtung, Kästchen angehakt.
+#  05 zurück zum Pfeil: die seltenen Zeilen bleiben (je Werkzeug gemerkt).
+warte 1500
+taste Escape
+warte 200
+taste A
+warte 500
+foto 01-pfeil-aus
+klick 1325 340
+warte 400
+foto 02-pfeil-an
+taste T
+warte 500
+foto 03-text-aus
+klick 1325 365
+warte 400
+foto 04-text-an
+taste A
+warte 500
+foto 05-pfeil-wieder
