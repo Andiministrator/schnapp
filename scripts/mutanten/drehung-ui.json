@@ -60,7 +60,7 @@
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
     "alt": "return s.KannDrehungSetzen() && ok && document.WinkelVon(o) != 0",
-    "neu": "return s.KannDrehungSetzen() && ok"
+    "neu": "return s.KannDrehungSetzen() && ok && o != nil"
   },
   {
     "name": "DC10 Feld der Leiste wirkt auch bei mehreren",
@@ -74,7 +74,7 @@
     "datei": "internal/canvas/griffe.go",
     "paket": "./internal/canvas",
     "alt": "\t\t\tgs[i].Ort = dr.Gedreht(gs[i].Ort)",
-    "neu": "\t\t\t_ = dr"
+    "neu": "\t\t\t_, _ = dr, i"
   },
   {
     "name": "DG2 Gegenecke bleibt nicht stehen",
