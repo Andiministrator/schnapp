@@ -101,3 +101,51 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
 Punkt 4 nannte FormatVersion 10; die hat inzwischen der Objektrand belegt (`versionRand`, ADR-0021 Nachtrag 31,
 Karten #429/#430). Die Drehung bekommt **FormatVersion 11** (`versionDrehung`), sonst gilt Punkt 4 unverändert;
 „Dateien mit Drehung lesen nur Versionen ab 11“ (Konsequenzen).
+
+## Nachtrag 2 (03.12.2026, Teil a umgesetzt): Festlegungen bei der Umsetzung
+
+**Status:** Akzeptiert (Claude Opus 5.5, Karte #324 Teil a; Festlegungen im Rahmen von Punkt 2 bis 6, keine neue Weiche).
+
+1. **Mitte der Drehung:** Kasten und Stempel die Mitte des Bereichs, Nummer die Mitte des Kreises, Text die Mitte des
+   **Schilds** (gemessene Tinte samt Innenabstand, beim Textfeld über die feste Breite), unabhängig von der Form der
+   Blase (der Körperrahmen einer runden Blase ist zum Schild mittig, die Wolke nicht genau). Folge: Die Mitte hängt an
+   der Schriftmessung wie das Schild selbst; ein Leser mit anderer Schrift dreht um einen leicht anderen Punkt, und ein
+   geänderter Inhalt verschiebt die Mitte (die Texteingabe gedreht, Teil c, muss das berücksichtigen).
+2. **Lokal und global:** Alle Rechnungen der Gestalt (`Spitzendreieck`, `Sprechblase`, `Blasenkoerper`,
+   `Gedankenkreise`, `TextGestalt`, `StempelTeile`, `Zeilen`, `Striche`, `EllipsenUmriss`, `NeuerKastenStrich` …)
+   liefern auch für ein gedrehtes Objekt den **ungedrehten** Rahmen (beim Text mit zurückgedrehter Spitze,
+   `Text.lokal`); wer zeichnet, dreht danach mit `DrehungVon(o).Gedreht`. Global (gedreht) sind nur `Grenzen`,
+   `Huelle`, `Reichweite`, die Treffer `Enthaelt`/`ImKoerper`/`ImGedankenkreis` und die Sichtbarkeit
+   (`TextSichtbar`, `NurSpitzeSichtbar`, `EllipseSichtbar`, `ObjektSichtbar`). `document.Lokal(o)` liefert das
+   ungedrehte Objekt für Zerlegen und Export.
+3. **Spotlight:** `pruefe` lehnt ein Spotlight mit Drehung ≠ 0 ab, `DrehungVon` liefert dort immer die Nulldrehung,
+   der Leser übergeht `s:drehung` an `s:aussen="true"`, `--annotate` kennt `rotation` am Spotlight nicht.
+4. **Hüllen:** `Grenzen` der Ellipse ist die genaue Hülle der gedrehten Ellipse (Halbachsen plus halber Strich), sonst
+   die Hülle des gedrehten ungedrehten Rahmens; Nummer: Kreis vereint mit den gedrehten Ziffern. `Reichweite` gedreht
+   ist die Hülle der gedrehten Reichweite des ungedrehten Objekts (großzügig; `ObjektSichtbar` damit auch). Genau ist
+   nur, was Klartext in den Export bringt: Text, Schild, Körper, Dreieck, Kreise (`TextSichtbar`). Grenze: Eine
+   gedrehte Nummer, die nur mit der Ecke ihrer Hülle ins Bild ragt, steht mit ihrer Ziffer im SVG-Export (eine Zahl,
+   kein Text; ungedreht ist die Reichweite eng).
+5. **Sichtbarkeit:** neue Rechnung `konvexSichtbar` (je senkrechtem sichtbaren Abschnitt die Ausdehnung des konvexen
+   Vielecks gegen die waagerechten, wie `koerperSichtbar`, F-1075) für das gedrehte Rechteck der Tinte bzw. des
+   Schilds und die gedrehten Teile des Körpers; Dreieck und Kreise gedreht über die vorhandenen Rechnungen.
+   `EllipseSichtbar` gedreht bleibt konservativ: unsichtbar nur außerhalb der gedrehten Hülle oder mit allen vier
+   zurückgedrehten Ecken in der verkleinerten Ellipse.
+6. **Renderer:** Ein gedrehter eckiger Kasten läuft wie der runde über die Bereiche (`jeStueck`) statt über
+   abgebildete Ecken. Text und Ziffern kommen gedreht aus den Glyphenumrissen (`glyphUmrisse`: Ursprung, Vorschub und
+   Paarunterschneidung wie `textBaender`, Kurven in Strecken bis 0,05 px Abweichung, höchstens 64 je Kurve), gefüllt
+   mit Richtung (Löcher, nonzero), ohne die Füllungen zu zählen: Sie kosten wie ungedreht (`glyphKostenIn` je Zeile,
+   deren gedrehte Hülle sichtbar ist). Ungedrehte Objekte zeichnen unverändert (bitgleich). Vielfache von 90° rechnen
+   mit genauen Werten; um 90° gedreht ist das Bild von Kasten, Ellipse, Stempel und Kreis bitgleich zum gedrehten
+   ungedrehten Bild (`TestDrehung90WieGedrehtesBild`).
+7. **Format:** `s:drehung` am Objektelement, die Darstellung ungedreht in einer **inneren** Gruppe mit
+   `transform="rotate(W CX CY)"`, nicht am Objektelement: Dort steht der `filter` des Schattens, der in Bildrichtung
+   fallen soll (Punkt 2). Ein gedrehter Kasten wird deshalb ein `<g>` mit dem ungedrehten `<rect>`/`<ellipse>` ohne
+   Angaben darin. Der Leser rundet einen gültigen Wert auf 1/100 Grad (`NormDrehung`); ±Inf, NaN, Text und Werte
+   außerhalb (−180, 180] sind beschädigt.
+8. **`--annotate`/MCP:** `rotation` nimmt jede endliche Zahl und normiert sie (270 → −90); die Spitze einer
+   Sprechblase bleibt am angegebenen Punkt. Ein Test hält die Schlüssel des MCP-Schemas gleich denen von
+   `annotate` (`TestMcpAnnotateSchluesselWieAnnotate`).
+9. **Offen für Teil b:** Der Editor zeichnet gedrehte Objekte noch ungedreht (seine Rechnungen holen die lokale
+   Gestalt); Treffer, Griffe und Einrasten der Leinwand (`canvas`) rechnen ungedreht, Auswahlrahmen über `Grenzen`
+   zeigen schon die Hülle.

@@ -748,7 +748,9 @@ A box (not a spotlight), a text (also a callout and a text field), a step number
 
 The object is described unrotated by its other attributes and then turned as a whole about its centre: for box and
 stamp the centre of `s:bereich`, for a step number `s:mitte`, for a text the centre of its label rectangle (the text
-block with its padding, 8.3, independent of `s:form`; for a text field the label spans the fixed width). Everything
+block with its padding, 8.3, independent of `s:form`; for a text field the label spans the fixed width). Like the label
+itself, the centre of a text follows the measured font; a reader with other font data turns about a slightly
+different point. Everything
 the object draws turns with it: outline and line style (8.8), corners, fill, the lines of text and their decorations,
 the body of a callout, the number of a step number, badge and symbol of a stamp, and the outline of 8.11. The tip of
 a callout (`s:spitze`) is a point in original pixels and does not turn; the triangle (or the circles of a thought
