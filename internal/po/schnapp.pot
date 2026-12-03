@@ -2430,6 +2430,10 @@ msgstr ""
 msgid "Edit %s: click to open or close the color picker"
 msgstr ""
 
+#: internal/ui/farbkopf.go
+msgid "%s is off: tick the box to turn it on"
+msgstr ""
+
 #: internal/ui/farbwaehler.go
 msgid "Hex"
 msgstr ""

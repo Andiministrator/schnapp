@@ -167,7 +167,7 @@ func TestFarbReiterName(t *testing.T) {
 		{canvas.FeldFuellung, canvas.WerkzeugSpotlight, true, "Dimming"},
 		{canvas.FeldVordergrund, canvas.WerkzeugStempel, true, "Symbol"},
 	} {
-		if got := farbReiterName(f.feld, f.w, f.art); got != f.soll {
+		if got := farbzielNameFuer(f.feld, f.w, f.art); got != f.soll {
 			t.Errorf("%v bei %v: %q, Soll %q", f.feld, f.w, got, f.soll)
 		}
 	}

@@ -2,6 +2,40 @@
 
 Stand: 2026-12-02 (laufend ergänzt, zuletzt Sprint 14, Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
+## Farbkopf, Farbzeilen, Bildeffekte im Kopf (03.12.2026, Karte #428, ADR-0031 Nachtrag 17, Kritik F-1310 bis F-1318)
+
+- **Ein neuer Start-Zustand wird von Test-Fixtures verdeckt.** `neuerMenueLauf` klappt den Farbwähler auf, damit die
+  vielen Wähler-Tests gelten; deshalb prüft mindestens ein Test den Start ausdrücklich zugeklappt
+  (`TestFarbkopfStartZuUndAufklappen`), und Tests, die den Zustand brauchen, setzen ihn selbst. Wer einen Startwert
+  ändert, sucht die Fixture zuerst.
+- **„Sichtbar“ und „wirkt“ getrennt, aber an einer Stelle entschieden.** Der Wähler hing an `fk.auf`; bei den
+  Bildeffekten wird er nur mit gewähltem Farbziel gezeichnet. Zeichnen, Platzrechnung und Esc fragten verschieden —
+  ein unsichtbarer Wähler klappte die Ebenen ein und schluckte ein Esc (F-1310). Eine Funktion (`waehlerSteht`) für
+  alle Fragesteller.
+- **„Teils“ über alle Träger rechnen, nicht über die zweite Farbe.** Zwei deckende verschiedene Füllungen neben einer
+  ausgeschalteten ergeben keine durchsichtige zweite Farbe; die Schattenfarbe vergleicht nur Objekte mit Schatten
+  (F-1311). Gemischt-Zustände gehören in canvas, wo die Träger bekannt sind.
+- **Was eine Platzrechnung nicht kennt, rollt.** Die Schatten-Einzelheiten standen nach dem Umbau unter dem Kopf, die
+  Schwelle der Ebenen kannte nur Kopf und Wähler (F-1312). Jede Höhenkonstante per Test an die gezeichnete Höhe binden
+  (`TestFarbkopfZustandSchattenEinzelHoehe`, Vorbild `TestFarbwaehlerHoehe`). Daten, die erst beim Zeichnen gesetzt
+  werden (`fk.zeilen`), stehen der Rechnung davor nicht zur Verfügung: sie fragt canvas direkt.
+- **Kein Rollen auf einen Klick in einer rollenden Leiste.** Ein Rollen ins Bild nach dem Klick auf eine Zeile
+  verschob die geklickte Zeile unter dem Zeiger, und die Tests mit Inhaltskoordinaten trafen danach Falsches.
+- **Ein verschwundener Knopf hinterlässt keinen Fokus und kein Ereignis.** Gio setzt den Fokus still auf nil; die
+  Wache merkt den Knopf mit Fokus vom letzten Bild und seine Lage (`hatteFokus`, `knopfGezeigt`, F-1313, wie F-574).
+- **Neue Knöpfe ändern die Tab-Reihenfolge aller folgenden.** Gio fährt in der Reihenfolge der Anmeldung; ⇄ wurde
+  deshalb nach den Zeilen angemeldet, „▸“ nach ⇄. Tab-Tests nennen die Ziele, nicht die Schrittzahl.
+- **Leertaste an Knöpfen im Test drücken und loslassen.** Gio löst sie beim Loslassen aus; `menueLauf.taste` sendet nur
+  das Drücken (Kritik K12).
+- **Mutanten-Namen je Gruppe eindeutig halten.** `-trocken` meldet Dubletten nicht; prüfen mit
+  `jq -r '.[].name|split(" ")[0]' scripts/mutanten/<gruppe>.json | sort | uniq -d`. Ein doppelter Mutant (BE162 neben
+  KF14) wird gestrichen, nicht umbenannt.
+- **Beim Ablösen den alten Text ersetzen oder mit „vorher:“ kennzeichnen, nicht den neuen davorhängen.** Vor dem Commit
+  nach den alten Wörtern suchen (Reiter, „Keine“, Abschnitt „Shadow“) — QA fand drei Absätze in CLAUDE.md, die sich
+  sonst selbst widersprachen (F-1318).
+- **Halbe Arbeit vor einem Chatwechsel auf einen eigenen Zweig.** Teil d lag mit nicht bauenden Tests vor; `wip-428-d`
+  hält ihn, main bleibt grün. Der Zweig muss nach Änderungen auf main neu aufgesetzt werden (rebase).
+
 ## Textfeld und ein Werkzeug für Text und Sprechblase (02.12.2026, Karte #320, ADR-0021 Nachtrag 30)
 
 - **Ein Absatz „gespeichert, aber nicht angewendet“ ist ein Versprechen an ältere Leser.** `s:umbruch` stand seit

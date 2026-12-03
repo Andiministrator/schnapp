@@ -736,9 +736,9 @@ func pipettenHinweis() string {
 		kuerzelText(aktBildschirmFarbe) + ")"
 }
 
-// farbReiterName ist der Name des Felds f beim Werkzeug w, wenn art (ADR-0031 Nachtrag 17 Punkt 2, vorher ADR-0021
+// farbzielNameFuer ist der Name des Felds f beim Werkzeug w, wenn art (ADR-0031 Nachtrag 17 Punkt 2, vorher ADR-0021
 // Nachtrag 29 Punkt 2): derselbe wie die Zeile im Kopf des Abschnitts Farbe.
-func farbReiterName(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
+func farbzielNameFuer(f canvas.Farbfeld, w canvas.Werkzeug, art bool) string {
 	switch f {
 	case canvas.FeldSchatten, canvas.FeldBildschatten:
 		return i18n.TK("color field", "Shadow")
@@ -778,7 +778,7 @@ func farbzielNamen(w canvas.Werkzeug) (vorn, fuellung string) {
 // farbzielName ist der Name des Felds f für die Farbwahl der Sitzung (Pipettenzeile und Hinweise am Farbpaar).
 func (e *editor) farbzielName(f canvas.Farbfeld) string {
 	w, art := e.s.FarbzielArt()
-	return farbReiterName(f, w, art)
+	return farbzielNameFuer(f, w, art)
 }
 
 // zeichneEingabe zeichnet ein Eingabefeld: Rand orange mit Fokus, rot bei ungültiger Eingabe, Schreibmarke am Ende.

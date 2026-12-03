@@ -318,7 +318,7 @@
     "name": "SH47 Leiste ohne Einzelheiten des Schattens",
     "datei": "internal/ui/seitenleiste.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif k.fk.schattenOffen() {",
+    "alt": "\t\t\tif k.fk.schattenOffen(k.fk.zeilen) {",
     "neu": "\t\t\tif false {"
   },
   {

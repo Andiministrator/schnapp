@@ -1071,13 +1071,6 @@
     "neu": ""
   },
   {
-    "name": "BE162 Wähler ohne Farbziel der Bildeffekte",
-    "datei": "internal/ui/seitenleiste.go",
-    "paket": "./internal/ui",
-    "alt": "if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {",
-    "neu": "if k.fk.auf {"
-  },
-  {
     "name": "BE163 Farbe bei den Bildeffekten nicht gezeigt",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/ui",

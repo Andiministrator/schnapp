@@ -379,7 +379,7 @@ type editor struct {
 	spitze spitzenLeiste
 	feld   breitenLeiste  // Kästchen „Fixed width“ (ADR-0021 Nachtrag 30 Punkt 5)
 	frei   freihandLeiste // Kästchen „Freehand“ des Textmarkers (ADR-0049 Punkt 5)
-	// schattenL: Abschnitt „Shadow“ der rechten Leiste (ADR-0021 Nachtrag 26 Punkt 7, schattenleiste.go).
+	// schattenL: Einzelheiten des Schattens unter „▸“ der Zeile Schatten (ADR-0021 Nachtrag 26 Punkt 7, ADR-0031 Nachtrag 17 Punkt 5, schattenleiste.go).
 	schattenL schattenLeiste
 	effektL   effektLeiste // Abschnitt „Image effects“ (ADR-0060 Nachtrag 7, bildeffekteleiste.go)
 	// kontext: Kontextmenü der Leinwand (ADR-0038, kontext.go); leinwandUrsprung ist die linke obere Ecke der Leinwand im
@@ -3225,9 +3225,10 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 
 // farbKnopfGeklickt: Das Farbfeld der Werkzeugleiste zeigt die Farbe in der rechten Leiste (ADR-0031 Punkt 2). Kann die
 // Leiste die Farbe zeigen, klappt es Leiste und Abschnitt „Farbe“ auf, gibt der Farbe den Vorrang vor den Ebenen und
-// rollt den Farbwähler ins Bild — auch wenn die Leiste schon offen ist (ADR-0031 Nachtrag 12, F-817: vorher öffnete
-// der Klick dann nur die kleine Farbliste, und ein eingeklappter Abschnitt blieb zu). Nur wenn die Leiste die Farbe
-// nicht zeigen kann (Fenster zu schmal, Werkzeug ohne Farbe), öffnet es die Farbliste am Farbfeld.
+// rollt den Kopf der Farbe ins Bild, mit aufgeklapptem Wähler — auch wenn die Leiste schon offen ist (ADR-0031
+// Nachträge 12 und 17, F-817). Bei Auswählen ohne Auswahl zeigt es die Zeilen der Bildeffekte (ein Wähler steht erst mit
+// gewähltem Farbziel). Nur wenn die Leiste die Farbe nicht zeigen kann (Fenster zu schmal, Werkzeug ohne Farbe), öffnet
+// es die Farbliste am Farbfeld (entfällt mit ADR-0031 Nachtrag 17 Punkt 8, Teil d).
 func (e *editor) farbKnopfGeklickt(gtx layout.Context) {
 	if seitePasst(gtx) && e.s.Seitenleiste().Farbe {
 		e.seiteZu = false

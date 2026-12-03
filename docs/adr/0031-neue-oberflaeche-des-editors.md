@@ -602,8 +602,9 @@ sehen wollte.
     ADR-0053 Nachtrag 4 Punkt 3 für den Rand des Rechtecks). (d) Das Kästchen lässt das aktive Feld samt gemerktem
     Farbton des Wählers stehen.
 9. Umsetzung in Teilen: (a) Punkte 1 bis 4 und 6, 7; (b) Punkt 5; (c) Bildeffekte in derselben Form; (d) Punkt 8; danach die
-   Drehbücher mit Leistenkoordinaten neu fahren.
-11. **Umsetzung Teile a und b (03.12.2026, Claude Opus 5.5):** `internal/ui/farbkopf.go` (`zeichneFarbkopf`,
+   Drehbücher mit Leistenkoordinaten neu fahren. *Stand 03.12.2026:* a, b, c umgesetzt (Punkte 11 bis 13), d offen.
+   (Punkt 10 steht aus der Sitzungs-QA vor Punkt 9; die Zählung bleibt, damit Verweise gelten.)
+11. **Umsetzung Teile a (Logik a, Oberfläche a2) und b (03.12.2026, Claude Opus 5.5):** `internal/ui/farbkopf.go` (`zeichneFarbkopf`,
     `zeichneFarbzeile`, Vorschau `zeichneFarbVorschau` über die Mini-Darstellung der Schnellstile `zeichneMini`, Stempel
     über `zeichneStempelSymbol`, Spotlight und Bildeffekte eigen; Schatten der Vorschau ohne Weichzeichnen, versetzt um
     höchstens 4 dp). Ausgestaltung: Zeilen 20 dp, drei Zeilen so hoch wie die Vorschau; rechts in jeder Zeile Platz
@@ -627,4 +628,16 @@ sehen wollte.
     „Image effects“ trägt nur noch die Rahmenbreite (bei eingeschaltetem Rahmen, „Border width“) und das Kästchen
     „Rounded corners“ mit dem Radius; seine Kästchen Border und Drop shadow und die Farbfelder entfallen (ändert ADR-0060
     Nachtrag 7 Punkte 1 und 3). Die Vorschau zeigt ein kleines Bild mit Rahmen, Ecken und Schatten. Mutanten BE131,
-    BE134, BE143, BE160–BE163 (`bildeffekte.json`), Sichtprobe `scripts/drehbuecher/bildeffekte-kopf-428.txt`.
+    BE134, BE143, BE160, BE161, BE163 (`bildeffekte.json`), KF9, KF10 (`farbkopf.json`), SH41, SH45, SH47
+    (`schatten.json`); Sichtprobe `scripts/drehbuecher/bildeffekte-kopf-428.txt`.
+13. **Nach der Kritik (03.12.2026, Fable, F-1310 bis F-1318):** (a) Ob der Wähler steht, entscheidet eine Stelle
+    (`editor.waehlerSteht`: aufgeklappt und, bei den Bildeffekten, mit gewähltem Farbziel) für Zeichnen, Platzrechnung
+    und Esc. (b) „teils“ am Kästchen rechnet canvas über alle gewählten Träger (`FarbZeile.Teils`). (c) Aufgeklappte
+    Schatten-Einzelheiten zählen zur Platzrechnung (`schattenEinzelDp`); ein Klick auf eine Zeile oder „▸“ rollt die
+    Leiste nicht, weil das die geklickte Zeile unter dem Zeiger verschöbe — was unten nicht passt, erreicht das Mausrad
+    (Nachtrag 8). (d) Verschwindet ein Knopf des Kopfs mit Fokus, geht der Fokus an die Leinwand (`hatteFokus`, wie
+    F-574). (e) Esc klappt den Wähler auch mit Fokus an Pipette und Farbfeldern zu (Punkt 4 „im Abschnitt“). (f) Die
+    Zeile eines ausgeschalteten Schattens, Rahmens oder Schlagschattens wählt nichts; der Hinweis sagt, dass erst das
+    Kästchen einschaltet. (g) **Ausnahme zu Punkt 3:** Rahmen und Schlagschatten der Bildeffekte kommen beim Einschalten
+    mit der Voreinstellung zurück, nicht mit der zuletzt gewählten Farbe (der Effekt liegt am Dokument; aus heißt nicht
+    gesetzt, ADR-0060). Tests `internal/ui/farbkopf_zustand_test.go`, Mutanten KF14–KF20.

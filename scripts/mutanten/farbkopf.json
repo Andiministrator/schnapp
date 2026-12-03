@@ -10,14 +10,14 @@
     "name": "KF2 Klick auf die Zeile klappt nicht auf",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\treturn\n\t}\n\tk.auf = true\n",
-    "neu": "\t\treturn\n\t}\n"
+    "alt": "\tk.auf = true\n}\n\n// farbeAufklappen",
+    "neu": "}\n\n// farbeAufklappen"
   },
   {
     "name": "KF3 Esc klappt nicht zu",
     "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif k.auf {\n\t\t\t\tk.auf = false",
+    "alt": "\t\t\tif e.waehlerSteht() {\n\t\t\t\tk.auf = false",
     "neu": "\t\t\tif false {\n\t\t\t\tk.auf = false"
   },
   {
@@ -64,10 +64,10 @@
   },
   {
     "name": "KF10 Wähler immer aufgeklappt",
-    "datei": "internal/ui/seitenleiste.go",
+    "datei": "internal/ui/farbkopf.go",
     "paket": "./internal/ui",
-    "alt": "if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {",
-    "neu": "if true {"
+    "alt": "\treturn e.seite.fk.auf && (!i.Bildeffekte || i.EffektFarbe)",
+    "neu": "\treturn true || e.seite.fk.auf && (!i.Bildeffekte || i.EffektFarbe)"
   },
   {
     "name": "KF11 keine Zeile Schatten",
@@ -89,5 +89,54 @@
     "paket": "./internal/ui",
     "alt": "\t\tif k.haken[i].Clicked(gtx) && e.seiteAn() && i < len(k.zeilen) {",
     "neu": "\t\tif k.haken[i].Clicked(gtx) && false && i < len(k.zeilen) {"
+  },
+  {
+    "name": "KF14 Wähler ohne Farbziel der Bildeffekte zählt (Kritik K-1)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn e.seite.fk.auf && (!i.Bildeffekte || i.EffektFarbe)",
+    "neu": "\t_ = i\n\treturn e.seite.fk.auf"
+  },
+  {
+    "name": "KF15 Schatten-Einzelheiten nicht in der Platzrechnung (Kritik K-3)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tfarbBedarf += gtx.Dp(unit.Dp(schattenEinzelDp))\n",
+    "neu": ""
+  },
+  {
+    "name": "KF16 Schatten teils nie (Kritik K-2)",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tz[i].Teils = an && aus\n\t\t\tcontinue",
+    "neu": "\t\t\tz[i].Teils, _, _ = false, an, aus\n\t\t\tcontinue"
+  },
+  {
+    "name": "KF17 Farbe teils nie (Kritik K-2)",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tz[i].Teils = an && aus\n\t}\n\treturn z",
+    "neu": "\t\tz[i].Teils, _, _ = false, an, aus\n\t}\n\treturn z"
+  },
+  {
+    "name": "KF18 Fokus an verschwundenem Knopf bleibt im Leeren (Kritik K-4)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase jetzt == nil && k.hatteFokus != nil && !k.knopfGezeigt(k.hatteFokus):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "KF19 Esc an der Pipette klappt nicht zu (Kritik K-5)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\tknoepfe := append(k.alle(), &e.seite.fw.pipette)",
+    "neu": "\tknoepfe := k.alle()"
+  },
+  {
+    "name": "KF20 Hinweis an ausgeschalteter Zeile verspricht den Wähler (Kritik K-6)",
+    "datei": "internal/ui/farbkopf.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung {",
+    "neu": "\t\tif false {"
   }
 ]

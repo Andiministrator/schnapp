@@ -46,6 +46,7 @@ type farbKopf struct {
 	auf                    bool               // Farbwähler aufgeklappt (je Fenster, beim Start zu, Punkt 4)
 	schattenAuf            bool               // Einzelheiten des Schattens aufgeklappt (je Fenster, beim Start zu, Punkt 5)
 	hinweis                string             // Hinweis für die Fußzeile (Zeiger oder Fokus)
+	hatteFokus             *widget.Clickable  // Knopf des Kopfs mit Fokus im letzten Bild (farbkopfTasten, K-4)
 }
 
 // alle sind die Knöpfe des Kopfs in Tab-Reihenfolge (Punkt 7): je Zeile Kästchen und Zeile, dann ⇄ und „▸“.
@@ -59,9 +60,36 @@ func (k *farbKopf) alle() []*widget.Clickable {
 
 // schattenOffen meldet, ob die Einzelheiten des Schattens unter dem Kopf stehen: aufgeklappt und mit Zeile Schatten,
 // die an ist (aus gibt es nichts einzustellen). Gilt für den Schatten der Ebenen wie für den Schlagschatten der
-// Bildeffekte (Teil c).
-func (k *farbKopf) schattenOffen() bool {
-	return k.schattenAuf && slices.ContainsFunc(k.zeilen, func(z canvas.FarbZeile) bool { return z.Name == canvas.ZielSchatten && z.An })
+// Bildeffekte (Teil c). zeilen sind die Zeilen dieses Bilds (canvas.Sitzung.FarbZeilen): Die Platzrechnung fragt vor dem
+// Zeichnen des Kopfs (Kritik #428 K-3).
+func (k *farbKopf) schattenOffen(zeilen []canvas.FarbZeile) bool {
+	return k.schattenAuf && slices.ContainsFunc(zeilen, func(z canvas.FarbZeile) bool { return z.Name == canvas.ZielSchatten && z.An })
+}
+
+// waehlerSteht meldet, ob der Farbwähler gezeichnet wird: aufgeklappt und, bei den Bildeffekten, mit gewähltem
+// Farbziel (sonst färbte er das Werkzeug Auswählen). Zeichnen, Platzrechnung und Esc fragen dasselbe (Kritik #428 K-1).
+func (e *editor) waehlerSteht() bool {
+	i := e.s.Seitenleiste()
+	return e.seite.fk.auf && (!i.Bildeffekte || i.EffektFarbe)
+}
+
+// knopfGezeigt meldet, ob der Knopf c des Kopfs im letzten Bild angemeldet war (Lage nicht leer).
+func (k *farbKopf) knopfGezeigt(c *widget.Clickable) bool {
+	for i := range k.zeile {
+		switch c {
+		case &k.zeile[i]:
+			return !k.zeilRahmen[i].Empty()
+		case &k.haken[i]:
+			return !k.hakRahmen[i].Empty()
+		}
+	}
+	switch c {
+	case &k.tausch:
+		return !k.tauschRahmen.Empty()
+	case &k.mehr:
+		return !k.mehrRahmen.Empty()
+	}
+	return false
 }
 
 // leeren setzt die Lagen zurück (jedes Bild, bevor die Leiste zeichnet).
@@ -139,6 +167,8 @@ func (e *editor) farbzielWaehlen(f canvas.Farbfeld) {
 	if !e.s.SetzeFeld(f) {
 		return
 	}
+	// Kein Rollen ins Bild: Es verschöbe die eben geklickte Zeile unter dem Zeiger; was unten nicht passt, erreicht das
+	// Mausrad der Leiste (ADR-0031 Nachtrag 8; Kritik #428 K-3, Entscheidung in Nachtrag 17 Punkt 13).
 	k.auf = true
 }
 
@@ -148,11 +178,37 @@ func (e *editor) farbeAufklappen() {
 	e.seite.farbeZu, e.ebenen.vorrang, e.seite.farbeZeigen, e.seite.fk.auf = false, false, true, true
 }
 
-// farbkopfTasten: Esc mit Fokus im Kopf klappt den Wähler zu, ist er schon zu, geht der Fokus an die Leinwand (Punkt 4).
-// Läuft vor tasten, damit Esc nicht als allgemeines Esc durchgeht.
+// farbkopfTasten: Esc mit Fokus im Kopf oder an einem Knopf des Wählers (Pipette, Farbfelder) klappt den Wähler zu;
+// steht keiner, geht der Fokus an die Leinwand (Punkt 4, Kritik #428 K-1, K-5). Hat ein Knopf des Kopfs den Fokus, der
+// im letzten Bild nicht mehr angemeldet war (Zeile weg, „▸“ weg, Abschnitt zu), geht der Fokus an die Leinwand (K-4,
+// wie F-574). Läuft vor tasten, damit Esc nicht als allgemeines Esc durchgeht; bei offenem Menü gehört Esc dem Menü.
 func (e *editor) farbkopfTasten(gtx layout.Context) {
 	k := &e.seite.fk
+	// Verschwindet ein Knopf mit Fokus, setzt Gio den Fokus ohne Ereignis auf nil: Gemerkt wird der Knopf mit Fokus vom
+	// letzten Bild; hat jetzt keiner des Kopfs den Fokus und war er nicht mehr angemeldet, war es das Verschwinden.
+	var jetzt *widget.Clickable
 	for _, c := range k.alle() {
+		if gtx.Focused(c) {
+			jetzt = c
+		}
+	}
+	switch {
+	case jetzt != nil && !k.knopfGezeigt(jetzt):
+		gtx.Execute(key.FocusCmd{Tag: e})
+		jetzt = nil
+	case jetzt == nil && k.hatteFokus != nil && !k.knopfGezeigt(k.hatteFokus):
+		gtx.Execute(key.FocusCmd{Tag: e})
+	}
+	k.hatteFokus = jetzt
+	if e.menue.offen {
+		return
+	}
+	knoepfe := append(k.alle(), &e.seite.fw.pipette)
+	for j := range e.seite.farben {
+		knoepfe = append(knoepfe, &e.seite.farben[j])
+	}
+	knoepfe = append(knoepfe, e.seite.ff.alle()...)
+	for _, c := range knoepfe {
 		for {
 			ev, ok := gtx.Event(key.Filter{Focus: c, Name: key.NameEscape})
 			if !ok {
@@ -161,7 +217,7 @@ func (e *editor) farbkopfTasten(gtx layout.Context) {
 			if ke, ok := ev.(key.Event); !ok || ke.State != key.Press {
 				continue
 			}
-			if k.auf {
+			if e.waehlerSteht() {
 				k.auf = false
 			} else {
 				gtx.Execute(key.FocusCmd{Tag: e})
@@ -241,11 +297,10 @@ func (e *editor) zeichneFarbzeile(gtx layout.Context, i int, z canvas.FarbZeile,
 	}
 	if z.Abschaltbar {
 		k.hakRahmen[i] = hk
-		zweite, gemischt := e.s.ZweiteFarbe(z.Feld)
 		switch {
 		case z.Gesperrt:
 			zeichneHakenFeld(gtx, hk, farbeLinie, farbeNebentext)
-		case gemischt && (zweite.A > 0) != z.An: // mehrere, ein Teil an, ein Teil aus (Punkt 6)
+		case z.Teils: // mehrere, ein Teil an, ein Teil aus (Punkt 6)
 			zeichneKaestchenTeils(gtx, hk)
 		default:
 			zeichneKaestchen(gtx, hk, z.An)
@@ -274,6 +329,10 @@ func (e *editor) zeichneFarbzeile(gtx layout.Context, i int, z canvas.FarbZeile,
 	e.knopfAn(gtx, &k.zeile[i], zr)
 	if k.zeile[i].Hovered() || gtx.Focused(&k.zeile[i]) {
 		k.hinweis = fmt.Sprintf(i18n.T("Edit %s: click to open or close the color picker"), name)
+		if !z.An && z.Feld != canvas.FeldVordergrund && z.Feld != canvas.FeldFuellung {
+			// Schatten, Rahmen, Schlagschatten: aus lassen sie sich nicht wählen (Kritik #428 K-6).
+			k.hinweis = fmt.Sprintf(i18n.T("%s is off: tick the box to turn it on"), name)
+		}
 	}
 	if z.Name == canvas.ZielSchatten && z.An { // „▸“ klappt Richtung, Abstand und Weichheit auf (Punkt 5)
 		k.mehrRahmen = pf // gezeichnet und angemeldet nach ⇄ (zeichneFarbkopf)

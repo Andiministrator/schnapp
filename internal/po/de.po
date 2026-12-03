@@ -2925,4 +2925,7 @@ msgid "Shadow details: direction, distance, softness"
 msgstr "Einzelheiten des Schattens: Richtung, Abstand, Weichheit"
 
 msgid "Border width"
-msgstr "Rahmenbreite"
+msgstr "Rahmen"
+
+msgid "%s is off: tick the box to turn it on"
+msgstr "%s ist aus: zum Einschalten das Kästchen ankreuzen"

@@ -32,6 +32,7 @@ type FarbZeile struct {
 	Name        FarbzielName
 	Abschaltbar bool        // die Zeile hat ein Kästchen: es schaltet zwischen der Farbe und „keine“ (Punkt 3)
 	Gesperrt    bool        // das Kästchen steht, lässt sich aber nicht schalten (letztes Sichtbares, Punkt 10 c)
+	Teils       bool        // mehrere gewählt: bei einem Teil an, bei einem Teil aus (Kästchen halb, Punkt 6)
 	An          bool        // Kästchen an: die Farbe ist sichtbar (Deckkraft > 0) bzw. der Schatten/Effekt an
 	Farbe       color.NRGBA // Farbe des Felds (auch aus: der Farbton bleibt, nur die Deckkraft ist 0)
 }
@@ -83,6 +84,50 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 	if !s.Seitenleiste().OhneSchatten {
 		sch := s.Schatten()
 		z = append(z, FarbZeile{Feld: FeldSchatten, Name: ZielSchatten, Abschaltbar: true, An: sch.An, Farbe: s.Farbe(FeldSchatten)})
+	}
+	return s.mitTeils(z)
+}
+
+// mitTeils setzt bei mehreren gewählten Teils je Zeile: ein Teil der Träger hat die Farbe (bzw. den Schatten) an, ein
+// Teil aus (ADR-0031 Nachtrag 17 Punkt 6, Kritik #428 K-2). Über alle Träger gerechnet, nicht über die zweite Farbe:
+// zwei deckende verschiedene Füllungen neben einer ausgeschalteten wären sonst „nicht teils“.
+func (s *Sitzung) mitTeils(z []FarbZeile) []FarbZeile {
+	if !s.stilMehrere() {
+		return z
+	}
+	os := s.gewaehlteObjekte()
+	for i := range z {
+		if !z[i].Abschaltbar {
+			continue
+		}
+		if z[i].Feld == FeldSchatten {
+			an, aus := false, false
+			for _, o := range os {
+				if istSpotlight(o) { // trägt keinen Schatten (ADR-0053 Nachtrag 1)
+					continue
+				}
+				if o.Ebenenwerte().Schatten.An {
+					an = true
+				} else {
+					aus = true
+				}
+			}
+			z[i].Teils = an && aus
+			continue
+		}
+		an, aus := false, false
+		for _, o := range os {
+			c, ok := objektFarbe(o, z[i].Feld)
+			if !ok {
+				continue
+			}
+			if c.A > 0 {
+				an = true
+			} else {
+				aus = true
+			}
+		}
+		z[i].Teils = an && aus
 	}
 	return z
 }

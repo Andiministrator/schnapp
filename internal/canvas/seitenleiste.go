@@ -26,7 +26,7 @@ type SeitenInhalt struct {
 	Auswahl        bool
 	Werkzeug       Werkzeug
 	Farbe          bool // Abschnitt Farbe: Werkzeug oder Objekt hat eine Farbe
-	OhneSchatten   bool // kein Abschnitt „Shadow“: nur Spotlights (ADR-0053 Nachtrag 1)
+	OhneSchatten   bool // keine Zeile Schatten der Ebenen: Spotlights (ADR-0053 Nachtrag 1) und Bildeffekte (deren Schlagschatten hat eine eigene Zeile, ADR-0031 Nachtrag 17 Punkt 12)
 	Strich         bool // Strichstärke wählbar (Pfeil, Kasten; ADR-0021 Nachtrag 7)
 	Text           bool // Schrift, Größe, Stil und Ausrichtung wählbar (Text; ADR-0021 Nachtrag 10)
 	Kante          bool // Kantenform wählbar (Stauchen)

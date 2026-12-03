@@ -33,6 +33,7 @@ import (
 const (
 	farbwaehlerHoeheDp = 234 // aufgeklappter Wähler bis unter Hex und Deckkraft, mit der Zeile der Pipette (24 + 10; seit #428 statt der Reiter 28 + 10); die Farbfelder darunter rechnet farbfelderHoehe (#364), den Kopf farbkopfHoeheDp
 	ebenenMindestDp    = 230
+	schattenEinzelDp   = 134 // Einzelheiten des Schattens: Scheibe 56 + 10, zwei Regler je 26 + 6, 4 (zeichneSchattenEinzelheiten, zeichneEffektSchatten)
 )
 
 // kantenFormen sind die Formen der Stauch-Kante in der Reihenfolge der Knöpfe.
@@ -379,7 +380,10 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	// V23-2, V23-3), klappen die Ebenen in diesem Bild ein — die Farbe braucht man öfter; ein Klick auf „Ebenen“ gibt
 	// ihnen den Vorrang.
 	farbBedarf := gtx.Dp(unit.Dp(farbkopfHoeheDp + ebenenMindestDp))
-	if k.fk.auf {
+	if k.fk.schattenOffen(e.s.FarbZeilen()) { // Richtung, Abstand, Weichheit (Kritik #428 K-3)
+		farbBedarf += gtx.Dp(unit.Dp(schattenEinzelDp))
+	}
+	if e.waehlerSteht() {
 		farbBedarf += gtx.Dp(unit.Dp(farbwaehlerHoeheDp)) + e.farbfelderHoehe(gtx, breite)
 	}
 	eng := inhalt.Farbe && !k.farbeZu && !e.ebenen.zu && unten-y-gtx.Dp(30) < farbBedarf
@@ -395,7 +399,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 		if !zu {
 			k.farbeGezeigt = true
 			y = e.zeichneFarbkopf(gtx, x, y, breite)
-			if k.fk.schattenOffen() { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5, Teil c)
+			if k.fk.schattenOffen(k.fk.zeilen) { // Einzelheiten unter dem Kopf (ADR-0031 Nachtrag 17 Punkt 5, Teil c)
 				if inhalt.Bildeffekte {
 					y = e.zeichneEffektSchatten(gtx, x, y, breite, spalte)
 				} else {
@@ -404,7 +408,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 			}
 			// Aufgeklappt (ADR-0031 Nachtrag 17 Punkt 4); bei den Bildeffekten nur mit gewähltem Farbziel, sonst färbte
 			// der Wähler das Werkzeug Auswählen.
-			if k.fk.auf && (!inhalt.Bildeffekte || inhalt.EffektFarbe) {
+			if e.waehlerSteht() {
 				y = e.zeichneFarbwaehler(gtx, x, y, breite, spalte)
 			}
 			if k.farbeZeigen {

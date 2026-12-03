@@ -101,7 +101,8 @@ the screenshot, not a change to its pixels: the editor shows them around the can
 print carry them (border and shadow make the picture a little larger), choosing an entry again removes the effect,
 and *Undo* takes it back. With the select tool and nothing selected the sidebar shows them too: the *Border* and
 *Shadow* rows of the colour section switch and colour border and drop shadow (**▸** opens the shadow's direction,
-distance and softness), and *Image effects* above holds the border width and *Rounded corners* with its radius.
+distance and softness), and *Image effects* above holds the border width and *Rounded corners* with its radius. Unlike annotation colours,
+border and drop shadow come back with their default colour when you switch them on again.
 Pick a colour from the swatches in the sidebar on the right, or one of the four annotation colours in the list of the
 colour swatch below the tools; it recolours the selected annotation. Below the hex and opacity fields you choose a
 **palette**: the built-in *Standard*, *High contrast*, *Muted*, *Pastel* and *Grayscale*, *From image* (the most
@@ -120,7 +121,7 @@ sign of a stamp, plus *Shadow*. The colour section of the sidebar starts with a 
 and one row per colour: a checkbox (off means no colour, on brings back the colour it had; the letters and other colours
 that cannot be empty have none, and outline and fill of a rectangle cannot both be off), the name and a swatch. Click a
 row to choose it (orange frame) and to open the colour picker below; click it again or press **Esc** to close the
-picker. **⇄** next to the preview (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps outline or text with the fill; **▸**
+picker (a shadow or image effect that is off must be ticked first). **⇄** next to the preview (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps outline or text with the fill; **▸**
 at the end of the shadow row shows its direction, distance and softness. Below the tools the foreground is a ring in
 front, the fill a full square behind it; a click there opens the colour section of the sidebar. Each drawing
 tool keeps all of its own settings — colours, line width and style, arrow heads, font, shadow — and they carry over to
