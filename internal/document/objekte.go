@@ -129,6 +129,8 @@ type Kasten struct {
 	// Aussen macht den Kasten zum Spotlight (ADR-0053): die Füllung liegt außerhalb des Umrisses bis an den Rand des
 	// Bilds, innen bleibt das Bild unberührt.
 	Aussen bool
+	// Drehung in Grad im Uhrzeigersinn um die Mitte des Bereichs, in (−180, 180] (ADR-0062); am Spotlight immer 0.
+	Drehung float64
 }
 
 // WirksamerEckradius ist der Radius, mit dem Renderer, Editor und SVG-Export eine Ecke wirklich runden: höchstens die
@@ -188,14 +190,30 @@ func EckigerRahmen(r Rechteck, strichBreite float64) []Rechteck {
 	}
 }
 
-func (k Kasten) Kennung() int             { return k.ID }
-func (k Kasten) Grenzen() Rechteck        { return aufgeweitet(k.Bereich, k.Strich.Breite) }
+func (k Kasten) Kennung() int { return k.ID }
+
+// Grenzen umfasst Bereich und Strich; gedreht das achsparallele Rechteck um die gedrehte Gestalt (ADR-0062 Punkt 2,
+// bei der Ellipse um die gedrehte Ellipse).
+func (k Kasten) Grenzen() Rechteck {
+	g := aufgeweitet(k.Bereich, k.Strich.Breite)
+	dr := DrehungVon(k)
+	if dr.Null() {
+		return g
+	}
+	if k.Ellipse() {
+		return ellipsenHuelle(R(k.Bereich.Min, k.Bereich.Max), k.Strich.Breite/2, dr)
+	}
+	return dr.Huelle(g)
+}
 func (k Kasten) mitKennung(id int) Objekt { k.ID = id; return k }
 func (k Kasten) pruefe() error {
 	b := k.Bereich
 	if !endlich(b.Min.X, b.Min.Y, b.Max.X, b.Max.Y) || !groesse(k.Eckradius) || b.Max.X < b.Min.X || b.Max.Y < b.Min.Y ||
-		k.Form > FormEllipse {
+		k.Form > FormEllipse || k.Aussen && k.Drehung != 0 {
 		return fmt.Errorf("document: Kasten mit ungültigen Werten")
+	}
+	if err := pruefeDrehung(k.Drehung); err != nil {
+		return err
 	}
 	if err := k.Ebene.pruefe(); err != nil {
 		return err
@@ -228,6 +246,9 @@ type Text struct {
 	Blasenform Blasenform
 	// Rand um das Schild, mit Spitze um Körper und Spitze (ADR-0021 Nachtrag 31).
 	Rand Rand
+	// Drehung in Grad im Uhrzeigersinn um die Mitte des Schilds, in (−180, 180] (ADR-0062). Die Spitze bleibt ein
+	// Punkt im Original; die Gestalt (Zeilen, Schild, Körper, Dreieck) rechnet im ungedrehten Rahmen.
+	Drehung float64
 }
 
 // Gleich meldet, ob a und b dasselbe Objekt mit denselben Werten sind. Anders als a == b vergleicht es die Spitze einer
@@ -268,7 +289,17 @@ func (t Text) Kennung() int { return t.ID }
 // Schriftgrad × 1,3, je Zeichen Schriftgrad × 0,6, mit demselben Rand.
 //
 // Bei einer Sprechblase mit runder Form (ADR-0051 Punkt 2) ist es der Rahmen des Körpers, der das Schild einschließt.
+//
+// Gedreht (ADR-0062) ist es das achsparallele Rechteck um den gedrehten Rahmen.
 func (t Text) Grenzen() Rechteck {
+	if t.Drehung != 0 {
+		return DrehungVon(t).Huelle(t.lokal().lokalGrenzen())
+	}
+	return t.lokalGrenzen()
+}
+
+// lokalGrenzen ist Grenzen ohne Drehung: das Schild bzw. der Rahmen des runden Körpers im ungedrehten Rahmen.
+func (t Text) lokalGrenzen() Rechteck {
 	g := t.schild()
 	if t.rundeForm() {
 		return koerperRahmen(t.Blasenform, g, t.Schriftgrad)
@@ -309,6 +340,9 @@ func (t Text) pruefe() error {
 	if (t.Schrift != "" && !fonts.NameGueltig(t.Schrift)) || t.Ausrichtung > AusrichtungRechts {
 		return fmt.Errorf("document: Text mit ungültiger Schrift oder Ausrichtung")
 	}
+	if err := pruefeDrehung(t.Drehung); err != nil {
+		return err
+	}
 	if err := t.Ebene.pruefe(); err != nil {
 		return err
 	}
@@ -342,15 +376,18 @@ type Nummer struct {
 	Radius float64
 	Farbe  color.NRGBA
 	Rand   Rand // um den Kreis (ADR-0021 Nachtrag 31)
+	// Drehung in Grad im Uhrzeigersinn um die Mitte, in (−180, 180] (ADR-0062): die Ziffern drehen mit.
+	Drehung float64
 }
 
 func (n Nummer) Kennung() int { return n.ID }
 
 // Grenzen umfasst den Kreis und die Ziffern: Bei drei und mehr Stellen ragen sie über den Kreis hinaus (F-172).
+// Gedreht (ADR-0062) zählen die gedrehten Ziffern; der Kreis dreht in sich.
 func (n Nummer) Grenzen() Rechteck {
 	r := Rechteck{n.Mitte.Minus(Punkt{n.Radius, n.Radius}), n.Mitte.Plus(Punkt{n.Radius, n.Radius})}
 	if z, ok, _ := nummerTinte(n); ok {
-		r = r.Vereint(z)
+		r = r.Vereint(DrehungVon(n).Huelle(z))
 	}
 	return r
 }
@@ -359,6 +396,9 @@ func (n Nummer) pruefe() error {
 	if !endlich(n.Mitte.X, n.Mitte.Y) || !groesse(n.Radius) || n.Radius <= 0 || n.Radius > MaxSchrift ||
 		n.Wert < 0 || n.Wert > MaxNummer {
 		return fmt.Errorf("document: Nummer mit ungültigen Werten")
+	}
+	if err := pruefeDrehung(n.Drehung); err != nil {
+		return err
 	}
 	if err := n.Rand.pruefe(); err != nil {
 		return err

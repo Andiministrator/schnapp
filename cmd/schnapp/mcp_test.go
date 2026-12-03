@@ -823,3 +823,35 @@ func TestMcpAnnotateTypenWieAnnotate(t *testing.T) {
 	}
 	t.Fatal("kein Werkzeug annotate")
 }
+
+// ADR-0062 Punkt 6: Das Schema von annotate nennt genau die Schlüssel, die internal/annotate annimmt (auch rotation).
+func TestMcpAnnotateSchluesselWieAnnotate(t *testing.T) {
+	l := neuerMcpLauf(t)
+	for _, w := range l.an.werkzeuge() {
+		if w.Name != "annotate" {
+			continue
+		}
+		var s struct {
+			Properties struct {
+				Annotations struct {
+					Items struct {
+						Properties map[string]json.RawMessage `json:"properties"`
+					} `json:"items"`
+				} `json:"annotations"`
+			} `json:"properties"`
+		}
+		if err := json.Unmarshal(w.Eingabe, &s); err != nil {
+			t.Fatal(err)
+		}
+		var namen []string
+		for k := range s.Properties.Annotations.Items.Properties {
+			namen = append(namen, k)
+		}
+		slices.Sort(namen)
+		if got, soll := strings.Join(namen, ","), strings.Join(annotate.Schluessel(), ","); got != soll {
+			t.Errorf("Schema: %s, annotate: %s", got, soll)
+		}
+		return
+	}
+	t.Fatal("kein Werkzeug annotate")
+}

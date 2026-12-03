@@ -82,6 +82,8 @@ type Eintrag struct {
 	// freehand, text, step (ADR-0021 Nachtrag 31 Punkt 8).
 	Border      *string  `json:"border,omitempty"`
 	BorderWidth *float64 `json:"border_width,omitempty"`
+	// Rotation in Grad im Uhrzeigersinn um die Mitte (ADR-0062 Punkt 6): rect, ellipse, text, step, stamp.
+	Rotation *float64 `json:"rotation,omitempty"`
 }
 
 // schattenAngabe ist die ausführliche Form von "shadow".
@@ -112,13 +114,13 @@ func (p *Punkt) UnmarshalJSON(b []byte) error {
 var (
 	erlaubt = map[string][]string{
 		"arrow":     {"from", "to", "color", "width", "start_head", "end_head", "line_style", "shadow", "border", "border_width"},
-		"rect":      {"from", "to", "color", "fill", "width", "line_style", "shadow"},
-		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow"},               // ADR-0047 Punkt 7
+		"rect":      {"from", "to", "color", "fill", "width", "line_style", "shadow", "rotation"},
+		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow", "rotation"},   // ADR-0047 Punkt 7
 		"highlight": {"from", "to", "points", "color", "width", "line_style", "shadow"},             // ADR-0048 Punkt 8, ADR-0049 Punkt 7
 		"freehand":  {"points", "color", "width", "line_style", "shadow", "border", "border_width"}, // ADR-0049 Punkt 7
-		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow", "border", "border_width"},
-		"step":      {"at", "color", "radius", "shadow", "border", "border_width"},
-		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow"},              // ADR-0052 Punkt 8
+		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow", "border", "border_width", "rotation"},
+		"step":      {"at", "color", "radius", "shadow", "border", "border_width", "rotation"},
+		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow", "rotation"},  // ADR-0052 Punkt 8
 		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
 		"redact":    {"from", "to"},
 		"pixelate":  {"from", "to"},
@@ -140,6 +142,21 @@ func Typen() []string {
 	}
 	slices.Sort(t)
 	return t
+}
+
+// Schluessel liefert alle Schlüssel, die ein Eintrag tragen kann, sortiert („type“ und die erlaubten aller Typen; für
+// das Schema des MCP-Werkzeugs, ADR-0062 Punkt 6).
+func Schluessel() []string {
+	k := []string{"type"}
+	for _, l := range erlaubt {
+		for _, n := range l {
+			if !slices.Contains(k, n) {
+				k = append(k, n)
+			}
+		}
+	}
+	slices.Sort(k)
+	return k
 }
 
 // Lies liest die Liste aus r: ein Objekt mit genau dem Schlüssel "annotations" (ein nicht leeres Array). Unbekannte
@@ -692,6 +709,16 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			neu, ok := document.MitRand(o, r)
 			if !ok { // highlight: der Textmarker multipliziert, er trägt keinen Rand (Punkt 1)
 				return erg, f(`%q takes no "border"`, e.Type)
+			}
+			o = neu
+		}
+		if e.Rotation != nil { // ADR-0062 Punkt 6: Grad im Uhrzeigersinn, normiert auf (−180, 180], 1/100 Grad
+			if !endlich(*e.Rotation) {
+				return erg, f(`"rotation" must be a finite number of degrees`)
+			}
+			neu, ok := document.MitDrehung(o, *e.Rotation)
+			if !ok {
+				return erg, f(`%q takes no "rotation"`, e.Type)
 			}
 			o = neu
 		}

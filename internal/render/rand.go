@@ -253,7 +253,8 @@ func (z zeichner) randZeichnen(o document.Objekt) {
 	if t, ok := o.(document.Text); ok {
 		nurSpitze = z.d.NurSpitzeSichtbar(t)
 	}
-	rz := ZerlegeRand(o, nurSpitze)
+	// Gedreht (ADR-0062 Punkt 3): zerlegt im ungedrehten Rahmen, danach jeder Punkt gedreht.
+	rz := ZerlegeRand(document.Lokal(o), nurSpitze).gedreht(document.DrehungVon(o))
 	if rz.Leer() {
 		return
 	}

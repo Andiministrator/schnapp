@@ -330,7 +330,8 @@ func KreisUmriss(k Kreis) []Punkt {
 }
 
 // Gedankenkreise sind die Kreise der Spitze einer Gedankenblase mit ihren Umrissen (KreisUmriss), vom Körper zur
-// Spitze; leer für jede andere Blase und wenn kein Kreis passt (gemerkt, nur lesen).
+// Spitze; leer für jede andere Blase und wenn kein Kreis passt (gemerkt, nur lesen). Gedreht (ADR-0062) im ungedrehten
+// Rahmen (geometrie).
 func (t Text) Gedankenkreise() ([]Kreis, [][]Punkt) {
 	if t.Spitze == nil || t.Blasenform != BlaseWolke {
 		return nil, nil
@@ -348,8 +349,10 @@ func (t Text) SpitzeGezeichnet() bool {
 	return len(k) > 0
 }
 
-// ImGedankenkreis meldet, ob p in einem Kreis der Spitze liegt oder höchstens tol von ihm entfernt (Treffer).
+// ImGedankenkreis meldet, ob p in einem Kreis der Spitze liegt oder höchstens tol von ihm entfernt (Treffer); gedreht
+// wird p zurückgedreht.
 func (t Text) ImGedankenkreis(p Punkt, tol float64) bool {
+	p = DrehungVon(t).Lokal(p)
 	kreise, _ := t.Gedankenkreise()
 	for _, k := range kreise {
 		if p.Minus(k.Mitte).Laenge() <= k.Radius+tol {

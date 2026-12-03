@@ -26,10 +26,15 @@ type Stempel struct {
 	Bereich Rechteck
 	Farbe   color.NRGBA // das Zeichen
 	Grund   color.NRGBA // die Plakette
+	// Drehung in Grad im Uhrzeigersinn um die Mitte des Bereichs, in (−180, 180] (ADR-0062). StempelTeile bleiben im
+	// ungedrehten Bereich.
+	Drehung float64
 }
 
-func (s Stempel) Kennung() int             { return s.ID }
-func (s Stempel) Grenzen() Rechteck        { return s.Bereich }
+func (s Stempel) Kennung() int { return s.ID }
+
+// Grenzen ist der Bereich, gedreht das achsparallele Rechteck um den gedrehten Bereich (ADR-0062 Punkt 2).
+func (s Stempel) Grenzen() Rechteck        { return DrehungVon(s).Huelle(s.Bereich) }
 func (s Stempel) mitKennung(id int) Objekt { s.ID = id; return s }
 func (s Stempel) mitEbene(e Ebene) Objekt  { s.Ebene = e; return s }
 
@@ -44,6 +49,9 @@ func (s Stempel) pruefe() error {
 	if !endlich(b.Min.X, b.Min.Y, b.Max.X, b.Max.Y) || b.Breite() < MinStempel || b.Hoehe() < MinStempel ||
 		!StempelNameGueltig(s.Name) {
 		return fmt.Errorf("document: Stempel mit ungültigen Werten")
+	}
+	if err := pruefeDrehung(s.Drehung); err != nil {
+		return err
 	}
 	return s.Ebene.pruefe()
 }
@@ -153,5 +161,6 @@ func StempelPunkte(s Stempel) int {
 	return n
 }
 
-// Enthaelt meldet, ob p im Bereich von s liegt (Treffer: der ganze Bereich, auch ohne Plakette).
-func (s Stempel) Enthaelt(p Punkt) bool { return s.Bereich.Enthaelt(p) }
+// Enthaelt meldet, ob p im Bereich von s liegt (Treffer: der ganze Bereich, auch ohne Plakette); gedreht wird p in den
+// ungedrehten Bereich zurückgedreht (ADR-0062 Punkt 2).
+func (s Stempel) Enthaelt(p Punkt) bool { return s.Bereich.Enthaelt(DrehungVon(s).Lokal(p)) }

@@ -132,10 +132,16 @@ func EllipsenRingSichtbar(b Rechteck, hw float64, r Rechteck) bool {
 
 // EllipseSichtbar meldet, ob Strich oder Füllung der Ellipse k das Rechteck r (Original) berühren: der Ring (Strich,
 // sonst nur der Rand, Saum 1 px für die Kantenglättung) oder bei Füllung das Innere, das r dann ganz enthält.
+//
+// Gedreht (ADR-0062) prüft sie die gedrehte Ellipse (r zurückgedreht).
 func EllipseSichtbar(k Kasten, r Rechteck) bool {
 	hw := 0.0
 	if k.Strich.Breite > 0 && k.Strich.Farbe.A > 0 {
 		hw = k.Strich.Breite / 2
+	}
+	if dr := DrehungVon(k); !dr.Null() {
+		return ellipsenRingSichtbarGedreht(k.Bereich, hw+1, r, dr) ||
+			k.Fuellung.A > 0 && EllipseEnthaelt(k.Bereich, dr.Lokal(r.Min))
 	}
 	return EllipsenRingSichtbar(k.Bereich, hw+1, r) || k.Fuellung.A > 0 && EllipseEnthaelt(k.Bereich, r.Min)
 }

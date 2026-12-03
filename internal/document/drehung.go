@@ -1,0 +1,326 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package document
+
+import (
+	"fmt"
+	"math"
+)
+
+// Drehen (ADR-0062): Kasten (auch Ellipse, nicht das Spotlight), Text (auch Sprechblase und Textfeld), Nummer und
+// Stempel tragen einen Winkel; Pfeil, Linie, Textmarker und Freihand drehen über ihre Punkte; Schwärzungen, Lupe und
+// Spotlight drehen nicht. Ort, Größe und alle Rechnungen der Gestalt (Umriss, Strich, Zeilen, Spitzendreieck) bleiben
+// im ungedrehten Rahmen („lokal“); Grenzen, Reichweite, Huelle, Treffer und Sichtbarkeit rechnen gedreht. Renderer und
+// Export zerlegen lokal und drehen danach jeden Punkt (Drehung.Gedreht).
+
+// Drehung ist die Drehung eines Objekts um Winkel Grad im Uhrzeigersinn (y nach unten, wie SVG rotate) um Mitte.
+// Der Nullwert dreht nicht.
+type Drehung struct {
+	Winkel   float64
+	Mitte    Punkt
+	sin, cos float64
+}
+
+// NeueDrehung baut die Drehung um winkel Grad um mitte. Vielfache von 90° rechnen mit genauen Werten (0, ±1), damit
+// eine Drehung um 90° keine Rundungsreste in die Punkte trägt.
+func NeueDrehung(winkel float64, mitte Punkt) Drehung {
+	d := Drehung{Winkel: winkel, Mitte: mitte, cos: 1}
+	if winkel == 0 {
+		return d
+	}
+	if q := winkel / 90; q == math.Trunc(q) {
+		switch int(math.Mod(math.Mod(q, 4)+4, 4)) {
+		case 1:
+			d.sin, d.cos = 1, 0
+		case 2:
+			d.sin, d.cos = 0, -1
+		case 3:
+			d.sin, d.cos = -1, 0
+		}
+		return d
+	}
+	d.sin, d.cos = math.Sincos(winkel * math.Pi / 180)
+	return d
+}
+
+// Null meldet, ob die Drehung nichts dreht.
+func (d Drehung) Null() bool { return d.Winkel == 0 }
+
+// Gedreht dreht p (lokal) um die Mitte: der Punkt im Original. Ohne Drehung ist es p selbst.
+func (d Drehung) Gedreht(p Punkt) Punkt {
+	if d.Winkel == 0 {
+		return p
+	}
+	x, y := p.X-d.Mitte.X, p.Y-d.Mitte.Y
+	return Punkt{d.Mitte.X + x*d.cos - y*d.sin, d.Mitte.Y + x*d.sin + y*d.cos}
+}
+
+// Lokal dreht p (Original) zurück in den ungedrehten Rahmen: die Umkehrung von Gedreht.
+func (d Drehung) Lokal(p Punkt) Punkt {
+	if d.Winkel == 0 {
+		return p
+	}
+	x, y := p.X-d.Mitte.X, p.Y-d.Mitte.Y
+	return Punkt{d.Mitte.X + x*d.cos + y*d.sin, d.Mitte.Y - x*d.sin + y*d.cos}
+}
+
+// Vieleck liefert die gedrehten Punkte von v als neues Vieleck; ohne Drehung v selbst (nicht kopiert, nur lesen).
+func (d Drehung) Vieleck(v []Punkt) []Punkt {
+	if d.Winkel == 0 {
+		return v
+	}
+	aus := make([]Punkt, len(v))
+	for i, p := range v {
+		aus[i] = d.Gedreht(p)
+	}
+	return aus
+}
+
+// Vielecke ist Vieleck für mehrere.
+func (d Drehung) Vielecke(vs [][]Punkt) [][]Punkt {
+	if d.Winkel == 0 {
+		return vs
+	}
+	aus := make([][]Punkt, len(vs))
+	for i, v := range vs {
+		aus[i] = d.Vieleck(v)
+	}
+	return aus
+}
+
+// Ecken sind die vier Ecken von r gedreht, im Uhrzeigersinn ab links oben (lokal).
+func (d Drehung) Ecken(r Rechteck) []Punkt {
+	return []Punkt{d.Gedreht(r.Min), d.Gedreht(Pt(r.Max.X, r.Min.Y)), d.Gedreht(r.Max), d.Gedreht(Pt(r.Min.X, r.Max.Y))}
+}
+
+// Huelle ist das achsparallele Rechteck um das gedrehte Rechteck r; ohne Drehung r.
+func (d Drehung) Huelle(r Rechteck) Rechteck {
+	if d.Winkel == 0 {
+		return r
+	}
+	return huelleDer(d.Ecken(r))
+}
+
+// huelleDer ist das achsparallele Rechteck um die Punkte (mindestens einer).
+func huelleDer(pts []Punkt) Rechteck {
+	r := Rechteck{Min: pts[0], Max: pts[0]}
+	for _, p := range pts[1:] {
+		r = r.Vereint(Rechteck{Min: p, Max: p})
+	}
+	return r
+}
+
+// NormDrehung bringt einen Winkel in Grad in den gespeicherten Bereich (−180, 180] und rundet ihn auf 1/100 Grad
+// (ADR-0062 Punkt 2). Ein nicht endlicher Winkel ergibt 0.
+func NormDrehung(w float64) float64 {
+	if math.IsNaN(w) || math.IsInf(w, 0) {
+		return 0
+	}
+	h := math.Round(math.Mod(w, 360) * 100) // ganze Hundertstel, |h| ≤ 36000
+	if h <= -18000 {
+		h += 36000
+	} else if h > 18000 {
+		h -= 36000
+	}
+	if h == 0 {
+		return 0 // auch −0
+	}
+	return h / 100
+}
+
+// DrehungGueltig meldet, ob w als gespeicherter Winkel zulässig ist: endlich und in (−180, 180].
+func DrehungGueltig(w float64) bool { return !math.IsNaN(w) && w > -180 && w <= 180 }
+
+func pruefeDrehung(w float64) error {
+	if !DrehungGueltig(w) {
+		return fmt.Errorf("document: Drehung ungültig: %v", w)
+	}
+	return nil
+}
+
+// Drehart sagt, wie sich eine Objektart dreht (ADR-0062 Punkt 1).
+type Drehart uint8
+
+const (
+	// DrehtNicht: Schwärzungen (keine Objekte), Lupe, Spotlight.
+	DrehtNicht Drehart = iota
+	// DrehtMitWinkel: Kasten, Ellipse, Text, Sprechblase, Nummer, Stempel (Feld Drehung).
+	DrehtMitWinkel
+	// DrehtUeberPunkte: Pfeil, Linie, Textmarker, Freihand (Drehen rechnet die Punkte neu, ohne Feld).
+	DrehtUeberPunkte
+)
+
+// DrehartVon sagt, wie o sich dreht. Jede neue Objektart muss hier eingetragen werden (TestJedeObjektartHatDrehart).
+func DrehartVon(o Objekt) Drehart {
+	switch v := o.(type) {
+	case Kasten:
+		if v.Aussen {
+			return DrehtNicht
+		}
+		return DrehtMitWinkel
+	case Text, Nummer, Stempel:
+		return DrehtMitWinkel
+	case Pfeil, Freihand:
+		return DrehtUeberPunkte
+	case Lupe:
+		return DrehtNicht
+	}
+	return DrehtNicht
+}
+
+// DrehungVon liefert die Drehung von o: Winkel und Mitte des ungedrehten Rahmens (Kasten und Stempel: Mitte des
+// Bereichs; Text: Mitte des Schilds ohne Rücksicht auf die Form der Blase; Nummer: Mitte des Kreises). Objekte ohne
+// Winkel und das Spotlight drehen nicht (Nullwert).
+func DrehungVon(o Objekt) Drehung {
+	switch v := o.(type) {
+	case Kasten:
+		if v.Drehung != 0 && !v.Aussen {
+			b := R(v.Bereich.Min, v.Bereich.Max)
+			return NeueDrehung(v.Drehung, mitteVon(b))
+		}
+	case Text:
+		if v.Drehung != 0 {
+			return NeueDrehung(v.Drehung, mitteVon(v.schild()))
+		}
+	case Nummer:
+		if v.Drehung != 0 {
+			return NeueDrehung(v.Drehung, v.Mitte)
+		}
+	case Stempel:
+		if v.Drehung != 0 {
+			return NeueDrehung(v.Drehung, mitteVon(v.Bereich))
+		}
+	}
+	return Drehung{cos: 1}
+}
+
+func mitteVon(r Rechteck) Punkt { return Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
+
+// Lokal liefert o ungedreht im eigenen Rahmen: Drehung 0, bei einer Sprechblase die Spitze in den Rahmen
+// zurückgedreht. Wer o ohne Drehung zerlegt (Renderer, Export), dreht die Teile danach mit DrehungVon(o).Gedreht.
+// Ohne Drehung ist es o.
+func Lokal(o Objekt) Objekt {
+	switch v := o.(type) {
+	case Kasten:
+		if v.Drehung != 0 && !v.Aussen {
+			v.Drehung = 0
+			return v
+		}
+	case Text:
+		if v.Drehung != 0 {
+			return v.lokal()
+		}
+	case Nummer:
+		v.Drehung = 0
+		return v
+	case Stempel:
+		v.Drehung = 0
+		return v
+	}
+	return o
+}
+
+// lokal ist Lokal für einen Text: Drehung 0, Spitze (neuer Zeiger) zurückgedreht.
+func (t Text) lokal() Text {
+	if t.Drehung == 0 {
+		return t
+	}
+	dr := DrehungVon(t)
+	t.Drehung = 0
+	if t.Spitze != nil {
+		s := dr.Lokal(*t.Spitze)
+		t.Spitze = &s
+	}
+	return t
+}
+
+// MitDrehung liefert o mit dem Winkel w (normiert, NormDrehung); false, wenn o keinen Winkel trägt (Pfeil, Freihand,
+// Lupe, Spotlight). Eine Sprechblase behält ihre Spitze im Original (ADR-0062 Punkt 2: die Spitze wandert nur beim
+// Drehen in der Oberfläche mit).
+func MitDrehung(o Objekt, w float64) (Objekt, bool) {
+	w = NormDrehung(w)
+	switch v := o.(type) {
+	case Kasten:
+		if v.Aussen {
+			return o, false
+		}
+		v.Drehung = w
+		return v, true
+	case Text:
+		v.Drehung = w
+		return v, true
+	case Nummer:
+		v.Drehung = w
+		return v, true
+	case Stempel:
+		v.Drehung = w
+		return v, true
+	}
+	return o, false
+}
+
+// WinkelVon liefert den gespeicherten Winkel von o (0 für Objekte ohne Winkel).
+func WinkelVon(o Objekt) float64 { return DrehungVon(o).Winkel }
+
+// ellipsenHuelle ist das achsparallele Rechteck um die gedrehte Ellipse in b, um h geweitet (Halbachsen + h).
+func ellipsenHuelle(b Rechteck, h float64, dr Drehung) Rechteck {
+	a, c := b.Breite()/2+h, b.Hoehe()/2+h
+	m := dr.Gedreht(mitteVon(b))
+	hx := math.Sqrt(a*a*dr.cos*dr.cos + c*c*dr.sin*dr.sin)
+	hy := math.Sqrt(a*a*dr.sin*dr.sin + c*c*dr.cos*dr.cos)
+	return Rechteck{Min: m.Minus(Pt(hx, hy)), Max: m.Plus(Pt(hx, hy))}
+}
+
+// konvexSichtbar meldet, ob eines der konvexen Vielecke teile (Original) einen sichtbaren Bereich mit positiver Fläche
+// schneidet: je senkrechtem sichtbaren Abschnitt die Ausdehnung des Vielecks in y gegen die waagerechten Abschnitte
+// (wie koerperSichtbar, F-1075). k umschließt alle teile.
+func (d *Dokument) konvexSichtbar(teile [][]Punkt, k Rechteck) bool {
+	ys := d.abbY.abschnitte(k.Min.Y, k.Max.Y)
+	if len(ys) == 0 {
+		return false
+	}
+	for _, x := range d.abbX.abschnitte(k.Min.X, k.Max.X) {
+		for _, u := range teile {
+			lo, hi, ok := ausdehnungInStreifen(u, float64(x.a), float64(x.b))
+			if !ok {
+				continue
+			}
+			for _, y := range ys {
+				if lo < float64(y.b) && hi > float64(y.a) {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// rechteckSichtbar meldet, ob das Rechteck r im Rahmen der Drehung dr (lokal) gedreht einen sichtbaren Bereich mit
+// positiver Fläche schneidet (ADR-0062 Punkt 3); ohne Drehung ist das Sichtbar(r).
+func (d *Dokument) rechteckSichtbar(r Rechteck, dr Drehung) bool {
+	if dr.Null() {
+		return d.Sichtbar(r)
+	}
+	e := dr.Ecken(r)
+	return d.konvexSichtbar([][]Punkt{e}, huelleDer(e))
+}
+
+// ellipsenRingSichtbarGedreht ist EllipsenRingSichtbar für die Ellipse in b, gedreht mit dr: false nur, wenn r die
+// gedrehte, um hw geweitete Hülle verfehlt oder ganz in der um hw verkleinerten Ellipse liegt (alle vier Ecken von r
+// zurückgedreht darin; die Ellipse ist konvex).
+func ellipsenRingSichtbarGedreht(b Rechteck, hw float64, r Rechteck, dr Drehung) bool {
+	h := ellipsenHuelle(b, hw, dr)
+	if r.Max.X < h.Min.X || r.Min.X > h.Max.X || r.Max.Y < h.Min.Y || r.Min.Y > h.Max.Y {
+		return false
+	}
+	innen := Rechteck{Min: b.Min.Plus(Pt(hw, hw)), Max: b.Max.Minus(Pt(hw, hw))}
+	if innen.Breite() <= 0 || innen.Hoehe() <= 0 {
+		return true
+	}
+	for _, p := range []Punkt{r.Min, Pt(r.Max.X, r.Min.Y), r.Max, Pt(r.Min.X, r.Max.Y)} {
+		if !EllipseEnthaelt(innen, dr.Lokal(p)) {
+			return true
+		}
+	}
+	return false
+}

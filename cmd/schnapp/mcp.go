@@ -343,6 +343,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
 				`"border":{"type":"string","description":"arrow, freehand, text, step: outline around the shape, #RRGGBB or #RRGGBBAA (default none)"},` +
 				`"border_width":{"type":"number","description":"width of the outline in pixels of the visible image (default: automatic, from the line width, text size or radius); needs border"},` +
+				`"rotation":{"type":"number","description":"rect, ellipse, text, step, stamp: rotation in degrees clockwise about the centre of the unrotated shape (text: its box; step: the circle), kept in (-180, 180] at 1/100 degree; a speech bubble tip stays where it is; arrows, highlight and freehand rotate by giving rotated points"},` +
 				`"text":{"type":"string"},"color":{"type":"string","description":"#RRGGBB or #RRGGBBAA"},` +
 				`"fill":{"type":"string","description":"#RRGGBB, #RRGGBBAA or none"},` +
 				`"width":{"type":"number","description":"line width; text: fixed width of a text field (lines wrap, height grows)"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +

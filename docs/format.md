@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 10**
+**Format version: 11**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -145,7 +145,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1` to `10` (version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `11` (version `11` only adds the attribute `s:drehung` of box, text, step number and stamp, 8.12; version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -363,6 +363,7 @@ inside a group with `opacity`, so the overlap is covered once.
 | `s:eckradius` | corner radius, number `>= 0` |
 | `s:strichart` | OPTIONAL, format version 2 and later: line style of the outline (8.8) |
 | `s:form` | OPTIONAL, format version 2 and later: `ellipse` makes the box the ellipse inscribed in `s:bereich` (corner radius does not apply). Missing, any other value or in a version-1 file: a rectangle. Writers emit it only for `ellipse` |
+| `s:drehung` | OPTIONAL, format version 11 and later: rotation about the centre of `s:bereich` (8.12); not on a spotlight |
 | `s:aussen` | OPTIONAL, format version 5 and later: `true` makes the box a *spotlight*: its fill covers everything **outside** its outline up to the edge of the original, the inside stays untouched; the stroke outlines the bright area. Any other value, missing or in a file below version 5: a normal box. Writers emit it only as `true` |
 
 Informative: the effective radius is `min(radius, min(w, h) / 2)`, and below 0.5 pixel the corners are square; the
@@ -393,6 +394,7 @@ image, wherever the bright area lies. A spotlight casts no shadow: its `s:schatt
 | `s:farbe` | text colour |
 | `s:hintergrund` | colour of the label behind the text; alpha `00` means none |
 | `s:rand` | OPTIONAL, format version 10 and later: outline around the label, with `s:spitze` around body and tip (8.11) |
+| `s:drehung` | OPTIONAL, format version 11 and later: rotation of the label (with `s:spitze` the body) about the centre of the label; `s:spitze` stays in original pixels (8.12) |
 | `s:umbruch` | fixed width of a text field, number `>= 0`; `0` = free text (no wrapping). Applied from format version 9 on (wrapping below); in a file below version 9 a reader MUST treat it as `0` (earlier versions stored it without effect) |
 | `s:schrift` | OPTIONAL. Font family name: 1 to 128 Unicode scalar values, not only white space, no control characters (Unicode category Cc: U+0000 to U+001F, U+007F to U+009F) and none of U+FFFD, U+FFFE, U+FFFF. Missing, empty, `Go`, or not a valid name: the built-in family Go; writers omit it for Go |
 | `s:stil` | OPTIONAL. Words separated by spaces from `bold`, `italic`, `underline`, `strike`; unknown words are ignored. Missing: none |
@@ -497,6 +499,7 @@ A filled circle with a number in it.
 | `s:radius` | circle radius, `0 < radius <= max_font_size` |
 | `s:farbe` | fill colour of the circle |
 | `s:rand` | OPTIONAL, format version 10 and later: outline around the circle (8.11) |
+| `s:drehung` | OPTIONAL, format version 11 and later: rotation about `s:mitte`; the number turns with it (8.12) |
 
 Informative: the number is drawn in bold white, centred, with font size `1.2 x radius`.
 
@@ -691,6 +694,7 @@ A stamp is a named symbol in an area, optionally on a badge.
 | `s:bereich` | REQUIRED. Area as for the box (8.2), each side at least `min_stamp_side` pixels |
 | `s:farbe` | REQUIRED. Colour of the symbol |
 | `s:grund` | REQUIRED. Colour of the badge; alpha `00` means no badge |
+| `s:drehung` | OPTIONAL, format version 11 and later: rotation about the centre of `s:bereich` (8.12) |
 
 The symbol and the badge fill the area. With a badge, the badge is the ellipse inscribed in the area (for `warning` a
 triangle with its apex at the top) in `s:grund`, and the symbol stands on it at 60 % of the area's size around its
@@ -734,6 +738,33 @@ the outline colour (its alpha as `opacity`) holding the grown shape: areas fille
 (`stroke-linejoin="round"`), lines stroked with the line width plus twice the outline width. Example:
 `testdata/format/border`.
 
+### 8.12 Rotation (`s:drehung`, format version 11)
+
+A box (not a spotlight), a text (also a callout and a text field), a step number and a stamp may be rotated.
+
+| Attribute | Value |
+|---|---|
+| `s:drehung` | OPTIONAL. Number of degrees, clockwise on screen (y pointing down, as SVG `rotate`), with `-180 < value <= 180`. Missing: `0`. Writers emit it only when it is not `0`, rounded to 1/100 degree |
+
+The object is described unrotated by its other attributes and then turned as a whole about its centre: for box and
+stamp the centre of `s:bereich`, for a step number `s:mitte`, for a text the centre of its label rectangle (the text
+block with its padding, 8.3, independent of `s:form`; for a text field the label spans the fixed width). Everything
+the object draws turns with it: outline and line style (8.8), corners, fill, the lines of text and their decorations,
+the body of a callout, the number of a step number, badge and symbol of a stamp, and the outline of 8.11. The tip of
+a callout (`s:spitze`) is a point in original pixels and does not turn; the triangle (or the circles of a thought
+bubble) is laid out on the unrotated body towards the tip turned back into the unrotated frame, and then turned with
+the body, so it still points at `s:spitze`. A layer shadow (8.5) is not turned: it falls in the image's direction.
+
+A value that is not a number, not finite or outside `-180 < value <= 180` makes the file damaged; a valid value with
+more than two decimals is rounded to 1/100 degree. On a box with `s:aussen="true"` the attribute has no effect. Arrows,
+highlighters and freehand strokes have no angle: they are rotated by rotating their points.
+
+The attribute exists from format version 11 on: in a file with `s:format` below `"11"` it is unknown content and is
+ignored (section 11, rule 3); a writer emits `s:format="11"` if any object carries one (section 12), so that an older
+reader reports the file as newer instead of showing the object unrotated. Informative: the presentation keeps the data
+on the object element and draws the unrotated object inside a child `g` with `transform="rotate(W CX CY)"` (a rotated
+box becomes a `g` holding that group); a text stays a `text` element. Example: `testdata/format/rotation`.
+
 ## 9. Redaction
 
 Redacting (blacking out, pixelating or blurring) is **not** an object. It overwrites pixels of the original, and the
@@ -770,7 +801,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 10 | highest value of `s:format` read and written by this version (`10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 11 | highest value of `s:format` read and written by this version (`11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -837,7 +868,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="10"` if and only if an object carries
+7. Write the lowest format version that carries the content: `s:format="11"` if and only if an object carries
+   `s:drehung` other than `0` (8.12); otherwise `s:format="10"` if and only if an object carries
    `s:rand` (8.11); otherwise `s:format="9"` if and only if a text has `s:umbruch`
    greater than `0` (8.3); otherwise `s:format="8"` if and only if `s:ansicht` carries
    `s:rahmen`, `s:ecken` or `s:bildschatten` (7.6); otherwise `s:format="7"` if and only if it carries
@@ -900,6 +932,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
 | `border` | format version 10: a curved arrow with a white outline of automatic width, a dashed line with a translucent black outline 3 pixels wide, a text label with a yellow outline and a step number with a dark outline (`s:rand`, 8.11) |
+| `rotation` | format version 11: a box rotated by 30 degrees, an ellipse by -45, a text label by 90 with a callout tip that stays in place, a step number by 15 and a stamp by -120 (`s:drehung`, 8.12) |
 | `text-wrap` | format version 9: a text field 120 pixels wide (`s:umbruch`, 8.3) whose sentence wraps into several lines, centred in the field, on a label spanning the whole width |
 | `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves; one box |
 | `magnifier` | format version 2: one magnifier with a non-integer source over a column strip (the strip drops out of the magnified view, 8.7); the visible image shows no annotations, as in all examples |

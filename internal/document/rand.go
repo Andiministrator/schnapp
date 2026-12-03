@@ -107,7 +107,8 @@ func RandBreite(o Objekt) float64 {
 
 // TextGestalt sind die Umrisse, die die Gestalt des Texts v ausmachen (Original): mit Spitze der Körper samt Dreieck
 // (Sprechblase) bzw. ohne Dreieck der Körper, sonst das Schild; dazu die Kreise einer Gedankenblase. nurSpitze: nur
-// das Dreieck und die Kreise (wie Renderer und Editor dann zeichnen).
+// das Dreieck und die Kreise (wie Renderer und Editor dann zeichnen). Gedreht (ADR-0062) im ungedrehten Rahmen: Die
+// Rechnungen darunter rechnen alle dort.
 func TextGestalt(v Text, nurSpitze bool) [][]Punkt {
 	var g [][]Punkt
 	sa, sp, sb, dreieck := v.Spitzendreieck()
@@ -121,7 +122,7 @@ func TextGestalt(v Text, nurSpitze bool) [][]Punkt {
 	case v.Spitze != nil && v.Blasenform != BlaseEckig:
 		g = append(g, Blasenkoerper(v))
 	default:
-		r := v.Grenzen()
+		r := v.lokalGrenzen()
 		g = append(g, []Punkt{r.Min, Pt(r.Max.X, r.Min.Y), r.Max, Pt(r.Min.X, r.Max.Y)})
 	}
 	_, kreise := v.Gedankenkreise()

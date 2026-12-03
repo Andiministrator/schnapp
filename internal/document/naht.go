@@ -71,7 +71,23 @@ func (d *Dokument) ObjektSichtbar(o Objekt) bool { return d.Sichtbar(Reichweite(
 // zusätzlich dessen Fläche (Grenzen); ohne Tinte (nur Leerraum) und ohne Hintergrund der Ort. Nummer: der Kreis
 // (Grenzen) und die Tinte der Ziffern in Go Bold (nummerTinte) — Ziffern können breiter sein als der Kreis. Pfeil: das
 // Dreieck der Spitze (Ecken wie beim Zeichnen) plus halbe Strichbreite und 1 Pixel. Nur wenn die Schrift nicht zu laden ist, gilt die alte grobe Schätzung (schaetzung).
+//
+// Gedreht (ADR-0062) ist es das achsparallele Rechteck um die gedrehte Reichweite des ungedrehten Objekts; bei der
+// Nummer dreht der Kreis in sich, nur die Ziffern zählen gedreht.
 func Reichweite(o Objekt) Rechteck {
+	if dr := DrehungVon(o); !dr.Null() {
+		if n, ok := o.(Nummer); ok {
+			l := n
+			l.Drehung = 0
+			kreis := Rechteck{Min: n.Mitte.Minus(Pt(n.Radius, n.Radius)), Max: n.Mitte.Plus(Pt(n.Radius, n.Radius))}
+			r := kreis.Vereint(dr.Huelle(reichweiteOhneRand(l)))
+			if b := RandBreite(o); b > 0 {
+				r = Rechteck{Min: r.Min.Minus(Pt(b, b)), Max: r.Max.Plus(Pt(b, b))}
+			}
+			return r
+		}
+		return dr.Huelle(Reichweite(Lokal(o)))
+	}
 	r := reichweiteOhneRand(o)
 	// Der Rand liegt außen um die Gestalt (ADR-0021 Nachtrag 31 Punkt 4).
 	if b := RandBreite(o); b > 0 {
@@ -146,14 +162,20 @@ func textReichweite(v Text, g Rechteck) Rechteck {
 // SVG-Export schreibt den Text nur bei schrift, das Dreieck allein ohne Text, und lässt das Objekt bei keinem von
 // beiden weg: Ein Text, dessen Glyphen und Schild nirgends sichtbar sind, steht nicht im Klartext in der Datei (F-181).
 // Reichweite (Huelle samt Spitze) bleibt für Treffer, Auswahl und Ebenen-Zwischenbild.
+//
+// Gedreht (ADR-0062 Punkt 3) prüft sie das gedrehte Rechteck der Tinte bzw. des Schilds, die gedrehten Teile des
+// Körpers, das gedrehte Dreieck und die gedrehten Kreise gegen die sichtbaren Rechtecke, nicht deren Hülle: Ein ganz
+// verborgener gedrehter Text steht so nicht im Klartext in der Datei.
 func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
-	if t.rundeForm() && t.Hintergrund.A > 0 {
+	dr := DrehungVon(t)
+	l := t.lokal()
+	if l.rundeForm() && l.Hintergrund.A > 0 {
 		// Runde Blase (F-1069): die Tinte, dazu der Körper selbst, nicht sein Rahmen — dessen Ecken liegen außerhalb.
-		ohne := t
+		ohne := l
 		ohne.Hintergrund.A = 0
-		schrift = d.Sichtbar(textReichweite(ohne, t.Grenzen())) || d.koerperSichtbar(t)
+		schrift = d.rechteckSichtbar(textReichweite(ohne, l.lokalGrenzen()), dr) || d.koerperSichtbar(t)
 	} else {
-		schrift = d.Sichtbar(textReichweite(t, t.Grenzen()))
+		schrift = d.rechteckSichtbar(textReichweite(l, l.lokalGrenzen()), dr)
 	}
 	// Spitze am Gezeichneten selbst (um den Rand geweitet), nicht an ihrem Rechteck: dessen leere Ecken brächten
 	// Dreieck oder Kreise in den Export, obwohl nichts von ihnen zu sehen ist (F-1083, F-1085). Ohne Füllung zählt
@@ -165,16 +187,16 @@ func (d *Dokument) TextSichtbar(t Text) (schrift, dreieck bool) {
 	if gefuellt {
 		rand = 1
 	}
-	if a, sp, b, ok := t.Spitzendreieck(); ok {
-		dreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)
-	} else if kreise, _ := t.Gedankenkreise(); len(kreise) > 0 {
+	if a, sp, b, ok := l.Spitzendreieck(); ok {
+		dreieck = d.dreieckSichtbar(dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b), gefuellt, rand)
+	} else if kreise, _ := l.Gedankenkreise(); len(kreise) > 0 {
 		// Gedankenblase: die Kreise der Spitze gelten wie das Dreieck (ADR-0051 Nachtrag 3).
 		for _, k := range kreise {
 			innen := -1.0
 			if !gefuellt {
 				innen = k.Radius - rand
 			}
-			if d.kreisSichtbar(k.Mitte, k.Radius+rand, innen) {
+			if d.kreisSichtbar(dr.Gedreht(k.Mitte), k.Radius+rand, innen) {
 				dreieck = true
 				break
 			}

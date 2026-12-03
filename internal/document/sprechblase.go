@@ -24,15 +24,21 @@ const SpitzeBasis = 1.0
 // Schnittpunkt, so verschoben, dass die Basis ganz auf der Seite liegt und von jeder Ecke mindestens SpitzeAbstand
 // Schriftgrade Abstand hält. Breite: SpitzeBasis Schriftgrade, höchstens die Hälfte der Seitenlänge abzüglich der
 // beiden Eckabstände (Auslegung der Wendung „halbe Länge abzüglich der Eckabstände“, ADR-0021 Nachtrag 13).
+//
+// Gedreht (ADR-0062) rechnet es im ungedrehten Rahmen: die Spitze zurückgedreht, das Dreieck lokal; wer zeichnet,
+// dreht die Punkte mit DrehungVon(t).Gedreht.
 func (t Text) Spitzendreieck() (basis1, spitze, basis2 Punkt, ok bool) {
 	if t.Spitze == nil {
 		return
+	}
+	if t.Drehung != 0 {
+		return t.lokal().Spitzendreieck()
 	}
 	if t.rundeForm() { // ADR-0051 Punkt 3: auf dem Umriss des Körpers, gemerkt (F-1070)
 		g := t.geometrie()
 		return g.basis1, *t.Spitze, g.basis2, g.ok
 	}
-	basis1, spitze, basis2, _, ok = spitzendreieck(t.Grenzen(), *t.Spitze, t.Schriftgrad)
+	basis1, spitze, basis2, _, ok = spitzendreieck(t.lokalGrenzen(), *t.Spitze, t.Schriftgrad)
 	return
 }
 
@@ -96,11 +102,16 @@ func spitzendreieck(g Rechteck, s Punkt, grad float64) (basis1, spitze, basis2 P
 //
 // Mit runder Form (ADR-0051) ist es der Umriss des Körpers (Blasenkoerper), mit dem Dreieck anstelle des Bogens
 // zwischen den Basispunkten. Das Ergebnis ist gemerkt und geteilt (F-1070): nur lesen, nie hineinschreiben.
+//
+// Gedreht (ADR-0062) ist es der Umriss im ungedrehten Rahmen (wie Spitzendreieck).
 func Sprechblase(t Text) []Punkt {
+	if t.Drehung != 0 {
+		return Sprechblase(t.lokal())
+	}
 	if t.rundeForm() { // gemerkt (F-1070); geteilt, also nur lesen
 		return t.geometrie().blase
 	}
-	g := t.Grenzen()
+	g := t.lokalGrenzen()
 	tl, tr, br, bl := g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)
 	if t.Spitze == nil {
 		return []Punkt{tl, tr, br, bl}
@@ -126,8 +137,23 @@ func (t Text) SchenkelBreite() float64 { return math.Max(1, StrichDicke*t.Schrif
 // Huelle ist das Schild samt Spitze (ADR-0021 Nachtrag 13 Punkt 4): für Auswahlrahmen, Budget und Ebenen-Zwischenbild.
 // Die Spitze zählt auch dann, wenn das Dreieck entfällt, bei der Gedankenblase auch die Kreise der Spitze (sie reichen
 // über die Spitze hinaus, ADR-0051 Nachtrag 3). Ohne Spitze ist es Grenzen.
+//
+// Gedreht (ADR-0062) ist es das achsparallele Rechteck um den gedrehten Rahmen, die Spitze und die gedrehten Kreise.
 func (t Text) Huelle() Rechteck {
-	g := t.Grenzen()
+	if t.Drehung != 0 {
+		l, dr := t.lokal(), DrehungVon(t)
+		g := dr.Huelle(l.lokalGrenzen())
+		if t.Spitze != nil {
+			g = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})
+		}
+		kreise, _ := l.Gedankenkreise()
+		for _, k := range kreise {
+			k.Mitte = dr.Gedreht(k.Mitte)
+			g = g.Vereint(k.Rahmen())
+		}
+		return g
+	}
+	g := t.lokalGrenzen()
 	if t.Spitze == nil {
 		return g
 	}
@@ -140,10 +166,14 @@ func (t Text) Huelle() Rechteck {
 }
 
 // Enthaelt meldet, ob p in der Blase liegt: im Vieleck von Sprechblase, Rand eingeschlossen (Treffer, Punkt 4). Ohne
-// Spitze ist das dasselbe wie Grenzen().Enthaelt(p).
+// Spitze ist das dasselbe wie Grenzen().Enthaelt(p). Gedreht (ADR-0062) wird p in den ungedrehten Rahmen
+// zurückgedreht.
 func (t Text) Enthaelt(p Punkt) bool {
+	if t.Drehung != 0 {
+		return t.lokal().Enthaelt(DrehungVon(t).Lokal(p))
+	}
 	if t.Spitze == nil {
-		return t.Grenzen().Enthaelt(p)
+		return t.lokalGrenzen().Enthaelt(p)
 	}
 	return imVieleck(Sprechblase(t), p)
 }

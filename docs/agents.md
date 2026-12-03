@@ -183,6 +183,12 @@ pixels of the visible image (at least 0.01, at most 16, larger on large screensh
 (a third of the line width, a twelfth of the text size, a sixteenth of the step's diameter, at least 1).
 `border_width` needs `border`; a highlighter and the other types take no outline.
 
+`rect`, `ellipse`, `text`, `step` and `stamp` also take `rotation`: degrees clockwise about the centre of the unrotated
+shape (the rectangle from `from` to `to`, the text's label, the step's circle, the stamp's area); any finite number,
+stored in (-180, 180] at 1/100 degree (`270` becomes `-90`). The other keys still describe the shape unrotated; the
+`tip` of a speech bubble stays at the point given. Arrows, highlighter and freehand strokes take no `rotation`: give
+their points already rotated. A rotated object makes the file format version 11.
+
 Points are `[x, y]` in pixels of the **visible** image at 100 % (the `width` and `height` that `library_read` and
 `--annotate --json` report; with an output scale, not the size of an exported file), origin top
 left, and must lie inside it. Colours are `#RRGGBB` or `#RRGGBBAA`; `fill` may also be `"none"`. Missing values take

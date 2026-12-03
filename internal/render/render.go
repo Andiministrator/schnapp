@@ -626,6 +626,10 @@ func (z zeichner) objekt(o document.Objekt) error {
 		if v.Aussen { // Spotlight (ADR-0053)
 			return z.spotlight(v)
 		}
+		if dr := document.DrehungVon(v); !dr.Null() { // gedreht (ADR-0062, drehung.go)
+			z.kastenGedreht(v, dr)
+			break
+		}
 		if v.Ellipse() {
 			// Ellipse (ADR-0047 Punkt 2): je Bereich abgeschnitten wie der runde Kasten; Füllung im abgetasteten Umriss,
 			// Strich als überlappungsfreie Teile des geschlossenen Linienzugs.
@@ -695,6 +699,10 @@ func (z zeichner) objekt(o document.Objekt) error {
 			}
 		}
 	case document.Text:
+		// Gedreht (ADR-0062): Umrisse, Dreieck und Kreise rechnet document im ungedrehten Rahmen, gezeichnet wird jeder
+		// Punkt gedreht (dr.Gedreht; ohne Drehung derselbe Punkt). Schild, Zeilen und Striche laufen dann über
+		// drehung.go.
+		dr := document.DrehungVon(v)
 		// Runde Blase: die Punkte des Körpers zählen wie die einer Ellipse (F-1070, Klasse F-1023); gerechnet wird er einmal
 		// je Blase (document merkt ihn).
 		z.ellipsenKosten(document.BlasenPunkte(v))
@@ -710,6 +718,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 			if nurSpitze || v.Hintergrund.A == 0 {
 				umriss = []document.Punkt{sa, sp, sb}
 			}
+			umriss = dr.Vieleck(umriss)
 			z.jeStueck(huelleVon(umriss, v.SchenkelBreite()/2+1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
 				pts := make([]document.Punkt, len(umriss))
 				for i, p := range umriss {
@@ -723,7 +732,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 			})
 		} else if v.Hintergrund.A > 0 && !nurSpitze && v.Spitze != nil && v.Blasenform != document.BlaseEckig {
 			// Runde Blase ohne Dreieck (Spitze zu nah): der Körper, je Bereich wie das Dreieck (ADR-0051 Punkt 4).
-			umriss := document.Blasenkoerper(v)
+			umriss := dr.Vieleck(document.Blasenkoerper(v))
 			z.jeStueck(huelleVon(umriss, 1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
 				pts := make([]document.Punkt, len(umriss))
 				for i, p := range umriss {
@@ -731,6 +740,8 @@ func (z zeichner) objekt(o document.Objekt) error {
 				}
 				zs.fuelle([][]document.Punkt{pts}, nil, v.Hintergrund)
 			})
+		} else if v.Hintergrund.A > 0 && !nurSpitze && !dr.Null() {
+			z.fuelleJeStueck([][]document.Punkt{dr.Ecken(document.Lokal(v).Grenzen())}, v.Hintergrund, false, false)
 		} else if v.Hintergrund.A > 0 && !nurSpitze {
 			g := v.Grenzen()
 			r := document.R(z.ansicht(g.Min), z.ansicht(g.Max))
@@ -739,7 +750,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 		// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze statt des Dreiecks, gefüllt in der Füllfarbe, ohne
 		// Füllung umrandet in der Schriftfarbe mit der Breite der Schenkel; je Bereich wie das Dreieck.
 		_, kreise := v.Gedankenkreise()
-		for _, umriss := range kreise {
+		for _, umriss := range dr.Vielecke(kreise) {
 			z.jeStueck(huelleVon(umriss, v.SchenkelBreite()/2+1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
 				pts := make([]document.Punkt, len(umriss))
 				for i, p := range umriss {
@@ -754,6 +765,9 @@ func (z zeichner) objekt(o document.Objekt) error {
 		}
 		if nurSpitze {
 			return nil
+		}
+		if !dr.Null() {
+			return z.textGedreht(v, document.Lokal(v).(document.Text), dr)
 		}
 		var face font.Face
 		if !z.trocken() {
@@ -800,7 +814,8 @@ func (z zeichner) objekt(o document.Objekt) error {
 	case document.Stempel:
 		// Stempel (ADR-0052 Punkt 5): Plakette und Zeichen je sichtbarem Bereich und darauf beschnitten wie die
 		// Schritt-Nummer; die Punkte zählen im Trockenlauf wie bei der Ellipse.
-		teile := document.StempelTeile(v) // einmal je Stempel und Bild (F-1100)
+		teile := document.StempelTeile(v) // einmal je Stempel und Bild (F-1100), im ungedrehten Bereich
+		dr := document.DrehungVon(v)
 		punkte := 0
 		for _, t := range teile {
 			punkte += len(t.Punkte)
@@ -811,7 +826,7 @@ func (z zeichner) objekt(o document.Objekt) error {
 			for _, t := range teile {
 				pts := make([]document.Punkt, len(t.Punkte))
 				for i, p := range t.Punkte {
-					pts[i] = abb(p)
+					pts[i] = abb(dr.Gedreht(p)) // gedreht nach dem Zerlegen (ADR-0062 Punkt 3)
 				}
 				if t.Grund {
 					grund = append(grund, pts)
@@ -828,6 +843,9 @@ func (z zeichner) objekt(o document.Objekt) error {
 		z.jeStueck(document.Reichweite(v), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
 			zs.fuelle(nil, []kreisform{{abb(v.Mitte), v.Radius}}, v.Farbe)
 		})
+		if dr := document.DrehungVon(v); !dr.Null() { // die Ziffern drehen mit (ADR-0062 Punkt 1)
+			return z.nummerGedreht(v, dr)
+		}
 		if err := z.nummer(v); err != nil {
 			return err
 		}

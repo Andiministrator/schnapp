@@ -74,7 +74,7 @@ func (d *Dokument) Stuecke(r Rechteck) []Stueck {
 // Der Produktcode zeichnet seit F-747 zeilenweise über TextAbschnitte; TextStuecke bleibt als Bezugsrechnung (Kreuzprodukt
 // der Abschnitte), mit der Tests in document, render und ui die Zahl der Bereiche eines Texts prüfen (F-768).
 func (d *Dokument) TextStuecke(t Text) []Stueck {
-	return d.Stuecke(textReichweite(t, t.Grenzen()))
+	return d.Stuecke(textReichweite(t, t.lokalGrenzen()))
 }
 
 // Abschnitt ist ein sichtbarer Bereich [A, B) einer Achse des Originals; dort gilt Ansicht = Original + Versatz
@@ -100,7 +100,7 @@ func (d *Dokument) Abschnitte(r Rechteck) (xs, ys []Abschnitt) {
 
 // TextAbschnitte sind die Abschnitte zu TextStuecke (dieselbe Reichweite).
 func (d *Dokument) TextAbschnitte(t Text) (xs, ys []Abschnitt) {
-	return d.Abschnitte(textReichweite(t, t.Grenzen()))
+	return d.Abschnitte(textReichweite(t, t.lokalGrenzen()))
 }
 
 // Beschneide schneidet die Abschnitte einer Achse auf [lo, hi) der Ansicht zu; leere fallen weg, die Reihenfolge bleibt

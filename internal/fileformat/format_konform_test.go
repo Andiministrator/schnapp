@@ -153,6 +153,22 @@ func beispiele() []beispiel {
 				Rand: document.Rand{Farbe: color.NRGBA{30, 30, 30, 255}, Breite: 2}})
 			return d
 		}, Metadaten{}, false},
+		{"rotation", func(t *testing.T) *document.Dokument { // Drehung, Version 11 (ADR-0062 Nachtrag 1)
+			d := beispielDok(t, 160, 100)
+			rot := document.Strich{Farbe: color.NRGBA{217, 58, 51, 255}, Breite: 3}
+			spitze := document.Pt(100, 92)
+			fuege(t, d,
+				document.Kasten{Bereich: document.R(document.Pt(8, 10), document.Pt(48, 34)), Strich: rot,
+					Fuellung: color.NRGBA{255, 230, 40, 128}, Drehung: 30},
+				document.Kasten{Bereich: document.R(document.Pt(10, 50), document.Pt(50, 80)), Strich: rot,
+					Form: document.FormEllipse, Drehung: -45},
+				document.Text{Ort: document.Pt(70, 30), Inhalt: "Turn", Schriftgrad: 12, Farbe: color.NRGBA{0, 0, 0, 255},
+					Hintergrund: color.NRGBA{255, 255, 255, 255}, Spitze: &spitze, Drehung: 90},
+				document.Nummer{Mitte: document.Pt(130, 20), Wert: 1, Radius: 9, Farbe: beispielBlau, Drehung: 15},
+				document.Stempel{Name: "flag", Bereich: document.R(document.Pt(116, 56), document.Pt(148, 88)),
+					Farbe: color.NRGBA{255, 255, 255, 255}, Grund: color.NRGBA{217, 58, 51, 255}, Drehung: -120})
+			return d
+		}, Metadaten{}, false},
 		{"layers", func(t *testing.T) *document.Dokument { // Angaben der Ebenen (ADR-0032 Punkt 9)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Kasten{Ebene: document.Ebene{Name: "Frame"}.MitDeckkraft(50),
@@ -922,7 +938,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "rand", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten", "drehung"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)

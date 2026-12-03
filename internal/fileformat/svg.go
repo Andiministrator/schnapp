@@ -25,9 +25,9 @@ import (
 // 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053), 6 nur mit
 // einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
 // Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060), 10 nur mit einem Rand an einem Objekt (ADR-0021 Nachtrag 31,
-// versionRand in rand.go); die vollständige Liste steht an den Konstanten darunter und in
-// docs/format.md §12 Regel 7.
-const FormatVersion = 10
+// versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go);
+// die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
+const FormatVersion = 11
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -79,6 +79,9 @@ func dokumentVersion(d *document.Dokument) int {
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
+	if hatDrehung(objekte) { // ein gedrehtes Objekt braucht Version 11 (ADR-0062 Nachtrag 1)
+		return versionDrehung
+	}
 	if hatRand(objekte) { // ein Rand an einem Objekt braucht Version 10 (ADR-0021 Nachtrag 31 Punkt 6)
 		return versionRand
 	}
@@ -262,8 +265,13 @@ func (s *schreiber) kastenForm(o document.Kasten) {
 	}
 }
 
-// kasten schreibt einen Kasten (ohne Aussen) als <rect>, <ellipse> oder, ohne Fläche bzw. gemustert, als <g>.
+// kasten schreibt einen Kasten (ohne Aussen) als <rect>, <ellipse> oder, ohne Fläche bzw. gemustert, als <g>; gedreht
+// als <g> mit der Darstellung in der gedrehten Gruppe (kastenGedreht, ADR-0062).
 func (s *schreiber) kasten(o document.Kasten) {
+	if !document.DrehungVon(o).Null() {
+		s.kastenGedreht(o)
+		return
+	}
 	b := o.Bereich
 	if b.Breite() == 0 || b.Hoehe() == 0 {
 		s.kastenOhneFlaeche(o)
@@ -528,8 +536,11 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:bereich", punkt(b.Min)+" "+punkt(b.Max))
 			s.attr("s:farbe", farbeHex(o.Farbe))
 			s.attr("s:grund", farbeHex(o.Grund))
+			s.drehungAttr(o)
 			s.WriteString(`>`)
+			zu := s.drehungAuf(o) // ADR-0062: Darstellung ungedreht in der gedrehten Gruppe
 			s.stempelDarstellung(o)
+			zu()
 			s.WriteString(`</g>`)
 		case document.Kasten:
 			if o.Aussen { // Spotlight (ADR-0053 Punkt 8)
@@ -564,7 +575,11 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.attr("s:ausrichtung", a)
 			}
 			s.randAttr(o)
+			s.drehungAttr(o)
 			s.WriteString(`>`)
+			// Gedreht (ADR-0062): die Darstellung im ungedrehten Rahmen (Spitzendreieck, Sprechblase, Blasenkoerper,
+			// Gedankenkreise, Zeilen und Striche rechnen dort) in der gedrehten Gruppe.
+			zu := s.drehungAuf(o)
 			// Nur die Spitze (Dreieck bzw. Kreise der Gedankenblase) ist sichtbar: weder Körper noch Schild in die Datei,
 			// sonst stünden deren Lage und Maße darin (F-728, F-1079).
 			nurSpitze := s.ohneText != nil && s.ohneText(o)
@@ -615,7 +630,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.farbeSVG("fill", o.Hintergrund)
 				s.WriteString(`/>`)
 			} else if o.Hintergrund.A > 0 && !nurSpitze {
-				g := o.Grenzen()
+				g := document.Lokal(o).Grenzen() // ungedreht in der gedrehten Gruppe
 				s.WriteString(`<rect`)
 				s.attr("x", zahl(g.Min.X))
 				s.attr("y", zahl(g.Min.Y))
@@ -641,6 +656,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.WriteString(`/>`)
 			}
 			if nurSpitze {
+				zu()
 				s.WriteString(`</g>`) // nur das Dreieck ist sichtbar: kein Text im Klartext (F-692)
 				break
 			}
@@ -683,6 +699,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				s.farbeSVG("fill", o.Farbe)
 				s.WriteString(`/>`)
 			}
+			zu()
 			s.WriteString(`</g>`)
 		case document.Nummer:
 			s.WriteString(`<g`)
@@ -693,7 +710,9 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:radius", zahl(o.Radius))
 			s.attr("s:farbe", farbeHex(o.Farbe))
 			s.randAttr(o)
+			s.drehungAttr(o)
 			s.WriteString(`>`)
+			zu := s.drehungAuf(o) // ADR-0062: die Ziffern drehen mit
 			s.randDarstellung(o, false)
 			s.WriteString(`<circle`)
 			s.attr("cx", zahl(o.Mitte.X))
@@ -708,7 +727,9 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("font-weight", "bold")
 			s.attr("text-anchor", "middle")
 			s.attr("fill", "#ffffff")
-			s.WriteString(`>` + strconv.Itoa(o.Wert) + `</text></g>`)
+			s.WriteString(`>` + strconv.Itoa(o.Wert) + `</text>`)
+			zu()
+			s.WriteString(`</g>`)
 		case document.Lupe:
 			s.lupe(d, o)
 		}
@@ -1034,6 +1055,10 @@ func (l *leser) objekt(typ string) document.Objekt {
 	o := l.objektOhneEbene(typ)
 	if o == nil {
 		return nil
+	}
+	switch typ {
+	case "kasten", "text", "nummer", "stempel": // s:drehung nur an diesen (ADR-0062 Punkt 4)
+		o = l.leseDrehung(o)
 	}
 	return l.leseRand(document.MitEbene(o, leseEbene(l.a, l.version)))
 }

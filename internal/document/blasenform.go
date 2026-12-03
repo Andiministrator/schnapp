@@ -83,8 +83,10 @@ func koerperRahmen(f Blasenform, g Rechteck, grad float64) Rechteck {
 // Blasenkoerper ist der Umriss des Körpers einer Sprechblase t als Vieleck im Uhrzeigersinn (y nach unten): bei
 // eckiger Form oder ohne Spitze die vier Ecken von Grenzen (links oben zuerst), sonst die Rundung bzw. die Ellipse.
 // Renderer, Editor und SVG-Export füllen ihn, wenn das Dreieck entfällt (ADR-0051 Punkt 4).
+//
+// Gedreht (ADR-0062) ist es der Umriss im ungedrehten Rahmen (lokalGrenzen, geometrie).
 func Blasenkoerper(t Text) []Punkt {
-	g := t.Grenzen()
+	g := t.lokalGrenzen()
 	if !t.rundeForm() {
 		return []Punkt{g.Min, Pt(g.Max.X, g.Min.Y), g.Max, Pt(g.Min.X, g.Max.Y)}
 	}
@@ -233,9 +235,10 @@ const blasenMerkerGrenze = 2048
 // rund 0,6 px). Die abgerundeten Formen haben 13 Punkte je Ecke (RundesRechteck).
 const blasenViertelMax = 128
 
-// geometrie liefert die Geometrie der runden Blase t (rundeForm muss gelten).
+// geometrie liefert die Geometrie der runden Blase t (rundeForm muss gelten), gedreht im ungedrehten Rahmen (ADR-0062).
 func (t Text) geometrie() *blasenGeometrie {
-	k := t.Grenzen()
+	t = t.lokal()
+	k := t.lokalGrenzen()
 	key := blasenSchluessel{t.Blasenform, k, t.Schriftgrad, *t.Spitze}
 	blasenMerker.mu.Lock()
 	if g, ok := blasenMerker.m[key]; ok {
@@ -286,11 +289,12 @@ func BlasenPunkte(t Text) int {
 }
 
 // ImKoerper meldet, ob p im Körper der runden Blase t liegt oder höchstens tol von seinem Umriss entfernt (Treffer,
-// F-1071); false für eckige Blasen und Texte ohne Spitze (dort gilt der Rahmen).
+// F-1071); false für eckige Blasen und Texte ohne Spitze (dort gilt der Rahmen). Gedreht wird p zurückgedreht.
 func (t Text) ImKoerper(p Punkt, tol float64) bool {
 	if !t.rundeForm() {
 		return false
 	}
+	p = DrehungVon(t).Lokal(p)
 	u := t.geometrie().umriss
 	return imVieleck(u, p) || abstandZumUmriss(u, p) <= tol
 }
@@ -302,13 +306,19 @@ func (t Text) ImKoerper(p Punkt, tol float64) bool {
 //
 // Die Wolke ist nicht konvex: Sie prüft ihre konvexen Teile (Vieleck der Bogenmitten, je Bogen ein Fächer und je Fuge
 // ein Dreieck, ADR-0051 Nachtrag 3 Punkt 2), deren Vereinigung genau ihre Fläche ist.
+//
+// Gedreht (ADR-0062) prüft sie die gedrehten Teile (konvexSichtbar).
 func (d *Dokument) koerperSichtbar(t Text) bool {
 	g := t.geometrie()
 	teile := g.teile
 	if teile == nil {
 		teile = [][]Punkt{g.umriss}
 	}
-	k := t.Grenzen()
+	if dr := DrehungVon(t); !dr.Null() {
+		teile = dr.Vielecke(teile)
+		return d.konvexSichtbar(teile, dr.Huelle(t.lokal().lokalGrenzen()))
+	}
+	k := t.lokalGrenzen()
 	ys := d.abbY.abschnitte(k.Min.Y, k.Max.Y)
 	if len(ys) == 0 {
 		return false
