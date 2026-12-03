@@ -1,0 +1,102 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package document
+
+import (
+	"fmt"
+	"image/color"
+	"math"
+)
+
+// Rand ist die Umrandung eines Objekts (ADR-0021 Nachtrag 31, Karten #429, #430): außen um die ganze Gestalt, unter
+// der Füllung. Ihn tragen Pfeil (auch als Linie), Freihand, Text (Schild, mit Spitze Körper und Spitze) und Nummer
+// (Kreis); Textmarker nicht. Nullwert: kein Rand.
+type Rand struct {
+	Farbe color.NRGBA // Deckkraft 0: kein Rand
+	// Breite in Pixeln des Originals; 0 heißt automatisch (RandAuto).
+	Breite float64
+}
+
+// MaxRand ist die größte einstellbare Breite in Pixeln bei Faktor 1 (Regler der Leiste); mal KantenFaktor des Bilds.
+const MaxRand = 16
+
+// An meldet, ob der Rand gezeichnet wird.
+func (r Rand) An() bool { return r.Farbe.A > 0 }
+
+func (r Rand) pruefe() error {
+	if !groesse(r.Breite) || r.Breite < 0 {
+		return fmt.Errorf("document: Randbreite ungültig: %v", r.Breite)
+	}
+	return nil
+}
+
+// RandVon liefert den Rand von o und ob o einen tragen kann (Pfeil, Freihand, Text, Nummer; Textmarker nicht).
+func RandVon(o Objekt) (Rand, bool) {
+	switch v := o.(type) {
+	case Pfeil:
+		return v.Rand, !v.Multipliziert()
+	case Freihand:
+		return v.Rand, !v.Multipliziert()
+	case Text:
+		return v.Rand, true
+	case Nummer:
+		return v.Rand, true
+	}
+	return Rand{}, false
+}
+
+// MitRand liefert o mit dem Rand r (false: o trägt keinen Rand, o unverändert).
+func MitRand(o Objekt, r Rand) (Objekt, bool) {
+	switch v := o.(type) {
+	case Pfeil:
+		if v.Multipliziert() {
+			return o, false
+		}
+		v.Rand = r
+		return v, true
+	case Freihand:
+		if v.Multipliziert() {
+			return o, false
+		}
+		v.Rand = r
+		return v, true
+	case Text:
+		v.Rand = r
+		return v, true
+	case Nummer:
+		v.Rand = r
+		return v, true
+	}
+	return o, false
+}
+
+// RandAuto ist die automatische Breite des Rands von o (ADR-0021 Nachtrag 31 Punkt 2): Pfeil, Linie und Freihand
+// Strich/3, Text Schriftgrad/12, Nummer Durchmesser/16, jeweils auf ganze Pixel gerundet und mindestens 1.
+func RandAuto(o Objekt) float64 {
+	var b float64
+	switch v := o.(type) {
+	case Pfeil:
+		b = v.Strich.Breite / 3
+	case Freihand:
+		b = v.Strich.Breite / 3
+	case Text:
+		b = v.Schriftgrad / 12
+	case Nummer:
+		b = 2 * v.Radius / 16
+	default:
+		return 0
+	}
+	return math.Max(1, math.Round(b))
+}
+
+// RandBreite ist die wirksame Breite des Rands von o in Pixeln des Originals; 0 ohne Rand.
+func RandBreite(o Objekt) float64 {
+	r, ok := RandVon(o)
+	if !ok || !r.An() {
+		return 0
+	}
+	if r.Breite > 0 {
+		return r.Breite
+	}
+	return RandAuto(o)
+}

@@ -59,6 +59,7 @@ type Pfeil struct {
 	Strich  Strich
 	Ende    Kopfart
 	Anfang  Anfangskopf
+	Rand    Rand // Umrandung um Schaft und Köpfe (ADR-0021 Nachtrag 31)
 }
 
 // GeraderPfeil liefert einen ungebogenen Pfeil von a nach b.
@@ -107,6 +108,9 @@ func (p Pfeil) pruefe() error {
 		return err
 	}
 	if err := p.pruefeForm(); err != nil {
+		return err
+	}
+	if err := p.Rand.pruefe(); err != nil {
 		return err
 	}
 	return p.Strich.pruefe()
@@ -222,6 +226,8 @@ type Text struct {
 	Spitze *Punkt
 	// Blasenform ist die Form des Körpers einer Sprechblase (ADR-0051); sie wirkt nur mit Spitze.
 	Blasenform Blasenform
+	// Rand um das Schild, mit Spitze um Körper und Spitze (ADR-0021 Nachtrag 31).
+	Rand Rand
 }
 
 // Gleich meldet, ob a und b dasselbe Objekt mit denselben Werten sind. Anders als a == b vergleicht es die Spitze einer
@@ -306,6 +312,9 @@ func (t Text) pruefe() error {
 	if err := t.Ebene.pruefe(); err != nil {
 		return err
 	}
+	if err := t.Rand.pruefe(); err != nil {
+		return err
+	}
 	// Zeichen, die XML nicht tragen kann, überstehen das Speichern nicht unverändert (F-62): ungültiges UTF-8 und
 	// Steuerzeichen unter U+0020 außer Tabulator, Zeilenumbruch und Wagenrücklauf sowie U+FFFE/U+FFFF. Alles, was
 	// XML 1.0 erlaubt, bleibt erlaubt — sonst würden Texte (etwa mit CRLF) beim Lesen strenger behandelt als beim
@@ -332,6 +341,7 @@ type Nummer struct {
 	Wert   int
 	Radius float64
 	Farbe  color.NRGBA
+	Rand   Rand // um den Kreis (ADR-0021 Nachtrag 31)
 }
 
 func (n Nummer) Kennung() int { return n.ID }
@@ -349,6 +359,9 @@ func (n Nummer) pruefe() error {
 	if !endlich(n.Mitte.X, n.Mitte.Y) || !groesse(n.Radius) || n.Radius <= 0 || n.Radius > MaxSchrift ||
 		n.Wert < 0 || n.Wert > MaxNummer {
 		return fmt.Errorf("document: Nummer mit ungültigen Werten")
+	}
+	if err := n.Rand.pruefe(); err != nil {
+		return err
 	}
 	return n.Ebene.pruefe()
 }

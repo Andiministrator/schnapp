@@ -61,6 +61,7 @@ type Freihand struct {
 	ID     int
 	Zug    *[]Punkt
 	Strich Strich
+	Rand   Rand // Umrandung (ADR-0021 Nachtrag 31)
 }
 
 // NeuerFreihand liefert einen Freihand-Strich mit einer eigenen Kopie der Punkte.
@@ -140,6 +141,9 @@ func (f Freihand) pruefe() error {
 		return fmt.Errorf("document: Freihand-Strich ohne Länge")
 	}
 	if err := f.Ebene.pruefe(); err != nil {
+		return err
+	}
+	if err := f.Rand.pruefe(); err != nil {
 		return err
 	}
 	return f.Strich.pruefe()

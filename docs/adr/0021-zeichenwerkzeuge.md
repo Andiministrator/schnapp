@@ -1192,3 +1192,50 @@ Sprechblase standen als zwei Knöpfe nebeneinander, obwohl die Sprechblase ein T
     längerer Text behält die Breite seines Blocks (ändert Punkt 5). `--annotate`/MCP `width` gilt in Pixeln der Ansicht:
     die rechte Kante `at.x + width` wird über die Ansicht ins Original gerechnet (Stauch-Streifen dazwischen zählen
     mit). Das Aufziehen endet auch, wenn derselbe Druck eine Eingabe neu öffnet (`TextBearbeiten`).
+
+## Nachtrag 31 (03.12.2026): Rand an Pfeil, Linie, Freihand, Text-Schild, Sprechblase und Nummer (Karten #429, #430)
+
+**Status:** Akzeptiert. Muster `tmp/sprint14/muster429/muster.png`, abgenommen von Andi am 03.12.2026: „Die Stärke des
+Rands mit 2px passt, sollte sich aber dynamisch nach der Größe des Objekts richten und auch (möglichst einfach)
+einstellbar sein“. Die übrigen Punkte legte Claude Opus 5.5 fest; sie stehen als Kommentar an Karte #429. Namensregel
+wie in Nachtrag 29: Rand = Umrandung, Füllung = Fläche innen.
+
+1. **Was:** Ein Rand ist eine Umrandung außen um die ganze Gestalt eines Objekts, unter seiner Füllung. Er gilt für
+   den Pfeil (auch ohne Köpfe als Linie), Freihand, das Text-Schild, die Sprechblase (Körper und Spitze als eine
+   Gestalt, bei der Gedankenblase auch die Kreise) und die Schritt-Nummer (Kreis). Er gilt nicht für Textmarker (er
+   multipliziert), Kasten und Ellipse (deren Strich ist schon ein Rand), Lupe, Stempel und Spotlight.
+2. **Eine Rechnung (`document`):** `Rand{Farbe, Breite}` am Objekt; aus ist Deckkraft 0 (wie „keine“ der Füllung).
+   `Breite` 0 heißt **automatisch**: Pfeil, Linie und Freihand Strich/3, Text-Schild Schriftgrad/12, Nummer
+   Durchmesser/16 (Radius/8), jeweils gerundet auf ganze Pixel und mindestens 1 px (Strich 6 px ergibt 2 px). Eine
+   gesetzte Breite gilt in Pixeln des Originals, höchstens `MaxRand` = 16 px mal Faktor des Bilds (`KantenFaktor`).
+   Die Gestalt sind die Teile, mit denen Renderer und Editor das Objekt füllen: beim Pfeil die überlappungsfreien Teile
+   aus `Pfeil.Form` samt Köpfen, gestrichelt je Stück (die Lücken bleiben offen), beim Text das Schild (mit Spitze der
+   Körper samt Dreieck bzw. Kreisen), bei der Nummer der Kreis. Der Rand ist die Vereinigung jedes Teils mit seinem
+   Umriss, gestrichen mit doppelter Randbreite (runde Ecken). Er wird als **eine** Deckung (Vereinigung, kein Pixel
+   doppelt) in der Randfarbe unter das Objekt gemischt, in derselben Ebene. Gruppendeckkraft, Schatten und Mischung der
+   Ebene gelten für Rand und Objekt zusammen.
+3. **Bewusste Grenze:** Ist die Füllfarbe selbst durchscheinend, scheint der Rand unter ihr durch (er liegt unter der
+   Füllung, nicht nur außen). Ein Text-Schild ohne Füllung zeigt den Rand als Rahmen um das leere Schild.
+4. **Reichweite und Treffer:** Die Reichweite (Neuzeichnen, Sichtbarkeit, Rahmen der Ebene, Schatten) wächst um die
+   Randbreite; Treffer, Griffe und Einrasten bleiben an der Gestalt ohne Rand. Der Trockenlauf zählt die Teile des
+   Rands mit (`render.Pruefe`).
+5. **Stauch-Nähte:** Der Rand wird je sichtbarem Stück gezeichnet und beschnitten wie das Objekt (Nachtrag 13 zu
+   ADR-0023 und folgende).
+6. **Format:** Attribut `s:rand="#RRGGBBAA"` oder `s:rand="#RRGGBBAA BREITE"` (Breite in Pixeln des Originals, fehlt
+   sie: automatisch) an `pfeil`, `freihand`, `text` und `nummer`, geschrieben nur bei Deckkraft > 0. **FormatVersion
+   10** (`versionRand`); in Dateien älterer Version wird das Attribut übergangen (kein Schaden, der Rand fehlt).
+   Darstellung der Arbeitsdatei und SVG-Export: vor dem Objekt eine Gruppe in der Randfarbe (Deckkraft als
+   `opacity` der Gruppe, damit Überlappungen nicht doppelt decken) mit den Teilen als Pfade, gefüllt und mit
+   `stroke-width` = 2 × Randbreite, `stroke-linejoin="round"`. Beispiel `testdata/format/border`.
+7. **Bedienung (Kopf der Farbe, Nachtrag 17 von ADR-0031):** eine Zeile „Rand“ mit Kästchen und Farbfeld; Pfeil, Linie,
+   Freihand: Füllung · Rand · Schatten; Text und Sprechblase: Schrift · Rand · Füllung · Schatten; Nummer: Füllung ·
+   Rand · Schatten. Aus ist die Voreinstellung; das Einschalten nimmt die gemerkte Farbe, zuerst Weiß. „▸“ an der Zeile
+   klappt wie beim Schatten die Breite auf: Regler 1–16 px mal Faktor und Knopf „Auto“ (an = automatisch). ⇄ tauscht
+   beim Pfeil Füllung und Rand; beim Text bleibt es Schrift ↔ Füllung. Farbe und Breite merkt das Werkzeug (Stil je
+   Werkzeug, `tools.ini` `border`), Schnellstile tragen sie nicht. Mehrere gewählte: wie jede Eigenschaft für alle
+   Träger in einem Schritt.
+8. **Agenten:** `--annotate`/MCP `border` (Farbe) und `border_width` (Pixel der Ansicht, ohne: automatisch) bei den
+   Typen `arrow`, `line`, `freehand`, `text` und `step`.
+9. **Umsetzung in zwei Teilen:** (a) Punkte 2 bis 6 und 8 (document, render, fileformat, annotate) samt Zeichnen im
+   Editor, damit eine Datei mit Rand überall gleich aussieht, mit Tests und Mutanten; (b) Punkt 7 (canvas, Leiste)
+   mit Sichtprobe.

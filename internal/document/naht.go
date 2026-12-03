@@ -72,6 +72,16 @@ func (d *Dokument) ObjektSichtbar(o Objekt) bool { return d.Sichtbar(Reichweite(
 // (Grenzen) und die Tinte der Ziffern in Go Bold (nummerTinte) — Ziffern können breiter sein als der Kreis. Pfeil: das
 // Dreieck der Spitze (Ecken wie beim Zeichnen) plus halbe Strichbreite und 1 Pixel. Nur wenn die Schrift nicht zu laden ist, gilt die alte grobe Schätzung (schaetzung).
 func Reichweite(o Objekt) Rechteck {
+	r := reichweiteOhneRand(o)
+	// Der Rand liegt außen um die Gestalt (ADR-0021 Nachtrag 31 Punkt 4).
+	if b := RandBreite(o); b > 0 {
+		r = Rechteck{Min: r.Min.Minus(Pt(b, b)), Max: r.Max.Plus(Pt(b, b))}
+	}
+	return r
+}
+
+// reichweiteOhneRand ist Reichweite ohne den Rand.
+func reichweiteOhneRand(o Objekt) Rechteck {
 	g := o.Grenzen()
 	switch v := o.(type) {
 	case Text:
