@@ -10,15 +10,8 @@
     "name": "AR2 fremdes Format angenommen",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "if dec.More() || roh.Format != ArchivFormat || roh.Version < 1 {",
-    "neu": "if dec.More() || roh.Version < 1 {"
-  },
-  {
-    "name": "AR3 Rest hinter dem JSON angenommen",
-    "datei": "internal/settings/archiv.go",
-    "paket": "./internal/settings",
-    "alt": "if dec.More() || roh.Format != ArchivFormat || roh.Version < 1 {",
-    "neu": "if roh.Format != ArchivFormat || roh.Version < 1 {"
+    "alt": "if roh.Format != ArchivFormat || roh.Version < 1 {",
+    "neu": "if roh.Version < 1 {"
   },
   {
     "name": "AR4 neuere Version angenommen",
@@ -31,7 +24,7 @@
     "name": "AR5 unbekannte Datei nicht gemerkt",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "\t\t\ta.Unbekannt = append(a.Unbekannt, name)\n",
+    "alt": "\t\t\ta.Unbekannt = append(a.Unbekannt, maske(kuerze(name))) // kein fremder Text roh in der Vorschau (K-6)\n",
     "neu": ""
   },
   {
@@ -59,7 +52,7 @@
     "name": "AR9 eigene Freigaben nicht in den Text",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "\t\t\tneu = setzeZeilen(neu, behalten)\n",
+    "alt": "\t\t\tneu = setzeZeilen(neu, abweichende(fremdW, eigeneW))\n",
     "neu": ""
   },
   {
@@ -80,22 +73,22 @@
     "name": "AR12 keine Sicherung",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "} else if err := schreibeAtomar(filepath.Dir(ziel), ziel+SicherungEndung, alt, 0o600); err != nil {",
-    "neu": "} else if false {"
+    "alt": "\t\tif err := schreibeAtomar(filepath.Dir(ziel), ziel+SicherungEndung, alt, 0o600); err != nil {",
+    "neu": "\t\tif false {"
   },
   {
     "name": "AR13 kein Zurückrollen",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "\t\t\t\t_ = schreibeAtomar(filepath.Dir(g.ziel), g.ziel, g.alt, g.modus)\n",
-    "neu": ""
+    "alt": "e = schreibeAtomar(filepath.Dir(g.ziel), g.ziel, g.alt, g.modus)",
+    "neu": "e = nil"
   },
   {
     "name": "AR14 neue Datei bleibt beim Zurückrollen",
     "datei": "internal/settings/archiv.go",
     "paket": "./internal/settings",
-    "alt": "\t\t\t\t_ = os.Remove(g.ziel)\n",
-    "neu": ""
+    "alt": "} else if e = os.Remove(g.ziel); os.IsNotExist(e) {",
+    "neu": "} else if e = nil; false {"
   },
   {
     "name": "AU1 Export in den Ordner der Einstellungen erlaubt",
@@ -159,8 +152,8 @@
     "name": "AU9 ungültiges Archiv öffnet trotzdem",
     "datei": "internal/ui/einstellungen_archiv.go",
     "paket": "./internal/ui",
-    "alt": "\t\tt.fehler = archivFehlerText(err)\n\t\treturn\n\t}\n\tt.arch.vor = &archivVorschau",
-    "neu": "\t\tt.fehler = archivFehlerText(err)\n\t}\n\tt.arch.vor = &archivVorschau"
+    "alt": "\t\tt.fehler = archivFehlerText(i18n.T(\"Could not import the settings: %v\"), err)\n\t\treturn\n\t}\n\t// Fokus auf „Cancel“",
+    "neu": "\t\tt.fehler = archivFehlerText(i18n.T(\"Could not import the settings: %v\"), err)\n\t}\n\t// Fokus auf „Cancel“"
   },
   {
     "name": "AU10 Dialog der Tafel sperrt die Dateidialoge nicht",
@@ -175,5 +168,124 @@
     "paket": "./internal/ui",
     "alt": "\tif a.importK.Clicked(gtx) {\n\t\te.archivImportStarten()",
     "neu": "\tif a.importK.Clicked(gtx) {\n\t\t_ = 0"
+  },
+  {
+    "name": "AR15 keine Sperre für styles/colors",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tcase \"styles.ini\", \"colors.ini\":\n\t\treturn name + \".lock\"",
+    "neu": "\tcase \"styles.ini\", \"colors.ini\":\n\t\treturn \"\""
+  },
+  {
+    "name": "AR16 Sicherung lesbar für andere",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "ziel+SicherungEndung, alt, 0o600)",
+    "neu": "ziel+SicherungEndung, alt, 0o644)"
+  },
+  {
+    "name": "AR17 Export prüft die Dateien nicht",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tif err := pruefeArchivDatei(name, inhalt); err != nil {\n\t\t\treturn nil, err",
+    "neu": "\t\tif err := pruefeArchivDatei(name, inhalt); false {\n\t\t\treturn nil, err"
+  },
+  {
+    "name": "AR18 leeres Archiv exportiert",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(a.Files) == 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AR19 Fehler beim Zurückrollen verschluckt",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tif len(rest) > 0 {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "AR20 Export nimmt die Freigaben nicht aus der Datei des MCP-Servers",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tinhalt = setzeZeilen(inhalt, abweichende(agentenWerte(hier), agentenWerte(ag)))\n",
+    "neu": "\t\t\t_, _ = hier, ag\n"
+  },
+  {
+    "name": "AR21 Rest hinter dem JSON angenommen",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "if _, err := dec.Token(); err != io.EOF {",
+    "neu": "if _, err := dec.Token(); err != io.EOF && false {"
+  },
+  {
+    "name": "AR22 unbekannte Namen ungekürzt",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\tif len(a.Unbekannt) > maxUnbekannt {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AR23 unbekannte Namen roh",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "a.Unbekannt = append(a.Unbekannt, maske(kuerze(name)))",
+    "neu": "a.Unbekannt = append(a.Unbekannt, name)"
+  },
+  {
+    "name": "AU12 Drücken in der Sperre gilt",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tp.frei.druck(jetzt)",
+    "neu": "\t\t\tp.frei.druckGueltig = true"
+  },
+  {
+    "name": "AU13 Sperre beginnt beim Kästchen nicht neu",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tp.frei = freigabe{fokussiert: p.frei.fokussiert}\n\tp.frei.bild(archivJetzt())\n",
+    "neu": ""
+  },
+  {
+    "name": "AU14 Fensterfokus nicht an die Sperre",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tp.frei.fokus(an)",
+    "neu": "\t\t_ = p"
+  },
+  {
+    "name": "AU15 Kästchen schaltet auch verdeckt",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !p.kastenSichtbar {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AU16 Export ohne Werkzeugstile des Fensters",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t// Der Stil je Werkzeug steht sonst erst beim Schließen in tools.ini (Kritik #425 K-3, F-1357).\n\tif err := e.werkzeugStileSichern(); err != nil {",
+    "neu": "\t// Der Stil je Werkzeug steht sonst erst beim Schließen in tools.ini (Kritik #425 K-3, F-1357).\n\tif err := error(nil); err != nil {"
+  },
+  {
+    "name": "AU17 veraltete Vorschau wird geschrieben",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "if err == nil && !frisch.Gleich(p.v) {",
+    "neu": "if err == nil && false {"
+  },
+  {
+    "name": "AU18 späte Antwort des Exports verworfen",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase !t.offen:\n\t\te.archivSchreibenNach(pfad)",
+    "neu": "\tcase !t.offen:\n\t\treturn\n\t\te.archivSchreibenNach(pfad)"
+  },
+  {
+    "name": "AU19 Startfokus auf dem Kästchen",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "v: v, fokus: 1, frei:",
+    "neu": "v: v, fokus: 0, frei:"
   }
 ]

@@ -1893,6 +1893,10 @@ msgid "Only local files can be used."
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
+msgid "The settings panel was closed; start the import again from File → Settings…"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
 msgid "Choose a place outside the settings folder."
 msgstr ""
 
@@ -1910,6 +1914,18 @@ msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
 msgid "Could not import the settings: %v"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Make the window larger to see all agent permissions before taking them over."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "The settings changed in the meantime; check the preview again."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Settings imported."
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
@@ -1945,11 +1961,15 @@ msgid "IMPORT SETTINGS"
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
-msgid "Nothing is written until you click “Import”. Every replaced file is kept as *.vor-import next to it."
+msgid "Nothing is written until you confirm with “Import”. Every replaced file is kept as *.vor-import next to it."
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
-msgid "Skipped (unknown to this version): %s"
+msgid "Unsaved changes in the tabs are discarded."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Also written: the settings file that “schnapp mcp” reads."
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
@@ -1962,6 +1982,14 @@ msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
 msgid "Without it, your own agent permissions stay."
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "Skipped (unknown to this version): %s"
+msgstr ""
+
+#: internal/ui/einstellungen_archiv.go
+msgid "and %d more"
 msgstr ""
 
 #: internal/ui/einstellungen_archiv.go
@@ -2620,6 +2648,10 @@ msgstr ""
 
 #: internal/ui/fehlergruende.go
 msgid "a file in the settings archive is invalid"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "some replaced settings files could not be restored; their backups *.vor-import lie next to them"
 msgstr ""
 
 #: internal/ui/fehlergruende.go

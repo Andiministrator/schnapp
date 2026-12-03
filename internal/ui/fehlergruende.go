@@ -51,6 +51,7 @@ func fehlerGrund(err error) string {
 		{settings.ErrArchivVersion, i18n.T("the settings archive was written by a newer Schnapp")},
 		{settings.ErrArchivLeer, i18n.T("the settings archive contains no settings")},
 		{settings.ErrArchivDatei, i18n.T("a file in the settings archive is invalid")},
+		{settings.ErrWiederherstellen, i18n.T("some replaced settings files could not be restored; their backups *.vor-import lie next to them")},
 		// Bibliothek (volle Ansicht: Schlagworte, Papierkorb; Sitzungs-QA 24.11. abends)
 		{library.ErrGeaendert, i18n.T("the capture was changed in another window or program in the meantime")},
 		{library.ErrPfad, i18n.T("the capture is not inside the library folder")},

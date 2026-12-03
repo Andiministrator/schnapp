@@ -5,6 +5,7 @@ package settings
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -47,7 +48,7 @@ const (
 func TestArchivPackenUndLesen(t *testing.T) {
 	i18n.Setze(nil)
 	o := archivOrdner(t, map[string]string{"settings.ini": testSettings, "tools.ini": testTools, "colors.ini": testColors})
-	daten, err := PackeArchivIn(o)
+	daten, err := PackeArchivIn(ImportOrte{Ordner: o})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +151,7 @@ func TestArchivEinspielenOhneAgenten(t *testing.T) {
 	if !v.Aendert() {
 		t.Error("Aendert false")
 	}
-	if err := SchreibeImport(v, orte); err != nil {
+	if _, err := SchreibeImport(v, orte); err != nil {
 		t.Fatal(err)
 	}
 	e, warn := LadeDatei(filepath.Join(o, "settings.ini"))
@@ -186,7 +187,7 @@ func TestArchivEinspielenMitAgenten(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := SchreibeImport(v, ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}); err != nil {
+	if _, err := SchreibeImport(v, ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}); err != nil {
 		t.Fatal(err)
 	}
 	if e, _ := LadeDatei(filepath.Join(o, "settings.ini")); !e.Agenten.Aufnehmen {
@@ -203,7 +204,7 @@ func TestArchivEinspielenMitAgenten(t *testing.T) {
 	if len(v.Agenten) != 1 || v.Agenten[0].Schluessel != "capture" {
 		t.Fatalf("Agenten: %+v", v.Agenten)
 	}
-	if err := SchreibeImport(v, orte); err != nil {
+	if _, err := SchreibeImport(v, orte); err != nil {
 		t.Fatal(err)
 	}
 	if e, _ := LadeDatei(ag); !e.Agenten.Aufnehmen {
@@ -213,7 +214,7 @@ func TestArchivEinspielenMitAgenten(t *testing.T) {
 	ag3 := filepath.Join(archivOrdner(t, map[string]string{"settings.ini": "[agents]\ncapture = no\n"}), "settings.ini")
 	orte = ImportOrte{Ordner: archivOrdner(t, nil), AgentenDatei: ag3}
 	v, _ = a.VorschauFuer(orte, false)
-	if err := SchreibeImport(v, orte); err != nil {
+	if _, err := SchreibeImport(v, orte); err != nil {
 		t.Fatal(err)
 	}
 	if lies(t, ag3) != "[agents]\ncapture = no\n" {
@@ -237,7 +238,7 @@ func TestArchivEinspielenRollback(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(o, "colors.ini"), 0o700); err != nil { // nach der Vorschau: Schreiben scheitert
 		t.Fatal(err)
 	}
-	if err := SchreibeImport(v, orte); err == nil || !strings.Contains(err.Error(), "colors.ini") {
+	if _, err := SchreibeImport(v, orte); err == nil || !strings.Contains(err.Error(), "colors.ini") {
 		t.Fatalf("Fehler: %v", err)
 	}
 	if lies(t, filepath.Join(o, "settings.ini")) != testSettings {
@@ -261,7 +262,7 @@ func TestArchivEinspielenVerweis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := SchreibeImport(v, orte); err != nil {
+	if _, err := SchreibeImport(v, orte); err != nil {
 		t.Fatal(err)
 	}
 	if info, _ := os.Lstat(filepath.Join(o, "tools.ini")); info.Mode()&os.ModeSymlink == 0 {
@@ -279,7 +280,7 @@ func TestArchivEinspielenVerweis(t *testing.T) {
 func TestArchivGleichAendertNichts(t *testing.T) {
 	i18n.Setze(nil)
 	o := archivOrdner(t, map[string]string{"settings.ini": testSettings, "tools.ini": testTools})
-	daten, err := PackeArchivIn(o)
+	daten, err := PackeArchivIn(ImportOrte{Ordner: o})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -293,5 +294,218 @@ func TestArchivGleichAendertNichts(t *testing.T) {
 	}
 	if v.Aendert() || len(v.Agenten) != 0 {
 		t.Errorf("Vorschau eines gleichen Stands: %s %+v", lagen(v), v.Agenten)
+	}
+}
+
+// Kritik #425 K-3/K-4 (F-1357, F-1358): Der Export packt nichts, was der Import ablehnen würde, und kein leeres Archiv.
+func TestArchivExportPrueft(t *testing.T) {
+	i18n.Setze(nil)
+	for name, inhalt := range map[string]string{
+		"settings.ini": "[general]\nfarbe = blau\n",
+		"tools.ini":    "[arrow]\nunbekannt = 1\n",
+		"colors.ini":   "[palette]\ncolor = rot\n",
+		"styles.ini":   "# \xff\n",
+	} {
+		o := archivOrdner(t, map[string]string{name: inhalt})
+		_, err := PackeArchivIn(ImportOrte{Ordner: o})
+		var df *ArchivDateiFehler
+		if !errors.As(err, &df) || df.Name != name {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+	if _, err := PackeArchivIn(ImportOrte{Ordner: archivOrdner(t, nil)}); !errors.Is(err, ErrArchivLeer) {
+		t.Errorf("leerer Ordner: %v", err)
+	}
+}
+
+// K-9 (F-1363): Der Export nimmt die Freigaben aus der Datei des MCP-Servers, wenn sie woanders liegt.
+func TestArchivExportAgentenAusEigenerDatei(t *testing.T) {
+	i18n.Setze(nil)
+	o := archivOrdner(t, map[string]string{"settings.ini": "[capture]\ndelay = 3\n"})
+	ag := filepath.Join(archivOrdner(t, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"}), "settings.ini")
+	daten, err := PackeArchivIn(ImportOrte{Ordner: o, AgentenDatei: ag})
+	if err != nil {
+		t.Fatal(err)
+	}
+	a, err := LiesArchiv(daten)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e, _ := Parse("x", a.Dateien["settings.ini"]); !e.Agenten.Aufnehmen || e.Verzoegerung != 3 {
+		t.Errorf("settings.ini im Archiv: %q", a.Dateien["settings.ini"])
+	}
+}
+
+// K-4 (F-1358): Kaputte eigene Dateien sperren den Import nicht; sie werden ersetzt und roh gesichert.
+func TestArchivEigeneKaputteDateien(t *testing.T) {
+	i18n.Setze(nil)
+	gross := "[arrow]\n" + strings.Repeat("# x\n", maxDateigroesse/4+10)
+	o := archivOrdner(t, map[string]string{"settings.ini": "[general]\nfarbe = blau\n[agents]\ncapture = no\n",
+		"colors.ini": "# \xff\n", "tools.ini": gross})
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}
+	a := testArchiv(t, map[string]string{"settings.ini": "[capture]\ndelay = 4\n", "colors.ini": testColors, "tools.ini": testTools})
+	v, err := a.VorschauFuer(orte, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := lagen(v); got != "settings.ini=ersetzt tools.ini=ersetzt styles.ini=fehlt colors.ini=ersetzt" {
+		t.Fatalf("Lagen: %s", got)
+	}
+	n, err := SchreibeImport(v, orte)
+	if err != nil || n != 3 {
+		t.Fatalf("gesichert %d: %v", n, err)
+	}
+	if lies(t, filepath.Join(o, "colors.ini"+SicherungEndung)) != "# \xff\n" || lies(t, filepath.Join(o, "tools.ini"+SicherungEndung)) != gross {
+		t.Error("Sicherung nicht roh")
+	}
+	if info, _ := os.Stat(filepath.Join(o, "tools.ini"+SicherungEndung)); info.Mode().Perm() != 0o600 {
+		t.Errorf("Sicherung %v", info.Mode())
+	}
+}
+
+// K-6, K-9 (F-1360, F-1363): Unbekannte Namen maskiert, gekürzt, höchstens fünf; ein „}“ hinter dem JSON ist ein Fehler.
+func TestArchivUnbekannteUndRest(t *testing.T) {
+	i18n.Setze(nil)
+	files := map[string]string{"settings.ini": testSettings, "a\n\nAlles gut.": "y"}
+	for i := range 8 {
+		files[fmt.Sprintf("stamps/%d.svg", i)] = "z"
+	}
+	a := testArchiv(t, files)
+	if len(a.Unbekannt) != 5 || a.UnbekanntMehr != 4 {
+		t.Fatalf("Unbekannt %q, mehr %d", a.Unbekannt, a.UnbekanntMehr)
+	}
+	for _, n := range a.Unbekannt {
+		if strings.ContainsAny(n, "\n\r") {
+			t.Errorf("Name roh: %q", n)
+		}
+	}
+	b, _ := json.Marshal(archivJSON{Format: ArchivFormat, Version: 1, Files: map[string]string{"settings.ini": testSettings}})
+	for _, rest := range []string{" }", " ]", "x"} {
+		if _, err := LiesArchiv(append(b, rest...)); !errors.Is(err, ErrArchivFormat) {
+			t.Errorf("Rest %q: %v", rest, err)
+		}
+	}
+}
+
+// K-7 (F-1361): Mit Kästchen wird die eigene Datei des MCP-Servers gesichert; scheitert sie, rollen die übrigen zurück.
+func TestArchivAgentenDateiSicherungUndRueckbau(t *testing.T) {
+	i18n.Setze(nil)
+	o := archivOrdner(t, map[string]string{"settings.ini": testSettings})
+	agOrdner := archivOrdner(t, map[string]string{"settings.ini": "[agents]\ncapture = no\n"})
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(agOrdner, "settings.ini")}
+	a := testArchiv(t, map[string]string{"settings.ini": "[capture]\ndelay = 9\n\n[agents]\ncapture = yes\n"})
+	v, err := a.VorschauFuer(orte, true)
+	if err != nil || v.AgentenDatei != orte.AgentenDatei {
+		t.Fatalf("Vorschau: %+v %v", v, err)
+	}
+	if _, err := SchreibeImport(v, orte); err != nil {
+		t.Fatal(err)
+	}
+	if lies(t, orte.AgentenDatei+SicherungEndung) != "[agents]\ncapture = no\n" {
+		t.Error("Datei des MCP-Servers nicht gesichert")
+	}
+	// Scheitert sie (ein Ordner statt Datei), steht settings.ini im Ordner wieder wie vorher.
+	o2 := archivOrdner(t, map[string]string{"settings.ini": testSettings})
+	ag2 := filepath.Join(t.TempDir(), "kaputt")
+	if err := os.MkdirAll(ag2, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	orte2 := ImportOrte{Ordner: o2, AgentenDatei: ag2}
+	v, err = a.VorschauFuer(orte2, true)
+	if err == nil {
+		_, err = SchreibeImport(v, orte2)
+	}
+	if err == nil {
+		t.Fatal("kein Fehler")
+	}
+	if lies(t, filepath.Join(o2, "settings.ini")) != testSettings {
+		t.Error("settings.ini nicht zurückgerollt")
+	}
+}
+
+// K-7 (F-1361): Scheitert auch das Zurückrollen, sagt der Fehler es (ErrWiederherstellen).
+func TestArchivRueckbauGescheitert(t *testing.T) {
+	i18n.Setze(nil)
+	ziel := archivOrdner(t, map[string]string{"settings.ini": testSettings})
+	o := archivOrdner(t, nil)
+	if err := os.Symlink(filepath.Join(ziel, "settings.ini"), filepath.Join(o, "settings.ini")); err != nil {
+		t.Fatal(err)
+	}
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}
+	v, err := testArchiv(t, map[string]string{"settings.ini": "[capture]\ndelay = 5\n", "colors.ini": testColors}).VorschauFuer(orte, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(o, "colors.ini"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	alt := nachDateiGeschrieben
+	nachDateiGeschrieben = func(name string) {
+		if name == "settings.ini" {
+			_ = os.Chmod(ziel, 0o500) // der Ordner des Ziels wird schreibgeschützt: zurückschreiben scheitert
+		}
+	}
+	t.Cleanup(func() { nachDateiGeschrieben = alt; _ = os.Chmod(ziel, 0o700) })
+	_, err = SchreibeImport(v, orte)
+	if !errors.Is(err, ErrWiederherstellen) {
+		t.Errorf("Fehler: %v", err)
+	}
+}
+
+// K-7 (F-1361): Hält ein anderes Fenster die Sperre von colors.ini, schreibt der Import nichts.
+func TestArchivSperre(t *testing.T) {
+	i18n.Setze(nil)
+	o := archivOrdner(t, map[string]string{"settings.ini": testSettings})
+	sp, err := stileSperreNehmen(filepath.Join(o, "colors.ini.lock"))
+	if err != nil || sp == nil {
+		t.Skipf("keine Sperre: %v", err)
+	}
+	defer sp.Close()
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}
+	v, err := testArchiv(t, map[string]string{"settings.ini": "[capture]\ndelay = 5\n", "colors.ini": testColors}).VorschauFuer(orte, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := SchreibeImport(v, orte); !errors.Is(err, ErrStileGesperrt) {
+		t.Errorf("Fehler: %v", err)
+	}
+	if lies(t, filepath.Join(o, "settings.ini")) != testSettings {
+		t.Error("settings.ini trotz Sperre geändert")
+	}
+}
+
+// K-5 (F-1359): Ändert ein zweites Fenster die Freigaben zwischen Vorschau und Schreiben, ist die neue Vorschau eine andere.
+func TestArchivVorschauVeraltet(t *testing.T) {
+	i18n.Setze(nil)
+	o := archivOrdner(t, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"})
+	orte := ImportOrte{Ordner: o, AgentenDatei: filepath.Join(o, "settings.ini")}
+	a := testArchiv(t, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"})
+	v1, _ := a.VorschauFuer(orte, false)
+	if err := os.WriteFile(filepath.Join(o, "settings.ini"), []byte("[agents]\ncapture = no\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	v2, _ := a.VorschauFuer(orte, false)
+	if v1.Gleich(v2) || len(v2.Agenten) != 1 {
+		t.Errorf("veraltete Vorschau nicht erkannt: %+v / %+v", v1, v2)
+	}
+	v3, _ := a.VorschauFuer(orte, false)
+	if !v2.Gleich(v3) {
+		t.Error("gleiche Vorschau ungleich")
+	}
+}
+
+// ADR-0064 Konsequenzen (K-10, F-1364): Jeder Schlüssel von Werte ist entweder eine Freigabe in [agents] (eigene
+// Bestätigung beim Import) oder ausdrücklich unbedenklich. Ein neuer Schlüssel braucht hier seine Entscheidung.
+func TestArchivSicherheitsSchluessel(t *testing.T) {
+	unbedenklich := map[string]bool{"general.language": true, "capture.screen": true, "capture.open-editor": true,
+		"capture.seam": true, "capture.delay": true, "capture.cursor": true}
+	for _, w := range Werte(Voreinstellungen()) {
+		k := w.Abschnitt + "." + w.Schluessel
+		if w.Abschnitt == "agents" || w.Abschnitt == "library" {
+			continue // [agents]: eigene Bestätigung; [library]: Ablage und Aufräumen, keine Freigabe
+		}
+		if !unbedenklich[k] {
+			t.Errorf("%s: neuer Schlüssel — Freigabe (dann in [agents] oder eigene Bestätigung) oder unbedenklich?", k)
+		}
 	}
 }

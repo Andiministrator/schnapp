@@ -11,7 +11,7 @@ Schnapp keeps its settings in `$XDG_CONFIG_HOME/schnapp/` (usually `~/.config/sc
 
 ## Export and import
 
-*File → Settings…* has two buttons at the bottom of the tab column: **Export…** writes all four files into one settings archive,
+*File → Settings…* has two buttons at the bottom of the tab column (they are left out in a very low window): **Export…** writes all four files into one settings archive,
 **Import…** reads one back. Use it to move to another computer or to pass on your palettes and styles.
 
 The archive is a JSON file (suggested name `schnapp-settings.json`, at most 1 MiB):
@@ -41,9 +41,20 @@ whether it is *replaced*, *unchanged* or *not in the archive* (then it stays as 
 **Agent permissions** (`[agents]`) are never taken over silently: if the archive's permissions differ from yours, the
 preview lists them key by key (old → new) with a box *Also import agent permissions*, off by default. Without it your
 own permissions stay, also in the imported `settings.ini`. With the box ticked, **Import** reacts only to a mouse click,
-and only after a short pause (like the agent dialog); without it, Enter works as well. Esc closes the preview.
+and only after a short pause that starts again when you tick the box or the window gets the focus (like the agent
+dialog); without it, Enter works as well. The box only works when the whole list of permissions is visible; in a
+small window, make it larger. Esc closes the preview. If the settings file that `schnapp mcp` reads lies elsewhere,
+the preview says that it is written as well.
 
-Every replaced file is first copied to `<file>.vor-import` next to it (an older copy is overwritten). If writing one
+The export first saves the tool styles of the open window (otherwise `tools.ini` is only written when a window
+closes). A settings file of yours that its reader warns about (an unknown key, an invalid value) is not exported: the
+panel names it, fix it first. An import replaces such a file of yours (and keeps the old one as a backup); invalid
+agent permissions of yours count as off. If another window changes the settings while the preview is open, *Import*
+shows the new preview instead of writing. Other open windows may later write their own tool styles or quick styles
+again.
+
+Every replaced file is first copied to `<file>.vor-import` next to it (an older copy is overwritten; for a symbolic
+link, next to its target). If writing one
 file fails, the files already replaced are restored. Palettes, quick styles and tool styles take effect in the open
 window at once; the language and the values that are read at start-up apply from the next window.
 

@@ -158,10 +158,11 @@ func TestArchivImportAgentenNurPerKlickNachSperre(t *testing.T) {
 	l.e.archivImportStarten()
 	l.warteDialog(t)
 	p := l.e.einst.arch.vor
-	if p == nil || len(p.v.Agenten) != 1 || p.fokus != 0 || p.kaestchenR.Empty() {
+	if p == nil || len(p.v.Agenten) != 1 || p.fokus != 1 || p.kaestchenR.Empty() {
 		t.Fatalf("Vorschau: %+v", p)
 	}
-	l.taste(key.NameSpace, 0) // Kästchen an
+	l.taste(key.NameTab, key.ModShift) // vom Startfokus „Cancel“ zum Kästchen
+	l.taste(key.NameSpace, 0)          // Kästchen an
 	if !p.mitAgenten {
 		t.Fatal("Leertaste schaltet das Kästchen nicht")
 	}
@@ -205,8 +206,7 @@ func TestArchivImportAgentenOhneKaestchen(t *testing.T) {
 	}
 	l.e.archivImportStarten()
 	l.warteDialog(t)
-	l.taste(key.NameTab, 0)
-	l.taste(key.NameTab, 0)
+	l.taste(key.NameTab, 0) // vom Startfokus „Cancel“ auf „Import“
 	l.taste(key.NameReturn, 0)
 	if l.e.einst.arch.vor != nil {
 		t.Fatalf("Import ohne Kästchen nicht geschrieben: %q", l.e.einst.fehler)
@@ -262,5 +262,145 @@ func TestArchivDialogSperrtDateidialoge(t *testing.T) {
 	e.einst.arch.offen = true
 	if !e.dateidialogOffen() {
 		t.Error("offener Dialog der Tafel sperrt die Dateidialoge nicht")
+	}
+}
+
+// archivKlick drückt und lässt los über „Import“, mit eigener Zeit zwischen beidem.
+func (l *archivLauf) archivKlick(t *testing.T, zwischen func()) {
+	t.Helper()
+	r := mittenPunkt(l.e.einst.arch.vor.importR)
+	l.maus(pointer.Move, r, 0)
+	l.maus(pointer.Press, r, pointer.ButtonPrimary)
+	l.setle()
+	if zwischen != nil {
+		zwischen()
+	}
+	l.maus(pointer.Release, r, 0)
+	l.setle()
+}
+
+func (l *archivLauf) agentenVorschau(t *testing.T) *archivVorschau {
+	t.Helper()
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[agents]\ncapture = yes\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if l.e.einst.arch.vor == nil {
+		t.Fatalf("keine Vorschau: %q", l.e.einst.fehler)
+	}
+	return l.e.einst.arch.vor
+}
+
+// Kritik #425 K-2 (F-1356): Drücken in der Sperre und Loslassen danach gilt nicht; die Sperre beginnt beim Einschalten
+// des Kästchens neu, auch wenn die Vorschau schon länger offen ist; ein Fokus-Erhalt des Fensters startet sie neu.
+func TestArchivSperreWieAgentenDialog(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\n")
+	p := l.agentenVorschau(t)
+	l.uhr = l.uhr.Add(5 * bestaetigenSperre) // Vorschau lange offen
+	l.setle()
+	l.klick(mittenPunkt(p.kaestchenR))
+	if !p.mitAgenten {
+		t.Fatal("Klick auf das Kästchen schaltet nicht")
+	}
+	l.archivKlick(t, nil) // sofort nach dem Einschalten
+	if l.e.einst.arch.vor == nil {
+		t.Fatal("Klick direkt nach dem Einschalten übernimmt die Freigaben")
+	}
+	l.archivKlick(t, func() { l.uhr = l.uhr.Add(bestaetigenSperre + time.Millisecond) }) // Drücken in der Sperre
+	if l.e.einst.arch.vor == nil {
+		t.Fatal("Drücken in der Sperre, Loslassen danach übernimmt die Freigaben")
+	}
+	l.e.fensterFokus(false)
+	l.e.fensterFokus(true) // Fokus-Erhalt: Sperre neu
+	l.setle()
+	l.archivKlick(t, nil)
+	if l.e.einst.arch.vor == nil {
+		t.Fatal("Klick direkt nach dem Fokus-Erhalt übernimmt die Freigaben")
+	}
+	l.uhr = l.uhr.Add(bestaetigenSperre + time.Millisecond)
+	l.setle()
+	l.archivKlick(t, nil)
+	if l.e.einst.arch.vor != nil {
+		t.Fatalf("gültiger Klick wirkt nicht: %q", l.e.einst.fehler)
+	}
+}
+
+// K-1 (F-1355): Im niedrigen Fenster ist der Kasten der Freigaben nicht ganz zu sehen; das Kästchen schaltet dann nicht,
+// weder per Taste noch per Klick, und der Fuß sagt warum.
+func TestArchivKaestchenNurSichtbar(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = no\nlibrary = no\nedit = no\nconfirm = yes\nimage = yes\n")
+	l.fenst = image.Pt(1000, 330)
+	l.setle()
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[agents]\ncapture = yes\nlibrary = yes\nedit = yes\nconfirm = no\nimage = no\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	p := l.e.einst.arch.vor
+	if p == nil || p.kastenSichtbar {
+		t.Fatalf("Vorbedingung: Vorschau %v, sichtbar %v", p != nil, p != nil && p.kastenSichtbar)
+	}
+	l.taste(key.NameTab, key.ModShift)
+	l.taste(key.NameSpace, 0)
+	if p.mitAgenten || l.e.einst.fehler == "" {
+		t.Errorf("Kästchen im verdeckten Kasten: an %v, Fuß %q", p.mitAgenten, l.e.einst.fehler)
+	}
+}
+
+// K-3 (F-1357): Der Export trägt den Stil je Werkzeug des Fensters, auch bevor ein Fenster geschlossen wurde.
+func TestArchivExportMitWerkzeugstilen(t *testing.T) {
+	l := neuerArchivLauf(t, "")
+	l.e.werkzeugStand = werkzeugStand(l.e.s) + "x" // das Fenster hat eine ungeschriebene Änderung
+	l.e.archivExportStarten()
+	l.warteDialog(t)
+	daten, err := os.ReadFile(l.ziel)
+	if err != nil {
+		t.Fatalf("kein Archiv: %v / %q", err, l.e.einst.fehler)
+	}
+	if !strings.Contains(string(daten), `"tools.ini"`) {
+		t.Errorf("tools.ini fehlt im Archiv: %s", daten)
+	}
+}
+
+// K-5 (F-1359): Ändert ein zweites Fenster die Freigaben zwischen Vorschau und „Import“, schreibt die Tafel nicht,
+// sondern zeigt die neue Vorschau.
+func TestArchivImportVorschauVeraltet(t *testing.T) {
+	l := neuerArchivLauf(t, "[agents]\ncapture = yes\n")
+	schreibeArchiv(t, l.ziel, map[string]string{"settings.ini": "[capture]\ndelay = 2\n\n[agents]\ncapture = yes\n"})
+	l.e.archivImportStarten()
+	l.warteDialog(t)
+	if err := os.WriteFile(filepath.Join(l.ordner, "settings.ini"), []byte("[agents]\ncapture = no\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameReturn, 0)
+	p := l.e.einst.arch.vor
+	if p == nil || len(p.v.Agenten) != 1 || l.e.einst.fehler == "" {
+		t.Fatalf("veraltete Vorschau geschrieben: Vorschau %v, Fuß %q", p != nil, l.e.einst.fehler)
+	}
+	if e, _ := settings.LadeDatei(filepath.Join(l.ordner, "settings.ini")); e.Agenten.Aufnehmen {
+		t.Error("Widerruf überschrieben")
+	}
+}
+
+// K-8 (F-1362): Kommt die Antwort des Speichern-Dialogs nach dem Schließen der Tafel, schreibt der Export trotzdem und
+// meldet sich in der Fußzeile; die eines Imports sagt, dass er neu zu starten ist.
+func TestArchivSpaeteAntwort(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	tor := make(chan struct{})
+	alt := archivDialogSpeichern
+	archivDialogSpeichern = func(ctx context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		<-tor
+		return alt(ctx, a)
+	}
+	l.e.archivExportStarten()
+	l.taste(key.NameEscape, 0)
+	if l.e.einst.offen {
+		t.Fatal("Tafel nicht zu")
+	}
+	close(tor)
+	l.warteDialog(t)
+	if _, err := os.Stat(l.ziel); err != nil {
+		t.Fatalf("kein Archiv: %v", err)
+	}
+	if !strings.Contains(l.e.meldung.Text, "mitnehmen.json") {
+		t.Errorf("Fußzeile: %q", l.e.meldung.Text)
 	}
 }

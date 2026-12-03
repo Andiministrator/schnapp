@@ -90,3 +90,25 @@ Punkten oben eine Form gibt.
    Klick erst, wenn Drücken und Loslassen nach der Sperre (`bestaetigenSperre`, ab dem Einschalten) liegen.
 7. **Nach dem Import** liest die Tafel ihre Werte frisch; das Fenster lädt Schnellstile, Paletten, Werkzeugstile und
    die Schalter „Include mouse pointer“ und „Recent captures“ neu.
+
+## Nachtrag 2 (03.12.2026, Kritik zu #425, F-1355 bis F-1365)
+
+**Status:** Akzeptiert (Claude Opus 5.5 nach der Kritik von Fable).
+
+1. **Vorschau:** Freigaben stehen zuerst, der Inhalt ist auf die Tafel beschnitten; das Kästchen schaltet nur, wenn der
+   Kasten der Freigaben ganz zu sehen ist (sonst sagt der Fuß, das Fenster zu vergrößern). Startfokus „Cancel“.
+   Unbekannte Namen maskiert, gekürzt, höchstens fünf, der Rest gezählt.
+2. **Sperre** wie im Agenten-Dialog: Neustart beim Einschalten des Kästchens und nach jedem Fokus-Erhalt des Fensters
+   (`fensterFokus`).
+3. **Export** schreibt vorher den Stil je Werkzeug des Fensters (`werkzeugStileSichern`), prüft jede Datei mit ihrem
+   Leser (eine eigene Datei mit Warnung wird nicht exportiert, der Fuß nennt sie), lehnt ein leeres Archiv ab und nimmt
+   `[agents]` aus der Datei des MCP-Servers, wenn sie woanders liegt. Eine späte Dialogantwort nach dem Schließen der
+   Tafel schreibt trotzdem und meldet sich in der Fußzeile; ein später Import sagt, dass er neu zu starten ist.
+4. **Import:** eigene Dateien roh bis 1 MiB vergleichen und sichern (eine kaputte wird ersetzt, statt zu sperren),
+   Warnungen der eigenen `settings.ini` halten nicht auf (Unlesbares gilt als Voreinstellung, Freigaben aus); vor dem
+   Schreiben wird die Vorschau neu gerechnet und bei Abweichung neu gezeigt. Mit Kästchen und eigener Datei des
+   MCP-Servers wird diese gesichert und in der Vorschau genannt. Sperren von `styles.ini`/`colors.ini` gelten über den
+   ganzen Lauf samt Zurückrollen; scheitert das Zurückrollen, meldet `ErrWiederherstellen` es. `SchreibeImport` liefert
+   die Zahl der Sicherungen (Meldung mit oder ohne Hinweis auf `*.vor-import`).
+5. **Offen:** Echtprobe mit dem Portal-Dialog (Karte #309), da der virtuelle KWin keinen hat; das Bild der Vorschau
+   prüft `TestArchivVorschauGezeichnet` headless.

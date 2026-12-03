@@ -2910,6 +2910,9 @@ func (e *editor) fensterFokus(an bool) {
 	if !an {
 		e.s.SetzeLeertaste(false)
 	}
+	if p := e.einst.arch.vor; p != nil {
+		p.frei.fokus(an) // Sperre des Imports beginnt nach einem Fokus-Erhalt neu, wie im Agenten-Dialog (Kritik #425 K-2)
+	}
 }
 
 // leertasteGilt meldet, ob die gehaltene Leertaste die Ansicht verschieben darf: Fokus auf der Leinwand, keine

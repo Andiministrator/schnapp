@@ -3013,9 +3013,6 @@ msgstr "Importieren …"
 msgid "IMPORT SETTINGS"
 msgstr "EINSTELLUNGEN IMPORTIEREN"
 
-msgid "Nothing is written until you click “Import”. Every replaced file is kept as *.vor-import next to it."
-msgstr "Geschrieben wird erst mit „Importieren“. Jede ersetzte Datei bleibt als *.vor-import daneben liegen."
-
 msgid "Skipped (unknown to this version): %s"
 msgstr "Übergangen (dieser Version unbekannt): %s"
 
@@ -3030,3 +3027,30 @@ msgstr "Ohne Haken bleiben die eigenen Agenten-Freigaben."
 
 msgid "Import"
 msgstr "Importieren"
+
+msgid "some replaced settings files could not be restored; their backups *.vor-import lie next to them"
+msgstr "einige ersetzte Einstellungsdateien ließen sich nicht wiederherstellen; ihre Sicherungen *.vor-import liegen daneben"
+
+msgid "The settings panel was closed; start the import again from File → Settings…"
+msgstr "Die Einstellungstafel wurde geschlossen; den Import über Datei → Einstellungen … neu starten."
+
+msgid "Make the window larger to see all agent permissions before taking them over."
+msgstr "Fenster vergrößern, damit alle Agenten-Freigaben zu sehen sind, bevor sie übernommen werden."
+
+msgid "The settings changed in the meantime; check the preview again."
+msgstr "Die Einstellungen haben sich inzwischen geändert; Vorschau bitte erneut prüfen."
+
+msgid "Settings imported."
+msgstr "Einstellungen importiert."
+
+msgid "Nothing is written until you confirm with “Import”. Every replaced file is kept as *.vor-import next to it."
+msgstr "Geschrieben wird erst mit „Importieren“. Jede ersetzte Datei bleibt als *.vor-import daneben liegen."
+
+msgid "Unsaved changes in the tabs are discarded."
+msgstr "Ungespeicherte Änderungen in den Reitern gehen dabei verloren."
+
+msgid "Also written: the settings file that “schnapp mcp” reads."
+msgstr "Ebenfalls geschrieben: die Einstellungsdatei, die „schnapp mcp“ liest."
+
+msgid "and %d more"
+msgstr "und %d weitere"

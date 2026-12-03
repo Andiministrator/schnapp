@@ -697,6 +697,12 @@ func aendereStileDatei(pfad string, aend func([]Stil) []Stil) (_ []Stil, gesiche
 
 // leseStileRoh liest die Bytes der Stildatei (da: sie existiert); jedes Hindernis außer „fehlt“ ist ein Fehler.
 func leseStileRoh(pfad string) (daten []byte, da bool, _ error) {
+	return leseStileRohBis(pfad, maxDateigroesse)
+}
+
+// leseStileRohBis ist leseStileRoh mit der Grenze grenze (das Einspielen sichert auch eine übergroße eigene Datei,
+// ADR-0064 Nachtrag 2).
+func leseStileRohBis(pfad string, grenze int) (daten []byte, da bool, _ error) {
 	f, err := os.OpenFile(pfad, os.O_RDONLY|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -712,11 +718,11 @@ func leseStileRoh(pfad string) (daten []byte, da bool, _ error) {
 	if !info.Mode().IsRegular() {
 		return nil, false, ErrStileKeineDatei
 	}
-	daten, err = io.ReadAll(io.LimitReader(f, maxDateigroesse+1))
+	daten, err = io.ReadAll(io.LimitReader(f, int64(grenze)+1))
 	if err != nil {
 		return nil, false, err
 	}
-	if len(daten) > maxDateigroesse {
+	if len(daten) > grenze {
 		return nil, false, ErrStileZuGross
 	}
 	return daten, true, nil

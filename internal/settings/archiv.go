@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"slices"
@@ -74,37 +75,65 @@ type archivJSON struct {
 type Archiv struct {
 	// Dateien: Name aus ArchivDateien → Inhalt. Fehlt ein Name, trägt das Archiv die Datei nicht.
 	Dateien map[string]string
-	// Unbekannt: Namen in "files", die diese Version nicht kennt (übergangen, die Vorschau sagt es), sortiert.
-	Unbekannt []string
+	// Unbekannt: Namen in "files", die diese Version nicht kennt (übergangen, die Vorschau sagt es), sortiert,
+	// maskiert und gekürzt, höchstens maxUnbekannt; UnbekanntMehr zählt die übrigen.
+	Unbekannt     []string
+	UnbekanntMehr int
 }
+
+// maxUnbekannt ist die Zahl unbekannter Namen, die ein Archiv nennt.
+const maxUnbekannt = 5
 
 // PackeArchiv liest die Einstellungsdateien aus dem Konfigurationsordner und liefert das Archiv als JSON. Fehlende
 // Dateien fehlen im Archiv; eine unlesbare bricht ab.
 func PackeArchiv() ([]byte, error) {
-	o, err := konfigOrdner()
+	o, err := Orte()
 	if err != nil {
-		return nil, errprefix.Wrap("settings", err)
+		// Ohne Heim kennt der MCP-Server keine eigene Datei: dann gilt settings.ini im Ordner.
+		k, kerr := konfigOrdner()
+		if kerr != nil {
+			return nil, errprefix.Wrap("settings", kerr)
+		}
+		o = ImportOrte{Ordner: k}
 	}
-	daten, err := PackeArchivIn(o)
-	return daten, err
+	return PackeArchivIn(o)
 }
 
-// PackeArchivIn ist PackeArchiv für den Ordner ordner.
-func PackeArchivIn(ordner string) ([]byte, error) {
-	daten, err := packeArchiv(ordner)
+// PackeArchivIn ist PackeArchiv für die Orte o (Ordner der Dateien, Datei des MCP-Servers).
+func PackeArchivIn(o ImportOrte) ([]byte, error) {
+	daten, err := packeArchiv(o)
 	return daten, errprefix.Wrap("settings", err)
 }
 
-func packeArchiv(ordner string) ([]byte, error) {
+func packeArchiv(o ImportOrte) ([]byte, error) {
 	a := archivJSON{Format: ArchivFormat, Version: ArchivVersion, Files: map[string]string{}}
 	for _, name := range ArchivDateien {
-		daten, da, err := leseArchivQuelle(filepath.Join(ordner, name))
+		daten, da, err := leseEigene(filepath.Join(o.Ordner, name), maxDateigroesse)
+		if err == nil && da && !utf8.Valid(daten) {
+			err = ErrKeinUTF8
+		}
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", name, err)
+			return nil, &ArchivDateiFehler{Name: name, Err: err}
 		}
-		if da {
-			a.Files[name] = string(daten)
+		if !da {
+			continue
 		}
+		inhalt := string(daten)
+		if name == "settings.ini" && o.AgentenDatei != "" && !gleicherPfad(o.AgentenDatei, filepath.Join(o.Ordner, name)) {
+			// Die Freigaben, die der MCP-Server wirklich liest, stehen in seiner eigenen Datei (Kritik #425 K-9).
+			ag, _ := LadeDatei(o.AgentenDatei)
+			hier, _ := Parse(name, inhalt)
+			inhalt = setzeZeilen(inhalt, abweichende(agentenWerte(hier), agentenWerte(ag)))
+		}
+		// Was der Import ablehnen würde, wird gar nicht erst exportiert (Kritik #425 K-4): eine eigene Datei mit Warnung
+		// nennt der Fuß, statt erst am Zielrechner zu scheitern.
+		if err := pruefeArchivDatei(name, inhalt); err != nil {
+			return nil, err
+		}
+		a.Files[name] = inhalt
+	}
+	if len(a.Files) == 0 {
+		return nil, ErrArchivLeer // nichts zu exportieren (Kritik #425 K-3)
 	}
 	var b bytes.Buffer
 	enc := json.NewEncoder(&b)
@@ -119,16 +148,31 @@ func packeArchiv(ordner string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// leseArchivQuelle liest eine Einstellungsdatei mit den Grenzen der Leser (64 KiB, nur reguläre Datei, UTF-8).
-func leseArchivQuelle(pfad string) ([]byte, bool, error) {
-	daten, da, err := leseStileRoh(pfad)
-	if err != nil {
-		return nil, false, err
+// abweichende liefert aus neu die Schlüssel, deren Wert von alt abweicht (gleiche Reihenfolge, aus agentenWerte).
+func abweichende(alt, neu []Aenderung) []Aenderung {
+	var aus []Aenderung
+	for i := range alt {
+		if alt[i].Wert != neu[i].Wert {
+			aus = append(aus, neu[i])
+		}
 	}
-	if da && !utf8.Valid(daten) {
-		return nil, false, ErrKeinUTF8
+	return aus
+}
+
+// gleicherPfad vergleicht zwei Pfade bereinigt.
+func gleicherPfad(a, b string) bool { return filepath.Clean(a) == filepath.Clean(b) }
+
+// leseEigene liest eine eigene Einstellungsdatei roh, ohne an einem FIFO zu hängen, höchstens grenze Bytes. Fehlt sie,
+// ist da false. Fehler in der Sprache der Einstellungen (nicht der Stildatei, Kritik #425 K-9).
+func leseEigene(pfad string, grenze int) (daten []byte, da bool, _ error) {
+	daten, da, err := leseStileRohBis(pfad, grenze)
+	switch {
+	case errors.Is(err, ErrStileKeineDatei):
+		err = ErrKeineDatei
+	case errors.Is(err, ErrStileZuGross):
+		err = ErrZuGross
 	}
-	return daten, da, nil
+	return daten, da, err
 }
 
 // LiesArchiv prüft daten vollständig, bevor irgendetwas geschrieben wird (ADR-0064 Punkt 3): Größe, Form, Version, je
@@ -148,7 +192,10 @@ func liesArchiv(daten []byte) (Archiv, error) {
 	if err := dec.Decode(&roh); err != nil {
 		return Archiv{}, ErrArchivFormat
 	}
-	if dec.More() || roh.Format != ArchivFormat || roh.Version < 1 {
+	if _, err := dec.Token(); err != io.EOF { // kein Rest hinter dem JSON, auch kein „}“ (Kritik #425 K-9)
+		return Archiv{}, ErrArchivFormat
+	}
+	if roh.Format != ArchivFormat || roh.Version < 1 {
 		return Archiv{}, ErrArchivFormat
 	}
 	if roh.Version > ArchivVersion {
@@ -157,7 +204,7 @@ func liesArchiv(daten []byte) (Archiv, error) {
 	a := Archiv{Dateien: map[string]string{}}
 	for name, inhalt := range roh.Files {
 		if !slices.Contains(ArchivDateien, name) {
-			a.Unbekannt = append(a.Unbekannt, name)
+			a.Unbekannt = append(a.Unbekannt, maske(kuerze(name))) // kein fremder Text roh in der Vorschau (K-6)
 			continue
 		}
 		if err := pruefeArchivDatei(name, inhalt); err != nil {
@@ -166,6 +213,10 @@ func liesArchiv(daten []byte) (Archiv, error) {
 		a.Dateien[name] = inhalt
 	}
 	sort.Strings(a.Unbekannt)
+	if len(a.Unbekannt) > maxUnbekannt { // die Vorschau nennt wenige und zählt den Rest (Kritik #425 K-1)
+		a.UnbekanntMehr = len(a.Unbekannt) - maxUnbekannt
+		a.Unbekannt = a.Unbekannt[:maxUnbekannt]
+	}
 	if len(a.Dateien) == 0 {
 		return Archiv{}, ErrArchivLeer
 	}
@@ -241,9 +292,12 @@ type Vorschau struct {
 	// Agenten: abweichende Freigaben des Archivs gegen die eigenen, in der Reihenfolge von Werte. Leer, wenn das
 	// Archiv keine settings.ini trägt oder keine abweicht.
 	Agenten []AgentenAenderung
+	// AgentenDatei: Mit Kästchen wird zusätzlich die eigene Datei des MCP-Servers geändert (sie liegt nicht im Ordner);
+	// die Vorschau nennt sie. Leer: nein.
+	AgentenDatei string
 	// neu: der Inhalt, der je ersetzter Datei geschrieben würde.
 	neu map[string]string
-	// agentenEigens: die Freigaben des Archivs gehen zusätzlich in die eigene Datei des MCP-Servers.
+	// agentenEigens: die abweichenden Freigaben des Archivs für die eigene Datei des MCP-Servers.
 	agentenEigens []Aenderung
 }
 
@@ -269,28 +323,25 @@ func (a Archiv) vorschau(o ImportOrte, mitAgenten bool) (Vorschau, error) {
 	v := Vorschau{neu: map[string]string{}}
 	settingsPfad := filepath.Join(o.Ordner, "settings.ini")
 	if neu, ok := a.Dateien["settings.ini"]; ok {
-		eigene, warn := LadeDatei(o.AgentenDatei)
-		if len(warn) > 0 {
-			// Unlesbare eigene Freigaben: nicht raten, was zu erhalten wäre.
-			return Vorschau{}, &ArchivDateiFehler{Name: filepath.Base(o.AgentenDatei), Grund: warn[0]}
-		}
+		// Warnungen der eigenen Datei halten den Import nicht auf (Kritik #425 K-4): Unlesbares gilt wie beim Start als
+		// Voreinstellung, also die sichere Seite (Freigaben aus).
+		eigene, _ := LadeDatei(o.AgentenDatei)
 		fremd, _ := Parse("settings.ini", neu) // geprüft in LiesArchiv
 		eigeneW, fremdW := agentenWerte(eigene), agentenWerte(fremd)
-		var behalten []Aenderung // die eigenen Werte der abweichenden Schlüssel
 		for i := range eigeneW {
 			if eigeneW[i].Wert != fremdW[i].Wert {
 				v.Agenten = append(v.Agenten, AgentenAenderung{Schluessel: eigeneW[i].Schluessel, Alt: eigeneW[i].Wert, Neu: fremdW[i].Wert})
-				behalten = append(behalten, eigeneW[i])
 			}
 		}
 		if mitAgenten {
-			if filepath.Clean(o.AgentenDatei) != filepath.Clean(settingsPfad) && len(v.Agenten) > 0 {
-				v.agentenEigens = fremdW
+			if !gleicherPfad(o.AgentenDatei, settingsPfad) && len(v.Agenten) > 0 {
+				v.agentenEigens = abweichende(eigeneW, fremdW)
+				v.AgentenDatei = o.AgentenDatei
 			}
 		} else {
 			// Die eigenen Freigaben in den Text des Archivs setzen, bevor er geschrieben wird: kein Augenblick, in dem
 			// fremde Freigaben auf der Platte stehen.
-			neu = setzeZeilen(neu, behalten)
+			neu = setzeZeilen(neu, abweichende(fremdW, eigeneW))
 			if len(neu) > maxDateigroesse {
 				return Vorschau{}, &ArchivDateiFehler{Name: "settings.ini", Err: ErrZuGross}
 			}
@@ -303,9 +354,11 @@ func (a Archiv) vorschau(o ImportOrte, mitAgenten bool) (Vorschau, error) {
 			v.Dateien = append(v.Dateien, DateiVorschau{Name: name, Lage: LageFehlt})
 			continue
 		}
-		alt, da, err := leseArchivQuelle(filepath.Join(o.Ordner, name))
+		// Roh verglichen: eine kaputte oder übergroße eigene Datei wird ersetzt (und gesichert), statt den Import zu
+		// sperren (Kritik #425 K-4).
+		alt, da, err := leseEigene(filepath.Join(o.Ordner, name), MaxArchiv)
 		if err != nil {
-			return Vorschau{}, fmt.Errorf("%s: %w", name, err)
+			return Vorschau{}, &ArchivDateiFehler{Name: name, Err: err}
 		}
 		if da && string(alt) == neu {
 			v.Dateien = append(v.Dateien, DateiVorschau{Name: name, Lage: LageGleich})
@@ -330,6 +383,25 @@ func maps(m map[string]string, k, w string) map[string]string {
 // Aendert meldet, ob das Einspielen etwas schreiben würde.
 func (v Vorschau) Aendert() bool { return len(v.neu) > 0 || len(v.agentenEigens) > 0 }
 
+// Gleich meldet, ob w dasselbe schriebe wie v. Vor dem Schreiben rechnet die Tafel die Vorschau neu; weicht sie ab
+// (ein zweites Fenster hat geschrieben), zeigt sie die neue, statt zu schreiben (Kritik #425 K-5).
+func (v Vorschau) Gleich(w Vorschau) bool {
+	return slices.Equal(v.Dateien, w.Dateien) && slices.Equal(v.Agenten, w.Agenten) && v.AgentenDatei == w.AgentenDatei &&
+		maps2Gleich(v.neu, w.neu) && slices.Equal(v.agentenEigens, w.agentenEigens)
+}
+
+func maps2Gleich(a, b map[string]string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, x := range a {
+		if y, ok := b[k]; !ok || x != y {
+			return false
+		}
+	}
+	return true
+}
+
 // sperreVon ist die Sperrdatei, unter der die Datei name geändert wird (wie AendereStile und AenderePaletten); leer:
 // keine.
 func sperreVon(name string) string {
@@ -340,13 +412,24 @@ func sperreVon(name string) string {
 	return ""
 }
 
+// ErrWiederherstellen: Nach einem Fehler ließ sich mindestens eine schon ersetzte Datei nicht zurückschreiben; ihre
+// Sicherung *.vor-import liegt daneben (Kritik #425 K-7).
+var ErrWiederherstellen = errors.New("some replaced settings files could not be restored; their backups *.vor-import lie next to them")
+
 // SchreibeImport schreibt die Vorschau v an die Orte o (ADR-0064 Punkt 3): je ersetzter Datei vorher eine Sicherung
 // <datei>.vor-import daneben, dann atomar; scheitert eine Datei, stellt es die schon geschriebenen wieder her und meldet
-// den Fehler. Die Freigaben für den MCP-Server schreibt es zuletzt. Der Name beginnt mit „Schreibe“, damit
-// TestMCPErreichtDenSchreiberNicht ihn wie die übrigen Schreiber bewacht (ADR-0064 Punkt 4).
-func SchreibeImport(v Vorschau, o ImportOrte) error {
-	return errprefix.Wrap("settings", v.spiele(o))
+// den Fehler (scheitert auch das, zusätzlich ErrWiederherstellen). Die Sperren von styles.ini und colors.ini gelten
+// über den ganzen Lauf samt Zurückrollen. Die Freigaben für den MCP-Server schreibt es zuletzt, ebenfalls mit Sicherung.
+// gesichert zählt die angelegten Sicherungen. Der Name beginnt mit „Schreibe“, damit TestMCPErreichtDenSchreiberNicht
+// ihn wie die übrigen Schreiber bewacht (ADR-0064 Punkt 4).
+func SchreibeImport(v Vorschau, o ImportOrte) (gesichert int, err error) {
+	gesichert, err = v.spiele(o)
+	return gesichert, errprefix.Wrap("settings", err)
 }
+
+// nachDateiGeschrieben ist eine Naht für Tests: läuft nach jeder ersetzten Datei des Ordners (etwa um das Zurückrollen
+// scheitern zu lassen).
+var nachDateiGeschrieben = func(name string) {}
 
 type geschrieben struct {
 	ziel  string
@@ -355,22 +438,42 @@ type geschrieben struct {
 	modus os.FileMode
 }
 
-func (v Vorschau) spiele(o ImportOrte) (err error) {
+func (v Vorschau) spiele(o ImportOrte) (gesichert int, err error) {
 	if err := os.MkdirAll(o.Ordner, 0o700); err != nil {
-		return err
+		return 0, err
+	}
+	for _, name := range ArchivDateien {
+		if _, ok := v.neu[name]; !ok || sperreVon(name) == "" {
+			continue
+		}
+		sp, err := stileSperreNehmen(filepath.Join(o.Ordner, sperreVon(name)))
+		if err != nil {
+			return 0, fmt.Errorf("%s: %w", name, err)
+		}
+		if sp != nil {
+			defer sp.Close() // erst nach dem Zurückrollen (Defer-Reihenfolge)
+		}
 	}
 	var fertig []geschrieben
 	defer func() {
 		if err == nil {
 			return
 		}
+		var rest []error
 		for i := len(fertig) - 1; i >= 0; i-- {
 			g := fertig[i]
+			var e error
 			if g.da {
-				_ = schreibeAtomar(filepath.Dir(g.ziel), g.ziel, g.alt, g.modus)
-			} else {
-				_ = os.Remove(g.ziel)
+				e = schreibeAtomar(filepath.Dir(g.ziel), g.ziel, g.alt, g.modus)
+			} else if e = os.Remove(g.ziel); os.IsNotExist(e) {
+				e = nil
 			}
+			if e != nil {
+				rest = append(rest, fmt.Errorf("%s: %w", filepath.Base(g.ziel), e))
+			}
+		}
+		if len(rest) > 0 {
+			err = errors.Join(append([]error{err, ErrWiederherstellen}, rest...)...)
 		}
 	}()
 	for _, name := range ArchivDateien {
@@ -378,35 +481,49 @@ func (v Vorschau) spiele(o ImportOrte) (err error) {
 		if !ok {
 			continue
 		}
-		g, err := spieleDatei(o.Ordner, name, neu)
+		g, err := spieleDatei(filepath.Join(o.Ordner, name), func([]byte) ([]byte, error) { return []byte(neu), nil })
 		if err != nil {
-			return fmt.Errorf("%s: %w", name, err)
+			return gesichert, fmt.Errorf("%s: %w", name, err)
 		}
 		fertig = append(fertig, g)
+		if g.da {
+			gesichert++
+		}
+		nachDateiGeschrieben(name)
 	}
 	if len(v.agentenEigens) > 0 {
-		if err := schreibeDatei(o.AgentenDatei, v.agentenEigens); err != nil {
-			return fmt.Errorf("%s: %w", filepath.Base(o.AgentenDatei), err)
+		g, err := spieleDatei(o.AgentenDatei, func(alt []byte) ([]byte, error) {
+			if !utf8.Valid(alt) {
+				return nil, ErrKeinUTF8
+			}
+			inhalt := string(alt)
+			if len(alt) == 0 {
+				inhalt = kopfNeueDatei + "\n"
+			}
+			n := setzeZeilen(inhalt, v.agentenEigens)
+			if len(n) > maxDateigroesse {
+				return nil, ErrZuGross
+			}
+			return []byte(n), nil
+		})
+		if err != nil {
+			return gesichert, fmt.Errorf("%s: %w", filepath.Base(o.AgentenDatei), err)
+		}
+		fertig = append(fertig, g)
+		if g.da {
+			gesichert++
 		}
 	}
-	return nil
+	return gesichert, nil
 }
 
-// spieleDatei sichert und ersetzt eine Datei unter ihrer Sperre. Ein Verweis bleibt, sein Ziel wird geschrieben (wie
-// beim Schreiber der Einstellungen).
-func spieleDatei(ordner, name, neu string) (geschrieben, error) {
-	ziel := filepath.Join(ordner, name)
-	if s := sperreVon(name); s != "" {
-		sp, err := stileSperreNehmen(filepath.Join(ordner, s))
-		if err != nil {
-			return geschrieben{}, err
-		}
-		if sp != nil {
-			defer sp.Close()
-		}
-	}
-	if info, err := os.Lstat(ziel); err == nil && info.Mode()&os.ModeSymlink != 0 {
-		z, err := filepath.EvalSymlinks(ziel)
+// spieleDatei sichert die Datei pfad als <ziel>.vor-import (0600) und ersetzt sie atomar durch inhalt(alt). Ein Verweis
+// bleibt, sein Ziel wird geschrieben (wie beim Schreiber der Einstellungen); gelesen wird roh bis MaxArchiv, auch eine
+// kaputte oder übergroße eigene Datei wird so gesichert (Kritik #425 K-4).
+func spieleDatei(pfad string, inhalt func(alt []byte) ([]byte, error)) (geschrieben, error) {
+	ziel := pfad
+	if info, err := os.Lstat(pfad); err == nil && info.Mode()&os.ModeSymlink != 0 {
+		z, err := filepath.EvalSymlinks(pfad)
 		if err != nil {
 			if os.IsNotExist(err) {
 				return geschrieben{}, ErrVerweisLeer
@@ -417,34 +534,28 @@ func spieleDatei(ordner, name, neu string) (geschrieben, error) {
 	} else if err != nil && !os.IsNotExist(err) {
 		return geschrieben{}, err
 	}
-	alt, modus, da, err := leseZumSchreibenRoh(ziel)
+	if err := os.MkdirAll(filepath.Dir(ziel), 0o700); err != nil {
+		return geschrieben{}, err
+	}
+	alt, da, err := leseEigene(ziel, MaxArchiv)
 	if err != nil {
 		return geschrieben{}, err
 	}
-	if !da {
-		modus = 0o600
-	} else if err := schreibeAtomar(filepath.Dir(ziel), ziel+SicherungEndung, alt, 0o600); err != nil {
+	modus := os.FileMode(0o600)
+	if da {
+		if info, err := os.Stat(ziel); err == nil {
+			modus = info.Mode().Perm()
+		}
+		if err := schreibeAtomar(filepath.Dir(ziel), ziel+SicherungEndung, alt, 0o600); err != nil {
+			return geschrieben{}, err
+		}
+	}
+	neu, err := inhalt(alt)
+	if err != nil {
 		return geschrieben{}, err
 	}
-	if err := schreibeAtomar(filepath.Dir(ziel), ziel, []byte(neu), modus); err != nil {
+	if err := schreibeAtomar(filepath.Dir(ziel), ziel, neu, modus); err != nil {
 		return geschrieben{}, err
 	}
 	return geschrieben{ziel: ziel, alt: alt, da: da, modus: modus}, nil
-}
-
-// leseZumSchreibenRoh ist leseZumSchreiben ohne die Prüfung auf UTF-8: Gesichert wird jede Datei, wie sie ist.
-func leseZumSchreibenRoh(pfad string) ([]byte, os.FileMode, bool, error) {
-	inhalt, modus, da, err := leseZumSchreiben(pfad)
-	if errors.Is(err, ErrKeinUTF8) {
-		daten, da2, err2 := leseStileRoh(pfad)
-		if err2 != nil {
-			return nil, 0, false, err2
-		}
-		info, err3 := os.Stat(pfad)
-		if err3 != nil {
-			return nil, 0, false, err3
-		}
-		return daten, info.Mode().Perm(), da2, nil
-	}
-	return []byte(inhalt), modus, da, err
 }

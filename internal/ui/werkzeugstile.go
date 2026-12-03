@@ -53,12 +53,21 @@ func (e *editor) werkzeugStileMitnehmen(alt *canvas.Sitzung) {
 // werkzeugStileSchreiben schreibt tools.ini beim Schließen, wenn sich seit dem Lesen etwas geändert hat. Ein Fehler
 // geht auf die Fehlerausgabe; das Fenster schließt trotzdem (ADR-0041 Punkt 4).
 func (e *editor) werkzeugStileSchreiben() {
+	if err := e.werkzeugStileSichern(); err != nil {
+		fmt.Fprintln(fehlerAusgabe, err)
+	}
+}
+
+// werkzeugStileSichern schreibt tools.ini, wenn sich seit dem Lesen etwas geändert hat, und meldet einen Fehler: auch
+// vor Export und Import der Einstellungen, damit das Archiv bzw. die Sicherung den Stand des Fensters trägt
+// (ADR-0064, Kritik #425 K-3).
+func (e *editor) werkzeugStileSichern() error {
 	if probeLeisteAus || werkzeugStand(e.s) == e.werkzeugStand { // Drehbuch-Lauf: nichts merken (F-932)
-		return
+		return nil
 	}
 	if err := schreibeWerkzeugStile(e.s.WerkzeugStile()); err != nil {
-		fmt.Fprintln(fehlerAusgabe, err)
-		return
+		return err
 	}
 	e.werkzeugStand = werkzeugStand(e.s)
+	return nil
 }

@@ -60,6 +60,7 @@ func TestFehlerGrundUebersetzt(t *testing.T) {
 		{settings.ErrArchivVersion, "das Einstellungsarchiv stammt von einem neueren Schnapp"},
 		{settings.ErrArchivLeer, "das Einstellungsarchiv enthält keine Einstellungen"},
 		{settings.ErrArchivDatei, "eine Datei im Einstellungsarchiv ist ungültig"},
+		{settings.ErrWiederherstellen, "einige ersetzte Einstellungsdateien ließen sich nicht wiederherstellen; ihre Sicherungen *.vor-import liegen daneben"},
 		{library.ErrGeaendert, "die Aufnahme wurde inzwischen in einem anderen Fenster oder Programm geändert"},
 		{library.ErrPfad, "die Aufnahme liegt nicht im Ordner der Bibliothek"},
 		{library.ErrFremd, "die Datei ist keine Aufnahme von Schnapp"},
