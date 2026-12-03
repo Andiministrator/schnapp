@@ -149,3 +149,5 @@ Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller 
    nicht und die Fußzeile sagt nur „Starting a new capture…“ (Modus aus `app.ConfigEvent`, `editor.fensterModus`).
    Die Reihenfolge Minimieren vor Start bleibt (Messung). Der echte Weg (Gio-Patch, `Window.Perform`) ist ohne
    Compositor nicht testbar; die Echtprobe steht als Karte.
+6. **Echtprobe (Andi, 03.12.2026, Plasma):** Strg+N minimiert, nach dem Zurückholen über die Taskleiste minimiert ein
+   zweites Strg+N wieder („beide male weg“); der Gio-Patch trägt (F-1332).
