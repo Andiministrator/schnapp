@@ -251,6 +251,12 @@ func TestSprechblaseGedreht(t *testing.T) {
 			if !tx.ImKoerper(m, 0) {
 				t.Errorf("%v: Mitte des Körpers trifft nicht", f)
 			}
+			// Nahe dem rechten Ende des Körpers, gedreht: trifft nur, wenn der Punkt zurückgedreht wird.
+			k := tx.lokal().lokalGrenzen()
+			ende := dr.Gedreht(Pt(k.Max.X-2, (k.Min.Y+k.Max.Y)/2))
+			if !tx.ImKoerper(ende, 0) {
+				t.Errorf("%v: gedrehtes Ende des Körpers trifft nicht", f)
+			}
 		}
 		l := tx.lokal()
 		if l.Drehung != 0 || l.Spitze == tx.Spitze || *tx.Spitze != sp {

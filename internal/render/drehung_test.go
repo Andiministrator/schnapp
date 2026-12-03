@@ -127,6 +127,15 @@ func TestTextDrehung90WieGedrehtesBild(t *testing.T) {
 // Kantenglättung (ein Ersatz-Kästchen für fehlende Zeichen eingeschlossen).
 func TestGlyphUmrisseWieMaske(t *testing.T) {
 	tx := document.Text{Ort: document.Pt(10, 10), Inhalt: "Wo@ß", Schriftgrad: 40, Farbe: color.NRGBA{A: 255}}
+	glyphUmrisseWieMaske(t, tx)
+	// Testschrift mit Paarunterschneidung (A,V) = −0,12 em: die Umrisse rücken wie die Maske zusammen.
+	ladeTestkern(t)
+	glyphUmrisseWieMaske(t, document.Text{Ort: document.Pt(10, 10), Inhalt: "AVAV", Schriftgrad: 40,
+		Farbe: color.NRGBA{A: 255}, Schrift: "Schnapp Testkern"})
+}
+
+func glyphUmrisseWieMaske(t *testing.T, tx document.Text) {
+	t.Helper()
 	d := weissesDokument(t, 200, 80)
 	hinzu(t, d, tx)
 	soll := bild(t, d)
@@ -190,6 +199,24 @@ func TestDrehungZeileVerborgenKostetNichts(t *testing.T) {
 	}
 	if g := trockenlauf(d, false).glyph; g != 0 {
 		t.Errorf("verborgene gedrehte Zeile kostet %v", g)
+	}
+}
+
+// Von zwei gedrehten Zeilen reicht nur die erste in den Zuschnitt: nur sie kostet Glyphen (die Zeilen entscheiden je
+// für sich über ihre gedrehte Hülle, nicht das ganze Objekt).
+func TestDrehungNurSichtbareZeileKostet(t *testing.T) {
+	tx := document.Text{Ort: document.Pt(100, 100), Inhalt: "eeee\neeee", Schriftgrad: 20, Farbe: color.NRGBA{A: 255},
+		Drehung: 90}
+	d := weissesDokument(t, 300, 300)
+	hinzu(t, d, tx)
+	alle := trockenlauf(d, false).glyph
+	z := tx.Zeilen()[0]
+	m := document.DrehungVon(tx).Gedreht(document.Pt(z.X+z.Vorschub/2, z.Grundlinie-0.4*tx.Schriftgrad))
+	if err := d.SetzeZuschnitt(image.Rect(int(m.X)-2, int(m.Y)-2, int(m.X)+2, int(m.Y)+2)); err != nil {
+		t.Fatal(err)
+	}
+	if g := trockenlauf(d, false).glyph; g <= 0 || g >= alle {
+		t.Errorf("eine sichtbare Zeile kostet %v, beide %v", g, alle)
 	}
 }
 

@@ -1,0 +1,485 @@
+[
+  {
+    "name": "DR1 90° dreht gegen den Uhrzeigersinn",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\tcase 1:\n\t\t\td.sin, d.cos = 1, 0",
+    "neu": "\t\tcase 1:\n\t\t\td.sin, d.cos = -1, 0"
+  },
+  {
+    "name": "DR2 Gedreht mit falschem Vorzeichen",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "return Punkt{d.Mitte.X + x*d.cos - y*d.sin, d.Mitte.Y + x*d.sin + y*d.cos}",
+    "neu": "return Punkt{d.Mitte.X + x*d.cos + y*d.sin, d.Mitte.Y + x*d.sin + y*d.cos}"
+  },
+  {
+    "name": "DR3 Lokal dreht nicht zurück",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "return Punkt{d.Mitte.X + x*d.cos + y*d.sin, d.Mitte.Y - x*d.sin + y*d.cos}",
+    "neu": "return Punkt{d.Mitte.X + x*d.cos + y*d.sin, d.Mitte.Y + x*d.sin + y*d.cos}"
+  },
+  {
+    "name": "DR4 −180 bleibt −180",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "if h <= -18000 {",
+    "neu": "if h < -18000 {"
+  },
+  {
+    "name": "DR5 180 wird −180",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "} else if h > 18000 {",
+    "neu": "} else if h >= 18000 {"
+  },
+  {
+    "name": "DR6 abgeschnitten statt gerundet",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "h := math.Round(math.Mod(w, 360) * 100)",
+    "neu": "h := math.Trunc(math.Mod(w, 360) * 100)"
+  },
+  {
+    "name": "DR7 −180 gültig",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "return !math.IsNaN(w) && w > -180 && w <= 180",
+    "neu": "return !math.IsNaN(w) && w >= -180 && w <= 180"
+  },
+  {
+    "name": "DR8 Spotlight dreht mit Winkel",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif v.Aussen {\n\t\t\treturn DrehtNicht\n\t\t}",
+    "neu": "\t\tif v.Aussen {\n\t\t\treturn DrehtMitWinkel\n\t\t}"
+  },
+  {
+    "name": "DR9 Text dreht um den Ort statt um die Mitte des Schilds",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "return NeueDrehung(v.Drehung, mitteVon(v.schild()))",
+    "neu": "return NeueDrehung(v.Drehung, v.Ort)"
+  },
+  {
+    "name": "DR10 Spitze nicht zurückgedreht",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "s := dr.Lokal(*t.Spitze)",
+    "neu": "s := *t.Spitze\n\t\t_ = dr"
+  },
+  {
+    "name": "DR11 Hülle der Ellipse wie das Rechteck",
+    "datei": "internal/document/objekte.go",
+    "paket": "./internal/document",
+    "alt": "\tif k.Ellipse() {\n\t\treturn ellipsenHuelle(R(k.Bereich.Min, k.Bereich.Max), k.Strich.Breite/2, dr)\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "DR12 Hülle der Ellipse ohne Strich",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "a, c := b.Breite()/2+h, b.Hoehe()/2+h",
+    "neu": "a, c := b.Breite()/2, b.Hoehe()/2+0*h"
+  },
+  {
+    "name": "DR13 Text trifft ungedreht",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "return t.lokal().Enthaelt(DrehungVon(t).Lokal(p))",
+    "neu": "return t.lokal().Enthaelt(p)"
+  },
+  {
+    "name": "DR14 Stempel trifft ungedreht",
+    "datei": "internal/document/stempel.go",
+    "paket": "./internal/document",
+    "alt": "return s.Bereich.Enthaelt(DrehungVon(s).Lokal(p))",
+    "neu": "return s.Bereich.Enthaelt(p)"
+  },
+  {
+    "name": "DR15 Körper trifft ungedreht",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tp = DrehungVon(t).Lokal(p)\n\tu := t.geometrie().umriss",
+    "neu": "\tu := t.geometrie().umriss"
+  },
+  {
+    "name": "DR16 Gedankenkreis trifft ungedreht",
+    "datei": "internal/document/wolke.go",
+    "paket": "./internal/document",
+    "alt": "\tp = DrehungVon(t).Lokal(p)\n",
+    "neu": ""
+  },
+  {
+    "name": "DR17 Hülle gedreht ohne Spitze",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif t.Spitze != nil {\n\t\t\tg = g.Vereint(Rechteck{Min: *t.Spitze, Max: *t.Spitze})\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "DR18 Hülle gedreht mit ungedrehten Kreisen",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tk.Mitte = dr.Gedreht(k.Mitte)\n",
+    "neu": ""
+  },
+  {
+    "name": "DR19 Reichweite gedreht ohne Drehung",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "return dr.Huelle(Reichweite(Lokal(o)))",
+    "neu": "return Reichweite(Lokal(o))"
+  },
+  {
+    "name": "DR20 Sichtbarkeit gedreht über die Hülle",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "return d.konvexSichtbar([][]Punkt{e}, huelleDer(e))",
+    "neu": "return d.Sichtbar(huelleDer(e))"
+  },
+  {
+    "name": "DR21 Körper gedreht ungedreht geprüft",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\t\tteile = dr.Vielecke(teile)\n",
+    "neu": ""
+  },
+  {
+    "name": "DR22 Dreieck gedreht ungedreht geprüft",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "dreieck = d.dreieckSichtbar(dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b), gefuellt, rand)",
+    "neu": "dreieck = d.dreieckSichtbar(a, sp, b, gefuellt, rand)"
+  },
+  {
+    "name": "DR23 Kreise gedreht ungedreht geprüft",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/document",
+    "alt": "if d.kreisSichtbar(dr.Gedreht(k.Mitte), k.Radius+rand, innen) {",
+    "neu": "if d.kreisSichtbar(k.Mitte, k.Radius+rand, innen) {"
+  },
+  {
+    "name": "DR24 Ring der gedrehten Ellipse ungedreht geprüft",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "if !EllipseEnthaelt(innen, dr.Lokal(p)) {",
+    "neu": "if !EllipseEnthaelt(innen, p) {"
+  },
+  {
+    "name": "DR25 Füllung der gedrehten Ellipse ungedreht geprüft",
+    "datei": "internal/document/ellipse.go",
+    "paket": "./internal/document",
+    "alt": "k.Fuellung.A > 0 && EllipseEnthaelt(k.Bereich, dr.Lokal(r.Min))",
+    "neu": "k.Fuellung.A > 0 && EllipseEnthaelt(k.Bereich, r.Min)"
+  },
+  {
+    "name": "DR26 Sprechblase gedreht mit globaler Spitze",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.Drehung != 0 {\n\t\treturn Sprechblase(t.lokal())\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "DR27 Spitzendreieck gedreht mit globaler Spitze",
+    "datei": "internal/document/sprechblase.go",
+    "paket": "./internal/document",
+    "alt": "\tif t.Drehung != 0 {\n\t\treturn t.lokal().Spitzendreieck()\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "DR28 Geometrie der runden Blase mit globaler Spitze",
+    "datei": "internal/document/blasenform.go",
+    "paket": "./internal/document",
+    "alt": "\tt = t.lokal()\n\tk := t.lokalGrenzen()",
+    "neu": "\tk := t.lokalGrenzen()"
+  },
+  {
+    "name": "DR29 pruefe lässt jede Drehung durch",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\tif !DrehungGueltig(w) {\n\t\treturn fmt.Errorf",
+    "neu": "\tif false && !DrehungGueltig(w) {\n\t\treturn fmt.Errorf"
+  },
+  {
+    "name": "DR30 gedrehtes Spotlight gültig",
+    "datei": "internal/document/objekte.go",
+    "paket": "./internal/document",
+    "alt": "k.Form > FormEllipse || k.Aussen && k.Drehung != 0 {",
+    "neu": "k.Form > FormEllipse {"
+  },
+  {
+    "name": "RD1 Ellipse gedreht ungedreht gefüllt",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck([][]document.Punkt{dr.Vieleck(umriss)}, v.Fuellung, false, false)",
+    "neu": "z.fuelleJeStueck([][]document.Punkt{umriss}, v.Fuellung, false, false)"
+  },
+  {
+    "name": "RD2 Strich der Ellipse ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tsz := ZerlegeEllipse(b, v.Strich)\n\t\t\tz.ellipsenKosten(len(sz.Teile))\n\t\t\tz.strichJeStueckMit(sz.ls.gedreht(dr), v.Strich, sz.Suche)",
+    "neu": "\t\t\tsz := ZerlegeEllipse(b, v.Strich)\n\t\t\tz.ellipsenKosten(len(sz.Teile))\n\t\t\tz.strichJeStueckMit(sz.ls, v.Strich, sz.Suche)"
+  },
+  {
+    "name": "RD3 Füllung des runden Kastens ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck([][]document.Punkt{dr.Vieleck(rundesRechteck(b, v.Eckradius))}, v.Fuellung, false, false)",
+    "neu": "z.fuelleJeStueck([][]document.Punkt{rundesRechteck(b, v.Eckradius)}, v.Fuellung, false, false)"
+  },
+  {
+    "name": "RD4 gemusterter runder Rahmen ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tz.musterKosten(v.Strich, len(sz.Teile))\n\t\t\t\tz.strichJeStueckMit(sz.ls.gedreht(dr), v.Strich, sz.Suche)",
+    "neu": "\t\t\t\tz.musterKosten(v.Strich, len(sz.Teile))\n\t\t\t\tz.strichJeStueckMit(sz.ls, v.Strich, sz.Suche)"
+  },
+  {
+    "name": "RD5 voller runder Rahmen ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.kastenStrich(kastenStrichGedreht(ks, dr), v.Strich.Farbe)",
+    "neu": "z.kastenStrich(ks, v.Strich.Farbe)"
+  },
+  {
+    "name": "RD6 eckige Füllung ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck([][]document.Punkt{dr.Ecken(b)}, v.Fuellung, false, false)",
+    "neu": "z.fuelleJeStueck([][]document.Punkt{document.NeueDrehung(0, b.Min).Ecken(b)}, v.Fuellung, false, false)"
+  },
+  {
+    "name": "RD7 eckiger Rahmen ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck(dr.Vielecke(teile), v.Strich.Farbe, false, false)",
+    "neu": "z.fuelleJeStueck(teile, v.Strich.Farbe, false, false)"
+  },
+  {
+    "name": "RD8 Linienzug für die Bereichssuche ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\tls.pts = dr.Vieleck(ls.pts)\n",
+    "neu": ""
+  },
+  {
+    "name": "RD9 Umriss des runden Rahmens für die Bereichssuche ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\tks.Umriss = dr.Vieleck(ks.Umriss)\n",
+    "neu": ""
+  },
+  {
+    "name": "RD10 Rand gedreht ungedreht",
+    "datei": "internal/render/rand.go",
+    "paket": "./internal/render",
+    "alt": "rz := ZerlegeRand(document.Lokal(o), nurSpitze).gedreht(document.DrehungVon(o))",
+    "neu": "rz := ZerlegeRand(document.Lokal(o), nurSpitze)"
+  },
+  {
+    "name": "RD11 Teile des Rands ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\tr.Teile = dr.Vielecke(r.Teile)\n",
+    "neu": ""
+  },
+  {
+    "name": "RD12 Umriss der Blase ungedreht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tumriss = dr.Vieleck(umriss)\n",
+    "neu": ""
+  },
+  {
+    "name": "RD13 Körper ohne Dreieck ungedreht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "umriss := dr.Vieleck(document.Blasenkoerper(v))",
+    "neu": "umriss := document.Blasenkoerper(v)"
+  },
+  {
+    "name": "RD14 Kreise der Gedankenblase ungedreht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "for _, umriss := range dr.Vielecke(kreise) {",
+    "neu": "for _, umriss := range kreise {"
+  },
+  {
+    "name": "RD15 Schild gedreht über die Hülle",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck([][]document.Punkt{dr.Ecken(document.Lokal(v).Grenzen())}, v.Hintergrund, false, false)",
+    "neu": "z.fuelleJeStueck([][]document.Punkt{dr.Ecken(v.Grenzen())}, v.Hintergrund, false, false)"
+  },
+  {
+    "name": "RD16 Glyphen ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad)), v.Farbe,",
+    "neu": "z.fuelleJeStueck(glyphUmrisse(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad), v.Farbe,"
+  },
+  {
+    "name": "RD17 Unterstrich ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck([][]document.Punkt{dr.Ecken(st)}, v.Farbe, false, false)",
+    "neu": "z.fuelleJeStueck([][]document.Punkt{document.NeueDrehung(0, st.Min).Ecken(st)}, v.Farbe, false, false)"
+  },
+  {
+    "name": "RD18 Sichtbarkeit der Zeile ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "if zeile.Text == \"\" || !z.d.Sichtbar(dr.Huelle(r)) {",
+    "neu": "if zeile.Text == \"\" || !z.d.Sichtbar(r) {"
+  },
+  {
+    "name": "RD19 verborgene Zeile kostet trotzdem",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "if zeile.Text == \"\" || !z.d.Sichtbar(dr.Huelle(r)) {",
+    "neu": "if _ = r; zeile.Text == \"\" {"
+  },
+  {
+    "name": "RD20 Ziffern ungedreht",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad)), weiss, true, true)",
+    "neu": "z.fuelleJeStueck(glyphUmrisse(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad), weiss, true, true)"
+  },
+  {
+    "name": "RD21 Stempel ungedreht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "pts[i] = abb(dr.Gedreht(p)) // gedreht nach dem Zerlegen (ADR-0062 Punkt 3)",
+    "neu": "pts[i] = abb(p)\n\t\t\t\t\t_ = dr"
+  },
+  {
+    "name": "RD22 Nummer zeichnet die Ziffern ungedreht",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif dr := document.DrehungVon(v); !dr.Null() { // die Ziffern drehen mit (ADR-0062 Punkt 1)\n\t\t\treturn z.nummerGedreht(v, dr)\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "RD23 Glyphen ohne Unterschneidung",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tdot.X += document.KernPaar(sf, &puffer, vorher, c, grad)\n\t\t}\n\t\tvorher = c\n\t\tadv, _ := face.GlyphAdvance(c)",
+    "neu": "\t\t}\n\t\tvorher = c\n\t\tadv, _ := face.GlyphAdvance(c)"
+  },
+  {
+    "name": "RD24 Kurven der Glyphen als Sehnen",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\tif !(d > kurvenToleranz) {\n\t\treturn 1\n\t}",
+    "neu": "\tif true {\n\t\treturn 1\n\t}"
+  },
+  {
+    "name": "RD25 Glyphen ohne Löcher",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\tzs.gerichtet = gerichtet\n",
+    "neu": ""
+  },
+  {
+    "name": "RD26 gedrehter Kasten auf dem ungedrehten Weg",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif dr := document.DrehungVon(v); !dr.Null() { // gedreht (ADR-0062, drehung.go)\n\t\t\tz.kastenGedreht(v, dr)\n\t\t\tbreak\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "RD27 gedrehter Text auf dem ungedrehten Weg",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif !dr.Null() {\n\t\t\treturn z.textGedreht(v, document.Lokal(v).(document.Text), dr)\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FD1 Drehung hebt die Version nicht",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif hatDrehung(objekte) { // ein gedrehtes Objekt braucht Version 11 (ADR-0062 Nachtrag 1)\n\t\treturn versionDrehung\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FD2 s:drehung schon ab Version 10",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "if !da || l.version < versionDrehung {",
+    "neu": "if !da || l.version < versionRand {"
+  },
+  {
+    "name": "FD3 Winkel außerhalb angenommen",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "if !ok || !document.DrehungGueltig(w) { // ±Inf liegt außerhalb",
+    "neu": "if !ok {"
+  },
+  {
+    "name": "FD4 Darstellung gegen den Uhrzeigersinn",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "s.attr(\"transform\", \"rotate(\"+zahl(dr.Winkel)+\" \"",
+    "neu": "s.attr(\"transform\", \"rotate(\"+zahl(-dr.Winkel)+\" \""
+  },
+  {
+    "name": "FD5 s:drehung nicht geschrieben",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\ts.attr(\"s:drehung\", zahl(dr.Winkel))\n",
+    "neu": ""
+  },
+  {
+    "name": "FD6 Deckkraft des gedrehten Kastens doppelt",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tl.Ebene = document.Ebene{}\n",
+    "neu": ""
+  },
+  {
+    "name": "FD7 innerer Kasten mit Angaben",
+    "datei": "internal/fileformat/drehwinkel.go",
+    "paket": "./internal/fileformat",
+    "alt": "\ts.ohneAngaben = true\n",
+    "neu": ""
+  },
+  {
+    "name": "FD8 Schild im Export gedreht über die Hülle",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "g := document.Lokal(o).Grenzen() // ungedreht in der gedrehten Gruppe",
+    "neu": "g := o.Grenzen()"
+  },
+  {
+    "name": "FD9 Text im Export ungedreht",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tzu := s.drehungAuf(o)\n\t\t\t// Nur die Spitze",
+    "neu": "\t\t\tzu := func() {}\n\t\t\t// Nur die Spitze"
+  },
+  {
+    "name": "FD10 Leser übergeht s:drehung",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\to = l.leseDrehung(o)\n",
+    "neu": ""
+  },
+  {
+    "name": "AD1 rotation wirkungslos",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tneu, ok := document.MitDrehung(o, *e.Rotation)\n\t\t\tif !ok {\n\t\t\t\treturn erg, f(`%q takes no \"rotation\"`, e.Type)\n\t\t\t}\n\t\t\to = neu",
+    "neu": "\t\t\t_, ok := document.MitDrehung(o, *e.Rotation)\n\t\t\tif !ok {\n\t\t\t\treturn erg, f(`%q takes no \"rotation\"`, e.Type)\n\t\t\t}"
+  },
+  {
+    "name": "AD2 rotation am Pfeil erlaubt",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\"arrow\":     {\"from\", \"to\", \"color\", \"width\", \"start_head\", \"end_head\", \"line_style\", \"shadow\", \"border\", \"border_width\"},",
+    "neu": "\"arrow\":     {\"from\", \"to\", \"color\", \"width\", \"start_head\", \"end_head\", \"line_style\", \"shadow\", \"border\", \"border_width\", \"rotation\"},"
+  }
+]
