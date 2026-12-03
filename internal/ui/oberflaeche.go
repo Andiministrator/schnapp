@@ -149,7 +149,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return []menueEintrag{
 			{akt: aktEinpassen, text: i18n.T("Fit"), an: true},
 			{akt: aktEins, text: "1:1", an: true},
-			{akt: aktSeitenleiste, text: i18n.T("Sidebar"), an: true, aktiv: !e.seiteZu, gruppe: true},
+			{akt: aktSeitenleiste, text: i18n.T("Sidebar"), an: true, aktiv: e.seiteGezeigt(), gruppe: true},
 			{akt: aktEinrasten, text: i18n.T("Snap to objects"), an: true, aktiv: s.EinrastenAn()},
 			{akt: aktNavigator, text: i18n.T("Navigator"), an: true, aktiv: s.NavigatorAn()},
 			{akt: aktLeiste, text: i18n.T("Recent captures"), an: e.unten.l != nil, aktiv: e.unten.l != nil && e.unten.an,
@@ -249,6 +249,15 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 // aber keinen Platz (seiteAngedockt).
 func (e *editor) seiteSichtbar(gtx layout.Context) bool {
 	return e.seiteAngedockt(gtx) || (e.seiteUeber && !seitePasst(gtx))
+}
+
+// seiteGezeigt meldet ohne gtx, ob die Leiste zu sehen ist: angedockt im breiten, überlagert im schmalen Fenster
+// (Breite des letzten Bilds, seiteBreit). Der Haken des Menüs Ansicht folgt dem (F-1320).
+func (e *editor) seiteGezeigt() bool {
+	if e.seiteBreit {
+		return !e.seiteZu
+	}
+	return e.seiteUeber
 }
 
 // seiteAngedockt meldet, ob die Leiste rechts neben der Leinwand steht (eingeblendet und Platz genug).

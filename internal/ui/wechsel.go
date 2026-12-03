@@ -328,6 +328,7 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	if g.Pfad != nil {
 		e.verlaeufe.vergiss(g.Pfad()) // jetzt offen: der Eintrag ist verbraucht oder veraltet (F-838)
 	}
+	e.seiteUeber = false // eine neue Aufnahme beginnt ohne Überlagerung der Leiste (F-1320)
 	// Die alte Aufnahme ist gespeichert: Kopie verwerfen, Sperre freigeben — im Hintergrund, Ende wartet bis zu 5 s auf
 	// die Schreibkette (F-637).
 	if e.rettung != nil {

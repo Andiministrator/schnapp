@@ -373,6 +373,9 @@ type editor struct {
 	// ein Klick daneben schließt sie; wird das Fenster breit genug, gilt wieder seiteZu.
 	seiteUeber bool
 	ueberZu    int // Zeigerziel der Fläche neben der Überlagerung (ueberlagerungAnmelden)
+	// seiteBreit: Das Fenster hatte im letzten Bild Platz für die angedockte Leiste (seitePasst); für den Haken im
+	// Menü Ansicht, der ohne gtx entsteht (seiteGezeigt, F-1320).
+	seiteBreit bool
 	// seite: Knöpfe der rechten Leiste (seitenleiste.go).
 	seite seitenKnoepfe
 	// ebenen ist der Abschnitt „Ebenen“ der rechten Leiste (ADR-0032, ebenen.go).
@@ -1667,6 +1670,7 @@ func (e *editor) frame(gtx layout.Context) {
 		e.zeichneMenuezeile(gtx)
 		e.zeichneWerkzeugleiste(gtx)
 		ueber := e.seiteUeberlagert(gtx)
+		e.seiteBreit = seitePasst(gtx)
 		if !ueber {
 			e.zeichneSeitenleiste(gtx)
 		}
@@ -3214,7 +3218,9 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 	// Während des Speicherns ruht das Bearbeiten (ADR-0020 Nachtrag 6): Clicked holt die Klicks ab (zuerst
 	// ausgewertet), an verwirft sie. an fragt je Klick neu: Liegen mehrere Klicks in einem Bild und startet einer das
 	// Speichern, wirken die folgenden nicht mehr (F-280; canvas sperrt zusätzlich).
-	an := func() bool { return !e.s.SpeichernLaeuft() }
+	// Hinter der Übersicht F1 und der Einstellungstafel wirkt kein Knopf, auch nicht per Leertaste, die Gio am Knopf mit
+	// Fokus selbst bedient (F-1321, F-257).
+	an := func() bool { return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen }
 	for _, w := range e.werkzeugKnoepfe() {
 		if w.c.Clicked(gtx) && an() {
 			e.s.SetzeWerkzeug(w.w)
@@ -3222,7 +3228,7 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 		}
 	}
 	// Vorschau der Farbe bei eingeklappter Leiste (ADR-0031 Nachtrag 17 Punkt 8): zeigt den Abschnitt Farbe.
-	if k.farbe.Clicked(gtx) {
+	if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {
 		e.farbKnopfGeklickt(gtx)
 	}
 }
@@ -3237,6 +3243,7 @@ func (e *editor) farbKnopfGeklickt(gtx layout.Context) {
 	}
 	if seitePasst(gtx) {
 		e.seiteZu = false
+		gtx.Execute(key.FocusCmd{Tag: e}) // die Vorschau verschwindet mit ihrem Fokus (F-1320, wie F-574)
 	} else {
 		e.seiteUeber = true
 	}
@@ -3255,7 +3262,11 @@ func (e *editor) seiteUeberlagert(gtx layout.Context) bool {
 
 // ueberlagerungAnmelden meldet unter der Überlagerung eine Fläche über dem Fenster unter der Menüzeile an: Ein Druck
 // daneben schließt die Leiste und wirkt sonst nicht (wie ein Klick neben eine offene Liste).
+// Bei scharfer Pipette fehlt die Fläche: der Klick ins Bild nimmt die Farbe, die Leiste bleibt offen (F-1319).
 func (e *editor) ueberlagerungAnmelden(gtx layout.Context) {
+	if e.s.PipetteLaeuft() {
+		return
+	}
 	mx := gtx.Constraints.Max
 	c := clip.Rect(image.Rect(0, gtx.Dp(menuezeileDp), mx.X, mx.Y)).Push(gtx.Ops)
 	event.Op(gtx.Ops, &e.ueberZu)
@@ -3275,7 +3286,9 @@ func (e *editor) ueberlagerungAuswerten(gtx layout.Context) {
 			gtx.Execute(key.FocusCmd{Tag: e})
 		}
 	}
-	if !e.seiteUeber || e.menue.offen || e.hilfeOffen {
+	// Esc gehört zuerst dem, was über oder in der Leiste läuft: Liste, Übersicht, Schriftliste, ein Zug (Farbfläche,
+	// Regler) und die Pipette — dort bricht Sitzung.Esc in Stufen ab, erst das nächste Esc schließt (F-1319, F-1320).
+	if !e.seiteUeber || e.menue.offen || e.hilfeOffen || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() {
 		return
 	}
 	for {

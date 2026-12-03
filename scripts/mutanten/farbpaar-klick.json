@@ -103,5 +103,103 @@
     "paket": "./internal/ui",
     "alt": "if !e.seiteAngedockt(gtx) && e.s.Seitenleiste().Farbe {",
     "neu": "if e.s.Seitenleiste().Farbe {"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK16 Pipette: Fläche daneben schluckt den Klick (F-1319)",
+    "alt": "\tif e.s.PipetteLaeuft() {\n\t\treturn\n\t}\n\tmx := gtx.Constraints.Max",
+    "neu": "\tmx := gtx.Constraints.Max"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK17 Esc im Zug schließt die Überlagerung (F-1319)",
+    "alt": " || e.seite.sw.offen || e.s.Zieht() || e.s.PipetteLaeuft() {",
+    "neu": " || e.seite.sw.offen || e.s.PipetteLaeuft() {"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK18 Esc bei scharfer Pipette schließt die Überlagerung (F-1319)",
+    "alt": " || e.s.Zieht() || e.s.PipetteLaeuft() {",
+    "neu": " || e.s.Zieht() {"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK19 Esc bei offener Schriftliste schließt die Überlagerung (F-1320)",
+    "alt": " || e.hilfeOffen || e.seite.sw.offen || e.s.Zieht()",
+    "neu": " || e.hilfeOffen || e.s.Zieht()"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK20 Esc bei offener Menüliste schließt die Überlagerung (F-1322)",
+    "alt": "if !e.seiteUeber || e.menue.offen || e.hilfeOffen || e.seite.sw.offen",
+    "neu": "if !e.seiteUeber || e.hilfeOffen || e.seite.sw.offen"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK21 Esc bei offener Übersicht schließt die Überlagerung (F-1322)",
+    "alt": "if !e.seiteUeber || e.menue.offen || e.hilfeOffen || e.seite.sw.offen",
+    "neu": "if !e.seiteUeber || e.menue.offen || e.seite.sw.offen"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK22 Esc gibt den Fokus nicht an die Leinwand (F-1322)",
+    "alt": "\t\tif k, ok := ev.(key.Event); ok && k.State == key.Press {\n\t\t\te.seiteUeber = false\n\t\t\tgtx.Execute(key.FocusCmd{Tag: e})",
+    "neu": "\t\tif k, ok := ev.(key.Event); ok && k.State == key.Press {\n\t\t\te.seiteUeber = false"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK23 Klick daneben gibt den Fokus nicht an die Leinwand (F-1322)",
+    "alt": "\t\tif _, ok := ev.(pointer.Event); ok && e.seiteUeber {\n\t\t\te.seiteUeber = false\n\t\t\tgtx.Execute(key.FocusCmd{Tag: e})",
+    "neu": "\t\tif _, ok := ev.(pointer.Event); ok && e.seiteUeber {\n\t\t\te.seiteUeber = false"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK24 Andocken lässt den Fokus an der verschwundenen Vorschau (F-1320)",
+    "alt": "\t\tgtx.Execute(key.FocusCmd{Tag: e}) // die Vorschau verschwindet mit ihrem Fokus",
+    "neu": "\t\t_ = 0 // die Vorschau verschwindet mit ihrem Fokus"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK25 Werkzeugknopf wirkt hinter der Übersicht (F-1321)",
+    "alt": "return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen }",
+    "neu": "return !e.s.SpeichernLaeuft() }"
+  },
+  {
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "name": "FK26 Vorschau wirkt hinter der Übersicht (F-1321)",
+    "alt": "if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {",
+    "neu": "if k.farbe.Clicked(gtx) {"
+  },
+  {
+    "name": "FK27 Strg+Umschalt+B schaltet unter 752 dp unsichtbar seiteZu (F-1320)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif !seitePasst(gtx) {\n\t\t\t\te.seiteUeber = !e.seiteUeber",
+    "neu": "\t\t\tif false {\n\t\t\t\te.seiteUeber = !e.seiteUeber"
+  },
+  {
+    "name": "FK28 Haken der Seitenleiste nach seiteZu statt nach dem Gezeigten (F-1320)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.seiteBreit {\n\t\treturn !e.seiteZu\n\t}\n\treturn e.seiteUeber",
+    "neu": "\treturn !e.seiteZu"
+  },
+  {
+    "name": "FK29 Bibliotheksansicht lässt die Überlagerung stehen (F-1320)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "\te.seiteUeber = false // die Ansicht ersetzt die Leinwand",
+    "neu": "\t_ = 0 // die Ansicht ersetzt die Leinwand"
   }
 ]

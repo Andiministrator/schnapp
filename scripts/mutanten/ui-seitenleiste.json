@@ -66,8 +66,8 @@
     "name": "S187-11 Vorschau links klappt die Leiste nicht auf",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.seiteZu = false\n\t} else {\n\t\te.seiteUeber = true",
-    "neu": "\t} else {\n\t\te.seiteUeber = true"
+    "alt": "\t\te.seiteZu = false\n\t\tgtx.Execute(key.FocusCmd{Tag: e}) // die Vorschau",
+    "neu": "\t\tgtx.Execute(key.FocusCmd{Tag: e}) // die Vorschau"
   },
   {
     "name": "S187-12 Zoomliste: Eintrag setzt den Zoom nicht",
@@ -164,15 +164,15 @@
     "name": "QA-U4b Vorschau dockt im schmalen Fenster an statt zu überlagern (F-1308)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif seitePasst(gtx) {\n\t\te.seiteZu = false\n\t} else {\n\t\te.seiteUeber = true\n\t}\n\te.farbeAufklappen()",
-    "neu": "\te.seiteZu = false\n\te.farbeAufklappen()"
+    "alt": "\tif seitePasst(gtx) {\n\t\te.seiteZu = false\n\t\tgtx.Execute(key.FocusCmd{Tag: e}) // die Vorschau verschwindet mit ihrem Fokus (F-1320, wie F-574)\n\t} else {\n\t\te.seiteUeber = true\n\t}",
+    "neu": "\te.seiteZu = false\n\tgtx.Execute(key.FocusCmd{Tag: e})"
   },
   {
     "name": "QA-U5 Haken Seitenleiste falsch herum",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "an: true, aktiv: !e.seiteZu, gruppe: true}",
-    "neu": "an: true, aktiv: e.seiteZu, gruppe: true}"
+    "alt": "an: true, aktiv: e.seiteGezeigt(), gruppe: true}",
+    "neu": "an: true, aktiv: !e.seiteGezeigt(), gruppe: true}"
   },
   {
     "name": "QA-U6a Zoomliste grün trotz Einpassen",

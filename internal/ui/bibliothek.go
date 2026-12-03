@@ -211,6 +211,7 @@ func (e *editor) bibliothekOeffnen(gtx layout.Context) {
 	}
 	e.seite.fw.hatteFokus = nil
 	e.seite.sw.offen = false
+	e.seiteUeber = false // die Ansicht ersetzt die Leinwand, die Überlagerung gehört zu ihr (F-1320)
 	e.hilfeOffen = false
 	e.zeigerFenster = nil
 	b.offen = true

@@ -439,7 +439,16 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktSeitenleiste:
 		// Beim Einklappen geht der Fokus an die Leinwand: Ein Knopf der Leiste, der ihn hielt, ist dann weg, und Enter
 		// träfe sonst die Texteingabe (Sitzungs-QA A-5).
+		// Unter 752 dp schaltet der Befehl die Überlagerung (F-1320): sonst wäre die Leiste dort bei Werkzeugen ohne
+		// Farbe (ohne Vorschau) gar nicht zu erreichen.
 		return func(gtx layout.Context) {
+			if !seitePasst(gtx) {
+				e.seiteUeber = !e.seiteUeber
+				if !e.seiteUeber {
+					gtx.Execute(key.FocusCmd{Tag: e})
+				}
+				return
+			}
 			e.seiteZu = !e.seiteZu
 			if e.seiteZu {
 				gtx.Execute(key.FocusCmd{Tag: e})

@@ -321,7 +321,7 @@
     "alt": "return !e.s.SpeichernLaeuft() && !e.bibl.offen }",
     "neu": "return !e.s.SpeichernLaeuft() }",
     "aequivalent": true,
-    "grund": "menueOeffne sperrt listeFarbe/listeZoom bei offener Ansicht selbst (F-674, jeder Weg); die Bedingung in fussAuswerten ist ein zweiter Schutz. Der Mausklick ist in TestBibliothekFusslistenGesperrt geprüft (26.11.)."
+    "grund": "menueOeffne sperrt listeZoom bei offener Ansicht selbst (F-674, jeder Weg); die Bedingung in fussAuswerten ist ein zweiter Schutz. Der Mausklick ist in TestBibliothekFusslistenGesperrt geprüft (26.11.)."
   },
   {
     "name": "BV22 Menü Bearbeiten bedient in der Ansicht das Bild",

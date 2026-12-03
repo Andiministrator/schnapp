@@ -123,7 +123,8 @@ row to choose it (orange frame) and to open the colour picker below; click it ag
 picker (a shadow or image effect that is off must be ticked first). **⇄** next to the preview (*Edit → Swap colors*, **Ctrl+Shift+X**) swaps outline or text with the fill; **▸**
 at the end of the shadow row shows its direction, distance and softness. When the sidebar is folded away, a small
 colour preview sits at the bottom of the tool bar; a click there opens the sidebar with its colour section (in windows
-narrower than 752 dp it lies over the canvas until you press **Esc** or click beside it). Each drawing
+narrower than 752 dp it lies over the canvas until you press **Esc** or click beside it; **Ctrl+Shift+B** opens
+and closes it there too). Each drawing
 tool keeps all of its own settings — colours, line width and style, arrow heads, font, shadow — and they carry over to
 the next editor window (`~/.config/schnapp/tools.ini`, written when a window closes): switching tools never passes one
 tool's settings on to another. Changing a selected annotation also changes the settings of its tool. Out of the box,

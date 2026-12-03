@@ -666,3 +666,16 @@ sehen wollte.
     (`TestFarbpaarKlickSchmalUeberlagerung` u. a.), Mutanten FK4, FK5, FK10–FK15 (`farbpaar-klick.json`), QA-U4b,
     S187-11 (`ui-seitenleiste.json`); gestrichen mit dem Farbpaar FR1–FR3, F359-2, QA-U4a (gleichwertig: ohne Farbe
     keine Vorschau), QA-U7, QA-U15, QA-A6, N8, S187-8, U219-1, U219-2, KU219-1, KU219-2, KU219-4, KU219-6.
+15. **Nach der Kritik zu Teil d (03.12.2026, Fable, F-1319 bis F-1322, Karte #433):** (a) Bei scharfer Pipette meldet
+    die Überlagerung keine Fläche daneben an: der Klick ins Bild nimmt die Farbe, die Leiste bleibt offen. (b) Esc
+    gehört zuerst Menüliste, Übersicht, Schriftliste, einem laufenden Zug (Farbfläche, Regler) und der Pipette —
+    dort bricht `Sitzung.Esc` in Stufen ab, erst das nächste Esc schließt die Überlagerung. (c) **Strg+Umschalt+B**
+    (Ansicht → Seitenleiste) öffnet und schließt unter 752 dp die Überlagerung, auch bei Werkzeugen ohne Farbe (dort
+    gibt es keine Vorschau); der Haken folgt dem, was zu sehen ist (`seiteGezeigt`, Breite des letzten Bilds
+    `seiteBreit`). (d) Klappt die Vorschau im breiten Fenster die Leiste auf, geht der Fokus an die Leinwand (die
+    Vorschau verschwindet, wie F-574); Esc und ein Klick daneben geben ihn ebenfalls der Leinwand. (e) Hinter der
+    Übersicht F1 und der Einstellungstafel wirken Werkzeugknöpfe und Vorschau nicht, auch nicht per Leertaste, die
+    Gio am Knopf selbst bedient (F-1321, F-257). (f) Festlegung: ein Werkzeugwechsel lässt die Überlagerung stehen
+    (sie zeigt dann das Werkzeug), Wechsel der Aufnahme und volle Bibliotheksansicht schließen sie. Tests
+    `internal/ui/farbvorschau_ueberlagerung_test.go`, Mutanten FK16–FK29 (`farbpaar-klick.json`), nachgezogen
+    S187-11, QA-U4b, QA-U5.
