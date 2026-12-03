@@ -577,12 +577,20 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.randAttr(o)
 			s.drehungAttr(o)
 			s.WriteString(`>`)
-			// Gedreht (ADR-0062): die Darstellung im ungedrehten Rahmen (Spitzendreieck, Sprechblase, Blasenkoerper,
-			// Gedankenkreise, Zeilen und Striche rechnen dort) in der gedrehten Gruppe.
-			zu := s.drehungAuf(o)
 			// Nur die Spitze (Dreieck bzw. Kreise der Gedankenblase) ist sichtbar: weder Körper noch Schild in die Datei,
 			// sonst stünden deren Lage und Maße darin (F-728, F-1079).
 			nurSpitze := s.ohneText != nil && s.ohneText(o)
+			// Gedreht (ADR-0062): die Darstellung im ungedrehten Rahmen (Spitzendreieck, Sprechblase, Blasenkoerper,
+			// Gedankenkreise, Zeilen und Striche rechnen dort) in der gedrehten Gruppe. Bei nur sichtbarer Spitze keine
+			// Gruppe: deren Mitte ist die Mitte des Schilds und verriete mit der Basis des Dreiecks seine Maße (F-1376);
+			// Dreieck und Kreise stehen dann schon gedreht in der Datei (spitzeDr).
+			zu := func() {}
+			spitzeDr := document.NeueDrehung(0, document.Punkt{})
+			if nurSpitze {
+				spitzeDr = document.DrehungVon(o)
+			} else {
+				zu = s.drehungAuf(o)
+			}
 			s.randDarstellung(o, nurSpitze)
 			if a, sp, b, ok := o.Spitzendreieck(); ok {
 				// Sprechblase (ADR-0021 Nachtrag 13 Punkte 2 und 3): ein Pfad aus Schild und Dreieck in der Füllfarbe,
@@ -591,7 +599,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 				if o.Hintergrund.A > 0 && nurSpitze {
 					// Nur das Dreieck ist sichtbar: auch der Umriss des Schilds bleibt draußen, sonst stünden dessen
 					// Breite und Höhe (ungefähre Länge und Zeilenzahl des Texts) in der Datei (F-728).
-					s.attr("d", "M"+punkt(a)+" L"+punkt(sp)+" L"+punkt(b)+" Z")
+					s.attr("d", "M"+punkt(spitzeDr.Gedreht(a))+" L"+punkt(spitzeDr.Gedreht(sp))+" L"+punkt(spitzeDr.Gedreht(b))+" Z")
 					s.farbeSVG("fill", o.Hintergrund)
 					s.attr("stroke-linejoin", "miter")
 				} else if o.Hintergrund.A > 0 {
@@ -607,7 +615,7 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 					s.farbeSVG("fill", o.Hintergrund)
 					s.attr("stroke-linejoin", "miter")
 				} else {
-					s.attr("d", "M"+punkt(a)+" L"+punkt(sp)+" L"+punkt(b))
+					s.attr("d", "M"+punkt(spitzeDr.Gedreht(a))+" L"+punkt(spitzeDr.Gedreht(sp))+" L"+punkt(spitzeDr.Gedreht(b)))
 					s.attr("fill", "none")
 					s.farbeSVG("stroke", o.Farbe)
 					s.attr("stroke-width", zahl(o.SchenkelBreite()))
@@ -642,9 +650,10 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			// Gedankenblase (ADR-0051 Nachtrag 3): die Kreise der Spitze, gefüllt oder in der Schriftfarbe umrandet.
 			kreise, _ := o.Gedankenkreise()
 			for _, k := range kreise {
+				m := spitzeDr.Gedreht(k.Mitte)
 				s.WriteString(`<circle`)
-				s.attr("cx", zahl(k.Mitte.X))
-				s.attr("cy", zahl(k.Mitte.Y))
+				s.attr("cx", zahl(m.X))
+				s.attr("cy", zahl(m.Y))
 				s.attr("r", zahl(k.Radius))
 				if o.Hintergrund.A > 0 {
 					s.farbeSVG("fill", o.Hintergrund)

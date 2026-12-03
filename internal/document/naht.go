@@ -64,7 +64,16 @@ func (d *Dokument) Naehte() []Naht {
 // Nummer die echte Tinte der Glyphen, F-181). Ein Objekt, für das es nicht gilt, liegt ganz im Verborgenen (außerhalb
 // des Zuschnitts, ganz in einem Streifen oder neben dem Bild); Editor, Renderer, SVG-Export, Trefferprüfung und der
 // Zähler der verborgenen Beschriftungen lassen es aus.
-func (d *Dokument) ObjektSichtbar(o Objekt) bool { return d.Sichtbar(Reichweite(o)) }
+//
+// Gedreht (ADR-0062) zählt das gedrehte Viereck der Reichweite des ungedrehten Objekts, nicht dessen achsparallele Hülle:
+// Ragt nur eine leere Ecke der Hülle ins Bild, ist nichts sichtbar, und der SVG-Export schreibt das Objekt nicht (F-1373,
+// Kritik #324 B-4). Bei der Nummer liegt der Kreis um die Drehmitte in diesem Viereck.
+func (d *Dokument) ObjektSichtbar(o Objekt) bool {
+	if dr := DrehungVon(o); !dr.Null() {
+		return d.rechteckSichtbar(Reichweite(Lokal(o)), dr)
+	}
+	return d.Sichtbar(Reichweite(o))
+}
 
 // Reichweite ist die Fläche, die Renderer, Editor und SVG von o zeichnen (Original), knapp nach oben abgeschätzt.
 // Text: die echte Tinte der Glyphen in Go Regular (textTinte, F-181) plus 1 Pixel Kantenglättung, mit Hintergrund

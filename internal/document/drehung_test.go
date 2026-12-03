@@ -353,8 +353,11 @@ func TestSichtbarkeitGedreht(t *testing.T) {
 	if err := d2.SetzeZuschnitt(ecke); err != nil {
 		t.Fatal(err)
 	}
-	if !d2.ObjektSichtbar(tx) {
+	if !d2.Sichtbar(Reichweite(tx)) {
 		t.Fatal("Vorbedingung: die Reichweite (Hülle) reicht in den Zuschnitt")
+	}
+	if d2.ObjektSichtbar(tx) { // F-1373: gedreht zählt das gedrehte Viereck, nicht die Hülle
+		t.Errorf("gedrehter Text in der leeren Ecke %v gilt als Objekt sichtbar", ecke)
 	}
 	if schrift, _ := d2.TextSichtbar(tx); schrift {
 		t.Errorf("gedrehter Text in der leeren Ecke %v gilt als sichtbar", ecke)

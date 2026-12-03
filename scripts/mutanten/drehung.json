@@ -318,8 +318,8 @@
     "name": "RD16 Glyphen ungedreht",
     "datei": "internal/render/drehung.go",
     "paket": "./internal/render",
-    "alt": "z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad)), v.Farbe,",
-    "neu": "z.fuelleJeStueck(glyphUmrisse(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad), v.Farbe,"
+    "alt": "z.glyphenGedreht(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad, dr, v.Farbe, spalten, reihen)",
+    "neu": "z.glyphenGedreht(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad, document.NeueDrehung(0, dr.Mitte), v.Farbe, spalten, reihen)"
   },
   {
     "name": "RD17 Unterstrich ungedreht",
@@ -346,8 +346,8 @@
     "name": "RD20 Ziffern ungedreht",
     "datei": "internal/render/drehung.go",
     "paket": "./internal/render",
-    "alt": "z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad)), weiss, true, true)",
-    "neu": "z.fuelleJeStueck(glyphUmrisse(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad), weiss, true, true)"
+    "alt": "z.glyphenGedreht(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad, dr, weiss, spalten, reihen)",
+    "neu": "z.glyphenGedreht(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad, document.NeueDrehung(0, m), weiss, spalten, reihen)"
   },
   {
     "name": "RD21 Stempel ungedreht",
@@ -458,8 +458,8 @@
     "name": "FD9 Text im Export ungedreht",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tzu := s.drehungAuf(o)\n\t\t\t// Nur die Spitze",
-    "neu": "\t\t\tzu := func() {}\n\t\t\t// Nur die Spitze"
+    "alt": "\t\t\t} else {\n\t\t\t\tzu = s.drehungAuf(o)\n\t\t\t}",
+    "neu": "\t\t\t}"
   },
   {
     "name": "FD10 Leser übergeht s:drehung",
@@ -481,5 +481,54 @@
     "paket": "./internal/annotate",
     "alt": "\"arrow\":     {\"from\", \"to\", \"color\", \"width\", \"start_head\", \"end_head\", \"line_style\", \"shadow\", \"border\", \"border_width\"},",
     "neu": "\"arrow\":     {\"from\", \"to\", \"color\", \"width\", \"start_head\", \"end_head\", \"line_style\", \"shadow\", \"border\", \"border_width\", \"rotation\"},"
+  },
+  {
+    "name": "DK1 nur Spitze wieder in der rotate-Gruppe (F-1376)",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tif nurSpitze {\n\t\t\t\tspitzeDr = document.DrehungVon(o)\n\t\t\t} else {\n\t\t\t\tzu = s.drehungAuf(o)\n\t\t\t}",
+    "neu": "\t\t\tzu = s.drehungAuf(o)"
+  },
+  {
+    "name": "DK2 Filterfläche der Spitze ungedreht (F-1377)",
+    "datei": "internal/fileformat/schatten.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\ta, sp, b = dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b)\n",
+    "neu": "\t\t\t\t_ = dr\n"
+  },
+  {
+    "name": "DK3 Rand der Spitze ungedreht (F-1376)",
+    "datei": "internal/fileformat/rand.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\tgestalt = document.DrehungVon(v).Vielecke(gestalt)\n",
+    "neu": "\t\t\t_ = gestalt\n"
+  },
+  {
+    "name": "DK4 Sichtbarkeit gedreht über die Hülle (F-1373)",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\treturn d.rechteckSichtbar(Reichweite(Lokal(o)), dr)\n",
+    "neu": "\t\treturn d.Sichtbar(Reichweite(o))\n"
+  },
+  {
+    "name": "DK5 Glyphe in allen Bereichen der Zeile (F-1375)",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\tfor _, sp := range baenderIn(spalten, h.Min.X-1, h.Max.X+1) {\n\t\t\tfor _, ze := range baenderIn(reihen, h.Min.Y-1, h.Max.Y+1) {",
+    "neu": "\t\tfor _, sp := range spalten {\n\t\t\tfor _, ze := range reihen {"
+  },
+  {
+    "name": "DK6 weitere Bereiche je Glyphe nicht gezählt (F-1375)",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif k > 1 {\n\t\t\tz.auf.glyph",
+    "neu": "\t\tif k > 1 && false {\n\t\t\tz.auf.glyph"
+  },
+  {
+    "name": "DK7 Nummer ohne Bereichskosten (F-1375)",
+    "datei": "internal/render/drehung.go",
+    "paket": "./internal/render",
+    "alt": "\tz.glyphBereichKosten(sch, s, m.X-halb, 2*halb, m.Y, grad, dr, spalten, reihen) // wie beim Text (F-1375)\n",
+    "neu": "\t_ = halb\n"
   }
 ]

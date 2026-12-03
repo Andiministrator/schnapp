@@ -3,9 +3,11 @@
 package render
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"strconv"
+	"unicode/utf8"
 
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/sfnt"
@@ -151,7 +153,10 @@ func (z zeichner) kastenGedreht(v document.Kasten, dr document.Drehung) {
 
 // textGedreht zeichnet Zeilen und Striche des gedrehten Texts v (l = document.Lokal(v)) aus den Glyphenumrissen. Eine
 // Zeile, deren gedrehte Hülle (Vorschub plus seitliche Hülle der Schrift, Ober- und Unterlänge) keinen sichtbaren Teil
-// der Ansicht berührt, kostet nichts; sonst zählen ihre Glyphen wie ungedreht (glyphKostenIn).
+// der Ansicht berührt, kostet nichts; sonst zählen ihre Glyphen wie ungedreht (glyphKostenIn), dazu jeder weitere
+// Bereich, den eine Glyphe berührt (glyphBereichKosten). Gefüllt wird je Glyphe nur in den Bereichen ihrer gedrehten
+// Hülle (glyphenGedreht), nicht die ganze Zeile je Bereich der Zeilenhülle: Die ist bei 45° fast das ganze Bild, über
+// vielen Nähten kostete das ein Vielfaches der gezählten Zeit (F-1375, Kritik #324 B-1).
 func (z zeichner) textGedreht(v, l document.Text, dr document.Drehung) error {
 	sch := v.Schriftdatei()
 	grad := v.Schriftgrad
@@ -163,7 +168,9 @@ func (z zeichner) textGedreht(v, l document.Text, dr document.Drehung) error {
 		if zeile.Text == "" || !z.d.Sichtbar(dr.Huelle(r)) {
 			continue
 		}
+		spalten, reihen := z.gedrehteBaender(dr.Huelle(r))
 		z.auf.glyph += glyphKostenIn(sch, zeichenzahl(zeile.Text), grad)
+		z.glyphBereichKosten(sch, zeile.Text, zeile.X, zeile.Vorschub, zeile.Grundlinie, grad, dr, spalten, reihen)
 		if z.trocken() {
 			continue
 		}
@@ -173,14 +180,94 @@ func (z zeichner) textGedreht(v, l document.Text, dr document.Drehung) error {
 				return err
 			}
 		}
-		z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad)), v.Farbe,
-			true, true)
+		z.glyphenGedreht(face, sch, zeile.Text, zeile.X, zeile.Grundlinie, grad, dr, v.Farbe, spalten, reihen)
 	}
 	// Unter- und Durchstrich (ADR-0021 Nachtrag 10 Punkt 7): Rechtecke in der Textfarbe, gedreht.
 	for _, st := range l.Striche() {
 		z.fuelleJeStueck([][]document.Punkt{dr.Ecken(st)}, v.Farbe, false, false)
 	}
 	return nil
+}
+
+// gedrehteBaender sind die Abschnitte je Achse, die h (Original) berühren, auf den Rand des Zeichners beschnitten.
+func (z zeichner) gedrehteBaender(h document.Rechteck) (spalten, reihen []band) {
+	xs, ys := z.d.Abschnitte(document.Rechteck{Min: h.Min.Minus(document.Pt(1, 1)), Max: h.Max.Plus(document.Pt(1, 1))})
+	return baender(xs, z.rand.Min.X, z.rand.Max.X), baender(ys, z.rand.Min.Y, z.rand.Max.Y)
+}
+
+// glyphBereichKosten zählt für die Zeile s (lokal ab x, Vorschub vorschub) die Bereiche, die ihre Glyphen gedreht
+// berühren: Jeder Bereich über den ersten hinaus rastert die Glyphe noch einmal (glyphKostenIn einer Glyphe) und ist
+// ein eigener Aufruf (aufrufGewicht). Die Lage je Glyphe ist geschätzt (gleich breite Zellen über den Vorschub, seitlich
+// um die Hülle der Schrift geweitet), ohne Umrisse zu laden; das gilt im Trockenlauf und beim Zeichnen gleich.
+func (z zeichner) glyphBereichKosten(sch *fonts.Schrift, s string, x, vorschub, grundlinie, grad float64,
+	dr document.Drehung, spalten, reihen []band) {
+	n := utf8.RuneCountInString(s)
+	if n == 0 || len(spalten) == 0 || len(reihen) == 0 {
+		return
+	}
+	oben, unten, seitlich := sch.Huelle()
+	w := vorschub / float64(n)
+	eine := glyphKostenIn(sch, 1, grad)
+	for i := range n {
+		zelle := document.Rechteck{Min: document.Pt(x+float64(i)*w-seitlich*grad, grundlinie-oben*grad),
+			Max: document.Pt(x+float64(i+1)*w+seitlich*grad, grundlinie+unten*grad)}
+		h := dr.Huelle(zelle)
+		k := len(baenderIn(spalten, h.Min.X, h.Max.X)) * len(baenderIn(reihen, h.Min.Y, h.Max.Y))
+		if k > 1 {
+			z.auf.glyph += float64(k-1) * eine
+			z.auf.kanten += float64(k-1) * aufrufGewicht
+		}
+	}
+}
+
+// glyphenGedreht füllt die Glyphen der Zeile s (lokal ab x auf der Grundlinie) gedreht, jede nur in den Bereichen
+// spalten × reihen, die ihre gedrehte Hülle berührt, dort um den Versatz verschoben und auf den Bereich beschnitten.
+// Die Kosten zählt der Aufrufer (glyphKostenIn, glyphBereichKosten).
+func (z zeichner) glyphenGedreht(face font.Face, sch *fonts.Schrift, s string, x, grundlinie, grad float64,
+	dr document.Drehung, farbe color.NRGBA, spalten, reihen []band) {
+	if farbe.A == 0 || len(spalten) == 0 || len(reihen) == 0 {
+		return
+	}
+	glyphUmrisseJe(face, sch, s, x, grundlinie, grad, func(g [][]document.Punkt) {
+		if z.abgebrochen() {
+			return
+		}
+		polys := dr.Vielecke(g)
+		var h document.Rechteck
+		erst := true
+		for _, p := range polys {
+			for _, q := range p {
+				if erst {
+					h, erst = document.Rechteck{Min: q, Max: q}, false
+				} else {
+					h = h.Vereint(document.Rechteck{Min: q, Max: q})
+				}
+			}
+		}
+		if erst {
+			return
+		}
+		for _, sp := range baenderIn(spalten, h.Min.X-1, h.Max.X+1) {
+			for _, ze := range baenderIn(reihen, h.Min.Y-1, h.Max.Y+1) {
+				zs := z
+				zs.rand = image.Rect(sp.A+sp.Versatz, ze.A+ze.Versatz, sp.B+sp.Versatz, ze.B+ze.Versatz).Intersect(z.rand)
+				if zs.rand.Empty() {
+					continue
+				}
+				v := document.Pt(float64(sp.Versatz), float64(ze.Versatz))
+				aus := make([][]document.Punkt, len(polys))
+				for i, p := range polys {
+					aus[i] = make([]document.Punkt, len(p))
+					for k, q := range p {
+						aus[i][k] = q.Plus(v)
+					}
+				}
+				zs.gerichtet, zs.ohneZaehlen = true, true
+				z.auf.glyphen++ // je Glyphe und Bereich (Zählnahtstelle für Tests)
+				zs.fuelle(aus, nil, farbe)
+			}
+		}
+	})
 }
 
 // nummerGedreht zeichnet die Ziffern der gedrehten Nummer v aus den Glyphenumrissen (Go Fett, gesetzt wie nummer).
@@ -193,10 +280,13 @@ func (z zeichner) nummerGedreht(v document.Nummer, dr document.Drehung) error {
 		return nil
 	}
 	z.auf.glyph += glyphKosten(len(s), grad)
+	sch := fonts.Laden(fonts.Go, fonts.Fett)
+	box := document.Rechteck{Min: m.Minus(document.Pt(halb, grad)), Max: m.Plus(document.Pt(halb, grad))}
+	spalten, reihen := z.gedrehteBaender(dr.Huelle(box))
+	z.glyphBereichKosten(sch, s, m.X-halb, 2*halb, m.Y, grad, dr, spalten, reihen) // wie beim Text (F-1375)
 	if z.trocken() {
 		return nil
 	}
-	sch := fonts.Laden(fonts.Go, fonts.Fett)
 	face, err := z.schrift(sch, grad)
 	if err != nil {
 		return err
@@ -204,7 +294,7 @@ func (z zeichner) nummerGedreht(v document.Nummer, dr document.Drehung) error {
 	breite := zeilenBreite(face, sch, s, grad)
 	hoehe := float64(face.Metrics().CapHeight) / 64
 	weiss := color.NRGBA{R: 255, G: 255, B: 255, A: 255}
-	z.fuelleJeStueck(dr.Vielecke(glyphUmrisse(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad)), weiss, true, true)
+	z.glyphenGedreht(face, sch, s, m.X-breite/2, m.Y+hoehe/2, grad, dr, weiss, spalten, reihen)
 	return nil
 }
 
@@ -212,11 +302,17 @@ func (z zeichner) nummerGedreht(v document.Nummer, dr document.Drehung) error {
 // gesetzt wie textBaender: Ursprung auf 1/64 Pixel gerundet, Paarunterschneidung im Grad (document.KernPaar), Vorschub
 // aus face.GlyphAdvance. Kurven werden in Strecken zerlegt (flach). Jeder Umriss behält seine Richtung (Löcher).
 func glyphUmrisse(face font.Face, sch *fonts.Schrift, s string, x, grundlinie, grad float64) [][]document.Punkt {
+	var aus [][]document.Punkt
+	glyphUmrisseJe(face, sch, s, x, grundlinie, grad, func(g [][]document.Punkt) { aus = append(aus, g...) })
+	return aus
+}
+
+// glyphUmrisseJe ist glyphUmrisse je Glyphe: f bekommt die Vielecke jeder Glyphe mit Umriss einzeln.
+func glyphUmrisseJe(face font.Face, sch *fonts.Schrift, s string, x, grundlinie, grad float64, f func([][]document.Punkt)) {
 	var puffer sfnt.Buffer
 	sf := sch.Font
 	ppem := fixed.Int26_6(math.Round(grad * 64))
 	dot := fixed.Point26_6{X: fixed.Int26_6(math.Round(x * 64)), Y: fixed.Int26_6(math.Round(grundlinie * 64))}
-	var aus [][]document.Punkt
 	vorher := rune(-1)
 	for _, c := range s {
 		saveprogress.Puls()
@@ -228,12 +324,13 @@ func glyphUmrisse(face font.Face, sch *fonts.Schrift, s string, x, grundlinie, g
 		if gi, err := sf.GlyphIndex(&puffer, c); err == nil { // auch .notdef, wie face.Glyph
 			if seg, err := sf.LoadGlyph(&puffer, gi, ppem, nil); err == nil {
 				ox, oy := float64(dot.X)/64, float64(dot.Y)/64
-				aus = append(aus, flach(seg, ox, oy)...)
+				if g := flach(seg, ox, oy); len(g) > 0 {
+					f(g)
+				}
 			}
 		}
 		dot.X += adv
 	}
-	return aus
 }
 
 // kurvenToleranz ist die größte Abweichung einer zerlegten Kurve vom Bogen in Pixeln.

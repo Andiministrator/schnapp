@@ -129,8 +129,8 @@
     "name": "WK19 Export ohne Kreise",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\t\t\tfor _, k := range kreise {\n\t\t\t\ts.WriteString(`<circle`)",
-    "neu": "\t\t\tfor _, k := range kreise[:0] {\n\t\t\t\ts.WriteString(`<circle`)"
+    "alt": "\t\t\tfor _, k := range kreise {\n\t\t\t\tm := spitzeDr.Gedreht(k.Mitte)",
+    "neu": "\t\t\tfor _, k := range kreise[:0] {\n\t\t\t\tm := spitzeDr.Gedreht(k.Mitte)"
   },
   {
     "name": "WK20 Schattenfilter über die ganze Wolke",

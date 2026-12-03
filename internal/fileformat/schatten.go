@@ -68,16 +68,23 @@ func (s *schreiber) schattenFilter(o document.Objekt) {
 		}
 		// Schreibt der Export nur das Dreieck (Schild verborgen, F-692), darf die Fläche des Filters die Maße des
 		// Schilds nicht verraten (F-842, wie F-728): nur das Dreieck mit den Schenkeln.
+		// Gedreht rechnen beide lokal; die Fläche gilt im Original wie das geschriebene Dreieck (F-1377).
 		if s.ohneText != nil && s.ohneText(v) {
+			dr := document.DrehungVon(v)
 			if a, sp, b, ok := v.Spitzendreieck(); ok {
+				a, sp, b = dr.Gedreht(a), dr.Gedreht(sp), dr.Gedreht(b)
 				g = document.R(a, sp).Vereint(document.R(sp, b))
 				g = document.Rechteck{Min: g.Min.Minus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite())),
 					Max: g.Max.Plus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite()))}
 			} else if kreise, _ := v.Gedankenkreise(); len(kreise) > 0 {
 				// Gedankenblase: nur die Kreise der Spitze (ADR-0051 Nachtrag 3).
-				g = kreise[0].Rahmen()
-				for _, k := range kreise[1:] {
-					g = g.Vereint(k.Rahmen())
+				for i, k := range kreise {
+					k.Mitte = dr.Gedreht(k.Mitte)
+					if i == 0 {
+						g = k.Rahmen()
+					} else {
+						g = g.Vereint(k.Rahmen())
+					}
 				}
 				g = document.Rechteck{Min: g.Min.Minus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite())),
 					Max: g.Max.Plus(document.Pt(v.SchenkelBreite(), v.SchenkelBreite()))}

@@ -545,6 +545,9 @@ func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
 		d := z.ansicht(anker).Minus(anker)
 		r = r.Vereint(document.Rechteck{Min: g.Min.Plus(d), Max: g.Max.Plus(d)})
 	}
+	// Starre Anker: ungedreht steht der Text bzw. die Ziffer hinter der Naht, nicht abgebildet. Gedreht (ADR-0062) läuft
+	// alles je Bereich, die Hülle g deckt es; die lokalen Zeilen hier sind dann nur eine harmlose Erweiterung
+	// (Kritik #324 B-6).
 	switch v := o.(type) {
 	case document.Text:
 		for _, zeile := range v.Zeilen() {

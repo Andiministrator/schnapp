@@ -152,8 +152,8 @@
     "name": "S22 Blasenpfad ohne spitze Ecken",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "s.attr(\"stroke-linejoin\", \"miter\")\n\t\t\t\t} else {\n\t\t\t\t\ts.attr(\"d\", \"M\"+punkt(a)",
-    "neu": "s.attr(\"stroke-linejoin\", \"round\")\n\t\t\t\t} else {\n\t\t\t\t\ts.attr(\"d\", \"M\"+punkt(a)"
+    "alt": "s.attr(\"stroke-linejoin\", \"miter\")\n\t\t\t\t} else {\n\t\t\t\t\ts.attr(\"d\", \"M\"+punkt(spitzeDr.Gedreht(a))",
+    "neu": "s.attr(\"stroke-linejoin\", \"round\")\n\t\t\t\t} else {\n\t\t\t\t\ts.attr(\"d\", \"M\"+punkt(spitzeDr.Gedreht(a))"
   },
   {
     "name": "S23 annotate ignoriert tip",

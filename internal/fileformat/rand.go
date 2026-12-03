@@ -112,7 +112,11 @@ func (s *schreiber) randDarstellung(o document.Objekt, nurSpitze bool) {
 	case document.Nummer:
 		s.randKreis(v.Mitte, v.Radius+b)
 	case document.Text:
-		for _, g := range document.TextGestalt(v, nurSpitze) {
+		gestalt := document.TextGestalt(v, nurSpitze)
+		if nurSpitze { // ohne gedrehte Gruppe geschrieben (F-1376): die Spitze schon gedreht
+			gestalt = document.DrehungVon(v).Vielecke(gestalt)
+		}
+		for _, g := range gestalt {
 			if v.Hintergrund.A > 0 {
 				s.randFlaeche(g, b)
 			} else {

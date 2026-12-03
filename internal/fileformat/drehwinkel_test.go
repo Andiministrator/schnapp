@@ -177,7 +177,7 @@ func TestExportDrehung(t *testing.T) {
 		int(math.Floor(ecke.Max.X)), int(math.Floor(ecke.Max.Y)))); err != nil {
 		t.Fatal(err)
 	}
-	if !d2.ObjektSichtbar(tx) {
+	if !d2.Sichtbar(document.Reichweite(tx)) {
 		t.Fatal("Vorbedingung: Hülle reicht in den Zuschnitt")
 	}
 	buf.Reset()
