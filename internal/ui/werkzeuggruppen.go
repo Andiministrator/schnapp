@@ -201,6 +201,9 @@ type werkzeugLeiste struct {
 	fokusZuletzt *widget.Clickable
 	aktivZuletzt canvas.Werkzeug
 	aktivGezeigt bool
+	// sichtZuletzt ist die Höhe der Sicht im letzten Bild der ausgeklappten Leiste: Ändert sie sich (Fenster höher oder
+	// niedriger), wird das aktive Werkzeug wieder gezeigt (Nachtrag 22 Punkt 8, F-1455). Das Rad ändert sie nicht.
+	sichtZuletzt int
 	// Lagen beim letzten Zeichnen (Fenster; Tests und Drehbücher); leer, wenn nicht gezeichnet.
 	knopfRahmen      [gruppenAnzahl]image.Rectangle
 	zeileRahmen      [werkzeugAnzahl]image.Rectangle
@@ -452,13 +455,16 @@ func (e *editor) gruppenKnopfBei(q image.Point) (int, bool) {
 
 // variantenPerTaste öffnet per Umschalt+F10 die Varianten des Gruppenknopfs mit Fokus, wie das Kontextmenü per Taste
 // (ADR-0031 Nachtrag 22 Punkt 6, F-1422); Esc gibt den Fokus an den Knopf zurück. Liefert, ob ein Gruppenknopf mit
-// Varianten den Fokus hatte (ohne Varianten gilt Umschalt+F10 dort wie sonst dem Kontextmenü).
+// Varianten den Fokus hatte (ohne Varianten gilt Umschalt+F10 dort wie sonst dem Kontextmenü). Ausgeklappt sind die
+// Gruppenknöpfe nicht gezeichnet und haben nie den Fokus (F-1458). Steht die rechte Leiste als Überlagerung, schließt
+// die Taste wie der Rechtsklick nur sie, ohne Varianten; der Fokus bleibt am Knopf (Nachtrag 22 Punkt 7, F-1456).
 func (e *editor) variantenPerTaste(gtx layout.Context) bool {
-	if e.wl.namen { // ausgeklappt stehen die Varianten als Zeilen da
-		return false
-	}
 	for g := range werkzeugGruppen {
 		if mehrereVarianten(g) && gtx.Focused(e.gruppenKnopf(g)) {
+			if e.seiteUeber {
+				e.seiteUeber = false
+				return true
+			}
 			e.variantenOeffnen(g, true)
 			return true
 		}
@@ -487,7 +493,9 @@ func (e *editor) variantenListe() []menueEintrag {
 	if werkzeugGruppen[g].handlungen {
 		en = append(en,
 			menueEintrag{text: i18n.T("Image size …"), an: true, gruppe: true,
-				tu: func(layout.Context) { e.menueOeffne(listeBildgroesse, false) }},
+				// Per Taste geöffnet bleibt die Unterliste im Tastenmodus: erster Eintrag mit Fokus, Esc zurück an den
+				// Knopf (Nachtrag 22 Punkt 7, F-1457); menueSchliesse lässt perTasteOffen stehen.
+				tu: func(layout.Context) { e.menueOeffne(listeBildgroesse, e.menue.perTasteOffen) }},
 			menueEintrag{akt: aktRandErweitern, text: i18n.T("Add margin"), an: e.s.KannRandErweitern()})
 	}
 	return en
@@ -647,6 +655,9 @@ func (e *editor) zeichneWerkzeugNamen(gtx layout.Context, b int) {
 		}
 		lagen[i] = image.Rect(0, ly, b-gtx.Dp(1), ly+zh)
 		ly += zh
+	}
+	if h := unten - oben; h != l.sichtZuletzt {
+		l.sichtZuletzt, l.aktivGezeigt = h, false
 	}
 	l.rollen = rollBegrenze(e.werkzeugNamenZeigen(gtx, zeilen, lagen, unten-oben), l.rollMax)
 	sicht := image.Rect(0, oben, b-gtx.Dp(1), unten)

@@ -117,7 +117,7 @@
     "name": "WL17 Bildgröße öffnet nichts",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "tu: func(layout.Context) { e.menueOeffne(listeBildgroesse, false) }},",
+    "alt": "tu: func(layout.Context) { e.menueOeffne(listeBildgroesse, e.menue.perTasteOffen) }},",
     "neu": "tu: func(layout.Context) {}},"
   },
   {
@@ -564,5 +564,26 @@
     "paket": "./internal/ui",
     "alt": "e.variantenOeffnen(g, true)",
     "neu": "e.variantenOeffnen(g, false)"
+  },
+  {
+    "name": "WL81 Umschalt+F10 öffnet Varianten über der Überlagerung",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif e.seiteUeber {\n\t\t\t\te.seiteUeber = false\n\t\t\t\treturn true\n\t\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "WL82 „Image size …“ per Taste ohne Tastenmodus",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "e.menueOeffne(listeBildgroesse, e.menue.perTasteOffen)",
+    "neu": "e.menueOeffne(listeBildgroesse, false)"
+  },
+  {
+    "name": "WL83 neue Fensterhöhe rollt nicht zum aktiven Werkzeug",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if h := unten - oben; h != l.sichtZuletzt {",
+    "neu": "if h := unten - oben; h != l.sichtZuletzt && false {"
   }
 ]

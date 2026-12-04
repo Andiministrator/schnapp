@@ -150,7 +150,8 @@ func TestZweiterRechtsklickWaehrendDesSpeicherns(t *testing.T) {
 }
 
 // F-1422: Umschalt+F10 an einem Gruppenknopf mit Fokus öffnet dessen Varianten (per Taste, erster Eintrag mit Fokus);
-// Esc gibt den Fokus an den Knopf zurück. Ohne Varianten (Nummer) bleibt es beim Kontextmenü, ausgeklappt ebenso.
+// Esc gibt den Fokus an den Knopf zurück. Ohne Varianten (Nummer) bleibt es beim Kontextmenü. Ausgeklappt nimmt kein
+// Gruppenknopf den Fokus (TestAusgeklapptKeinGruppenknopfMitFokus, F-1458).
 func TestVariantenPerTaste(t *testing.T) {
 	l := wlLauf(t, image.Pt(1200, 800))
 	k := l.e.gruppenKnopf(gruppeLupe)

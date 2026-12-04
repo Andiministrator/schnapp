@@ -909,7 +909,21 @@ Verify von Claude Fable 5.2 (`tmp/s14/bericht-verify-223.md`), Umsetzung und Ent
 6. **Varianten per Tastatur (F-1422).** Umschalt+F10 an einem Gruppenknopf mit Fokus öffnet seine Varianten per Taste
    (erster Eintrag mit Fokus, Pfeile und Enter wählen, Esc gibt den Fokus an den Knopf zurück) — wie das Kontextmenü
    per Taste, denn die Liste ist das Kontextmenü des Knopfs. An Knöpfen ohne Varianten (Nummer, Stempel) und
-   ausgeklappt (die Varianten stehen dann als Zeilen da) bleibt Umschalt+F10 beim Kontextmenü der Leinwand. Pfeil ↓ ist
+   ausgeklappt bleibt Umschalt+F10 beim Kontextmenü der Leinwand (ausgeklappt sind die Gruppenknöpfe nicht gezeichnet
+   und nehmen keinen Fokus; eine eigene Prüfung dafür ist mit Punkt 7 gestrichen). Pfeil ↓ ist
    verworfen: In der Leiste ist er keine übliche Taste, und die Kürzel wählen jede Variante ohnehin direkt
    (Nachtrag 20). Die Übersicht F1 bekommt keine Zeile (Umschalt+F10 steht dort als Kontextmenü). Tests
    `TestVariantenPerTaste`, Mutanten WL78–WL80, KV15 nachgezogen.
+7. **Nach dem Verify an Karte #439 (Claude Fable 5.2, `tmp/s14/bericht-verify-439.md`; F-1456 bis F-1458).**
+   (a) Steht die rechte Leiste als Überlagerung, schließt Umschalt+F10 an einem Gruppenknopf wie der Rechtsklick
+   (Punkt 4) nur sie und öffnet keine Varianten; der Fokus bleibt am Knopf, ein zweites Umschalt+F10 öffnet sie (F-1456,
+   `TestUmschaltF10MitUeberlagerung`, WL81). (b) „Image size …“ aus per Taste geöffneten Varianten öffnet die
+   Unterliste ebenfalls per Taste: erster Eintrag mit Fokus, Esc gibt den Fokus an den Gruppenknopf zurück
+   (`menueSchliesse` lässt `perTasteOffen` stehen; F-1457, `TestBildgroessePerTaste`, WL82, WL17 nachgezogen). (c) Die
+   Prüfung `if e.wl.namen` in `variantenPerTaste` war unerreichbar und ist gestrichen; dass ausgeklappt kein
+   Gruppenknopf den Fokus nimmt, hält `TestAusgeklapptKeinGruppenknopfMitFokus` fest (F-1458).
+8. **Fensterhöhe bei ausgeklappter Leiste (F-1455).** Ändert sich die Höhe der Sicht (Fenster höher oder niedriger),
+   rollt die Zeile des aktiven Werkzeugs ins Bild (`werkzeugLeiste.sichtZuletzt` setzt `aktivGezeigt` zurück). Mit dem
+   Rad kollidiert das nicht: Das Rad ändert die Höhe nicht, gerollt wird nur im Bild nach einer Höhenänderung, und
+   `rollZeige` verschiebt nur so weit wie nötig. Beim Ziehen am Fensterrand folgt die Leiste in jedem Bild dem aktiven
+   Werkzeug — gewollt, sonst verschwände es beim Verkleinern. `TestFensterhoeheRolltZumAktiven`, WL83.
