@@ -348,7 +348,8 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
     `TestDrehgriffWeichtSeitlichAus`, DH14; (c) Meldung der Ablehnung an ↺ ↻ 0° und den Pfeiltasten:
     `TestDrehenAblehnungPfeilUndKnoepfe` (Pfeil ±15° und Knöpfe werden wirklich abgelehnt, die Meldung muss stehen),
     DH15, DH16; die wirkungslose Pfeil-Zusicherung in `TestDrehenAblehnungInDerFusszeile` entfällt. DC7 (Drehgriff
-    bei mehreren) ist seit Punkt 3 gleichwertig und gestrichen; DC10 (Feld wirkt immer) fängt jetzt die Zusicherung
+    bei mehreren) ist seit Punkt 3 gleichwertig und gestrichen, ebenso DX13 (feste Ecke beim Bestätigen): Sie hält
+    seit Punkt 5 schon jeder Schritt der Eingabe, der Ausgleich beim Bestätigen bleibt als Netz für künftige Setter; DC10 (Feld wirkt immer) fängt jetzt die Zusicherung
     „Feld am Pfeil nicht bedienbar“ in `TestDreheMenue`.
 12. **Offen:** Griffquadrate selbst gedreht zeichnen (Nachtrag 4 Punkt 11) bleibt offen; sie stehen achsparallel an den
     gedrehten Orten.

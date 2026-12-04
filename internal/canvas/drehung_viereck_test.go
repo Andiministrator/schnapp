@@ -40,6 +40,16 @@ func TestDrehenViereckStattHuelle(t *testing.T) {
 			t.Errorf("Griff %d: Viereck nicht mehr im Bild", gr.Art)
 		}
 	}
+	// Eine Raute an der oberen rechten Bildecke: nach rechts oben verschoben schnitte die Hülle das Bild noch, die Raute
+	// nicht mehr (die Ecke der Hülle ist leer).
+	raute, _ := document.MitDrehung(document.Kasten{Bereich: document.R(document.Pt(370, -60), document.Pt(470, 40)),
+		Fuellung: color.NRGBA{R: 200, A: 255}}, 45)
+	if !s.D.ObjektSichtbar(raute) {
+		t.Fatal("Raute am Anfang nicht im Bild")
+	}
+	if e := s.begrenzeVerschieben(raute, document.Pt(30, -30)); !s.D.ObjektSichtbar(Verschiebe(raute, e)) {
+		t.Errorf("Raute um %v verschoben: nicht mehr im Bild", e)
+	}
 	// Mehrere: dieselbe Regel für jedes (gedrehtUm über drehungSichtbar).
 	if _, ok := s.gedrehtUm([]document.Objekt{o}, -90, document.Pt(430, 330)); ok {
 		t.Error("gedrehtUm nimmt das Drehen aus dem Bild an")

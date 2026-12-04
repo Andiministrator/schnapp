@@ -111,6 +111,11 @@ func TestDrehgriffMehrere(t *testing.T) {
 	ko, po := objektVon(t, s, ids[0]), objektVon(t, s, ids[1])
 	r := ko.Grenzen().Vereint(po.Grenzen())
 	m := gemeinsameMitte(ko, po)
+	s.WaehleEbene(ids[0])
+	if _, ok := s.RahmenMehrerer(); ok {
+		t.Error("gemeinsamer Rahmen bei einem einzelnen Objekt")
+	}
+	s.WaehleAlle()
 	g, fuss, ok := s.Drehgriff()
 	if !ok || !nahe(fuss, f(m.X, r.Min.Y), 1e-9) || !nahe(g, f(m.X, r.Min.Y-DrehgriffDp), 1e-9) {
 		t.Fatalf("Drehgriff %v, Fuß %v (ok %v)", g, fuss, ok)

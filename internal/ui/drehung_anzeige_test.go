@@ -252,6 +252,9 @@ func TestTexteingabeGedrehtAnOrt(t *testing.T) {
 	if !ok {
 		t.Fatal("einfuegemarkeLokal am gedrehten Text")
 	}
+	if oben.X < lok.Min.X+0.8*lok.Breite() { // am Ende der Zeile, nicht an ihrem Anfang
+		t.Errorf("Einfügemarke lokal bei x %v, Text %v", oben.X, lok)
+	}
 	dr := document.DrehungVon(tx)
 	marke := headlessBild(t, image.Pt(248, 248), func(gtx layout.Context) { e.zeichneEinfuegemarke(gtx) })
 	orange := func(p document.Punkt) bool {

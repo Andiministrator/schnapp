@@ -394,13 +394,6 @@
     "neu": "append(neu, n)"
   },
   {
-    "name": "DX13 Texteingabe ohne feste Ecke",
-    "datei": "internal/canvas/werkzeuge.go",
-    "paket": "./internal/canvas",
-    "alt": "\t\tif !s.textNeu && s.textVor != nil {",
-    "neu": "\t\tif false && s.textVor != nil {"
-  },
-  {
     "name": "DX14 feste Ecke auch am ungedrehten Text",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/canvas",
@@ -479,7 +472,7 @@
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
     "alt": "\t\treturn verschobenMitWinkel(neu, d), true",
-    "neu": "\t\treturn neu, true"
+    "neu": "\t\treturn verschobenMitWinkel(neu, d.Mal(0)), true"
   },
   {
     "name": "DM2 Biegepunkt dreht nicht um die gemeinsame Mitte",
@@ -667,7 +660,7 @@
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
     "alt": "\t\treturn e.Mal(t)",
-    "neu": "\t\treturn e"
+    "neu": "\t\treturn e.Mal(math.Max(t, 1))"
   },
   {
     "name": "DV3 Griff gedreht ohne gemeinsames Zurücknehmen",
