@@ -783,20 +783,22 @@ A polygon is a closed shape of corners in original pixels, with a fill and a str
 
 | Attribute | Value |
 |---|---|
-| `s:ecken` | REQUIRED. 3 to 1024 corners `x,y`, written like `s:punkte` of the freehand stroke (8.9): the first corner absolute, every further one the offset from its predecessor; a reader adds the offsets and rounds every corner to 1/100 pixel. The last corner is joined to the first. At least 3 different corners after rounding |
+| `s:ecken` | REQUIRED. 3 to 1024 corners `x,y`, written like `s:punkte` of the freehand stroke (8.9): the first corner absolute, every further one the offset from its predecessor; a reader adds the offsets and rounds every corner to 1/100 pixel. The last corner is joined to the first. After rounding, at least 3 corners differ and not all of them lie on one straight line |
 | `s:strich` | REQUIRED. Stroke colour and width as for the arrow (8.1); width `0` or a transparent colour: no stroke |
 | `s:strichart` | OPTIONAL, as in 8.8 (the pattern runs side by side from corner to corner, with half a dash or a dot at every corner, like the square box) |
 | `s:fuellung` | REQUIRED. Fill colour `#RRGGBBAA` (5.2); alpha `00`: no fill |
 
 The fill covers the inside by the non-zero winding rule (the sides may cross). The stroke is centred on the sides and
 has mitred corners; where the mitre would reach more than 4 times half the stroke width beyond the corner (the SVG
-`stroke-miterlimit` default), the corner is bevelled. Every pixel of the stroke is covered once. Layer attributes (8.5)
+`stroke-miterlimit` default), the corner is bevelled. Every pixel of the stroke is covered once, except where a side
+turns back on itself (a 180° turn) or two sides overlap: there the edge smoothing of both counts. Layer attributes (8.5)
 apply; a polygon has no `s:rand` (8.11) and no `s:drehung` (8.12): it is rotated by rotating its corners.
 
 The object type exists from format version 13 on: in a file with `s:format` below `"13"` it is an unknown object type
 (8.6), and the file is damaged; a writer emits `s:format="13"` if the document contains one (section 12). Fewer than 3
 or more than 1024 corners, an entry that does not parse, a sum that is not finite or outside `max_coordinate` (section
-10), or fewer than 3 different corners after rounding make the file damaged. The corners of all polygons count
+10), or corners that after rounding are fewer than 3 different points or all lie on one straight line (for example
+`A, B, A, B`) make the file damaged. The corners of all polygons count
 towards `max_freehand_total` (section 10). Informative: the presentation is a `path` with the same numbers as
 `s:ecken` (`M`, then `l` with the offsets, closed with `Z`), `fill-rule="nonzero"`, `stroke-linejoin="miter"` and
 `stroke-miterlimit="4"`. Example: `testdata/format/polygon`.

@@ -132,3 +132,34 @@ Was die Entscheidung offen ließ, ist so entschieden (Claude Opus 5.5, Karte #43
     Hundertstel drei verschiedene sein. Das MCP-Schema begrenzt `points` beim Typ `polygon` auf 3 bis 1024.
 14. **Offen** (eigene Karten): Ecken einfügen und löschen, Einrasten an den eigenen Ecken im Aufbau, Hilfslinien an
     der Gummilinie, Echtlauf mit Doppelklick am echten Zeigegerät.
+
+## Nachtrag 2 (04.12.2026): Nach der Kritik (F-1466 bis F-1472)
+
+Kritik Claude Fable 5.2 (`tmp/s14/bericht-kritik-437.md`): kein P0/P1, kein [S]. Umgesetzt:
+
+1. **Übernehmen über den gemeinsamen Weg (F-1466).** `canvas.Sitzung.RahmenUebernehmen` übernimmt jetzt auch die Form
+   im Aufbau (`VieleckUebernehmen`); damit tun es alle Wege, die schon den offenen Rahmen des Zuschneidens übernehmen:
+   Kopieren (Strg+C ohne Auswahl, Strg+Umschalt+C), „Add margin“, Skala, Leinwandfarbe, Bildeffekte, „Ganzes Bild“,
+   Einfügen und über `TextBestaetigen` Werkzeugwechsel, Speichern, Export. `TextBestaetigen` ruft das Vieleck nicht mehr
+   eigens. Menüeinträge per Maus, die den Stand nicht brauchen, bestätigen weiter nur Text (`EingabeBestaetigen`).
+   Unter drei gültigen Ecken verwirft dieser Weg die Form wie bisher.
+2. **Wiederholen im Aufbau (F-1467).** Wiederholen wirkt nicht, solange eine Form im Aufbau ist (Rückgängig nimmt dort
+   die letzte Ecke; Wiederholen änderte sonst die Ansicht unter ihr). Zusätzlich legt `VieleckSchliessen` keine Form
+   an, die ganz im Verborgenen läge (`ObjektSichtbar`), sondern verwirft sie.
+3. **Grenzen gepunktet (F-1468).** Gepunktet liegt an jeder Ecke eine Scheibe vom Radius der halben Breite; `Grenzen`
+   (und damit Reichweite, Auswahlrahmen, Sichtbarkeit) umfasst sie. Die zwei Pixel an gefalteten kurzen Seiten bleiben
+   die bekannte Grenze (wie F-814).
+4. **annotate unsichtbar (F-1469).** `polygon` mit `color` none (bzw. Deckkraft 0) und ohne `fill` wird mit englischem
+   Fehler abgelehnt, wie der Editor das letzte Sichtbare von Rand und Füllung sperrt.
+5. **Mindestform (F-1470).** Gültig ist ein Vieleck mit mindestens drei nach dem Runden paarweise verschiedenen Ecken,
+   die nicht alle auf einer Geraden liegen (`document.VieleckFormGueltig`, in ganzen Hundertsteln gerechnet). A, B, A, B
+   oder drei Punkte auf einer Strecke sind beschädigt (Leser), werden abgelehnt (annotate) bzw. schließen nicht
+   (Editor). docs/format.md §8.13 und docs/agents.md sagen es so; „covered once“ nennt die Ausnahme der Kehrtwende und
+   sich überlappender Seiten. Keine neue FormatVersion: solche Dateien schrieb Schnapp nie.
+6. **Merker im Editor (F-1471).** `internal/ui/vieleckmerker.go`: Zerlegung, aufgezeichnete Pfade von Füllung und
+   Strich und die Bereiche je Objekt gemerkt wie bei Freihand (`freihandmerker.go`), 64 MiB, Leinwand und Vorschau
+   getrennt, nach jedem Bild aufgeräumt, beim Wechsel der Aufnahme geleert. Die Form im Aufbau (ohne Kennung) wird nicht
+   gemerkt.
+7. **Tests und Mutanten (F-1472).** Tests für Rücktaste und Gummilinie im Fenster (Router), Kopieren, Merker,
+   Trockenlauf (Ecken und Teile), Gehrungsspitze hinter einer Naht, gepunktete Grenzen, Abbrechen im Druck, Gesamtgrenze,
+   Zeiger, tools.ini, Schatten des Stils, MCP-Schema; Mutanten VE36–VE57 in `scripts/mutanten/vieleck.json`.
