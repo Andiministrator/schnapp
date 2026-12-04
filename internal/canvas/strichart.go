@@ -20,6 +20,8 @@ func (s *Sitzung) Strichart() document.Strichart {
 		return v.Strich.Art
 	case document.Freihand:
 		return v.Strich.Art
+	case document.Vieleck:
+		return v.Strich.Art
 	}
 	return s.Stil.Strichart
 }
@@ -62,6 +64,9 @@ func mitStrichart(o document.Objekt, a document.Strichart) document.Objekt {
 		v.Strich.Art = a
 		return v
 	case document.Freihand:
+		v.Strich.Art = a
+		return v
+	case document.Vieleck:
 		v.Strich.Art = a
 		return v
 	}

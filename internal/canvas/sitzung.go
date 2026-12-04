@@ -198,6 +198,8 @@ type Sitzung struct {
 	// berFormMerker hält die Form eines mehrteiligen Bereichs im Original (bereich_teile.go): Leiste und Menüs fragen
 	// sie in jedem Bild ab.
 	berFormMerker bereichFormMerker
+	// vl ist die Form im Aufbau des Werkzeugs Vieleck (vieleck.go, ADR-0065 Punkt 3).
+	vl vieleckAufbau
 }
 
 // NeueSitzung beginnt mit eingepasster Ansicht, ohne Auswahl, mit dem Werkzeug Auswählen und dem Standardstil.
@@ -353,6 +355,13 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	// der Eingabe war kein Drehgriff zu sehen (F-1386).
 	if s.Werkzeug == WerkzeugBereich { // ohne Objekte, Griffe der Objekte und Drehgriff (ADR-0063)
 		s.bereichDruck(p)
+		return
+	}
+	if s.Werkzeug == WerkzeugVieleck && s.VieleckLaeuft() {
+		// Form im Aufbau (ADR-0065 Punkt 3): jeder Druck im Bild ist die nächste Ecke, vor Drehgriff und Griffen.
+		if s.imBild(p) {
+			s.beginneNeu(q)
+		}
 		return
 	}
 	if !bestaetigt && s.beginneDrehen(p) {
@@ -575,6 +584,7 @@ func (s *Sitzung) Abbrechen() {
 			_ = s.D.BrecheZugAb()
 		}
 		s.rahmen = false
+		s.vl.druck = false // die Ecke des Drucks fällt weg, die Form im Aufbau bleibt (ADR-0065)
 	case zugZuschnitt:
 		s.rahmen = false
 	case zugAnsicht:
@@ -597,6 +607,12 @@ func (s *Sitzung) Zieht() bool {
 func (s *Sitzung) Rueckgaengig() bool {
 	if s.zug == keinZug && !s.gesperrt() && s.RahmenVerwerfen() {
 		return true // ein offener Rahmen ist noch kein Schritt: Rückgängig nimmt nur ihn weg (ADR-0023 Nachtrag 23)
+	}
+	if s.zug == keinZug && !s.gesperrt() && s.VieleckLaeuft() { // die Form im Aufbau ist kein Schritt: die letzte Ecke weg (ADR-0065)
+		if !s.VieleckZurueck() {
+			s.VieleckVerwerfen()
+		}
+		return true
 	}
 	return s.verlauf(s.D.Rueckgaengig)
 }

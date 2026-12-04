@@ -26,9 +26,10 @@ import (
 // einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
 // Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060), 10 nur mit einem Rand an einem Objekt (ADR-0021 Nachtrag 31,
 // versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go), 12
-// nur mit einer Freihand-Fläche (ADR-0063 Nachtrag 4, versionFlaeche in flaeche.go);
+// nur mit einer Freihand-Fläche (ADR-0063 Nachtrag 4, versionFlaeche in flaeche.go), 13 nur mit einem
+// Vieleck (ADR-0065 Punkt 6, versionVieleck in vieleck.go);
 // die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 12
+const FormatVersion = 13
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -80,6 +81,9 @@ func dokumentVersion(d *document.Dokument) int {
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
+	if hatVieleck(objekte) { // ein Vieleck braucht Version 13 (ADR-0065 Punkt 6)
+		return versionVieleck
+	}
 	if hatFlaeche(objekte) { // eine Freihand-Fläche braucht Version 12 (ADR-0063 Nachtrag 4)
 		return versionFlaeche
 	}
@@ -518,6 +522,8 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.randDarstellung(o, false)
 			s.pfeilDarstellung(o)
 			s.WriteString(`</g>`)
+		case document.Vieleck: // ADR-0065 Punkt 6 (vieleck.go)
+			s.vieleck(o)
 		case document.Freihand: // ADR-0049 Punkt 6
 			s.WriteString(`<g`)
 			s.attr("s:typ", "freihand")
@@ -932,11 +938,17 @@ func (l *leser) punkt(name string) document.Punkt {
 // punkte liest eine Liste von Punkten, durch einzelne Leerzeichen getrennt (docs/format.md 8.9), höchstens
 // document.MaxFreihandPunkte; mehr oder ein ungültiger Punkt beschädigen die Datei.
 func (l *leser) punkte(name string) []document.Punkt {
+	return l.punkteZahl(name, 2, document.MaxFreihandPunkte)
+}
+
+// punkteZahl ist punkte mit mindestens min und höchstens max Punkten (s:ecken des Vielecks: 3 bis
+// document.MaxVieleckEcken, ADR-0065 Punkt 6); die Punkte zählen zur Gesamtgrenze wie die der Freihand.
+func (l *leser) punkteZahl(name string, min, max int) []document.Punkt {
 	text := l.text(name)
 	// Erst zählen, dann teilen: strings.Split legt sonst ein Feld je Leerzeichen an (F-1035).
 	n := strings.Count(text, " ") + 1
-	if n < 2 || n > document.MaxFreihandPunkte {
-		l.fehler("Punkte %s: %d (2 bis %d)", name, n, document.MaxFreihandPunkte)
+	if n < min || n > max {
+		l.fehler("Punkte %s: %d (%d bis %d)", name, n, min, max)
 		return nil
 	}
 	if l.freiRest != nil {
@@ -1147,6 +1159,8 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 			lu.Form = f
 		}
 		return lu
+	case "vieleck": // ADR-0065 Punkt 6 (vieleck.go)
+		return l.leseVieleck()
 	case "freihand": // ADR-0049 Punkt 6
 		return l.leseFlaeche(document.NeuerFreihand(l.punkte("punkte"), l.strichMitArt("strich")))
 	}
@@ -1289,6 +1303,9 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 				}
 				if l.a["typ"] == "stempel" && version < versionStempel {
 					return nil, fmt.Errorf("%w: Objekttyp \"stempel\" erst ab Formatversion %d", ErrBeschaedigt, versionStempel)
+				}
+				if l.a["typ"] == "vieleck" && version < versionVieleck {
+					return nil, fmt.Errorf("%w: Objekttyp \"vieleck\" erst ab Formatversion %d", ErrBeschaedigt, versionVieleck)
 				}
 				if o := l.objekt(l.a["typ"]); o != nil {
 					in.objekte = append(in.objekte, o)

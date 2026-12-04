@@ -99,6 +99,8 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 		return WerkzeugNummer, true
 	case document.Lupe:
 		return WerkzeugLupe, true
+	case document.Vieleck: // ADR-0065
+		return WerkzeugVieleck, true
 	case document.Stempel:
 		return WerkzeugStempel, true
 	}
@@ -145,7 +147,7 @@ func pfeilWerkzeug(w Werkzeug) bool { return w == WerkzeugPfeil || w == Werkzeug
 func farbWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugPfeil || w == WerkzeugLinie || w == WerkzeugKasten || w == WerkzeugText || w == WerkzeugNummer || w == WerkzeugLupe ||
 		w == WerkzeugSprechblase || w == WerkzeugEllipse || w == WerkzeugTextmarker || w == WerkzeugFreihand ||
-		w == WerkzeugStempel || w == WerkzeugSpotlight
+		w == WerkzeugStempel || w == WerkzeugSpotlight || w == WerkzeugVieleck
 }
 
 // textWerkzeug meldet, ob w Text setzt (Text, Sprechblase): Schrift, Größe, Stil und Ausrichtung gelten dafür.
@@ -154,7 +156,7 @@ func textWerkzeug(w Werkzeug) bool { return w == WerkzeugText || w == WerkzeugSp
 // strichWerkzeug meldet, ob ein Werkzeug einen Strich zeichnet (Pfeil, Kasten, Ellipse, Lupe, Textmarker).
 func strichWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugPfeil || w == WerkzeugLinie || w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugLupe ||
-		w == WerkzeugTextmarker || w == WerkzeugFreihand || w == WerkzeugSpotlight
+		w == WerkzeugTextmarker || w == WerkzeugFreihand || w == WerkzeugSpotlight || w == WerkzeugVieleck
 }
 
 // formWerkzeug meldet, ob die Leiste für w den Abschnitt „Shape“ der Lupe zeigt (Lupe, Spotlight; ADR-0053 Punkt 7).

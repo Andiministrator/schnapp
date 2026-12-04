@@ -146,7 +146,7 @@ const (
 	DrehtNicht Drehart = iota
 	// DrehtMitWinkel: Kasten, Ellipse, Text, Sprechblase, Nummer, Stempel (Feld Drehung).
 	DrehtMitWinkel
-	// DrehtUeberPunkte: Pfeil, Linie, Textmarker, Freihand (Drehen rechnet die Punkte neu, ohne Feld).
+	// DrehtUeberPunkte: Pfeil, Linie, Textmarker, Freihand, Vieleck (Drehen rechnet die Punkte neu, ohne Feld).
 	DrehtUeberPunkte
 )
 
@@ -160,7 +160,7 @@ func DrehartVon(o Objekt) Drehart {
 		return DrehtMitWinkel
 	case Text, Nummer, Stempel:
 		return DrehtMitWinkel
-	case Pfeil, Freihand:
+	case Pfeil, Freihand, Vieleck:
 		return DrehtUeberPunkte
 	case Lupe:
 		return DrehtNicht
@@ -246,6 +246,9 @@ func DreheUm(o Objekt, delta float64) (Objekt, bool) {
 			return v, true
 		case Freihand:
 			return v.MitPunkten(dr.Vieleck(v.Punkte())), true
+		case Vieleck: // ADR-0065 Punkt 4: um die Mitte der Ecken, die Gehrung macht die Grenzen schief (Nachtrag 1)
+			um := NeueDrehung(delta, mitteVon(VieleckHuelle(v.Punkte())))
+			return v.MitEcken(um.Vieleck(v.Punkte())), true
 		}
 	}
 	return o, false
@@ -277,6 +280,8 @@ func DreheUmPunkt(o Objekt, delta float64, m Punkt) (Objekt, bool) {
 			return v, true
 		case Freihand:
 			return v.MitPunkten(dr.Vieleck(v.Punkte())), true
+		case Vieleck: // ADR-0065 Punkt 4
+			return v.MitEcken(dr.Vieleck(v.Punkte())), true
 		}
 	}
 	return o, false

@@ -114,6 +114,8 @@ func (d *Dokument) Speicherbedarf() int64 {
 	for _, o := range d.objekte {
 		if f, ok := o.(Freihand); ok {
 			summe += int64(len(f.Punkte())) * 16
+		} else if v, ok := o.(Vieleck); ok {
+			summe += int64(len(v.Punkte())) * 16
 		}
 	}
 	return summe

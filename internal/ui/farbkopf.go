@@ -438,6 +438,8 @@ func miniArt(w canvas.Werkzeug, art bool) canvas.SchnellArt {
 		return canvas.SchnellPfeil
 	case canvas.WerkzeugEllipse:
 		return canvas.SchnellEllipse
+	case canvas.WerkzeugVieleck:
+		return canvas.SchnellVieleck
 	case canvas.WerkzeugText:
 		return canvas.SchnellText
 	case canvas.WerkzeugSprechblase:

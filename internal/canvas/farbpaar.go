@@ -60,7 +60,7 @@ func StandardPaar(w Werkzeug) (vorn, fuellung color.NRGBA) {
 // fuellWerkzeug meldet, ob ein Werkzeug eine Füllung zeichnet (Kasten, Ellipse, Text).
 func fuellWerkzeug(w Werkzeug) bool {
 	return w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugText || w == WerkzeugSprechblase ||
-		w == WerkzeugStempel || w == WerkzeugSpotlight
+		w == WerkzeugStempel || w == WerkzeugSpotlight || w == WerkzeugVieleck
 }
 
 // SpotlightDunkel ist die Voreinstellung des Abdunkelns: Schwarz mit 50 % Deckkraft (ADR-0053 Punkt 2).
@@ -69,7 +69,7 @@ var SpotlightDunkel = color.NRGBA{A: 128}
 // hatFuellung meldet, ob o eine Füllung hat (Kasten, Text).
 func hatFuellung(o document.Objekt) bool {
 	switch o.(type) {
-	case document.Kasten, document.Text, document.Stempel:
+	case document.Kasten, document.Text, document.Stempel, document.Vieleck:
 		return true
 	}
 	return false
@@ -97,6 +97,11 @@ func objektFarbe(o document.Objekt, f Farbfeld) (color.NRGBA, bool) {
 			return v.Strich.Farbe, true
 		}
 	case document.Kasten:
+		if f == FeldFuellung {
+			return v.Fuellung, true
+		}
+		return v.Strich.Farbe, true
+	case document.Vieleck: // wie der Kasten (ADR-0065 Punkt 5)
 		if f == FeldFuellung {
 			return v.Fuellung, true
 		}
@@ -157,6 +162,13 @@ func UmgefaerbtIn(o document.Objekt, f Farbfeld, c color.NRGBA) document.Objekt 
 			v.Strich.Farbe = c
 		}
 		return v
+	case document.Vieleck:
+		if f == FeldFuellung {
+			v.Fuellung = c
+		} else {
+			v.Strich.Farbe = c
+		}
+		return v
 	case document.Text:
 		if f == FeldFuellung {
 			v.Hintergrund = c
@@ -206,6 +218,9 @@ func Getauscht(o document.Objekt) document.Objekt {
 		return v
 	case document.Kasten:
 		v.Strich.Farbe, v.Fuellung = v.Fuellung, v.Strich.Farbe
+		return v
+	case document.Vieleck:
+		v.Fuellung, v.Strich.Farbe = v.Strich.Farbe, v.Fuellung
 		return v
 	case document.Text:
 		v.Farbe, v.Hintergrund = v.Hintergrund, v.Farbe

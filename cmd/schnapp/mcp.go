@@ -319,7 +319,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"required":["file","target"],"additionalProperties":false}`),
 			Aufruf: an.exportiere},
 		{Name: "annotate", Titel: "Annotate or redact a file",
-			Beschreibung: "Adds arrows, highlighter and freehand strokes, rectangles, ellipses, text, step numbers, stamps and spotlights to a Schnapp file, PNG or JPEG (file, absolute " +
+			Beschreibung: "Adds arrows, highlighter and freehand strokes, rectangles, ellipses, polygons, text, step numbers, stamps and spotlights to a Schnapp file, PNG or JPEG (file, absolute " +
 				"path) and redacts, pixelates or blurs areas (rectangle, ellipse or polygon) for good (blurred text can sometimes be guessed back; redact secrets), " +
 				"then saves like the Schnapp editor: a library screenshot " +
 				"is updated, any other file stays unchanged and the result becomes a new library screenshot. Coordinates " +
@@ -329,21 +329,21 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				"[agents] library = yes.",
 			Eingabe: schema(`{"type":"object","properties":{"file":{"type":"string"},` +
 				`"annotations":{"type":"array","items":{"type":"object","properties":{` +
-				`"type":{"enum":["arrow","highlight","freehand","rect","ellipse","text","step","stamp","spotlight","redact","pixelate","blur"]},` +
+				`"type":{"enum":["arrow","highlight","freehand","rect","ellipse","polygon","text","step","stamp","spotlight","redact","pixelate","blur"]},` +
 				`"stamp":{"enum":["check","cross","warning","info","question","exclamation","star","plus","minus","heart","idea","flag"],"description":"stamp only: the symbol; at is its centre, size its edge length, fill its badge (none: symbol only)"},` +
 				`"from":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
 				`"to":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
 				`"at":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
-				`"points":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":2,"maxItems":4096,"description":"freehand, and highlight instead of from/to: the stroke as a polyline; redact, pixelate, blur instead of from/to: a closed polygon of 3 to 4096 points (nonzero winding), rounded to 1/100 pixel; only pixels whose centre lies inside the rounded polygon are changed (a centre exactly on the outline counts on left and top edges only)"},` +
+				`"points":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":2,"maxItems":4096,"description":"freehand, and highlight instead of from/to: the stroke as a polyline; polygon: its 3 to 1024 corners, closed, taken as given and rounded to 1/100 pixel (filled by nonzero winding, mitred corners); redact, pixelate, blur instead of from/to: a closed polygon of 3 to 4096 points (nonzero winding), rounded to 1/100 pixel; only pixels whose centre lies inside the rounded polygon are changed (a centre exactly on the outline counts on left and top edges only)"},` +
 				`"tip":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2,"description":"text only: makes a speech bubble pointing at this point"},` +
 				`"start_head":{"enum":["triangle","narrow","notched","open","half","dot","diamond","square","bar","none"],"description":"arrow only: head at from (default none)"},` +
 				`"end_head":{"enum":["triangle","narrow","notched","open","half","dot","diamond","square","bar","none"],"description":"arrow only: head at to (default triangle; none at both ends draws a line)"},` +
-				`"line_style":{"enum":["solid","dashed","dotted"],"description":"arrow, highlight, freehand, rect, ellipse and spotlight only (default solid)"},` +
+				`"line_style":{"enum":["solid","dashed","dotted"],"description":"arrow, highlight, freehand, rect, ellipse, polygon and spotlight only (default solid)"},` +
 				`"shape":{"enum":["rect","rectangle","rounded","ellipse"],"description":"redact, pixelate, blur: rect (default) or ellipse inside from..to (every pixel whose centre lies in the ellipse is changed); spotlight: rectangle, rounded or ellipse, shape of the bright area from..to; fill darkens everything outside it (default black at 50 %), color, width and line_style outline it (default none; width and line_style need color); no shadow"},` +
-				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
+				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, polygon, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
 				`"border":{"type":"string","description":"arrow, freehand, text, step: outline around the shape, #RRGGBB or #RRGGBBAA (default none)"},` +
 				`"border_width":{"type":"number","description":"width of the outline in pixels of the visible image (default: automatic, from the line width, text size or radius); needs border"},` +
-				`"rotation":{"type":"number","description":"rect, ellipse, text, step, stamp: rotation in degrees clockwise about the centre of the unrotated shape (text: its box; step: the circle), kept in (-180, 180] at 1/100 degree; a speech bubble tip stays where it is; arrows, highlight and freehand rotate by giving rotated points"},` +
+				`"rotation":{"type":"number","description":"rect, ellipse, text, step, stamp: rotation in degrees clockwise about the centre of the unrotated shape (text: its box; step: the circle), kept in (-180, 180] at 1/100 degree; a speech bubble tip stays where it is; arrows, highlight, freehand and polygons rotate by giving rotated points"},` +
 				`"text":{"type":"string"},"color":{"type":"string","description":"#RRGGBB or #RRGGBBAA"},` +
 				`"fill":{"type":"string","description":"#RRGGBB, #RRGGBBAA or none"},` +
 				`"width":{"type":"number","description":"line width; text: fixed width of a text field (lines wrap, height grows)"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +
@@ -354,7 +354,8 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"allOf":[{"if":{"properties":{"type":{"enum":["redact","pixelate","blur"]}}},` +
 				`"then":{"properties":{"points":{"minItems":3},"shape":{"enum":["rect","rectangle","ellipse"]}}}},` +
 				`{"if":{"properties":{"type":{"const":"spotlight"}}},` +
-				`"then":{"properties":{"shape":{"enum":["rectangle","rounded","ellipse"]}}}}]}}},` +
+				`"then":{"properties":{"shape":{"enum":["rectangle","rounded","ellipse"]}}}},` +
+				`{"if":{"properties":{"type":{"const":"polygon"}}},"then":{"properties":{"points":{"minItems":3,"maxItems":1024}}}}]}}},` +
 				`"required":["file","annotations"],"additionalProperties":false}`),
 			Aufruf: an.beschrifte},
 	}

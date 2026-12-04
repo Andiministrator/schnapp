@@ -530,6 +530,8 @@ func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
 		rand += v.Strich.Breite / 2
 	case document.Lupe: // Rahmen wie beim Kasten (ADR-0033 Punkt 4)
 		rand += 0.5 * v.Strich.Breite
+	case document.Vieleck: // Grenzen tragen Strich und Gehrung schon; starr verschobene Teile an einer Naht ragen darüber
+		rand += document.VieleckGehrungsGrenze * v.Strich.Breite / 2
 	case document.Freihand: // Grenzen tragen die halbe Breite schon; starr verschobene Teile an einer Naht ragen darüber
 		rand += 0.5 * v.Strich.Breite
 	}
@@ -619,6 +621,8 @@ func (z zeichner) objekt(o document.Objekt) error {
 		// seiner Nähe um seinen Versatz verschoben und auf sich beschnitten (strichJeStueck). Über vielen Nähten baut so
 		// kein Bereich den ganzen Pfeil (F-136). Die Köpfe ersetzen die runden Kappen des Schafts (ADR-0021 Nachtrag 19).
 		z.pfeil(v)
+	case document.Vieleck: // ADR-0065 Punkt 2 (vieleck.go)
+		z.vieleck(v)
 	case document.Freihand: // offener Linienzug wie der Pfeilschaft, je Bereich beschnitten (ADR-0049 Punkt 2)
 		if v.Flaeche { // geschlossene Fläche ohne Strich (ADR-0063 Nachtrag 4), je Bereich wie die Ellipse
 			if pts := v.Punkte(); v.Strich.Farbe.A > 0 && len(pts) >= 3 {

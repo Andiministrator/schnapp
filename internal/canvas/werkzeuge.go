@@ -37,6 +37,7 @@ const (
 	WerkzeugWeichzeichnen                 // Rahmen ziehen: Pixel weichzeichnen, endgültig, nicht sicher (ADR-0058)
 	WerkzeugBereich                       // Bereich wählen (Rechteck, Ellipse), dann damit handeln (ADR-0063, bereich.go)
 	WerkzeugLinie                         // Ziehen wie der Pfeil, ohne Spitzen; Umschalt = 45° (ADR-0031 Nachträge 19 und 20)
+	WerkzeugVieleck                       // Klicks setzen Ecken einer geschlossenen Form (ADR-0065, vieleck.go)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -322,7 +323,7 @@ func (s *Sitzung) strichObjekt() (document.Objekt, bool) {
 		return nil, false
 	}
 	switch o.(type) {
-	case document.Pfeil, document.Kasten, document.Lupe, document.Freihand:
+	case document.Pfeil, document.Kasten, document.Lupe, document.Freihand, document.Vieleck:
 		return o, true
 	}
 	return nil, false
@@ -341,6 +342,8 @@ func (s *Sitzung) Breite() float64 {
 	case document.Lupe:
 		return v.Strich.Breite
 	case document.Freihand:
+		return v.Strich.Breite
+	case document.Vieleck:
 		return v.Strich.Breite
 	}
 	return s.Stil.Breite
@@ -395,6 +398,9 @@ func (s *Sitzung) BreiteStufe(dir int) (float64, bool) {
 // mitBreite liefert Pfeil oder Kasten o mit der Strichstärke b; andere Objekte unverändert.
 func mitBreite(o document.Objekt, b float64) document.Objekt {
 	switch v := o.(type) {
+	case document.Vieleck:
+		v.Strich.Breite = b
+		return v
 	case document.Freihand:
 		v.Strich.Breite = b
 		return v
@@ -437,6 +443,8 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 		s.zug = zugNeu
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugWeichzeichnen, WerkzeugZuschneiden, WerkzeugStauchen:
 		s.zug, s.rahmen = zugNeu, false
+	case WerkzeugVieleck: // ein Druck setzt beim Loslassen eine Ecke (ADR-0065 Punkt 3, vieleck.go)
+		s.vieleckDruck(s.start)
 	case WerkzeugStempel: // wie die Nummer: sofort da, Ziehen verschiebt (ADR-0052 Punkt 6)
 		st := s.mitStilSchatten(neuerStempel(s.Stil, q)).(document.Stempel)
 		id, err := s.D.BeginneNeuenZug(st)
@@ -499,6 +507,8 @@ func (s *Sitzung) Voll() Ablehnung {
 	case (s.Werkzeug == WerkzeugFreihand || s.Werkzeug == WerkzeugTextmarker && s.TextmarkerFrei()) &&
 		s.D.FreihandPlatz() < document.MaxFreihandPunkte:
 		return AblehnungFreihand
+	case s.Werkzeug == WerkzeugVieleck && !s.VieleckLaeuft() && s.D.FreihandPlatz() < 3: // Gesamtgrenze mit Freihand (ADR-0065 Punkt 1)
+		return AblehnungFreihand
 	}
 	return AblehnungKeine
 }
@@ -509,6 +519,10 @@ func (s *Sitzung) Abgelehnt() Ablehnung { return s.abgelehnt }
 
 // zieheNeu setzt das neue Objekt auf den Fensterpunkt p. Der Endpunkt bleibt im sichtbaren Bild (F-150).
 func (s *Sitzung) zieheNeu(p document.Punkt) {
+	if s.neuArt == WerkzeugVieleck { // die Ecke des Drucks folgt dem Zeiger (ADR-0065 Punkt 3)
+		s.vieleckZiehen(p)
+		return
+	}
 	a := s.original(s.start)
 	b := s.original(s.Abb.ZuFenster(s.klemmeAnsicht(s.Abb.ZuAnsicht(p))))
 	var o document.Objekt
@@ -722,6 +736,10 @@ func (s *Sitzung) beendeNeu() {
 	}
 	if s.neuArt == WerkzeugSprechblase {
 		s.beendeBlase()
+		return
+	}
+	if s.neuArt == WerkzeugVieleck {
+		s.vieleckLoslassen()
 		return
 	}
 	if s.neuID == 0 {
@@ -968,8 +986,9 @@ func (s *Sitzung) aendereText(f func(string) string) bool {
 // Ein offener Rahmen des Zuschneidens oder Stauchens wird dabei übernommen (ADR-0023 Nachtrag 23): Alles, was eine
 // Eingabe beendet, beendet auch ihn; nur Esc verwirft ihn.
 func (s *Sitzung) TextBestaetigen() bool {
+	v := s.VieleckUebernehmen() // ebenso eine Form im Aufbau des Werkzeugs Vieleck (ADR-0065 Punkt 3)
 	r := s.RahmenUebernehmen()
-	return s.textBestaetigen() || r
+	return s.textBestaetigen() || r || v
 }
 
 // textBestaetigen ist TextBestaetigen ohne den offenen Rahmen (ein Druck auf die Leinwand zieht ihn nach).
@@ -1044,6 +1063,8 @@ func (s *Sitzung) Esc() {
 		s.TextAbbrechen()
 	case s.zug != keinZug:
 		s.Abbrechen()
+	case s.VieleckLaeuft(): // Form im Aufbau verwerfen, das Werkzeug bleibt (ADR-0065 Punkt 3)
+		s.VieleckVerwerfen()
 	case s.RahmenOffen(): // offenen Rahmen des Zuschneidens oder Stauchens verwerfen (ADR-0023 Nachtrag 23)
 		s.RahmenVerwerfen()
 	case s.ber.steht: // Bereich verwerfen, das Werkzeug bleibt (ADR-0063 Punkt 2)
@@ -1062,6 +1083,9 @@ func (s *Sitzung) Enter(umschalt bool) bool {
 	}
 	if s.tb.an { // Bereichsmodus: Enter nimmt das ganze sichtbare Bild (ADR-0035 Punkt 5)
 		return s.TextBereichGanz()
+	}
+	if s.zug == keinZug && s.VieleckLaeuft() { // Enter schließt die Form im Aufbau (ADR-0065 Punkt 3)
+		return s.VieleckSchliessen()
 	}
 	if s.zug == keinZug && s.RahmenUebernehmen() { // ADR-0023 Nachtrag 23
 		return true
@@ -1087,6 +1111,12 @@ func (s *Sitzung) Doppelklick(p document.Punkt) {
 		return
 	}
 	if s.textBereichDruck(p, TastePrimaer) { // im Bereichsmodus beginnt auch der zweite Druck nur einen Zug
+		return
+	}
+	if s.Werkzeug == WerkzeugVieleck && s.zug == keinZug && s.VieleckLaeuft() {
+		// Doppelklick schließt die Form; seine Ecke hat der erste Klick schon gesetzt, sie zählt einmal (ADR-0065 Punkt 3).
+		s.abgelehnt = AblehnungKeine
+		s.VieleckSchliessen()
 		return
 	}
 	s.abgelehnt, s.ersatzArt, s.rahmenZuKlein, s.ansichtMeldung = AblehnungKeine, SchwaerzSchwarz, false, AnsichtKeine

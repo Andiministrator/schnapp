@@ -97,6 +97,13 @@ func eigenschaftWert(o document.Objekt, e Eigenschaft) (any, bool) {
 		case EigStrichart:
 			return v.Strich.Art, true
 		}
+	case document.Vieleck: // ADR-0065 Punkt 5
+		switch e {
+		case EigBreite:
+			return v.Strich.Breite, true
+		case EigStrichart:
+			return v.Strich.Art, true
+		}
 	case document.Lupe:
 		switch e {
 		case EigBreite:

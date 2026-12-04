@@ -1835,6 +1835,14 @@ msgid "Drag to draw an ellipse. Shift: circle."
 msgstr ""
 
 #: internal/ui/editor.go
+msgid "Click to add corners. Double-click, Enter or a click on the first corner closes the shape. Backspace: remove the last corner, Esc: discard."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Click to set the corners of a polygon. Shift: 45° steps."
+msgstr ""
+
+#: internal/ui/editor.go
 msgid "Drag the area to highlight; the rest of the image is darkened. Shift: square or circle."
 msgstr ""
 
@@ -3038,6 +3046,10 @@ msgstr ""
 msgid "Arrow / line"
 msgstr ""
 
+#: internal/ui/hilfe.go
+msgid "Ellipse / polygon"
+msgstr ""
+
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
 msgid "Keyboard shortcuts"
 msgstr ""
@@ -4163,6 +4175,10 @@ msgstr ""
 
 #: internal/ui/werkzeuggruppen.go
 msgid "Ellipse"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Polygon"
 msgstr ""
 
 #: internal/ui/werkzeuggruppen.go

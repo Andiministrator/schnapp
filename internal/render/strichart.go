@@ -53,6 +53,11 @@ func (z zeichner) rahmen(r document.Rechteck, s document.Strich) {
 // musterLinie fügt die Stücke des Musters m zu einem linienStrich zusammen: Zwischen zwei Stücken liegt eine Lücke
 // ohne Teil (strecke −1). So läuft der gemusterte Strich über dieselbe Bereichssuche wie ein voller (strichJeStueckMit).
 func musterLinie(m document.Strichmuster, hw float64) linienStrich {
+	return musterLinieMit(m, hw, false)
+}
+
+// musterLinieMit ist musterLinie; eckig gibt den Strichen über eine Ecke die Gehrung (Vieleck, ADR-0065 Punkt 2).
+func musterLinieMit(m document.Strichmuster, hw float64, eckig bool) linienStrich {
 	var ls linienStrich
 	dazu := func(sub linienStrich) {
 		if len(sub.pts) == 0 {
@@ -76,7 +81,7 @@ func musterLinie(m document.Strichmuster, hw float64) linienStrich {
 		}
 	}
 	for _, z := range m.Striche {
-		sub := zerlegeLinie(z, false, hw, false)
+		sub := zerlegeLinieMit(z, false, hw, false, eckig)
 		if len(sub.pts) >= 2 { // ein Strich ohne Länge ist keiner (keine Scheibe)
 			dazu(sub)
 		}

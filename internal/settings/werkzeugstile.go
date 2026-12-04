@@ -74,6 +74,8 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "width", "line_style", "shape", "shadow_on", "shadow", "more_options"}
 	case ArtEllipse: // wie der Kasten ohne Eckradius (ADR-0047 Punkt 4)
 		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow", "more_options"}
+	case ArtVieleck: // wie die Ellipse (ADR-0065 Punkt 5)
+		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtTextmarker: // wie der Pfeil ohne Köpfe (ADR-0048 Punkt 5), dazu frei oder gerade (ADR-0049 Punkt 5)
 		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow", "more_options"}
 	case ArtFreihand, ArtLinie: // ADR-0049 Punkt 4; die Linie wie der Pfeil ohne Spitzen (ADR-0031 Nachtrag 20 Punkt 3)

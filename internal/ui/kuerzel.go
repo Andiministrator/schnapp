@@ -231,6 +231,7 @@ func tastenTabelle() []taste {
 		wz("F", canvas.WerkzeugFreihand),   // F wie freehand; allein frei, Strg+F sucht in der Bibliothek (ADR-0049 Punkt 4)
 		wz("R", canvas.WerkzeugKasten),
 		wz("E", canvas.WerkzeugEllipse), // E allein war frei, Strg+Umschalt+E ist Export (ADR-0047 Punkt 4)
+		wz("G", canvas.WerkzeugVieleck), // G allein war frei, Strg+G bleibt Gruppieren (ADR-0065 Punkt 3)
 		wz("T", canvas.WerkzeugText),
 		wz("K", canvas.WerkzeugSprechblase), // K wie Kommentar-Blase; frei (ADR-0021 Nachtrag 13 Punkt 5)
 		wz("N", canvas.WerkzeugNummer),

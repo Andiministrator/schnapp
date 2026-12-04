@@ -41,6 +41,11 @@ func (s *schreiber) strichart(st document.Strich) {
 // musterSVG schreibt die Stücke m: Striche als ein Pfad mit geraden Enden und runden Gelenken (wie der Linienstrich
 // des Renderers), Punkte als ein Pfad aus Kreisen vom Durchmesser der Strichstärke.
 func (s *schreiber) musterSVG(m document.Strichmuster, breite float64, farbe color.NRGBA) {
+	s.musterSVGMit(m, breite, farbe, "round")
+}
+
+// musterSVGMit ist musterSVG mit der Art der Gelenke join (miter: Vieleck, ADR-0065 Punkt 6; mit Grenzwert 4).
+func (s *schreiber) musterSVGMit(m document.Strichmuster, breite float64, farbe color.NRGBA, join string) {
 	if len(m.Striche) > 0 {
 		var d strings.Builder
 		for _, z := range m.Striche {
@@ -58,7 +63,10 @@ func (s *schreiber) musterSVG(m document.Strichmuster, breite float64, farbe col
 		s.farbeSVG("stroke", farbe)
 		s.attr("stroke-width", zahl(breite))
 		s.attr("stroke-linecap", "butt")
-		s.attr("stroke-linejoin", "round")
+		s.attr("stroke-linejoin", join)
+		if join == "miter" {
+			s.attr("stroke-miterlimit", zahl(document.VieleckGehrungsGrenze))
+		}
 		s.WriteString(`/>`)
 	}
 	if len(m.Punkte) > 0 {

@@ -255,6 +255,10 @@ type Text struct {
 // Sprechblase dem Wert nach, nicht ihre Adresse: Wer die Spitze ändert, setzt einen neuen Zeiger (auch bei gleichem
 // Punkt), und das darf nicht als Änderung zählen (F-694). Wer Objekte auf Gleichheit prüft, nimmt diese Funktion.
 func Gleich(a, b Objekt) bool {
+	if va, ok := a.(Vieleck); ok { // Ecken dem Wert nach (ADR-0065 Punkt 1)
+		vb, ok := b.(Vieleck)
+		return ok && gleichesVieleck(va, vb)
+	}
 	if fa, ok := a.(Freihand); ok { // Punkte dem Wert nach (ADR-0049 Punkt 1)
 		fb, ok := b.(Freihand)
 		return ok && gleicheFreihand(fa, fb)

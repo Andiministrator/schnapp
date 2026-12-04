@@ -43,9 +43,9 @@ func (d *Dokument) pruefeFreihandStatt(alt, neu []Objekt) error {
 	return nil
 }
 
-// FreihandPunkteGesamt zählt die Punkte aller Freihand-Striche in objekte.
+// FreihandPunkteGesamt zählt die Punkte aller Freihand-Striche und die Ecken aller Vielecke in objekte.
 func FreihandPunkteGesamt(objekte []Objekt) int {
-	n := 0
+	n := vieleckEckenGesamt(objekte) // die Ecken der Vielecke zählen mit (ADR-0065 Punkt 1)
 	for _, o := range objekte {
 		if f, ok := o.(Freihand); ok {
 			n += len(f.Punkte())

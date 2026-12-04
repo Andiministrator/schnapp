@@ -16,7 +16,7 @@ import (
 
 // stilWerkzeuge sind die Werkzeuge mit eigenem Stil, in der Reihenfolge von tools.ini.
 var stilWerkzeuge = []Werkzeug{WerkzeugPfeil, WerkzeugKasten, WerkzeugText, WerkzeugNummer, WerkzeugLupe, WerkzeugEllipse,
-	WerkzeugTextmarker, WerkzeugFreihand, WerkzeugStempel, WerkzeugSpotlight, WerkzeugLinie}
+	WerkzeugTextmarker, WerkzeugFreihand, WerkzeugStempel, WerkzeugSpotlight, WerkzeugLinie, WerkzeugVieleck}
 
 // werkzeugAbschnitt ist der Abschnitt von w in tools.ini.
 func werkzeugAbschnitt(w Werkzeug) string {
@@ -43,6 +43,8 @@ func werkzeugAbschnitt(w Werkzeug) string {
 		return settings.ArtSpotlight
 	case WerkzeugLinie: // ADR-0031 Nachtrag 19 Punkt 4
 		return settings.ArtLinie
+	case WerkzeugVieleck: // ADR-0065 Punkt 5
+		return settings.ArtVieleck
 	}
 	return ""
 }

@@ -64,7 +64,7 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 		if s.Fuellbar() {
 			z = append(z, zeile(FeldFuellung, ZielFuellung, true))
 		}
-	case w == WerkzeugKasten || w == WerkzeugEllipse:
+	case w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugVieleck:
 		// Rand und Füllung nicht beide aus: das Kästchen des letzten sichtbaren ist gesperrt (ADR-0031 Nachtrag 17
 		// Punkt 10 c, Q-6); aus lässt es sich immer wieder einschalten.
 		rand, fl := zeile(FeldVordergrund, ZielRand, true), zeile(FeldFuellung, ZielFuellung, true)

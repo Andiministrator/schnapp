@@ -118,6 +118,8 @@ func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 	case document.Lupe: // Quelle, Ziel oder Verbindungslinie (ADR-0033 Punkt 8)
 		_, ok := lupenTeil(v, p, tol)
 		return ok
+	case document.Vieleck: // mit Füllung innen (Windungszahl), sonst am Strich (ADR-0065 Punkt 2)
+		return v.Fuellung.A > 0 && v.Enthaelt(p) || v.AmStrich(p, tol)
 	case document.Freihand: // auf dem Strich (ADR-0049)
 		pts, hw := v.Punkte(), v.Strich.Breite/2
 		if v.Flaeche { // Fläche (ADR-0063 Nachtrag 4): innen oder am Umriss
@@ -237,6 +239,8 @@ func Verschiebe(o document.Objekt, d document.Punkt) document.Objekt {
 	case document.Stempel:
 		return v.Verschoben(d)
 	case document.Freihand: // ein neuer Zug, der alte gehört dem Rückgängig-Stand
+		return v.Verschoben(d)
+	case document.Vieleck: // ebenso neue Ecken (ADR-0065 Punkt 4)
 		return v.Verschoben(d)
 	case document.Lupe: // beide Rechtecke; einen Teil allein verschiebt zieheLupenTeil
 		v.Quelle = document.Rechteck{Min: v.Quelle.Min.Plus(d), Max: v.Quelle.Max.Plus(d)}

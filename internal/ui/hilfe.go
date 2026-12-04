@@ -143,6 +143,8 @@ var hilfeWerkzeugPaare = map[canvas.Werkzeug]hilfeWerkzeugPaar{
 	canvas.WerkzeugAuswahl: {canvas.WerkzeugBereich, func() string { return i18n.T("Select / area") }}, // ADR-0063 Nachtrag 1
 	// Werkzeug Linie (ADR-0031 Nachtrag 19 Punkt 4): eine Zeile mehr, ein Paar in seiner Gruppe.
 	canvas.WerkzeugPfeil: {canvas.WerkzeugLinie, func() string { return i18n.T("Arrow / line") }},
+	// Werkzeug Vieleck (ADR-0065): eine Zeile mehr, ein Paar in seiner Gruppe.
+	canvas.WerkzeugEllipse: {canvas.WerkzeugVieleck, func() string { return i18n.T("Ellipse / polygon") }},
 }
 
 // hilfeWerkzeugZweite sind die zweiten Werkzeuge der Paare.

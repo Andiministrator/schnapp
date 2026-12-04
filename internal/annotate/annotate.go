@@ -118,6 +118,7 @@ var (
 		"ellipse":   {"from", "to", "color", "fill", "width", "line_style", "shadow", "rotation"},   // ADR-0047 Punkt 7
 		"highlight": {"from", "to", "points", "color", "width", "line_style", "shadow"},             // ADR-0048 Punkt 8, ADR-0049 Punkt 7
 		"freehand":  {"points", "color", "width", "line_style", "shadow", "border", "border_width"}, // ADR-0049 Punkt 7
+		"polygon":   {"points", "color", "fill", "width", "line_style", "shadow"},                   // ADR-0065 Punkt 7
 		"text":      {"at", "text", "size", "color", "fill", "font", "bold", "italic", "underline", "strikethrough", "align", "tip", "width", "shadow", "border", "border_width", "rotation"},
 		"step":      {"at", "color", "radius", "shadow", "border", "border_width", "rotation"},
 		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow", "rotation"},  // ADR-0052 Punkt 8
@@ -129,6 +130,7 @@ var (
 	}
 	pflicht = map[string][]string{
 		"arrow": {"from", "to"}, "rect": {"from", "to"}, "ellipse": {"from", "to"}, "freehand": {"points"},
+		"polygon":   {"points"},
 		"spotlight": {"from", "to"},
 		"text":      {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
 		// redact, pixelate, blur: "from" und "to" oder "points", geprüft in Lies
@@ -573,6 +575,43 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				fh.Mischung = document.MischMultiplizieren
 			}
 			o = fh
+		case "polygon": // ADR-0065 Punkt 7: Ecken übernommen wie gegeben, Stil wie das Rechteck
+			if len(e.Points) < 3 || len(e.Points) > document.MaxVieleckEcken {
+				return erg, f(`"points" needs 3 to %d points`, document.MaxVieleckEcken)
+			}
+			vorn, fuel := canvas.StandardPaar(canvas.WerkzeugVieleck)
+			pts := make([]document.Punkt, len(e.Points))
+			for j := range e.Points {
+				p, err := punkt("points", &e.Points[j])
+				if err != nil {
+					return erg, err
+				}
+				pts[j] = p
+			}
+			if len(document.VieleckOhneDoppel(document.FormAufHundertstel(pts))) < 3 {
+				return erg, f(`"points" needs 3 different points`)
+			}
+			c, err := farbe("color", e.Color, vorn, true)
+			if err != nil {
+				return erg, err
+			}
+			fuellung, err := farbe("fill", e.Fill, fuel, true)
+			if err != nil {
+				return erg, err
+			}
+			breite, err := groesse("width", e.Width, st.Breite)
+			if err != nil {
+				return erg, err
+			}
+			strich := document.Strich{Farbe: c, Breite: breite}
+			if e.LineStyle != nil {
+				art, ok := document.StrichartAus(*e.LineStyle)
+				if !ok {
+					return erg, f(`"line_style" must be one of %s`, namenListe(document.StrichartNamen()))
+				}
+				strich.Art = art
+			}
+			o = document.NeuesVieleck(pts, strich, fuellung)
 		case "arrow", "rect", "ellipse", "highlight", "spotlight":
 			w := canvas.WerkzeugPfeil
 			vorBreite := st.Breite

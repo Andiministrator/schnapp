@@ -37,6 +37,9 @@ func griffZeiger(a GriffArt) ZeigerArt {
 	case GriffAnfang, GriffEnde, GriffBogen, GriffSpitze:
 		return ZeigerGreifen
 	}
+	if _, ok := EckeVon(a); ok { // Ecke eines Vielecks (ADR-0065 Punkt 4)
+		return ZeigerGreifen
+	}
 	return ZeigerStandard
 }
 

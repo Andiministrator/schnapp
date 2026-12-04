@@ -3244,3 +3244,16 @@ msgstr "Auch Ansicht → Werkzeugnamen und «/» unter den Werkzeugen."
 
 msgid "Groups closed here show only their chosen tool; also ▾/▸ in the toolbar."
 msgstr "Hier zugeklappte Gruppen zeigen nur ihr gewähltes Werkzeug; auch ▾/▸ in der Leiste."
+
+# Werkzeug Vieleck (ADR-0065)
+msgid "Polygon"
+msgstr "Vieleck"
+
+msgid "Ellipse / polygon"
+msgstr "Ellipse / Vieleck"
+
+msgid "Click to set the corners of a polygon. Shift: 45° steps."
+msgstr "Klicks setzen die Ecken eines Vielecks. Umschalt: 45°-Schritte."
+
+msgid "Click to add corners. Double-click, Enter or a click on the first corner closes the shape. Backspace: remove the last corner, Esc: discard."
+msgstr "Klicks setzen weitere Ecken. Doppelklick, Enter oder ein Klick auf die erste Ecke schließt die Form. Rücktaste: letzte Ecke weg, Esc: verwerfen."

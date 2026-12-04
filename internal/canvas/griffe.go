@@ -37,6 +37,12 @@ const (
 	GriffSpitze
 )
 
+// GriffEcke ist der Griff der ersten Ecke eines Vielecks; die Ecke i hat GriffEcke + i (ADR-0065 Punkt 4).
+const GriffEcke GriffArt = 1000
+
+// EckeVon liefert die Nummer der Ecke eines Vieleck-Griffs (false für andere Griffe).
+func EckeVon(a GriffArt) (int, bool) { return int(a - GriffEcke), a >= GriffEcke }
+
 // Griff ist ein Griff mit seinem Ort im Original.
 type Griff struct {
 	Art GriffArt
@@ -79,6 +85,13 @@ func Griffe(o document.Objekt) []Griff {
 			{GriffO, document.Pt(r.Max.X, my)}, {GriffSO, r.Max}, {GriffS, document.Pt(mx, r.Max.Y)},
 			{GriffSW, document.Pt(r.Min.X, r.Max.Y)}, {GriffW, document.Pt(r.Min.X, my)},
 		}
+	case document.Vieleck: // ein Punktgriff je Ecke (ADR-0065 Punkt 4)
+		pts := v.Punkte()
+		r := make([]Griff, len(pts))
+		for i, p := range pts {
+			r[i] = Griff{GriffEcke + GriffArt(i), p}
+		}
+		return r
 	case document.Lupe:
 		return lupenGriffe(v)
 	case document.Stempel:
@@ -163,6 +176,10 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 		}
 		v.Bereich = document.R(r.Min, r.Max)
 		return v
+	case document.Vieleck:
+		if i, ok := EckeVon(art); ok {
+			return v.MitEcke(i, p)
+		}
 	case document.Lupe:
 		return zieheLupenGriff(v, art, p, groesseImOriginal)
 	case document.Stempel:

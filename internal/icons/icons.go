@@ -142,6 +142,8 @@ var (
 	Linie   = Symbol{"line", teile(linie(5, 19, 19, 5))}
 	Kasten  = Symbol{"rectangle", rahmen(3, 6, 18, 12)}
 	Ellipse = Symbol{"ellipse", ellipsenRing(12, 12, 9, 6.5, 24)} // ADR-0047
+	// Vieleck: unregelmäßiges Fünfeck mit einer einspringenden Ecke (ADR-0065 Punkt 3).
+	Vieleck = Symbol{"polygon", ring(3, 19, 6, 5, 13, 10, 20, 4, 20, 19)}
 	// Textmarker: schräger Stift mit Keilspitze über einem Balken in Akzentfarbe (ADR-0048).
 	Textmarker = Symbol{"highlighter", teile(ring(11, 11, 17, 5, 21, 9, 15, 15), vieleck(10.5, 12.5, 13.5, 15.5, 10, 19, 7, 16),
 		akzent(flaeche(2, 19.5, 10, 2.5)))}
@@ -263,7 +265,7 @@ var (
 // Gruppen liefert alle Symbole in Gruppen (Musterblatt, Doku, Test).
 func Gruppen() []Gruppe {
 	return []Gruppe{
-		{"tools", []Symbol{Auswahl, Bereich, Pfeil, Linie, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
+		{"tools", []Symbol{Auswahl, Bereich, Pfeil, Linie, Textmarker, Freihand, Kasten, Ellipse, Vieleck, Text, Sprechblase, Nummer, StempelWerkzeug,
 			LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Weichzeichnen, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},

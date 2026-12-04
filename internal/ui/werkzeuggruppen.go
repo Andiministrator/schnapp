@@ -60,7 +60,7 @@ var werkzeugGruppen = [gruppenAnzahl]werkzeugGruppe{
 	{schluessel: "select", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugAuswahl, canvas.WerkzeugBereich}},
 	{schluessel: "lines", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugPfeil, canvas.WerkzeugLinie, canvas.WerkzeugFreihand},
 		abstand: true},
-	{schluessel: "shapes", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugKasten, canvas.WerkzeugEllipse}},
+	{schluessel: "shapes", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugKasten, canvas.WerkzeugEllipse, canvas.WerkzeugVieleck}},
 	{schluessel: "text", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugText, canvas.WerkzeugSprechblase, canvas.WerkzeugTextmarker}},
 	{werkzeuge: []canvas.Werkzeug{canvas.WerkzeugNummer}},
 	{werkzeuge: []canvas.Werkzeug{canvas.WerkzeugStempel}},
@@ -73,7 +73,7 @@ var werkzeugGruppen = [gruppenAnzahl]werkzeugGruppe{
 }
 
 // werkzeugAnzahl ist die Zahl der Werkzeuge (Größe der Felder je Werkzeug).
-const werkzeugAnzahl = int(canvas.WerkzeugLinie) + 1
+const werkzeugAnzahl = int(canvas.WerkzeugVieleck) + 1
 
 // variantenDruckZeit: So lange gedrückt öffnet ein Gruppenknopf seine Varianten (Nachtrag 19 Punkt 2).
 const variantenDruckZeit = 400 * time.Millisecond
@@ -128,6 +128,8 @@ func werkzeugText(w canvas.Werkzeug) string {
 		return i18n.T("Rectangle")
 	case canvas.WerkzeugEllipse:
 		return i18n.T("Ellipse")
+	case canvas.WerkzeugVieleck:
+		return i18n.T("Polygon")
 	case canvas.WerkzeugText:
 		return i18n.T("Text")
 	case canvas.WerkzeugSprechblase:

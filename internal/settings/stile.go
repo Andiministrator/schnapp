@@ -49,6 +49,7 @@ const (
 	ArtStempel     = "stamp"       // ADR-0052 Punkt 7 (nur tools.ini, Schnellstile tragen keinen Stempel)
 	ArtSpotlight   = "spotlight"   // ADR-0053 Punkt 7 (nur tools.ini, Schnellstile tragen kein Spotlight)
 	ArtLinie       = "line"        // Pfeil ohne Spitzen (ADR-0031 Nachträge 19 und 20)
+	ArtVieleck     = "polygon"     // ADR-0065 Punkt 5
 )
 
 // MaxEigeneStile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).
@@ -100,6 +101,8 @@ func schluesselFuer(art string) []string {
 	case ArtPfeil, ArtLupe, ArtTextmarker, ArtFreihand, ArtLinie:
 		return []string{"color", "width", "shadow"}
 	case ArtKasten, ArtEllipse:
+		return []string{"color", "fill", "width", "shadow"}
+	case ArtVieleck: // wie der Kasten (ADR-0065 Punkt 5)
 		return []string{"color", "fill", "width", "shadow"}
 	case ArtText, ArtSprechblase:
 		return []string{"color", "fill", "font", "size", "bold", "italic", "underline", "strike", "align", "shadow"}

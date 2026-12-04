@@ -35,6 +35,7 @@ const (
 	SchnellTextmarker // multiplizierender Pfeil (ADR-0048 Punkt 6)
 	SchnellFreihand   // freier Strich (ADR-0049 Punkt 4); eingebaute Stile = die des Pfeils
 	SchnellLinie      // Pfeil ohne Spitzen (ADR-0031 Nachtrag 20 Punkt 3); eingebaute Stile = die des Pfeils
+	SchnellVieleck    // geschlossene Form (ADR-0065 Punkt 5); eingebaute Stile = die des Kastens
 )
 
 // MaxEigeneSchnellstile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).
@@ -43,7 +44,7 @@ const MaxEigeneSchnellstile = settings.MaxEigeneStile
 // artNamen sind die Abschnittsnamen der Datei, in der Reihenfolge von SchnellArt.
 var artNamen = [...]string{settings.ArtPfeil, settings.ArtKasten, settings.ArtText, settings.ArtSprechblase,
 	settings.ArtNummer, settings.ArtLupe, settings.ArtEllipse, settings.ArtTextmarker,
-	settings.ArtFreihand, settings.ArtLinie}
+	settings.ArtFreihand, settings.ArtLinie, settings.ArtVieleck}
 
 // Schnellstil ist ein Stil einer Objektart. Nicht jedes Feld gilt für jede Art: Pfeil und Lupe Farbe und Breite, Kasten
 // dazu Füllung, Text und Sprechblase Farbe (Schrift), Füllung (Schild), Schrift, Schriftgrad, Stil und Ausrichtung,
@@ -130,6 +131,8 @@ func schnellWerkzeug(a SchnellArt) (Werkzeug, bool) {
 		return WerkzeugFreihand, true
 	case SchnellLinie:
 		return WerkzeugLinie, true
+	case SchnellVieleck:
+		return WerkzeugVieleck, true
 	}
 	return WerkzeugAuswahl, false
 }
@@ -157,6 +160,8 @@ func werkzeugArt(w Werkzeug) (SchnellArt, bool) {
 		return SchnellFreihand, true
 	case WerkzeugLinie:
 		return SchnellLinie, true
+	case WerkzeugVieleck:
+		return SchnellVieleck, true
 	}
 	return 0, false
 }
@@ -169,6 +174,8 @@ func (st Schnellstil) bereinigt() Schnellstil {
 		r.Breite = st.Breite
 	case SchnellKasten, SchnellEllipse:
 		r.Fuellung, r.Breite = st.Fuellung, st.Breite
+	case SchnellVieleck: // wie der Kasten (ADR-0065 Punkt 5)
+		r.Breite, r.Fuellung = st.Breite, st.Fuellung
 	case SchnellText, SchnellSprechblase:
 		r.Fuellung, r.Schriftgrad, r.Schrift = st.Fuellung, st.Schriftgrad, st.Schrift
 		r.Fett, r.Kursiv, r.Unterstrichen, r.Durchgestrichen = st.Fett, st.Kursiv, st.Unterstrichen, st.Durchgestrichen
@@ -188,6 +195,8 @@ func (st Schnellstil) gueltig() bool {
 	switch st.Art {
 	case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand, SchnellLinie:
 		return st.Breite > 0
+	case SchnellVieleck: // ADR-0065 Punkt 5
+		return 0 < st.Breite
 	case SchnellText, SchnellSprechblase:
 		return st.Schriftgrad > 0 && st.Ausrichtung <= document.AusrichtungRechts &&
 			(st.Schrift == "" || fonts.NameGueltig(st.Schrift))
@@ -300,6 +309,8 @@ func EingebauteSchnellstile(a SchnellArt) []Schnellstil {
 	case SchnellSprechblase:
 		quelle = SchnellText
 	case SchnellEllipse:
+		quelle = SchnellKasten
+	case SchnellVieleck: // ADR-0065 Punkt 5
 		quelle = SchnellKasten
 	case SchnellFreihand, SchnellLinie:
 		quelle = SchnellPfeil
@@ -441,6 +452,8 @@ func objektStandOhneSchatten(o document.Objekt) (Schnellstil, bool) {
 			art = SchnellTextmarker
 		}
 		return Schnellstil{Art: art, Farbe: v.Strich.Farbe, Breite: v.Strich.Breite}, true
+	case document.Vieleck:
+		return Schnellstil{Art: SchnellVieleck, Farbe: v.Strich.Farbe, Fuellung: v.Fuellung, Breite: v.Strich.Breite}, true
 	}
 	return Schnellstil{}, false
 }
@@ -542,6 +555,9 @@ func mitSchnellstil(o document.Objekt, st Schnellstil) document.Objekt {
 	case document.Freihand:
 		v.Strich.Farbe, v.Strich.Breite = st.Farbe, st.Breite
 		return v
+	case document.Vieleck: // die Strichart bleibt wie beim Kasten
+		v.Strich.Farbe, v.Fuellung, v.Strich.Breite = st.Farbe, st.Fuellung, st.Breite
+		return v
 	}
 	return o
 }
@@ -574,6 +590,8 @@ func (s *Sitzung) WendeSchnellstilAn(st Schnellstil) bool {
 	s.aendereStil(w, func(z *Stil) {
 		switch st.Art {
 		case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand, SchnellLinie:
+			z.Breite = g.Breite
+		case SchnellVieleck: // ADR-0065 Punkt 5
 			z.Breite = g.Breite
 		case SchnellText, SchnellSprechblase:
 			z.Schriftgrad, z.Schrift = g.Schriftgrad, g.Schrift

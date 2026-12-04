@@ -59,6 +59,13 @@ func neuerLinienStrich(roh []document.Punkt, geschlossen bool, hw float64) linie
 // zerlegeLinie ist neuerLinienStrich; ohne kappen enden offene Züge gerade (Striche eines gestrichelten Strichs, ADR-0021
 // Nachtrag 25): Das Sechseck der ersten und letzten Strecke endet senkrecht am Punkt, gelenk ist dort −1.
 func zerlegeLinie(roh []document.Punkt, geschlossen bool, hw float64, kappen bool) linienStrich {
+	return zerlegeLinieMit(roh, geschlossen, hw, kappen, false)
+}
+
+// zerlegeLinieMit ist zerlegeLinie; eckig setzt an jedes Gelenk statt des Fächers die Gehrung (Viereck aus Punkt, den
+// beiden äußeren Enden und der Spitze), über document.VieleckGehrungsGrenze bzw. an einer Kehrtwende die Abschrägung
+// (Dreieck): der eckige Strich des Vielecks (ADR-0065 Punkt 2). Die Teile bleiben überlappungsfrei wie die Fächer.
+func zerlegeLinieMit(roh []document.Punkt, geschlossen bool, hw float64, kappen, eckig bool) linienStrich {
 	var ls linienStrich
 	if !(hw > 0) {
 		return ls
@@ -196,6 +203,15 @@ func zerlegeLinie(roh []document.Punkt, geschlossen bool, hw float64, kappen boo
 		case b < 0: // Ende: von rechts über vorwärts nach links
 			ls.gelenk[k] = len(ls.teile)
 			ls.teile = append(ls.teile, bogen(p, hw, normale[a].Mal(-hw), normale[a].Mal(hw), math.Pi))
+		case seite[k] != 0 && eckig: // Gehrung bzw. Abschrägung auf der Außenseite (ADR-0065 Punkt 2)
+			o := -seite[k]
+			ecke := []document.Punkt{p, p.Plus(normale[a].Mal(o * hw))}
+			if g := gehrung[k]; 1+math.Cos(knick[k]) >= 1e-9 && g.Laenge() <= document.VieleckGehrungsGrenze*hw*(1+1e-12) {
+				ecke = append(ecke, p.Plus(g.Mal(o)))
+			}
+			ecke = append(ecke, p.Plus(normale[b].Mal(o*hw)))
+			ls.gelenk[k] = len(ls.teile)
+			ls.teile = append(ls.teile, ecke)
 		case seite[k] != 0: // Fächer auf der Außenseite, von der Normalen der vorigen zu der der nächsten Strecke
 			o := -seite[k]
 			f := bogen(p, hw, normale[a].Mal(o*hw), normale[b].Mal(o*hw), knick[k])

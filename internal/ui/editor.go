@@ -1787,11 +1787,13 @@ func (e *editor) leinwand(gtx layout.Context) {
 	// Objekte im Ausschnitt der Ansicht: Was außerhalb liegt, fehlt auch in der gespeicherten Datei (Kritik A-7).
 	bc := clip.Rect(image.Rectangle{Max: e.s.D.Groesse()}).Push(gtx.Ops)
 	e.zeichneObjekte(gtx)
+	e.zeichneVieleckEntwurf(gtx) // Form im Aufbau des Werkzeugs Vieleck (ADR-0065 Punkt 3)
 	e.zeichneNaehte(gtx)
 	bc.Pop()
 	konturEnde()
 	af.Pop()
 	e.zeichneAuswahl(gtx)
+	e.zeichneVieleckEcken(gtx)
 	e.zeichneEbenenZeigen(gtx) // Zeile der Ebenenliste unter dem Zeiger (ADR-0032 Nachtrag 1 Punkt 8)
 	e.zeichneRahmen(gtx)
 	e.zeichneTextBereich(gtx)
@@ -1929,6 +1931,13 @@ func (e *editor) zeiger(gtx layout.Context) {
 		if ok && (pe.Kind == pointer.Move || pe.Kind == pointer.Leave) {
 			// Nur der Zeigerort der Fußzeile; ein Folgebild nur, wenn sich das angezeigte Pixel ändert.
 			if e.merkeZeiger(pe) {
+				gtx.Execute(op.InvalidateCmd{})
+			}
+			if e.s.VieleckLaeuft() { // Gummilinie der Form im Aufbau, mit Umschalt im 45°-Raster (ADR-0065 Punkt 3)
+				e.s.Umschalt = pe.Modifiers.Contain(key.ModShift)
+				alt := pe.Modifiers.Contain(key.ModAlt)
+				e.s.SetzeAlt(alt)
+				e.s.VieleckZeiger(e.zeigerFenster)
 				gtx.Execute(op.InvalidateCmd{})
 			}
 			continue
@@ -2189,6 +2198,8 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 		return // gedreht: dieselben gedrehten Teile wie der Renderer (ADR-0062 Punkt 3, drehung.go)
 	}
 	switch v := o.(type) {
+	case document.Vieleck: // ADR-0065 Punkt 2 (vieleck.go)
+		e.zeichneVieleck(gtx, v, an, vorschau)
 	case document.Freihand: // dieselben Teile wie der Renderer, je Bereich abgespielt (ADR-0049 Punkt 2), gemerkt (F-1038)
 		if v.Flaeche { // geschlossene Fläche ohne Strich (ADR-0063 Nachtrag 4), je Bereich wie die Ellipse
 			if pts := v.Punkte(); v.Strich.Farbe.A > 0 && len(pts) >= 3 {
@@ -3296,6 +3307,9 @@ func (e *editor) tasten(gtx layout.Context) {
 			// Strg+C/X/V gelten dort dem Feld, nie den Objekten der Leinwand (F-986).
 			continue
 		}
+		if k.Name == key.NameDeleteBackward && e.s.VieleckLaeuft() && e.s.VieleckZurueck() {
+			continue // Rücktaste nimmt die letzte Ecke der Form im Aufbau weg (ADR-0065 Punkt 3)
+		}
 		if e.s.TextLaeuft() {
 			// Während der Texteingabe sind Buchstaben Text (kommt als EditEvent), keine Kürzel: Werkzeugtasten aus der
 			// Tabelle, Entf und Tab wirken nicht (Tab: F-153), die Rücktaste löscht im Text. Die Werkzeugtasten kommen aus der Tabelle,
@@ -3593,6 +3607,14 @@ func (e *editor) hinweis() string {
 		return i18n.T("Drag to draw a rectangle. Shift: square.")
 	case canvas.WerkzeugEllipse:
 		return i18n.T("Drag to draw an ellipse. Shift: circle.")
+	case canvas.WerkzeugVieleck: // ADR-0065 Punkt 3
+		if e.s.VieleckLaeuft() {
+			return i18n.T("Click to add corners. Double-click, Enter or a click on the first corner closes the shape. Backspace: remove the last corner, Esc: discard.")
+		}
+		if a := e.s.Voll(); a != canvas.AblehnungKeine {
+			return e.grenzText(a)
+		}
+		return i18n.T("Click to set the corners of a polygon. Shift: 45° steps.")
 	case canvas.WerkzeugSpotlight:
 		if a := e.s.Voll(); a != canvas.AblehnungKeine {
 			return e.grenzText(a)

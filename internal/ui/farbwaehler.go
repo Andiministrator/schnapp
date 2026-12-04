@@ -791,6 +791,8 @@ func farbzielNamen(w canvas.Werkzeug) (vorn, fuellung string) {
 	switch w {
 	case canvas.WerkzeugKasten, canvas.WerkzeugEllipse, canvas.WerkzeugLupe:
 		return farbzielText(canvas.ZielRand), fuellung
+	case canvas.WerkzeugVieleck: // wie der Kasten (ADR-0065 Punkt 5)
+		return farbzielText(canvas.ZielRand), fuellung
 	case canvas.WerkzeugPfeil, canvas.WerkzeugLinie, canvas.WerkzeugFreihand, canvas.WerkzeugTextmarker, canvas.WerkzeugNummer:
 		return fuellung, fuellung
 	case canvas.WerkzeugText, canvas.WerkzeugSprechblase:

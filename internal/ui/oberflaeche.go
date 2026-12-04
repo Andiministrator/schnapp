@@ -417,6 +417,8 @@ func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 		return icons.Kasten
 	case canvas.WerkzeugEllipse:
 		return icons.Ellipse
+	case canvas.WerkzeugVieleck:
+		return icons.Vieleck
 	case canvas.WerkzeugTextmarker:
 		return icons.Textmarker
 	case canvas.WerkzeugFreihand:

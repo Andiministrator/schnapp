@@ -472,6 +472,19 @@ func (e *editor) zeichneMini(gtx layout.Context, st canvas.Schnellstil, r image.
 		p.LineTo(pt(34, 20))
 		paint.FillShape(gtx.Ops, st.Farbe, clip.Stroke{Path: p.End(), Width: max(w, d(10))}.Op())
 		m.Pop()
+	case canvas.SchnellVieleck: // ADR-0065 Punkt 5: Fünfeck mit einspringender Ecke wie das Symbol
+		var p clip.Path
+		p.Begin(gtx.Ops)
+		p.MoveTo(pt(7, 32))
+		for _, q := range [][2]float32{{11, 8}, {21, 17}, {33, 7}, {33, 32}} {
+			p.LineTo(pt(q[0], q[1]))
+		}
+		p.Close()
+		umriss := p.End()
+		if st.Fuellung.A > 0 {
+			paint.FillShape(gtx.Ops, st.Fuellung, clip.Outline{Path: umriss}.Op())
+		}
+		paint.FillShape(gtx.Ops, st.Farbe, clip.Stroke{Path: umriss, Width: w}.Op())
 	case canvas.SchnellEllipse: // ADR-0047 Punkt 5
 		a, b := pt(6, 10), pt(34, 30)
 		oval := clip.Ellipse{Min: image.Pt(int(a.X), int(a.Y)), Max: image.Pt(int(b.X), int(b.Y))}
