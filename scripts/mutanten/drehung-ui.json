@@ -705,5 +705,35 @@
     "alt": "\tif !e.s.DrehungStufe(d) {\n\t\te.drehungAbgelehnt()",
     "neu": "\tif !e.s.DrehungStufe(d) {\n\t\t_ = 0",
     "timeout": "20m"
+  },
+  {
+    "name": "DX13 Texteingabe ohne feste Ecke beim Bestätigen (Netz, F-1398)",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.textNeu && s.textVor != nil {",
+    "neu": "\t\tif false && s.textVor != nil {",
+    "aequivalent": true,
+    "grund": "Netz für künftige Setter: alle Setter der Texteingabe halten die Ecke schon über zugSetzeText (nach F-1398 auch die feste Breite); der Ausgleich beim Bestätigen ändert dann nichts mehr"
+  },
+  {
+    "name": "DX25 feste Breite in der Eingabe an zugSetzeText vorbei (F-1398)",
+    "datei": "internal/canvas/textfeld.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t_ = s.zugSetzeText(t) // gedreht bleibt",
+    "neu": "\t\t_ = s.D.ZugSetze(t) // gedreht bleibt"
+  },
+  {
+    "name": "DV5 gültiges ganzes Ziel beim Verschieben je Achse gekürzt (F-1399)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.drehungSichtbar(o, Verschiebe(o, d)) {\n\t\t\treturn d\n\t\t}",
+    "neu": "\t\tif false && s.drehungSichtbar(o, Verschiebe(o, d)) {\n\t\t\treturn d\n\t\t}"
+  },
+  {
+    "name": "DV6 gültiges ganzes Griffziel je Achse gekürzt (F-1399)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif z := s.zieheGriff(o, art, q); s.drehungSichtbar(o, z) {",
+    "neu": "\t\tif z := s.zieheGriff(o, art, q); false && s.drehungSichtbar(o, z) {"
   }
 ]

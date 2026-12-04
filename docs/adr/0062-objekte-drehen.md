@@ -353,3 +353,19 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
     „Feld am Pfeil nicht bedienbar“ in `TestDreheMenue`.
 12. **Offen:** Griffquadrate selbst gedreht zeichnen (Nachtrag 4 Punkt 11) bleibt offen; sie stehen achsparallel an den
     gedrehten Orten.
+
+## Nachtrag 7 (04.12.2026, Kritik an Teil c): feste Breite in der Eingabe, ganzes Ziel zuerst, Eingabe am Streifen
+
+**Status:** Akzeptiert (Claude Opus 5.5 nach der Kritik von Fable 5.2, Karte #324; F-1398 bis F-1400).
+
+1. **Feste Breite in der Eingabe** (F-1398): „Fixed width“ in der Eingabe eines gedrehten Texts geht wie jeder andere
+   Setter der Eingabe über `zugSetzeText` (Nachtrag 6 Punkt 5 gilt damit ohne Ausnahme). Der Ausgleich beim Bestätigen
+   bleibt als Netz für künftige Setter; der Mutant DX13 ist deshalb gleichwertig.
+2. **Ganzes Ziel zuerst** (F-1399): `begrenzeVerschieben` und `begrenzeGriff` nehmen gedreht ein Ziel, das als Ganzes
+   sichtbar bleibt, unverändert; erst ein ungültiges Ziel wird je Achse und danach gemeinsam gekürzt (Nachtrag 6
+   Punkt 10). Ein schräger Balken an der Bildecke folgt so dem Zeiger entlang seiner Achse.
+3. **Texteingabe gedreht am Streifen** (F-1400, Grenze): Gedreht wird auch der Text in der Eingabe je sichtbarem Bereich
+   beschnitten (Nachtrag 6 Punkt 5); liegt sein Ende in einem gestauchten Streifen, ist das dort Getippte nicht zu
+   sehen und die Einfügemarke steht an der Naht. Ungedreht zeigt der Editor den Text in der Eingabe ungeschnitten
+   (F-752); gedreht würde das die eine Rechnung des Zeichnens (Punkt 3) für die Eingabe aufgeben. Bewusst so gelassen;
+   wer am Streifen tippt, sieht das Ergebnis nach dem Bestätigen bzw. nach „Gestauchtes zurückholen“.

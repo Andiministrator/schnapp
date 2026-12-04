@@ -87,8 +87,8 @@
     "name": "TF14 Kästchen in der Eingabe als eigener Schritt",
     "datei": "internal/canvas/textfeld.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.zug == zugText {\n\t\t_ = s.D.ZugSetze(t)",
-    "neu": "\tif false {\n\t\t_ = s.D.ZugSetze(t)"
+    "alt": "\tif s.zug == zugText {\n\t\t_ = s.zugSetzeText(t)",
+    "neu": "\tif false {\n\t\t_ = s.zugSetzeText(t)"
   },
   {
     "name": "TF15 Leiste ohne Kästchen",

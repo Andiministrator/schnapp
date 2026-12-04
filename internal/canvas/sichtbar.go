@@ -71,7 +71,11 @@ func begrenzeSichtbar(ok func(t float64) bool) float64 {
 func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) document.Punkt {
 	if document.WinkelVon(o) != 0 {
 		// Gedreht zählt das gedrehte Viereck (sichtbarIn, F-1393): je Versuch das verschobene Objekt selbst (nur
-		// Objekte mit Winkel, keine Freihand-Punkte).
+		// Objekte mit Winkel, keine Freihand-Punkte). Ist das ganze Ziel gültig, gilt es, auch wenn eine Achse allein
+		// das Objekt aus dem Bild trüge (Balken schräg an der Bildecke, F-1399).
+		if s.drehungSichtbar(o, Verschiebe(o, d)) {
+			return d
+		}
 		tx := begrenzeSichtbar(func(t float64) bool {
 			x, _ := s.sichtbarIn(Verschiebe(o, document.Pt(d.X*t, 0)))
 			return x
@@ -108,6 +112,12 @@ func (s *Sitzung) begrenzeGriff(o document.Objekt, art GriffArt, q document.Punk
 	for _, g := range Griffe(o) {
 		if g.Art == art {
 			h = g.Ort
+		}
+	}
+	if document.WinkelVon(o) != 0 {
+		// Gedreht: ein als Ganzes gültiges Ziel nicht je Achse kürzen (F-1399, wie begrenzeVerschieben).
+		if z := s.zieheGriff(o, art, q); s.drehungSichtbar(o, z) {
+			return z
 		}
 	}
 	tx := begrenzeSichtbar(func(t float64) bool {

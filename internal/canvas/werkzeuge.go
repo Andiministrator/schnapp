@@ -983,8 +983,8 @@ func (s *Sitzung) textBestaetigen() bool {
 		}
 		s.spitzeStandard = false
 		if !s.textNeu && s.textVor != nil {
-			// Ein gedrehter Text stand während der Eingabe ungedreht; gedreht bleibt die Ecke seines Schilds, wo sie vor
-			// der Eingabe war (F-1385), auch wenn Inhalt, Schriftgrad oder Breite das Schild verändert haben.
+			// Netz: Alle Setter der Eingabe halten die Ecke über zugSetzeText schon beim Ändern (Teil c); ein künftiger
+			// Setter, der daran vorbeigeht, landet hier trotzdem an der Ecke von vor der Eingabe (F-1385, F-1398).
 			if n := document.MitFesterEcke(s.textVor, t); !document.Gleich(n, t) {
 				_ = s.D.ZugSetze(n)
 			}

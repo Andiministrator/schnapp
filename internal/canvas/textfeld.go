@@ -33,7 +33,7 @@ func (s *Sitzung) SchalteFesteBreite() bool {
 		t.BreiteGrenze = s.startBreite(t)
 	}
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(t)
+		_ = s.zugSetzeText(t) // gedreht bleibt die Ecke des Schilds schon in der Eingabe stehen (F-1398)
 		return false
 	}
 	vor := s.D.Stand()
