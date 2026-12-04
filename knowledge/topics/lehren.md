@@ -2100,3 +2100,25 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
   solche Lücken in den Fixes selbst.
 - **Formatversionen sind keine Reservierung** (ADR-0062 Nachtrag 1): Die ADR nannte Version 10, die hatte inzwischen der
   Objektrand. Vor der Umsetzung `FormatVersion` im Code nachsehen, wie die ADR-Nummern.
+
+## Drehen (04.12.2026, Sprint 14, Karte #324, ADR-0062 Nachträge 2 bis 7, F-1373 bis F-1403)
+
+- **Kosten schätzen, wo gefüllt wird** (F-1375, F-1382): Ein gedrehter Text füllte die ganze Zeile je Bereich der
+  Zeilenhülle — bei 45° das ganze Bild —, gezählt war er einmal. Gefüllt wird je Glyphe nur in den berührten Bereichen,
+  gezählt mit der echten Lage jeder Glyphe. Gleich breite Zellen über die Zeile ließen sich mit gestapelten Zeichen
+  ohne Vorschub (kombinierende Marken einer Systemschrift) um das 265-Fache unterlaufen; ein Test braucht dafür eine
+  präparierte Schrift (`fonttest.NullVorschubRoh`).
+- **Transform-Gruppe verrät ihre Mitte** (F-1376): `rotate(W CX CY)` um die Mitte eines verborgenen Schilds trägt mit
+  einem lokalen Dreieck dessen Maße in den Export. Was verborgen ist, schreibt man schon gedreht, ohne Gruppe.
+- **Hülle ist nicht Gestalt** (F-1373, F-1393): Sichtbarkeit und „bleibt greifbar“ über die achsparallele Hülle eines
+  gedrehten Objekts lassen leere Ecken zählen. Gedreht immer das gedrehte Viereck prüfen.
+- **Halbieren setzt eine einzige Grenze voraus** (F-1401): Am Griff klappt ein Objekt über die Gegenkante um und wird
+  wieder gültig; die Gültigkeit entlang des Wegs wechselt mehrfach. Halbierung und „Endpunkt gültig, also fertig“
+  springen dann. Vom Start aus zur ersten ungültigen Stelle suchen (`begrenzeStetig`), erst darin halbieren.
+- **Je Achse gemischt ist nie als Ganzes geprüft** (F-1402): Mehrere gewählt, je Achse das Kleinste — für ein gedrehtes
+  Objekt hat diese Mischung niemand geprüft. Nach dem Mischen für jedes gedrehte noch einmal als Ganzes prüfen.
+- **Ein Fix erzeugt die nächste Lücke**: „ganzes Ziel zuerst“ (F-1399) brachte den Sprung an der Grenze (F-1401) und
+  die Mehrfach-Lücke (F-1402). Der Verify-Lauf nach der Kritik ist kein Formalismus.
+- **Zentrale Ersetzung statt vieler Setter** (F-1385): Feste Ecke eines gedrehten Texts über eine Stelle
+  (`canvas.Sitzung.ersetze`, in der Eingabe `zugSetzeText`); ein Setter, der direkt `D.ZugSetze` ruft (feste Breite,
+  F-1398), fällt sonst durch.
