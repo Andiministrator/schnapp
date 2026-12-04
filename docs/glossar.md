@@ -68,6 +68,7 @@
 | **schnapp-ocr** | Eigenes Hilfsprogramm (Modul `ocr/`): tesseract als WebAssembly mit eingebautem Deutsch und Englisch, springt ein, wenn kein `tesseract` installiert ist; langsamer, eine Sprache je Lauf (ADR-0035 Nachtrag 1). |
 | **Bereichsmodus** | Einmaliger Zustand nach Strg+Umschalt+T: Ziehen wählt den Bereich der Texterkennung, das Werkzeug bleibt. |
 | **Spotlight** | Werkzeug (Taste L): Hervorheben durch Abdunkeln — ein Kasten, dessen Füllung außerhalb seines Umrisses liegt; der Bereich bleibt hell (Rechteck, abgerundet, Ellipse; `Kasten.Aussen`, Format `s:aussen`, ADR-0053). Wirft keinen Schatten. |
+| **Bereich** | Werkzeug (Taste Q, „Area“): ein markierter Teil der Ansicht (Rechteck, Ellipse; Lasso folgt), mit dem man danach handelt — kopieren, ausschneiden, löschen als **Abdeckung** (ein Kasten in der Randfarbe, das Original bleibt), schwärzen, zuschneiden, Text erkennen. Zustand der Sitzung, kein Objekt, nicht gespeichert (ADR-0063). Nicht zu verwechseln mit dem **Bereichsmodus** der Texterkennung (ADR-0035) und mit „Bereich“ als Teil der Ansicht zwischen Nähten (`document.Stuecke`). |
 | **Lupe (Beschriftung)** | Vergrößerter Ausschnitt, neben die Stelle gesetzt. Englisch „Magnifier“; Form von Quelle und Ziel (Oberfläche „Shape“): Rechteck (Voreinstellung), abgerundet, Ellipse (`document.Lupe.Form`, Format `s:form`, ADR-0050). |
 | **Blatt** | Mehrere Bilder auf einer Fläche (Vorher-nachher, Schritt-für-Schritt). |
 | **Zeichenpakete** | Die aus einem Schwesterprojekt übernommenen Go-Pakete `svg`, `raster`, `geo` (ADR-0012). |

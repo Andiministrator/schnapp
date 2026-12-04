@@ -65,3 +65,48 @@ Pixelschnitt.
 ## Fragen an Andi (beantwortet 03.12.2026: „ich folge deiner empfehlung, aber …“)
 1. Taste Q: ja. 2. Kopieren mit Beschriftungen: ja. 3. Entf: löscht als Abdeckung, dazu Ausschneiden (Punkt 3a).
 4. Teil c: ja.
+
+## Nachtrag 1 (04.12.2026, Teil a umgesetzt): Festlegungen bei der Umsetzung
+
+Teil a (Karte #325) steht in `internal/canvas/bereich.go` (Sitzung) und `internal/ui/bereich.go` (Leinwand, Leiste,
+Kontextmenü, Zwischenablage). Was die Entscheidung offen ließ:
+
+1. **Bedienung des Bereichs:** Ziehen im stehenden Bereich verschiebt ihn, auf das gezeigte Bild begrenzt; acht
+   Punktgriffe an Ecken und Kantenmitten des umgebenden Rahmens (auch bei der Ellipse), greifbar innerhalb `Toleranz`
+   (6 Fensterpixel), über die Gegenkante gezogen klappt er um. Ein Klick ohne Ziehen in den Bereich lässt ihn stehen,
+   ein Klick daneben im Bild oder neben das Bild verwirft ihn. Esc im Zug stellt den Bereich von vorher her. Ein
+   Rechtsklick wählt mit dem Werkzeug Bereich keine Objekte (`ohneGriffe` wie Zuschneiden und Stauchen).
+2. **Form:** Die Knöpfe „Shape“ setzen die Form neuer Bereiche und die des stehenden (sein Rahmen bleibt). Die Form ist
+   Zustand der Sitzung, nicht in `tools.ini`; jedes Fenster beginnt mit dem Rechteck.
+3. **Ende des Bereichs:** Werkzeugwechsel, Esc und jede Änderung der Ansicht (`ansichtGeaendert`: Zuschneiden,
+   Stauchen, Rand, deren Rückgängig) verwerfen ihn, weil er in Ansichtskoordinaten steht. Schwärzen, Kopieren,
+   Ausschneiden und Löschen lassen ihn stehen („hier verpixeln, nein doch schwärzen“ geht über Rückgängig und B).
+4. **Ellipse in Teil a:** Schwärzen, Verpixeln, Weichzeichnen sind bei der Ellipse grau mit Erklärung; B, P, U sagen
+   in der Fußzeile, warum nichts geschieht. Kein Ersatz durch den umgebenden Rahmen: mehr zu schwärzen als gewählt
+   überraschte, weniger wäre ein Leck. Teil b bringt die Form an `document.Schwaerzung`.
+5. **Kopieren:** `render.Ansicht` (Beschriftungen und Schwärzungen, ohne Bildeffekte und Ausgabeskala) eines Abzugs in
+   einer Goroutine, beschnitten auf die Ansichtspixel des Bereichs (nach außen gerundet); bei der Ellipse werden Pixel,
+   deren Mitte außerhalb liegt, durchsichtig (ohne Kantenglättung). PNG ohne Metadaten über den Halter wie „Bild
+   kopieren“ (`wlclip.ArtBild`). Ein Bereich im Rand der Leinwand kopiert deren Farbe.
+6. **Text aus dem Bereich:** erkennt den umgebenden Rahmen, auch bei der Ellipse (`ocrStarten` mit den Pixeln des
+   Bereichs).
+7. **Abdeckung (Punkt 3a):** Rechteck nach außen auf ganze Ansichtspixel (deckt jedes angeschnittene Pixel ohne
+   geglättete Kante), Ellipse auf ihrem Rahmen; beides ins Original umgerechnet (`ZuOriginal`, über einer Naht reicht
+   sie in den Streifen). Ohne Rand (Strich 0, durchsichtig), Ebenenname „Erased area“ (übersetzt), nicht ausgewählt.
+   Farbe (`canvas.RandFarbe`): im Ansichtsbild **ohne Objekte** die häufigste Farbe der Pixel, die die Umrisslinie innen
+   berühren (Rechteck: der Pixelring; Ellipse: Punkte auf der Ellipse ein halbes Pixel innen); ganz durchsichtige
+   zählen nicht, keine übrig → Weiß; Gleichstand → kleinerer RGB-Wert; die Abdeckung ist immer deckend. Die Meldung
+   steht nach jedem Löschen, nicht nur dem ersten (ein Hinweis auf Geheimes darf nicht verschwinden).
+8. **Ausschneiden:** wie bei Objekten (F-989) erst nach gelungenem Kopieren und nur, wenn sich der Stand seit dem
+   Auslösen nicht geändert hat; abgedeckt wird der Bereich vom Auslösen, auch wenn er inzwischen verschoben oder
+   verworfen ist. Sonst sagt die Fußzeile, dass nicht gelöscht wurde.
+9. **Menüs und Kürzel:** Das Menü Bearbeiten heißt mit Bereich „Copy area“, „Cut area“, „Delete area“, „Copy text from
+   area“. „Crop to area“, „Redact“, „Pixelate“, „Blur“ stehen in der Leiste und im Kontextmenü, ohne eigenes Kürzel
+   (B, P, U wirken über die Werkzeugtasten). Rechtsklick in den Bereich öffnet sein Menü am Punkt, Umschalt+F10 an
+   seiner Mitte; daneben das Menü des Bilds.
+10. **Leiste „Area“:** Kopf „Tool: Area“, Zeile „Shape“ (Rechteck, Ellipse), darunter acht Knöpfe in zwei Spalten
+    (grau ohne Bereich bzw. mit Grund, Hinweis in der Fußzeile), ein Nebentext.
+11. **Werkzeugleiste und Übersicht:** Knopf nach Auswählen (Symbol `icons.Bereich`), Taste Q. Die Übersicht F1 führt
+    Auswählen und Bereich auf einer Zeile („Select / area — V / Q“), sonst rollte sie im Startfenster (F-705). Drehbücher
+    mit festen Koordinaten der Werkzeugleiste sind nachgezogen.
+12. Mutanten `scripts/mutanten/bereich.json` (BR, BW, BU), Sichtprobe `scripts/drehbuecher/bereich-325.txt`.
