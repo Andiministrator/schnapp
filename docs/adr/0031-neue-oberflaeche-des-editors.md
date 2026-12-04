@@ -868,3 +868,48 @@ Kritik von Claude Fable 5.2 (`tmp/s14/bericht-kritik-223.md`), Nacharbeit und En
    neunzehn Einträge (die Linie ist neu, die Trennstriche ersetzen keine Einträge) und acht Trennstriche, ist also
    länger als vorher. F-1034 ist über das Rollen langer Listen (Karte #426)
    erledigt, nicht über die Gruppen; Nachtrag 20 Punkt 7 nennt die Zahl richtig.
+
+## Nachtrag 22 (04.12.2026): Nachlauf zum Verify an Karte #223 (F-1444 bis F-1447, F-1421, F-1422)
+
+Verify von Claude Fable 5.2 (`tmp/s14/bericht-verify-223.md`), Umsetzung und Entscheidungen von Claude Opus 5.5
+(Karte #439).
+
+1. **Schnellstile am Pfeil ohne Spitzen (F-1444).** Nachtrag 21 Punkt 1 hatte Leiste und `SchnellArt` auf das Werkzeug
+   Pfeil umgestellt, der Stand des Objekts (`objektStand`) trug aber weiter die Art Linie: keine Kachel wurde orange,
+   „+“ legte den Stil unsichtbar unter den Linien ab, beliebig oft. **Entscheidung:** `Sitzung.stand(a)` gibt dem Stand
+   eines gewählten Objekts die Art a; `stilObjekt` liefert das Objekt nur, wenn `werkzeugVon` diese Art ergibt. Damit
+   gelten „passend“, „+“, „doppelt“ und die Grenze von 16 eigenen für die Art, deren Kacheln die Leiste zeigt.
+   `objektStand` selbst bleibt ohne Sitzung (Art nach dem Objekt allein). Test
+   `internal/canvas/pfeil_ohne_spitzen_stile_test.go` (`TestSchnellstilPfeilOhneSpitzen`), Mutanten WL62, WL63.
+2. **Zweige für mehrere gewählte (F-1445).** Der Verify hielt sie mit aktivem Werkzeug Pfeil für unerreichbar. Sie sind
+   erreichbar: Ein Rechtsklick auf ein Mitglied einer Gruppe wählt die ganze Gruppe und lässt das Werkzeug stehen
+   (`KontextBei` → `waehleHaupt` → `waehleGruppe`). Deshalb gibt es Tests statt einer Begründung: In einer Gruppe aus
+   Pfeil ohne Spitzen und Pfeil gilt der Pfeil ohne Spitzen mit Werkzeug Pfeil auch für mehrere als Pfeil — Farbziele
+   heißen nach dem Pfeil, Breite und „More options“ merkt `[arrow]`, Ersatzwerte von Schatten und Rand kommen aus
+   `[arrow]`, ein Schnellstil des Pfeils trifft ihn (`TestPfeilOhneSpitzenInGruppeGiltAlsPfeil`,
+   `TestFarbzielArtPfeilOhneSpitzen`; Mutanten WL64–WL70). Gleichwertig bleibt nur die Stelle in `seitenleisteRoh`,
+   die die Abschnitte mehrerer sammelt (WL71): Pfeil und Linie haben dieselben Abschnitte. In der Oberfläche decken
+   neue Tests den zweiten Rechtsklick während des Speicherns (WL72), Fokus und aktives Werkzeug an einer zugeklappten
+   Gruppe (WL73, WL74) und den leeren Rahmen einer weggerollten Überschrift (WL75), Datei
+   `internal/ui/werkzeuggruppen_nachlauf_test.go`.
+3. **„Tool names“ über Tafel oder Import (F-1446).** `werkzeugleisteUebernehmen` setzt beim Wechsel der Namen Versatz
+   und `aktivGezeigt` zurück wie der Umschalter «/»: Die Leiste beginnt oben und zeigt das aktive Werkzeug. Bleiben die
+   Namen (die Tafel speichert etwas anderes), bleibt der Versatz. Mutant WL76.
+4. **Rechtsklick auf einen Gruppenknopf bei offener Überlagerung der rechten Leiste (F-1447).** Ohne Liste schließt er
+   nur die Überlagerung (Klick daneben); mit offener Liste öffnete er die Varianten und ließ die Überlagerung stehen.
+   **Entscheidung:** Bei stehender Überlagerung gibt es keinen Gruppenknopf unter dem Zeiger (`gruppenKnopfBei` wie
+   hinter Bibliothek, Tafel, Übersicht): Ein Rechtsklick dort schließt die offene Liste bzw. die Überlagerung und
+   öffnet keine Varianten. Erst der nächste Rechtsklick tut es. Mutant WL77 (WL60 nachgezogen).
+5. **Schwelle der rechten Leiste (F-1421).** `seitePasst` rechnet weiter mit der eingeklappten Werkzeugleiste
+   (52 dp, Schwelle 752 dp), nicht mit 164 dp. **Begründung:** Die Schwelle ist eine feste Fensterbreite; hinge sie an
+   „Tool names“, wechselte das Ausklappen zugleich die rechte Leiste zwischen angedockt und Überlagerung — zwei
+   Umbauten auf einen Klick, und das Zurückklappen holte die Leiste unerwartet zurück. Wer die Namen ausklappt, gibt
+   der Leiste bewusst Breite; im schmalsten angedockten Fenster (752 dp) bleiben 288 dp Leinwand, und die rechte Leiste
+   lässt sich mit Strg+Umschalt+B einklappen. `seitePasst` bleibt eine Funktion ohne Editor (neun Aufrufer).
+6. **Varianten per Tastatur (F-1422).** Umschalt+F10 an einem Gruppenknopf mit Fokus öffnet seine Varianten per Taste
+   (erster Eintrag mit Fokus, Pfeile und Enter wählen, Esc gibt den Fokus an den Knopf zurück) — wie das Kontextmenü
+   per Taste, denn die Liste ist das Kontextmenü des Knopfs. An Knöpfen ohne Varianten (Nummer, Stempel) und
+   ausgeklappt (die Varianten stehen dann als Zeilen da) bleibt Umschalt+F10 beim Kontextmenü der Leinwand. Pfeil ↓ ist
+   verworfen: In der Leiste ist er keine übliche Taste, und die Kürzel wählen jede Variante ohnehin direkt
+   (Nachtrag 20). Die Übersicht F1 bekommt keine Zeile (Umschalt+F10 steht dort als Kontextmenü). Tests
+   `TestVariantenPerTaste`, Mutanten WL78–WL80, KV15 nachgezogen.

@@ -3225,8 +3225,9 @@ func (e *editor) tasten(gtx layout.Context) {
 			continue
 		}
 		if k.Name == key.NameF10 && k.Modifiers.Contain(key.ModShift) && !e.menue.offen && !e.bibl.offen {
-			// Kontextmenü der Vorschau mit Fokus in der Leiste, sonst der Auswahl (ADR-0038 Punkt 6)
-			if !e.vorschauKontextPerTaste(gtx) {
+			// Varianten des Gruppenknopfs mit Fokus (ADR-0031 Nachtrag 22 Punkt 6), sonst das Kontextmenü der Vorschau
+			// mit Fokus in der Leiste, sonst der Auswahl (ADR-0038 Punkt 6)
+			if !e.variantenPerTaste(gtx) && !e.vorschauKontextPerTaste(gtx) {
 				e.kontextPerTaste()
 			}
 			continue

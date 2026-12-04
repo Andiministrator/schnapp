@@ -248,8 +248,8 @@
     "name": "KV15 Umschalt+F10 an der Leiste öffnet das Bildmenü",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif !e.vorschauKontextPerTaste(gtx) {\n\t\t\t\te.kontextPerTaste()\n\t\t\t}",
-    "neu": "\t\t\te.kontextPerTaste()"
+    "alt": "\t\t\tif !e.variantenPerTaste(gtx) && !e.vorschauKontextPerTaste(gtx) {\n\t\t\t\te.kontextPerTaste()\n\t\t\t}",
+    "neu": "\t\t\tif !e.variantenPerTaste(gtx) {\n\t\t\t\te.kontextPerTaste()\n\t\t\t}"
   },
   {
     "name": "KV16 Umschalt+F10 im Suchfeld",

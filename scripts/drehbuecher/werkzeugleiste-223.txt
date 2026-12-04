@@ -1,4 +1,4 @@
-# Sichtprobe ADR-0031 Nachträge 19 bis 21 (Karte #223): Werkzeugleiste mit neun Gruppenknöpfen, Varianten per
+# Sichtprobe ADR-0031 Nachträge 19 bis 22 (Karten #223, #439): Werkzeugleiste mit neun Gruppenknöpfen, Varianten per
 # Rechtsklick und langem Druck, neue Variante Linie (I), ausgeklappt mit Namen und Kürzeln.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/werkzeugleiste-223.txt --bild scripts/drehbuecher/testbild-1200x800.png --zeit 120
 # Bei 1600 × 1000, Skala 1, rechte Leiste offen. Gruppenknöpfe x 6–46, y: Auswählen 38, Linie/Pfeil 90, Form 134,
@@ -22,6 +22,9 @@
 #  10 Überschrift Lupe zugeklappt (▸), rechts daneben die Lupe mit M; die Gruppen darunter rücken hoch.
 #  11 «/» wieder: neun Knöpfe; F1-Übersicht passt ins Fenster (Zeile „Arrow / line A / I“).
 #  12 Menü Werkzeuge: die Gruppen mit Trennstrichen, je Eintrag Symbol, Name, Kürzel; Linie grün.
+#  13 Tab von der Leinwand bis zum Knopf Lupe (14-mal, Fokusring am Knopf), Umschalt+F10: Liste der Lupe per Taste,
+#     erster Eintrag mit Fokus (Nachtrag 22 Punkt 6).
+#  14 Pfeil ↓, Enter: Spotlight gewählt, der Knopf Lupe zeigt das Spotlight, grün.
 warte 1500
 zeiger 26 110
 warte 400
@@ -79,3 +82,45 @@ klick 336 15
 warte 400
 foto 12-menue-werkzeuge
 taste Esc
+warte 300
+klick 800 500
+warte 300
+taste Esc
+warte 200
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+taste Tab
+warte 80
+warte 300
+taste Umschalt+F10
+warte 400
+foto 13-varianten-per-taste
+taste Runter
+warte 200
+taste Enter
+warte 400
+foto 14-spotlight

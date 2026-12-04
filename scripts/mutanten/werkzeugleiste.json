@@ -350,8 +350,8 @@
     "name": "WL50 Ausklappen rollt nicht zurück",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "\te.wl.rollen, e.wl.rest = 0, 0\n",
-    "neu": ""
+    "alt": "e.wl.namen = !e.wl.namen\n\te.wl.rollen, e.wl.rest = 0, 0\n",
+    "neu": "e.wl.namen = !e.wl.namen\n"
   },
   {
     "name": "WL51 Bildgröße-Einträge immer an",
@@ -420,8 +420,8 @@
     "name": "WL60 Gruppenknopf auch hinter Ansicht und Tafel",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen {",
-    "neu": "if e.wl.namen {"
+    "alt": "if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen || e.seiteUeber {",
+    "neu": "if e.wl.namen || e.seiteUeber {"
   },
   {
     "name": "WL61 langer Druck öffnet auch neben dem Knopf",
@@ -429,5 +429,140 @@
     "paket": "./internal/ui",
     "alt": "if c.Hovered() && an() {",
     "neu": "if an() {"
+  },
+  {
+    "name": "WL62 Stand des Objekts mit der Art des Objekts statt des Werkzeugs",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "st, ok := objektStand(o)\n\t\tst.Art = a\n",
+    "neu": "st, ok := objektStand(o)\n"
+  },
+  {
+    "name": "WL63 Schnellstil trifft den Pfeil ohne Spitzen nicht (stilObjekt)",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif w, ok := s.werkzeugVon(o); ok {\n\t\tif wa, ok := werkzeugArt(w); ok && wa == a {",
+    "neu": "\tif w, ok := objektWerkzeug(o); ok {\n\t\tif wa, ok := werkzeugArt(w); ok && wa == a {"
+  },
+  {
+    "name": "WL64 Schatten-Ersatz mehrerer aus der Linie",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "w, _ := s.werkzeugVon(o)",
+    "neu": "w, _ := objektWerkzeug(o)"
+  },
+  {
+    "name": "WL65 Farbziel mehrerer nach der Linie",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "ow, ok := s.werkzeugVon(o)",
+    "neu": "ow, ok := objektWerkzeug(o)"
+  },
+  {
+    "name": "WL66 Farbziel eines Pfeils ohne Spitzen nach der Linie",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.werkzeugVon(o)",
+    "neu": "return objektWerkzeug(o)"
+  },
+  {
+    "name": "WL67 Randfarbe mehrerer aus der Linie",
+    "datei": "internal/canvas/farbziele.go",
+    "paket": "./internal/canvas",
+    "alt": "w, _ := s.werkzeugVon(o)",
+    "neu": "w, _ := objektWerkzeug(o)"
+  },
+  {
+    "name": "WL68 Änderung mehrerer merkt die Linie",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "w, ok := s.werkzeugVon(o)",
+    "neu": "w, ok := objektWerkzeug(o)"
+  },
+  {
+    "name": "WL69 Schnellstil mehrerer übergeht den Pfeil ohne Spitzen",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "if ow, ok := s.werkzeugVon(o); !ok",
+    "neu": "if ow, ok := objektWerkzeug(o); !ok"
+  },
+  {
+    "name": "WL70 „More options“ mehrerer merkt die Linie",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "if w, ok := s.werkzeugVon(g); ok {",
+    "neu": "if w, ok := objektWerkzeug(g); ok {"
+  },
+  {
+    "name": "WL71 Abschnitte mehrerer nach der Linie",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "if gw, ok := s.werkzeugVon(g); ok {",
+    "neu": "if gw, ok := objektWerkzeug(g); ok {",
+    "aequivalent": true,
+    "grund": "Pfeil und Linie haben dieselben Abschnitte (Strich, Pfeil-Stil); die Spitze bleibt der Hauptauswahl"
+  },
+  {
+    "name": "WL72 zweiter Rechtsklick ohne Sperre",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "if !eigene && an() {",
+    "neu": "if !eigene {"
+  },
+  {
+    "name": "WL73 Fokus an der gezeigten Variante einer zugeklappten Gruppe rollt nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "case z.kopf && l.zu[z.g] && gtx.Focused(&l.zeile[e.gezeigteVariante(z.g)]):",
+    "neu": "case false && z.kopf && l.zu[z.g] && gtx.Focused(&l.zeile[e.gezeigteVariante(z.g)]):"
+  },
+  {
+    "name": "WL74 aktives Werkzeug in zugeklappter Gruppe rollt nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if (!z.kopf && z.w == w) || (z.kopf && l.zu[z.g] && e.gezeigteVariante(z.g) == w) {",
+    "neu": "if !z.kopf && z.w == w {"
+  },
+  {
+    "name": "WL75 weggerollte Überschrift behält ihren Rahmen",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tl.kopfRahmen[z.g] = image.Rectangle{}\n",
+    "neu": ""
+  },
+  {
+    "name": "WL76 Übernahme der Namen rollt nicht zum aktiven Werkzeug",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if e.wl.namen != namen {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WL77 Varianten über der Überlagerung der rechten Leiste",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "|| e.wl.namen || e.seiteUeber {",
+    "neu": "|| e.wl.namen {"
+  },
+  {
+    "name": "WL78 Umschalt+F10 am Gruppenknopf öffnet das Kontextmenü",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "if !e.variantenPerTaste(gtx) && !e.vorschauKontextPerTaste(gtx) {",
+    "neu": "if !e.vorschauKontextPerTaste(gtx) {"
+  },
+  {
+    "name": "WL79 Umschalt+F10 auch an Knöpfen ohne Varianten",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if mehrereVarianten(g) && gtx.Focused(e.gruppenKnopf(g)) {",
+    "neu": "if gtx.Focused(e.gruppenKnopf(g)) {"
+  },
+  {
+    "name": "WL80 Varianten per Taste wie per Maus geöffnet",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "e.variantenOeffnen(g, true)",
+    "neu": "e.variantenOeffnen(g, false)"
   }
 ]

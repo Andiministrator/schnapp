@@ -254,11 +254,16 @@ func (e *editor) werkzeugleisteLaden() {
 }
 
 // werkzeugleisteUebernehmen setzt Namen und offene Gruppen aus t, wenn die Tafel oder ein Import sie geändert hat;
-// die gezeigten Varianten bleiben.
+// die gezeigten Varianten bleiben. Klappt das die Leiste aus oder ein, beginnt sie oben und zeigt das aktive Werkzeug
+// wie der Umschalter «/» (ADR-0031 Nachtrag 22 Punkt 3, F-1446).
 func (e *editor) werkzeugleisteUebernehmen(t settings.Werkzeugleiste) {
-	gezeigt := e.wl.gezeigt
+	gezeigt, namen := e.wl.gezeigt, e.wl.namen
 	e.wl.grundstellung(t)
 	e.wl.gezeigt = gezeigt
+	if e.wl.namen != namen {
+		e.wl.rollen, e.wl.rest = 0, 0
+		e.wl.aktivGezeigt = false
+	}
 }
 
 // merkeWerkzeugleiste schreibt einen Schlüssel von [toolbar] (Nachtrag 20 Punkt 5); im Drehbuch-Lauf nichts, sonst
@@ -430,9 +435,11 @@ func (e *editor) langerGruppenDruck(gtx layout.Context, g int, an func() bool) {
 }
 
 // gruppenKnopfBei liefert den Gruppenknopf mit Varianten unter q (Fenster; eingeklappte Leiste, letztes Bild).
-// Hinter der Bibliothek, der Tafel und der Übersicht liegt keiner (die Lagen stammen dann von früher).
+// Hinter der Bibliothek, der Tafel und der Übersicht liegt keiner (die Lagen stammen dann von früher). Steht die rechte
+// Leiste als Überlagerung, schließt ein Klick daneben nur sie, auch auf einem Gruppenknopf; ein Rechtsklick dort öffnet
+// dann auch aus einer offenen Liste keine Varianten (ADR-0031 Nachtrag 22 Punkt 4, F-1447).
 func (e *editor) gruppenKnopfBei(q image.Point) (int, bool) {
-	if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen {
+	if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen || e.seiteUeber {
 		return 0, false
 	}
 	for g, r := range e.wl.knopfRahmen {
@@ -441,6 +448,22 @@ func (e *editor) gruppenKnopfBei(q image.Point) (int, bool) {
 		}
 	}
 	return 0, false
+}
+
+// variantenPerTaste öffnet per Umschalt+F10 die Varianten des Gruppenknopfs mit Fokus, wie das Kontextmenü per Taste
+// (ADR-0031 Nachtrag 22 Punkt 6, F-1422); Esc gibt den Fokus an den Knopf zurück. Liefert, ob ein Gruppenknopf mit
+// Varianten den Fokus hatte (ohne Varianten gilt Umschalt+F10 dort wie sonst dem Kontextmenü).
+func (e *editor) variantenPerTaste(gtx layout.Context) bool {
+	if e.wl.namen { // ausgeklappt stehen die Varianten als Zeilen da
+		return false
+	}
+	for g := range werkzeugGruppen {
+		if mehrereVarianten(g) && gtx.Focused(e.gruppenKnopf(g)) {
+			e.variantenOeffnen(g, true)
+			return true
+		}
+	}
+	return false
 }
 
 // variantenOeffnen öffnet die Liste der Varianten der Gruppe g rechts neben ihrem Knopf.

@@ -446,7 +446,12 @@ func objektStandOhneSchatten(o document.Objekt) (Schnellstil, bool) {
 // die des Werkzeugs (sein Farbpaar und seine Maße).
 func (s *Sitzung) stand(a SchnellArt) (Schnellstil, bool) {
 	if o, ok := s.stilObjekt(a); ok {
-		return objektStand(o)
+		// Die Art ist die des Werkzeugs, dem das Objekt gilt (werkzeugVon), nicht die des Objekts allein: Mit aktivem
+		// Werkzeug Pfeil ist ein Pfeil ohne Spitzen ein Pfeil, objektStand nennt ihn Linie (ADR-0031 Nachtrag 22
+		// Punkt 1, F-1444). stilObjekt liefert o nur, wenn diese Art a ist.
+		st, ok := objektStand(o)
+		st.Art = a
+		return st, ok
 	}
 	w, ok := schnellWerkzeug(a)
 	if !ok {
