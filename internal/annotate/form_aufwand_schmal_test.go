@@ -114,3 +114,67 @@ func TestFormAbbruchZwischenDenDurchgaengen(t *testing.T) {
 		t.Error("trotz Abbruch geschwärzt")
 	}
 }
+
+// F-1459 (Kritik #325c K-1): Leere Splitter mit großer Hülle kosten bei blur und pixelate nicht je Eintrag die
+// Hüllfläche: Die Leer-Prüfung kommt vor der Mindestgröße an der Form, und deren Aufwand (Hüllfläche) zählt in der
+// Vorprüfung gegen MaxFormAufwand. 200 Einträge enden unter 1 s mit einem Fehler, nichts geschwärzt.
+func TestFormLeereSplitterKosten(t *testing.T) {
+	const s = 4000
+	for _, typ := range []string{"redact", "blur", "pixelate"} {
+		l := make([]string, 200)
+		for i := range l {
+			l[i] = `{"type":"` + typ + `","points":[[0.6,0.8],[3999.2,3999.4],[3999.2,3999.4001]]}`
+		}
+		d := dokument(t, s, s)
+		t0 := time.Now()
+		_, err := Wende(context.Background(), d, lies(t, `{"annotations":[`+strings.Join(l, ",")+`]}`))
+		dt := time.Since(t0)
+		if err == nil || d.Geschwaerzt() {
+			t.Fatalf("%s: kein Fehler oder geschwärzt (%v)", typ, err)
+		}
+		// Schwärzen misst keine Mindestgröße: leer. Verpixeln und Weichzeichnen zählen die Hüllfläche: zu teuer.
+		if want := map[bool]string{true: "no pixel centre", false: "too costly"}[typ == "redact"]; !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v, erwartet %q", typ, err, want)
+		}
+		if dt > time.Second {
+			t.Errorf("%s × 200: %v, erwartet unter 1 s", typ, dt)
+		}
+		t.Logf("%s × 200: %v, %v", typ, dt, err)
+	}
+}
+
+// F-1459: Unter der Grenze (100 Einträge) kommt die Leer-Prüfung vor der Mindestgröße: Die Liste endet sofort mit
+// „contains no pixel centre“, ohne je Eintrag die Hüllfläche zu maskieren.
+func TestFormLeerVorMindestgroesse(t *testing.T) {
+	const s = 4000
+	l := make([]string, 100)
+	for i := range l {
+		l[i] = `{"type":"blur","points":[[0.6,0.8],[3999.2,3999.4],[3999.2,3999.4001]]}`
+	}
+	d := dokument(t, s, s)
+	t0 := time.Now()
+	_, err := Wende(context.Background(), d, lies(t, `{"annotations":[`+strings.Join(l, ",")+`]}`))
+	dt := time.Since(t0)
+	if err == nil || !strings.Contains(err.Error(), "no pixel centre") {
+		t.Fatalf("Fehler %v", err)
+	}
+	if dt > 500*time.Millisecond {
+		t.Errorf("blur × 100 leer: %v, erwartet unter 0,5 s", dt)
+	}
+}
+
+// F-1415 über --annotate (eine Rechnung mit dem Editor, SchwaerzForm/formStaerke): Ein 3 px breites, schräges Band mit
+// großer Hülle wird bei blur und pixelate geschwärzt, nicht weichgezeichnet bzw. verpixelt.
+func TestFormDuennesBandWirdSchwarz(t *testing.T) {
+	for _, typ := range []string{"blur", "pixelate"} {
+		d := dokument(t, 240, 100)
+		_, err := Wende(context.Background(), d, lies(t,
+			`{"annotations":[{"type":"`+typ+`","points":[[10,10],[210,70],[210,73],[10,13]]}]}`))
+		if err != nil {
+			t.Fatalf("%s: %v", typ, err)
+		}
+		if c := d.Original().NRGBAAt(110, 41); c != schwarz {
+			t.Errorf("%s: Band nicht schwarz: %v", typ, c)
+		}
+	}
+}

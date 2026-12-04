@@ -1046,8 +1046,8 @@
     "name": "BR101 Abdeckung nur des ersten Teils",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tfor _, t := range teile {\n\t\to, g := s.abdeckung(t, farbe, name)",
-    "neu": "\tfor _, t := range teile[:1] {\n\t\to, g := s.abdeckung(t, farbe, name)"
+    "alt": "\tfor _, t := range teile {\n\t\t// Auch ein Teil ganz im Rand",
+    "neu": "\tfor _, t := range teile[:1] {\n\t\t// Auch ein Teil ganz im Rand"
   },
   {
     "name": "BR102 Formwechsel formt mehrteiligen um",
@@ -1216,5 +1216,54 @@
     "paket": "./internal/canvas",
     "alt": "\tif !ok || istFlaeche(o) { // eine Freihand-Fläche",
     "neu": "\tif !ok { // eine Freihand-Fläche"
+  },
+  {
+    "name": "BR117 Randfarbe nur des ersten Teils (F-1463)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tfor _, t := range b.Einzelteile() {\n\t\trandZaehlen(bild, t, zahl)",
+    "neu": "\tfor _, t := range b.Einzelteile()[:1] {\n\t\trandZaehlen(bild, t, zahl)"
+  },
+  {
+    "name": "BR118 Freihand-Platz je Teil statt in Summe (F-1463)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "if summe += n; n > document.MaxFreihandPunkte",
+    "neu": "if summe = n; n > document.MaxFreihandPunkte"
+  },
+  {
+    "name": "BU52 Strg+D ohne Sperre (F-1461)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "if !e.doppelnGesperrt() { // gehaltenes",
+    "neu": "if true { // gehaltenes"
+  },
+  {
+    "name": "BU53 Ausschnitt setzt keine Sperre (F-1461)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ber.doppelnSperre = ausschnittUhr() // ein gehaltenes",
+    "neu": "\t_ = ausschnittUhr // ein gehaltenes"
+  },
+  {
+    "name": "BU54 Loslassen hebt die Sperre nicht auf (F-1461)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "if ok && k.State == key.Release && k.Name == \"D\" {",
+    "neu": "if false && ok && k.State == key.Release && k.Name == \"D\" {"
+  },
+  {
+    "name": "BU55 Sperre ohne Frist (F-1461)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif jetzt.Sub(t) > doppelnSperrfrist {",
+    "neu": "\tif false && jetzt.Sub(t) > doppelnSperrfrist {"
+  },
+  {
+    "name": "BU56 Sperre nicht verlängert (F-1461)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ber.doppelnSperre = jetzt\n\treturn true",
+    "neu": "\treturn true"
   }
 ]

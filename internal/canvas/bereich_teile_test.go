@@ -599,3 +599,83 @@ func TestBereichTeileMindestgroesse(t *testing.T) {
 		t.Errorf("Balken nicht geschwärzt: %v", c)
 	}
 }
+
+// F-1463 (Kritik #325c V-1, [S]-Pfad): Die Mindestgröße an der Form misst nur den Bildanteil der Ansicht. Ein großer
+// Teil ganz im Leinwandrand macht zwei 6 px breite Balken im Bild nicht dick genug zum Weichzeichnen: geschwärzt.
+func TestBereichMindestgroesseNurImBild(t *testing.T) {
+	s := buntSitzung(t, 120, 80)
+	if err := s.D.SetzeZuschnitt(image.Rect(-50, 0, 120, 80)); err != nil { // 50 px Rand links
+		t.Fatal(err)
+	}
+	ziehe(s, document.Pt(0, 10), document.Pt(45, 70))    // ganz im Rand
+	strgZug(s, document.Pt(60, 10), document.Pt(66, 70)) // im Bild, 6 px breit
+	strgZug(s, document.Pt(90, 10), document.Pt(96, 70))
+	if b, _ := s.Bereich(); len(b.Teile) != 3 {
+		t.Fatalf("Teile %+v", b)
+	}
+	if g := s.BereichSchwaerzen(SchwaerzWeich); g != BereichGeht {
+		t.Fatal(g)
+	}
+	if a, ok := s.NimmErsetzt(); !ok || a != SchwaerzWeich {
+		t.Errorf("nicht geschwärzt statt weichgezeichnet: %v %v", a, ok)
+	}
+	if c := s.D.Ansichtsbild().NRGBAAt(63, 40); c != Schwaerzfarbe {
+		t.Errorf("Balken nicht schwarz: %v", c)
+	}
+}
+
+// F-1463: Die Randfarbe zählt am Rand aller Teile: ein kleiner Teil auf Grau, ein großer auf Blau — die Abdeckung ist
+// blau.
+func TestRandFarbeAllerTeile(t *testing.T) {
+	bild := image.NewNRGBA(image.Rect(0, 0, 200, 100))
+	grau, blau := color.NRGBA{R: 0x80, G: 0x80, B: 0x80, A: 0xFF}, color.NRGBA{B: 0xFF, A: 0xFF}
+	for y := range 100 {
+		for x := range 200 {
+			c := grau
+			if x >= 50 {
+				c = blau
+			}
+			bild.SetNRGBA(x, y, c)
+		}
+	}
+	b := vereinigt(Bereich{Rahmen: rechteck(10, 10, 20, 20)}, Bereich{Rahmen: rechteck(60, 10, 190, 90)})
+	if c := RandFarbe(bild, b); c != blau {
+		t.Errorf("Randfarbe %v, Soll Blau", c)
+	}
+}
+
+// F-1463: Der Platz der Freihand-Punkte gilt für alle Lasso-Teile zusammen: Jeder Teil passt allein, beide zusammen
+// nicht — Abdecken ist grau (zu verwinkelt), statt erst beim Anlegen zu scheitern.
+func TestBereichAbdeckenFreihandSumme(t *testing.T) {
+	s := bereichSitzung(t, 100, 80)
+	voll := make([]document.Punkt, document.MaxFreihandPunkte)
+	for i := range voll {
+		voll[i] = document.Pt(float64(i%90)+1, float64(i%70)+1)
+	}
+	for s.D.FreihandPlatz() >= len(voll)+3500 {
+		if _, err := s.D.Hinzufuegen(document.NeuerFreihand(voll, document.Strich{Breite: 1})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if rest := s.D.FreihandPlatz() - 3500; rest >= 2 { // Platz genau auf 3500 bringen
+		if _, err := s.D.Hinzufuegen(document.NeuerFreihand(voll[:rest], document.Strich{Breite: 1})); err != nil {
+			t.Fatal(err)
+		}
+	}
+	platz := s.D.FreihandPlatz()
+	zack := func(x0 float64, n int) Bereich {
+		p := make([]document.Punkt, n)
+		for i := range p {
+			p[i] = document.Pt(x0+float64(i%2)*10, 5+float64(i)*60/float64(n))
+		}
+		return Bereich{Form: BereichLasso, Rahmen: document.VieleckHuelle(p), Punkte: p}
+	}
+	n := platz*2/3 + 1
+	if n > document.MaxFreihandPunkte || 2*n <= platz {
+		t.Fatalf("Aufbau: Platz %d, je Teil %d", platz, n)
+	}
+	s.ber = bereichZustand{steht: true, b: vereinigt(zack(10, n), zack(50, n))}
+	if g := s.BereichAbdeckenGrund(); g != BereichZuKomplex {
+		t.Errorf("Grund %v, Soll BereichZuKomplex", g)
+	}
+}

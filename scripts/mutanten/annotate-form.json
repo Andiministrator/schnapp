@@ -150,8 +150,8 @@
     "name": "AF23 Aufwand der Formen nicht gezählt (F-1439)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "if aufwand += document.VieleckAufwand(f); aufwand > MaxFormAufwand {",
-    "neu": "if aufwand += 0 * document.VieleckAufwand(f); aufwand > MaxFormAufwand {"
+    "alt": "aufwand += document.VieleckAufwand(f) + canvas.FormStaerkeAufwand",
+    "neu": "aufwand += 0*document.VieleckAufwand(f) + canvas.FormStaerkeAufwand"
   },
   {
     "name": "AF24 Aufwand zählt nur Kanten, nicht Zeilen (F-1439)",
@@ -208,5 +208,26 @@
     "paket": "./internal/annotate",
     "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal",
     "neu": "\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal"
+  },
+  {
+    "name": "AF32 Aufwand ohne Mindestgröße an der Form (F-1459)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "aufwand += document.VieleckAufwand(f) + canvas.FormStaerkeAufwand(d, b, schwaerzArt(e.Type))",
+    "neu": "aufwand += document.VieleckAufwand(f)"
+  },
+  {
+    "name": "AF33 Mindestgröße kostet nichts (F-1459)",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/annotate",
+    "alt": "return int64(px.Dx()) * int64(px.Dy()) / 8",
+    "neu": "return 0"
+  },
+  {
+    "name": "AF34 Schwärzen zählt die Hüllfläche (F-1459)",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/annotate",
+    "alt": "if art == SchwaerzSchwarz || b.Form == BereichRechteck",
+    "neu": "if false || b.Form == BereichRechteck"
   }
 ]

@@ -306,5 +306,19 @@
     "paket": "./internal/canvas",
     "alt": "\tif b.Form != BereichRechteck || b.Mehrteilig() {\n\t\t// Mindestgröße an der Form",
     "neu": "\tif b.Form != BereichRechteck {\n\t\t// Mindestgröße an der Form"
+  },
+  {
+    "name": "FS46 Mindestgröße samt Leinwandrand (F-1463)",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "px := ganzePixel(b.Rahmen).Intersect(d.BildInAnsicht())\n\tst := 0",
+    "neu": "px := ganzePixel(b.Rahmen).Intersect(image.Rectangle{Max: d.Groesse()})\n\tst := 0"
+  },
+  {
+    "name": "FS47 Leerprüfung fehlt (F-1459)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "if _, err := d.PruefeSchwaerzung(px, document.Schwaerzung{Farbe: Schwaerzfarbe, Form: &f}); err != nil {",
+    "neu": "if false {"
   }
 ]
