@@ -61,6 +61,9 @@ type SeitenInhalt struct {
 	Drehung, DrehungAn bool
 	// Bereich: Abschnitt „Area“ mit Form und Handlungen (Werkzeug Bereich, ADR-0063 Punkt 3).
 	Bereich bool
+	// Ausschnitt: Das gewählte Objekt ist ein Ausschnitt (Lupe ohne Linie und Rahmen, Strich 0; ADR-0063 Nachtrag 7);
+	// der Kopf nennt ihn so statt „Magnifier“ (F-1452).
+	Ausschnitt bool
 }
 
 // objektWerkzeug ist das Werkzeug, das o zeichnet (false: keines, etwa eine unbekannte Art).
@@ -107,6 +110,13 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 func istFlaeche(o document.Objekt) bool {
 	f, ok := o.(document.Freihand)
 	return ok && f.Flaeche
+}
+
+// istAusschnitt meldet, ob o ein Ausschnitt ist: eine Lupe ohne Linie und Rahmen (Strich 0, ADR-0063 Nachtrag 7).
+// Bekommt sie eine Strichbreite, ist sie wieder eine Lupe.
+func istAusschnitt(o document.Objekt) bool {
+	l, ok := o.(document.Lupe)
+	return ok && l.Strich.Breite == 0
 }
 
 // istLinie meldet, ob p eine Linie ist: ohne Spitze an beiden Enden (ADR-0031 Nachtrag 20 Punkt 3). Das Format kennt
@@ -223,6 +233,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 				i.Blasenform = w == WerkzeugSprechblase
 				i.FesteBreite = textWerkzeug(w)
 				i.Stempel = w == WerkzeugStempel
+				i.Ausschnitt = istAusschnitt(o)
 				i.OhneSchatten = w == WerkzeugSpotlight
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl
 					i.Anzahl = s.AnzahlGewaehlt()

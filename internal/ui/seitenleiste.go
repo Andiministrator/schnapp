@@ -103,7 +103,11 @@ func (e *editor) seitenKopf(i canvas.SeitenInhalt) string {
 	if i.Auswahl {
 		f = i18n.T("Selection: %s")
 	}
-	return strings.ToUpper(fmt.Sprintf(f, e.werkzeugName(i.Werkzeug)))
+	name := e.werkzeugName(i.Werkzeug)
+	if i.Ausschnitt { // eine Lupe ohne Linie und Rahmen heißt Ausschnitt (ADR-0063 Nachtrag 7, F-1452)
+		name = i18n.T("Excerpt")
+	}
+	return strings.ToUpper(fmt.Sprintf(f, name))
 }
 
 // gemischtText steht in einem Feld der Leiste, wenn die gewählten Objekte darin verschiedene Werte haben (ADR-0039

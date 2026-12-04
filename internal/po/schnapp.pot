@@ -1125,7 +1125,7 @@ msgstr ""
 msgid "Already done to this area. Move or resize the area, or undo, to do it again."
 msgstr ""
 
-#: internal/ui/bereich.go
+#: internal/ui/bereich.go internal/ui/seitenleiste.go
 msgid "Excerpt"
 msgstr ""
 

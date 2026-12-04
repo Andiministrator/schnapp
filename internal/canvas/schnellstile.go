@@ -373,6 +373,9 @@ func (s *Sitzung) stilObjekt(a SchnellArt) (document.Objekt, bool) {
 // (false: Schwärzen, Zuschneiden und Stauchen und Auswählen ohne Objekt haben keine Stile).
 func (s *Sitzung) SchnellArt() (SchnellArt, bool) {
 	if o, ok := s.D.Objekt(s.stilObjektID()); ok {
+		if istFlaeche(o) { // die Freihand-Fläche hat keinen Strich, ihre Stile wirkten nur halb (F-1451)
+			return 0, false
+		}
 		if w, ok := s.werkzeugVon(o); ok {
 			return werkzeugArt(w)
 		}
