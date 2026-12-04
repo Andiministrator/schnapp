@@ -44,7 +44,7 @@ func TestBereichTeileHinzufuegen(t *testing.T) {
 		t.Error("ein Strg-Klick hat den Bereich verändert")
 	}
 	// Ein zu kleiner Teil verfällt allein.
-	strgZug(s, document.Pt(80, 10), document.Pt(81, 11))
+	strgZug(s, document.Pt(75, 10), document.Pt(98, 12)) // gezogen, aber nur 2 px hoch
 	if g, ok := s.Bereich(); !ok || !g.Gleich(b) {
 		t.Errorf("zu kleiner Teil: %+v %v", g, ok)
 	}
@@ -420,6 +420,11 @@ func TestQuadratStaerke(t *testing.T) {
 	if q := quadratStaerke(m, w, 5); q != 5 {
 		t.Errorf("mit Grenze %d, Soll 5", q)
 	}
+	// 3 × 3 ohne die Ecke oben links: das größte Quadrat ist 2 (die Diagonale zählt mit).
+	ecke := []bool{false, true, true, true, true, true, true, true, true}
+	if q := quadratStaerke(ecke, 3, 12); q != 2 {
+		t.Errorf("ohne Ecke %d, Soll 2", q)
+	}
 	if q := quadratStaerke(nil, 0, 5); q != 0 {
 		t.Error("leer")
 	}
@@ -521,5 +526,46 @@ func TestBereichZeigerMitStrg(t *testing.T) {
 	s.Strg = true
 	if z := s.Zeiger(&p); z == ZeigerVerschieben {
 		t.Error("mit Strg Verschieben")
+	}
+}
+
+// Gleich vergleicht die Teile: Zwei mehrteilige Bereiche mit gleicher Hülle und gleicher Form des letzten Teils, aber
+// anderen Teilen sind verschieden (sonst sperrte „dieselbe Handlung einmal“ einen anderen Bereich, F-1406).
+func TestBereichGleichMitTeilen(t *testing.T) {
+	a := Bereich{Rahmen: rechteck(0, 0, 10, 10)}
+	b := vereinigt(a, Bereich{Rahmen: rechteck(20, 20, 30, 30)})
+	c := vereinigt(vereinigt(a, Bereich{Rahmen: rechteck(15, 15, 18, 18)}), Bereich{Rahmen: rechteck(20, 20, 30, 30)})
+	if b.Rahmen != c.Rahmen || b.Form != c.Form {
+		t.Fatal("Aufbau")
+	}
+	if b.Gleich(c) || !b.Gleich(vereinigt(a, Bereich{Rahmen: rechteck(20, 20, 30, 30)})) {
+		t.Error("Gleich übergeht die Teile")
+	}
+}
+
+// Über einer waagrechten Naht gehört vom Streifen nur, was beide angrenzenden Zeilen bedecken: Ein breiter Teil oben,
+// ein schmaler unten nehmen den Streifen nur in der Breite des schmalen mit.
+func TestVereinigungStreifenNurImSchnitt(t *testing.T) {
+	s := buntSitzung(t, 100, 100)
+	if err := s.D.SetzeStreifen([]document.Streifen{{Zeilen: true, Von: 40, Bis: 50}}); err != nil {
+		t.Fatal(err)
+	}
+	vor := kopieBild(s.D.Original())
+	ziehe(s, document.Pt(10, 20), document.Pt(60, 40)) // endet an der Naht (Ansicht 40)
+	strgZug(s, document.Pt(30, 40), document.Pt(50, 60))
+	if g := s.BereichSchwaerzen(SchwaerzSchwarz); g != BereichGeht {
+		t.Fatal(g)
+	}
+	o := s.D.Original()
+	for y := 40; y < 50; y++ {
+		for x := 0; x < 100; x++ {
+			c := o.NRGBAAt(x, y)
+			switch {
+			case x >= 30 && x < 50 && c != Schwaerzfarbe:
+				t.Fatalf("Streifen (%d,%d) im Schnitt nicht geschwärzt", x, y)
+			case (x < 30 || x >= 50) && c != vor.NRGBAAt(x, y):
+				t.Fatalf("Streifen (%d,%d) außerhalb des Schnitts geändert", x, y)
+			}
+		}
 	}
 }

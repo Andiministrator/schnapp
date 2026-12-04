@@ -1152,7 +1152,7 @@
     "datei": "internal/ui/bereich.go",
     "paket": "./internal/ui",
     "alt": "\t\t\tcase c.Modifiers.Contain(key.ModShortcut): // Strg+Klick",
-    "neu": "\t\t\tcase false: // Strg+Klick"
+    "neu": "\t\t\tcase c.Modifiers.Contain(key.ModShortcut) && false: // Strg+Klick"
   },
   {
     "name": "BU47 Strg+D zweimal in der Übersicht",
