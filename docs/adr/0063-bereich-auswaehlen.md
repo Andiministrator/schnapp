@@ -280,7 +280,8 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
 5. **Handlungen am mehrteiligen Bereich:** Kopieren über die Maske der Vereinigung (je Teil die Maske des einfachen
    Bereichs, Rechteck-Teile mit jedem angeschnittenen Pixel), außen durchsichtig. Zuschneiden auf den umgebenden Rahmen.
    Text aus dem Bereich am umgebenden Rahmen. Abdecken je Teil (Kasten, Ellipse, Fläche) in **einer** Farbe (gezählt am
-   Rand aller Teile), als **Gruppe** in einem Schritt; ein Teil ganz im Rand der Leinwand fällt weg. Spotlight und
+   Rand aller Teile), als **Gruppe** in einem Schritt; auch ein Teil ganz im Rand der Leinwand bekommt seine Abdeckung (wie der
+   einfache Bereich dort; Punkt 17). Spotlight und
    Ausschnitt **grau** mit „This needs a single area; this one has several parts.“ (`BereichMehrteilig`): Mehrere
    Spotlights verdunkelten einander die hellen Teile, mehrere Ausschnitte wären mehrere Objekte ohne gemeinsamen Ort.
    „Dieselbe Handlung einmal“ vergleicht den ganzen Bereich samt Teilen (`Bereich.Gleich`).
@@ -357,3 +358,32 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
     Punkte, die nicht auf der Naht liegen. `nach == v` bleibt nur, wenn alle Punkte auf der Naht liegen — dann ist auch
     `sonst == v`, der Zweig `case sonst < v` ist unerreichbar und FS32 gleichwertig; gestrichen. Mutanten nach dem
     Rebase: BR104 und FS43 nachgezogen, neu BR113–BR115, BU51, FS45.
+17. **Nach der Kritik an Teil c (Fable 5.2, F-1459 bis F-1463):**
+    - **Leer vor der Mindestgröße (F-1459):** `SchwaerzForm` prüft zuerst, ob die gerundete Form eine Pixelmitte trägt
+      (als Schwärzen ohne Mindestgröße), dann erst die Mindestgröße an der Form (`formStaerke`, kostet die Hüllfläche).
+      Scheitert die Prüfung danach nur noch an `MinBlock` der gerundeten Hülle, wird geschwärzt (Ersatz, F-1454).
+      `--annotate` zählt `FormStaerkeAufwand` (Bildanteil der Hülle, ein Achtel je Pixel) mit dem Aufwand der
+      Zeilenfahrt gegen `MaxFormAufwand`, auch für Einträge, die später leer sind: 200 leere Splitter mit
+      Bildhülle bei blur/pixelate enden nach wenigen Millisekunden.
+    - **Ausschnitt über einer Naht (F-1460, Grenze):** `ZielPlatz` sucht ein Ziel, das keine Naht kreuzt. Gibt es keins
+      (die Quelle ist größer als jedes nahtfreie Stück der Ansicht), liegt ein verborgener Streifen im Ziel; der
+      Ausschnitt ist dann in der Ansicht schmaler bzw. niedriger als die Quelle und zeigt sie gestaucht, wie jede Lupe,
+      deren Ziel über einer Naht liegt (ADR-0033 Nachtrag 5 Punkt 3). Gezeigt wird nie mehr als die Quelle. Verschieben
+      an eine nahtfreie Stelle stellt Faktor 1 her.
+    - **Strg+D gehalten (F-1461):** Nach einem Ausschnitt sperrt der Editor Doppeln, bis D losgelassen wird oder eine
+      Sekunde lang kein Strg+D kommt (`doppelnSperre`, jede gesperrte Wiederholung verlängert sie; länger als die
+      Verzögerung der Tastenwiederholung). Gios Tastenereignis unterscheidet die Wiederholung nicht (Nachtrag 2 Punkt 1).
+    - **Teil im Leinwandrand (F-1462):** Abdecken legt auch für einen Teil ganz im Rand eine Abdeckung an, wie für den
+      einfachen Bereich dort (der Rahmen ist in der Ansicht samt Rand gemessen); der Zweig, der ihn auslassen sollte,
+      war unerreichbar und ist entfernt (Punkt 5 berichtigt).
+    - **Vereinigung über einer Naht:** Zwei Teile, die beidseits einer Naht an sie stoßen, bilden in jeder Zeile einen
+      Lauf über die Naht und nehmen den verborgenen Streifen dazwischen mit, obwohl jeder Teil für sich an der Naht
+      endete (F-1418) — wie ein Rechteck über beide. Ein getrennter dünner Teil neben einem dicken wird verpixelt bzw.
+      weichgezeichnet wie ein dünner Ausläufer (Punkt 10; die Stärke σ folgt der Hülle).
+    - **Mutanten (F-1463):** Mindestgröße am Bildanteil (`TestBereichMindestgroesseNurImBild`, [S]-Pfad: am Bildanteil
+      gemessen ist es richtig, der Mutant „ganze Ansicht samt Rand“ wäre ein Leck), Randfarbe aller Teile
+      (`TestRandFarbeAllerTeile`), Freihand-Platz aller Teile zusammen (`TestBereichAbdeckenFreihandSumme`); Mutanten
+      BR117, BR118, BU52–BU56, FS46, FS47, AF32–AF34; BR101 und AF23 nachgezogen. Ein Mutant, der den Ersatz nach
+      der Rundung („zu schmal an der gerundeten Hülle“, Rückfall in `SchwaerzForm`) streicht, ist gleichwertig und
+      nicht aufgenommen: Hat die Form ein Quadrat von `MinBlock` Pixelmitten (sonst schwärzt schon `formStaerke`),
+      ist auch der Pixelrahmen der gerundeten Form mindestens so groß; der Rückfall sichert nur ab.
