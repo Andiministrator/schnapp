@@ -79,3 +79,38 @@ func TestFormSiebenPixelWirdSchwarz(t *testing.T) {
 		}
 	}
 }
+
+// abzaehlKontext endet nach n Abfragen von Err: Die ersten n melden nil, alle weiteren context.Canceled.
+type abzaehlKontext struct {
+	context.Context
+	n int
+}
+
+func (k *abzaehlKontext) Err() error {
+	if k.n <= 0 {
+		return context.Canceled
+	}
+	k.n--
+	return nil
+}
+
+// Endet ctx zwischen dem Durchgang über den Aufwand und dem über die Fläche, fährt die Vorprüfung keine Form mehr: Der
+// zweite Durchgang schaut je Eintrag auf ctx (F-1439, F-1453). Zwei leere Zickzacks über 32000 Zeilen (innerhalb von
+// MaxFormAufwand) kosten je über 1 s, weil die Prüfung „leer?“ alle Zeilen fährt; die Rückkehr kommt ohne sie.
+func TestFormAbbruchZwischenDenDurchgaengen(t *testing.T) {
+	const h = 32000
+	d := dokument(t, 16, h)
+	es := lies(t, `{"annotations":[`+leererZickzack(h)+","+leererZickzack(h)+`]}`) // ohne Pixelmitte: volle Zeilenfahrt
+	ctx := &abzaehlKontext{Context: context.Background(), n: 2}                    // zwei Abfragen im ersten Durchgang
+	t0 := time.Now()
+	_, err := Wende(ctx, d, es)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("abgebrochen: %v", err)
+	}
+	if dt := time.Since(t0); dt > 500*time.Millisecond {
+		t.Errorf("Rückkehr nach %v: der zweite Durchgang hat Formen gefahren", dt)
+	}
+	if d.Geschwaerzt() {
+		t.Error("trotz Abbruch geschwärzt")
+	}
+}

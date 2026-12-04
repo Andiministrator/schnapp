@@ -1201,7 +1201,7 @@
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
     "alt": "return ok && l.Strich.Breite == 0",
-    "neu": "return ok"
+    "neu": "return ok && l.Strich.Breite >= 0"
   },
   {
     "name": "BU51 Kopf nennt den Ausschnitt Magnifier (F-1452)",
