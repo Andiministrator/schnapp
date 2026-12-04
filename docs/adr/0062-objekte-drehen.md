@@ -410,3 +410,17 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
 3. Tests `internal/ui/griff_gedreht_test.go` (auch headless gezeichnet), `internal/canvas/sichtbar_viereck_test.go`;
    Mutanten `scripts/mutanten/griff-viereck.json` (GV1–GV5), DV1 nachgezogen. F-1380 (Drehzeiger, Echtprobe) bleibt
    für die gesammelten Echtproben am Sprintende.
+
+## Nachtrag 10 (04.12.2026): Nach der Kritik an Nachträgen 8 und 9 (F-1425 bis F-1428)
+
+1. **Weitere Setter-Wege (F-1425, Kritik K-1 bis K-3):** Auch Größe des Stempels (`StempelGroessenStufe`), der
+   Strichregler (`BreiteZugSetze`, auch über mehrere in `mehrZugSetze`: der Zug hält am letzten sichtbaren Wert) und ein
+   Schnellstil in der Texteingabe halten `MinSichtbar` über `bleibtSichtbar`.
+2. **Abschnitte schmaler als das Maß (F-1426, Kritik K-4):** `ObjektSichtbarMin` verlangt je sichtbarem Abschnitt
+   höchstens dessen eigene Ausdehnung; sonst galt über schmalen Abschnitten zwischen Nähten bei kleinem Zoom ein
+   Objekt mitten im Bild als unsichtbar und ließ sich ganz hinausziehen.
+3. **Folgerichtig (F-1427, Kritik K-5, K-6):** Bei mehreren übernimmt der Werkzeugstil die Wahl auch bei Ablehnung,
+   wie bei einem Objekt; `bleibtSichtbar` zählt nur (`SetterAbgelehnt`) und lässt `abgelehnt` nicht für spätere
+   Aufrufer stehen.
+4. **Tests (F-1428, Kritik V-1, V-2):** `setter_wege_test.go`, `setter_wege2_test.go` (aus der Kritik), Mutanten SV9–SV14,
+   GV6; SV5 entfällt mit dem Setzen von `abgelehnt`.

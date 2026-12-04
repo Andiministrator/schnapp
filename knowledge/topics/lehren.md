@@ -2162,3 +2162,25 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
 - **Ein eingefügter Prüfblock bricht fremde Mutanten-Muster**, die die Nachbarzeilen wörtlich tragen (DX11, DI3,
   T190-16; BR39–BR41 gleich zweimal). Trockenlauf nach jeder Änderung an einer viel gemuteten Stelle; ein Mutant, der
   eine Variable unbenutzt lässt, baut nicht (FEHLER statt ROT).
+
+## Bereich Teil b, Setter-Wege, Werkzeugleiste (04.12.2026 nachmittags, Sprint 14, Karten #325, #435, #436, #223, F-1418 bis F-1437)
+
+- **Eine Form, die auf einer Naht endet, gehört der Seite ihres Inneren** (F-1418, F-1429): Bei einer Kante auf der
+  Naht entscheidet nicht der direkte Nachbar, sondern der erste Punkt daneben, der nicht auf der Naht liegt — sonst
+  schwärzt man den verborgenen Streifen mit. Formen mit Ecken auf Nähten auf beiden Achsen testen, nicht nur das
+  Rechteck; die Zufallsprobe (`TestZufallFormDeckt`) fand nur die Hälfte, der Verify mit gezielten Läufen den Rest.
+- **Am [S]-Pfad in die sichere Richtung runden — und an Pixelmitten denken** (F-1418, F-1430): Schwaerzen rundet die
+  Form auf Hundertstel; ein beschnittenes Vieleck muss nach außen runden, und eine Kante genau auf einer Pixelmitte
+  (Zoom 2) braucht eine Zugabe, damit Kopiermaske (`PixelDrin`) und Schwärzung dasselbe Pixel nehmen.
+- **„Zentral“ heißt: alle Engstellen aufzählen, nicht die eine, die man kennt** (F-1425): Neben `ersetze` und
+  `setzeMehrere` ändern Züge (`ZugSetze`, `ZugSetzeMehrere`), `ErsetzeMehrere` direkt und `zugSetzeText` Objekte. Vor
+  einer zentralen Regel `grep` nach allen Schreibwegen des Dokuments.
+- **Ein Maß je Abschnitt darf nicht größer sein als der Abschnitt** (F-1426): Bei kleinem Zoom sind Abschnitte zwischen
+  Nähten schmaler als `MinSichtbar`; die Regel muss dort die ganze Deckung des Abschnitts genügen lassen.
+- **Ein Zähler statt eines stehenbleibenden Grunds** (F-1427): Ein Ablehnungsgrund, den niemand zurücksetzt, meldet sich
+  später an falscher Stelle; der Editor holt neue Ablehnungen über einen Zähler ab.
+- **Varianten über eine Eigenschaft des Objekts erkennen ist riskant** (F-1432): „Pfeil ohne Spitzen = Linie“ macht
+  jeden so eingestellten Pfeil zur Linie und lenkt den Werkzeugstil um; die Zuordnung braucht eine eindeutige Herkunft.
+- **`append(feld, …)` auf einem Feld der Sitzung kann fremde Kapazität beschreiben** (F-1420): `slices.Clip` vorschalten.
+- **`t.Skip` in übernommenen Kritik-Tests** wird von `scripts/testsprung` als nicht erlaubter Sprung gemeldet: beim
+  Übernehmen in `t.Fatal` wandeln und Testdateien nach dem Gegenstand benennen.

@@ -245,3 +245,14 @@ und `internal/fileformat/flaeche.go` (Format 12). Was die Entscheidung offen lie
    M5) gilt als gleichwertig.
 3. **Fremde Kapazität (F-1420, Kritik B-3):** `zeichneBereich` hängt den Schlusspunkt an eine Kopie ohne freie
    Kapazität an (`slices.Clip`).
+
+## Nachtrag 6 (04.12.2026): Nach dem Verify der Nacharbeit zu Teil b (F-1429 bis F-1431)
+
+1. **Läufe von Punkten auf der Naht (F-1429, Verify V-1):** Liegen mehrere Ecken in Folge auf derselben Naht (Lasso,
+   Ellipse nach dem Beschnitt, Nähte auf beiden Achsen), entscheidet `nahtEinfuegen` für jeden Punkt nach den ersten
+   Punkten davor bzw. danach, die nicht auf der Naht liegen; vorher landete ein Punkt mit beiden Nachbarn auf der Naht
+   hinter dem Streifen und nahm ihn mit. Tests `bereich_form_naht_lauf_test.go` (aus dem Verify), Mutant FS35.
+2. **Ellipse auf halben Koordinaten (F-1430, Verify V-2, [S]):** Liegt eine Kante des Rahmens nicht auf einer ganzen
+   Zahl (Zoom 2: x,5), wird der Beschnitt 0,01 hinausgeschoben, damit eine Pixelmitte genau auf der Kante wie in
+   `PixelDrin` zur Ellipse zählt. Kanten auf ganzen Zahlen (mögliche Nähte) bleiben genau. Mutant FS36.
+3. **Kommentar (F-1431):** Der Test des Ersatzmittels sagt richtig, dass er den Ersatzzweig nicht erreicht.

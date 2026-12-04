@@ -304,3 +304,12 @@ Was eine Bearbeitung ausmacht, ist dagegen klein und ohne Pixel beschreibbar:
   nach Weichzeichnen und anschließendem Stauchen) den Aufwand nicht wert. Beim Mosaik weicht das Bild ohnehin ab
   (neuer Zufall).
 
+
+## Nachtrag 15 (04.12.2026): Fassung 3 mit Form der Schwärzung (ADR-0063 Nachtrag 4, Karte #325 Teil b)
+
+Seit Schwärzen in Form (Ellipse, Lasso) trägt eine Schwärzung ein Vieleck im Original (`document.Schwaerzung.Form`). Die
+Rettungskopie schreibt es als Feld `form` (Punkte auf Hundertstel) und hebt dann `format` auf **3** (`rescue.Format`);
+ohne Form bleibt es bei 2 (mit Weichzeichnen, `FormatOhneForm`) bzw. 1 (`FormatOhneWeich`). Eine ältere Fassung von
+Schnapp lehnt eine Kopie mit `format` 3 ab (`ErrFormat`), statt die Form zu übergehen und das umgebende Rechteck zu
+schwärzen — das zerstörte mehr Original als gewollt. `Anwenden` prüft die Form mit denselben Grenzen wie
+`document.Schwaerzen` (höchstens `MaxFormPunkte`, endliche Koordinaten, mindestens ein Pixel im Bild).
