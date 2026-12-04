@@ -561,3 +561,17 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
      (`bereichSchwaerzenGrund(art, false)`), sondern nur in `SchwaerzForm`; die Form im Original entsteht beim
      Schwärzen einmal. Die Grauprüfung der Menüs (`BereichSchwaerzenGrund`) rechnet sie weiter für sich; ein Merker
      über Bild und Ansicht hinweg wäre mehr Code und ein Risiko für den [S]-Pfad als der Gewinn.
+6. **Nach dem Verify (F-1453, F-1454; Karte #438):**
+   - **Aufwand vor jeder Zeilenfahrt (F-1453):** `pruefeSchwaerzFlaeche` zählt `document.VieleckAufwand` aller Formen
+     der Liste in einem eigenen Durchgang über `canvas.FormImOriginal` (die Form, die `SchwaerzForm` nimmt), bevor
+     die erste Form gefahren wird — auch für Formen ohne Pixelmitte, die der zweite Durchgang (Flächenbudget) wie
+     bisher überspringt. 18 leere Zickzacks über 32 000 Zeilen enden jetzt nach rund 0,1 s mit „too costly“ statt nach
+     24 s (`TestFormLeerZaehltAufwand`). Beide Durchgänge schauen je Eintrag auf ctx.
+   - **Sieben Pixel breit (F-1454):** Die Mindestgröße fürs Verpixeln und Weichzeichnen misst in `SchwaerzForm` an
+     den Pixeln der Form (`formStaerke`, größtes Quadrat aus Pixelmitten der Form in der Ansicht; ADR-0063
+     Nachtrag 7 Punkte 10 und 14). Ein Vieleck mit 7,00 bis 7,01 px breiter Hülle trägt höchstens sieben Pixelmitten
+     nebeneinander und wird geschwärzt (Ersatz, 350 Pixel im Prüffall), statt nach der Rundung an `MinBlock` der
+     gerundeten Hülle zu scheitern und als leer gemeldet zu werden (`TestFormSiebenPixelWirdSchwarz`).
+   - **F-1449 bleibt offen:** Der Aufwand zählt Kreuzungen, nicht das Sortieren je Zeile (k log k); eine ehrliche
+     Schranke bräuchte eine sortiert geführte aktive Kantenliste in `vieleckZeilen` (Umbau am [S]-Pfad). Mutanten
+     AF29–AF31, AF11/AF22/AF23 auf die zwei Durchgänge nachgezogen.

@@ -459,6 +459,9 @@ func TestLeisteFreihandFlaecheOhneStrich(t *testing.T) {
 	if a, ok := s.SchnellArt(); ok { // F-1451: keine Schnellstile an der Fläche
 		t.Errorf("Fläche mit Schnellstilen der Art %v", a)
 	}
+	if _, ok := s.stilObjekt(SchnellFreihand); ok { // ein Stil änderte die Fläche nicht, stand nimmt das Werkzeug
+		t.Error("stilObjekt liefert die Fläche")
+	}
 	s.waehleNur(id2)
 	s.setzeAuswahl(id, []int{id2}) // beide: der Strich gilt dem Träger, der ihn hat
 	if i := s.Seitenleiste(); !i.Strich {

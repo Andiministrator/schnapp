@@ -350,7 +350,8 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
     Vereinigung auch für das einfache Lasso zu nehmen, hätte die Zusage für `--annotate` an Nähten anders gemacht als
     ohne Naht; das bleibt so.
 15. **F-1451, F-1452:** An einer gewählten Freihand-Fläche zeigt die Leiste keine Schnellstile (`SchnellArt` ohne
-    Art; auch „Save style as quick style“ ist dort grau). Ein Ausschnitt (Lupe mit Strich 0, `istAusschnitt`) heißt im
+    Art; auch „Save style as quick style“ ist dort grau; `stilObjekt` liefert sie nicht, ein Stand der Art Freihand
+    kommt dann aus dem Werkzeug, `Sitzung.stand` aus #439 passt dazu). Ein Ausschnitt (Lupe mit Strich 0, `istAusschnitt`) heißt im
     Kopf der Leiste „Selection: Excerpt“ (`SeitenInhalt.Ausschnitt`); mit einer Strichbreite ist er wieder eine Lupe.
 16. **F-1448 (Mutant FS32):** Seit Nachtrag 6 (F-1429) wählt `nahtEinfuegen` für `nach` und `sonst` die ersten
     Punkte, die nicht auf der Naht liegen. `nach == v` bleibt nur, wenn alle Punkte auf der Naht liegen — dann ist auch

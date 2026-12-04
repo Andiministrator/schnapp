@@ -358,7 +358,7 @@ func (s *Sitzung) stilObjektID() int {
 // stilObjekt liefert das Objekt, das ein Stil der Art a ändert (false: keins gewählt oder von anderer Art).
 func (s *Sitzung) stilObjekt(a SchnellArt) (document.Objekt, bool) {
 	o, ok := s.D.Objekt(s.stilObjektID())
-	if !ok {
+	if !ok || istFlaeche(o) { // eine Freihand-Fläche hat keine Schnellstile (F-1451); stand nimmt dann das Werkzeug
 		return nil, false
 	}
 	if w, ok := s.werkzeugVon(o); ok {

@@ -73,8 +73,8 @@
     "name": "AF11 Flächenbudget übergeht Formen",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\tif !schwaerzTyp(e.Type) {\n\t\t\tcontinue",
-    "neu": "\t\tif !schwaerzTyp(e.Type) || e.Points != nil || e.Shape != nil {\n\t\t\tcontinue"
+    "alt": "\tplatz := d.VerlaufPlatz()\n\tvar bedarf int64\n\tfor i, e := range es {\n\t\tif !schwaerzTyp(e.Type) {\n\t\t\tcontinue",
+    "neu": "\tplatz := d.VerlaufPlatz()\n\tvar bedarf int64\n\tfor i, e := range es {\n\t\tif !schwaerzTyp(e.Type) || e.Points != nil || e.Shape != nil {\n\t\t\tcontinue"
   },
   {
     "name": "AF12 SchwaerzForm ohne Grenze der Formpunkte",
@@ -143,15 +143,15 @@
     "name": "AF22 Vorprüfung übergeht ctx (F-1439)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n",
-    "neu": "\t\tif err := ctx.Err(); false && err != nil {\n\t\t\treturn err\n"
+    "alt": "\tplatz := d.VerlaufPlatz()\n\tvar bedarf int64\n\tfor i, e := range es {\n\t\tif !schwaerzTyp(e.Type) {\n\t\t\tcontinue\n\t\t}\n\t\tif err := ctx.Err(); err != nil {",
+    "neu": "\tplatz := d.VerlaufPlatz()\n\tvar bedarf int64\n\tfor i, e := range es {\n\t\tif !schwaerzTyp(e.Type) {\n\t\t\tcontinue\n\t\t}\n\t\tif err := ctx.Err(); false && err != nil {"
   },
   {
     "name": "AF23 Aufwand der Formen nicht gezählt (F-1439)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "if aufwand += document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {",
-    "neu": "if aufwand += 0 * document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {"
+    "alt": "if aufwand += document.VieleckAufwand(f); aufwand > MaxFormAufwand {",
+    "neu": "if aufwand += 0 * document.VieleckAufwand(f); aufwand > MaxFormAufwand {"
   },
   {
     "name": "AF24 Aufwand zählt nur Kanten, nicht Zeilen (F-1439)",
@@ -187,5 +187,26 @@
     "paket": "./internal/ui",
     "alt": "\tcase canvas.BereichFormLeer: // keine Pixelmitte",
     "neu": "\tcase canvas.BereichFormLeer + 100: // keine Pixelmitte"
+  },
+  {
+    "name": "AF29 Formen ohne Pixelmitte nicht gezählt (F-1453)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif f := canvas.FormImOriginal(d, b); f != nil {",
+    "neu": "\t\tif f := canvas.FormImOriginal(d, b); false && f != nil {"
+  },
+  {
+    "name": "AF30 Mindestgröße nicht an der Form (F-1454)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tsw, ersatz = formStaerke(d, b, sw, ersatz)",
+    "neu": "\t\t_ = 0"
+  },
+  {
+    "name": "AF31 Aufwandsprüfung ohne Abbruch (F-1453)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal",
+    "neu": "\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal"
   }
 ]

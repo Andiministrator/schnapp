@@ -669,6 +669,10 @@ func (s *Sitzung) formImOriginal(b Bereich) []document.Punkt {
 	return formImOriginal(s.D, b)
 }
 
+// FormImOriginal ist die Form, die SchwaerzForm für b im Original nimmt, vor der Rundung auf Hundertstel (nil beim
+// Rechteck). --annotate zählt damit den Aufwand aller Formen einer Liste, bevor die erste gefahren wird (F-1453).
+func FormImOriginal(d *document.Dokument, b Bereich) []document.Punkt { return formImOriginal(d, b) }
+
 // formImOriginal ist Sitzung.formImOriginal für ein Dokument d (auch für --annotate, ADR-0030 Nachtrag 17), ohne
 // Merker.
 func formImOriginal(d *document.Dokument, b Bereich) []document.Punkt {

@@ -377,10 +377,31 @@ func schwaerzArt(t string) canvas.SchwaerzArt {
 //
 // Die Fläche begrenzt die Rechenzeit einer Form nicht: Ein Zickzack aus 4096 Punkten auf schmaler Hülle kostet je Zeile
 // 4096 Kreuzungen (F-1439). Deshalb zählt sie zusätzlich den Aufwand der Zeilenfahrten (document.VieleckAufwand)
-// gegen MaxFormAufwand und hört auf, sobald ctx endet.
+// gegen MaxFormAufwand und hört auf, sobald ctx endet. Der Aufwand wird für alle Formen gezählt, bevor die erste
+// gefahren wird, auch für Formen ohne Pixelmitte (F-1453): Sonst übersprang die Prüfung sie erst nach ihrer ganzen
+// Zeilenfahrt, ohne sie zu zählen, und eine Liste leerer Zickzacks lief ein Vielfaches der Grenze.
 func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintrag) error {
+	var aufwand int64
+	for i, e := range es {
+		if !schwaerzTyp(e.Type) {
+			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		b, err := schwaerzBereichAus(d, e)
+		if err != nil {
+			continue
+		}
+		if f := canvas.FormImOriginal(d, b); f != nil {
+			if aufwand += document.VieleckAufwand(f); aufwand > MaxFormAufwand {
+				return &Fehler{i, "the shapes of this list are too costly together (too many points spanning many rows); " +
+					"use fewer points or several lists"}
+			}
+		}
+	}
 	platz := d.VerlaufPlatz()
-	var bedarf, aufwand int64
+	var bedarf int64
 	for i, e := range es {
 		if !schwaerzTyp(e.Type) {
 			continue
@@ -403,12 +424,6 @@ func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintr
 		if bedarf += 4 * int64(q.Dx()) * int64(q.Dy()); bedarf > platz { // q liegt im Bild: kein Überlauf
 			return &Fehler{i, fmt.Sprintf("the redacted, pixelated and blurred areas of this list together exceed %d megapixels; "+
 				"use several lists", platz/4/1_000_000)}
-		}
-		if sw.Form != nil {
-			if aufwand += document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {
-				return &Fehler{i, "the shapes of this list are too costly together (too many points spanning many rows); " +
-					"use fewer points or several lists"}
-			}
 		}
 	}
 	return nil

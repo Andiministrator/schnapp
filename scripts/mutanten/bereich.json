@@ -1209,5 +1209,12 @@
     "paket": "./internal/ui",
     "alt": "\tif i.Ausschnitt { // eine Lupe",
     "neu": "\tif false { // eine Lupe"
+  },
+  {
+    "name": "BR116 Schnellstil ändert die Fläche (F-1451)",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !ok || istFlaeche(o) { // eine Freihand-Fläche",
+    "neu": "\tif !ok { // eine Freihand-Fläche"
   }
 ]
