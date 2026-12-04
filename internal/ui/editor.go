@@ -3203,6 +3203,9 @@ func (e *editor) tasten(gtx layout.Context) {
 			continue
 		}
 		k, ok := ev.(key.Event)
+		if ok && k.State == key.Release && k.Name == "D" {
+			e.ber.doppelnSperre = time.Time{} // D losgelassen: das nächste Strg+D doppelt wieder (F-1461)
+		}
 		if !ok || k.State != key.Press {
 			continue
 		}

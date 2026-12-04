@@ -560,7 +560,11 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 			}
 		}
 	case aktDoppeln:
-		return func(layout.Context) { e.doppeln() }
+		return func(layout.Context) {
+			if !e.doppelnGesperrt() { // gehaltenes Strg+D nach einem Ausschnitt doppelt ihn nicht (F-1461)
+				e.doppeln()
+			}
+		}
 	case aktAllesWaehlen:
 		return func(layout.Context) { e.s.WaehleAlle() }
 	case aktGruppieren:

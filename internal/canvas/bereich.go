@@ -282,7 +282,8 @@ func (s *Sitzung) SetzeBereichForm(f BereichForm) bool {
 		return false
 	}
 	s.berForm = f
-	if s.ber.steht && !s.ber.b.Mehrteilig() { // ein mehrteiliger behält seine Teile; die Form gilt dem nächsten Teil		// Zum Lasso wird der Umriss der alten Form der Linienzug; vom Lasso bleibt der umgebende Rahmen (Nachtrag 4).
+	if s.ber.steht && !s.ber.b.Mehrteilig() { // ein mehrteiliger behält seine Teile; die Form gilt dem nächsten Teil
+		// Zum Lasso wird der Umriss der alten Form der Linienzug; vom Lasso bleibt der umgebende Rahmen (Nachtrag 4).
 		if f == BereichLasso && s.ber.b.Form != BereichLasso {
 			s.ber.b.Punkte = slices.Clone(s.ber.b.Umriss())
 		} else if f != BereichLasso {
@@ -707,21 +708,30 @@ func SchwaerzForm(d *document.Dokument, b Bereich, art SchwaerzArt) (px image.Re
 	if !ok {
 		return px, sw, false, BereichOhneBild
 	}
-	if b.Form != BereichRechteck || b.Mehrteilig() {
-		// Mindestgröße an der Form statt am Rahmen (F-1415, ADR-0063 Nachtrag 7): ein dünnes Lasso wird geschwärzt.
-		sw, ersatz = formStaerke(d, b, sw, ersatz)
-	}
-	if f := formImOriginal(d, b); f != nil {
+	f := formImOriginal(d, b)
+	if f != nil {
 		if len(f) > document.MaxFormPunkte {
 			return px, sw, false, BereichZuKomplex
 		}
 		f = document.FormAufHundertstel(f)
 		// Der Rahmen der Form, vereint mit dem des Rechtecks: Kein Pixel der Form fällt aus dem Bereich heraus.
 		px = px.Union(document.VieleckPixel(f)).Intersect(image.Rectangle{Max: d.OriginalGroesse()})
-		sw.Form = &f
-		if _, err := d.PruefeSchwaerzung(px, sw); err != nil {
+		// Erst „leer?“ (als Schwärzen geprüft, ohne Mindestgröße), dann die Mindestgröße an der Form: formStaerke kostet
+		// die Hüllfläche, eine leere Form soll sie nicht kosten (F-1459).
+		if _, err := d.PruefeSchwaerzung(px, document.Schwaerzung{Farbe: Schwaerzfarbe, Form: &f}); err != nil {
 			// Die Form enthält keine Pixelmitte des Bilds (entartet, kleiner als ein Pixel, ganz im Rand; F-1441).
 			return px, sw, false, BereichFormLeer
+		}
+	}
+	if b.Form != BereichRechteck || b.Mehrteilig() {
+		// Mindestgröße an der Form statt am Rahmen (F-1415, ADR-0063 Nachtrag 7): ein dünnes Lasso wird geschwärzt.
+		sw, ersatz = formStaerke(d, b, sw, ersatz)
+	}
+	if f != nil {
+		sw.Form = &f
+		if _, err := d.PruefeSchwaerzung(px, sw); err != nil && !ersatz {
+			// Nicht leer, aber zu schmal für Blöcke bzw. Weichzeichnen an der gerundeten Hülle (F-1454): schwärzen.
+			sw, ersatz = document.Schwaerzung{Farbe: Schwaerzfarbe, Form: &f}, true
 		}
 	}
 	return px, sw, ersatz, BereichGeht
@@ -828,17 +838,12 @@ func (s *Sitzung) BereichAbdecken(b Bereich, name string) (int, BereichGrund) {
 	farbe := RandFarbe(s.D.Ansichtsbild(), b) // eine Farbe für alle Teile (Teil c: gezählt am Rand jedes Teils)
 	os := make([]document.Objekt, 0, len(teile))
 	for _, t := range teile {
+		// Auch ein Teil ganz im Rand der Leinwand bekommt seine Abdeckung, wie der einfache Bereich dort (F-1462).
 		o, g := s.abdeckung(t, farbe, name)
 		if g != BereichGeht {
-			if len(teile) > 1 && g == BereichOhneBild {
-				continue // ein Teil ganz im Rand der Leinwand deckt nichts; die übrigen schon
-			}
 			return 0, g
 		}
 		os = append(os, o)
-	}
-	if len(os) == 0 {
-		return 0, BereichOhneBild
 	}
 	if len(os) > 1 { // mehrteilig: eine Gruppe, die sich zusammen verschieben und löschen lässt (Teil c, Nachtrag 7)
 		g := s.freieGruppe(nil)

@@ -394,7 +394,9 @@ func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintr
 			continue
 		}
 		if f := canvas.FormImOriginal(d, b); f != nil {
-			if aufwand += document.VieleckAufwand(f); aufwand > MaxFormAufwand {
+			// Zeilenfahrt der Form und die Mindestgröße an der Form (Hüllfläche bei blur/pixelate, F-1459)
+			aufwand += document.VieleckAufwand(f) + canvas.FormStaerkeAufwand(d, b, schwaerzArt(e.Type))
+			if aufwand > MaxFormAufwand {
 				return &Fehler{i, "the shapes of this list are too costly together (too many points spanning many rows); " +
 					"use fewer points or several lists"}
 			}

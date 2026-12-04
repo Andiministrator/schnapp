@@ -36,6 +36,32 @@ import (
 type bereichZustand struct {
 	schneide      *canvas.Bereich // Bereich beim Auslösen von Strg+X; nil: kein Ausschneiden offen
 	schneideStand uint64          // Stand des Dokuments beim Auslösen
+	// doppelnSperre: Zeit des Ausschnitts bzw. des letzten danach gesperrten Doppelns (F-1461). Nach dem Ausschnitt
+	// ist der Bereich weg und der Ausschnitt gewählt; ein gehaltenes Strg+D käme per Tastenwiederholung als Doppeln an.
+	doppelnSperre time.Time
+}
+
+// doppelnSperrfrist ist die Zeit ohne Druck von Strg+D, nach der Doppeln wieder geht: länger als die Verzögerung der
+// Tastenwiederholung (Plasma: 600 ms); jede gesperrte Wiederholung verlängert sie, das Loslassen von D hebt sie auf.
+const doppelnSperrfrist = time.Second
+
+// ausschnittUhr ist die Uhr der Sperre (Tests ersetzen sie).
+var ausschnittUhr = time.Now
+
+// doppelnGesperrt meldet, ob ein Doppeln jetzt die Wiederholung des Strg+D ist, das eben einen Ausschnitt anlegte
+// (F-1461), und verlängert die Sperre dann.
+func (e *editor) doppelnGesperrt() bool {
+	t := e.ber.doppelnSperre
+	if t.IsZero() {
+		return false
+	}
+	jetzt := ausschnittUhr()
+	if jetzt.Sub(t) > doppelnSperrfrist {
+		e.ber.doppelnSperre = time.Time{}
+		return false
+	}
+	e.ber.doppelnSperre = jetzt
+	return true
 }
 
 // bereichAktionen sind die Handlungen der Leiste „Area“ in ihrer Reihenfolge (zwei Spalten).
@@ -211,7 +237,9 @@ func (e *editor) bereichAusschnitt() {
 		if t := bereichGrundText(g); t != "" {
 			e.melde(t, g == canvas.BereichVoll)
 		}
+		return
 	}
+	e.ber.doppelnSperre = ausschnittUhr() // ein gehaltenes Strg+D doppelt den frischen Ausschnitt nicht (F-1461)
 }
 
 // bereichSchwaerzen macht den Bereich unkenntlich (B, P, U, Leiste, Kontextmenü), oder sagt, warum nicht.

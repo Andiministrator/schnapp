@@ -154,6 +154,21 @@ func schnittLaeufe(a, b []lauf) []lauf {
 	return s
 }
 
+// FormStaerkeAufwand ist die Arbeit, die formStaerke für b in der Art art kostet, in Einheiten der Kreuzungen von
+// document.VieleckAufwand: die Maske und das größte Quadrat über den Bildanteil des Rahmens, je Pixel rund ein Achtel
+// einer Kreuzung (gemessen: 36 Mpx 30 ms, 131 M Kreuzungen 1 s). 0, wenn formStaerke nicht rechnet (Rechteck,
+// Schwärzen). --annotate zählt sie gegen MaxFormAufwand, auch für Einträge, die später leer sind (F-1459).
+func FormStaerkeAufwand(d *document.Dokument, b Bereich, art SchwaerzArt) int64 {
+	if art == SchwaerzSchwarz || b.Form == BereichRechteck && !b.Mehrteilig() {
+		return 0
+	}
+	px := ganzePixel(b.Rahmen).Intersect(d.BildInAnsicht())
+	if px.Empty() {
+		return 0
+	}
+	return int64(px.Dx()) * int64(px.Dy()) / 8
+}
+
 // formStaerke prüft die Mindestgröße fürs Verpixeln und Weichzeichnen an der Form des Bereichs b statt an seinem
 // Rahmen (F-1415, Nachtrag 7): Passt in die Pixel der Form (im Bildanteil der Ansicht) kein Quadrat von
 // document.MinBlock Pixeln, wird geschwärzt (ersatz); beim Verpixeln braucht der große Block ein Quadrat seiner Größe,
