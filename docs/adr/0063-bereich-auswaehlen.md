@@ -5,7 +5,7 @@ Akzeptiert (Andi, 03.12.2026: „ich folge deiner empfehlung, aber ‚Bereich au
 löschen‘/Entf wären schon schön“ — dafür Punkt 3a). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14. Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
 man einen Bereich des Bilds markiert, und danach etwas damit tut. Abnahme über das Muster
 `docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende, beantwortet). Nachtrag 2 (04.12.2026) nach der Kritik.
-Nachtrag 4 (04.12.2026): Teil b umgesetzt.
+Nachtrag 4 (04.12.2026): Teil b umgesetzt. Nachtrag 7 (04.12.2026): Teil c umgesetzt.
 
 ## Kontext
 Heute markiert jedes Werkzeug seinen Bereich selbst: Schwärzen, Verpixeln, Weichzeichnen (Rechteck, ADR-0022,
@@ -256,3 +256,83 @@ und `internal/fileformat/flaeche.go` (Format 12). Was die Entscheidung offen lie
    Zahl (Zoom 2: x,5), wird der Beschnitt 0,01 hinausgeschoben, damit eine Pixelmitte genau auf der Kante wie in
    `PixelDrin` zur Ellipse zählt. Kanten auf ganzen Zahlen (mögliche Nähte) bleiben genau. Mutant FS36.
 3. **Kommentar (F-1431):** Der Test des Ersatzmittels sagt richtig, dass er den Ersatzzweig nicht erreicht.
+
+## Nachtrag 7 (04.12.2026, Teil c umgesetzt): Bereiche addieren, Ausschnitt, F-1415, F-1416
+
+Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bereich_teile.go` (Vereinigung),
+`internal/canvas/bereich_ausschnitt.go` (Ausschnitt) und `internal/ui/bereich.go`. Was die Entscheidung offen ließ:
+
+1. **Modell:** Ein Bereich aus mehreren Teilen ist eine Liste einfacher Bereiche (`Bereich.Teile` ab zwei, jeder mit
+   eigener Form: Rechteck, Ellipse, Lasso gemischt); `Rahmen` ist die Hülle aller Teile. Gemeint ist die
+   **Vereinigung**; abziehen gibt es nicht. Höchstens 64 Teile (`BereichTeileGrenze`), darüber fügt Strg nichts hinzu.
+2. **Bedienung:** Strg beim Druck (Zeigerereignis mit `ModShortcut`, `Sitzung.Strg`) zieht einen weiteren Teil auf —
+   überall im Bild, auch im Bereich und an einem Griff (Strg heißt „hinzufügen“, nicht „verschieben“). Umschalt bleibt
+   Quadrat/Kreis bzw. gerade Strecken. Ein Strg-Klick ohne Ziehen und ein Strg-Druck neben das Bild lassen den Bereich
+   stehen; ein zu kleiner neuer Teil verfällt allein (gemessen wird der Teil, nicht die Vereinigung); Esc im Zug stellt
+   den Bereich davor her. Strg ist auf der Leinwand sonst nur am Rad belegt (Zoom, ein anderes Ereignis). Mit Strg zeigt
+   der Zeiger über dem Bereich das Fadenkreuz statt „Verschieben“.
+3. **Formen mischen:** Ein Klick auf eine Form formt einen stehenden einfachen Bereich weiter um (Nachtrag 1 Punkt 2);
+   **Strg+Klick** setzt nur die Form des nächsten Teils (`SetzeBereichFormNeu`; der Hinweis am Knopf sagt es, solange
+   ein Bereich steht). Ein mehrteiliger Bereich behält beim Formwechsel seine Teile.
+4. **Mehrteilig:** keine Griffe (nur Verschieben, alle Teile zusammen, an der Hülle im Bild begrenzt); Ameisenlinie je
+   Teil, auch wo Teile sich überlappen (eine Umrisslinie der Vereinigung bräuchte eine Konturverfolgung ohne Nutzen für
+   die Handlungen); die Fußzeile nennt die Zahl der Teile.
+5. **Handlungen am mehrteiligen Bereich:** Kopieren über die Maske der Vereinigung (je Teil die Maske des einfachen
+   Bereichs, Rechteck-Teile mit jedem angeschnittenen Pixel), außen durchsichtig. Zuschneiden auf den umgebenden Rahmen.
+   Text aus dem Bereich am umgebenden Rahmen. Abdecken je Teil (Kasten, Ellipse, Fläche) in **einer** Farbe (gezählt am
+   Rand aller Teile), als **Gruppe** in einem Schritt; ein Teil ganz im Rand der Leinwand fällt weg. Spotlight und
+   Ausschnitt **grau** mit „This needs a single area; this one has several parts.“ (`BereichMehrteilig`): Mehrere
+   Spotlights verdunkelten einander die hellen Teile, mehrere Ausschnitte wären mehrere Objekte ohne gemeinsamen Ort.
+   „Dieselbe Handlung einmal“ vergleicht den ganzen Bereich samt Teilen (`Bereich.Gleich`).
+6. **[S] Schwärzen der Vereinigung — ein Vieleck aus Rechtecken im Original** (`VereinigungImOriginal`): Die Maske der
+   Vereinigung in Ansichtspixeln (dieselbe wie beim Kopieren) wird zeilenweise in Läufe zerlegt, jeder Lauf ins Original
+   umgerechnet (Anfang und Ende als Pixel, ein Lauf über eine Naht nimmt den verborgenen Streifen dazwischen mit, einer,
+   der an der Naht endet, nicht); zwischen zwei Ansichtszeilen über einer waagrechten Naht gehören die Spalten des
+   Streifens dazu, die beide Zeilen bedecken. Gleiche Läufe anschließender Zeilen werden ein Rechteck. Die Rechtecke
+   (ganze Zahlen, nie überlappend, alle gleich umlaufen) werden zu **einem** Vieleck verbunden, die Verbindungen hin und
+   auf demselben Weg zurück, so heben sie sich in der Windungszahl auf. Ein einziges Vieleck aus den Teilformen ginge
+   nicht: Zwei verschieden umlaufene Lassos (oder die zwei Schlingen einer Acht) höben einander in der Windungszahl auf,
+   eine Überlappung bliebe ungeschwärzt. So ist die Schwärzung eine gewöhnliche `document.Schwaerzung` mit Form (kein
+   neues Format, keine neue Fassung der Rettungskopie, ein Schritt), und jedes Pixel der Maske ist im Original genau
+   getroffen; das Mosaik nimmt sein Mittel aus der ganzen Vereinigung, Weichzeichnen faltet über sie (normiert,
+   Nachtrag 4). Die Zahl der Punkte (etwa sechs je Rechteck) steht unter `MaxFormPunkte`, sonst grau
+   (`BereichZuKomplex`). Das Ergebnis ist nie nil (nil hieße „das ganze Rechteck“). Gemerkt je Bereich und Ansicht
+   (Leiste und Menüs fragen in jedem Bild).
+7. **Ausschnitt** (Punkt 3; `BereichAusschnitt`): eine Lupe mit **Strich 0** — der Renderer, der Editor und der
+   SVG-Export zeichnen Linie und Rahmen schon heute nur mit Breite > 0, also kein neues Attribut und kein Formatwechsel.
+   Quelle sind die ganzen Ansichtspixel unter dem Bereich (nach außen gerundet wie das Kopieren), ins Original
+   umgerechnet (über einer Naht breiter, die Lupe zeigt die Ansicht); das Ziel ist in der Ansicht gleich groß (Faktor 1)
+   und liegt nach `ZielPlatz` neben der Quelle, auf ganzen Ansichtspixeln. Rechteck → `LupeRechteck`, Ellipse →
+   `LupeEllipse` (über dem nach außen gerundeten Rahmen); **Lasso grau** („An excerpt needs a rectangle or ellipse
+   area.“, `BereichAusschnittLasso`): Eine Lupe hat keine freie Form, und ein umgebendes Rechteck zeigte mehr als
+   gewählt. Ebenenname „Excerpt“ (übersetzt „Ausschnitt“). Ein Schritt; danach ist das Werkzeug Auswählen und der
+   Ausschnitt gewählt (sofort verschiebbar), der Bereich endet mit dem Werkzeugwechsel (eine Wiederholung ist damit
+   ausgeschlossen). Ändert man Strichbreite oder Vergrößerung, wird er eine gewöhnliche Lupe.
+8. **[S] Ausschnitt und Schwärzungen:** Der Ausschnitt zeigt wie jede Lupe die Pixel des Originals samt aller
+   Schwärzungen, nur soweit die Ansicht sie zeigt (`LupenQuelle`): Geschwärztes bleibt geschwärzt, verborgene Streifen
+   fallen heraus, der Spalt einer Naht ist durchsichtig (Test `TestBereichAusschnittZeigtGeschwaerztes`). Beschriftungen
+   und **Abdeckungen** (Punkt 3a) liegen nicht im Ausschnitt: Ein Ausschnitt über einer Abdeckung zeigt das Bild darunter
+   — die Abdeckung ist ausdrücklich kein Schutz für Geheimes (Fußzeile beim Löschen); dafür ist Schwärzen da.
+9. **Kürzel:** **Strg+D** wirkt mit stehendem Bereich auf ihn (Ausschnitt) statt Doppeln, wie Strg+C und Strg+X
+   (`aktDoppeln` in `bereichWirkung`); mit dem Werkzeug Bereich ist ohnehin kein Objekt gewählt. Der Eintrag heißt in
+   der Leiste (zehnter Knopf „Excerpt“), im Kontextmenü, im Menü Bearbeiten (nach „Spotlight from area“) und am Platz
+   von „Duplicate“ im Menü Ebene „Excerpt from area“ mit Strg+D. Die Übersicht F1 übergeht den Eintrag im Menü
+   Bearbeiten (`menueEintrag.nichtInHilfe`; Strg+D steht dort schon als „Duplicate / delete“), sie passt weiter ins
+   Startfenster.
+10. **F-1415 (Mindestgröße an der Form):** Für Ellipse, Lasso und mehrteilige Bereiche misst die Mindestgröße fürs
+    Verpixeln und Weichzeichnen an der Form statt am Rahmen: Passt in die Pixel der Form (im Bildanteil der Ansicht)
+    kein Quadrat von `MinBlock` (8) Pixeln, wird geschwärzt und die Fußzeile sagt es wie bisher; beim Verpixeln gilt der
+    große Block (12) nur, wenn ein Quadrat seiner Größe passt (`formStaerke`, `quadratStaerke`). Ein dünner Ausläufer
+    einer sonst dicken Form wird weiter verpixelt bzw. nur entlang weichgezeichnet (Nachtrag 4 Punkt 4): Das Mosaik
+    trägt keinen Bezug zum Inhalt, Weichzeichnen gilt ohnehin nicht als sicher (ADR-0058).
+11. **F-1416:** An einer gewählten Freihand-Fläche (Abdeckung eines Lassos) zeigt die rechte Leiste weder Strichstärke
+    noch Strichart noch „More options“ (`istFlaeche`); Farbe und Schatten bleiben. Bei mehreren gewählten zählt nur ein
+    Träger mit Strich.
+12. **Lasso auf Hundertsteln:** Die Punkte eines Lassos werden beim Loslassen und nach dem Verschieben auf Hundertstel
+    gerundet. Schwaerzen rundet die Form im Original auf Hundertstel; ohne Rundung in der Ansicht fiel eine Pixelmitte,
+    die weniger als 0,005 px innerhalb einer Kante liegt, beim Schwärzen heraus, obwohl Kopie und Ameisenlinie sie zur
+    Form zählen (gefunden von der Zufallsprobe dieses Teils). An Nähten eingefügte Punkte rundet Schwaerzen weiter
+    (Befundvorschlag im Bericht).
+13. Mutanten `scripts/mutanten/bereich.json` (BR79–BR112, BU43–BU50; BR10, BR12, BR16, BR17, BU7, BR31, BR33,
+    BR48–BR51, BR54, BR55, BR59–BR61, BU38 auf den neuen Code nachgezogen) und `scripts/mutanten/bereich-form.json`
+    (FS37–FS44, [S]-Pfad), Sichtprobe `scripts/drehbuecher/bereich-c-325.txt`.
