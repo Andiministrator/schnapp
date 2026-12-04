@@ -88,21 +88,23 @@
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
     "alt": "h[len(h)-1].Start.Equal(l.langStart[g]) {",
-    "neu": "false {"
+    "neu": "false {",
+    "aequivalent": true,
+    "grund": "Gio meldet das Loslassen über der geöffneten Liste als Abbruch (der Knopf ist nicht mehr überfahren), also kommt kein Klick; langStart ist eine zweite Sicherung für einen Compositor, der anders meldet"
   },
   {
     "name": "WL14 Rechtsklick öffnet nichts",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "p.Buttons == pointer.ButtonSecondary && an() && mehrereVarianten(g) {",
-    "neu": "false {"
+    "alt": "p.Buttons == pointer.ButtonSecondary && an() { // angemeldet",
+    "neu": "p.Buttons == pointer.ButtonPrimary && an() { // angemeldet"
   },
   {
     "name": "WL15 Nummer öffnet eine Liste",
-    "datei": "internal/ui/werkzeuggruppen.go",
+    "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "p.Buttons == pointer.ButtonSecondary && an() && mehrereVarianten(g) {",
-    "neu": "p.Buttons == pointer.ButtonSecondary && an() {"
+    "alt": "\t\tif mehrereVarianten(w.g) {\n\t\t\tf := farbeNebentext",
+    "neu": "\t\tif true {\n\t\t\tf := farbeNebentext"
   },
   {
     "name": "WL16 Zuschneiden ohne Handlungen",
@@ -123,7 +125,7 @@
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
     "alt": "gruppe: i == 0 && g > 0})",
-    "neu": "gruppe: false})"
+    "neu": "gruppe: i == 0 && g < 0})"
   },
   {
     "name": "WL19 ausgeklappt nicht gemerkt",
@@ -193,7 +195,7 @@
     "datei": "internal/settings/einstellungen.go",
     "paket": "./internal/settings",
     "alt": "\t\t\t\te.Werkzeugleiste.Offen[slices.Index(WerkzeugGruppen[:], strings.TrimPrefix(schluessel, \"open-\"))], gueltig = w, true",
-    "neu": "\t\t\t\t_, gueltig = w, true"
+    "neu": "\t\t\t\t_, gueltig = slices.Index(WerkzeugGruppen[:], \"\") == 0 && w, true"
   },
   {
     "name": "WL29 Namen aus settings.ini nicht gelesen",

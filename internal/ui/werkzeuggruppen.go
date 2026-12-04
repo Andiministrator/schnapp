@@ -366,7 +366,7 @@ func (e *editor) werkzeugleisteAuswerten(gtx layout.Context, an func() bool) {
 			if !ok {
 				break
 			}
-			if p, ok := ev.(pointer.Event); ok && p.Buttons == pointer.ButtonSecondary && an() && mehrereVarianten(g) {
+			if p, ok := ev.(pointer.Event); ok && p.Buttons == pointer.ButtonSecondary && an() { // angemeldet nur an Knöpfen mit Varianten
 				e.variantenOeffnen(g, false)
 			}
 		}

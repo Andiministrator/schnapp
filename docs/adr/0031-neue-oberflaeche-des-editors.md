@@ -821,6 +821,6 @@ Entschieden von Claude Opus 5.5 bei der Umsetzung (Auftrag: „was der Nachtrag 
    gezeigte Variante, Rechtsklick, langer Druck mit eigener Uhr `menueLauf.jetzt`, Zuschneiden mit Handlungen,
    ausgeklappt mit Merken, niedriges Fenster und Rad, Tafel), `TestWerkzeugleisteImDrehbuchLaufSchreibtNicht` (Probe-Build),
    `TestWerkzeugGruppenImLeser` (settings); Mutanten
-   `scripts/mutanten/werkzeugleiste.json` (WL1–WL35, WL34 und WL35 mit Tag probe); Sichtprobe `scripts/drehbuecher/werkzeugleiste-223.txt`. Drehbücher
+   `scripts/mutanten/werkzeugleiste.json` (WL1–WL35 ohne WL13, gleichwertig: Gio meldet das Loslassen über der Liste als Abbruch; WL34 und WL35 mit Tag probe); Sichtprobe `scripts/drehbuecher/werkzeugleiste-223.txt`. Drehbücher
    mit festen Knopf-Koordinaten der Leiste sind nachgezogen (`oberflaeche-187`, `hilfe-modal-274`, `farbvorschau-428`,
    `farbvorschau-428-breit`, `rueckfall-leiste-schmal`, `rueckfall-klick-ohne-zeiger`; `farbpaar-219` ist abgelöst).
