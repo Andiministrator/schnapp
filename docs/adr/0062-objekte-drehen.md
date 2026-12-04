@@ -270,3 +270,85 @@ Teil a).
 9. **Anzeige** (F-1391): Der Winkel steht mit dem Dezimaltrenner der Sprache (Kontext `decimal separator`, deutsch
    Komma) in Feld, Fußzeile und Meldung; das Feld nimmt weiter Komma und Punkt. Die Fußzeile nennt bei einem einzeln
    gewählten gedrehten Objekt seine eigene Größe (lokal), nicht die Hülle.
+
+## Nachtrag 6 (04.12.2026, Teil c umgesetzt): mehrere und Gruppen drehen, Texteingabe gedreht
+
+**Status:** Akzeptiert (Claude Opus 5.5, Karte #324 Teil c; Festlegungen im Rahmen von Punkt 5, die offenen Fragen des
+Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify zu Teil b F-1393, F-1394). Nachtrag 4 Punkte 1, 8 und 11 sind damit abgelöst.
+
+1. **Mehrere gewählt und Gruppen** (eine gewählte Gruppe ist mehrere): Menü „Rotate 90° right/left“, Strg+R,
+   Strg+Alt+R, die Knöpfe ↺ ↻ und Pfeil hoch/runter im Feld (±1°, Umschalt ±15°) drehen **alle gewählten, die drehen,
+   gemeinsam um die Mitte ihres gemeinsamen Rahmens** (Hülle ihrer `Grenzen`, `canvas.drehRahmenMehrerer`), ein
+   Rückgängig-Schritt (`Dokument.ErsetzeMehrere`). Eine Rechnung `document.DreheUmPunkt(o, delta, m)`: Objekte mit
+   Winkel bekommen den Winkel w+delta (normiert) **und** eine neue Lage — ihre eigene Mitte (`DrehMitte`) wandert um m,
+   um den tatsächlich gespeicherten Unterschied, die Spitze einer Sprechblase mit; Pfeil (samt Biegepunkt), Linie,
+   Textmarker und Freihand drehen ihre Punkte um m (Freihand auf 1/100 px). Die Gruppenzugehörigkeit bleibt.
+2. **Was nicht dreht, bleibt stehen:** Lupe und Spotlight unter den gewählten drehen nicht mit und zählen nicht zum
+   gemeinsamen Rahmen (`drehObjekte`); erst wenn **nur** solche gewählt sind, ist Drehen grau („Magnifiers and
+   spotlights cannot be rotated.“, `DrehGrundArt`). Begründung: Eine Gruppe aus Pfeil, Text und Lupe soll sich drehen
+   lassen; die Lupe ist ein Bildausschnitt in Bildrichtung (Punkt 1). Die Erklärung „Select a single object to rotate
+   it.“ und `DrehGrundMehrere` entfallen.
+3. **Drehgriff mehrerer:** über der Mitte der Oberkante des gemeinsamen Rahmens (achsparallel), im selben Abstand wie am
+   einzelnen Objekt, mit derselben Ausweichregel (Nachtrag 5 Punkt 6); der gemeinsame Rahmen wird 4 dp außen um die
+   Rahmen der einzelnen gezeichnet (`canvas.Sitzung.RahmenMehrerer`, `ui.zeichneRahmenMehrerer`). Ziehen ist ein Zug
+   des Dokuments über alle drehenden (`BeginneZugMehrere`), gedreht wird um die Mitte beim Druck; der Winkel des Zugs
+   beginnt bei 0 und rastet wie beim einzelnen (Umschalt 15°, sonst 2° Fang an Vielfachen von 90°, Alt aus), auf
+   1/100 Grad. Rahmen und Drehgriff drehen im Zug mit (`drehMehrZug`, `drehgriffRahmen`), die Fußzeile nennt den
+   gezogenen Winkel. Verließe ein Objekt das sichtbare Bild, hält der Griff am letzten gültigen Winkel an; Menü und
+   Kürzel drehen dann keins (`AblehnungSichtbar`, Nachtrag 5 Punkt 1, `drehungSichtbar` für jedes Objekt).
+4. **Feld „Rotation“ bei mehreren:** zeigt den Winkel der Hauptauswahl (trägt sie keinen, den eines anderen gewählten Objekts
+   mit Winkel), „Mixed“ bei verschiedenen, und ist bedienbar, sobald ein Objekt mit Winkel gewählt ist. Ein **eingetippter** Winkel setzt jedes
+   gewählte Objekt mit Winkel auf diesen Wert **um seine eigene Mitte** (absolut, wie „alle auf 0°/30° ausrichten“),
+   Pfeile und Freihand bleiben; „Reset rotation“ ist dasselbe mit 0 (grau, wenn keins gedreht ist). Die Pfeiltasten im
+   Feld und ↺ ↻ drehen dagegen relativ um die gemeinsame Mitte wie das Menü. Begründung: Ein Wert im Feld ist bei
+   „Mixed“ nur als absoluter Wert je Objekt eindeutig; ein relatives Feld hinge am angezeigten Winkel eines einzelnen.
+5. **Texteingabe gedreht an Ort und Stelle:** Ein gedrehter Text steht während der Eingabe gedreht, gezeichnet aus
+   denselben gedrehten Teilen wie sonst (je sichtbarem Bereich beschnitten; der ungeschnittene Weg von F-752 gilt nur
+   ungedreht). Die Einfügemarke ist die gedrehte Strecke am Ende der letzten Zeile (`ui.einfuegemarkeLokal`),
+   Auswahlrahmen, Griffe und die Hervorhebung der Ebenenliste stehen gedreht wie der Text (`ui.auswahlZiel` und die
+   Ausnahme in `gedrehteEcken` entfallen). Die gedrehte Ecke des Schilds bleibt **schon beim Tippen** stehen: jede
+   Änderung am Text in der Eingabe (Tippen, Rücktaste, Zeilenumbruch, Schrift, Schriftgrad, Schnitt, Ausrichtung,
+   Spitze, Form, Rand, Farbe, Schatten, Schnellstil) geht über `canvas.Sitzung.zugSetzeText` (`MitFesterEcke` gegen den
+   Stand davor). Der Drehgriff fehlt in der Eingabe weiter (Nachtrag 5 Punkt 3).
+6. **Marke und Markierung im Text:** Die Texteingabe kennt nur das Anhängen am Ende (Tippen, Rücktaste, Umschalt+Enter);
+   eine Marke im Text, eine Markierung oder ein Klick in den Text, der die Marke setzt, gibt es ungedreht nicht, also
+   auch gedreht nicht. Ein Klick bestätigt die Eingabe wie bisher. Kommt eine Marke im Text, rechnet sie lokal
+   (`Drehung.Lokal` des Klickpunkts, dann wie ungedreht).
+7. **Drehmitte und Schriftmessung (F-1374), entschieden: bleibt so.** Die Mitte ist die des gemessenen Schilds
+   (Nachtrag 2 Punkt 1). Gespeichert sind Ort (ungedrehte obere linke Ecke der Tinte) und Winkel. Ein Leser, dessen
+   Schrift anders misst (Schrift fehlt, Ersatz Go), legt den Text ungedreht an denselben Ort, dreht ihn aber um die
+   Mitte seines eigenen Schilds c′: Der gedrehte Text steht um (R − I)(c′ − c) verschoben, also um höchstens
+   |c′ − c| · 2 · sin(|w|/2) — bei 30° rund die Hälfte des Messunterschieds, bei 180° das Doppelte; Winkel, Inhalt und
+   Format bleiben. Formatverträglich stabil wäre die Lage nur mit einem neuen Attribut (Mitte oder gedrehte Ecke im
+   Format, FormatVersion 12); das lohnt für eine fehlende Schrift nicht. Innerhalb einer Sitzung hält `MitFesterEcke`
+   die Lage bei jeder Änderung fest (Punkt 5).
+8. **Messung (F-1379):** 50 gedrehte Texte zu vier Zeilen über 300 Spaltennähten zeichnet der Editor ohne Fenster in
+   rund 0,05 s je Bild (erstes Bild 0,1 s), weit unter `editorBildZeit`
+   (`TestEditorGedrehteTexteUeberVielenNaehten`); ein Füllen je Glyphe wie im Renderer (`render.glyphenGedreht`) ist
+   im Editor nicht nötig.
+9. **Prüfung:** `TestSeitengriffGedrehtesTextfeldUmbruch` (F-1381: Textfeld drei Zeilen auf eine, 30°, obere linke
+   Ecke und linke Kante bleiben stehen), `internal/canvas/drehung_mehrere_test.go`, `TestDreheUmPunkt`,
+   `TestTexteingabeGedrehtAnOrt`, `TestRahmenMehrererGezeichnet`; Mutanten DM1–DM17 und DI1–DI8 in
+   `drehung-ui.json`, dafür entfallen DC6, DH3, DH11 und DX18 (sie hielten das Verhalten von Teil b fest). Sichtprobe
+   `drehen-324` hält beim Ziehen Umschalt (genau 30°, F-1392) und zeigt Eingabe, Mehrere und Gruppe (Fotos 06 bis 10).
+10. **Sichtbarkeit über das gedrehte Viereck (F-1393, Verify zu Teil b):** `canvas.sichtbarIn` prüfte nur die
+    achsparallele Hülle (`gestalt` = `Grenzen`); ein um 45° gedrehter Balken, dessen Ende ins Bild ragt, ließ sich so
+    um −90° drehen, bis nur noch eine leere Ecke der Hülle das Bild schnitt. Jetzt gilt: Sagt die Hülle eines gedrehten
+    Objekts „auf beiden Achsen sichtbar“, muss auch sein gedrehtes Viereck einen sichtbaren Bereich schneiden
+    (`document.ObjektSichtbar`, das gedrehte Viereck der lokalen Reichweite), sonst ist es auf keiner Achse sichtbar.
+    Das wirkt in einer Rechnung für Drehen (einzeln, mehrere, Drehgriff, Feld), Verschieben und Griffe;
+    `begrenzeVerschieben` rechnet gedreht mit dem verschobenen Objekt statt der verschobenen Hülle, und Verschieben wie
+    Griffe nehmen gedreht beide Achsen zusammen zurück, wenn jede für sich gilt, beide zusammen aber das Viereck über
+    eine Ecke aus dem Bild trügen. Grenze: Für das Viereck reicht ein sichtbarer Schnitt mit positiver Fläche; das Maß
+    `MinSichtbar` (8 Fensterpixel) gilt weiter je Achse an der Hülle. Ein Objekt, das schon mit leerer Hüllenecke
+    geladen wurde, bleibt so bedienbar wie ein unsichtbar geladenes (Nachtrag 5 Punkt 1). Tests
+    `TestDrehenViereckStattHuelle`, Mutanten DV1–DV4.
+11. **Überlebende Handmutanten der Nacharbeit (F-1394):** (a) Spitze im Drehzug: `TestDrehgriffSpitzeImBild`, DH13;
+    (b) seitliches Ausweichen des Drehgriffs (Kasten 90° am rechten Rand weicht nach links aus):
+    `TestDrehgriffWeichtSeitlichAus`, DH14; (c) Meldung der Ablehnung an ↺ ↻ 0° und den Pfeiltasten:
+    `TestDrehenAblehnungPfeilUndKnoepfe` (Pfeil ±15° und Knöpfe werden wirklich abgelehnt, die Meldung muss stehen),
+    DH15, DH16; die wirkungslose Pfeil-Zusicherung in `TestDrehenAblehnungInDerFusszeile` entfällt. DC7 (Drehgriff
+    bei mehreren) ist seit Punkt 3 gleichwertig und gestrichen; DC10 (Feld wirkt immer) fängt jetzt die Zusicherung
+    „Feld am Pfeil nicht bedienbar“ in `TestDreheMenue`.
+12. **Offen:** Griffquadrate selbst gedreht zeichnen (Nachtrag 4 Punkt 11) bleibt offen; sie stehen achsparallel an den
+    gedrehten Orten.
