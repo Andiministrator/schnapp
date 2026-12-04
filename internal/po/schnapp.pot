@@ -1088,6 +1088,14 @@ msgstr ""
 msgid "The limit of %d annotations is reached. Delete some to add more."
 msgstr ""
 
+#: internal/ui/bereich.go internal/ui/drucken.go
+msgid "Finish the current action first."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Already done to this area. Move or resize the area, or undo, to do it again."
+msgstr ""
+
 #: internal/ui/bereich.go internal/ui/editor.go
 msgid "Too narrow to blur; the area was blacked out instead."
 msgstr ""
@@ -1478,10 +1486,6 @@ msgstr ""
 
 #: internal/ui/drucken.go internal/ui/export_mehrere.go
 msgid "Another file dialog is open. Close it first."
-msgstr ""
-
-#: internal/ui/drucken.go
-msgid "Finish the current action first."
 msgstr ""
 
 #: internal/ui/drucken.go

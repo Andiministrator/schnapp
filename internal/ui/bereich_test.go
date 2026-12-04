@@ -144,13 +144,20 @@ func TestBereichAusschneiden(t *testing.T) {
 	if !strings.HasPrefix(e.meldung.Text, "Cut to the clipboard.") {
 		t.Errorf("Meldung %q", e.meldung.Text)
 	}
-	// Das Bild ändert sich, bevor die Antwort kommt: nichts abdecken.
+	// Noch einmal Strg+X am selben Bereich (Tastenwiederholung): keine zweite Kopie, keine zweite Abdeckung (F-1406).
+	e.fuehreAus(gtx, aktAusschneiden, true)
+	if e.kopierLaeuft || len(e.s.D.Objekte()) != 3 || e.meldung.Text != bereichGrundText(canvas.BereichSchonGetan) {
+		t.Fatalf("zweites Strg+X: kopiert %v, %d Objekte, Meldung %q", e.kopierLaeuft, len(e.s.D.Objekte()),
+			e.meldung.Text)
+	}
+	// Nach Rückgängig geht es wieder; das Bild ändert sich, bevor die Antwort kommt: nichts abdecken.
+	e.s.Rueckgaengig()
 	e.fuehreAus(gtx, aktAusschneiden, true)
 	if _, err := e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(1, 1), document.Pt(2, 2))}); err != nil {
 		t.Fatal(err)
 	}
 	warteKopieren(t, e, gtx)
-	if len(e.s.D.Objekte()) != 4 || !strings.Contains(e.meldung.Text, "not erased") {
+	if len(e.s.D.Objekte()) != 3 || !strings.Contains(e.meldung.Text, "not erased") {
 		t.Errorf("%d Objekte, Meldung %q", len(e.s.D.Objekte()), e.meldung.Text)
 	}
 	// Gescheitertes Kopieren: Merker weg, nichts abgedeckt.
@@ -160,7 +167,7 @@ func TestBereichAusschneiden(t *testing.T) {
 	e.kopierAntwort = make(chan kopierErgebnis, 1)
 	e.kopierAntwort <- kopierErgebnis{err: errors.New("kaputt")}
 	e.kopierenAbholen(gtx)
-	if len(e.s.D.Objekte()) != 4 || e.ber.schneide != nil {
+	if len(e.s.D.Objekte()) != 3 || e.ber.schneide != nil {
 		t.Errorf("nach Fehler %d Objekte, Merker %v", len(e.s.D.Objekte()), e.ber.schneide)
 	}
 }

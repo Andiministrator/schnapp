@@ -4,7 +4,7 @@
 Akzeptiert (Andi, 03.12.2026: „ich folge deiner empfehlung, aber ‚Bereich ausschneiden‘ und/oder ‚Bereich
 löschen‘/Entf wären schon schön“ — dafür Punkt 3a). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14. Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
 man einen Bereich des Bilds markiert, und danach etwas damit tut. Abnahme über das Muster
-`docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende, beantwortet).
+`docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende, beantwortet). Nachtrag 2 (04.12.2026) nach der Kritik.
 
 ## Kontext
 Heute markiert jedes Werkzeug seinen Bereich selbst: Schwärzen, Verpixeln, Weichzeichnen (Rechteck, ADR-0022,
@@ -110,3 +110,33 @@ Kontextmenü, Zwischenablage). Was die Entscheidung offen ließ:
     Auswählen und Bereich auf einer Zeile („Select / area — V / Q“), sonst rollte sie im Startfenster (F-705). Drehbücher
     mit festen Koordinaten der Werkzeugleiste sind nachgezogen.
 12. Mutanten `scripts/mutanten/bereich.json` (BR, BW, BU), Sichtprobe `scripts/drehbuecher/bereich-325.txt`.
+
+## Nachtrag 2 (04.12.2026): Nach der Kritik (F-1406 bis F-1410)
+
+1. **Keine Wiederholung derselben Handlung (F-1406):** Weil der Bereich nach Löschen und Schwärzen stehen bleibt
+   (Nachtrag 1 Punkt 3), legte jede Tastenwiederholung von Entf, Rücktaste oder Strg+X eine weitere deckungsgleiche
+   Abdeckung an und jede von B/P/U einen weiteren Schwärz-Schritt (U zeichnete immer weicher, der Verlauf lief über
+   seine 512 MiB voll). Die Sitzung merkt sich die letzte Handlung, die das Dokument am stehenden Bereich änderte —
+   Art (Abdecken bzw. Schwärzen in einer der drei Arten), Bereich und Stand danach (`bereichZustand.getan`). Dieselbe
+   Handlung am selben Bereich bei diesem Stand lehnt sie mit `BereichSchonGetan` ab; die Fußzeile sagt „Already done
+   to this area. Move or resize the area, or undo, to do it again.“, Leiste und Menüs zeigen den Eintrag grau mit
+   dieser Erklärung. Strg+X auf einem schon abgedeckten Bereich kopiert dann auch nicht (die Vorabprüfung sagt
+   es). Eine andere Art („hier verpixeln, nein doch schwärzen“), ein verschobener oder geänderter Bereich, Rückgängig
+   und jede andere Änderung geben die Handlung wieder frei; den Bereich nach dem Löschen zu verwerfen, hätte dagegen
+   Nachtrag 1 Punkt 3 aufgehoben. Gios Tastenwiederholung selbst zu unterdrücken genügte nicht: Auch zwei einzelne
+   Drücke stapelten, und `key.Event` unterscheidet die Wiederholung nicht.
+2. **Bildmenü neben dem Bereich (F-1408):** Solange ein Bereich steht, wirken Strg+C und Strg+Umschalt+T auf ihn —
+   überall, wo sie stehen. Das Kontextmenü des Bilds neben dem Bereich und an der Zeile „Bild“ der Ebenenliste
+   benennt die Einträge deshalb wie das Menü Bearbeiten („Copy area“, „Copy text from area“, über `bereichOder`),
+   statt eine Ausnahme einzuführen, nach der dieselbe Aktion je nach Menü aufs Bild wirkte. Das ganze Bild kopiert
+   weiter „Copy image“ (Strg+Umschalt+C, Menü Datei).
+3. **Sperre (F-1409):** Während Speichern, Laden oder eines Zugs am Dokument liefern die Handlungen den Grund
+   `BereichGesperrt` statt `BereichFehlt`; Strg+X, Entf und B/P/U sagen in der Fußzeile „Finish the current action
+   first.“ (B/P/U wechseln dann weiter nicht das Werkzeug). `BereichFehlt` bleibt für „kein Bereich“ und sagt
+   nichts. Haltend ist nur noch die Meldung der Objektgrenze.
+4. **Tests (F-1407):** Für die zwölf überlebenden Handmutanten der Kritik je ein Test (`internal/canvas/bereich_grenzen_test.go`,
+   `internal/ui/bereich_grenzen_test.go`: pixelgenaues Schwärzen an allen vier Kanten auch im Zuschnitt, Sperre, Rand
+   der Leinwand, alle acht Griffe, Form im Zug, Objektgrenze, Bildänderung und neues Leinwandbild, Kopie mit
+   Bildeffekten und Skala, Vorabprüfung beim Ausschneiden); Mutanten BR25–BR33 und BU21–BU23, zu den Punkten 1 bis 3
+   BR34–BR41 und BU24–BU27.
+5. **Zählung (F-1410):** Die Werkzeugleiste hat siebzehn Knöpfe (die Sprechblase hat seit #320 keinen eigenen).

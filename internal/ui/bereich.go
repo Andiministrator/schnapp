@@ -95,13 +95,13 @@ func (e *editor) bereichEintrag(a aktion) menueEintrag {
 		en.text, en.an = i18n.T("Crop to area"), s.KannBereichZuschneiden()
 	case aktBereichSchwaerzen:
 		en.text = i18n.T("Redact")
-		grund(s.BereichSchwaerzenGrund())
+		grund(s.BereichSchwaerzenGrund(canvas.SchwaerzSchwarz))
 	case aktBereichVerpixeln:
 		en.text = i18n.T("Pixelate")
-		grund(s.BereichSchwaerzenGrund())
+		grund(s.BereichSchwaerzenGrund(canvas.SchwaerzMosaik))
 	case aktBereichWeich:
 		en.text = i18n.T("Blur")
-		grund(s.BereichSchwaerzenGrund())
+		grund(s.BereichSchwaerzenGrund(canvas.SchwaerzWeich))
 	case aktTextKopieren:
 		en.text = i18n.T("Copy text from area")
 		if t := e.ocrGrau(); t != "" {
@@ -145,6 +145,10 @@ func bereichGrundText(g canvas.BereichGrund) string {
 		return i18n.T("The area holds no part of the image.")
 	case canvas.BereichVoll:
 		return fmt.Sprintf(i18n.T("The limit of %d annotations is reached. Delete some to add more."), document.MaxObjekte)
+	case canvas.BereichGesperrt: // Speichern, Laden, ein Zug am Dokument (F-1409)
+		return i18n.T("Finish the current action first.")
+	case canvas.BereichSchonGetan: // dieselbe Handlung am selben Bereich, Tastenwiederholung (F-1406)
+		return i18n.T("Already done to this area. Move or resize the area, or undo, to do it again.")
 	}
 	return ""
 }
@@ -220,7 +224,7 @@ func (e *editor) bereichAbdecken() {
 	}
 	if _, g := e.s.BereichAbdecken(b, i18n.T("Erased area")); g != canvas.BereichGeht {
 		if t := bereichGrundText(g); t != "" {
-			e.melde(t, true)
+			e.melde(t, g == canvas.BereichVoll) // die Grenze hält; die übrigen Gründe sind gleich wieder vorbei
 		}
 		return
 	}
@@ -255,7 +259,7 @@ func (e *editor) bereichKopieren(ausschneiden bool) {
 	}
 	if ausschneiden {
 		if g := e.s.BereichAbdeckenGrund(); g != canvas.BereichGeht {
-			e.melde(bereichGrundText(g), true)
+			e.melde(bereichGrundText(g), g == canvas.BereichVoll)
 			return
 		}
 	}

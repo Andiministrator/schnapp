@@ -32,7 +32,7 @@ const (
 	werkzeugeDp     = 52 // Breite der Werkzeugleiste
 	werkzeugKnopfDp = 40 // Kantenlänge eines Werkzeugknopfs
 	// werkzeugKnopfMinDp: kleinste Kantenlänge, wenn die Leiste in niedrigen Fenstern schrumpft (F-516).
-	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320; mit dem Bereich (ADR-0063) achtzehn gerade noch, bis Werkzeuge als Gruppen kommen (#223, F-1034)
+	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320; seit #320 hat die Sprechblase keinen Knopf (sechzehn), mit dem Bereich (ADR-0063) wieder siebzehn Knöpfe (244 von 260 px, F-1410), bis Werkzeuge als Gruppen kommen (#223, F-1034)
 	fusszeileDp        = 30
 	seiteDp            = 300 // Breite der rechten Leiste (ADR-0031 Punkt 3)
 	// minLeinwandDp: Die rechte Leiste erscheint nur, wenn daneben mindestens so viel Leinwand bleibt (ADR-0031

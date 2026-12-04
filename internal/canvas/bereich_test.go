@@ -192,7 +192,7 @@ func TestBereichSchwaerzen(t *testing.T) {
 		t.Error("nicht ein Schritt")
 	}
 	s.SetzeBereichForm(BereichEllipse)
-	if g := s.BereichSchwaerzenGrund(); g != BereichNurRechteck {
+	if g := s.BereichSchwaerzenGrund(SchwaerzSchwarz); g != BereichNurRechteck {
 		t.Errorf("Ellipse: Grund %v", g)
 	}
 	st := s.D.Stand()

@@ -3136,6 +3136,9 @@ msgstr "Schwärzen in Form kommt später; vorerst den Bereich auf Rechteck stell
 msgid "The area holds no part of the image."
 msgstr "Im Bereich liegt nichts vom Bild."
 
+msgid "Already done to this area. Move or resize the area, or undo, to do it again."
+msgstr "Schon an diesem Bereich geschehen. Für ein weiteres Mal den Bereich verschieben, ändern oder rückgängig machen."
+
 msgid "Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
 msgstr "Als Abdeckung gelöscht – das Original bleibt in der Schnapp-Datei. Für Geheimes Schwärzen (B) nehmen."
 

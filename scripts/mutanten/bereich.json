@@ -283,7 +283,7 @@
     "name": "BU9 Verpixeln der Ellipse nicht grau",
     "datei": "internal/ui/bereich.go",
     "paket": "./internal/ui",
-    "alt": "\t\ten.text = i18n.T(\"Pixelate\")\n\t\tgrund(s.BereichSchwaerzenGrund())",
+    "alt": "\t\ten.text = i18n.T(\"Pixelate\")\n\t\tgrund(s.BereichSchwaerzenGrund(canvas.SchwaerzMosaik))",
     "neu": "\t\ten.text = i18n.T(\"Pixelate\")"
   },
   {
@@ -355,5 +355,173 @@
     "paket": "./internal/ui",
     "alt": "\tif w := e.bereichWirkung(a); w != nil {",
     "neu": "\tif w := e.bereichWirkung(a); false && w != nil {"
+  },
+  {
+    "name": "BR25 Schwärzung 1 px kleiner als der Bereich (F-1407 M1)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)\n",
+    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, document.Rechteck{Min: b.Rahmen.Min.Plus(document.Pt(1, 1)), Max: b.Rahmen.Max.Minus(document.Pt(1, 1))}, art)\n"
+  },
+  {
+    "name": "BR26 Handlung am Bereich trotz Sperre (F-1407 M2)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.gesperrt() || s.D.ZugLaeuft():\n\t\treturn b, BereichGesperrt",
+    "neu": "\tcase s.D.ZugLaeuft():\n\t\treturn b, BereichGesperrt"
+  },
+  {
+    "name": "BR27 Abdecken trotz Sperre (F-1407 M3)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug != keinZug || s.gesperrt() || s.D.ZugLaeuft() {\n\t\treturn 0, BereichGesperrt",
+    "neu": "\tif s.zug != keinZug || s.D.ZugLaeuft() {\n\t\treturn 0, BereichGesperrt"
+  },
+  {
+    "name": "BR28 Schwärzen ohne Bildänderung (F-1407 M4)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.D.Schwaerzen(px, sw) == nil {\n\t\ts.bildAenderung++\n\t}",
+    "neu": "\tif s.D.Schwaerzen(px, sw) == nil {\n\t}"
+  },
+  {
+    "name": "BU21 Schwärzen ohne neues Leinwandbild (F-1407 M5)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn\n\t}\n\te.bildNeu()\n\tif a, ok := e.s.NimmErsetzt(); ok {",
+    "neu": "\t\treturn\n\t}\n\tif a, ok := e.s.NimmErsetzt(); ok {"
+  },
+  {
+    "name": "BU22 Ausschneiden prüft den Grund nicht vorab (F-1407 M6)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif ausschneiden {\n\t\tif g := e.s.BereichAbdeckenGrund(); g != canvas.BereichGeht {",
+    "neu": "\tif false {\n\t\tif g := e.s.BereichAbdeckenGrund(); g != canvas.BereichGeht {"
+  },
+  {
+    "name": "BU23 Kopie mit Bildeffekten und Ausgabeskala (F-1407 M7)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tbild, err := render.Ansicht(d)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpx = px.Intersect(bild.Bounds())",
+    "neu": "\tbild, err := render.Bild(d)\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpx = px.Intersect(bild.Bounds())"
+  },
+  {
+    "name": "BR29 Zuschneiden im Rand der Leinwand angeboten (F-1407 M8)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif g != BereichGeht || !s.bereichImBild(b) {\n\t\treturn false",
+    "neu": "\tif g != BereichGeht {\n\t\treturn false"
+  },
+  {
+    "name": "BR30 Schwärzen im Rand der Leinwand nicht grau (F-1407 M9)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase b.Rahmen.Breite() <= 0 || !s.bereichImBild(b):\n\t\treturn BereichOhneBild",
+    "neu": "\tcase false:\n\t\treturn BereichOhneBild"
+  },
+  {
+    "name": "BR31 Formwechsel im Zug (F-1407 M10)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Zieht() || f < BereichRechteck || f > BereichEllipse {",
+    "neu": "\tif f < BereichRechteck || f > BereichEllipse {"
+  },
+  {
+    "name": "BR32 Griff S zieht die Unterkante nicht (F-1407 M11)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tcase GriffSW, GriffS, GriffSO:\n\t\t\tb.Y = q.Y",
+    "neu": "\t\tcase GriffSW, GriffSO:\n\t\t\tb.Y = q.Y"
+  },
+  {
+    "name": "BR33 Grund des Abdeckens ohne Objektgrenze (F-1407 M12)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif len(s.D.Objekte()) >= document.MaxObjekte {\n\t\treturn BereichVoll\n\t}\n\tif s.bereichSchonGetan(bereichAbdeckt, b) {",
+    "neu": "\tif s.bereichSchonGetan(bereichAbdeckt, b) {"
+  },
+  {
+    "name": "BR34 Abdecken wiederholt sich (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.bereichSchonGetan(bereichAbdeckt, b) {\n\t\treturn 0, BereichSchonGetan",
+    "neu": "\tif false {\n\t\treturn 0, BereichSchonGetan"
+  },
+  {
+    "name": "BR35 Grund des Abdeckens kennt die Wiederholung nicht (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.bereichSchonGetan(bereichAbdeckt, b) {\n\t\treturn BereichSchonGetan",
+    "neu": "\tif false && s.bereichSchonGetan(bereichAbdeckt, b) {\n\t\treturn BereichSchonGetan"
+  },
+  {
+    "name": "BR36 Schwärzen wiederholt sich (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.bereichSchonGetan(schwaerzHandlung(art), b):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "BR37 Schwärzen merkt sich nicht (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.merkeBereichGetan(schwaerzHandlung(art), b)\n",
+    "neu": ""
+  },
+  {
+    "name": "BR38 Abdecken merkt sich nicht (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.merkeBereichGetan(bereichAbdeckt, b)\n",
+    "neu": ""
+  },
+  {
+    "name": "BR39 Sperre der Wiederholung übersteht Rückgängig (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn g.art == h && g.b == b"
+  },
+  {
+    "name": "BR40 Sperre der Wiederholung gilt für jeden Bereich (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn g.art == h && g.stand == s.D.Stand()"
+  },
+  {
+    "name": "BR41 Sperre der Wiederholung gilt für jede Art (F-1406)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn g.art != bereichKeine && g.b == b && g.stand == s.D.Stand()"
+  },
+  {
+    "name": "BU24 Sperre ohne Meldung (F-1409)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.BereichGesperrt: // Speichern, Laden, ein Zug am Dokument (F-1409)\n\t\treturn i18n.T(\"Finish the current action first.\")\n",
+    "neu": ""
+  },
+  {
+    "name": "BU25 Wiederholung ohne Meldung und Erklärung (F-1406)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.BereichSchonGetan: // dieselbe Handlung am selben Bereich, Tastenwiederholung (F-1406)\n\t\treturn i18n.T(\"Already done to this area. Move or resize the area, or undo, to do it again.\")\n",
+    "neu": ""
+  },
+  {
+    "name": "BU26 Bildmenü heißt neben dem Bereich „Copy“ (F-1408)",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn append([]menueEintrag{e.bereichOder(menueEintrag{akt: aktKopieren, text: i18n.T(\"Copy\"), an: true})},",
+    "neu": "\t\treturn append([]menueEintrag{(menueEintrag{akt: aktKopieren, text: i18n.T(\"Copy\"), an: true})},"
+  },
+  {
+    "name": "BU27 Bildmenü heißt neben dem Bereich „Copy text from image“ (F-1408)",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.bereichOder(menueEintrag{akt: aktTextKopieren,",
+    "neu": "\t\t(menueEintrag{akt: aktTextKopieren,"
   }
 ]

@@ -81,6 +81,45 @@ type bereichZustand struct {
 	a        document.Punkt
 	vor      Bereich
 	vorSteht bool
+	getan    bereichGetan // letzte Handlung, die das Dokument am stehenden Bereich änderte (F-1406)
+}
+
+// bereichGetan ist eine Handlung am Bereich, die das Dokument geändert hat: Art, Bereich und der Stand danach. Dieselbe
+// Handlung am selben Bereich bei diesem Stand wird nicht wiederholt (ADR-0063 Nachtrag 2 Punkt 1): sonst legt jede
+// Tastenwiederholung von Entf eine weitere deckungsgleiche Abdeckung und jede von B/P/U einen weiteren Schwärz-Schritt
+// an. Ein anderer Bereich, eine andere Art, Rückgängig oder jede andere Änderung geben sie wieder frei.
+type bereichGetan struct {
+	art   bereichHandlung
+	b     Bereich
+	stand uint64
+}
+
+// bereichHandlung ist die Art einer Handlung am Bereich, die das Dokument ändert.
+type bereichHandlung int
+
+const (
+	bereichKeine     bereichHandlung = iota
+	bereichAbdeckt                   // Löschen bzw. Ausschneiden als Abdeckung
+	bereichSchwaerzt                 // + SchwaerzArt: Schwärzen, Verpixeln, Weichzeichnen
+)
+
+// schwaerzHandlung ist die Handlung „Schwärzen in der Art art“.
+func schwaerzHandlung(art SchwaerzArt) bereichHandlung {
+	return bereichSchwaerzt + bereichHandlung(art)
+}
+
+// bereichSchonGetan meldet, ob h zuletzt genau an b geschah und sich das Dokument seither nicht geändert hat.
+func (s *Sitzung) bereichSchonGetan(h bereichHandlung, b Bereich) bool {
+	g := s.ber.getan
+	return g.art == h && g.b == b && g.stand == s.D.Stand()
+}
+
+// merkeBereichGetan merkt h an b mit dem jetzigen Stand, wenn b der stehende Bereich ist (beim Ausschneiden kann er
+// inzwischen ein anderer sein).
+func (s *Sitzung) merkeBereichGetan(h bereichHandlung, b Bereich) {
+	if s.ber.steht && s.ber.b == b {
+		s.ber.getan = bereichGetan{art: h, b: b, stand: s.D.Stand()}
+	}
 }
 
 // BereichGrund sagt, warum eine Handlung am Bereich nicht geht.
@@ -88,10 +127,12 @@ type BereichGrund int
 
 const (
 	BereichGeht        BereichGrund = iota // die Handlung geht
-	BereichFehlt                           // kein Bereich steht (oder ein Zug läuft, das Bearbeiten ruht)
+	BereichFehlt                           // kein Bereich steht (oder ein Zug der Leinwand läuft)
 	BereichNurRechteck                     // Ellipse: Schwärzen in Form folgt mit Teil b (ADR-0063 Punkt 3)
 	BereichOhneBild                        // der Bereich liegt ganz im Rand der Leinwand, nichts vom Bild darin
 	BereichVoll                            // das Dokument hat document.MaxObjekte Objekte (Abdecken)
+	BereichGesperrt                        // Speichern, Laden oder ein Zug am Dokument läuft (F-1409)
+	BereichSchonGetan                      // dieselbe Handlung ist an diesem Bereich schon geschehen (F-1406)
 )
 
 // BereichFormJetzt ist die Form neuer Bereiche (Leiste „Shape“).
@@ -300,22 +341,32 @@ func (s *Sitzung) BereichPixel() (image.Rectangle, bool) {
 	return b.Pixel(s.D.Groesse())
 }
 
-// bereichBereit meldet, ob eine Handlung am Bereich jetzt gehen darf (kein Zug, keine Sperre).
-func (s *Sitzung) bereichBereit() (Bereich, bool) {
+// bereichBereit meldet, ob eine Handlung am Bereich jetzt gehen darf: BereichFehlt ohne stehenden Bereich (auch im Zug
+// der Leinwand), BereichGesperrt während Speichern, Laden oder eines Zugs am Dokument (F-1409: die Oberfläche sagt es).
+func (s *Sitzung) bereichBereit() (Bereich, BereichGrund) {
 	b, ok := s.Bereich()
-	return b, ok && !s.gesperrt() && !s.D.ZugLaeuft()
-}
-
-// BereichSchwaerzenGrund sagt, ob Schwärzen, Verpixeln und Weichzeichnen am Bereich gehen (Leiste, Menüs grau).
-func (s *Sitzung) BereichSchwaerzenGrund() BereichGrund {
-	b, ok := s.bereichBereit()
 	switch {
 	case !ok:
-		return BereichFehlt
+		return b, BereichFehlt
+	case s.gesperrt() || s.D.ZugLaeuft():
+		return b, BereichGesperrt
+	}
+	return b, BereichGeht
+}
+
+// BereichSchwaerzenGrund sagt, ob Schwärzen in der Art art (Schwärzen, Verpixeln, Weichzeichnen) am Bereich geht
+// (Leiste, Menüs grau, Meldung).
+func (s *Sitzung) BereichSchwaerzenGrund(art SchwaerzArt) BereichGrund {
+	b, g := s.bereichBereit()
+	switch {
+	case g != BereichGeht:
+		return g
 	case b.Form != BereichRechteck:
 		return BereichNurRechteck
 	case b.Rahmen.Breite() <= 0 || !s.bereichImBild(b):
 		return BereichOhneBild
+	case s.bereichSchonGetan(schwaerzHandlung(art), b):
+		return BereichSchonGetan
 	}
 	return BereichGeht
 }
@@ -330,7 +381,7 @@ func (s *Sitzung) bereichImBild(b Bereich) bool {
 // Weichzeichnen ihren Rahmen (ADR-0063 Punkt 3, endgültig; ein Schritt). Ist er dafür zu schmal, wird geschwärzt und
 // NimmErsetzt meldet es. Liefert den Grund, wenn nichts geschah.
 func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
-	if g := s.BereichSchwaerzenGrund(); g != BereichGeht {
+	if g := s.BereichSchwaerzenGrund(art); g != BereichGeht {
 		return g
 	}
 	b, _ := s.Bereich()
@@ -346,13 +397,16 @@ func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
 		s.bildAenderung++
 	}
 	s.merkeAenderung(vor)
+	if s.D.Stand() != vor {
+		s.merkeBereichGetan(schwaerzHandlung(art), b)
+	}
 	return BereichGeht
 }
 
 // KannBereichZuschneiden meldet, ob Zuschneiden auf den Bereich etwas ändern würde.
 func (s *Sitzung) KannBereichZuschneiden() bool {
-	b, ok := s.bereichBereit()
-	if !ok || !s.bereichImBild(b) {
+	b, g := s.bereichBereit()
+	if g != BereichGeht || !s.bereichImBild(b) {
 		return false
 	}
 	a := s.ganzzahlig(b.Rahmen)
@@ -374,11 +428,15 @@ func (s *Sitzung) BereichZuschneiden() bool {
 
 // BereichAbdeckenGrund sagt, ob Löschen als Abdeckung geht (ADR-0063 Punkt 3a).
 func (s *Sitzung) BereichAbdeckenGrund() BereichGrund {
-	if _, ok := s.bereichBereit(); !ok {
-		return BereichFehlt
+	b, g := s.bereichBereit()
+	if g != BereichGeht {
+		return g
 	}
 	if len(s.D.Objekte()) >= document.MaxObjekte {
 		return BereichVoll
+	}
+	if s.bereichSchonGetan(bereichAbdeckt, b) {
+		return BereichSchonGetan
 	}
 	return BereichGeht
 }
@@ -390,10 +448,13 @@ func (s *Sitzung) BereichAbdeckenGrund() BereichGrund {
 // sich der Stand seither nicht geändert hat).
 func (s *Sitzung) BereichAbdecken(b Bereich, name string) (int, BereichGrund) {
 	if s.zug != keinZug || s.gesperrt() || s.D.ZugLaeuft() {
-		return 0, BereichFehlt // der Bereich selbst muss nicht mehr stehen (Ausschneiden nach dem Kopieren)
+		return 0, BereichGesperrt // der Bereich selbst muss nicht mehr stehen (Ausschneiden nach dem Kopieren)
 	}
 	if len(s.D.Objekte()) >= document.MaxObjekte {
 		return 0, BereichVoll
+	}
+	if s.bereichSchonGetan(bereichAbdeckt, b) {
+		return 0, BereichSchonGetan
 	}
 	r := b.Rahmen
 	if b.Form == BereichRechteck {
@@ -417,6 +478,7 @@ func (s *Sitzung) BereichAbdecken(b Bereich, name string) (int, BereichGrund) {
 	if err != nil {
 		return 0, BereichVoll
 	}
+	s.merkeBereichGetan(bereichAbdeckt, b)
 	return id, BereichGeht
 }
 

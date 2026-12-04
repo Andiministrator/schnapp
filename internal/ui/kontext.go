@@ -115,7 +115,9 @@ func (e *editor) bildEintraege() []menueEintrag {
 	en := []menueEintrag{
 		{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !e.einf.laeuft},
 		{akt: aktExport, text: i18n.T("Export…"), an: !e.dateidialogOffen()},
-		{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau()},
+		// Bei stehendem Bereich wirkt Strg+Umschalt+T auf ihn, also heißt der Eintrag danach (F-1408, ADR-0063 Nachtrag 2).
+		e.bereichOder(menueEintrag{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "",
+			erklaerung: e.ocrGrau()}),
 		{akt: aktEinpassen, text: i18n.T("Fit"), an: true, gruppe: true},
 		{akt: aktEins, text: "1:1", an: true},
 	}
@@ -135,7 +137,10 @@ func (e *editor) kontextEintraege() []menueEintrag {
 	}
 	s := e.s
 	if !e.kontext.objekt || s.Auswahl == 0 {
-		return append([]menueEintrag{{akt: aktKopieren, text: i18n.T("Copy"), an: true}}, e.bildEintraege()...)
+		// Neben einem stehenden Bereich (und an der Zeile „Bild“ der Ebenenliste) kopiert Strg+C den Bereich: „Copy area“
+		// (F-1408).
+		return append([]menueEintrag{e.bereichOder(menueEintrag{akt: aktKopieren, text: i18n.T("Copy"), an: true})},
+			e.bildEintraege()...)
 	}
 	eb, _ := s.GewaehlteEbene()
 	an := s.KannEbene()
