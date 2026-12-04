@@ -5,6 +5,7 @@ Akzeptiert (Andi, 03.12.2026: „ich folge deiner empfehlung, aber ‚Bereich au
 löschen‘/Entf wären schon schön“ — dafür Punkt 3a). Vorgeschlagen von Claude Opus 5.5, 03.12.2026, Karte #325 in Sprint 14. Wunsch Andi, 25.11.2026: ein Werkzeug, mit dem
 man einen Bereich des Bilds markiert, und danach etwas damit tut. Abnahme über das Muster
 `docs/adr/bilder/0063-bereich-muster.png` (Fragen am Ende, beantwortet). Nachtrag 2 (04.12.2026) nach der Kritik.
+Nachtrag 4 (04.12.2026): Teil b umgesetzt.
 
 ## Kontext
 Heute markiert jedes Werkzeug seinen Bereich selbst: Schwärzen, Verpixeln, Weichzeichnen (Rechteck, ADR-0022,
@@ -161,3 +162,69 @@ Kontextmenü, Zwischenablage). Was die Entscheidung offen ließ:
    Handlung zurück, gilt die frühere am selben Bereich und Stand wieder als getan (Entf, B, Strg+Z, Entf stapelt keine
    zweite Abdeckung). Tests halten fest, dass jeder Eintrag der Schwärz-Arten seine eigene Art fragt und Ablehnungen
    bei Entf und Strg+X nur an der Objektgrenze halten; Mutanten BR45, BR46, BU31–BU34, BR39–BR41 erneut nachgezogen.
+
+## Nachtrag 4 (04.12.2026, Teil b umgesetzt): Lasso, Schwärzen in Form, Spotlight aus dem Bereich
+
+Teil b (Karte #325) steht in `internal/canvas/bereich.go`, `internal/ui/bereich.go`, `internal/document/vieleck.go`
+(Vielecke), `internal/document/dokument.go`/`weich.go` (Schwärzen mit Maske), `internal/rescue/rescue.go` (Fassung 3)
+und `internal/fileformat/flaeche.go` (Format 12). Was die Entscheidung offen ließ:
+
+1. **Lasso** (`canvas.BereichLasso`, dritte Form der Leiste mit eigenem Symbol `icons.Lasso`): frei gezogen, ein
+   neuer Punkt ab 2 Fensterpixeln wie die Freihand (`freiAbstand`), der Zeiger gehört immer dazu; beim Loslassen
+   geschlossen und mit 0,5 Fensterpixeln vereinfacht (`document.Vereinfacht`), höchstens 4096 Punkte
+   (`document.Ausgeduennt`; im Zug verdichtet `rohVerdichtet` wie bei der Freihand). Unter drei Punkten oder unter
+   `MinObjekt` in einer Richtung verfällt es. **Umschalt** zieht eine gerade Strecke vom letzten festen Punkt zum Zeiger;
+   wird Umschalt losgelassen, ist das Ende der Strecke eine Ecke („Klickpunkte“ sind also die Lagen beim Loslassen von
+   Umschalt, ohne eigenen Klickmodus: der Bereich bleibt ein Zug). Keine Griffe; Ziehen im Inneren verschiebt den
+   Linienzug, im Bild begrenzt. Innen heißt Windungszahl ungleich 0 (wie die Füllungen von Renderer und Gio): eine Acht
+   ist in beiden Schlingen innen. Ameisenlinie entlang des Linienzugs.
+2. **Formwechsel am stehenden Bereich:** Zum Lasso wird der Umriss der alten Form der Linienzug (Rechteck: vier Ecken,
+   Ellipse: `document.EllipsenUmriss`); vom Lasso zu Rechteck oder Ellipse bleibt der umgebende Rahmen.
+3. **Schwärzen in Form — die Form steht im Original** (`document.Schwaerzung.Form *[]Punkt`, ein Vieleck in
+   Originalpixeln auf Hundertsteln, Windungszahl). Nicht in Ansichtspixeln: Die Ansicht ändert sich nach dem Schwärzen
+   (Zuschnitt, Stauchen, deren Rückgängig), und die Rettungskopie wendet die Schwärzungen nach den Angaben an, die beim
+   Wiederherstellen gelten — eine Form in Ansichtspixeln träfe dann andere Pixel. Umgerechnet wird beim Schwärzen
+   (`Dokument.VieleckZuOriginal`): Die Abbildung ist je Achse eine stückweise Verschiebung; an jeder Naht, die eine
+   Kante kreuzt oder an der eine Ecke liegt, stehen zwei Punkte, die Lage vor und die nach dem verborgenen Streifen. So
+   ist jedes sichtbare Stück der Form im Original genau das gezeigte, und der verborgene Streifen zwischen zwei
+   sichtbaren Teilen gehört dazu (wie beim Rechteck, Nachtrag 3 Punkt 3). Die **Ellipse** wird als umschriebenes
+   Vieleck geschwärzt (`document.EllipsenVieleck`: n-Eck um den Kreis, affin abgebildet, höchstens 0,05 px plus
+   0,01 px Rundung über der Ellipse): nie weniger als jedes Pixel, dessen Mitte in der Ellipse liegt. Höchstens
+   `document.MaxFormPunkte` (65 536) Punkte; mehr (sehr viele Nähte unter einem Zickzack) ist grau mit
+   „The area is too complex here. Draw it with fewer turns.“ (`BereichZuKomplex`).
+4. **[S] Was hinein- und hinauswirkt:** Überschrieben werden nur Pixel, deren Mitte in der Form liegt
+   (`maske`, über die Zeilen des Vielecks `document.VieleckZeilen`); außerhalb bleibt jedes Byte. Das Mittel des
+   Mosaiks und der Blöcke nimmt nur Pixel der Form (und davon die sichtbaren, F-1212); Weichzeichnen ist eine
+   **normierte Faltung**: gefaltet werden die Pixel der Form (außen 0) und ihr Gewicht, jedes Pixel der Form bekommt
+   Summe durch Gewicht — eine einfarbige Form bleibt einfarbig, nichts von außen wirkt hinein, nichts von innen läuft
+   hinaus. Rundet das Gewicht eines Pixels auf 0 (winzige Insel bei großem σ), bekommt es das Mittel der Form im Stück,
+   nie seinen alten Wert. Die Mindestgröße fürs Verpixeln und Weichzeichnen misst wie bisher am umgebenden Rahmen;
+   eine dünne Stelle eines Lassos wird dort nur entlang weichgezeichnet (Weichzeichnen ist ohnehin keine sichere
+   Unkenntlichmachung, ADR-0058), das Mosaik trägt keinen Bezug zum Inhalt.
+5. **Rettungskopie Fassung 3** (`rescue.Format`): Feld `form` je Schwärzung (x, y, … in Hundertsteln); nur eine
+   Kopie mit Form wird als 3 geschrieben, mit Weichzeichnen ohne Form 2 (`FormatOhneForm`), sonst 1. Ältere Fassungen
+   von Schnapp lehnen eine Kopie der Fassung 3 ab (`ErrNeuer`), statt die Form zu übergehen und das ganze Rechteck zu
+   schwärzen. Eine Form in einer Kopie unter Fassung 3, eine ungerade Zahl von Werten oder eine Form ohne Pixel im Bild
+   lehnt `Anwenden` ab, ohne etwas anzuwenden.
+6. **Abdeckung des Lassos (Punkt 3a):** eine `document.Freihand` mit `Flaeche` — der Linienzug als geschlossene
+   Fläche, gefüllt in der Farbe des Strichs (Windungszahl), ohne Strich und ohne Rand. Kein neuer Objekttyp: Treffer,
+   Verschieben, Drehen über die Punkte, Ebenen, Schatten und das Umfärben über das Farbfeld der Freihand gelten
+   unverändert; neu sind nur das Füllen in Renderer und Editor (je sichtbarem Stück wie die Ellipse) und ein Treffer im
+   Inneren. Ein Kasten mit Vieleck hätte jede Stelle berührt, die die Form eines Kastens kennt (Strichart, Spotlight,
+   Ellipse, Drehung). Im Format `s:flaeche="true"` an freihand (docs/format.md §8.9), **FormatVersion 12**; darunter
+   ist die Angabe unbekannter Inhalt (ein offener Strich). Mehr als 4096 Punkte im Original (Nähte) bzw. über der
+   Gesamtgrenze der Freihand-Punkte: `BereichZuKomplex`.
+7. **Spotlight aus dem Bereich** (`Sitzung.BereichSpotlight`, Handlung `aktBereichSpotlight`): Rechteck oder Ellipse
+   werden ein Spotlight (Kasten mit `Aussen`) mit Füllung und Rand aus dem Stil des Werkzeugs Spotlight, Rechteck
+   ohne Rundung; ein Schritt, der Bereich bleibt stehen, eine Wiederholung am selben Bereich und Stand ist gesperrt wie
+   die übrigen Handlungen (Nachtrag 2). Beim Lasso grau mit „A spotlight needs a rectangle or ellipse area.“
+   (`BereichKeinLasso`). Leiste (neunter Knopf „Spotlight“), Kontextmenü auf dem Bereich und Menü Bearbeiten nach
+   „Delete“ („Spotlight from area“; ohne Bereich grau ohne Erklärung, die Tastatur überspringt ihn). Kein Kürzel: S ist
+   der Stempel, L das Werkzeug Spotlight.
+8. **Kopieren** (Punkt 3): außerhalb von Ellipse und Lasso durchsichtig; die Maske des Lassos über die Zeilen des
+   Vielecks (`Bereich.PixelMaske`), nicht je Pixel.
+9. **Agenten** (Punkt 5): `--annotate` und MCP bleiben beim Rechteck; die Form an `document.Schwaerzung` stünde
+   bereit, ein Schlüssel dafür ist nicht Teil von Teil b.
+10. **Übersicht F1:** keine neue Taste, keine neue Zeile.
+11. Mutanten `scripts/mutanten/bereich.json` (BR47–BR78, BU35–BU42) und `scripts/mutanten/bereich-form.json` (FS1–FS29,
+    [S]-Pfad), Sichtprobe `scripts/drehbuecher/bereich-b-325.txt`.
