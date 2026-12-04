@@ -656,18 +656,18 @@
     "neu": "\tif false {"
   },
   {
-    "name": "DV2 Verschieben gedreht ohne gemeinsames Zurücknehmen",
+    "name": "DV2 Verschieben gedreht: x-Achse nach der Geraden ungeprüft",
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
-    "alt": "\t\treturn e.Mal(t)",
-    "neu": "\t\treturn e.Mal(math.Max(t, 1))"
+    "alt": "\t\te.X += (d.X - e.X) * ux\n",
+    "neu": "\t\te.X = d.X + 0*ux\n"
   },
   {
-    "name": "DV3 Griff gedreht ohne gemeinsames Zurücknehmen",
+    "name": "DV3 Griff gedreht: x-Achse nach der Geraden ungeprüft",
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tz = h.Plus(z.Minus(h).Mal(t))",
-    "neu": "\t\t_ = t"
+    "alt": "\t\tz.X += (q.X - z.X) * ux\n",
+    "neu": "\t\tz.X = q.X + 0*ux\n"
   },
   {
     "name": "DV4 Verschieben gedreht über die Hülle",
@@ -733,7 +733,37 @@
     "name": "DV6 gültiges ganzes Griffziel je Achse gekürzt (F-1399)",
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif z := s.zieheGriff(o, art, q); s.drehungSichtbar(o, z) {",
-    "neu": "\t\tif z := s.zieheGriff(o, art, q); false && s.drehungSichtbar(o, z) {"
+    "alt": "\t\tif gilt(q) {\n\t\t\treturn s.zieheGriff(o, art, q)",
+    "neu": "\t\tif false && gilt(q) {\n\t\t\treturn s.zieheGriff(o, art, q)"
+  },
+  {
+    "name": "DV7 Verschieben gedreht ohne Weg entlang der Geraden (F-1401)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\te := d.Mal(t)\n\t\tux :=",
+    "neu": "\t\te := d.Mal(t * 0)\n\t\tux :="
+  },
+  {
+    "name": "DV8 mehrere: gemischte Verschiebung für gedrehte nicht geprüft (F-1402)",
+    "datei": "internal/canvas/mehrfach.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.gedrehteSichtbar(e) {",
+    "neu": "\tif false && !s.gedrehteSichtbar(e) {"
+  },
+  {
+    "name": "DV9 Griff gedreht mit Halbierung statt stetiger Suche (F-1401)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tt := begrenzeStetig(func(t float64) bool { return gilt(h.Plus(q.Minus(h).Mal(t))) })",
+    "neu": "\t\tt := begrenzeSichtbar(func(t float64) bool { return gilt(h.Plus(q.Minus(h).Mal(t))) })",
+    "aequivalent": true,
+    "grund": "in allen geprüften Lagen (TestGriffGedrehtStetig, 14 Richtungen je Griff, TestGriffGedrehtGanzesZiel 400 Zufallslagen) gleich: ein Unterschied entsteht nur, wenn die Gültigkeit entlang der Geraden h→q mehrfach wechselt und die Halbierung eine spätere Grenze trifft; gezielt nicht konstruiert"
+  },
+  {
+    "name": "DV10 stetige Suche mit Abkürzung über das Ende (F-1401)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t// Ohne Abkürzung über ok(1): ein gültiges Ende hinter einer ungültigen Strecke wäre ein Sprung.\n",
+    "neu": "\tif ok(1) {\n\t\treturn 1\n\t}\n"
   }
 ]

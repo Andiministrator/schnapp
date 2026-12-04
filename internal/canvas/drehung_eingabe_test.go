@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"image"
 	"image/color"
 	"math"
 	"math/rand"
@@ -104,5 +105,116 @@ func TestGriffGedrehtGanzesZiel(t *testing.T) {
 	}
 	if geprueft < 200 {
 		t.Fatalf("nur %d gültige Griffziele geprüft", geprueft)
+	}
+}
+
+// Gedreht und ganzes Ziel ungültig: stetig entlang der Geraden, dann je Achse — kein Sprung quer zur Zugrichtung an der
+// Grenze des ganzen Ziels (F-1401, Verify #324 Teil c V-1).
+func schraegerBalken() document.Objekt {
+	k := document.Kasten{Bereich: document.R(document.Pt(-95, 0), document.Pt(105, 10)), Fuellung: color.NRGBA{R: 200, A: 255}}
+	g, _ := document.MitDrehung(k, -45)
+	return g
+}
+
+func TestVerschiebenGedrehtStetig(t *testing.T) {
+	s, id := drehSitzung(t, schraegerBalken())
+	o := objektVon(t, s, id)
+	var vor document.Punkt
+	groesster, bei := 0.0, 0
+	for k := 0; k <= 200; k++ {
+		d := document.Pt(float64(-k), float64(k))
+		e := s.begrenzeVerschieben(o, d)
+		if k > 0 {
+			if j := e.Minus(vor).Laenge(); j > groesster {
+				groesster, bei = j, k
+			}
+		}
+		if !s.D.ObjektSichtbar(Verschiebe(o, e)) {
+			t.Fatalf("k=%d: Lage %v nicht sichtbar", k, e)
+		}
+		vor = e
+	}
+	t.Logf("größter Sprung zwischen zwei Nachbarschritten (1 px Zeigerweg je Achse): %.2f px bei k=%d", groesster, bei)
+	if groesster > 5 {
+		t.Errorf("Sprung %.2f px bei k=%d", groesster, bei)
+	}
+}
+
+// Mehrere gewählt, darunter ein gedrehtes: die je Achse gemischte Verschiebung hält auch das gedrehte sichtbar (F-1402,
+// Verify #324 Teil c V-2).
+func TestMehrereVerschiebenGedrehtSichtbar(t *testing.T) {
+	s, id := drehSitzung(t, schraegerBalken())
+	b := document.Kasten{Bereich: document.R(document.Pt(385, 200), document.Pt(395, 220)), Fuellung: color.NRGBA{B: 200, A: 255}}
+	idB, err := s.D.Hinzufuegen(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !s.WaehleAlle() {
+		t.Fatal("WaehleAlle")
+	}
+	s.SetzeAlt(true) // kein Einrasten
+	if !s.beginneMehrere(id) {
+		t.Fatal("beginneMehrere")
+	}
+	a0 := objektVon(t, s, id)
+	d := document.Pt(60, -60)
+	t.Logf("A allein: begrenzt %v; B allein: begrenzt %v", s.begrenzeVerschieben(a0, d), s.begrenzeVerschieben(objektVon(t, s, idB), d))
+	s.start = document.Pt(200, 200)
+	s.zieheMehrere(s.start.Plus(d.Mal(s.Abb.Zoom)))
+	a1 := objektVon(t, s, id)
+	t.Logf("Zoom %v; A-Grenzen vorher %v nachher %v", s.Abb.Zoom, a0.Grenzen(), a1.Grenzen())
+	if !s.D.ObjektSichtbar(a1) {
+		t.Errorf("gedrehter Balken nach dem gemeinsamen Verschieben nicht mehr im sichtbaren Bild")
+	}
+}
+
+// Auch am Griff kein Sprung, wenn das ganze Ziel ungültig wird (F-1401; vorher schon an einzelnen Stellen 150–210 px).
+// Ausgenommen ist der Sprung ans gültige ganze Ziel: dort folgt das Objekt dem Zeiger (F-1399).
+func TestGriffGedrehtStetig(t *testing.T) {
+	s, id := drehSitzung(t, schraegerBalken())
+	o := objektVon(t, s, id)
+	for _, gr := range Griffe(o) {
+		for _, r := range []document.Punkt{{X: -1, Y: 1}, {X: 1, Y: -1}, {X: -1, Y: -1}, {X: 1, Y: 1}, {X: -1}, {X: 1}, {Y: 1}, {Y: -1},
+			{X: 2, Y: -1}, {X: 1, Y: -2}, {X: -2, Y: 1}, {X: -1, Y: 2}, {X: 2, Y: 1}, {X: -1, Y: -2}} {
+			var vor document.Rechteck
+			groesster, bei := 0.0, 0
+			for k := 0; k <= 300; k++ {
+				q := gr.Ort.Plus(r.Mal(float64(k)))
+				g := s.begrenzeGriff(o, gr.Art, q).Grenzen()
+				roh := s.zieheGriff(o, gr.Art, q).Grenzen()
+				amZeiger := g.Min.Minus(roh.Min).Laenge()+g.Max.Minus(roh.Max).Laenge() < 1e-6
+				// Ein Sprung ans gültige ganze Ziel folgt dem Zeiger (F-1399) und zählt nicht.
+				if k > 0 && !amZeiger {
+					j := g.Min.Minus(vor.Min).Laenge() + g.Max.Minus(vor.Max).Laenge()
+					if j > groesster {
+						groesster, bei = j, k
+					}
+				}
+				vor = g
+			}
+			if groesster > 10 {
+				t.Errorf("Griff %v Richtung %v: Sprung der Grenzen %.2f px bei k=%d", gr.Art, r, groesster, bei)
+			}
+		}
+	}
+}
+
+// Über einen breiten gestauchten Streifen hinweg: Start und Ziel sichtbar, die Lagen dazwischen ganz im Streifen. Das
+// gültige ganze Ziel gilt (F-1399, das Objekt folgt dem Zeiger über den Streifen); ohne Streifen sind Bild und Objekt
+// konvex, dann ist jede Lage zwischen zwei sichtbaren sichtbar.
+func TestVerschiebenGedrehtUeberStreifen(t *testing.T) {
+	k := document.Kasten{Bereich: document.R(document.Pt(90, 140), document.Pt(110, 160)), Fuellung: color.NRGBA{R: 200, A: 255}}
+	g, _ := document.MitDrehung(k, 30)
+	s, id := drehSitzung(t, g)
+	if err := s.D.SetzeAnsicht(image.Rect(0, 0, 400, 300), []document.Streifen{{Von: 150, Bis: 250}}); err != nil {
+		t.Fatal(err)
+	}
+	o := objektVon(t, s, id)
+	d := document.Pt(200, 0)
+	if !s.D.ObjektSichtbar(Verschiebe(o, d)) || s.D.ObjektSichtbar(Verschiebe(o, document.Pt(100, 0))) {
+		t.Fatal("Vorbedingung: Ziel sichtbar, Mitte im Streifen")
+	}
+	if e := s.begrenzeVerschieben(o, d); e.Minus(d).Laenge() > 1e-6 {
+		t.Errorf("gültiges Ziel hinter dem Streifen gekürzt: %v statt %v", e, d)
 	}
 }

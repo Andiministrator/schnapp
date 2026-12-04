@@ -356,7 +356,7 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
 
 ## Nachtrag 7 (04.12.2026, Kritik an Teil c): feste Breite in der Eingabe, ganzes Ziel zuerst, Eingabe am Streifen
 
-**Status:** Akzeptiert (Claude Opus 5.5 nach der Kritik von Fable 5.2, Karte #324; F-1398 bis F-1400).
+**Status:** Akzeptiert (Claude Opus 5.5 nach Kritik und Verify von Fable 5.2, Karte #324; F-1398 bis F-1403).
 
 1. **Feste Breite in der Eingabe** (F-1398): „Fixed width“ in der Eingabe eines gedrehten Texts geht wie jeder andere
    Setter der Eingabe über `zugSetzeText` (Nachtrag 6 Punkt 5 gilt damit ohne Ausnahme). Der Ausgleich beim Bestätigen
@@ -367,5 +367,15 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
 3. **Texteingabe gedreht am Streifen** (F-1400, Grenze): Gedreht wird auch der Text in der Eingabe je sichtbarem Bereich
    beschnitten (Nachtrag 6 Punkt 5); liegt sein Ende in einem gestauchten Streifen, ist das dort Getippte nicht zu
    sehen und die Einfügemarke steht an der Naht. Ungedreht zeigt der Editor den Text in der Eingabe ungeschnitten
-   (F-752); gedreht würde das die eine Rechnung des Zeichnens (Punkt 3) für die Eingabe aufgeben. Bewusst so gelassen;
-   wer am Streifen tippt, sieht das Ergebnis nach dem Bestätigen bzw. nach „Gestauchtes zurückholen“.
+   (F-752); gedreht würde das die eine Rechnung des Zeichnens (Punkt 3) für die Eingabe aufgeben. Bewusst so gelassen.
+   Folge: Wer an einem gedrehten Text tippt, dessen Ende im Streifen liegt, tippt dort blind; auch nach dem Bestätigen
+   bleibt der Teil im Streifen beschnitten wie jeder Text an der Naht (ADR-0023 Nachträge 13 und 15) und erscheint erst
+   mit „Gestauchtes zurückholen“ (Verify V-3, F-1403).
+4. **Stetig an der Grenze** (F-1401, Verify V-1): Ist das ganze Ziel ungültig, nehmen `begrenzeVerschieben` und
+   `begrenzeGriff` gedreht erst den Weg entlang der Geraden vom Start bis zur ersten ungültigen Stelle, dann von dort je
+   Achse weiter (`begrenzeStetig`: 64 Schritte vom Start, erst darin halbieren, keine Abkürzung über das Ende — an einem
+   Griff wechselt die Gültigkeit beim Umklappen über die Gegenkante mehrfach). Das ganze gültige Ziel gilt weiter zuerst
+   (Punkt 2); dorthin folgt das Objekt dem Zeiger, auch über einen Streifen hinweg.
+5. **Mehrere** (F-1402, Verify V-2): `zieheMehrere` mischt die Begrenzung je Achse über alle gewählten; diese gemischte
+   Verschiebung prüft es für jedes gedrehte Objekt als Ganzes (`gedrehteSichtbar`) und nimmt sie sonst gemeinsam
+   zurück.

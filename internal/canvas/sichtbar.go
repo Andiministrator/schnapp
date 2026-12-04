@@ -65,6 +65,32 @@ func begrenzeSichtbar(ok func(t float64) bool) float64 {
 	return lo
 }
 
+// begrenzeStetig ist begrenzeSichtbar für Wege, auf denen die Gültigkeit nicht nur einmal wechselt (gedrehte Objekte;
+// ein Griff zieht ein Objekt über die Gegenkante, es klappt um und wird wieder sichtbar): Vom Start aus in 64 Schritten
+// zur ersten ungültigen Stelle, erst darin halbieren. So endet der Weg an der ersten Grenze und springt nicht (F-1401).
+func begrenzeStetig(ok func(t float64) bool) float64 {
+	// Ohne Abkürzung über ok(1): ein gültiges Ende hinter einer ungültigen Strecke wäre ein Sprung.
+	const schritte = 64
+	lo := 0.0
+	for i := 1; i <= schritte; i++ {
+		t := float64(i) / schritte
+		if !ok(t) {
+			hi := t
+			for k := 0; k < 30; k++ {
+				m := (lo + hi) / 2
+				if ok(m) {
+					lo = m
+				} else {
+					hi = m
+				}
+			}
+			return lo
+		}
+		lo = t
+	}
+	return lo
+}
+
 // begrenzeVerschieben kürzt die Verschiebung d (Original) des Objekts o je Achse so, dass es im Bild sichtbar bleibt.
 // Verschieben verschiebt die Gestalt mit: Sie wird einmal gerechnet und je Versuch der Bisektion nur das Rechteck
 // verschoben, nicht das Objekt (F-1038: ein Freihand-Strich kopierte sonst bis zu 80-mal je Ereignis seine Punkte).
@@ -76,19 +102,20 @@ func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) docum
 		if s.drehungSichtbar(o, Verschiebe(o, d)) {
 			return d
 		}
-		tx := begrenzeSichtbar(func(t float64) bool {
-			x, _ := s.sichtbarIn(Verschiebe(o, document.Pt(d.X*t, 0)))
-			return x
+		// Sonst stetig: erst entlang der Geraden 0 → d bis zur letzten gültigen Lage, dann von dort je Achse weiter
+		// (gleitet an der Bildkante entlang). Neu je Achse ab 0 zu kürzen sprang an der Grenze des ganzen Ziels quer
+		// zur Zugrichtung (F-1401).
+		t := begrenzeStetig(func(t float64) bool { return s.drehungSichtbar(o, Verschiebe(o, d.Mal(t))) })
+		e := d.Mal(t)
+		ux := begrenzeStetig(func(u float64) bool {
+			return s.drehungSichtbar(o, Verschiebe(o, document.Pt(e.X+(d.X-e.X)*u, e.Y)))
 		})
-		ty := begrenzeSichtbar(func(t float64) bool {
-			_, y := s.sichtbarIn(Verschiebe(o, document.Pt(0, d.Y*t)))
-			return y
+		e.X += (d.X - e.X) * ux
+		uy := begrenzeStetig(func(u float64) bool {
+			return s.drehungSichtbar(o, Verschiebe(o, document.Pt(e.X, e.Y+(d.Y-e.Y)*u)))
 		})
-		e := document.Pt(d.X*tx, d.Y*ty)
-		// Jede Achse für sich kann gelten, beide zusammen nicht (das Viereck verlässt das Bild über eine Ecke): dann
-		// beide gemeinsam zurücknehmen.
-		t := begrenzeSichtbar(func(t float64) bool { return s.drehungSichtbar(o, Verschiebe(o, e.Mal(t))) })
-		return e.Mal(t)
+		e.Y += (d.Y - e.Y) * uy
+		return e
 	}
 	g := gestalt(o)
 	um := func(v document.Punkt) document.Rechteck {
@@ -115,10 +142,19 @@ func (s *Sitzung) begrenzeGriff(o document.Objekt, art GriffArt, q document.Punk
 		}
 	}
 	if document.WinkelVon(o) != 0 {
-		// Gedreht: ein als Ganzes gültiges Ziel nicht je Achse kürzen (F-1399, wie begrenzeVerschieben).
-		if z := s.zieheGriff(o, art, q); s.drehungSichtbar(o, z) {
-			return z
+		// Gedreht: ein als Ganzes gültiges Ziel nicht je Achse kürzen (F-1399); sonst stetig erst entlang der Geraden
+		// h → q, dann von dort je Achse weiter (wie begrenzeVerschieben, F-1401).
+		gilt := func(z document.Punkt) bool { return s.drehungSichtbar(o, s.zieheGriff(o, art, z)) }
+		if gilt(q) {
+			return s.zieheGriff(o, art, q)
 		}
+		t := begrenzeStetig(func(t float64) bool { return gilt(h.Plus(q.Minus(h).Mal(t))) })
+		z := h.Plus(q.Minus(h).Mal(t))
+		ux := begrenzeStetig(func(u float64) bool { return gilt(document.Pt(z.X+(q.X-z.X)*u, z.Y)) })
+		z.X += (q.X - z.X) * ux
+		uy := begrenzeStetig(func(u float64) bool { return gilt(document.Pt(z.X, z.Y+(q.Y-z.Y)*u)) })
+		z.Y += (q.Y - z.Y) * uy
+		return s.zieheGriff(o, art, z)
 	}
 	tx := begrenzeSichtbar(func(t float64) bool {
 		x, _ := s.sichtbarIn(s.zieheGriff(o, art, document.Pt(h.X+(q.X-h.X)*t, h.Y)))
@@ -129,12 +165,5 @@ func (s *Sitzung) begrenzeGriff(o document.Objekt, art GriffArt, q document.Punk
 		return y
 	})
 	z := document.Pt(h.X+(q.X-h.X)*tx, h.Y+(q.Y-h.Y)*ty)
-	if document.WinkelVon(o) != 0 {
-		// Gedreht kann jede Achse für sich gelten, beide zusammen nicht (F-1393): dann gemeinsam zurücknehmen.
-		t := begrenzeSichtbar(func(t float64) bool {
-			return s.drehungSichtbar(o, s.zieheGriff(o, art, h.Plus(z.Minus(h).Mal(t))))
-		})
-		z = h.Plus(z.Minus(h).Mal(t))
-	}
 	return s.zieheGriff(o, art, z)
 }

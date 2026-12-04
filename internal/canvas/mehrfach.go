@@ -389,6 +389,12 @@ func (s *Sitzung) zieheMehrere(p document.Punkt) {
 			e.Y = b.Y
 		}
 	}
+	// Die je Achse gemischte Verschiebung hat für ein gedrehtes Objekt niemand als Ganzes geprüft (F-1402): gilt sie für
+	// eines nicht, gemeinsam entlang e zurücknehmen.
+	if !s.gedrehteSichtbar(e) {
+		t := begrenzeStetig(func(t float64) bool { return s.gedrehteSichtbar(e.Mal(t)) })
+		e = e.Mal(t)
+	}
 	s.linien = nurWennGleich(linien, d, e)
 	neu := make([]document.Objekt, len(s.mf.startObjs))
 	for i, o := range s.mf.startObjs {
@@ -589,5 +595,16 @@ func (s *Sitzung) ersetzeGewaehlte(neu []document.Objekt) bool {
 		return false
 	}
 	s.merkeAenderung(vor)
+	return true
+}
+
+// gedrehteSichtbar meldet, ob jedes gedrehte Startobjekt des Zugs über mehrere um e verschoben sichtbar bleibt
+// (drehungSichtbar, F-1402); ungedrehte prüft begrenzeVerschieben je Achse schon vollständig.
+func (s *Sitzung) gedrehteSichtbar(e document.Punkt) bool {
+	for _, o := range s.mf.startObjs {
+		if document.WinkelVon(o) != 0 && !s.drehungSichtbar(o, Verschiebe(o, e)) {
+			return false
+		}
+	}
 	return true
 }
