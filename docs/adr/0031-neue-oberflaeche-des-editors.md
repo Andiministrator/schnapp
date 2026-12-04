@@ -757,3 +757,70 @@ aufklappbar machen“; Fragen 2 und 3 „ja“, danach „ok“ zu Schwärzen al
    Objekt bleibt ein `document.Pfeil` (kein Formatwechsel). Vieleck folgt mit eigener ADR.
 5. Menü „Werkzeuge“ folgt denselben Gruppen (Trennstriche statt Überschriften) und wird damit kürzer (F-1034).
 6. Die Leiste schrumpft weiter in niedrigen Fenstern (F-516); mit neun Knöpfen erst unter rund 400 dp Fensterhöhe.
+
+## Nachtrag 20 (04.12.2026): Was Nachtrag 19 offenließ — umgesetzt (Karte #223)
+
+Entschieden von Claude Opus 5.5 bei der Umsetzung (Auftrag: „was der Nachtrag offen lässt, entscheide selbst“). Code
+`internal/ui/werkzeuggruppen.go` (Gruppen, Zustand `editor.wl`, Auswertung, ausgeklappte Leiste),
+`werkzeugRahmen`/`zeichneWerkzeugleiste` in `internal/ui/oberflaeche.go`.
+
+1. **Gezeigte Variante.** Je Gruppe gilt die zuletzt gewählte Variante (`werkzeugLeiste.gezeigt`), nur im Fenster,
+   nicht in `settings.ini` — wer das Fenster neu öffnet, sieht die Voreinstellungen (erste Variante, beim
+   Unkenntlichmachen Schwärzen). Sie folgt jedem Werkzeugwechsel, gleich auf welchem Weg (Kürzel, Menü, Liste, Zeile,
+   die Spitze der Sprechblase), weil sie aus dem aktiven Werkzeug nachgeführt wird (`folge`). Der Hinweis am Knopf
+   nennt die gezeigte Variante mit Kürzel und danach die übrigen der Gruppe („Arrow (A) · Line (I) · Freehand (F)“).
+2. **Langer Druck und Rechtsklick.** Die Liste öffnet nach 400 ms noch während des Drucks (`variantenDruckZeit`,
+   `langerGruppenDruck`, Wecken zum Zeitpunkt); das Loslassen danach wählt nichts (`langStart`). Rechtsklick über ein
+   eigenes Zeigerziel mit PassOp (`rechtsAnmelden`, wie die Vorschauen der Leiste unten). Knöpfe ohne Varianten (Nummer,
+   Stempel) haben kein Dreieck und keine Liste. Die Liste ist `listeVarianten` der Menü-Mechanik, rechts neben dem Knopf
+   (Anker `wl.anker`, Fokus zurück an den Knopf), mit einer Spalte für das Symbol (auch im Menü Werkzeuge,
+   `variantenSymbolDp`). Per Tastatur gibt es keinen eigenen Weg in die Liste: Die Buchstaben und das Menü Werkzeuge
+   erreichen jede Variante; Enter am fokussierten Knopf wählt die gezeigte.
+3. **Linie.** Neues Werkzeug `canvas.WerkzeugLinie` (am Ende der Aufzählung), Taste **I** (frei, auch Strg+I), Symbol
+   `icons.Linie` (schräger Strich, Enden wie beim Pfeil). Ein Pfeil, dessen beide Enden „keine“ tragen und der nicht
+   multipliziert, gilt für Leiste, Ebenenliste und Schnellstile als Linie (`canvas.istLinie`, `objektWerkzeug`) — ohne
+   Formatwechsel, auch in älteren Dateien; ADR-0021 Nachtrag 20 nannte „beide keine“ schon eine Linie. Das Werkzeug
+   Linie legt immer keine Spitze an und zeigt keinen Pfeil-Stil; eine gewählte Linie zeigt ihn, damit eine Spitze sie
+   wieder zum Pfeil machen kann. Der Stil der Linie merkt dabei keine Spitze (einzeln und bei mehreren). Eigener Stil
+   `tools.ini` `[line]` mit den Schlüsseln der Freihand (color, width, line_style, border, shadow_on, shadow,
+   more_options), Rand wie am Pfeil. Eigene Schnellstil-Art `line` (`canvas.SchnellLinie`, `settings.ArtLinie`) mit den
+   eingebauten Stilen des Pfeils, wie die Freihand — der Aufwand war gering. `--annotate`/MCP bleiben beim Typ `arrow`
+   mit `start_head`/`end_head` `none`.
+4. **Zuschneiden.** Unter dem Strich stehen „Image size …“ und „Add margin“. Weil das Menü Bild keinen Dialog für die
+   Größe hat, öffnet „Image size …“ eine zweite Liste an derselben Stelle (`listeBildgroesse`) mit dem, was das Menü Bild
+   für die Ausgabeskala bietet: „Scale down“, „Scale up“, „Original size“ (ADR-0059 Nachtrag 3 Punkt 5). Die
+   ausgeklappte Leiste zeigt diese Handlungen nicht; sie stehen im Menü Bild.
+5. **Gemerkt in `settings.ini`:** Abschnitt `[toolbar]` mit `names = yes|no` (Voreinstellung no) und je Gruppe mit
+   Überschrift `open-select`, `open-lines`, `open-shapes`, `open-text`, `open-magnifier`, `open-redact`, `open-crop`
+   (yes|no, Voreinstellung yes; `settings.WerkzeugGruppen`). Ein Schlüssel je Gruppe statt einer Liste, damit die
+   Einstellungstafel sie als Schalter zeigen kann: im Reiter General unter der Sprache (in `settings.Werte` und
+   `tafelZeilen` am Ende, damit die Stellen der übrigen Zeilen bleiben). „«/»“, Menü Ansicht → „Tool names“ und ▾/▸
+   schreiben sofort über `merkeEinstellung` (`merkbar` um diese acht Schlüssel erweitert,
+   `TestMCPErreichtDenSchreiberNicht` führt `werkzeuggruppen.go`); scheitert das Schreiben, bleibt die Ansicht und die
+   Fußzeile sagt es. Die Tafel wirkt beim Speichern sofort, wenn sie `[toolbar]` geändert hat, ein Import ebenso
+   (`werkzeugleisteUebernehmen`, die gezeigten Varianten bleiben). Im Drehbuch-Lauf beginnt die Leiste mit der
+   Voreinstellung und schreibt nichts (wie die Leiste der letzten Aufnahmen). Für das Archiv der Einstellungen sind die
+   Schlüssel unbedenklich (keine Freigabe).
+6. **Maße.** Eingeklappt bleibt die Leiste 52 dp breit; unten steht der Umschalter „«/»“ (22 dp hoch), darüber neun
+   Knöpfe zu 40 dp und die Vorschau der Farbe. Voll groß bleiben sie ab rund 570 dp Fensterhöhe (Knöpfe, Abstände,
+   Farbe und Umschalter; Nachtrag 19 Punkt 6 schätzte 400 dp ohne Farbe und Umschalter); bei 420 dp sind sie noch rund
+   27 dp, kleiner als `werkzeugKnopfMinDp` 12 werden sie wie bisher nicht. Ausgeklappt ist die Leiste **164 dp** breit
+   (Nachtrag 19: „etwa 150“; „Weichzeichnen“ mit Einzug, Symbol und Kürzel passte darin nicht): Zeilen 26 dp, in
+   niedrigen Fenstern bis 18 dp, reicht das nicht, rollt die Leiste mit dem Rad (Balken rechts, Anmeldung im
+   Ausschnitt vor dem Inhalt wie `seitenrollen.go`). Die Schwelle für die rechte Leiste (`seitePasst`) rechnet weiter mit
+   52 dp: Ausgeklappt bleibt bei Fenstern knapp über 752 dp weniger als `minLeinwandDp` Leinwand (bewusst, sonst klappte
+   das Ausklappen links die Leiste rechts weg).
+7. **Menü Werkzeuge** listet alle neunzehn Werkzeuge in den Gruppen der Leiste, ein Trennstrich vor jeder Gruppe
+   (`werkzeugMenue`), mit Symbol. Die Übersicht F1 legt Pfeil und Linie auf eine Zeile („Arrow / line A / I“, wie
+   „Select / area“; `hilfeWerkzeugPaare`), damit sie weiter ins Startfenster passt (F-705).
+8. **Bedienung per Tastatur:** Tab läuft durch die neun Knöpfe, dann die Vorschau der Farbe, dann den Umschalter;
+   ausgeklappt durch Überschriften und Zeilen. Die Knöpfe heißen im Code nach ihrer ersten Variante
+   (`editor.knoepfe.auswahl`, `pfeil`, `kasten`, `text`, `nummer`, `stempel`, `lupe`, `schwaerzen`, `zuschneiden`;
+   `gruppenKnopf`).
+9. **Prüfung:** `internal/canvas/linie_test.go`, `internal/ui/werkzeuggruppen_test.go` (Gruppen decken alle Werkzeuge,
+   gezeigte Variante, Rechtsklick, langer Druck mit eigener Uhr `menueLauf.jetzt`, Zuschneiden mit Handlungen,
+   ausgeklappt mit Merken, niedriges Fenster und Rad, Tafel), `TestWerkzeugleisteImDrehbuchLaufSchreibtNicht` (Probe-Build),
+   `TestWerkzeugGruppenImLeser` (settings); Mutanten
+   `scripts/mutanten/werkzeugleiste.json` (WL1–WL35, WL34 und WL35 mit Tag probe); Sichtprobe `scripts/drehbuecher/werkzeugleiste-223.txt`. Drehbücher
+   mit festen Knopf-Koordinaten der Leiste sind nachgezogen (`oberflaeche-187`, `hilfe-modal-274`, `farbvorschau-428`,
+   `farbvorschau-428-breit`, `rueckfall-leiste-schmal`, `rueckfall-klick-ohne-zeiger`; `farbpaar-219` ist abgelöst).

@@ -4,10 +4,14 @@ Schnapp keeps its settings in `$XDG_CONFIG_HOME/schnapp/` (usually `~/.config/sc
 
 | File | Content | Written by |
 |---|---|---|
-| `settings.ini` | language, capture, library, agent permissions (`[agents]`) | *File → Settings…*, the menu switches *Recent captures* and *Include mouse pointer*, or by hand |
+| `settings.ini` | language, capture, library, agent permissions (`[agents]`), tool bar (`[toolbar]`) | *File → Settings…*, the menu switches *Recent captures*, *Include mouse pointer* and *Tool names*, the tool bar (« / », ▾/▸), or by hand |
 | `tools.ini` | the style of each tool | the editor, when a window closes |
 | `styles.ini` | your own quick styles | the editor (“+” in the sidebar) |
 | `colors.ini` | your own colour palettes | the editor (“⋯” and “+” below the hex field) |
+
+The section `[toolbar]` remembers the tool bar: `names = yes` shows it with tool names and shortcuts (default `no`),
+`open-select`, `open-lines`, `open-shapes`, `open-text`, `open-magnifier`, `open-redact` and `open-crop` say
+whether that group is open there (default `yes`).
 
 ## Export and import
 
