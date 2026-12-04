@@ -117,5 +117,75 @@
     "paket": "./internal/annotate",
     "alt": "\"rectangle\": canvas.BereichRechteck, ",
     "neu": ""
+  },
+  {
+    "name": "AF19 SchwaerzForm prüft die ungerundete Form (F-1440)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tf = document.FormAufHundertstel(f)\n",
+    "neu": ""
+  },
+  {
+    "name": "AF20 Form ohne Pixelmitte als Rand gemeldet (F-1441)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\treturn px, sw, false, BereichFormLeer",
+    "neu": "\t\t\treturn px, sw, false, BereichOhneBild"
+  },
+  {
+    "name": "AF21 annotate ohne eigene Meldung für leere Form (F-1441)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tcase canvas.BereichFormLeer:",
+    "neu": "\t\t\tcase canvas.BereichFormLeer + 100:"
+  },
+  {
+    "name": "AF22 Vorprüfung übergeht ctx (F-1439)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n",
+    "neu": "\t\tif err := ctx.Err(); false && err != nil {\n\t\t\treturn err\n"
+  },
+  {
+    "name": "AF23 Aufwand der Formen nicht gezählt (F-1439)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "if aufwand += document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {",
+    "neu": "if aufwand += 0 * document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {"
+  },
+  {
+    "name": "AF24 Aufwand zählt nur Kanten, nicht Zeilen (F-1439)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\ta += int64(math.Abs(q.Y-p.Y)) + 1",
+    "neu": "\t\t\ta += 1"
+  },
+  {
+    "name": "AF25 VieleckHatPixel immer wahr (F-1439)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/annotate",
+    "alt": "\tda := false\n",
+    "neu": "\tda := true\n"
+  },
+  {
+    "name": "AF26 Kreuzungen absteigend sortiert",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/annotate",
+    "alt": "return cmp.Compare(a.x, b.x) })",
+    "neu": "return cmp.Compare(b.x, a.x) })"
+  },
+  {
+    "name": "AF27 Schema: Schwärzungen mit zwei Punkten (F-1442)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\"then\":{\"properties\":{\"points\":{\"minItems\":3},",
+    "neu": "\"then\":{\"properties\":{\"points\":{\"minItems\":2},"
+  },
+  {
+    "name": "AF28 Editor ohne Meldung für leere Form (F-1441)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase canvas.BereichFormLeer: // keine Pixelmitte",
+    "neu": "\tcase canvas.BereichFormLeer + 100: // keine Pixelmitte"
   }
 ]

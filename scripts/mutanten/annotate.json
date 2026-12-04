@@ -206,8 +206,8 @@
     "name": "K202-B3a Flächenbudget nicht geprüft",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\tif err := pruefeSchwaerzFlaeche(d, es); err != nil {",
-    "neu": "\tif err := pruefeSchwaerzFlaeche(d, es); false && err != nil {"
+    "alt": "\tif err := pruefeSchwaerzFlaeche(ctx, d, es); err != nil {",
+    "neu": "\tif err := pruefeSchwaerzFlaeche(ctx, d, es); false && err != nil {"
   },
   {
     "name": "K202-B3b Flächen nicht summiert",

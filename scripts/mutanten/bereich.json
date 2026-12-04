@@ -682,7 +682,7 @@
     "name": "BR57 Schwärzen ohne Grenze der Formpunkte",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tcase !s.formPasst(b):\n\t\treturn BereichZuKomplex",
+    "alt": "\tcase mitForm && !s.formPasst(b):\n\t\treturn BereichZuKomplex",
     "neu": "\tcase false:\n\t\treturn BereichZuKomplex"
   },
   {

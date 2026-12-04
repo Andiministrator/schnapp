@@ -140,6 +140,9 @@ var (
 const (
 	MinFormPunkte = 3
 	MaxFormPunkte = document.MaxFreihandPunkte
+	// MaxFormAufwand begrenzt die Summe der Zeilenfahrten aller Formen einer Liste (document.VieleckAufwand: Kreuzungen
+	// über alle Zeilen, F-1439).
+	MaxFormAufwand = 1 << 28
 )
 
 // schwaerzFormen sind die Werte von "shape" bei redact, pixelate, blur; "rectangle" wie beim Spotlight.
@@ -371,12 +374,19 @@ func schwaerzArt(t string) canvas.SchwaerzArt {
 // Pixel ≤ d.VerlaufPlatz(), derselbe Maßstab wie beim Anwenden einer Rettungskopie, F-412). Das begrenzt zugleich die
 // Rechenzeit (Kritik #202 B-3: 10 000 ganzflächige Verpixelungen dauerten eine Viertelstunde). Einträge mit ungültigen
 // Punkten oder leerem Bereich überspringt sie: Deren Fehler meldet Wende in der Reihenfolge der Liste.
-func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
+//
+// Die Fläche begrenzt die Rechenzeit einer Form nicht: Ein Zickzack aus 4096 Punkten auf schmaler Hülle kostet je Zeile
+// 4096 Kreuzungen (F-1439). Deshalb zählt sie zusätzlich den Aufwand der Zeilenfahrten (document.VieleckAufwand)
+// gegen MaxFormAufwand und hört auf, sobald ctx endet.
+func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintrag) error {
 	platz := d.VerlaufPlatz()
-	var bedarf int64
+	var bedarf, aufwand int64
 	for i, e := range es {
 		if !schwaerzTyp(e.Type) {
 			continue
+		}
+		if err := ctx.Err(); err != nil {
+			return err
 		}
 		b, err := schwaerzBereichAus(d, e)
 		if err != nil {
@@ -393,6 +403,12 @@ func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
 		if bedarf += 4 * int64(q.Dx()) * int64(q.Dy()); bedarf > platz { // q liegt im Bild: kein Überlauf
 			return &Fehler{i, fmt.Sprintf("the redacted, pixelated and blurred areas of this list together exceed %d megapixels; "+
 				"use several lists", platz/4/1_000_000)}
+		}
+		if sw.Form != nil {
+			if aufwand += document.VieleckAufwand(*sw.Form); aufwand > MaxFormAufwand {
+				return &Fehler{i, "the shapes of this list are too costly together (too many points spanning many rows); " +
+					"use fewer points or several lists"}
+			}
 		}
 	}
 	return nil
@@ -450,7 +466,7 @@ func schwaerzBereichAus(d *document.Dokument, e Eintrag) (canvas.Bereich, error)
 // ist d teilweise geändert: Der Aufrufer speichert dann nicht (ADR-0030 Nachtrag 10 Punkt 3).
 func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, error) {
 	var erg Ergebnis
-	if err := pruefeSchwaerzFlaeche(d, es); err != nil {
+	if err := pruefeSchwaerzFlaeche(ctx, d, es); err != nil {
 		return erg, err
 	}
 	st := canvas.StilMitFaktor(d.KantenFaktor())
@@ -742,6 +758,8 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			case canvas.BereichGeht:
 			case canvas.BereichZuKomplex: // sehr viele Nähte unter der Form
 				return erg, f("the area is too complex here (too many seams under it); use fewer points")
+			case canvas.BereichFormLeer: // entartet oder kleiner als ein Pixel (F-1441)
+				return erg, f("the shape contains no pixel centre of the image (points are rounded to 1/100 pixel)")
 			default: // ganz im Rand (ADR-0059): dort ist nichts zu verbergen
 				return erg, f("the area lies only in the margin, outside the image")
 			}

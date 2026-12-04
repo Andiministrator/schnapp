@@ -1097,6 +1097,10 @@ msgstr ""
 msgid "The area holds no part of the image."
 msgstr ""
 
+#: internal/ui/bereich.go
+msgid "The shape holds no pixel centre of the image. Draw it larger."
+msgstr ""
+
 #: internal/ui/bereich.go internal/ui/editor.go
 msgid "The limit of %d annotations is reached. Delete some to add more."
 msgstr ""

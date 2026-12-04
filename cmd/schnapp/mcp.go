@@ -334,12 +334,12 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"from":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
 				`"to":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
 				`"at":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},` +
-				`"points":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":2,"maxItems":4096,"description":"freehand, and highlight instead of from/to: the stroke as a polyline; redact, pixelate, blur instead of from/to: a closed polygon of 3 to 4096 points (nonzero winding), only pixels whose centre lies inside are changed"},` +
+				`"points":{"type":"array","items":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2},"minItems":2,"maxItems":4096,"description":"freehand, and highlight instead of from/to: the stroke as a polyline; redact, pixelate, blur instead of from/to: a closed polygon of 3 to 4096 points (nonzero winding), rounded to 1/100 pixel; only pixels whose centre lies inside the rounded polygon are changed (a centre exactly on the outline counts on left and top edges only)"},` +
 				`"tip":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":2,"description":"text only: makes a speech bubble pointing at this point"},` +
 				`"start_head":{"enum":["triangle","narrow","notched","open","half","dot","diamond","square","bar","none"],"description":"arrow only: head at from (default none)"},` +
 				`"end_head":{"enum":["triangle","narrow","notched","open","half","dot","diamond","square","bar","none"],"description":"arrow only: head at to (default triangle; none at both ends draws a line)"},` +
 				`"line_style":{"enum":["solid","dashed","dotted"],"description":"arrow, highlight, freehand, rect, ellipse and spotlight only (default solid)"},` +
-				`"shape":{"enum":["rect","rectangle","rounded","ellipse"],"description":"redact, pixelate, blur: rect (default) or ellipse inside from..to, only pixels whose centre lies inside are changed; spotlight: rectangle, rounded or ellipse, shape of the bright area from..to; fill darkens everything outside it (default black at 50 %), color, width and line_style outline it (default none; width and line_style need color); no shadow"},` +
+				`"shape":{"enum":["rect","rectangle","rounded","ellipse"],"description":"redact, pixelate, blur: rect (default) or ellipse inside from..to (every pixel whose centre lies in the ellipse is changed); spotlight: rectangle, rounded or ellipse, shape of the bright area from..to; fill darkens everything outside it (default black at 50 %), color, width and line_style outline it (default none; width and line_style need color); no shadow"},` +
 				`"shadow":{"description":"arrow, highlight, freehand, rect, ellipse, text, step, stamp: true for the default drop shadow, or {angle (light direction in degrees, default 135), distance, softness, color}"},` +
 				`"border":{"type":"string","description":"arrow, freehand, text, step: outline around the shape, #RRGGBB or #RRGGBBAA (default none)"},` +
 				`"border_width":{"type":"number","description":"width of the outline in pixels of the visible image (default: automatic, from the line width, text size or radius); needs border"},` +
@@ -349,7 +349,12 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 				`"width":{"type":"number","description":"line width; text: fixed width of a text field (lines wrap, height grows)"},"size":{"type":"number"},"radius":{"type":"number"},"font":{"type":"string"},` +
 				`"bold":{"type":"boolean"},"italic":{"type":"boolean"},"underline":{"type":"boolean"},` +
 				`"strikethrough":{"type":"boolean"},"align":{"enum":["left","center","right"]}},` +
-				`"required":["type"],"additionalProperties":false}}},` +
+				`"required":["type"],"additionalProperties":false,` +
+				// Werte je Typ (F-1442): Schwärzungen brauchen 3 Punkte und kennen andere Formen als das Spotlight.
+				`"allOf":[{"if":{"properties":{"type":{"enum":["redact","pixelate","blur"]}}},` +
+				`"then":{"properties":{"points":{"minItems":3},"shape":{"enum":["rect","rectangle","ellipse"]}}}},` +
+				`{"if":{"properties":{"type":{"const":"spotlight"}}},` +
+				`"then":{"properties":{"shape":{"enum":["rectangle","rounded","ellipse"]}}}}]}}},` +
 				`"required":["file","annotations"],"additionalProperties":false}`),
 			Aufruf: an.beschrifte},
 	}

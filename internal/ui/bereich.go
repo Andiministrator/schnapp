@@ -153,6 +153,8 @@ func bereichGrundText(g canvas.BereichGrund) string {
 		return i18n.T("The area is too complex here. Draw it with fewer turns.")
 	case canvas.BereichOhneBild:
 		return i18n.T("The area holds no part of the image.")
+	case canvas.BereichFormLeer: // keine Pixelmitte in Ellipse oder Lasso (F-1441)
+		return i18n.T("The shape holds no pixel centre of the image. Draw it larger.")
 	case canvas.BereichVoll:
 		return fmt.Sprintf(i18n.T("The limit of %d annotations is reached. Delete some to add more."), document.MaxObjekte)
 	case canvas.BereichGesperrt: // Speichern, Laden, ein Zug am Dokument (F-1409)

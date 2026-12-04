@@ -8,6 +8,7 @@ package document
 // des Originals überschrieben werden, und beim Kopieren, welche durchsichtig werden.
 
 import (
+	"cmp"
 	"image"
 	"math"
 	"slices"
@@ -56,6 +57,43 @@ func kreuz(a, b, p Punkt) float64 {
 // (Windungszahl ungleich 0), beschnitten auf r; je Zeile von links nach rechts. Die Kanten werden einmal nach ihrer
 // oberen Lage sortiert und zeilenweise als aktive Liste geführt: Kosten etwa Zeilen × aktive Kanten.
 func VieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int)) {
+	vieleckZeilen(pts, r, func(y, x0, x1 int) bool { f(y, x0, x1); return true })
+}
+
+// VieleckHatPixel meldet, ob im Vieleck pts eine Pixelmitte von r liegt; es hört beim ersten Lauf auf (F-1439: die
+// Prüfung „leer?“ fuhr vorher alle Zeilen).
+func VieleckHatPixel(pts []Punkt, r image.Rectangle) bool {
+	da := false
+	vieleckZeilen(pts, r, func(int, int, int) bool { da = true; return false })
+	return da
+}
+
+// FormAufHundertstel ist eine Kopie der Form f mit jedem Punkt auf 1/100 px gerundet, wie sie Schwaerzen speichert
+// (die Rettungskopie trägt sie verlustfrei). Prüfung und Anwenden sehen so dieselbe Form (F-1440).
+func FormAufHundertstel(f []Punkt) []Punkt {
+	g := make([]Punkt, len(f))
+	for i, p := range f {
+		g[i] = aufHundertstel(p)
+	}
+	return g
+}
+
+// VieleckAufwand schätzt die Arbeit einer Zeilenfahrt über das Vieleck pts: je nicht waagerechter Kante die Zahl der
+// Zeilen, die sie überspannt (|Δy| + 1). So viele Kreuzungen rechnet und sortiert VieleckZeilen über alle Zeilen; ein
+// Zickzack über die ganze Höhe kostet Punkte × Höhe, eine gewöhnliche Form etwa zweimal die Höhe (F-1439).
+func VieleckAufwand(pts []Punkt) int64 {
+	var a int64
+	for i := range pts {
+		p, q := pts[i], pts[(i+1)%len(pts)]
+		if p.Y != q.Y && endlich(p.X, p.Y) && endlich(q.X, q.Y) {
+			a += int64(math.Abs(q.Y-p.Y)) + 1
+		}
+	}
+	return a
+}
+
+// vieleckZeilen ist VieleckZeilen; gibt f false zurück, endet die Fahrt.
+func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 	if len(pts) < 3 || r.Empty() {
 		return
 	}
@@ -104,7 +142,7 @@ func VieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int)) {
 		if len(kr) < 2 {
 			continue
 		}
-		sort.Slice(kr, func(i, j int) bool { return kr[i].x < kr[j].x })
+		slices.SortFunc(kr, func(a, b kreuzung) int { return cmp.Compare(a.x, b.x) }) // ohne Reflexion (F-1439)
 		w := 0
 		for i := 0; i+1 < len(kr); i++ {
 			w += kr[i].w
@@ -115,8 +153,8 @@ func VieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int)) {
 			x0 := int(math.Ceil(kr[i].x - 0.5))
 			x1 := int(math.Ceil(kr[i+1].x - 0.5))
 			x0, x1 = max(x0, r.Min.X), min(x1, r.Max.X)
-			if x0 < x1 {
-				f(y, x0, x1)
+			if x0 < x1 && !f(y, x0, x1) {
+				return
 			}
 		}
 	}

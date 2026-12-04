@@ -215,6 +215,7 @@ const (
 	BereichGesperrt                       // Speichern, Laden oder ein Zug am Dokument läuft (F-1409)
 	BereichSchonGetan                     // dieselbe Handlung ist an diesem Bereich schon geschehen (F-1406)
 	BereichZuKomplex                      // die Form trüge im Original zu viele Punkte (Nähte, Freihand-Grenze; Teil b)
+	BereichFormLeer                       // keine Pixelmitte des Bilds liegt in der Form (Ellipse, Lasso; F-1441)
 )
 
 // BereichFormJetzt ist die Form neuer Bereiche (Leiste „Shape“).
@@ -510,13 +511,19 @@ func (s *Sitzung) bereichBereit() (Bereich, BereichGrund) {
 // BereichSchwaerzenGrund sagt, ob Schwärzen in der Art art (Schwärzen, Verpixeln, Weichzeichnen) am Bereich geht
 // (Leiste, Menüs grau, Meldung).
 func (s *Sitzung) BereichSchwaerzenGrund(art SchwaerzArt) BereichGrund {
+	return s.bereichSchwaerzenGrund(art, true)
+}
+
+// bereichSchwaerzenGrund ist BereichSchwaerzenGrund; mitForm = false lässt die Grenze der Formpunkte aus, die
+// SchwaerzForm beim Schwärzen ohnehin prüft (die Form im Original nur einmal rechnen, F-1443).
+func (s *Sitzung) bereichSchwaerzenGrund(art SchwaerzArt, mitForm bool) BereichGrund {
 	b, g := s.bereichBereit()
 	switch {
 	case g != BereichGeht:
 		return g
 	case b.Rahmen.Breite() <= 0 || !s.bereichImBild(b):
 		return BereichOhneBild
-	case !s.formPasst(b):
+	case mitForm && !s.formPasst(b):
 		return BereichZuKomplex
 	case s.bereichSchonGetan(schwaerzHandlung(art), b):
 		return BereichSchonGetan
@@ -555,8 +562,10 @@ func (s *Sitzung) formPasst(b Bereich) bool {
 // --annotate/MCP übernehmen (ADR-0063 Nachtrag 4, ADR-0030 Nachtrag 17): Rahmen und Art über SchwaerzBereich
 // (Mindestgröße am Sichtbaren, zu schmal: geschwärzt, ersatz), bei Ellipse und Lasso dazu die Form im Original
 // (formImOriginal, über Nähte mit den Lagen vor und nach jedem Streifen), deren Pixelrahmen den Bereich erweitert. g ist
-// BereichOhneBild, wenn kein Pixel des Bilds im Bereich bzw. in der Form liegt, BereichZuKomplex über
-// document.MaxFormPunkte, sonst BereichGeht; dann gehören px und sw an d.Schwaerzen.
+// BereichOhneBild, wenn kein Pixel des Bilds im Rahmen liegt, BereichFormLeer, wenn keine Pixelmitte des Bilds in der
+// Form liegt, BereichZuKomplex über document.MaxFormPunkte, sonst BereichGeht; dann gehören px und sw an d.Schwaerzen.
+// Die Form im Original ist schon auf Hundertstel gerundet (document.FormAufHundertstel), wie Schwaerzen sie speichert:
+// Prüfung und Anwenden sehen dieselbe Form, und „Pixelmitte in der Form“ gilt für die gerundete (F-1440).
 func SchwaerzForm(d *document.Dokument, b Bereich, art SchwaerzArt) (px image.Rectangle, sw document.Schwaerzung,
 	ersatz bool, g BereichGrund) {
 	px, sw, ersatz, ok := SchwaerzBereich(d, b.Rahmen, art)
@@ -567,11 +576,13 @@ func SchwaerzForm(d *document.Dokument, b Bereich, art SchwaerzArt) (px image.Re
 		if len(f) > document.MaxFormPunkte {
 			return px, sw, false, BereichZuKomplex
 		}
+		f = document.FormAufHundertstel(f)
 		// Der Rahmen der Form, vereint mit dem des Rechtecks: Kein Pixel der Form fällt aus dem Bereich heraus.
 		px = px.Union(document.VieleckPixel(f)).Intersect(image.Rectangle{Max: d.OriginalGroesse()})
 		sw.Form = &f
 		if _, err := d.PruefeSchwaerzung(px, sw); err != nil {
-			return px, sw, false, BereichOhneBild // kein Pixel der Form im Bild (die Form liegt ganz im Rand)
+			// Die Form enthält keine Pixelmitte des Bilds (entartet, kleiner als ein Pixel, ganz im Rand; F-1441).
+			return px, sw, false, BereichFormLeer
 		}
 	}
 	return px, sw, ersatz, BereichGeht
@@ -582,7 +593,7 @@ func SchwaerzForm(d *document.Dokument, b Bereich, art SchwaerzArt) (px image.Re
 // Mitte in der Form liegt (Teil b, Nachtrag 4). Ist er dafür zu schmal, wird geschwärzt und NimmErsetzt meldet es.
 // Liefert den Grund, wenn nichts geschah.
 func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
-	if g := s.BereichSchwaerzenGrund(art); g != BereichGeht {
+	if g := s.bereichSchwaerzenGrund(art, false); g != BereichGeht {
 		return g
 	}
 	b, _ := s.Bereich()

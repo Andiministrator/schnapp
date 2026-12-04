@@ -531,6 +531,33 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
 3. **MCP:** Das Schema nennt `shape` mit `rect` und beschreibt `points` auch für die drei Typen;
    `TestMcpAnnotateSchluesselWieAnnotate` hält die Schlüssel gleich. Fehlertexte englisch wie bisher.
 4. **Tests:** `internal/annotate/form_test.go` — je Art, Form und Lage (frei, Nähte beider Achsen, Zuschnitt) dieselbe
-   Schwärzungsangabe wie das Werkzeug Bereich und bitgleiche Pixel (beim Mosaik dieselbe Menge geänderter Pixel, das
-   Rauschen ist Zufall); [S] über einer Naht: jedes Pixel mit Mitte in der Form schwarz, außerhalb unverändert, der
-   verborgene Streifen nur, wenn die Form über die Naht reicht; Fehlerfälle; Mutanten `scripts/mutanten/annotate-form.json`.
+   Schwärzungsangabe wie das Werkzeug Bereich und bitgleiche Pixel (beim Mosaik, dessen Rauschen Zufall ist: nur Pixel
+   geändert, die das Schwärzen derselben Form ändert); [S] über einer Naht: jedes Pixel mit Mitte in der Form schwarz,
+   außerhalb unverändert, der verborgene Streifen nur, wenn die Form über die Naht reicht; Fehlerfälle; Mutanten
+   `scripts/mutanten/annotate-form.json`.
+5. **Nach der Kritik (Fable 5.2, F-1439 bis F-1443):**
+   - **Rundung (F-1440, [S]):** Die Form im Original wird in `canvas.SchwaerzForm` auf Hundertstel gerundet
+     (`document.FormAufHundertstel`), bevor geprüft und angewendet wird; `Schwaerzen` rundet wie bisher (jetzt ohne
+     Wirkung). Vorher prüfte die Vorprüfung die ungerundete Form: ein Splitter von 0,008 px bestand sie und scheiterte
+     erst beim Anwenden. Die Zusage lautet jetzt genau: Geändert wird jedes Pixel, dessen Mitte im **gerundeten**
+     Vieleck liegt; eine Mitte genau auf dem Umriss zählt an linken und oberen Kanten, nicht an rechten und unteren
+     (`VieleckZeilen`). Ohne Naht und Zuschnittsversatz ist das dasselbe wie die Punkte der Liste auf 1/100 px
+     gerundet (rechte Kante 20.5049 wirkt wie 20.50, Pixel 20 bleibt). Die Ellipse ist unberührt: Ihr umschriebenes
+     Vieleck reicht 0,01 px weiter gegen die Rundung (ADR-0063 Nachtrag 6). Für das Lasso des Editors gilt dasselbe
+     (gleicher Code). docs/agents.md und das Schema sagen es.
+   - **Eigene Meldung (F-1441):** Enthält die gerundete Form keine Pixelmitte des Bilds (entartet, kleiner als ein
+     Pixel, nur im Rand), liefert `SchwaerzForm` `canvas.BereichFormLeer`; annotate sagt „the shape contains no pixel
+     centre of the image (points are rounded to 1/100 pixel)“, der Editor „The shape holds no pixel centre of the image.
+     Draw it larger.“ (deutsch über de.po). Vorher hieß es „the area lies only in the margin“.
+   - **Rechenzeit (F-1439):** Die Fläche begrenzt die Zeit einer Form nicht (Zickzack aus 4096 Punkten über die ganze
+     Höhe: 4096 Kreuzungen je Zeile). Die Vorprüfung zählt deshalb `document.VieleckAufwand` (je Kante die überspannten
+     Zeilen) aller Formen gegen `annotate.MaxFormAufwand` = 2^28 („the shapes of this list are too costly together …“)
+     und schaut je Eintrag auf ctx. Die Prüfung „leer?“ endet beim ersten Lauf (`document.VieleckHatPixel`), die
+     Kreuzungen sortiert `slices.SortFunc` statt `sort.Slice`: ein Zickzack über 2000 Zeilen kostet 60 ms statt 1,6 s,
+     über 32 000 Zeilen rund 1 s; die Grenze lässt etwa zwei davon zu.
+   - **Schema (F-1442):** `allOf` mit `if`/`then` je Typ: Schwärzungen `points` mindestens 3, `shape` `rect`,
+     `rectangle`, `ellipse`; Spotlight `shape` `rectangle`, `rounded`, `ellipse` (Test `TestMcpAnnotateFormJeTyp`).
+   - **Einmal rechnen (F-1443):** `Sitzung.BereichSchwaerzen` prüft die Grenze der Formpunkte nicht mehr vorab
+     (`bereichSchwaerzenGrund(art, false)`), sondern nur in `SchwaerzForm`; die Form im Original entsteht beim
+     Schwärzen einmal. Die Grauprüfung der Menüs (`BereichSchwaerzenGrund`) rechnet sie weiter für sich; ein Merker
+     über Bild und Ansicht hinweg wäre mehr Code und ein Risiko für den [S]-Pfad als der Gewinn.

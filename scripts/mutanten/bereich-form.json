@@ -115,8 +115,8 @@
     "name": "FS17 Form ohne Pixelmitte angenommen",
     "datei": "internal/document/verlauf.go",
     "paket": "./internal/document",
-    "alt": "\t\tif leer {\n\t\t\treturn r, s, fmt.Errorf",
-    "neu": "\t\tif leer && false {\n\t\t\treturn r, s, fmt.Errorf"
+    "alt": "\t\tif !VieleckHatPixel(f, r) {\n\t\t\treturn r, s, fmt.Errorf",
+    "neu": "\t\tif false {\n\t\t\treturn r, s, fmt.Errorf"
   },
   {
     "name": "FS18 Form ohne Obergrenze",
@@ -134,10 +134,10 @@
   },
   {
     "name": "FS20 Form nicht auf Hundertstel",
-    "datei": "internal/document/verlauf.go",
+    "datei": "internal/document/vieleck.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tf[i] = aufHundertstel(p)",
-    "neu": "\t\t\tf[i] = p"
+    "alt": "\t\tg[i] = aufHundertstel(p)",
+    "neu": "\t\tg[i] = p"
   },
   {
     "name": "FS21 Ellipse eingeschrieben statt umschrieben",

@@ -541,10 +541,7 @@ func (d *Dokument) Schwaerzen(r image.Rectangle, s Schwaerzung) error {
 		return ErrZugLaeuft
 	}
 	if s.Form != nil { // eigene Kopie auf Hundertsteln: die Rettungskopie trägt sie verlustfrei (ADR-0063 Nachtrag 4)
-		f := make([]Punkt, len(*s.Form))
-		for i, p := range *s.Form {
-			f[i] = aufHundertstel(p)
-		}
+		f := FormAufHundertstel(*s.Form)
 		s.Form = &f
 	}
 	r, s, err := pruefeSchwaerzung(d.original.Rect, r, s)
@@ -594,9 +591,7 @@ func pruefeSchwaerzung(bild, r image.Rectangle, s Schwaerzung) (image.Rectangle,
 			}
 		}
 		r = r.Intersect(VieleckPixel(f))
-		leer := true
-		VieleckZeilen(f, r, func(int, int, int) { leer = false })
-		if leer {
+		if !VieleckHatPixel(f, r) {
 			return r, s, fmt.Errorf("document: Form der Schwärzung enthält kein Pixel des Bilds")
 		}
 	}
