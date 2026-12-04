@@ -73,6 +73,10 @@ func (s *Sitzung) Zeiger(p *document.Punkt) ZeigerArt {
 		return griffZeiger(s.griff)
 	case s.zug == zugDrehen:
 		return ZeigerDrehen
+	case s.zug == zugBereich && s.ber.art == bereichGriffZug: // Werkzeug Bereich (ADR-0063)
+		return griffZeiger(s.ber.griff)
+	case s.zug == zugBereich && s.ber.art == bereichVerschieben:
+		return ZeigerVerschieben
 	case s.zug == zugObjekt, s.zug == zugMehrere: // auch beim Ziehen mehrerer gewählter (F-898)
 		return ZeigerVerschieben
 	case s.zug != keinZug, p == nil:
@@ -90,6 +94,11 @@ func (s *Sitzung) Zeiger(p *document.Punkt) ZeigerArt {
 	if s.Werkzeug == WerkzeugZuschneiden {
 		if art, ok := s.zuschnittGriff(*p); ok {
 			return griffZeiger(art)
+		}
+	}
+	if s.Werkzeug == WerkzeugBereich {
+		if z, ok := s.bereichZeiger(*p); ok {
+			return z
 		}
 	}
 	if s.Werkzeug != WerkzeugAuswahl {

@@ -18,6 +18,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget/material"
 
+	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 )
 
@@ -39,6 +40,14 @@ func (e *editor) hilfeZeilen() []hilfeZeile {
 		for _, en := range e.menueEintraegeVon(i) {
 			if _, zweite := hilfePaarZweite[en.akt]; zweite {
 				continue // steht mit der ersten auf einer Zeile
+			}
+			if en.hatWerkzeug && en.werkzeug == canvas.WerkzeugBereich {
+				continue // steht mit Auswählen auf einer Zeile (ADR-0063 Nachtrag 1, F-705)
+			}
+			if en.hatWerkzeug && en.werkzeug == canvas.WerkzeugAuswahl {
+				teil = append(teil, hilfeZeile{text: i18n.T("Select / area"), taste: paarTaste(menueKuerzel(en),
+					werkzeugKuerzel(canvas.WerkzeugBereich))})
+				continue
 			}
 			k := menueKuerzel(en)
 			if !en.hatWerkzeug && en.akt != aktTextBearbeiten {

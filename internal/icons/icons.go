@@ -132,6 +132,11 @@ func teile(gruppen ...any) []Teil {
 // Werkzeuge in der Reihenfolge der Werkzeugleiste (ADR-0031 Punkt 2).
 var (
 	Auswahl = Symbol{"select", teile(vieleck(6, 3, 6, 19, 10, 15.5, 12.5, 21, 15.5, 19.6, 13, 14, 18.5, 14))}
+	// Bereich (ADR-0063): gestrichelter Rahmen — Ecken als Winkel, je Seite ein Strich in der Mitte.
+	Bereich = Symbol{"area", teile(
+		flaeche(2, 4, 5, 2), flaeche(2, 6, 2, 3), flaeche(17, 4, 5, 2), flaeche(20, 6, 2, 3),
+		flaeche(2, 18, 5, 2), flaeche(2, 15, 2, 3), flaeche(17, 18, 5, 2), flaeche(20, 15, 2, 3),
+		flaeche(10, 4, 4, 2), flaeche(10, 18, 4, 2), flaeche(2, 10.5, 2, 3), flaeche(20, 10.5, 2, 3))}
 	Pfeil   = Symbol{"arrow", teile(linie(5, 19, 15.5, 8.5), vieleck(20, 4, 20, 13, 11, 4))}
 	Kasten  = Symbol{"rectangle", rahmen(3, 6, 18, 12)}
 	Ellipse = Symbol{"ellipse", ellipsenRing(12, 12, 9, 6.5, 24)} // ADR-0047
@@ -253,7 +258,7 @@ var (
 // Gruppen liefert alle Symbole in Gruppen (Musterblatt, Doku, Test).
 func Gruppen() []Gruppe {
 	return []Gruppe{
-		{"tools", []Symbol{Auswahl, Pfeil, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
+		{"tools", []Symbol{Auswahl, Bereich, Pfeil, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
 			LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Weichzeichnen, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},

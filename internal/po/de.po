@@ -3100,3 +3100,68 @@ msgstr "Das Objekt ist nicht gedreht."
 
 msgid "↑/↓: ±1°, Shift: ±15°. Enter applies."
 msgstr "↑/↓: ±1°, Umschalt: ±15°. Enter übernimmt."
+
+msgid "Area"
+msgstr "Bereich"
+
+msgctxt "area shape"
+msgid "Rectangle"
+msgstr "Rechteck"
+
+msgctxt "area shape"
+msgid "Ellipse"
+msgstr "Ellipse"
+
+msgid "Copy area"
+msgstr "Bereich kopieren"
+
+msgid "Cut area"
+msgstr "Bereich ausschneiden"
+
+msgid "Delete area"
+msgstr "Bereich löschen"
+
+msgid "Crop to area"
+msgstr "Auf Bereich zuschneiden"
+
+msgid "Copy text from area"
+msgstr "Text aus dem Bereich kopieren"
+
+msgid "Copy text"
+msgstr "Text kopieren"
+
+msgid "Redacting in a shape comes later; for now switch the area to Rectangle."
+msgstr "Schwärzen in Form kommt später; vorerst den Bereich auf Rechteck stellen."
+
+msgid "The area holds no part of the image."
+msgstr "Im Bereich liegt nichts vom Bild."
+
+msgid "Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
+msgstr "Als Abdeckung gelöscht – das Original bleibt in der Schnapp-Datei. Für Geheimes Schwärzen (B) nehmen."
+
+msgid "Erased area"
+msgstr "Gelöschter Bereich"
+
+msgid "Copied to the clipboard; the area was not erased because the image changed. Press Ctrl+X again to erase it."
+msgstr "In die Zwischenablage kopiert; der Bereich wurde nicht gelöscht, weil sich das Bild geändert hat. Zum Löschen noch einmal Strg+X drücken."
+
+msgid "Copied to the clipboard; the area was not erased. Press Ctrl+X again to erase it."
+msgstr "In die Zwischenablage kopiert; der Bereich wurde nicht gelöscht. Zum Löschen noch einmal Strg+X drücken."
+
+msgid "Cut to the clipboard. Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
+msgstr "In die Zwischenablage ausgeschnitten. Als Abdeckung gelöscht – das Original bleibt in der Schnapp-Datei. Für Geheimes Schwärzen (B) nehmen."
+
+msgid "Drag in the image to select an area; then act on it here, with the keys or by right-click."
+msgstr "Im Bild einen Bereich aufziehen; dann hier, mit den Tasten oder per Rechtsklick damit handeln."
+
+msgid "Delete leaves the original in the Schnapp file; use Redact for secrets."
+msgstr "Löschen lässt das Original in der Schnapp-Datei; für Geheimes Schwärzen nehmen."
+
+msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard."
+msgstr "Bereich: Strg+C kopieren, Strg+X ausschneiden, Entf löschen, B/P/U schwärzen, verpixeln, weichzeichnen, Strg+Umschalt+T Text. Esc: verwerfen."
+
+msgid "Drag to select an area. Shift: square or circle. Then copy, cut, delete, redact or crop it."
+msgstr "Bereich aufziehen. Umschalt: Quadrat bzw. Kreis. Dann kopieren, ausschneiden, löschen, schwärzen oder zuschneiden."
+
+msgid "Select / area"
+msgstr "Auswählen / Bereich"

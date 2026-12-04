@@ -1034,6 +1034,140 @@ msgstr ""
 msgid "Key %q is set twice in section [%s]; the second one is ignored."
 msgstr ""
 
+#: internal/ui/bereich.go
+msgctxt "area shape"
+msgid "Ellipse"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgctxt "area shape"
+msgid "Rectangle"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Copy area"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Cut area"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Delete area"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Crop to area"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Redact"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Pixelate"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Blur"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Copy text from area"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Redacting in a shape comes later; for now switch the area to Rectangle."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "The area holds no part of the image."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "The limit of %d annotations is reached. Delete some to add more."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Too narrow to blur; the area was blacked out instead."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Too narrow to pixelate; the area was blacked out instead."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Erased area"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go internal/ui/einfuegen.go
+msgid "Copying is already in progress."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go internal/ui/einfuegen.go
+msgid "Could not copy: finish the current action first."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go internal/ui/einfuegen.go
+msgid "Copying…"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Copied to the clipboard; the area was not erased because the image changed. Press Ctrl+X again to erase it."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Copied to the clipboard; the area was not erased. Press Ctrl+X again to erase it."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Cut to the clipboard. Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/blasenform.go internal/ui/lupenform.go
+msgid "Shape"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Drag in the image to select an area; then act on it here, with the keys or by right-click."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Delete leaves the original in the Schnapp file; use Redact for secrets."
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Copy"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Cut"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/farbfelder.go internal/ui/kontext.go internal/ui/oberflaeche.go
+msgid "Delete"
+msgstr ""
+
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Crop"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Copy text"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Drag to select an area. Shift: square or circle. Then copy, cut, delete, redact or crop it."
+msgstr ""
+
 #: internal/ui/bestaetigen.go
 msgid "Schnapp — agent request"
 msgstr ""
@@ -1289,10 +1423,6 @@ msgctxt "callout shape"
 msgid "Rectangle"
 msgstr ""
 
-#: internal/ui/blasenform.go internal/ui/lupenform.go
-msgid "Shape"
-msgstr ""
-
 #: internal/ui/drehung.go
 msgctxt "decimal separator"
 msgid "."
@@ -1487,18 +1617,6 @@ msgstr ""
 msgid "No changes to save."
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/einfuegen.go
-msgid "Copying is already in progress."
-msgstr ""
-
-#: internal/ui/editor.go internal/ui/einfuegen.go
-msgid "Could not copy: finish the current action first."
-msgstr ""
-
-#: internal/ui/editor.go internal/ui/einfuegen.go
-msgid "Copying…"
-msgstr ""
-
 #: internal/ui/editor.go
 msgid "Could not copy: %v"
 msgstr ""
@@ -1584,23 +1702,11 @@ msgid "Not done: an object would leave the visible image."
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "The limit of %d annotations is reached. Delete some to add more."
-msgstr ""
-
-#: internal/ui/editor.go
 msgid "Step numbers end at %d; no further number can be placed."
 msgstr ""
 
 #: internal/ui/editor.go
 msgid "Freehand strokes in this image have reached the limit of %d points. Delete some to draw more."
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Too narrow to blur; the area was blacked out instead."
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Too narrow to pixelate; the area was blacked out instead."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -1635,6 +1741,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Select"
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Area"
 msgstr ""
 
 #: internal/ui/editor.go internal/ui/hilfe.go
@@ -1675,22 +1785,6 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Spotlight"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Redact"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Pixelate"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Blur"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Crop"
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2452,10 +2546,6 @@ msgstr ""
 msgid "Rename…"
 msgstr ""
 
-#: internal/ui/farbfelder.go internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Delete"
-msgstr ""
-
 #: internal/ui/farbfelder.go
 msgid "Palette “%s” deleted"
 msgstr ""
@@ -2728,6 +2818,10 @@ msgid "Fixed width: %d px"
 msgstr ""
 
 #: internal/ui/hilfe.go
+msgid "Select / area"
+msgstr ""
+
+#: internal/ui/hilfe.go
 msgid "Other keys"
 msgstr ""
 
@@ -2960,15 +3054,7 @@ msgid "Whole image"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Copy"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Edit text"
-msgstr ""
-
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
-msgid "Cut"
 msgstr ""
 
 #: internal/ui/kontext.go internal/ui/oberflaeche.go

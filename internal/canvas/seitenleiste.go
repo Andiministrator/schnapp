@@ -59,6 +59,8 @@ type SeitenInhalt struct {
 	// Drehung: Feld „Rotation“ mit ↺ ↻ und 0° (ADR-0062 Punkt 5): ein gewähltes Objekt trägt einen Winkel (bei mehreren
 	// gewählten eines davon). DrehungAn: Feld und Knöpfe wirken (genau eins gewählt, bearbeitbar; Teil b, Nachtrag 4).
 	Drehung, DrehungAn bool
+	// Bereich: Abschnitt „Area“ mit Form und Handlungen (Werkzeug Bereich, ADR-0063 Punkt 3).
+	Bereich bool
 }
 
 // objektWerkzeug ist das Werkzeug, das o zeichnet (false: keines, etwa eine unbekannte Art).
@@ -225,6 +227,8 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 		i.Hinweis = SeitenHinweisEndgueltig
 	case WerkzeugWeichzeichnen:
 		i.Hinweis = SeitenHinweisWeich
+	case WerkzeugBereich:
+		i.Bereich = true
 	case WerkzeugZuschneiden:
 		i.Hinweis = SeitenHinweisOriginal
 	case WerkzeugStauchen:

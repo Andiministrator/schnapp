@@ -47,6 +47,8 @@ const (
 	zugMehrere
 	// zugDrehen: Ziehen am Drehgriff (ADR-0062 Punkt 5, drehung.go).
 	zugDrehen
+	// zugBereich: Aufziehen, Griff oder Verschieben des Bereichs (Werkzeug Bereich, ADR-0063, bereich.go).
+	zugBereich
 )
 
 // Sitzung ist der Zustand des Editors ohne Gio (ADR-0020 Punkt 2): Dokument, Abbildung, Auswahl und laufender Zug.
@@ -184,6 +186,9 @@ type Sitzung struct {
 	// drehMehr ist der Zug am Drehgriff mehrerer gewählter (ADR-0062 Nachtrag 6): Stand beim Druck, gemeinsame Mitte
 	// und Rahmen; gilt nur, solange zug == zugDrehen (bei einem einzelnen Objekt nil).
 	drehMehr *drehMehrZug
+	// ber ist der Bereich des Werkzeugs Bereich, berForm die Form neuer Bereiche (bereich.go, ADR-0063 Punkt 2).
+	ber     bereichZustand
+	berForm BereichForm
 }
 
 // NeueSitzung beginnt mit eingepasster Ansicht, ohne Auswahl, mit dem Werkzeug Auswählen und dem Standardstil.
@@ -337,6 +342,10 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	q := s.original(p)
 	// Drehgriff vor den Griffen (ADR-0062 Punkt 5); nicht mit dem Druck, der eben eine Texteingabe bestätigt hat: In
 	// der Eingabe war kein Drehgriff zu sehen (F-1386).
+	if s.Werkzeug == WerkzeugBereich { // ohne Objekte, Griffe der Objekte und Drehgriff (ADR-0063)
+		s.bereichDruck(p)
+		return
+	}
 	if !bestaetigt && s.beginneDrehen(p) {
 		return
 	}
@@ -456,6 +465,8 @@ func (s *Sitzung) Ziehen(p document.Punkt) {
 		s.zieheMehrere(p)
 	case zugDrehen:
 		s.zieheDrehung(p)
+	case zugBereich:
+		s.zieheBereich(p)
 	}
 }
 
@@ -494,6 +505,8 @@ func (s *Sitzung) Loslassen(p document.Punkt) {
 		s.beendeRahmen()
 	case zugMehrere:
 		s.loslassenMehrere()
+	case zugBereich:
+		s.bereichLoslassen()
 	}
 	s.merkeAenderung(vor)
 	if s.zug != zugText { // eine aufgezogene Sprechblase geht in die Texteingabe über (beendeBlase)
@@ -559,6 +572,8 @@ func (s *Sitzung) Abbrechen() {
 		s.Abb = s.startAbb
 	case zugRahmen:
 		s.brecheRahmenAb()
+	case zugBereich:
+		s.bereichAbbrechen()
 	}
 	s.zug = keinZug
 }

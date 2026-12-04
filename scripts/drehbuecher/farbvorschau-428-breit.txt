@@ -8,6 +8,6 @@ warte 400
 taste Strg+Umschalt+B
 warte 400
 foto 01-eingeklappt-vorschau
-klick 25 798
+klick 25 842
 warte 500
 foto 02-angedockt

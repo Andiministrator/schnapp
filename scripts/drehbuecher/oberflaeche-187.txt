@@ -10,10 +10,10 @@ foto 01-start
 zeiger 600 400
 warte 200
 foto 02-zeiger-ueber-bild
-zeiger 26 330
+zeiger 26 374
 warte 300
 foto 03-hinweis-text
-klick 26 330
+klick 26 374
 warte 200
 klick 600 400
 warte 300

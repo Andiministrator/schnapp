@@ -27,6 +27,8 @@ type kontextMenue struct {
 	// leer: der Leinwand. inLeiste: Vorschau der Leiste unten, sonst der vollen Ansicht.
 	vorschau string
 	inLeiste bool
+	// bereich: Die Liste gilt dem stehenden Bereich (Werkzeug Bereich, ADR-0063 Punkt 3).
+	bereich bool
 	// mehrere: Die Vorschau ist markiert und mit ihr weitere (ADR-0036 Zusatz Karte #361 Punkt 6); die Liste gilt dann der
 	// Markierung. Gemerkt sind die Pfade beim Öffnen; die Einträge nehmen die Markierung, wie sie beim Auslösen steht.
 	mehrere []string
@@ -46,6 +48,11 @@ func (e *editor) kontextOeffnen(k kontextMenue, perTaste bool) {
 
 // kontextRechtsklick verarbeitet einen Rechtsklick auf die Leinwand am Leinwandpunkt p.
 func (e *editor) kontextRechtsklick(p image.Point) {
+	if e.s.KontextBereich(document.Pt(float64(p.X), float64(p.Y))) { // auf dem Bereich: sein Menü (ADR-0063 Punkt 3)
+		q := p.Add(e.leinwandUrsprung)
+		e.kontextOeffnen(kontextMenue{anker: image.Rectangle{Min: q, Max: q.Add(image.Pt(1, 1))}, bereich: true}, false)
+		return
+	}
 	offen, objekt := e.s.KontextBei(document.Pt(float64(p.X), float64(p.Y)))
 	if offen {
 		e.kontextAmPunkt(p.Add(e.leinwandUrsprung), objekt, false)
@@ -63,6 +70,11 @@ func (e *editor) kontextPerTaste() {
 		e.s.SchaltePipette() // wie beim Rechtsklick (Kritik K-3 #313a)
 	}
 	e.s.BeendeTextBereich()
+	if m, ok := e.s.BereichAnker(); ok { // ein stehender Bereich: sein Menü an seiner Mitte (ADR-0063 Punkt 3)
+		p := image.Pt(int(math.Round(m.X)), int(math.Round(m.Y))).Add(e.leinwandUrsprung)
+		e.kontextOeffnen(kontextMenue{anker: image.Rectangle{Min: p, Max: p.Add(image.Pt(1, 1))}, bereich: true}, true)
+		return
+	}
 	q, objekt := e.s.KontextAnker()
 	p := image.Pt(int(math.Round(q.X)), int(math.Round(q.Y)))
 	e.kontextAmPunkt(p.Add(e.leinwandUrsprung), objekt, true)
@@ -117,6 +129,9 @@ func (e *editor) bildEintraege() []menueEintrag {
 func (e *editor) kontextEintraege() []menueEintrag {
 	if e.kontext.vorschau != "" {
 		return e.vorschauEintraege()
+	}
+	if e.kontext.bereich && e.s.BereichSteht() {
+		return e.bereichEintraege()
 	}
 	s := e.s
 	if !e.kontext.objekt || s.Auswahl == 0 {

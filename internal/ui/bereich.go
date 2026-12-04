@@ -1,0 +1,545 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+// Werkzeug „Bereich“ (ADR-0063, Karte #325 Teil a): Ameisenlinie und Griffe auf der Leinwand, Abschnitt „Area“ der
+// rechten Leiste, Kontextmenü auf dem Bereich und die Handlungen, die die Oberfläche selbst ausführt (Kopieren und
+// Ausschneiden über die Zwischenablage, Text aus dem Bereich). Den Bereich und die Änderungen am Dokument führt die
+// Sitzung (canvas/bereich.go).
+
+import (
+	"bytes"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
+	"time"
+
+	"gioui.org/f32"
+	"gioui.org/layout"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"gioui.org/widget"
+
+	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/render"
+	"github.com/Andiministrator/schnapp/internal/wlclip"
+)
+
+// bereichZustand ist der Zustand der Oberfläche zum Bereich: ein Ausschneiden, das nach gelungenem Kopieren abdeckt.
+type bereichZustand struct {
+	schneide      *canvas.Bereich // Bereich beim Auslösen von Strg+X; nil: kein Ausschneiden offen
+	schneideStand uint64          // Stand des Dokuments beim Auslösen
+}
+
+// bereichAktionen sind die Handlungen der Leiste „Area“ in ihrer Reihenfolge (zwei Spalten).
+var bereichAktionen = []aktion{aktKopieren, aktAusschneiden, aktLoeschen, aktBereichZuschneiden,
+	aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich, aktTextKopieren}
+
+// bereichLeiste ist der Abschnitt „Area“ der rechten Leiste: zwei Knöpfe der Form, dann die Handlungen.
+type bereichLeiste struct {
+	form       [2]widget.Clickable
+	formRahmen [2]image.Rectangle
+	akt        [8]widget.Clickable
+	aktRahmen  [8]image.Rectangle
+	hinweis    string
+}
+
+// leeren vergisst die Lage vom letzten Bild (der Abschnitt wird nicht gezeigt).
+func (k *bereichLeiste) leeren() {
+	k.formRahmen, k.aktRahmen, k.hinweis = [2]image.Rectangle{}, [8]image.Rectangle{}, ""
+}
+
+// alle sind die Knöpfe, wenn sie gezeigt werden (fokussierterKnopf).
+func (k *bereichLeiste) alle() []*widget.Clickable {
+	if k.formRahmen[0].Empty() {
+		return nil
+	}
+	c := []*widget.Clickable{&k.form[0], &k.form[1]}
+	for i := range k.akt {
+		c = append(c, &k.akt[i])
+	}
+	return c
+}
+
+// bereichFormName ist der Name einer Form des Bereichs.
+func bereichFormName(f canvas.BereichForm) string {
+	if f == canvas.BereichEllipse {
+		return i18n.TK("area shape", "Ellipse")
+	}
+	return i18n.TK("area shape", "Rectangle")
+}
+
+// bereichEintrag ist der Eintrag einer Handlung am Bereich (Leiste, Kontextmenü, Menü Bearbeiten): Text, an, und die
+// Erklärung, wenn sie grau ist.
+func (e *editor) bereichEintrag(a aktion) menueEintrag {
+	s := e.s
+	en := menueEintrag{akt: a, an: s.BereichSteht()}
+	grund := func(g canvas.BereichGrund) {
+		en.an = g == canvas.BereichGeht
+		en.erklaerung = bereichGrundText(g)
+	}
+	switch a {
+	case aktKopieren:
+		en.text = i18n.T("Copy area")
+	case aktAusschneiden:
+		en.text = i18n.T("Cut area")
+		grund(s.BereichAbdeckenGrund())
+	case aktLoeschen:
+		en.text = i18n.T("Delete area")
+		grund(s.BereichAbdeckenGrund())
+	case aktBereichZuschneiden:
+		en.text, en.an = i18n.T("Crop to area"), s.KannBereichZuschneiden()
+	case aktBereichSchwaerzen:
+		en.text = i18n.T("Redact")
+		grund(s.BereichSchwaerzenGrund())
+	case aktBereichVerpixeln:
+		en.text = i18n.T("Pixelate")
+		grund(s.BereichSchwaerzenGrund())
+	case aktBereichWeich:
+		en.text = i18n.T("Blur")
+		grund(s.BereichSchwaerzenGrund())
+	case aktTextKopieren:
+		en.text = i18n.T("Copy text from area")
+		if t := e.ocrGrau(); t != "" {
+			en.an, en.erklaerung = false, t
+		}
+	}
+	if !s.BereichSteht() {
+		en.an, en.erklaerung = false, ""
+	}
+	return en
+}
+
+// bereichOder liefert den Eintrag en des Menüs Bearbeiten, solange kein Bereich steht, sonst den Eintrag seiner
+// Handlung am Bereich („Copy area“ …, ADR-0063 Konsequenzen); die Trennlinie bleibt.
+func (e *editor) bereichOder(en menueEintrag) menueEintrag {
+	if e.s == nil || !e.s.BereichSteht() {
+		return en
+	}
+	b := e.bereichEintrag(en.akt)
+	b.gruppe = en.gruppe
+	return b
+}
+
+// bereichEintraege sind die Einträge des Kontextmenüs auf dem Bereich (ADR-0063 Punkt 3).
+func (e *editor) bereichEintraege() []menueEintrag {
+	var en []menueEintrag
+	for _, a := range bereichAktionen {
+		m := e.bereichEintrag(a)
+		m.gruppe = a == aktBereichZuschneiden || a == aktTextKopieren
+		en = append(en, m)
+	}
+	return en
+}
+
+// bereichGrundText erklärt, warum eine Handlung am Bereich nicht geht (leer: sie geht).
+func bereichGrundText(g canvas.BereichGrund) string {
+	switch g {
+	case canvas.BereichNurRechteck:
+		return i18n.T("Redacting in a shape comes later; for now switch the area to Rectangle.")
+	case canvas.BereichOhneBild:
+		return i18n.T("The area holds no part of the image.")
+	case canvas.BereichVoll:
+		return fmt.Sprintf(i18n.T("The limit of %d annotations is reached. Delete some to add more."), document.MaxObjekte)
+	}
+	return ""
+}
+
+// bereichWirkung ist die Handlung a am stehenden Bereich (nil: a gilt nicht dem Bereich). Strg+C, Strg+X, Entf und
+// Strg+Umschalt+T wirken auf den Bereich, solange er steht (ADR-0063 Konsequenzen).
+func (e *editor) bereichWirkung(a aktion) func(layout.Context) {
+	if e.s == nil || e.bibl.offen || !e.s.BereichSteht() { // die volle Ansicht der Bibliothek hat ihre eigenen
+		return nil
+	}
+	switch a {
+	case aktKopieren:
+		return func(layout.Context) { e.bereichKopieren(false) }
+	case aktAusschneiden:
+		return func(layout.Context) { e.bereichKopieren(true) }
+	case aktLoeschen:
+		return func(layout.Context) { e.bereichAbdecken() }
+	case aktTextKopieren:
+		return func(layout.Context) { e.bereichText() }
+	}
+	return nil
+}
+
+// bereichSchwaerzen macht den Bereich unkenntlich (B, P, U, Leiste, Kontextmenü), oder sagt, warum nicht.
+func (e *editor) bereichSchwaerzen(art canvas.SchwaerzArt) {
+	if g := e.s.BereichSchwaerzen(art); g != canvas.BereichGeht {
+		if t := bereichGrundText(g); t != "" {
+			e.melde(t, false)
+		}
+		return
+	}
+	e.bildNeu()
+	if a, ok := e.s.NimmErsetzt(); ok {
+		if a == canvas.SchwaerzWeich {
+			e.melde(i18n.T("Too narrow to blur; the area was blacked out instead."), false)
+		} else {
+			e.melde(i18n.T("Too narrow to pixelate; the area was blacked out instead."), false)
+		}
+	}
+}
+
+// bereichSchwaerzArt ist die Art, die die Werkzeugtaste w auf den Bereich anwendet (B, P, U; ADR-0063 Punkt 3).
+func bereichSchwaerzArt(w canvas.Werkzeug) (canvas.SchwaerzArt, bool) {
+	switch w {
+	case canvas.WerkzeugSchwaerzen:
+		return canvas.SchwaerzSchwarz, true
+	case canvas.WerkzeugVerpixeln:
+		return canvas.SchwaerzMosaik, true
+	case canvas.WerkzeugWeichzeichnen:
+		return canvas.SchwaerzWeich, true
+	}
+	return 0, false
+}
+
+// bereichZuschneiden schneidet auf den Rahmen des Bereichs zu.
+func (e *editor) bereichZuschneiden() {
+	if e.s.BereichZuschneiden() {
+		e.bildNeu()
+	}
+	e.meldeAnsicht()
+}
+
+// abdeckMeldung sagt nach dem Löschen, was geschah (ADR-0063 Punkt 3a).
+func abdeckMeldung() string {
+	return i18n.T("Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets.")
+}
+
+// bereichAbdecken löscht den Bereich als Abdeckung (Entf, ADR-0063 Punkt 3a).
+func (e *editor) bereichAbdecken() {
+	b, ok := e.s.Bereich()
+	if !ok {
+		return
+	}
+	if _, g := e.s.BereichAbdecken(b, i18n.T("Erased area")); g != canvas.BereichGeht {
+		if t := bereichGrundText(g); t != "" {
+			e.melde(t, true)
+		}
+		return
+	}
+	e.melde(abdeckMeldung(), false)
+}
+
+// bereichText erkennt den Text im Bereich, ohne den Bereichsmodus (ADR-0063 Punkt 3); bei einer Ellipse im umgebenden
+// Rahmen (Nachtrag 1).
+func (e *editor) bereichText() {
+	if t := e.ocrGrau(); t != "" {
+		e.melde(t, false)
+		return
+	}
+	if px, ok := e.s.BereichPixel(); ok {
+		e.ocrStarten(px)
+	}
+}
+
+// bereichKopieren legt den Bereich als PNG in die Zwischenablage, wie man ihn sieht: Bild mit Beschriftungen, in
+// Ansichtspixeln (ADR-0063 Punkt 3, Nachtrag 1), außerhalb einer Ellipse durchsichtig; nie Objekte. Rendern und Übergabe
+// laufen wie beim Kopieren des Bilds auf einem Abzug in einer Goroutine (kopierAntwort). ausschneiden: nach gelungenem
+// Kopieren den Bereich als Abdeckung löschen (kopierenAbholen), nur bei unverändertem Stand (wie F-989).
+func (e *editor) bereichKopieren(ausschneiden bool) {
+	if e.kopierLaeuft {
+		e.melde(i18n.T("Copying is already in progress."), false)
+		return
+	}
+	b, ok := e.s.Bereich()
+	px, ok2 := b.Pixel(e.s.D.Groesse())
+	if !ok || !ok2 {
+		return
+	}
+	if ausschneiden {
+		if g := e.s.BereichAbdeckenGrund(); g != canvas.BereichGeht {
+			e.melde(bereichGrundText(g), true)
+			return
+		}
+	}
+	abzug, err := e.s.D.Abzug()
+	if err != nil {
+		e.melde(i18n.T("Could not copy: finish the current action first."), true)
+		return
+	}
+	e.kopierLaeuft, e.kopierStart, e.kopierStand = true, time.Now(), e.s.D.Stand()
+	e.ber.schneide = nil
+	if ausschneiden {
+		bb := b
+		e.ber.schneide, e.ber.schneideStand = &bb, e.s.D.Stand()
+	}
+	e.melde(i18n.T("Copying…"), false)
+	if e.kopierAntwort == nil {
+		e.kopierAntwort = make(chan kopierErgebnis, 1)
+	}
+	ch, wecker := e.kopierAntwort, e.wecker
+	go func() {
+		var r kopierErgebnis
+		daten, err := bereichPNG(abzug, b, px)
+		switch {
+		case err != nil:
+			r.err = err
+		default:
+			if err := halteZwischenablage(daten, wlclip.ArtBild); err != nil {
+				diagnoseEditor("Halter der Zwischenablage nicht gestartet, Fenster bietet selbst an: %v", err)
+				r.daten = daten
+			}
+		}
+		ch <- r
+		if wecker != nil {
+			wecker.Anfordern()
+		}
+	}()
+}
+
+// bereichPNG ist das PNG des Bereichs b (Pixel px der Ansicht) aus dem Dokument d: render.Ansicht (mit Beschriftungen,
+// ohne Bildeffekte und Ausgabeskala), beschnitten auf px; Pixel, deren Mitte außerhalb einer Ellipse liegt, werden
+// durchsichtig. Ohne Metadaten (Kernprinzip 3).
+func bereichPNG(d *document.Dokument, b canvas.Bereich, px image.Rectangle) ([]byte, error) {
+	bild, err := render.Ansicht(d)
+	if err != nil {
+		return nil, err
+	}
+	px = px.Intersect(bild.Bounds())
+	aus := image.NewNRGBA(image.Rectangle{Max: px.Size()})
+	for y := px.Min.Y; y < px.Max.Y; y++ {
+		for x := px.Min.X; x < px.Max.X; x++ {
+			if b.Form == canvas.BereichRechteck || b.PixelDrin(x, y) {
+				aus.SetNRGBA(x-px.Min.X, y-px.Min.Y, bild.NRGBAAt(x, y))
+			}
+		}
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, aus); err != nil {
+		return nil, err
+	}
+	return buf.Bytes(), nil
+}
+
+// bereichAusschneidenAbholen deckt nach gelungenem Kopieren eines Ausschneidens den Bereich ab (kopierenAbholen) und
+// liefert die Meldung dazu (leer: kein Ausschneiden offen).
+func (e *editor) bereichAusschneidenAbholen() string {
+	b := e.ber.schneide
+	if b == nil {
+		return ""
+	}
+	e.ber.schneide = nil
+	if e.s.D.Stand() != e.ber.schneideStand {
+		return i18n.T("Copied to the clipboard; the area was not erased because the image changed. Press Ctrl+X again to erase it.")
+	}
+	if _, g := e.s.BereichAbdecken(*b, i18n.T("Erased area")); g != canvas.BereichGeht {
+		return i18n.T("Copied to the clipboard; the area was not erased. Press Ctrl+X again to erase it.")
+	}
+	return i18n.T("Cut to the clipboard. Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets.")
+}
+
+// --- Leinwand ---
+
+// zeichneBereich zeigt den Bereich als Ameisenlinie (schwarz-weiß gestrichelt, nicht bewegt; ADR-0063 Punkt 2) mit
+// acht Griffen am umgebenden Rahmen, in Fensterpixeln.
+func (e *editor) zeichneBereich(gtx layout.Context) {
+	b, a, c, ok := e.s.BereichZeigen()
+	if !ok {
+		return
+	}
+	r := document.R(a, c)
+	var pts []f32.Point
+	if b.Form == canvas.BereichEllipse {
+		rx, ry := r.Breite()/2, r.Hoehe()/2
+		mx, my := r.Min.X+rx, r.Min.Y+ry
+		n := max(32, min(4096, int(math.Ceil(2*math.Pi*math.Max(rx, ry)/2))))
+		for i := 0; i <= n; i++ {
+			t := 2 * math.Pi * float64(i) / float64(n)
+			pts = append(pts, f32.Pt(float32(mx+rx*math.Cos(t)), float32(my+ry*math.Sin(t))))
+		}
+	} else {
+		pts = []f32.Point{f32.Pt(float32(r.Min.X), float32(r.Min.Y)), f32.Pt(float32(r.Max.X), float32(r.Min.Y)),
+			f32.Pt(float32(r.Max.X), float32(r.Max.Y)), f32.Pt(float32(r.Min.X), float32(r.Max.Y)),
+			f32.Pt(float32(r.Min.X), float32(r.Min.Y))}
+	}
+	breite := float32(max(1, gtx.Dp(1)))
+	strich := func(teil []f32.Point, farbe color.NRGBA) {
+		if len(teil) < 2 {
+			return
+		}
+		var p clip.Path
+		p.Begin(gtx.Ops)
+		p.MoveTo(teil[0])
+		for _, q := range teil[1:] {
+			p.LineTo(q)
+		}
+		paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: p.End(), Width: breite}.Op())
+	}
+	strich(pts, color.NRGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}) // weiß darunter, schwarze Striche darüber
+	for _, teil := range ameisenStriche(pts, float32(gtx.Dp(4))) {
+		strich(teil, color.NRGBA{A: 0xFF})
+	}
+	if !e.s.BereichGriffe() {
+		return
+	}
+	h := gtx.Dp(4)
+	rund := func(x, y float64) image.Point { return image.Pt(int(math.Round(x)), int(math.Round(y))) }
+	mx, my := (r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2
+	for _, m := range []image.Point{rund(r.Min.X, r.Min.Y), rund(mx, r.Min.Y), rund(r.Max.X, r.Min.Y), rund(r.Max.X, my),
+		rund(r.Max.X, r.Max.Y), rund(mx, r.Max.Y), rund(r.Min.X, r.Max.Y), rund(r.Min.X, my)} {
+		q := image.Rect(m.X-h, m.Y-h, m.X+h, m.Y+h)
+		paint.FillShape(gtx.Ops, farbeText, clip.Rect(q).Op())
+		rahmen(gtx.Ops, q, gtx.Dp(1), farbeAuswahl)
+	}
+}
+
+// ameisenStriche zerlegt den Linienzug pts in Stücke der Länge l und liefert jedes zweite (die schwarzen Striche der
+// Ameisenlinie), über Ecken hinweg fortlaufend.
+func ameisenStriche(pts []f32.Point, l float32) [][]f32.Point {
+	if l <= 0 || len(pts) < 2 {
+		return nil
+	}
+	var aus [][]f32.Point
+	var teil []f32.Point
+	schwarz, rest := true, l
+	teil = append(teil, pts[0])
+	for i := 1; i < len(pts); i++ {
+		a, b := pts[i-1], pts[i]
+		for {
+			d := b.Sub(a)
+			lang := float32(math.Hypot(float64(d.X), float64(d.Y)))
+			if lang <= rest {
+				rest -= lang
+				if schwarz {
+					teil = append(teil, b)
+				}
+				break
+			}
+			m := a.Add(d.Mul(rest / lang))
+			if schwarz {
+				aus = append(aus, append(teil, m))
+				teil = nil
+			} else {
+				teil = []f32.Point{m}
+			}
+			schwarz, rest, a = !schwarz, l, m
+		}
+	}
+	if schwarz && len(teil) > 1 {
+		aus = append(aus, teil)
+	}
+	return aus
+}
+
+// --- Rechte Leiste ---
+
+// bereichLeisteAuswerten verarbeitet Klicks auf Form und Handlungen; während des Speicherns ruht das Bearbeiten.
+func (e *editor) bereichLeisteAuswerten(gtx layout.Context) {
+	k := &e.bereichL
+	for j, f := range canvas.BereichFormen {
+		if k.form[j].Clicked(gtx) && e.seiteAn() {
+			e.s.SetzeBereichForm(f)
+		}
+	}
+	for j, a := range bereichAktionen {
+		if k.akt[j].Clicked(gtx) && e.seiteAn() && e.bereichEintrag(a).an {
+			e.fuehreAus(gtx, a, true)
+		}
+	}
+}
+
+// zeichneBereichLeiste zeichnet den Abschnitt bei y und liefert das neue y: Form wie bei der Lupe, darunter die
+// Handlungen in zwei Spalten (grau ohne Bereich), dazu ein Hinweis.
+func (e *editor) zeichneBereichLeiste(gtx layout.Context, x, y, breite, spalte int) int {
+	k := &e.bereichL
+	hoch, abst := gtx.Dp(26), gtx.Dp(4)
+	kb := (breite - spalte - abst) / len(canvas.BereichFormen)
+	e.seiteText(gtx, i18n.T("Shape"), 13, farbeNebentext, image.Pt(x, y+abst), spalte-abst, 1)
+	jetzt := e.s.BereichFormJetzt()
+	for j, f := range canvas.BereichFormen {
+		r := image.Rect(x+spalte+j*(kb+abst), y, x+spalte+j*(kb+abst)+kb, y+hoch)
+		k.formRahmen[j] = r
+		grund, rnd, linie := farbeGrund, farbeLinie, farbeText
+		switch {
+		case f == jetzt:
+			grund, rnd, linie = farbeAuswahl, farbeAuswahl, color.NRGBA{255, 255, 255, 255}
+		case k.form[j].Hovered():
+			rnd = farbeNebentext
+		}
+		paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
+		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+		sym := symbolRechteck
+		if f == canvas.BereichEllipse {
+			sym = symbolEllipse
+		}
+		zeichneFormSymbol(gtx, sym, r.Inset(gtx.Dp(6)), linie)
+		e.knopfAn(gtx, &k.form[j], r)
+		if k.form[j].Hovered() || gtx.Focused(&k.form[j]) {
+			k.hinweis = i18n.T("Shape") + ": " + bereichFormName(f)
+		}
+	}
+	y += hoch + gtx.Dp(10)
+	sb := (breite - abst) / 2
+	for j, a := range bereichAktionen {
+		en := e.bereichEintrag(a)
+		sx := x + (j%2)*(sb+abst)
+		r := image.Rect(sx, y, sx+sb, y+hoch)
+		k.aktRahmen[j] = r
+		rnd, schrift := farbeLinie, farbeText
+		switch {
+		case !en.an:
+			schrift = farbeNebentext
+		case k.akt[j].Hovered():
+			rnd = farbeNebentext
+		}
+		paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
+		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
+		e.textMittig(gtx, bereichKnopfText(a), 12, schrift, r)
+		// Auch grau angemeldet wie die Stufenknöpfe: Der Fokus fällt nicht ins Leere, wenn der Bereich endet.
+		e.knopfAn(gtx, &k.akt[j], r)
+		if k.akt[j].Hovered() || gtx.Focused(&k.akt[j]) {
+			k.hinweis = en.text
+			if en.erklaerung != "" {
+				k.hinweis = en.erklaerung
+			}
+			if kz := kuerzelText(a); kz != "" && en.an {
+				k.hinweis += " (" + kz + ")"
+			}
+		}
+		if j%2 == 1 || j == len(bereichAktionen)-1 {
+			y += hoch + abst
+		}
+	}
+	y += gtx.Dp(6)
+	t := i18n.T("Drag in the image to select an area; then act on it here, with the keys or by right-click.")
+	if e.s.BereichSteht() {
+		t = i18n.T("Delete leaves the original in the Schnapp file; use Redact for secrets.")
+	}
+	return y + e.seiteText(gtx, t, 12, farbeNebentext, image.Pt(x, y), breite, 4) + gtx.Dp(10)
+}
+
+// bereichKnopfText ist die kurze Aufschrift eines Knopfs der Leiste.
+func bereichKnopfText(a aktion) string {
+	switch a {
+	case aktKopieren:
+		return i18n.T("Copy")
+	case aktAusschneiden:
+		return i18n.T("Cut")
+	case aktLoeschen:
+		return i18n.T("Delete")
+	case aktBereichZuschneiden:
+		return i18n.T("Crop")
+	case aktBereichSchwaerzen:
+		return i18n.T("Redact")
+	case aktBereichVerpixeln:
+		return i18n.T("Pixelate")
+	case aktBereichWeich:
+		return i18n.T("Blur")
+	}
+	return i18n.T("Copy text")
+}
+
+// bereichHinweis ist der Bedienhinweis der Fußzeile beim Werkzeug Bereich.
+func (e *editor) bereichHinweis() string {
+	if e.s.BereichSteht() {
+		return i18n.T("Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard.")
+	}
+	return i18n.T("Drag to select an area. Shift: square or circle. Then copy, cut, delete, redact or crop it.")
+}

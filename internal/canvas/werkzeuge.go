@@ -35,6 +35,7 @@ const (
 	WerkzeugStempel                       // Druck setzt einen Stempel, Ziehen verschiebt ihn (ADR-0052)
 	WerkzeugSpotlight                     // Ziehen wie der Kasten, außen abgedunkelt; Umschalt = Quadrat bzw. Kreis (ADR-0053)
 	WerkzeugWeichzeichnen                 // Rahmen ziehen: Pixel weichzeichnen, endgültig, nicht sicher (ADR-0058)
+	WerkzeugBereich                       // Bereich wählen (Rechteck, Ellipse), dann damit handeln (ADR-0063, bereich.go)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -239,6 +240,9 @@ func (s *Sitzung) SetzeWerkzeug(w Werkzeug) bool {
 	s.TextBestaetigen()
 	s.pipette = false
 	s.tb = textBereich{} // ein Werkzeugwechsel beendet den Bereichsmodus (ADR-0035)
+	if w != s.Werkzeug {
+		s.ber = bereichZustand{} // und verwirft einen Bereich (ADR-0063 Punkt 2)
+	}
 	switch {
 	case ohneGriffe(w):
 		s.waehleNur(0) // F-174: sonst zöge ein Zug nahe einem Griff den Griff statt den Rahmen
@@ -1038,6 +1042,8 @@ func (s *Sitzung) Esc() {
 		s.Abbrechen()
 	case s.RahmenOffen(): // offenen Rahmen des Zuschneidens oder Stauchens verwerfen (ADR-0023 Nachtrag 23)
 		s.RahmenVerwerfen()
+	case s.ber.steht: // Bereich verwerfen, das Werkzeug bleibt (ADR-0063 Punkt 2)
+		s.BereichVerwerfen()
 	case s.Auswahl != 0:
 		s.waehleNur(0) // die weiteren enden mit (F-895)
 	default:

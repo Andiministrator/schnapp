@@ -7,13 +7,13 @@ taste R
 ziehe 200 200 400 350 10
 warte 400
 foto 01-schmal-vorschau
-klick 25 535
+klick 25 530
 warte 500
 foto 02-ueberlagerung-offen
 taste Esc
 warte 400
 foto 03-esc-zu
-klick 25 535
+klick 25 530
 warte 500
 klick 150 450
 warte 400

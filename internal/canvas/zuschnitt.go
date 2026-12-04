@@ -34,7 +34,9 @@ func rahmenWerkzeug(w Werkzeug) bool {
 
 // ohneGriffe meldet, ob bei w die Griffe eines ausgewählten Objekts nicht gelten: Zuschneiden und Stauchen ziehen
 // immer einen Rahmen (F-174). SetzeWerkzeug hebt die Auswahl auf, Druecken wertet dann auch keine Griffe aus.
-func ohneGriffe(w Werkzeug) bool { return w == WerkzeugZuschneiden || w == WerkzeugStauchen }
+func ohneGriffe(w Werkzeug) bool {
+	return w == WerkzeugZuschneiden || w == WerkzeugStauchen || w == WerkzeugBereich // Bereich: ADR-0063 Punkt 2
+}
 
 // NimmAnsichtMeldung liefert einmal die Meldung des letzten Zuschneidens oder Stauchens; danach ist sie gelöscht.
 func (s *Sitzung) NimmAnsichtMeldung() AnsichtMeldung {
@@ -87,6 +89,7 @@ func (s *Sitzung) sichtbareObjekte() []document.Objekt {
 // nach — so steht jeder Punkt der Vollansicht am selben Fensterpunkt. Sonst wird neu eingepasst.
 func (s *Sitzung) ansichtGeaendert(vorher ansichtVorher) {
 	s.bildAenderung++
+	s.ber = bereichZustand{} // ein Bereich steht in Ansichtskoordinaten; die Ansicht ist eine andere (ADR-0063 Nachtrag 1)
 	if s.zuschnittModus() && s.D.VollGroesse() == vorher.vollGroesse && slices.Equal(s.D.Streifen(), vorher.streifen) {
 		if s.eingepasst {
 			s.Abb = s.einpassAbb()

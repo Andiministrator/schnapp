@@ -32,7 +32,7 @@ const (
 	werkzeugeDp     = 52 // Breite der Werkzeugleiste
 	werkzeugKnopfDp = 40 // Kantenlänge eines Werkzeugknopfs
 	// werkzeugKnopfMinDp: kleinste Kantenlänge, wenn die Leiste in niedrigen Fenstern schrumpft (F-516).
-	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320, bis Werkzeuge als Gruppen kommen (#223, F-1034)
+	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320; mit dem Bereich (ADR-0063) achtzehn gerade noch, bis Werkzeuge als Gruppen kommen (#223, F-1034)
 	fusszeileDp        = 30
 	seiteDp            = 300 // Breite der rechten Leiste (ADR-0031 Punkt 3)
 	// minLeinwandDp: Die rechte Leiste erscheint nur, wenn daneben mindestens so viel Leinwand bleibt (ADR-0031
@@ -136,16 +136,16 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return []menueEintrag{
 			{akt: aktRueckgaengig, text: i18n.T("Undo"), an: s.D.KannRueckgaengig() || s.RahmenOffen()},
 			{akt: aktWiederholen, text: i18n.T("Redo"), an: s.D.KannWiederholen()},
-			{akt: aktAusschneiden, text: i18n.T("Cut"), an: s.KannAusschneiden(), gruppe: true},
-			{akt: aktKopieren, text: i18n.T("Copy"), an: s.KopierenErlaubt()},
+			e.bereichOder(menueEintrag{akt: aktAusschneiden, text: i18n.T("Cut"), an: s.KannAusschneiden(), gruppe: true}),
+			e.bereichOder(menueEintrag{akt: aktKopieren, text: i18n.T("Copy"), an: s.KopierenErlaubt()}),
 			{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !s.TextLaeuft() && !e.einf.laeuft},
 			{akt: aktTextBearbeiten, text: i18n.T("Edit text"), an: s.KannTextBearbeiten(), gruppe: true},
-			{akt: aktLoeschen, text: i18n.T("Delete"), an: s.KannLoeschen()},
+			e.bereichOder(menueEintrag{akt: aktLoeschen, text: i18n.T("Delete"), an: s.KannLoeschen()}),
 			{akt: aktAllesWaehlen, text: i18n.T("Select all"), an: s.KannAlleWaehlen()},
 			{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: s.KannTauschen(), gruppe: true},
 			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft},
-			{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "", erklaerung: e.ocrGrau(),
-				gruppe: true},
+			e.bereichOder(menueEintrag{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "",
+				erklaerung: e.ocrGrau(), gruppe: true}),
 		}
 	case menueAnsicht:
 		return []menueEintrag{
@@ -407,6 +407,8 @@ func zeichneLogoS(gtx layout.Context, ecke image.Point, hoehe int) int {
 // werkzeugSymbol ist das Symbol eines Werkzeugs (Karte #188).
 func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 	switch w {
+	case canvas.WerkzeugBereich:
+		return icons.Bereich
 	case canvas.WerkzeugPfeil:
 		return icons.Pfeil
 	case canvas.WerkzeugKasten:

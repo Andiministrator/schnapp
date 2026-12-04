@@ -366,6 +366,7 @@ type editor struct {
 		freihand                                            widget.Clickable // Werkzeug Freihand (ADR-0049)
 		stempel                                             widget.Clickable // Werkzeug Stempel (ADR-0052)
 		spotlight                                           widget.Clickable // Werkzeug Spotlight (ADR-0053)
+		bereich                                             widget.Clickable // Werkzeug Bereich (ADR-0063)
 		schwaerzen, verpixeln, weich, zuschneiden, stauchen widget.Clickable
 		fussZoom, fussEinrasten, fussNavigator, fussLeiste  widget.Clickable
 	}
@@ -413,6 +414,8 @@ type editor struct {
 	lupenform    lupenformLeiste  // Knöpfe „Shape“ der Lupe (ADR-0050 Punkt 9, lupenform.go)
 	blasenform   blasenformLeiste // Knöpfe „Shape“ der Sprechblase (ADR-0051 Punkt 6, blasenform.go)
 	stempelL     stempelLeiste    // Abschnitt „Stamp“ (ADR-0052 Punkt 7, stempel.go)
+	bereichL     bereichLeiste    // Abschnitt „Area“ (ADR-0063 Punkt 3, bereich.go)
+	ber          bereichZustand   // Ausschneiden eines Bereichs (ADR-0063 Punkt 3a, bereich.go)
 	// schatten: gemerkte Schattenbilder je Objekt (ADR-0021 Nachtrag 26, schatten.go).
 	schatten      map[int]schattenBild
 	schattenBytes int
@@ -1223,6 +1226,7 @@ func (e *editor) kopierenAbholen(gtx layout.Context) {
 		e.kopierLaeuft = false
 		if r.err != nil {
 			e.einf.schneide = nil // nichts kopiert: nichts ausschneiden (F-989)
+			e.ber.schneide = nil  // ebenso beim Bereich (ADR-0063 Punkt 3a)
 			e.kopierFehlerText = fmt.Sprintf(i18n.T("Could not copy: %v"), ohnePaketpraefix(r.err.Error()))
 			if e.schliessenNachKopie || e.schliessenNachSpeichern || e.s.SignalVorgemerkt() {
 				// Ein Schließen hat auf dieses Kopieren gewartet (F-337) oder steht nach dem Speichern an, das noch
@@ -1238,6 +1242,9 @@ func (e *editor) kopierenAbholen(gtx layout.Context) {
 			// Fehlerausgabe (F-356).
 			e.meldeNebenbei(e.kopierFehlerText, true)
 			return
+		}
+		if m := e.bereichAusschneidenAbholen(); m != "" { // Ausschneiden eines Bereichs (ADR-0063 Punkt 3a)
+			r.meldung = m
 		}
 		// Ausschneiden: erst jetzt löschen, nach gelungenem Kopieren und nur bei unverändertem Stand (F-989).
 		if ids := e.einf.schneide; ids != nil {
@@ -1758,6 +1765,7 @@ func (e *editor) leinwand(gtx layout.Context) {
 	e.zeichneEbenenZeigen(gtx) // Zeile der Ebenenliste unter dem Zeiger (ADR-0032 Nachtrag 1 Punkt 8)
 	e.zeichneRahmen(gtx)
 	e.zeichneTextBereich(gtx)
+	e.zeichneBereich(gtx) // Werkzeug Bereich: Ameisenlinie und Griffe (ADR-0063 Punkt 2)
 	e.zeichneHilfslinien(gtx)
 	e.zeichneEinfuegemarke(gtx)
 
@@ -3223,6 +3231,10 @@ func (e *editor) tasten(gtx layout.Context) {
 		switch {
 		case !ok:
 		case t.hatWerkzeug:
+			if art, ok := bereichSchwaerzArt(t.werkzeug); ok && e.s.BereichSteht() {
+				e.bereichSchwaerzen(art) // B, P, U wirken auf den Bereich statt das Werkzeug zu wechseln (ADR-0063 Punkt 3)
+				continue
+			}
 			e.s.SetzeWerkzeug(t.werkzeug)
 		case t.akt == aktEsc:
 			if e.einfuegenEsc() { // zuerst ein laufendes Lesen der Zwischenablage (F-987)
@@ -3271,6 +3283,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 	alle = append(alle, e.lupenform.alle()...)
 	alle = append(alle, e.blasenform.alle()...)
 	alle = append(alle, e.stempelL.alle()...)
+	alle = append(alle, e.bereichL.alle()...)
 	alle = append(alle, e.drehL.alle()...)
 	alle = append(alle, e.pfeilform.alle()...)
 	alle = append(alle, e.schnell.alle()...)
@@ -3440,6 +3453,7 @@ func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
 	k := &e.knoepfe
 	return []werkzeugKnopf{
 		{&k.auswahl, canvas.WerkzeugAuswahl, i18n.T("Select")},
+		{&k.bereich, canvas.WerkzeugBereich, i18n.T("Area")},
 		{&k.pfeil, canvas.WerkzeugPfeil, i18n.T("Arrow")},
 		{&k.textmarker, canvas.WerkzeugTextmarker, i18n.T("Highlighter")},
 		{&k.freihand, canvas.WerkzeugFreihand, i18n.T("Freehand")},
@@ -3499,6 +3513,9 @@ func (e *editor) hinweis() string {
 	if e.drehL.hinweis != "" { // Feld oder Knopf der Drehung (ADR-0062 Punkt 5)
 		return e.drehL.hinweis
 	}
+	if e.bereichL.hinweis != "" { // Knopf im Abschnitt „Area“ (ADR-0063 Punkt 3)
+		return e.bereichL.hinweis
+	}
 	if e.unten.hinweis != "" { // Vorschau der Leiste mit Fokus oder Zeiger (ADR-0036)
 		return e.unten.hinweis
 	}
@@ -3515,6 +3532,8 @@ func (e *editor) hinweis() string {
 	switch e.s.Werkzeug {
 	case canvas.WerkzeugAuswahl:
 		return i18n.T("Click to select, Shift+click to add. Drag in the image to select several. Space+drag moves the view.")
+	case canvas.WerkzeugBereich:
+		return e.bereichHinweis()
 	case canvas.WerkzeugPfeil:
 		return i18n.T("Drag to draw an arrow. Shift: 45° steps. Drag the middle handle to bend it.")
 	case canvas.WerkzeugKasten:

@@ -175,6 +175,7 @@ func (e *editor) seiteAuswerten(gtx layout.Context) {
 	e.pfeilformAuswerten(gtx)
 	e.strichartAuswerten(gtx)
 	e.lupenformAuswerten(gtx)
+	e.bereichLeisteAuswerten(gtx)
 	e.blasenformAuswerten(gtx)
 	e.stempelAuswerten(gtx)
 	e.drehungAuswerten(gtx)
@@ -244,6 +245,7 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	e.lupenform.rahmen, e.lupenform.hinweis = [3]image.Rectangle{}, ""
 	e.blasenform.rahmen, e.blasenform.hinweis = [5]image.Rectangle{}, ""
 	e.stempelL.leeren()
+	e.bereichL.leeren()
 	e.drehL.leeren()
 	e.schnell.gezeigt, e.schnell.hinweis = false, ""
 	k.farbRahmen, k.kantRahmen, k.strRahmen = [farbPlaetze]image.Rectangle{}, [3]image.Rectangle{}, [2]image.Rectangle{}
@@ -371,6 +373,9 @@ func (e *editor) zeichneSeitenleiste(gtx layout.Context) {
 	}
 	if inhalt.Freihand { // freier Textmarker (ADR-0049 Punkt 5)
 		y = e.zeichneFreihand(gtx, x, y, spalte)
+	}
+	if inhalt.Bereich { // Werkzeug Bereich: Form und Handlungen (ADR-0063 Punkt 3)
+		y = e.zeichneBereichLeiste(gtx, x, y, breite, spalte)
 	}
 	if inhalt.Lupenform { // Werkzeug oder gewählte Lupe (ADR-0050 Punkt 9)
 		y = e.zeichneLupenform(gtx, x, y, breite, spalte)

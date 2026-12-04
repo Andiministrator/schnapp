@@ -117,6 +117,13 @@ const (
 	aktDrehenRechts
 	aktDrehenLinks
 	aktDrehungZuruecksetzen
+	// Werkzeug Bereich (ADR-0063 Punkt 3): Handlungen am Bereich ohne eigenes Kürzel (Leiste, Kontextmenü); B, P, U
+	// wirken auf den Bereich, solange er steht (tasten), Kopieren, Ausschneiden, Löschen und Text aus dem Bild über ihre
+	// Handlungen (bereichWirkung).
+	aktBereichZuschneiden
+	aktBereichSchwaerzen
+	aktBereichVerpixeln
+	aktBereichWeich
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)
@@ -212,6 +219,7 @@ func tastenTabelle() []taste {
 		// L allein ist frei, Strg+L sperrt die Ebene; Strg+Umschalt+L war frei (ADR-0036 Punkt 3).
 		{filter: key.Filter{Name: "L", Required: key.ModShortcut | key.ModShift}, akt: aktBibliothek},
 		wz("V", canvas.WerkzeugAuswahl),
+		wz("Q", canvas.WerkzeugBereich), // Q allein war frei; B, P, U wirken auf einen stehenden Bereich (ADR-0063 Punkt 1)
 		wz("A", canvas.WerkzeugPfeil),
 		wz("H", canvas.WerkzeugTextmarker), // H wie highlighter; allein frei, Strg+H bleibt Ausblenden (ADR-0048 Punkt 4)
 		wz("F", canvas.WerkzeugFreihand),   // F wie freehand; allein frei, Strg+F sucht in der Bibliothek (ADR-0049 Punkt 4)

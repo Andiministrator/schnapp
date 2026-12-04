@@ -334,7 +334,16 @@ func aktionAusfuehrbar(a aktion) bool { return (&editor{}).wirkung(a) != nil }
 
 // wirkung ist die Handlung zu a; nil für aktKeine und die Tasten mit eigener Behandlung (aktEsc, aktEnter).
 func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
+	if w := e.bereichWirkung(a); w != nil { // ein stehender Bereich geht vor (ADR-0063 Konsequenzen)
+		return w
+	}
 	switch a {
+	case aktBereichZuschneiden:
+		return func(layout.Context) { e.bereichZuschneiden() }
+	case aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich:
+		art := map[aktion]canvas.SchwaerzArt{aktBereichSchwaerzen: canvas.SchwaerzSchwarz,
+			aktBereichVerpixeln: canvas.SchwaerzMosaik, aktBereichWeich: canvas.SchwaerzWeich}[a]
+		return func(layout.Context) { e.bereichSchwaerzen(art) }
 	case aktKopieren:
 		return func(gtx layout.Context) {
 			if e.s.KopierenErlaubt() {
