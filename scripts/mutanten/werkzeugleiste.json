@@ -535,7 +535,7 @@
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
     "alt": "if e.wl.namen != namen {",
-    "neu": "if false {"
+    "neu": "if e.wl.namen != namen && false {"
   },
   {
     "name": "WL77 Varianten über der Überlagerung der rechten Leiste",
