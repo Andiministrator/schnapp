@@ -3,8 +3,8 @@
     "name": "WZ1 Weichzeichnen nie ausgeführt",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\tif s.Weich > 0 {\n\t\td.weichzeichne(r, s.Weich)",
-    "neu": "\tif false {\n\t\td.weichzeichne(r, s.Weich)"
+    "alt": "\tif s.Weich > 0 {\n\t\td.weichzeichneIn(r, s.Weich, m)",
+    "neu": "\tif false {\n\t\td.weichzeichneIn(r, s.Weich, m)"
   },
   {
     "name": "WZ2 Obergrenze für σ fehlt",
@@ -171,8 +171,8 @@
     "name": "WZ25 Rettungskopie wendet σ nicht an",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "\t\t\tWeich: s.Weich}",
-    "neu": "\t\t\tWeich: 0}"
+    "alt": "Mosaik: s.Mosaik, Weich: s.Weich}",
+    "neu": "Mosaik: s.Mosaik, Weich: 0}"
   },
   {
     "name": "WZ26 Taste U fehlt",
@@ -262,8 +262,8 @@
     "name": "WZ38 Rettungskopie mit σ bleibt Fassung 1",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "\t\tif s.Art.Weich != 0 {\n\t\t\tkp.Format = Format",
-    "neu": "\t\tif false {\n\t\t\tkp.Format = Format"
+    "alt": "\t\tif s.Art.Weich != 0 {\n\t\t\tkp.Format = max(kp.Format, FormatOhneForm)",
+    "neu": "\t\tif false {\n\t\t\tkp.Format = max(kp.Format, FormatOhneForm)"
   },
   {
     "name": "WZ39 Ersatzmeldung nach falscher Art",
@@ -297,7 +297,7 @@
     "name": "WZ45 Mosaik-Mittel mit verborgenem Streifen",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\t\tgesamt = d.mittelSichtbar(r)",
+    "alt": "\t\tgesamt, _ = d.mittelSichtbarIn(r, m)",
     "neu": "\t\tgesamt = mittel(o, r)"
   },
   {
@@ -311,8 +311,8 @@
     "name": "WZ47 verborgene Spalten im Mittel",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tif imStreifen(xs[0], d.streifen, false) {\n\t\t\t\tcontinue\n\t\t\t}\n",
-    "neu": "\n"
+    "alt": "\t\t\tsichtbar := vy && !imStreifen(xs[0], d.streifen, false)",
+    "neu": "\t\t\tsichtbar := vy"
   },
   {
     "name": "WZ48 Streifen ohne Achse",
@@ -325,21 +325,21 @@
     "name": "WZ49 Rückfall ganz im Streifen",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\tif n == 0 {\n\t\treturn mittel(d.original, r)",
-    "neu": "\tif n == 0 {\n\t\treturn color.NRGBA{}"
+    "alt": "\t\tsum, n = alle, nAlle",
+    "neu": "\t\treturn color.NRGBA{}, true"
   },
   {
     "name": "WZ50 Blockmittel mit verborgenem Streifen",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tfuelle(o, blk, d.mittelSichtbar(blk))",
-    "neu": "\t\t\tfuelle(o, blk, mittel(o, blk))"
+    "alt": "\t\t\tif c, ok := d.mittelSichtbarIn(blk, m); ok {",
+    "neu": "\t\t\tif c, ok := mittel(o, blk), true; ok {"
   },
   {
     "name": "WZ51 verborgene Zeilen im Mittel",
     "datei": "internal/document/dokument.go",
     "paket": "./internal/document",
-    "alt": "\t\tif imStreifen(ys[0], d.streifen, true) {\n\t\t\tcontinue\n\t\t}\n",
-    "neu": "\n"
+    "alt": "\t\tvy := !imStreifen(ys[0], d.streifen, true)",
+    "neu": "\t\tvy := true"
   }
 ]

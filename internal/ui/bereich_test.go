@@ -65,7 +65,7 @@ func editorMitBereich(t *testing.T, b canvas.Bereich) *editor {
 	e.s.Druecken(b.Rahmen.Min, canvas.TastePrimaer)
 	e.s.Ziehen(b.Rahmen.Max)
 	e.s.Loslassen(b.Rahmen.Max)
-	if g, ok := e.s.Bereich(); !ok || g != b {
+	if g, ok := e.s.Bereich(); !ok || !g.Gleich(b) {
 		t.Fatalf("Bereich %+v %v", g, ok)
 	}
 	return e
@@ -74,7 +74,7 @@ func editorMitBereich(t *testing.T, b canvas.Bereich) *editor {
 // ADR-0063 Punkt 3: Strg+C mit Bereich kopiert das Bild mit Beschriftungen, beschnitten auf den Bereich, als PNG; bei
 // der Ellipse sind die Ecken durchsichtig. Nie Objekte.
 func TestBereichKopierenPNG(t *testing.T) {
-	for _, form := range canvas.BereichFormen {
+	for _, form := range []canvas.BereichForm{canvas.BereichRechteck, canvas.BereichEllipse} { // Lasso: bereich_form_test.go
 		art, daten := halterAttrappe(t, nil)
 		e := editorMitBereich(t, canvas.Bereich{Form: form, Rahmen: document.R(document.Pt(5, 5), document.Pt(25, 21))})
 		vor := e.s.D.Stand()
@@ -203,7 +203,7 @@ func TestBereichNichtInDerBibliothek(t *testing.T) {
 }
 
 // ADR-0063 Punkt 3: B, P, U wirken auf den stehenden Bereich statt das Werkzeug zu wechseln; ohne Bereich wählen sie
-// das Werkzeug. Bei einer Ellipse sagt die Fußzeile, warum nicht.
+// das Werkzeug. Am selben Bereich ein zweites Mal sagt die Fußzeile, warum nicht.
 func TestBereichTastenBPU(t *testing.T) {
 	l := bereichLauf(t, canvas.BereichRechteck)
 	vor := l.e.s.D.Stand()
@@ -211,13 +211,12 @@ func TestBereichTastenBPU(t *testing.T) {
 	if l.e.s.Werkzeug != canvas.WerkzeugBereich || l.e.s.D.Stand() == vor || !l.e.s.D.VerlaufMitSchwaerzung() {
 		t.Fatalf("P: Werkzeug %v, Stand geändert %v", l.e.s.Werkzeug, l.e.s.D.Stand() != vor)
 	}
-	l.e.s.SetzeBereichForm(canvas.BereichEllipse)
 	st := l.e.s.D.Stand()
-	l.taste("B", 0)
+	l.taste("P", 0)
 	if l.e.s.D.Stand() != st || l.e.s.Werkzeug != canvas.WerkzeugBereich {
-		t.Error("Ellipse geschwärzt oder Werkzeug gewechselt")
+		t.Error("zweimal verpixelt oder Werkzeug gewechselt")
 	}
-	if l.e.meldung.Text != bereichGrundText(canvas.BereichNurRechteck) {
+	if l.e.meldung.Text != bereichGrundText(canvas.BereichSchonGetan) {
 		t.Errorf("Meldung %q", l.e.meldung.Text)
 	}
 	l.taste(key.NameEscape, 0)
@@ -281,16 +280,21 @@ func TestBereichKontextmenue(t *testing.T) {
 	}
 }
 
-// Umschalt+F10 öffnet bei stehendem Bereich sein Menü; bei einer Ellipse sind die Schwärzen-Arten grau mit Erklärung.
+// Umschalt+F10 öffnet bei stehendem Bereich sein Menü; beim Lasso ist „Spotlight from area“ grau mit Erklärung, die
+// Schwärzen-Arten gehen (Teil b).
 func TestBereichKontextPerTaste(t *testing.T) {
 	l := bereichLauf(t, canvas.BereichEllipse)
+	l.e.s.SetzeBereichForm(canvas.BereichLasso)
 	l.e.kontextPerTaste()
 	if !l.e.kontext.bereich {
 		t.Fatal("Menü des Bereichs erwartet")
 	}
-	en := l.e.menueEintraege()[l.eintragMit(aktBereichVerpixeln)]
-	if en.an || en.erklaerung == "" {
-		t.Errorf("Verpixeln an %v, Erklärung %q", en.an, en.erklaerung)
+	en := l.e.menueEintraege()[l.eintragMit(aktBereichSpotlight)]
+	if en.an || en.erklaerung != bereichGrundText(canvas.BereichKeinLasso) {
+		t.Errorf("Spotlight an %v, Erklärung %q", en.an, en.erklaerung)
+	}
+	if en := l.e.menueEintraege()[l.eintragMit(aktBereichVerpixeln)]; !en.an {
+		t.Errorf("Verpixeln am Lasso grau: %q", en.erklaerung)
 	}
 }
 

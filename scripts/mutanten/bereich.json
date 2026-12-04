@@ -17,8 +17,8 @@
     "name": "BR3 stehender Bereich behält seine Form",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.ber.steht {\n\t\ts.ber.b.Form = f",
-    "neu": "\tif false {\n\t\ts.ber.b.Form = f"
+    "alt": "\t\ts.ber.b.Form = f\n\t}\n\treturn true",
+    "neu": "\t}\n\treturn true"
   },
   {
     "name": "BR4 Handlungen während des Zugs",
@@ -87,8 +87,8 @@
     "name": "BR13 Ellipse wird als Rechteck geschwärzt",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tcase b.Form != BereichRechteck:\n\t\treturn BereichNurRechteck",
-    "neu": "\tcase false:\n\t\treturn BereichNurRechteck"
+    "alt": "\tcase BereichEllipse:\n\t\treturn s.D.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))",
+    "neu": "\tcase BereichEllipse:\n\t\treturn nil"
   },
   {
     "name": "BR14 Ersatz nicht gemeldet",
@@ -115,8 +115,8 @@
     "name": "BR17 Abdeckung der Ellipse eckig",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tif b.Form == BereichEllipse {\n\t\tk.Form = document.FormEllipse",
-    "neu": "\tif false {\n\t\tk.Form = document.FormEllipse"
+    "alt": "Fuellung: RandFarbe(s.D.Ansichtsbild(), b)}\n\tif b.Form == BereichEllipse {\n\t\tk.Form",
+    "neu": "Fuellung: RandFarbe(s.D.Ansichtsbild(), b)}\n\tif false {\n\t\tk.Form"
   },
   {
     "name": "BR18 Abdeckung ohne Namen",
@@ -220,8 +220,8 @@
     "name": "BU1 Ellipse kopiert ihre Ecken",
     "datei": "internal/ui/bereich.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif b.Form == canvas.BereichRechteck || b.PixelDrin(x, y) {",
-    "neu": "\t\t\tif true {"
+    "alt": "\t\t\tif drin[(y-px.Min.Y)*px.Dx()+x-px.Min.X] {",
+    "neu": "\t\t\tif drin[(y-px.Min.Y)*px.Dx()+x-px.Min.X] || true {"
   },
   {
     "name": "BU2 Tasten wirken nie auf den Bereich",
@@ -423,8 +423,8 @@
     "name": "BR31 Formwechsel im Zug (F-1407 M10)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.Zieht() || f < BereichRechteck || f > BereichEllipse {",
-    "neu": "\tif f < BereichRechteck || f > BereichEllipse {"
+    "alt": "\tif s.Zieht() || f < BereichRechteck || f > BereichLasso {",
+    "neu": "\tif f < BereichRechteck || f > BereichLasso {"
   },
   {
     "name": "BR32 Griff S zieht die Unterkante nicht (F-1407 M11)",
@@ -437,8 +437,8 @@
     "name": "BR33 Grund des Abdeckens ohne Objektgrenze (F-1407 M12)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tif len(s.D.Objekte()) >= document.MaxObjekte {\n\t\treturn BereichVoll\n\t}\n\tif s.bereichSchonGetan(bereichAbdeckt, b) {",
-    "neu": "\tif s.bereichSchonGetan(bereichAbdeckt, b) {"
+    "alt": "\tif len(s.D.Objekte()) >= document.MaxObjekte {\n\t\treturn BereichVoll\n\t}\n\tif b.Form == BereichLasso && len(s.D.VieleckZuOriginal",
+    "neu": "\tif b.Form == BereichLasso && len(s.D.VieleckZuOriginal"
   },
   {
     "name": "BR34 Abdecken wiederholt sich (F-1406)",
@@ -479,22 +479,22 @@
     "name": "BR39 Sperre der Wiederholung übersteht Rückgängig (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
-    "neu": "\t\tif (g.art == h || g.auch == h) && g.b == b && st != st+1 {"
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b.Gleich(b) && g.stand == st {",
+    "neu": "\t\tif (g.art == h || g.auch == h) && g.b.Gleich(b) && st != st+1 {"
   },
   {
     "name": "BR40 Sperre der Wiederholung gilt für jeden Bereich (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b.Gleich(b) && g.stand == st {",
     "neu": "\t\tif (g.art == h || g.auch == h) && g.stand == st {"
   },
   {
     "name": "BR41 Sperre der Wiederholung gilt für jede Art (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
-    "neu": "\t\tif g.art != bereichKeine && g.b == b && g.stand == st {"
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b.Gleich(b) && g.stand == st {",
+    "neu": "\t\tif g.art != bereichKeine && g.b.Gleich(b) && g.stand == st {"
   },
   {
     "name": "BU24 Sperre ohne Meldung (F-1409)",
@@ -607,5 +607,285 @@
     "paket": "./internal/ui",
     "alt": "\t\t\te.melde(bereichGrundText(g), g == canvas.BereichVoll)\n\t\t\treturn\n\t\t}\n\t}\n\tif !e.kopierBudgetPasst() {",
     "neu": "\t\t\te.melde(bereichGrundText(g), true)\n\t\t\treturn\n\t\t}\n\t}\n\tif !e.kopierBudgetPasst() {"
+  },
+  {
+    "name": "BR47 Lasso enthält seinen ganzen Rahmen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form == BereichLasso {\n\t\treturn document.VieleckEnthaelt(b.Punkte, p)",
+    "neu": "\tif false {\n\t\treturn document.VieleckEnthaelt(b.Punkte, p)"
+  },
+  {
+    "name": "BR48 Lasso zeigt Griffe",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.ber.b.Form != BereichLasso // Lasso: keine Griffe",
+    "neu": "\t\ttrue // Lasso: keine Griffe"
+  },
+  {
+    "name": "BR49 Rahmen des Lassos greifbar",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.ber.steht || s.ber.b.Form == BereichLasso {\n\t\treturn 0, false",
+    "neu": "\tif !s.ber.steht {\n\t\treturn 0, false"
+  },
+  {
+    "name": "BR50 Lasso zieht ein Rechteck auf",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.berForm == BereichLasso {\n\t\t\ts.zieheLasso(q)",
+    "neu": "\t\tif false {\n\t\t\ts.zieheLasso(q)"
+  },
+  {
+    "name": "BR51 Verschieben lässt den Linienzug stehen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.ber.b.Punkte = pts\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BR52 Umschalt hinterlässt keine Ecke",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.ber.roh = append(s.ber.roh, s.ber.zeiger)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BR53 Umschalt zieht frei",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Umschalt {\n\t\ts.ber.gerade = true\n\t} else {",
+    "neu": "\tif false {\n\t\ts.ber.gerade = true\n\t} else {"
+  },
+  {
+    "name": "BR54 Lasso nicht vereinfacht",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tpts := document.Vereinfacht(s.ber.b.Punkte, freiToleranz/s.Abb.Zoom)",
+    "neu": "\tpts := s.ber.b.Punkte"
+  },
+  {
+    "name": "BR55 Lasso ohne Abschluss im Zug",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.ber.art == bereichAufziehen && s.ber.b.Form == BereichLasso && !s.lassoFertig() {",
+    "neu": "\tif false && !s.lassoFertig() {"
+  },
+  {
+    "name": "BR56 Schwärzen am Lasso ohne Form",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tsw.Form = &f\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BR57 Schwärzen ohne Grenze der Formpunkte",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase !s.formPasst(b):\n\t\treturn BereichZuKomplex",
+    "neu": "\tcase false:\n\t\treturn BereichZuKomplex"
+  },
+  {
+    "name": "BR58 Lasso im Original ohne Nähte",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn s.D.VieleckZuOriginal(b.Punkte)\n\t}\n\treturn nil",
+    "neu": "\t\treturn b.Punkte\n\t}\n\treturn nil"
+  },
+  {
+    "name": "BR59 Abdeckung des Lassos als Kasten",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form == BereichLasso {\n\t\t// Lasso: eine geschlossene",
+    "neu": "\tif false {\n\t\t// Lasso: eine geschlossene"
+  },
+  {
+    "name": "BR60 Abdeckung des Lassos als offener Strich",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tf.Flaeche, f.Name = true, name",
+    "neu": "\t\tf.Flaeche, f.Name = false, name"
+  },
+  {
+    "name": "BR61 Grund des Abdeckens ohne Punktgrenze",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "> min(document.MaxFreihandPunkte, s.D.FreihandPlatz()) {",
+    "neu": "> 1<<30 {"
+  },
+  {
+    "name": "BR62 Spotlight aus dem Lasso",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase b.Form == BereichLasso:\n\t\treturn BereichKeinLasso",
+    "neu": "\tcase false:\n\t\treturn BereichKeinLasso"
+  },
+  {
+    "name": "BR63 Spotlight aus der Ellipse eckig",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form == BereichEllipse {\n\t\tk.Form = document.FormEllipse\n\t}\n\tvor := s.D.Stand()\n\tid, err := s.D.Hinzufuegen(k)",
+    "neu": "\tif false {\n\t\tk.Form = document.FormEllipse\n\t}\n\tvor := s.D.Stand()\n\tid, err := s.D.Hinzufuegen(k)"
+  },
+  {
+    "name": "BR64 Spotlight wiederholt sich",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.bereichSchonGetan(bereichSpotlicht, b):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "BR65 Spotlight merkt sich nicht",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.merkeBereichGetan(bereichSpotlicht, b)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BR66 Spotlight ohne Fläche außen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "Fuellung: st.Fuellung, Aussen: true}",
+    "neu": "Fuellung: st.Fuellung, Aussen: false}"
+  },
+  {
+    "name": "BR67 Spotlight in Ansichtskoordinaten",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "k := document.Kasten{Bereich: document.R(s.D.ZuOriginal(b.Rahmen.Min), s.D.ZuOriginal(b.Rahmen.Max)),\n\t\tStrich:",
+    "neu": "k := document.Kasten{Bereich: document.R(b.Rahmen.Min, b.Rahmen.Max),\n\t\tStrich:"
+  },
+  {
+    "name": "BR68 Formwechsel zum Lasso ohne Linienzug",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.ber.b.Punkte = slices.Clone(s.ber.b.Umriss())",
+    "neu": "\t\t\ts.ber.b.Punkte = nil"
+  },
+  {
+    "name": "BR69 Formwechsel vom Lasso behält den Linienzug",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t} else if f != BereichLasso {\n\t\t\ts.ber.b.Punkte = nil\n\t\t}",
+    "neu": "\t\t} else if f != BereichLasso {\n\t\t}"
+  },
+  {
+    "name": "BR70 Randfarbe des Lassos von der Ellipse",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t} else if ok && b.Form == BereichLasso {",
+    "neu": "\t} else if false {"
+  },
+  {
+    "name": "BR71 Fläche nicht treffbar im Inneren",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif document.VieleckEnthaelt(pts, p) {\n\t\t\t\treturn true",
+    "neu": "\t\t\tif false {\n\t\t\t\treturn true"
+  },
+  {
+    "name": "BR72 Renderer zeichnet die Fläche als Strich",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tif v.Flaeche { // geschlossene Fläche ohne Strich",
+    "neu": "\t\tif false { // geschlossene Fläche ohne Strich"
+  },
+  {
+    "name": "BR73 Fläche nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\ts.attr(\"s:flaeche\", \"true\")\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BR74 Fläche nicht gelesen",
+    "datei": "internal/fileformat/flaeche.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tf.Flaeche = true\n\treturn f",
+    "neu": "\treturn f"
+  },
+  {
+    "name": "BR75 Fläche ohne Version 12",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif hatFlaeche(objekte) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BR76 Fläche in älterer Version gelesen",
+    "datei": "internal/fileformat/flaeche.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif !da || l.version < versionFlaeche {",
+    "neu": "\tif !da {"
+  },
+  {
+    "name": "BR77 Fläche mit zwei Punkten gültig",
+    "datei": "internal/document/freihand.go",
+    "paket": "./internal/document",
+    "alt": "\tif f.Flaeche && (len(pts) < 3 || f.Multipliziert() || f.Rand.An()) {",
+    "neu": "\tif f.Flaeche && (f.Multipliziert() || f.Rand.An()) {"
+  },
+  {
+    "name": "BR78 Fläche multiplizierend gültig",
+    "datei": "internal/document/freihand.go",
+    "paket": "./internal/document",
+    "alt": "\tif f.Flaeche && (len(pts) < 3 || f.Multipliziert() || f.Rand.An()) {",
+    "neu": "\tif f.Flaeche && (len(pts) < 3 || f.Rand.An()) {"
+  },
+  {
+    "name": "BU35 Eintrag Spotlight ohne Grund",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tgrund(s.BereichSpotlightGrund())\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BU36 Handlung Spotlight ohne Wirkung",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn func(layout.Context) { e.bereichSpotlight() }",
+    "neu": "\t\treturn func(layout.Context) {}"
+  },
+  {
+    "name": "BU37 Spotlight sagt nicht, warum nicht",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif _, g := e.s.BereichSpotlight(); g != canvas.BereichGeht {\n\t\tif t := bereichGrundText(g); t != \"\" {",
+    "neu": "\tif _, g := e.s.BereichSpotlight(); g != canvas.BereichGeht {\n\t\tif t := bereichGrundText(g); false && t != \"\" {"
+  },
+  {
+    "name": "BU38 Leiste ohne Spotlight",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "aktTextKopieren, aktBereichSpotlight}",
+    "neu": "aktTextKopieren}"
+  },
+  {
+    "name": "BU39 Menü Bearbeiten ohne Spotlight",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.bereichEintrag(aktBereichSpotlight), // ADR-0063",
+    "neu": "\t\t\t// ADR-0063"
+  },
+  {
+    "name": "BU40 Kopie des Lassos ohne Maske",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tdrin := b.PixelMaske(px) // Ellipse und Lasso",
+    "neu": "\tdrin := (canvas.Bereich{}).PixelMaske(px) // Ellipse und Lasso"
+  },
+  {
+    "name": "BU41 Editor zeichnet die Fläche als Strich",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif v.Flaeche { // geschlossene Fläche ohne Strich",
+    "neu": "\t\tif false { // geschlossene Fläche ohne Strich"
+  },
+  {
+    "name": "BU42 Leiste ohne dritte Form",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "var BereichFormen = []BereichForm{BereichRechteck, BereichEllipse, BereichLasso}",
+    "neu": "var BereichFormen = []BereichForm{BereichRechteck, BereichEllipse}"
   }
 ]

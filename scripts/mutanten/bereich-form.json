@@ -1,0 +1,205 @@
+[
+  {
+    "name": "FS1 Form ohne Maske (ganzes Rechteck)",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\tif f == nil {\n\t\treturn nil\n\t}\n\tm := &maske",
+    "neu": "\tif true {\n\t\treturn nil\n\t}\n\tm := &maske"
+  },
+  {
+    "name": "FS2 Maske lässt jedes Pixel durch",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\treturn m == nil || m.an[",
+    "neu": "\treturn true || m.an["
+  },
+  {
+    "name": "FS3 Lauf beginnt ein Pixel zu früh",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tx0 := int(math.Ceil(kr[i].x - 0.5))",
+    "neu": "\t\t\tx0 := int(math.Floor(kr[i].x - 0.5))"
+  },
+  {
+    "name": "FS4 Lauf endet ein Pixel zu spät",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tx1 := int(math.Ceil(kr[i+1].x - 0.5))",
+    "neu": "\t\t\tx1 := int(math.Ceil(kr[i+1].x + 0.5))"
+  },
+  {
+    "name": "FS5 Zeilen gerade-ungerade statt Windungszahl",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tif w == 0 {\n\t\t\t\tcontinue",
+    "neu": "\t\t\tif w%2 == 0 {\n\t\t\t\tcontinue"
+  },
+  {
+    "name": "FS6 Enthaelt gerade-ungerade",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\treturn w != 0\n}",
+    "neu": "\treturn w%2 != 0\n}"
+  },
+  {
+    "name": "FS7 Zeilenmitte an der Oberkante",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\tyc := float64(y) + 0.5",
+    "neu": "\t\tyc := float64(y)"
+  },
+  {
+    "name": "FS8 Mittel liest Pixel außerhalb der Form",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tif !m.drin(x, y) {\n\t\t\t\t\t\tcontinue\n\t\t\t\t\t}\n\t\t\t\t\ti := d.original.PixOffset(x, y)",
+    "neu": "\t\t\t\t\ti := d.original.PixOffset(x, y)"
+  },
+  {
+    "name": "FS9 Weichzeichnen liest außerhalb der Form",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\tif !m.drin(r.Min.X+x, y) {\n\t\t\t\t\tcontinue // außerhalb der Form: 0",
+    "neu": "\t\t\t\tif false {\n\t\t\t\t\tcontinue // außerhalb der Form: 0"
+  },
+  {
+    "name": "FS10 Weichzeichnen schreibt außerhalb der Form",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tif !m.drin(r.Min.X+x, y) {\n\t\t\t\t\t\tcontinue // nur Pixel der Form",
+    "neu": "\t\t\t\t\tif false {\n\t\t\t\t\t\tcontinue // nur Pixel der Form"
+  },
+  {
+    "name": "FS11 Weichzeichnen ohne Normierung",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tnormiert(buf[j:j+4], gew[j+3], ersatz)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "FS12 Gewicht halb",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\t\tgew[4*((y-a)*w+x)+3] = 0xFFFF",
+    "neu": "\t\t\t\t\t\tgew[4*((y-a)*w+x)+3] = 0x8000"
+  },
+  {
+    "name": "FS13 ohne Gewicht bleibt der alte Wert",
+    "datei": "internal/document/weich.go",
+    "paket": "./internal/document",
+    "alt": "\tif g == 0 {\n\t\tcopy(q, ersatz[:])\n\t\treturn",
+    "neu": "\tif g == 0 {\n\t\treturn"
+  },
+  {
+    "name": "FS14 Mosaik füllt jeden Block ganz",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\tfuelleIn(o, blk, c, m)\n\t\t\t\tcontinue",
+    "neu": "\t\t\t\tfuelleIn(o, blk, c, nil)\n\t\t\t\tcontinue"
+  },
+  {
+    "name": "FS15 Farbe füllt das ganze Rechteck",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\tfuelleIn(o, r, s.Farbe, m)",
+    "neu": "\t\tfuelleIn(o, r, s.Farbe, nil)"
+  },
+  {
+    "name": "FS16 Bereich nicht auf den Rahmen der Form",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\tr = r.Intersect(VieleckPixel(f))\n",
+    "neu": "\n"
+  },
+  {
+    "name": "FS17 Form ohne Pixelmitte angenommen",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif leer {\n\t\t\treturn r, s, fmt.Errorf",
+    "neu": "\t\tif leer && false {\n\t\t\treturn r, s, fmt.Errorf"
+  },
+  {
+    "name": "FS18 Form ohne Obergrenze",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif len(f) < 3 || len(f) > MaxFormPunkte {",
+    "neu": "\t\tif len(f) < 3 {"
+  },
+  {
+    "name": "FS19 Form ohne Koordinatenprüfung",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tif !endlich(p.X, p.Y) { // endlich und höchstens MaxKoordinate",
+    "neu": "\t\t\tif !endlich(p.X) { // endlich und höchstens MaxKoordinate"
+  },
+  {
+    "name": "FS20 Form nicht auf Hundertstel",
+    "datei": "internal/document/verlauf.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tf[i] = aufHundertstel(p)",
+    "neu": "\t\t\tf[i] = p"
+  },
+  {
+    "name": "FS21 Ellipse eingeschrieben statt umschrieben",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\tf := 1 / math.Cos(math.Pi/float64(n))",
+    "neu": "\tf := 1.0"
+  },
+  {
+    "name": "FS22 Naht: linke Lage ist die rechte",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\tk := sort.Search(len(naehte), func(i int) bool { return v <= naehte[i] })",
+    "neu": "\t\tk := sort.Search(len(naehte), func(i int) bool { return v < naehte[i] })"
+  },
+  {
+    "name": "FS23 Naht nicht eingefügt",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\taus = append(aus, setze(q, l), setze(q, r))",
+    "neu": "\t\t\t\taus = append(aus, setze(q, r))"
+  },
+  {
+    "name": "FS24 Ecke auf der Naht nur einmal",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif ab != an {\n\t\t\taus = append(aus, setze(p, ab))",
+    "neu": "\t\tif false {\n\t\t\taus = append(aus, setze(p, ab))"
+  },
+  {
+    "name": "FS25 Rettungskopie wendet die Form nicht an",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tart.Form = &f\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "FS26 Rettungskopie schreibt die Form nicht",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tkp.Schwaerzungen[len(kp.Schwaerzungen)-1].Form = f\n",
+    "neu": "\t\t\t_ = f\n"
+  },
+  {
+    "name": "FS27 Rettungskopie mit Form bleibt Fassung 2",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tkp.Schwaerzungen[len(kp.Schwaerzungen)-1].Form = f\n\t\t\tkp.Format = Format",
+    "neu": "\t\t\tkp.Schwaerzungen[len(kp.Schwaerzungen)-1].Form = f\n\t\t\tkp.Format = FormatOhneForm"
+  },
+  {
+    "name": "FS28 Rettungskopie: Form in Fassung 2 angenommen",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tif kp.Format < Format {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "FS29 Rettungskopie: ungerade Werte angenommen",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\t\t\tif len(s.Form)%2 != 0 || len(s.Form) > 2*document.MaxFormPunkte {",
+    "neu": "\t\t\tif len(s.Form) > 2*document.MaxFormPunkte {"
+  }
+]

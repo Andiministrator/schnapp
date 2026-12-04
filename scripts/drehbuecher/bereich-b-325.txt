@@ -1,0 +1,77 @@
+# Sichtprobe ADR-0063 Teil b (Karte #325, Nachtrag 4): Lasso frei und mit Umschalt, Verpixeln und Schwärzen in Form,
+# Löschen des Lassos als Fläche, Spotlight aus Ellipse und Rechteck, Lasso im Kontextmenü (Spotlight grau).
+# Aufruf: scripts/probe.sh --sprache en --ende 30 --drehbuch scripts/drehbuecher/bereich-b-325.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Lage bei 1600 × 1000 und Zoom 1: Bild ab (76, 100); Leiste „Shape“: Rechteck 1432,85, Ellipse 1494,85, Lasso 1556,85;
+# Knopf „Spotlight“ 1382,241.
+# Erwartet:
+#  01 Lasso (dritter Knopf hervorgehoben) als geschlossene Ameisenlinie um eine unregelmäßige Fläche über Rot und Grün,
+#     ohne Griffe; Fußzeile nennt die Tasten.
+#  02 P: nur das Innere des Lassos ist verpixelt, außen (auch der weiße und der schwarze Balken außerhalb) unverändert;
+#     die Ameisenlinie steht weiter.
+#  03 Lasso mit Umschalt: Dreieck mit geraden Kanten (Ecken dort, wo Umschalt losgelassen wurde) über dem blauen Feld.
+#  04 B: das Dreieck ist schwarz, genau in seiner Form.
+#  05 Neues freies Lasso über dem grünen Feld, Entf: eine grüne Fläche in Form des Lassos deckt den weißen und den
+#     schwarzen Balken darunter ab; Fußzeile „Erased as a cover — …“; Ebenenliste „Erased area“.
+#  06 Rechtsklick in das Lasso: Kontextmenü mit „Spotlight from area“ grau.
+#  07 Ellipse über dem roten Feld, Knopf „Spotlight“: alles außer der Ellipse dunkel, die Ellipse hell.
+#  08 Menü Edit mit Bereich: „Spotlight from area“ nach „Delete area“.
+warte 800
+taste Q
+warte 200
+klick 1556 85
+warte 200
+druecke 300 250
+bewege 420 230 4
+bewege 560 300 4
+bewege 600 420 4
+bewege 470 470 4
+bewege 360 430 4
+bewege 330 330 4
+loslassen
+warte 400
+foto 01-lasso
+taste P
+warte 600
+foto 02-verpixelt
+druecke 950 200
+taste-halten Umschalt
+bewege 1150 260 6
+bewege 1200 300 4
+taste-loslassen Umschalt
+bewege 1201 301 1
+taste-halten Umschalt
+bewege 1000 600 6
+taste-loslassen Umschalt
+bewege 1001 601 1
+loslassen
+warte 400
+foto 03-lasso-umschalt
+taste B
+warte 600
+foto 04-geschwaerzt
+druecke 560 380
+bewege 800 370 4
+bewege 860 480 4
+bewege 820 540 4
+bewege 600 520 4
+loslassen
+warte 300
+taste Entf
+warte 400
+foto 05-abdeckung
+rechtsklick 700 450
+warte 400
+foto 06-kontextmenue
+taste Esc
+warte 200
+klick 1494 85
+warte 200
+ziehe 120 560 420 820
+warte 300
+klick 1382 241
+warte 500
+foto 07-spotlight
+klick 102 15
+warte 400
+foto 08-menue-edit
+taste Esc

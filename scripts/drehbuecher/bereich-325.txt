@@ -3,16 +3,17 @@
 # Aufruf: scripts/probe.sh --sprache en --ende 30 --drehbuch scripts/drehbuecher/bereich-325.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Erwartet:
 #  01 Werkzeug Bereich aktiv (zweiter Knopf, gestrichelter Rahmen), Rechteck mit schwarz-weißer Ameisenlinie und acht
-#     Griffen; rechte Leiste: Kopf „Tool: Area“, Abschnitt Shape (Rechteck hervorgehoben) und acht Knöpfe; Fußzeile
+#     Griffen; rechte Leiste: Kopf „Tool: Area“, Abschnitt Shape (Rechteck hervorgehoben, seit Teil b drei Formen) und
+#     neun Knöpfe (seit Teil b mit „Spotlight“); Fußzeile
 #     nennt die Tasten für den Bereich.
 #  02 P: der Bereich ist verpixelt, das Werkzeug bleibt Bereich, die Ameisenlinie steht weiter.
 #  03 Rechtsklick in den Bereich: Kontextmenü „Copy area, Cut area, Delete area │ Crop to area, Redact, Pixelate,
-#     Blur │ Copy text from area“.
+#     Blur │ Copy text from area │ Spotlight from area“.
 #  04 Esc, dann Entf: eine Abdeckung in der Randfarbe liegt über dem Bereich; Fußzeile „Erased as a cover — …“;
 #     Ebenenliste „Erased area“.
-#  05 Form Ellipse über die Leiste (zweiter Knopf „Shape“, 1539,85 bei 1600 × 1000), neuer Bereich: ovale
+#  05 Form Ellipse über die Leiste (zweiter Knopf „Shape“, 1494,85 bei 1600 × 1000), neuer Bereich: ovale
 #     Ameisenlinie mit Griffen am umgebenden Rahmen.
-#  06 B mit Ellipse: nichts geschwärzt, Fußzeile „Redacting in a shape comes later …“.
+#  06 B mit Ellipse: seit Teil b (Nachtrag 4) in Form geschwärzt, die Ecken des Rahmens bleiben.
 #  07 Kontextmenü → „Crop to area“: auf den Rahmen der Ellipse zugeschnitten, kein Bereich mehr.
 #  08 Übersicht F1: Werkzeuge mit „Select / area  V / Q“; keine Rollleiste.
 warte 800
@@ -34,7 +35,7 @@ warte 300
 taste Entf
 warte 400
 foto 04-abdeckung
-klick 1539 85
+klick 1494 85
 warte 200
 ziehe 380 520 760 760
 warte 400
@@ -45,6 +46,7 @@ foto 06-ellipse-schwaerzen
 rechtsklick 570 640
 warte 400
 foto 07a-kontextmenue-ellipse
+taste Up
 taste Up
 taste Up
 taste Up

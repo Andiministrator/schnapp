@@ -287,7 +287,7 @@ func TestLiesGrenzen(t *testing.T) {
 		json string
 		soll error
 	}{
-		"neuer":     {`{"format":3,"datei":{"pfad":"` + pfad + `"}}`, ErrNeuer},
+		"neuer":     {`{"format":4,"datei":{"pfad":"` + pfad + `"}}`, ErrNeuer},
 		"kaputt":    {`{"format":1,`, ErrFormat},
 		"unbekannt": {`{"format":1,"datei":{"pfad":"` + pfad + `"},"pixel":"x"}`, ErrFormat},
 		"Pfad":      {`{"format":1,"datei":{"pfad":"/anders"}}`, ErrFormat},

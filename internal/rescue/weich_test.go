@@ -32,7 +32,7 @@ func TestRundlaufWeich(t *testing.T) {
 		t.Fatalf("Schwärzungen %+v", kp.Schwaerzungen)
 	}
 	// F-1202: Mit Weichzeichnen Fassung 2 (eine ältere Fassung von Schnapp meldet „neuer“), sonst bleibt es 1.
-	if kp.Format != Format || Format != 2 {
+	if kp.Format != FormatOhneForm || FormatOhneForm != 2 {
 		t.Errorf("Fassung %d", kp.Format)
 	}
 	if ohne, _ := Erzeuge(neuDok(t), k, time.Now()); ohne.Format != FormatOhneWeich {

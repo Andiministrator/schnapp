@@ -191,13 +191,9 @@ func TestBereichSchwaerzen(t *testing.T) {
 	if s.D.KannRueckgaengig() || s.D.Ansichtsbild().NRGBAAt(30, 30).A != 0xFF || s.D.Ansichtsbild().NRGBAAt(30, 30).R == 0 {
 		t.Error("nicht ein Schritt")
 	}
-	s.SetzeBereichForm(BereichEllipse)
-	if g := s.BereichSchwaerzenGrund(SchwaerzSchwarz); g != BereichNurRechteck {
+	s.SetzeBereichForm(BereichEllipse) // seit Teil b in Form (Tests in bereich_form_test.go)
+	if g := s.BereichSchwaerzenGrund(SchwaerzSchwarz); g != BereichGeht {
 		t.Errorf("Ellipse: Grund %v", g)
-	}
-	st := s.D.Stand()
-	if g := s.BereichSchwaerzen(SchwaerzMosaik); g != BereichNurRechteck || s.D.Stand() != st {
-		t.Errorf("Ellipse geschwärzt: %v", g)
 	}
 	s.BereichVerwerfen()
 	if g := s.BereichSchwaerzen(SchwaerzSchwarz); g != BereichFehlt {

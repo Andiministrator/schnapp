@@ -201,7 +201,7 @@ func TestBereichKeineWiederholung(t *testing.T) {
 	}
 	ziehe(s, document.Pt(30, 30), document.Pt(35, 32)) // verschieben
 	b2, _ := s.Bereich()
-	if b2 == b {
+	if b2.Gleich(b) {
 		t.Fatal("nicht verschoben")
 	}
 	if _, g := s.BereichAbdecken(b2, ""); g != BereichGeht || len(s.D.Objekte()) != 2 {
