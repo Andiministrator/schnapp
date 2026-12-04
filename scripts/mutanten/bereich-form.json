@@ -250,5 +250,61 @@
     "paket": "./internal/canvas",
     "alt": "\t\tif w != math.Floor(w) {\n\t\t\tw += 0.01\n\t\t}",
     "neu": "\t\tif w != math.Floor(w) {\n\t\t}"
+  },
+  {
+    "name": "FS37 Lauf über der Naht ohne Streifen",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "l = append(l, lauf{ox(x0), ox(x-1) + 1})",
+    "neu": "l = append(l, lauf{ox(x0), ox(x0) + x - x0})"
+  },
+  {
+    "name": "FS38 Streifen zwischen Zeilen fehlt",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif ov := oy(y - 1); o > ov+1 {",
+    "neu": "\t\t\tif ov := oy(y - 1); false && o > ov+1 {"
+  },
+  {
+    "name": "FS39 Läufe über eine Lücke zusammengefasst",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "if i, ok := offen[l]; ok && fertig[i].y1 == bd.y0 {",
+    "neu": "if i, ok := offen[l]; ok {"
+  },
+  {
+    "name": "FS40 Verbindungen ohne Rückweg",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tfor i := len(fertig) - 2; i >= 1; i-- {",
+    "neu": "\tfor i := len(fertig) - 2; i >= len(fertig); i-- {"
+  },
+  {
+    "name": "FS41 Vereinigung nil statt leer",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "\tpts := []document.Punkt{}\n\tpx := ganzePixel",
+    "neu": "\tvar pts []document.Punkt\n\tpx := ganzePixel"
+  },
+  {
+    "name": "FS42 Teile ohne ihre Form",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ttm := t.PixelMaske(tp)",
+    "neu": "\t\t\ttm := Bereich{Rahmen: t.Rahmen}.PixelMaske(tp)"
+  },
+  {
+    "name": "FS43 mehrteilig schwärzt den Rahmen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Mehrteilig() { // Vereinigung als Vieleck",
+    "neu": "\tif false { // Vereinigung als Vieleck"
+  },
+  {
+    "name": "FS44 Streifen aus dem Lauf der oberen Zeile",
+    "datei": "internal/canvas/bereich_teile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\t\tif s := schnittLaeufe(vor, l); len(s) > 0 {",
+    "neu": "\t\t\t\tif s := vor; len(s) > 0 {"
   }
 ]

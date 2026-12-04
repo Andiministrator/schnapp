@@ -117,11 +117,12 @@ func TestBereichSpotlightHandlung(t *testing.T) {
 	}
 }
 
-// Die Leiste zeigt drei Formen; ein Klick auf die dritte schaltet zum Lasso, der neunte Knopf ist „Spotlight“.
+// Die Leiste zeigt drei Formen; ein Klick auf die dritte schaltet zum Lasso, der neunte Knopf ist „Spotlight“, der zehnte
+// „Excerpt“ (Teil c).
 func TestBereichLeisteLasso(t *testing.T) {
 	l := bereichLauf(t, canvas.BereichRechteck)
 	k := &l.e.bereichL
-	if k.formRahmen[2].Empty() || k.aktRahmen[8].Empty() || len(k.alle()) != 12 {
+	if k.formRahmen[2].Empty() || k.aktRahmen[9].Empty() || len(k.alle()) != 13 {
 		t.Fatalf("Abschnitt ohne dritte Form oder Spotlight: %v %v", k.formRahmen, k.aktRahmen)
 	}
 	roll := image.Pt(0, -l.e.seite.roll.rollen)

@@ -38,7 +38,7 @@
     "name": "MO7 Schalten ohne seltene Einstellungen (Karte #371)",
     "datei": "internal/canvas/seitenleiste.go",
     "paket": "./internal/canvas",
-    "alt": "if (strichWerkzeug(w) || textWerkzeug(w)) && !slices.Contains",
+    "alt": "if (strichWerkzeug(w) && !flaeche || textWerkzeug(w)) && !slices.Contains",
     "neu": "if true && !slices.Contains"
   },
   {

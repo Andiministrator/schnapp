@@ -1,0 +1,73 @@
+# Sichtprobe ADR-0063 Teil c (Karte #325, Nachtrag 7): Bereiche mit Strg addieren (Rechteck und Ellipse gemischt über
+# Strg+Klick auf die Form), Verpixeln der Vereinigung, Kontextmenü (Spotlight und Ausschnitt grau), Ausschnitt mit
+# Strg+D, Verschieben des Ausschnitts, Menü Edit, Lasso-Fläche gewählt ohne Strichfelder (F-1416).
+# Aufruf: scripts/probe.sh --sprache en --ende 30 --drehbuch scripts/drehbuecher/bereich-c-325.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Lage bei 1600 × 1000 und Zoom 1: Bild ab (76, 100); Leiste „Shape“: Rechteck 1432,85, Ellipse 1494,85, Lasso 1556,85;
+# Knöpfe „Spotlight“ 1382,241 und „Excerpt“ 1518,241.
+# Erwartet:
+#  01 Zwei Ameisenlinien: ein Rechteck über Rot/Grün und eine Ellipse über Blau; Knopf Ellipse hervorgehoben, das
+#     Rechteck bleibt eckig; keine Griffe; Fußzeile „Area of 2 parts: …“.
+#  02 P: nur das Innere von Rechteck und Ellipse ist verpixelt, dazwischen unverändert.
+#  03 Rechtsklick in die Ellipse: Kontextmenü mit „Spotlight from area“ und „Excerpt from area“ grau.
+#  04 Neues Rechteck (ohne Strg) über Rot, Strg+D: daneben ein gleich großer Ausschnitt ohne Rahmen und Linie, gewählt
+#     (Griffe), Werkzeug Auswählen, keine Ameisenlinie mehr; Ebenenliste „Excerpt“.
+#  05 Ausschnitt an einen anderen Ort gezogen: das Original darunter unverändert, der Ausschnitt zeigt dasselbe.
+#  06 Menü Edit mit Bereich: „Excerpt from area   Ctrl+D“ nach „Spotlight from area“.
+#  07 Lasso, Entf, Auswählen, Fläche angeklickt: rechte Leiste ohne Strichstärke und ohne „More options“ (F-1416).
+warte 800
+taste Q
+warte 200
+ziehe 300 250 560 420
+warte 300
+taste-halten Strg
+klick 1494 85
+warte 200
+druecke 950 250
+bewege 1050 350 4
+bewege 1150 450 4
+loslassen
+taste-loslassen Strg
+warte 400
+foto 01-zwei-teile
+taste P
+warte 600
+foto 02-verpixelt
+rechtsklick 1050 350
+warte 400
+foto 03-kontextmenue
+taste Esc
+warte 200
+klick 1432 85
+warte 200
+ziehe 150 560 330 700
+warte 300
+taste Strg+D
+warte 500
+foto 04-ausschnitt
+ziehe 440 630 600 900
+warte 400
+foto 05-verschoben
+taste Q
+warte 200
+ziehe 700 600 800 700
+warte 300
+klick 102 15
+warte 400
+foto 06-menue-edit
+taste Esc
+warte 200
+klick 1556 85
+warte 200
+druecke 650 650
+bewege 780 640 4
+bewege 820 760 4
+bewege 660 770 4
+loslassen
+warte 300
+taste Entf
+warte 300
+taste V
+warte 200
+klick 730 700
+warte 400
+foto 07-flaeche-leiste
