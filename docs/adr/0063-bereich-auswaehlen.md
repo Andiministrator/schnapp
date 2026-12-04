@@ -332,7 +332,27 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
     gerundet. Schwaerzen rundet die Form im Original auf Hundertstel; ohne Rundung in der Ansicht fiel eine Pixelmitte,
     die weniger als 0,005 px innerhalb einer Kante liegt, beim Schwärzen heraus, obwohl Kopie und Ameisenlinie sie zur
     Form zählen (gefunden von der Zufallsprobe dieses Teils). An Nähten eingefügte Punkte rundet Schwaerzen weiter
-    (Befundvorschlag im Bericht).
+    (F-1450, Punkt 14).
 13. Mutanten `scripts/mutanten/bereich.json` (BR79–BR112, BU43–BU50; BR10, BR12, BR16, BR17, BU7, BR31, BR33,
     BR48–BR51, BR54, BR55, BR59–BR61, BU38 auf den neuen Code nachgezogen) und `scripts/mutanten/bereich-form.json`
     (FS37–FS44, [S]-Pfad), Sichtprobe `scripts/drehbuecher/bereich-c-325.txt`.
+14. **Nach dem Rebase auf F-1417 (ADR-0030 Nachtrag 17):** Vereinigung und Mindestgröße an der Form laufen über
+    `canvas.SchwaerzForm`, die eine Rechnung von Editor und `--annotate`: `formImOriginal(d, b)` liefert für einen
+    mehrteiligen Bereich `VereinigungImOriginal` (die Sitzung merkt sie sich weiter für Leiste und Menüs),
+    `formStaerke(d, …)` prüft die Mindestgröße für Ellipse, Lasso und mehrteilige Bereiche (`--annotate` hat
+    Ellipse und Vieleck und bekommt F-1415 damit auch). Die Rundung auf Hundertstel vor der Prüfung (F-1440) ist für die
+    Vereinigung ohne Wirkung: Sie besteht aus ganzen Zahlen und trifft genau die Pixel der Maske. **F-1450** (einfaches
+    Lasso über Nähten, an der Naht eingefügte Punkte gerundet) ist durch die Zusage von Nachtrag 17 Punkt 5 gedeckt:
+    Geschwärzt wird genau jedes Pixel, dessen Mitte im gespeicherten, gerundeten Vieleck liegt — auch im verborgenen
+    Streifen. Gegenüber Ameisenlinie und Kopie weicht das nur an Pixelmitten ab, die höchstens 0,01 px vom Umriss
+    liegen (`TestLassoUeberNahtGerundeteZusage`, 300 Zufallsfälle über Nähten beider Achsen: das Original geändert
+    genau im gerundeten Vieleck; in der Ansicht 47 Abweichungen, alle näher als 0,01 px am Umriss). Den exakten Weg der
+    Vereinigung auch für das einfache Lasso zu nehmen, hätte die Zusage für `--annotate` an Nähten anders gemacht als
+    ohne Naht; das bleibt so.
+15. **F-1451, F-1452:** An einer gewählten Freihand-Fläche zeigt die Leiste keine Schnellstile (`SchnellArt` ohne
+    Art; auch „Save style as quick style“ ist dort grau). Ein Ausschnitt (Lupe mit Strich 0, `istAusschnitt`) heißt im
+    Kopf der Leiste „Selection: Excerpt“ (`SeitenInhalt.Ausschnitt`); mit einer Strichbreite ist er wieder eine Lupe.
+16. **F-1448 (Mutant FS32):** Seit Nachtrag 6 (F-1429) wählt `nahtEinfuegen` für `nach` und `sonst` die ersten
+    Punkte, die nicht auf der Naht liegen. `nach == v` bleibt nur, wenn alle Punkte auf der Naht liegen — dann ist auch
+    `sonst == v`, der Zweig `case sonst < v` ist unerreichbar und FS32 gleichwertig; gestrichen. Mutanten nach dem
+    Rebase: BR104 und FS43 nachgezogen, neu BR113–BR115, BU51, FS45.
