@@ -1,0 +1,359 @@
+[
+  {
+    "name": "BR1 Ellipse enthält ihren ganzen Rahmen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form != BereichEllipse {\n\t\treturn true",
+    "neu": "\tif true {\n\t\treturn true"
+  },
+  {
+    "name": "BR2 Ellipse zu groß",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn dx*dx+dy*dy <= 1",
+    "neu": "\treturn dx*dx+dy*dy <= 2"
+  },
+  {
+    "name": "BR3 stehender Bereich behält seine Form",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.ber.steht {\n\t\ts.ber.b.Form = f",
+    "neu": "\tif false {\n\t\ts.ber.b.Form = f"
+  },
+  {
+    "name": "BR4 Handlungen während des Zugs",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.ber.steht || s.Werkzeug != WerkzeugBereich || s.zug != keinZug {\n\t\treturn Bereich{}, false",
+    "neu": "\tif !s.ber.steht || s.Werkzeug != WerkzeugBereich {\n\t\treturn Bereich{}, false"
+  },
+  {
+    "name": "BR5 Griffe nicht zu greifen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif d <= Toleranz && d < bestD {",
+    "neu": "\t\tif d <= 0 && d < bestD {"
+  },
+  {
+    "name": "BR6 Klick neben das Bild verwirft nicht",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.ber = bereichZustand{} // Klick daneben (ADR-0063 Punkt 2)\n",
+    "neu": "\t\t// Klick daneben\n"
+  },
+  {
+    "name": "BR7 Verschieben über den Bildrand",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\td.X = math.Max(float64(f.Min.X)-r.Min.X, math.Min(float64(f.Max.X)-r.Max.X, d.X))",
+    "neu": "\t\td.X = math.Max(float64(f.Min.X)-r.Min.X, d.X)"
+  },
+  {
+    "name": "BR8 Umschalt ohne Quadrat",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.Umschalt { // Quadrat bzw. Kreis (ADR-0063 Punkt 1)",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "BR9 Quadrat über den Rand",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tseite = math.Min(seite, math.Min(px, py))",
+    "neu": "\tseite = math.Min(seite, math.Max(px, py))"
+  },
+  {
+    "name": "BR10 Klick daneben im Bild verwirft nicht",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.ber.art == bereichAufziehen {\n\t\t\ts.ber = bereichZustand{}",
+    "neu": "\t\tif false {\n\t\t\ts.ber = bereichZustand{}"
+  },
+  {
+    "name": "BR11 zu kleiner Bereich bleibt",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif grenze := MinObjekt / s.Abb.Zoom; r.Breite() < grenze",
+    "neu": "\tif grenze := 0.0; r.Breite() < grenze"
+  },
+  {
+    "name": "BR12 Abbruch stellt nicht her",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.ber.b, s.ber.steht = s.ber.vor, s.ber.vorSteht",
+    "neu": "\ts.ber.vorSteht = s.ber.steht"
+  },
+  {
+    "name": "BR13 Ellipse wird als Rechteck geschwärzt",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase b.Form != BereichRechteck:\n\t\treturn BereichNurRechteck",
+    "neu": "\tcase false:\n\t\treturn BereichNurRechteck"
+  },
+  {
+    "name": "BR14 Ersatz nicht gemeldet",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif ersatz {\n\t\ts.ersatzArt = art",
+    "neu": "\tif ersatz && false {\n\t\ts.ersatzArt = art"
+  },
+  {
+    "name": "BR15 Zuschneiden auf die ganze Ansicht angeboten",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn !a.Empty() && a != (image.Rectangle{Max: s.D.Groesse()})",
+    "neu": "\treturn !a.Empty()"
+  },
+  {
+    "name": "BR16 Abdeckung nicht auf ganze Pixel",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form == BereichRechteck {\n\t\t// Auf ganze Ansichtspixel",
+    "neu": "\tif false {\n\t\t// Auf ganze Ansichtspixel"
+  },
+  {
+    "name": "BR17 Abdeckung der Ellipse eckig",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form == BereichEllipse {\n\t\tk.Form = document.FormEllipse",
+    "neu": "\tif false {\n\t\tk.Form = document.FormEllipse"
+  },
+  {
+    "name": "BR18 Abdeckung ohne Namen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tk.Name = name\n",
+    "neu": "\tk.Name = \"\"\n"
+  },
+  {
+    "name": "BR19 Abdeckung in Ansichts- statt Originalkoordinaten",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "document.R(s.D.ZuOriginal(r.Min), s.D.ZuOriginal(r.Max))",
+    "neu": "document.R(r.Min, r.Max)"
+  },
+  {
+    "name": "BR20 durchsichtige Randpixel zählen",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif c.A == 0 {\n\t\t\treturn\n\t\t}",
+    "neu": "\t\tif false {\n\t\t\treturn\n\t\t}"
+  },
+  {
+    "name": "BR21 Abdeckung nicht deckend",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tc.A = 0xFF\n",
+    "neu": "\t\t_ = c.A\n"
+  },
+  {
+    "name": "BR22 Gleichstand nimmt den größeren Wert",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "n == bestN && wert(c) < wert(beste)",
+    "neu": "n == bestN && wert(c) > wert(beste)"
+  },
+  {
+    "name": "BR23 untere Kante zählt nicht",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif px.Dy() > 1 {\n\t\t\t\tnimm(x, px.Max.Y-1)",
+    "neu": "\t\t\tif false {\n\t\t\t\tnimm(x, px.Max.Y-1)"
+  },
+  {
+    "name": "BR24 Ellipse liegt nie auf dem Bild",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn ok && px.Overlaps(s.D.BildInAnsicht())",
+    "neu": "\treturn ok && false && px.Overlaps(s.D.BildInAnsicht())"
+  },
+  {
+    "name": "BW1 Werkzeugwechsel verwirft nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif w != s.Werkzeug {\n\t\ts.ber = bereichZustand{}",
+    "neu": "\tif false {\n\t\ts.ber = bereichZustand{}"
+  },
+  {
+    "name": "BW2 Esc verwirft nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.ber.steht: // Bereich verwerfen",
+    "neu": "\tcase false: // Bereich verwerfen"
+  },
+  {
+    "name": "BW3 Ansichtsänderung verwirft nicht",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.ber = bereichZustand{} // ein Bereich steht in Ansichtskoordinaten",
+    "neu": "\t// ein Bereich steht in Ansichtskoordinaten"
+  },
+  {
+    "name": "BW4 Druck ohne Bereichszug",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Werkzeug == WerkzeugBereich { // ohne Objekte",
+    "neu": "\tif false { // ohne Objekte"
+  },
+  {
+    "name": "BW5 Zeiger ohne Griffe des Bereichs",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Werkzeug == WerkzeugBereich {\n\t\tif z, ok := s.bereichZeiger(*p); ok {",
+    "neu": "\tif false {\n\t\tif z, ok := s.bereichZeiger(*p); ok {"
+  },
+  {
+    "name": "BW6 Bereich wählt per Rechtsklick Objekte",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn w == WerkzeugZuschneiden || w == WerkzeugStauchen || w == WerkzeugBereich",
+    "neu": "\treturn w == WerkzeugZuschneiden || w == WerkzeugStauchen"
+  },
+  {
+    "name": "BW7 Leiste ohne Abschnitt",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase WerkzeugBereich:\n\t\ti.Bereich = true",
+    "neu": "\tcase WerkzeugBereich:\n\t\ti.Bereich = false"
+  },
+  {
+    "name": "BU1 Ellipse kopiert ihre Ecken",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif b.Form == canvas.BereichRechteck || b.PixelDrin(x, y) {",
+    "neu": "\t\t\tif true {"
+  },
+  {
+    "name": "BU2 Tasten wirken nie auf den Bereich",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s == nil || e.bibl.offen || !e.s.BereichSteht() {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "BU20 Bereich wirkt in der vollen Ansicht der Bibliothek",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s == nil || e.bibl.offen || !e.s.BereichSteht() {",
+    "neu": "\tif e.s == nil || !e.s.BereichSteht() {"
+  },
+  {
+    "name": "BU3 Ausschneiden ohne Standprüfung",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.D.Stand() != e.ber.schneideStand {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BU4 Ausschneiden deckt nicht ab",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif _, g := e.s.BereichAbdecken(*b, i18n.T(\"Erased area\")); g != canvas.BereichGeht {\n\t\treturn i18n.T(\"Copied",
+    "neu": "\tif g := canvas.BereichGeht; g != canvas.BereichGeht {\n\t\treturn i18n.T(\"Copied"
+  },
+  {
+    "name": "BU5 Menü Bearbeiten ohne Bereich",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s == nil || !e.s.BereichSteht() {\n\t\treturn en",
+    "neu": "\tif true {\n\t\treturn en"
+  },
+  {
+    "name": "BU6 Leistenknöpfe ohne Wirkung",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif k.akt[j].Clicked(gtx) && e.seiteAn() && e.bereichEintrag(a).an {",
+    "neu": "\t\tif k.akt[j].Clicked(gtx) && false {"
+  },
+  {
+    "name": "BU7 Formknöpfe ohne Wirkung",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif k.form[j].Clicked(gtx) && e.seiteAn() {",
+    "neu": "\t\tif k.form[j].Clicked(gtx) && false {"
+  },
+  {
+    "name": "BU8 Ameisenlinie nicht gestrichelt",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tschwarz, rest, a = !schwarz, l, m",
+    "neu": "\t\t\tschwarz, rest, a = schwarz, l, m"
+  },
+  {
+    "name": "BU9 Verpixeln der Ellipse nicht grau",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\ten.text = i18n.T(\"Pixelate\")\n\t\tgrund(s.BereichSchwaerzenGrund())",
+    "neu": "\t\ten.text = i18n.T(\"Pixelate\")"
+  },
+  {
+    "name": "BU10 Entf sagt nichts",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\te.melde(abdeckMeldung(), false)\n}",
+    "neu": "\t_ = abdeckMeldung\n}"
+  },
+  {
+    "name": "BU11 Fehler beim Kopieren löscht den Merker nicht",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.ber.schneide = nil  // ebenso beim Bereich",
+    "neu": "\t\t\t// ebenso beim Bereich"
+  },
+  {
+    "name": "BU12 B, P, U wechseln das Werkzeug",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "ok && e.s.BereichSteht() {\n\t\t\t\te.bereichSchwaerzen(art)",
+    "neu": "ok && false {\n\t\t\t\te.bereichSchwaerzen(art)"
+  },
+  {
+    "name": "BU13 Werkzeugknopf fehlt",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t{&k.bereich, canvas.WerkzeugBereich, i18n.T(\"Area\")},\n",
+    "neu": ""
+  },
+  {
+    "name": "BU14 Rechtsklick in den Bereich ohne sein Menü",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.KontextBereich(document.Pt(float64(p.X), float64(p.Y))) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BU15 Kontextmenü zeigt die Einträge des Bilds",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.kontext.bereich && e.s.BereichSteht() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "BU16 Umschalt+F10 ohne Menü des Bereichs",
+    "datei": "internal/ui/kontext.go",
+    "paket": "./internal/ui",
+    "alt": "\tif m, ok := e.s.BereichAnker(); ok {",
+    "neu": "\tif m, ok := e.s.BereichAnker(); ok && false {"
+  },
+  {
+    "name": "BU17 Leiste zeichnet den Abschnitt nicht",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tif inhalt.Bereich { // Werkzeug Bereich",
+    "neu": "\tif false { // Werkzeug Bereich"
+  },
+  {
+    "name": "BU18 Übersicht mit eigener Zeile für Q",
+    "datei": "internal/ui/hilfe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif en.hatWerkzeug && en.werkzeug == canvas.WerkzeugBereich {\n\t\t\t\tcontinue",
+    "neu": "\t\t\tif false {\n\t\t\t\tcontinue"
+  },
+  {
+    "name": "BU19 Wirkung ohne Vorrang des Bereichs",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tif w := e.bereichWirkung(a); w != nil {",
+    "neu": "\tif w := e.bereichWirkung(a); false && w != nil {"
+  }
+]
