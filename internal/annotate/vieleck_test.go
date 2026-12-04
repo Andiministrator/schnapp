@@ -42,6 +42,10 @@ func TestVieleckFehler(t *testing.T) {
 		{`{"type":"polygon","points":[[1,1],[5,5]]}`, `"points" needs 3 to 1024 points`},
 		{`{"type":"polygon","points":[` + viele + `]}`, `"points" needs 3 to 1024 points`},
 		{`{"type":"polygon","points":[[1,1],[1.001,1],[5,5]]}`, `3 different points`},
+		{`{"type":"polygon","points":[[10,10],[60,10],[10,10],[60,10]]}`, `do not all lie on one straight line`}, // F-1470
+		{`{"type":"polygon","points":[[10,10],[60,10],[110,10]]}`, `do not all lie on one straight line`},
+		{`{"type":"polygon","points":[[10,10],[60,12],[30,50]],"color":"none"}`, `must not both be none`}, // F-1469
+		{`{"type":"polygon","points":[[10,10],[60,12],[30,50]],"color":"#FF000000","fill":"#00000000"}`, `must not both be none`},
 		{`{"type":"polygon","points":[[1,1],[9,1],[5,5]],"line_style":"wavy"}`, `"line_style" must be one of`},
 	} {
 		d := dokument(t, 200, 100)

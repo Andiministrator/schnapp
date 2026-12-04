@@ -49,6 +49,8 @@ func TestVieleckRundlauf(t *testing.T) {
 		"zwei Ecken":   strings.Replace(svg, `s:ecken="10,10 50.25,2 -30.25,38.5"`, `s:ecken="10,10 50.25,2"`, 1),
 		"Ecke kaputt":  strings.Replace(svg, `s:ecken="10,10 50.25,2 -30.25,38.5"`, `s:ecken="10,10 x,2 -30.25,38.5"`, 1),
 		"gleich":       strings.Replace(svg, `s:ecken="10,10 50.25,2 -30.25,38.5"`, `s:ecken="10,10 0,0 0,0"`, 1),
+		"ABAB":         strings.Replace(svg, `s:ecken="10,10 50.25,2 -30.25,38.5"`, `s:ecken="10,10 10,0 -10,0 10,0"`, 1),
+		"Gerade":       strings.Replace(svg, `s:ecken="10,10 50.25,2 -30.25,38.5"`, `s:ecken="10,10 10,0 10,0"`, 1),
 		"ohne Füllung": strings.Replace(svg, `s:fuellung="#0000c880"`, ``, 1),
 	} {
 		if _, err := LeseArbeitsdatei(bytes.NewReader(pngMitSVG(t, buf.Bytes(), fremd))); !errors.Is(err, ErrBeschaedigt) {

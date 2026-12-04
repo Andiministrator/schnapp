@@ -19,8 +19,8 @@
     "name": "VE3 drei verschiedene Ecken nicht Pflicht",
     "datei": "internal/document/vieleckobjekt.go",
     "paket": "./internal/fileformat",
-    "alt": "\tif len(VieleckOhneDoppel(pts)) < 3 { // drei verschiedene Ecken",
-    "neu": "\tif len(VieleckOhneDoppel(pts)) < 1 { // drei verschiedene Ecken"
+    "alt": "\tif !VieleckFormGueltig(pts) { // drei verschiedene Ecken",
+    "neu": "\tif false { // drei verschiedene Ecken"
   },
   {
     "name": "VE4 Gleich ohne Ecken",
@@ -156,11 +156,11 @@
     "neu": "\tif false {"
   },
   {
-    "name": "VE23 Werkzeugwechsel übernimmt nicht",
-    "datei": "internal/canvas/werkzeuge.go",
+    "name": "VE23 Übernehmen übergeht die Form im Aufbau",
+    "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "\tv := s.VieleckUebernehmen()",
-    "neu": "\tv := false"
+    "alt": "\tv := s.VieleckUebernehmen()\n\to, ok := s.offenGilt()",
+    "neu": "\tv := false\n\to, ok := s.offenGilt()"
   },
   {
     "name": "VE24 zu kleines Vieleck bleibt",
@@ -244,8 +244,171 @@
     "name": "VE35 Editor ohne Füllung",
     "datei": "internal/ui/vieleck.go",
     "paket": "./internal/ui",
-    "alt": "\tif v.Fuellung.A > 0 {\n\t\tumriss := [][]document.Punkt{pts}",
-    "neu": "\tif false {\n\t\tumriss := [][]document.Punkt{pts}",
+    "alt": "\t\te.spieleJeStueck(gtx, fl, b.fuell)\n",
+    "neu": "\t\t_ = fl\n",
     "timeout": "10m"
+  },
+  {
+    "name": "VE36 RahmenUebernehmen meldet die Form nicht",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.offen = offenerRahmen{}\n\t\treturn v\n",
+    "neu": "\t\ts.offen = offenerRahmen{}\n\t\t_ = v\n\t\treturn false\n"
+  },
+  {
+    "name": "VE37 Wiederholen im Aufbau",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == keinZug && s.VieleckLaeuft() {\n\t\t// Wiederholen",
+    "neu": "\tif false {\n\t\t// Wiederholen"
+  },
+  {
+    "name": "VE38 verborgenes Vieleck angelegt",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.D.ObjektSichtbar(v) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE39 Ecken auf einer Geraden gelten",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/document",
+    "alt": "\t\tif (b.x-a.x)*(q.y-a.y)-(q.x-a.x)*(b.y-a.y) != 0 {",
+    "neu": "\t\tif q != a || q != b {"
+  },
+  {
+    "name": "VE40 annotate unsichtbares Vieleck",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif c.A == 0 && fuellung.A == 0 {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "VE41 Grenzen ohne Scheiben gepunktet",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/render",
+    "alt": "\tif v.Strich.Art == StrichGepunktet {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE42 Merker nie benutzt",
+    "datei": "internal/ui/vieleckmerker.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b, ok := e.vieleck[schl]; ok && document.Gleich(b.o, v) {",
+    "neu": "\tif b, ok := e.vieleck[schl]; ok && false {",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE43 Merker übersieht Änderungen",
+    "datei": "internal/ui/vieleckmerker.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b, ok := e.vieleck[schl]; ok && document.Gleich(b.o, v) {",
+    "neu": "\tif b, ok := e.vieleck[schl]; ok {",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE44 Merker räumt nicht auf",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tdefer e.vieleckAufraeumen()\n",
+    "neu": "",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE45 Trockenlauf ohne Ecken",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "\tz.ellipsenKosten(len(pts))\n",
+    "neu": ""
+  },
+  {
+    "name": "VE46 Trockenlauf ohne Teile",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "\t\tz.ellipsenKosten(len(sz.Teile))\n",
+    "neu": ""
+  },
+  {
+    "name": "VE47 Suche nur die halbe Breite",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "\tsz.Suche = document.VieleckGehrungsGrenze*hw + 1 // die Spitze",
+    "neu": "\tsz.Suche = hw + 1 // die Spitze"
+  },
+  {
+    "name": "VE48 Ebenenrahmen ohne Gehrungsrand",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\trand += document.VieleckGehrungsGrenze * v.Strich.Breite / 2\n",
+    "neu": "",
+    "aequivalent": true,
+    "grund": "Die Grenzen tragen Strich und Gehrung genau (VieleckGehrung) und werden wie jedes Rechteck in die Ansicht abgebildet; ein Teil hinter einer Naht wird um die Breite des Streifens nach innen verschoben und bleibt darin. Der zusätzliche Rand ist ein Obermaß wie bei Freihand (Kritik #437 H1; kein Fall gefunden, der ihn braucht)."
+  },
+  {
+    "name": "VE49 Reichweite ohne Kantenglättung",
+    "datei": "internal/document/naht.go",
+    "paket": "./internal/render",
+    "alt": "(ADR-0065 Punkt 2)\n\t\treturn Rechteck{Min: g.Min.Minus(Pt(1, 1)), Max: g.Max.Plus(Pt(1, 1))}",
+    "neu": "(ADR-0065 Punkt 2)\n\t\treturn g",
+    "aequivalent": true,
+    "grund": "Die Grenzen sind die genaue Hülle des Gezeichneten; die Kantenglättung färbt kein Pixel außerhalb der Fläche, deren Hülle sie sind. Der eine Pixel ist Reserve wie bei Freihand (Kritik #437 H9)."
+  },
+  {
+    "name": "VE50 Rücktaste nimmt keine Ecke",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif k.Name == key.NameDeleteBackward && e.s.VieleckLaeuft() && e.s.VieleckZurueck() {",
+    "neu": "\t\tif false {",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE51 Gummilinie nicht verdrahtet",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.s.VieleckZeiger(e.zeigerFenster)\n",
+    "neu": "",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE52 Abbrechen lässt den Druck stehen",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.vl.druck = false // die Ecke des Drucks",
+    "neu": "\t\t_ = 0 // die Ecke des Drucks"
+  },
+  {
+    "name": "VE53 Voll meldet die Gesamtgrenze nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.Werkzeug == WerkzeugVieleck && !s.VieleckLaeuft() && s.D.FreihandPlatz() < 3:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "VE54 Eckgriff ohne Hand",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif _, ok := EckeVon(a); ok { // Ecke eines Vielecks (ADR-0065 Punkt 4)\n\t\treturn ZeigerGreifen",
+    "neu": "\tif _, ok := EckeVon(a); ok { // Ecke eines Vielecks (ADR-0065 Punkt 4)\n\t\treturn ZeigerStandard"
+  },
+  {
+    "name": "VE55 tools.ini ohne [polygon]",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "WerkzeugSpotlight, WerkzeugLinie, WerkzeugVieleck}",
+    "neu": "WerkzeugSpotlight, WerkzeugLinie}"
+  },
+  {
+    "name": "VE56 Schließen ohne Schatten des Stils",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tv := s.mitStilSchatten(document.NeuesVieleck(",
+    "neu": "\tv := (document.NeuesVieleck("
+  },
+  {
+    "name": "VE57 MCP-Schema ohne 1024",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\"points\":{\"minItems\":3,\"maxItems\":1024}",
+    "neu": "\"points\":{\"minItems\":3,\"maxItems\":4096}"
   }
 ]

@@ -31,6 +31,9 @@ func TestVieleckGleichUndPruefe(t *testing.T) {
 	for name, v := range map[string]Vieleck{
 		"zwei Ecken":      NeuesVieleck([]Punkt{Pt(1, 1), Pt(9, 9)}, st, color.NRGBA{}),
 		"zwei verschied.": NeuesVieleck([]Punkt{Pt(1, 1), Pt(9, 9), Pt(9, 9), Pt(1, 1)}, st, color.NRGBA{}),
+		"ABAB":            NeuesVieleck([]Punkt{Pt(1, 1), Pt(9, 9), Pt(1, 1), Pt(9, 9)}, st, color.NRGBA{}),
+		"Gerade":          NeuesVieleck([]Punkt{Pt(1, 1), Pt(5, 5), Pt(9, 9), Pt(3, 3)}, st, color.NRGBA{}),
+		"fast Gerade":     NeuesVieleck([]Punkt{Pt(1, 1), Pt(5, 5.001), Pt(9, 9)}, st, color.NRGBA{}),
 		"unendlich":       NeuesVieleck([]Punkt{Pt(1, 1), Pt(9, 9), Pt(2e6, 1)}, st, color.NRGBA{}),
 		"zu viele":        NeuesVieleck(vieleEcken(MaxVieleckEcken+1), st, color.NRGBA{}),
 	} {
