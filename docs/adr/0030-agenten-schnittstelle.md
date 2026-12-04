@@ -508,3 +508,29 @@ meldet diese Größe samt `scale` (Prozent). `library_read` liefert das sichtbar
 
 Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
 Nachtrag 1.
+
+## Nachtrag 17 (04.12.2026): Schwärzen in Form über `--annotate` und `annotate` (F-1417)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Entscheidung des Orchestrators in Sprint 14: Form ergänzen, nicht beim
+Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Nachtrag 10 Punkt 2.
+
+1. **Schlüssel:** `redact`, `pixelate` und `blur` nehmen wie bisher `from`/`to` (Rahmen) und dazu `shape`: `rect`
+   (Voreinstellung; `rectangle` gleichbedeutend, wie beim Spotlight) oder `ellipse` (die Ellipse im Rahmen). Statt
+   `from`/`to` geht `points`: ein geschlossenes Vieleck aus 3 bis 4096 Punkten (so viele wie ein Lasso des Editors),
+   innen nach der Windungszahl. `points` zusammen mit `from`, `to` oder `shape` ist ein Fehler, ebenso nur `from` oder
+   nur `to`. Ein Vieleck, dessen Hülle keine Breite oder Höhe hat, ist „the area is empty“; die Punkte werden
+   übernommen, wie sie kommen (nicht vereinfacht, die Form rundet `Schwaerzen` auf Hundertstel im Original).
+2. **Eine Rechnung mit dem Editor:** Der Eintrag wird ein `canvas.Bereich` (Rechteck, Ellipse, Lasso) in
+   Ansichtspunkten; `canvas.SchwaerzForm` (aus `Sitzung.BereichSchwaerzen` herausgelöst, der Editor nutzt dieselbe
+   Funktion) liefert Rahmen und Art über `SchwaerzBereich` (Mindestgröße am Sichtbaren des Rahmens, zu schmal wird
+   geschwärzt) und die Form im Original über `Dokument.VieleckZuOriginal` (Ellipse als umschriebenes Vieleck
+   `EllipsenVieleck`, über Nähte mit den Lagen vor und nach jedem Streifen, ADR-0063 Nachträge 4 bis 6). Damit gelten
+   dieselben Pixel (Mitte in der Form), dieselbe Behandlung von Nähten, Streifen, Zuschnitt und Rand, dieselbe Grenze
+   `document.MaxFormPunkte` (darüber „the area is too complex here …“) und dasselbe Flächenbudget (Nachtrag 11
+   Punkt 3; gezählt wird der Pixelrahmen der Schwärzung samt Form).
+3. **MCP:** Das Schema nennt `shape` mit `rect` und beschreibt `points` auch für die drei Typen;
+   `TestMcpAnnotateSchluesselWieAnnotate` hält die Schlüssel gleich. Fehlertexte englisch wie bisher.
+4. **Tests:** `internal/annotate/form_test.go` — je Art, Form und Lage (frei, Nähte beider Achsen, Zuschnitt) dieselbe
+   Schwärzungsangabe wie das Werkzeug Bereich und bitgleiche Pixel (beim Mosaik dieselbe Menge geänderter Pixel, das
+   Rauschen ist Zufall); [S] über einer Naht: jedes Pixel mit Mitte in der Form schwarz, außerhalb unverändert, der
+   verborgene Streifen nur, wenn die Form über die Naht reicht; Fehlerfälle; Mutanten `scripts/mutanten/annotate-form.json`.

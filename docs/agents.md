@@ -154,7 +154,9 @@ with `offset` `[0, 0]`. `annotate` sets no effects.
   {"type":"step","at":[200,90]},
   {"type":"redact","from":[10,300],"to":[300,330]},
   {"type":"pixelate","from":[10,340],"to":[300,400]},
-  {"type":"blur","from":[10,410],"to":[300,440]}
+  {"type":"blur","from":[10,410],"to":[300,440]},
+  {"type":"redact","from":[320,300],"to":[380,340],"shape":"ellipse"},
+  {"type":"pixelate","points":[[400,300],[470,310],[450,380],[390,360]]}
 ]}
 ```
 
@@ -169,7 +171,7 @@ with `offset` `[0, 0]`. `annotate` sets no effects.
 | `step` | **`at`** (centre), `color`, `radius` — the number is the next free one |
 | `spotlight` | **`from`**, **`to`** (corners of the bright area), `shape` (`rectangle`, `rounded`, `ellipse`; default `rectangle`), `fill` (darkens everything outside the area; default black at 50 %), `color`, `width`, `line_style` (outline of the area; default none, `width` and `line_style` need `color`; `color` may be `none`); the area needs a width and a height; no `shadow` |
 | `stamp` | **`at`** (centre), **`stamp`** (`check`, `cross`, `warning`, `info`, `question`, `exclamation`, `star`, `plus`, `minus`, `heart`, `idea`, `flag`), `size` (edge length, default 48, larger on large screenshots), `color` (symbol), `fill` (badge; `none`: the symbol alone) — defaults are the symbol's own colours, e.g. a white check on green |
-| `redact`, `pixelate`, `blur` | **`from`**, **`to`** — overwrites the pixels for good; an area too narrow to pixelate or blur (under 8 pixels) is blacked out. `blur` uses only the pixels inside the area, but blurred text can sometimes be guessed back: use `redact` for secrets |
+| `redact`, `pixelate`, `blur` | **`from`**, **`to`** with `shape` (`rect`, the default, or `ellipse` inside the rectangle; `rectangle` is the same as `rect`), or **`points`** instead (a closed polygon of 3 to 4096 points `[x, y]`, inside by the nonzero winding rule; not together with `from`, `to` or `shape`) — overwrites the pixels for good, with an ellipse or polygon only the pixels whose centre lies inside the shape, exactly as the editor's *Area* tool does (also across a squeezed seam: the hidden strip between two visible parts of the shape is redacted too, a shape that only touches the seam leaves it alone). The minimum size is measured on the bounding rectangle: an area too narrow to pixelate or blur (under 8 pixels) is blacked out. A polygon that would need too many points in the original (many seams under a zigzag) is refused (“too complex”). `blur` uses only the pixels inside the area, but blurred text can sometimes be guessed back: use `redact` for secrets |
 
 `arrow`, `highlight`, `freehand`, `rect`, `ellipse`, `text`, `step` and `stamp` also take `shadow`: `true` for the default drop shadow (light from the top left,
 shadow down and to the right, soft, black), `false` for none, or an object with any of `angle` (direction the

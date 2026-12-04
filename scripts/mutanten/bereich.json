@@ -87,7 +87,7 @@
     "name": "BR13 Ellipse wird als Rechteck geschwärzt",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tcase BereichEllipse:\n\t\treturn s.D.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))",
+    "alt": "\tcase BereichEllipse:\n\t\treturn d.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))",
     "neu": "\tcase BereichEllipse:\n\t\treturn nil"
   },
   {
@@ -360,8 +360,8 @@
     "name": "BR25 Schwärzung 1 px kleiner als der Bereich (F-1407 M1)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)\n",
-    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, document.Rechteck{Min: b.Rahmen.Min.Plus(document.Pt(1, 1)), Max: b.Rahmen.Max.Minus(document.Pt(1, 1))}, art)\n"
+    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(d, b.Rahmen, art)\n",
+    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(d, document.Rechteck{Min: b.Rahmen.Min.Plus(document.Pt(1, 1)), Max: b.Rahmen.Max.Minus(document.Pt(1, 1))}, art)\n"
   },
   {
     "name": "BR26 Handlung am Bereich trotz Sperre (F-1407 M2)",
@@ -542,8 +542,8 @@
     "name": "BR44 Schwärzen über der Naht lässt den Streifen aus (F-1412)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)",
-    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)\n\tif st := s.D.Streifen(); len(st) > 0 {\n\t\tpx = px.Intersect(image.Rect(0, 0, st[0].Von, 1<<20))\n\t}"
+    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(d, b.Rahmen, art)",
+    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(d, b.Rahmen, art)\n\tif st := d.Streifen(); len(st) > 0 {\n\t\tpx = px.Intersect(image.Rect(0, 0, st[0].Von, 1<<20))\n\t}"
   },
   {
     "name": "BU28 Bereich kopieren ohne Budgetprüfung (F-1404)",
@@ -689,7 +689,7 @@
     "name": "BR58 Lasso im Original ohne Nähte",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\t\treturn s.D.VieleckZuOriginal(b.Punkte)\n\t}\n\treturn nil",
+    "alt": "\t\treturn d.VieleckZuOriginal(b.Punkte)\n\t}\n\treturn nil",
     "neu": "\t\treturn b.Punkte\n\t}\n\treturn nil"
   },
   {

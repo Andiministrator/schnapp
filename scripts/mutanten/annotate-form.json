@@ -1,0 +1,121 @@
+[
+  {
+    "name": "AF1 points bei Schwärzungen übergangen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\tif e.Points != nil {\n\t\tif len(e.Points) < MinFormPunkte",
+    "neu": "\tif false && e.Points != nil {\n\t\tif len(e.Points) < MinFormPunkte"
+  },
+  {
+    "name": "AF2 shape übergangen (immer Rechteck)",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tform = f\n",
+    "neu": "\t\t_ = f\n"
+  },
+  {
+    "name": "AF3 Vieleck als umgebendes Rechteck",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "return canvas.Bereich{Form: canvas.BereichLasso, Rahmen: h, Punkte: pts}, nil",
+    "neu": "return canvas.Bereich{Form: canvas.BereichRechteck, Rahmen: h, Punkte: pts}, nil"
+  },
+  {
+    "name": "AF4 zwei Punkte genügen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "if len(e.Points) < MinFormPunkte ||",
+    "neu": "if len(e.Points) < 2 ||"
+  },
+  {
+    "name": "AF5 keine Obergrenze der Punkte",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "|| len(e.Points) > MaxFormPunkte {",
+    "neu": "|| false {"
+  },
+  {
+    "name": "AF6 Punkte außerhalb des Bilds angenommen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif !imBild(d, &p) {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "AF7 Vieleck ohne Fläche nicht als leer gemeldet",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif h.Breite() <= 0 || h.Hoehe() <= 0 {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "AF8 Rahmen ohne Fläche nicht als leer gemeldet",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\tif r.Breite() <= 0 || r.Hoehe() <= 0 {\n\t\treturn canvas.Bereich{}, errors.New(\"the area is empty\")",
+    "neu": "\tif false {\n\t\treturn canvas.Bereich{}, errors.New(\"the area is empty\")"
+  },
+  {
+    "name": "AF9 points mit shape angenommen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tcase pts && (von || bis || form):",
+    "neu": "\t\t\tcase pts && (von || bis || form && false):"
+  },
+  {
+    "name": "AF10 from ohne to angenommen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tcase !pts && !(von && bis):",
+    "neu": "\t\t\tcase !pts && !(von || bis):"
+  },
+  {
+    "name": "AF11 Flächenbudget übergeht Formen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif !schwaerzTyp(e.Type) {\n\t\t\tcontinue",
+    "neu": "\t\tif !schwaerzTyp(e.Type) || e.Points != nil || e.Shape != nil {\n\t\t\tcontinue"
+  },
+  {
+    "name": "AF12 SchwaerzForm ohne Grenze der Formpunkte",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tif len(f) > document.MaxFormPunkte {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "AF13 zu komplex als Rand gemeldet",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tcase canvas.BereichZuKomplex:",
+    "neu": "\t\t\tcase canvas.BereichZuKomplex + 100:"
+  },
+  {
+    "name": "AF15 Form nicht an die Schwärzung (ganzes Rechteck)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\tsw.Form = &f\n",
+    "neu": "\t\t_ = f\n"
+  },
+  {
+    "name": "AF16 Vieleck im Original ohne Nähte",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\treturn d.VieleckZuOriginal(b.Punkte)\n\t}\n\treturn nil",
+    "neu": "\t\treturn b.Punkte\n\t}\n\treturn nil"
+  },
+  {
+    "name": "AF17 Ellipse im Original ohne Nähte",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\treturn d.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))",
+    "neu": "\t\treturn document.EllipsenVieleck(b.Rahmen)"
+  },
+  {
+    "name": "AF18 rectangle nicht angenommen",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\"rectangle\": canvas.BereichRechteck, ",
+    "neu": ""
+  }
+]

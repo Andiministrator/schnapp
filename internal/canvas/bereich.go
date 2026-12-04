@@ -533,12 +533,15 @@ func (s *Sitzung) bereichImBild(b Bereich) bool {
 // formImOriginal ist die Form des Bereichs b als Vieleck im Original (ADR-0063 Nachtrag 4): nil beim Rechteck (ganzes
 // Rechteck), bei der Ellipse das umschriebene Vieleck (nie weniger als die Pixel, deren Mitte in der Ellipse liegt),
 // beim Lasso sein Linienzug; über Nähte mit den Lagen vor und nach jedem Streifen (document.VieleckZuOriginal).
-func (s *Sitzung) formImOriginal(b Bereich) []document.Punkt {
+func (s *Sitzung) formImOriginal(b Bereich) []document.Punkt { return formImOriginal(s.D, b) }
+
+// formImOriginal ist Sitzung.formImOriginal für ein Dokument d (auch für --annotate, ADR-0030 Nachtrag 17).
+func formImOriginal(d *document.Dokument, b Bereich) []document.Punkt {
 	switch b.Form {
 	case BereichEllipse:
-		return s.D.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))
+		return d.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))
 	case BereichLasso:
-		return s.D.VieleckZuOriginal(b.Punkte)
+		return d.VieleckZuOriginal(b.Punkte)
 	}
 	return nil
 }
@@ -546,6 +549,32 @@ func (s *Sitzung) formImOriginal(b Bereich) []document.Punkt {
 // formPasst meldet, ob die Form von b im Original höchstens document.MaxFormPunkte Punkte trägt.
 func (s *Sitzung) formPasst(b Bereich) bool {
 	return len(s.formImOriginal(b)) <= document.MaxFormPunkte
+}
+
+// SchwaerzForm ist die Schwärzung des Bereichs b (Ansichtspunkte) in der Art art auf d, wie sie der Editor anlegt und
+// --annotate/MCP übernehmen (ADR-0063 Nachtrag 4, ADR-0030 Nachtrag 17): Rahmen und Art über SchwaerzBereich
+// (Mindestgröße am Sichtbaren, zu schmal: geschwärzt, ersatz), bei Ellipse und Lasso dazu die Form im Original
+// (formImOriginal, über Nähte mit den Lagen vor und nach jedem Streifen), deren Pixelrahmen den Bereich erweitert. g ist
+// BereichOhneBild, wenn kein Pixel des Bilds im Bereich bzw. in der Form liegt, BereichZuKomplex über
+// document.MaxFormPunkte, sonst BereichGeht; dann gehören px und sw an d.Schwaerzen.
+func SchwaerzForm(d *document.Dokument, b Bereich, art SchwaerzArt) (px image.Rectangle, sw document.Schwaerzung,
+	ersatz bool, g BereichGrund) {
+	px, sw, ersatz, ok := SchwaerzBereich(d, b.Rahmen, art)
+	if !ok {
+		return px, sw, false, BereichOhneBild
+	}
+	if f := formImOriginal(d, b); f != nil {
+		if len(f) > document.MaxFormPunkte {
+			return px, sw, false, BereichZuKomplex
+		}
+		// Der Rahmen der Form, vereint mit dem des Rechtecks: Kein Pixel der Form fällt aus dem Bereich heraus.
+		px = px.Union(document.VieleckPixel(f)).Intersect(image.Rectangle{Max: d.OriginalGroesse()})
+		sw.Form = &f
+		if _, err := d.PruefeSchwaerzung(px, sw); err != nil {
+			return px, sw, false, BereichOhneBild // kein Pixel der Form im Bild (die Form liegt ganz im Rand)
+		}
+	}
+	return px, sw, ersatz, BereichGeht
 }
 
 // BereichSchwaerzen macht den stehenden Bereich unkenntlich, wie die Werkzeuge Schwärzen, Verpixeln und
@@ -557,17 +586,9 @@ func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
 		return g
 	}
 	b, _ := s.Bereich()
-	px, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)
-	if !ok {
-		return BereichOhneBild
-	}
-	if f := s.formImOriginal(b); f != nil {
-		// Der Rahmen der Form, vereint mit dem des Rechtecks: Kein Pixel der Form fällt aus dem Bereich heraus.
-		px = px.Union(document.VieleckPixel(f)).Intersect(image.Rectangle{Max: s.D.OriginalGroesse()})
-		sw.Form = &f
-		if _, err := s.D.PruefeSchwaerzung(px, sw); err != nil {
-			return BereichOhneBild // kein Pixel der Form im Bild (die Form liegt ganz im Rand)
-		}
+	px, sw, ersatz, g := SchwaerzForm(s.D, b, art)
+	if g != BereichGeht {
+		return g
 	}
 	if ersatz {
 		s.ersatzArt = art

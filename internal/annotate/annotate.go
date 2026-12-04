@@ -122,17 +122,30 @@ var (
 		"step":      {"at", "color", "radius", "shadow", "border", "border_width", "rotation"},
 		"stamp":     {"at", "stamp", "size", "color", "fill", "shadow", "rotation"},  // ADR-0052 Punkt 8
 		"spotlight": {"from", "to", "shape", "fill", "color", "width", "line_style"}, // ADR-0053 Punkt 9, ohne Schatten (Nachtrag 1)
-		"redact":    {"from", "to"},
-		"pixelate":  {"from", "to"},
-		"blur":      {"from", "to"}, // ADR-0058 Punkt 8
+		// Schwärzen in Form (ADR-0030 Nachtrag 17): "from"/"to" mit "shape" (rect, ellipse) oder "points" (Vieleck).
+		"redact":   {"from", "to", "shape", "points"},
+		"pixelate": {"from", "to", "shape", "points"},
+		"blur":     {"from", "to", "shape", "points"}, // ADR-0058 Punkt 8
 	}
 	pflicht = map[string][]string{
 		"arrow": {"from", "to"}, "rect": {"from", "to"}, "ellipse": {"from", "to"}, "freehand": {"points"},
 		"spotlight": {"from", "to"},
 		"text":      {"at", "text"}, "step": {"at"}, "stamp": {"at", "stamp"},
-		"redact": {"from", "to"}, "pixelate": {"from", "to"}, "blur": {"from", "to"},
+		// redact, pixelate, blur: "from" und "to" oder "points", geprüft in Lies
 	}
 )
+
+// Grenzen der Form einer Schwärzung mit "points" (ADR-0030 Nachtrag 17): so viele Punkte wie ein Lasso des Editors
+// (ADR-0063 Nachtrag 4 Punkt 1).
+const (
+	MinFormPunkte = 3
+	MaxFormPunkte = document.MaxFreihandPunkte
+)
+
+// schwaerzFormen sind die Werte von "shape" bei redact, pixelate, blur; "rectangle" wie beim Spotlight.
+var schwaerzFormen = map[string]canvas.BereichForm{
+	"rect": canvas.BereichRechteck, "rectangle": canvas.BereichRechteck, "ellipse": canvas.BereichEllipse,
+}
 
 // Typen liefert die bekannten Typen sortiert (für das Schema des MCP-Werkzeugs, Kritik #329 K-2).
 func Typen() []string {
@@ -239,6 +252,18 @@ func Lies(r io.Reader) ([]Eintrag, error) {
 			_, pts := schluessel["points"]
 			if pts == (von || bis) || (!pts && !(von && bis)) {
 				return nil, &Fehler{i, `type "highlight" needs either "from" and "to" or "points"`}
+			}
+		}
+		if schwaerzTyp(e.Type) { // Rahmen (from, to, dazu shape) oder Vieleck (points), nicht beides (ADR-0030 Nachtrag 17)
+			_, von := schluessel["from"]
+			_, bis := schluessel["to"]
+			_, pts := schluessel["points"]
+			_, form := schluessel["shape"]
+			switch {
+			case pts && (von || bis || form):
+				return nil, &Fehler{i, fmt.Sprintf(`type %q takes "points" alone, without "from", "to" or "shape"`, e.Type)}
+			case !pts && !(von && bis):
+				return nil, &Fehler{i, fmt.Sprintf(`type %q needs either "from" and "to" or "points"`, e.Type)}
 			}
 		}
 		es = append(es, e)
@@ -350,12 +375,15 @@ func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
 	platz := d.VerlaufPlatz()
 	var bedarf int64
 	for i, e := range es {
-		if !schwaerzTyp(e.Type) || e.From == nil || e.To == nil || !imBild(d, e.From) || !imBild(d, e.To) {
+		if !schwaerzTyp(e.Type) {
 			continue
 		}
-		r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
-		px, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))
-		if !ok {
+		b, err := schwaerzBereichAus(d, e)
+		if err != nil {
+			continue
+		}
+		px, sw, _, g := canvas.SchwaerzForm(d, b, schwaerzArt(e.Type))
+		if g != canvas.BereichGeht {
 			continue
 		}
 		q, err := d.PruefeSchwaerzung(px, sw)
@@ -368,6 +396,51 @@ func pruefeSchwaerzFlaeche(d *document.Dokument, es []Eintrag) error {
 		}
 	}
 	return nil
+}
+
+// schwaerzBereichAus liest den Bereich eines Eintrags redact, pixelate oder blur in Ansichtspunkten, wie ihn das
+// Werkzeug Bereich des Editors zieht (ADR-0030 Nachtrag 17): Rahmen aus "from"/"to" mit der Form aus "shape" (Rechteck
+// voreingestellt, Ellipse im Rahmen) oder ein Vieleck aus "points" (geschlossen, Windungszahl; Rahmen = Hülle). Alle
+// Punkte müssen im sichtbaren Bild liegen; der Fehler ist ein *Fehler ohne Index (Wende setzt ihn).
+func schwaerzBereichAus(d *document.Dokument, e Eintrag) (canvas.Bereich, error) {
+	if e.Points != nil {
+		if len(e.Points) < MinFormPunkte || len(e.Points) > MaxFormPunkte {
+			return canvas.Bereich{}, fmt.Errorf(`"points" needs %d to %d points`, MinFormPunkte, MaxFormPunkte)
+		}
+		pts := make([]document.Punkt, len(e.Points))
+		for j, p := range e.Points {
+			if !imBild(d, &p) {
+				return canvas.Bereich{}, fmt.Errorf("%q %v lies outside the visible image", "points", p)
+			}
+			pts[j] = document.Pt(p[0], p[1])
+		}
+		h := document.VieleckHuelle(pts)
+		if h.Breite() <= 0 || h.Hoehe() <= 0 {
+			return canvas.Bereich{}, errors.New("the area is empty")
+		}
+		return canvas.Bereich{Form: canvas.BereichLasso, Rahmen: h, Punkte: pts}, nil
+	}
+	for _, q := range []struct {
+		name string
+		p    *Punkt
+	}{{"from", e.From}, {"to", e.To}} {
+		if !imBild(d, q.p) {
+			return canvas.Bereich{}, fmt.Errorf("%q %v lies outside the visible image", q.name, *q.p)
+		}
+	}
+	form := canvas.BereichRechteck
+	if e.Shape != nil {
+		f, ok := schwaerzFormen[*e.Shape]
+		if !ok {
+			return canvas.Bereich{}, errors.New(`"shape" must be "rect" or "ellipse"`)
+		}
+		form = f
+	}
+	r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
+	if r.Breite() <= 0 || r.Hoehe() <= 0 {
+		return canvas.Bereich{}, errors.New("the area is empty")
+	}
+	return canvas.Bereich{Form: form, Rahmen: r}, nil
 }
 
 // Wende legt die Einträge der Reihe nach auf d. Koordinaten gelten im sichtbaren Bild (d.Groesse()) und müssen darin
@@ -659,20 +732,17 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			h := document.Pt(k/2, k/2)
 			o = document.Stempel{Name: z.Name, Bereich: document.R(p.Minus(h), p.Plus(h)), Farbe: c, Grund: g}
 		case "redact", "pixelate", "blur":
-			for _, q := range []struct {
-				name string
-				p    *Punkt
-			}{{"from", e.From}, {"to", e.To}} {
-				if _, err := punkt(q.name, q.p); err != nil {
-					return erg, err
-				}
+			b, err := schwaerzBereichAus(d, e)
+			if err != nil {
+				return erg, f("%s", err.Error())
 			}
-			r := document.R(document.Pt(e.From[0], e.From[1]), document.Pt(e.To[0], e.To[1]))
-			px, sw, _, ok := canvas.SchwaerzBereich(d, r, schwaerzArt(e.Type))
-			if r.Breite() <= 0 || r.Hoehe() <= 0 {
-				return erg, f("the area is empty")
-			}
-			if !ok { // ganz im Rand (ADR-0059): dort ist nichts zu verbergen
+			// Dieselbe Rechnung wie das Werkzeug Bereich des Editors (ADR-0030 Nachtrag 17, ADR-0063 Nachtrag 4).
+			px, sw, _, g := canvas.SchwaerzForm(d, b, schwaerzArt(e.Type))
+			switch g {
+			case canvas.BereichGeht:
+			case canvas.BereichZuKomplex: // sehr viele Nähte unter der Form
+				return erg, f("the area is too complex here (too many seams under it); use fewer points")
+			default: // ganz im Rand (ADR-0059): dort ist nichts zu verbergen
 				return erg, f("the area lies only in the margin, outside the image")
 			}
 			if err := d.Schwaerzen(px, sw); err != nil {
