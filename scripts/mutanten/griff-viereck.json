@@ -1,0 +1,37 @@
+[
+  {
+    "name": "GV1 Griffquadrate achsparallel (F-1396)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\twinkel := document.WinkelVon(o)\n\tfor _, gr := range canvas.Griffe(o) {",
+    "neu": "\twinkel := 0.0\n\tfor _, gr := range canvas.Griffe(o) {"
+  },
+  {
+    "name": "GV2 Griffecken ungedreht (F-1396)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tdr := document.NeueDrehung(winkel, document.Pt(float64(m.X), float64(m.Y)))",
+    "neu": "\tdr := document.NeueDrehung(0*winkel, document.Pt(float64(m.X), float64(m.Y)))"
+  },
+  {
+    "name": "GV3 Viereck nur mit positiver Fläche (F-1397)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "!s.D.ObjektSichtbarMin(o, MinSichtbar/s.Abb.Zoom)",
+    "neu": "!s.D.ObjektSichtbar(o)"
+  },
+  {
+    "name": "GV4 Mindestmaß nur in x (F-1397)",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "b.Breite() >= needX-1e-9 && b.Hoehe() >= needY-1e-9",
+    "neu": "b.Breite() >= needX-1e-9 && needY == needY"
+  },
+  {
+    "name": "GV5 Mindestmaß ohne eigene Ausdehnung (F-1397)",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "needX, needY := math.Min(mind, k.Breite()), math.Min(mind, k.Hoehe())",
+    "neu": "needX, needY := mind, mind"
+  }
+]

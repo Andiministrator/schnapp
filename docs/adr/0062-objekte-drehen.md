@@ -396,3 +396,17 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
    `editor.setterAblehnungMelden`), weil die Setter an vielen Stellen der Leiste aufgerufen werden.
 4. Tests `internal/canvas/setter_sichtbar_test.go`, `internal/ui/setter_sichtbar_test.go`, Mutanten
    `scripts/mutanten/setter-sichtbar.json` (SV1–SV8); DX11, DI3, T190-16 nachgezogen.
+
+## Nachtrag 9 (04.12.2026, Karte #436): Griffquadrate gedreht, Viereck mit Mindestmaß (F-1396, F-1397)
+
+1. **Griffquadrate (F-1396):** Am gedrehten Objekt stehen die Griffquadrate mitgedreht (`ui.griffQuadrat`,
+   `griffEcken`, Winkel aus `document.WinkelVon`); ungedreht bleiben sie pixelgenau achsparallel wie vorher. Pfeil,
+   Linie und Freihand drehen über ihre Punkte und tragen keinen Winkel, ihre Griffe bleiben achsparallel.
+2. **Sichtbarkeit (F-1397):** `sichtbarIn` verlangt am gedrehten Objekt, dass das gedrehte Viereck einen sichtbaren
+   Bereich auf beiden Achsen um mindestens min(`MinSichtbar`, eigene Ausdehnung) schneidet
+   (`document.ObjektSichtbarMin`: Viereck je sichtbarem Bereich nach Sutherland–Hodgman beschnitten, Hülle des Rests
+   gegen das Maß). Vorher genügte positive Fläche; ein Splitter unter 8 px an einer Bildecke blieb erlaubt. Je Bereich
+   gezählt, nicht über Nähte summiert (sicher zur strengen Seite).
+3. Tests `internal/ui/griff_gedreht_test.go` (auch headless gezeichnet), `internal/canvas/sichtbar_viereck_test.go`;
+   Mutanten `scripts/mutanten/griff-viereck.json` (GV1–GV5), DV1 nachgezogen. F-1380 (Drehzeiger, Echtprobe) bleibt
+   für die gesammelten Echtproben am Sprintende.

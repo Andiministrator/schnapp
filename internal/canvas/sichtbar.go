@@ -16,10 +16,11 @@ const MinSichtbar = 8.0
 // sichtbarIn meldet je Achse, ob die Gestalt von o das sichtbare Bild (Ansicht) um mindestens MinSichtbar Fensterpixel
 // schneidet (bei kleineren Objekten: um ihre ganze Ausdehnung). Sagt die achsparallele Hülle eines gedrehten Objekts
 // „auf beiden Achsen sichtbar“, muss außerdem sein gedrehtes Viereck einen sichtbaren Bereich schneiden
-// (document.ObjektSichtbar, F-1393): Ragt nur eine leere Ecke der Hülle ins Bild, ist es auf keiner Achse sichtbar.
+// (document.ObjektSichtbarMin, F-1393, F-1397), und zwar um mindestens MinSichtbar auf beiden Achsen: Ragt nur eine
+// leere Ecke der Hülle oder ein Splitter des Vierecks ins Bild, ist es auf keiner Achse sichtbar.
 func (s *Sitzung) sichtbarIn(o document.Objekt) (x, y bool) {
 	x, y = s.gestaltSichtbar(gestalt(o))
-	if x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbar(o) {
+	if x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbarMin(o, MinSichtbar/s.Abb.Zoom) {
 		return false, false
 	}
 	return x, y

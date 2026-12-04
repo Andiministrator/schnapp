@@ -456,3 +456,61 @@ func ellipsenRingSichtbarGedreht(b Rechteck, hw float64, r Rechteck, dr Drehung)
 	}
 	return false
 }
+
+// ObjektSichtbarMin ist ObjektSichtbar mit Mindestmaß (F-1397): Das gedrehte Viereck von o muss einen sichtbaren
+// Bereich auf beiden Achsen um mindestens min(mind, eigene Ausdehnung) schneiden — ein Splitter unter mind (etwa eine
+// Spitze unter MinSichtbar Fensterpixeln, mind im Original) genügt nicht. Ungedreht ist es ObjektSichtbar; die
+// Mindestmaße der Hülle prüft der Aufrufer achsweise.
+func (d *Dokument) ObjektSichtbarMin(o Objekt, mind float64) bool {
+	dr := DrehungVon(o)
+	if dr.Null() {
+		return d.ObjektSichtbar(o)
+	}
+	e := dr.Ecken(Reichweite(Lokal(o)))
+	k := huelleDer(e)
+	needX, needY := math.Min(mind, k.Breite()), math.Min(mind, k.Hoehe())
+	ys := d.abbY.abschnitte(k.Min.Y, k.Max.Y)
+	for _, x := range d.abbX.abschnitte(k.Min.X, k.Max.X) {
+		for _, y := range ys {
+			c := clipVieleck(e, Rechteck{Min: Pt(float64(x.a), float64(y.a)), Max: Pt(float64(x.b), float64(y.b))})
+			if len(c) < 3 {
+				continue
+			}
+			if b := huelleDer(c); b.Breite() >= needX-1e-9 && b.Hoehe() >= needY-1e-9 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// clipVieleck schneidet das konvexe Vieleck p an r (Sutherland–Hodgman); leer, wenn nichts bleibt.
+func clipVieleck(p []Punkt, r Rechteck) []Punkt {
+	kante := func(in []Punkt, drin func(Punkt) bool, schnitt func(a, b Punkt) Punkt) []Punkt {
+		var aus []Punkt
+		for i, b := range in {
+			a := in[(i+len(in)-1)%len(in)]
+			switch da, db := drin(a), drin(b); {
+			case da && db:
+				aus = append(aus, b)
+			case da && !db:
+				aus = append(aus, schnitt(a, b))
+			case !da && db:
+				aus = append(aus, schnitt(a, b), b)
+			}
+		}
+		return aus
+	}
+	beiX := func(x float64) func(a, b Punkt) Punkt {
+		return func(a, b Punkt) Punkt { t := (x - a.X) / (b.X - a.X); return Pt(x, a.Y+t*(b.Y-a.Y)) }
+	}
+	beiY := func(y float64) func(a, b Punkt) Punkt {
+		return func(a, b Punkt) Punkt { t := (y - a.Y) / (b.Y - a.Y); return Pt(a.X+t*(b.X-a.X), y) }
+	}
+	out := p
+	out = kante(out, func(q Punkt) bool { return q.X >= r.Min.X }, beiX(r.Min.X))
+	out = kante(out, func(q Punkt) bool { return q.X <= r.Max.X }, beiX(r.Max.X))
+	out = kante(out, func(q Punkt) bool { return q.Y >= r.Min.Y }, beiY(r.Min.Y))
+	out = kante(out, func(q Punkt) bool { return q.Y <= r.Max.Y }, beiY(r.Max.Y))
+	return out
+}

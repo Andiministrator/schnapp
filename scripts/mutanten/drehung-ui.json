@@ -652,7 +652,7 @@
     "name": "DV1 Sichtbarkeit gedreht nur über die Hülle",
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
-    "alt": "\tif x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbar(o) {",
+    "alt": "\tif x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbarMin(o, MinSichtbar/s.Abb.Zoom) {",
     "neu": "\tif false {"
   },
   {

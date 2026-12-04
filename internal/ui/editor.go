@@ -2959,12 +2959,44 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 		return // gesperrt: Rahmen ohne Griffe (Punkt 5)
 	}
 	e.zeichneDrehgriff(gtx) // über der Mitte der Oberkante, unter den Griffen (ADR-0062 Punkt 5)
+	winkel := document.WinkelVon(o)
 	for _, gr := range canvas.Griffe(o) {
-		m := fe(gr.Ort)
+		griffQuadrat(gtx, fe(gr.Ort), h, winkel)
+	}
+}
+
+// griffQuadrat zeichnet einen Griff als Quadrat der halben Seite h um m (Fensterpixel), am gedrehten Objekt um dessen
+// Winkel mitgedreht wie Rahmen und Griffpositionen (F-1396, ADR-0062 Nachtrag 4 Punkt 11); ungedreht pixelgenau wie
+// bisher.
+func griffQuadrat(gtx layout.Context, m image.Point, h int, winkel float64) {
+	if winkel == 0 {
 		q := image.Rect(m.X-h, m.Y-h, m.X+h, m.Y+h)
 		paint.FillShape(gtx.Ops, farbeText, clip.Rect(q).Op())
 		rahmen(gtx.Ops, q, gtx.Dp(1), farbeAuswahl)
+		return
 	}
+	pts := griffEcken(m, h, winkel)
+	var pfad clip.Path
+	pfad.Begin(gtx.Ops)
+	for i, p := range pts {
+		q := f32.Pt(float32(p.X), float32(p.Y))
+		if i == 0 {
+			pfad.MoveTo(q)
+		} else {
+			pfad.LineTo(q)
+		}
+	}
+	pfad.Close()
+	paint.FillShape(gtx.Ops, farbeText, clip.Outline{Path: pfad.End()}.Op())
+	umrissLinie(gtx, pts, gtx.Dp(1), farbeAuswahl)
+}
+
+// griffEcken sind die vier Ecken des um winkel (Grad, im Uhrzeigersinn) gedrehten Griffquadrats um m.
+func griffEcken(m image.Point, h int, winkel float64) []document.Punkt {
+	dr := document.NeueDrehung(winkel, document.Pt(float64(m.X), float64(m.Y)))
+	x0, y0, x1, y1 := float64(m.X-h), float64(m.Y-h), float64(m.X+h), float64(m.Y+h)
+	return []document.Punkt{dr.Gedreht(document.Pt(x0, y0)), dr.Gedreht(document.Pt(x1, y0)),
+		dr.Gedreht(document.Pt(x1, y1)), dr.Gedreht(document.Pt(x0, y1))}
 }
 
 // auswahlLinie zeichnet einen Auswahlrahmen: die grüne Linie mit einer dunklen Kontur außen, damit er auch auf grünem
