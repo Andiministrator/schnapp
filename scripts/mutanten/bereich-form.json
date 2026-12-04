@@ -236,5 +236,19 @@
     "paket": "./internal/canvas",
     "alt": "\treturn clipVieleck(pts, Rechteck{Min: Pt(ab(r.Min.X), ab(r.Min.Y)), Max: Pt(auf(r.Max.X), auf(r.Max.Y))})",
     "neu": "\t_, _ = ab, auf\n\treturn clipVieleck(pts, r)"
+  },
+  {
+    "name": "FS35 Lauf von Punkten auf der Naht nach dem direkten Nachbarn (Verify V-1)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tfor k := 2; wv == v && k < n; k++ {\n\t\t\twv = wert(pts[(i+n-k)%n])\n\t\t}\n\t\tfor k := 2; wn == v && k < n; k++ {",
+    "neu": "\t\tfor k := 2; wv == v && k < 2; k++ {\n\t\t\twv = wert(pts[(i+n-k)%n])\n\t\t}\n\t\tfor k := 2; wn == v && k < 2; k++ {"
+  },
+  {
+    "name": "FS36 Ellipse an halben Kanten ohne Zugabe (Verify V-2)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif w != math.Floor(w) {\n\t\t\tw += 0.01\n\t\t}",
+    "neu": "\t\tif w != math.Floor(w) {\n\t\t}"
   }
 ]

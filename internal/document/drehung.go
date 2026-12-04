@@ -476,7 +476,10 @@ func (d *Dokument) ObjektSichtbarMin(o Objekt, mind float64) bool {
 			if len(c) < 3 {
 				continue
 			}
-			if b := huelleDer(c); b.Breite() >= needX-1e-9 && b.Hoehe() >= needY-1e-9 {
+			// Je Abschnitt höchstens dessen eigene Ausdehnung verlangen: Ein Abschnitt schmaler als mind (Nähte bei
+			// kleinem Zoom) ist ganz gedeckt genug (Kritik K-4).
+			nx, ny := math.Min(needX, float64(x.b-x.a)), math.Min(needY, float64(y.b-y.a))
+			if b := huelleDer(c); b.Breite() >= nx-1e-9 && b.Hoehe() >= ny-1e-9 {
 				return true
 			}
 		}

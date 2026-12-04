@@ -118,9 +118,10 @@ func (s *Sitzung) StempelGroessenStufe(richtung int) bool {
 	s.aendereStil(WerkzeugStempel, func(st *Stil) { // Untergrenze mal Faktor (F-1094)
 		st.Stempelgroesse = math.Max(document.MinStempel*s.faktor(), math.Min(document.MaxSchrift, st.Stempelgroesse+schritt))
 	})
-	var neu []document.Objekt
+	var neu, alt []document.Objekt
 	for _, o := range s.gewaehlteObjekte() {
 		if v, ok := o.(document.Stempel); ok && o.Ebenenwerte().Bearbeitbar() {
+			alt = append(alt, o)
 			b := v.Bereich
 			m := b.Min.Plus(b.Max).Mal(0.5)
 			k := math.Max(document.MinStempel, math.Min(b.Breite(), b.Hoehe())+schritt) / math.Min(b.Breite(), b.Hoehe())
@@ -131,6 +132,11 @@ func (s *Sitzung) StempelGroessenStufe(richtung int) bool {
 	}
 	if len(neu) == 0 {
 		return true
+	}
+	for i := range neu { // keiner verlässt das sichtbare Bild (F-1395, Kritik K-1)
+		if !s.bleibtSichtbar(alt[i], neu[i]) {
+			return false
+		}
 	}
 	vor := s.D.Stand()
 	ok := s.D.ErsetzeMehrere(neu) == nil

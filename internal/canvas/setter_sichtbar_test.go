@@ -33,7 +33,7 @@ func TestSetterHaltenSichtbar(t *testing.T) {
 	if s.SetzeSchriftgrad(8) || s.D.Stand() != vor {
 		t.Errorf("Schriftgrad 8 angenommen")
 	}
-	if s.SetterAbgelehnt() != zahl+1 || s.Abgelehnt() != AblehnungSichtbar {
+	if s.SetterAbgelehnt() != zahl+1 || s.Abgelehnt() == AblehnungSichtbar { // gezählt, abgelehnt bleibt nicht stehen (K-6)
 		t.Errorf("Ablehnung nicht gemerkt: %d, %v", s.SetterAbgelehnt()-zahl, s.Abgelehnt())
 	}
 	if !s.SetzeSchriftgrad(30) {

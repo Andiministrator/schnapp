@@ -202,13 +202,12 @@ var errNichtSichtbar = errors.New("canvas: das Objekt verließe das sichtbare Bi
 
 // bleibtSichtbar hält für Setter der Leiste (Schrift, Schriftgrad, feste Breite, Strich, Form …) dieselbe Regel wie
 // für Verschieben, Griffe und Drehen (MinSichtbar, F-160, F-1384): Wer im sichtbaren Bild war, bleibt es. Sonst
-// merkt es die Ablehnung (AblehnungSichtbar, SetterAbgelehnt) und liefert false (F-1395, ADR-0062 Nachtrag 8).
+// zählt es die Ablehnung (SetterAbgelehnt) und liefert false (F-1395, ADR-0062 Nachträge 8 und 10).
 func (s *Sitzung) bleibtSichtbar(alt, neu document.Objekt) bool {
 	if s.drehungSichtbar(alt, neu) {
 		return true
 	}
-	s.abgelehnt = AblehnungSichtbar
-	s.setterAbgelehnt++
+	s.setterAbgelehnt++ // nur der Zähler: ein gesetztes abgelehnt bliebe für spätere Aufrufer stehen (Kritik K-6)
 	return false
 }
 

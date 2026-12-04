@@ -153,7 +153,13 @@ func EllipsenVieleck(r Rechteck) []Punkt {
 	// Jede Pixelmitte in der Ellipse liegt in r, die Deckung bleibt. Nach außen auf Hundertstel gerundet, weil Schwaerzen
 	// die Form auf Hundertstel rundet: sonst fiele eine Kante knapp hinter einer Pixelmitte vor sie.
 	ab := func(v float64) float64 { return math.Floor(v*100) / 100 }
-	auf := func(v float64) float64 { return math.Ceil(v*100) / 100 }
+	auf := func(v float64) float64 { // eine Kante, die nicht auf einer ganzen Zahl (möglicher Naht) liegt, 0,01 hinaus:
+		w := math.Ceil(v*100) / 100 // eine Pixelmitte genau auf ihr (Zoom 2, x,5) zählt zur Ellipse (Verify V-2)
+		if w != math.Floor(w) {
+			w += 0.01
+		}
+		return w
+	}
 	return clipVieleck(pts, Rechteck{Min: Pt(ab(r.Min.X), ab(r.Min.Y)), Max: Pt(auf(r.Max.X), auf(r.Max.Y))})
 }
 
@@ -226,7 +232,16 @@ func nahtEinfuegen(pts []Punkt, m abbildung, zeilen bool) []Punkt {
 		vor, p, nach := pts[(i+n-1)%n], pts[i], pts[(i+1)%n]
 		v := wert(p)
 		// Ankunft aus Richtung vor, Abfahrt in Richtung nach: liegt p auf einer Naht, unterscheiden sich beide.
-		an, ab := bild(v, wert(vor), wert(nach)), bild(v, wert(nach), wert(vor))
+		// Liegen Nachbarn ebenfalls auf v (mehrere Ecken in Folge auf der Naht), entscheiden die ersten Punkte davor
+		// bzw. danach, die nicht auf v liegen (Verify #325 Teil b V-1, F-1418).
+		wv, wn := wert(vor), wert(nach)
+		for k := 2; wv == v && k < n; k++ {
+			wv = wert(pts[(i+n-k)%n])
+		}
+		for k := 2; wn == v && k < n; k++ {
+			wn = wert(pts[(i+k)%n])
+		}
+		an, ab := bild(v, wv, wn), bild(v, wn, wv)
 		aus = append(aus, setze(p, an))
 		if ab != an {
 			aus = append(aus, setze(p, ab))

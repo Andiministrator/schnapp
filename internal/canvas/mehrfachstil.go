@@ -244,13 +244,13 @@ func (s *Sitzung) setzeMehrere(aendere func(document.Objekt) (document.Objekt, b
 			alt, neu = append(alt, o), append(neu, document.MitFesterEcke(o, n))
 		}
 	}
+	if merke != nil { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung, wie bei einem Objekt (Kritik K-5)
+		merkeWerkzeuge(alt, merke)
+	}
 	for i := range neu { // keins verlässt das sichtbare Bild, sonst geschieht nichts (F-1395)
 		if !s.bleibtSichtbar(alt[i], neu[i]) {
 			return false
 		}
-	}
-	if merke != nil {
-		merkeWerkzeuge(alt, merke)
 	}
 	if len(neu) == 0 {
 		return false
@@ -291,6 +291,10 @@ func (s *Sitzung) mehrZugSetze(f func(document.Objekt) document.Objekt, merke fu
 	neu := make([]document.Objekt, len(s.mehrZug))
 	for i, o := range s.mehrZug {
 		neu[i] = f(o)
+		// Gegen den jetzigen Stand im Zug: bleibt eins nicht sichtbar, hält der Zug am letzten Wert (F-1395, K-2).
+		if jetzt, ok := s.D.Objekt(o.Kennung()); ok && !s.bleibtSichtbar(jetzt, document.MitFesterEcke(jetzt, neu[i])) {
+			return
+		}
 	}
 	_ = s.D.ZugSetzeMehrere(neu)
 }

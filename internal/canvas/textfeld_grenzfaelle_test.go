@@ -60,10 +60,13 @@ func TestTextfeldGrenzfallKlickAufGewaehltenTextBearbeitet(t *testing.T) {
 func TestTextfeldGrenzfallFesteBreiteAmLeerenText(t *testing.T) {
 	s, _, _ := sitzung(t)
 	s.SetzeWerkzeug(WerkzeugText)
+	if !s.Seitenleiste().MehrOptionen || !s.Stil.MehrOptionen {
+		s.SchalteMehrOptionen() // „Fixed width“ steht seit #371 unter „More options“ (der Test sprang sonst stumm)
+	}
 	s.Druecken(f(20, 20), TastePrimaer)
 	s.Loslassen(f(20, 20))
 	if !s.Seitenleiste().FesteBreite || !s.KannFesteBreite() {
-		t.Skip("Kästchen am leeren Text nicht angeboten")
+		t.Fatal("Kästchen am leeren Text nicht angeboten")
 	}
 	s.SchalteFesteBreite()
 	s.Tippe("Hallo Welt")

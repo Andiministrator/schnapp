@@ -19,8 +19,9 @@ func einfarbig(w, h int, c color.NRGBA) *image.NRGBA {
 	return b
 }
 
-// Eine Form aus einem Pixel bei großem σ: Das Gewicht rundet auf 0, das Pixel bekommt das Mittel der Form (hier ihre Farbe),
-// nicht 0.
+// Eine Form aus einem Pixel bei großem σ behält ihre Farbe (normierte Faltung) und lässt das Umfeld unberührt. Das
+// Gewicht rundet dabei nicht auf 0 (gemessen: mindestens 2 bei σ ≤ MaxWeich); den Ersatzzweig erreicht dieser Test
+// nicht, er bleibt Absicherung (ADR-0063 Nachtrag 5 Punkt 2, Verify V-3).
 func TestWeichInFormErsatzmittel(t *testing.T) {
 	rot := color.NRGBA{R: 200, G: 30, B: 40, A: 255}
 	d, err := Neu(einfarbig(64, 64, rot))

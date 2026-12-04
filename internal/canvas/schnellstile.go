@@ -600,7 +600,9 @@ func (s *Sitzung) WendeSchnellstilAn(st Schnellstil) bool {
 		neu = mitSchatten(neu, g.Schatten)
 	}
 	if s.zug == zugText {
-		_ = s.zugSetzeText(neu)
+		if s.bleibtSichtbar(o, document.MitFesterEcke(o, neu)) { // wie textAendern (F-1395, Kritik K-3)
+			_ = s.zugSetzeText(neu)
+		}
 		return false
 	}
 	if document.Gleich(neu, o) {

@@ -24,8 +24,8 @@
     "name": "SR4 Zug ohne Dokument-Zug (jeder Schritt einzeln)",
     "datei": "internal/canvas/breitezug.go",
     "paket": "./internal/canvas",
-    "alt": "\t\t\t_ = s.D.ZugSetze(mitBreite(o, b))",
-    "neu": "\t\t\t_ = s.D.BrecheZugAb()\n\t\t\t_ = s.D.Ersetzen(mitBreite(o, b))\n\t\t\t_ = s.D.BeginneZug(o.Kennung())"
+    "alt": "\t\t\t\t_ = s.D.ZugSetze(n)",
+    "neu": "\t\t\t\t_ = s.D.BrecheZugAb()\n\t\t\t\t_ = s.D.Ersetzen(n)\n\t\t\t\t_ = s.D.BeginneZug(o.Kennung())"
   },
   {
     "name": "SR5 Abbruch stellt das Objekt nicht her",

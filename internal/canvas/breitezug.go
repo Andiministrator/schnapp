@@ -74,7 +74,9 @@ func (s *Sitzung) BreiteZugSetze(b float64) {
 	s.aendereZielStil(func(st *Stil) { st.Breite = b })
 	if s.breiteZugObj {
 		if o, ok := s.D.Objekt(s.Auswahl); ok {
-			_ = s.D.ZugSetze(mitBreite(o, b))
+			if n := mitBreite(o, b); s.bleibtSichtbar(o, n) { // hält am letzten sichtbaren Wert (F-1395, Kritik K-2)
+				_ = s.D.ZugSetze(n)
+			}
 		}
 	}
 }

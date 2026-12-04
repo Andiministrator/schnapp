@@ -24,15 +24,8 @@
     "name": "SV4 Ablehnung zählt nicht (F-1395)",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.setterAbgelehnt++\n",
-    "neu": "\n"
-  },
-  {
-    "name": "SV5 Ablehnung ohne Grund (F-1395)",
-    "datei": "internal/canvas/drehung.go",
-    "paket": "./internal/canvas",
-    "alt": "\ts.abgelehnt = AblehnungSichtbar\n\ts.setterAbgelehnt++",
-    "neu": "\ts.setterAbgelehnt++"
+    "alt": "\ts.setterAbgelehnt++ //",
+    "neu": "\t_ = 0 //"
   },
   {
     "name": "SV6 Unsichtbares bleibt nicht setzbar (F-1395)",
@@ -54,5 +47,47 @@
     "paket": "./internal/ui",
     "alt": "\te.setterAbgelehnt = n\n",
     "neu": "\n"
+  },
+  {
+    "name": "SV9 Stempelgröße ohne Sichtbarkeitsprüfung (Kritik K-1)",
+    "datei": "internal/canvas/stempel.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.bleibtSichtbar(alt[i], neu[i]) {\n\t\t\treturn false\n\t\t}\n\t}\n\tvor := s.D.Stand()\n\tok := s.D.ErsetzeMehrere(neu) == nil",
+    "neu": "\t\t_ = alt[i]\n\t}\n\tvor := s.D.Stand()\n\tok := s.D.ErsetzeMehrere(neu) == nil"
+  },
+  {
+    "name": "SV10 Strichregler ohne Sichtbarkeitsprüfung (Kritik K-2)",
+    "datei": "internal/canvas/breitezug.go",
+    "paket": "./internal/canvas",
+    "alt": "if n := mitBreite(o, b); s.bleibtSichtbar(o, n) {",
+    "neu": "if n := mitBreite(o, b); true {"
+  },
+  {
+    "name": "SV11 Zug über mehrere ohne Sichtbarkeitsprüfung (Kritik K-2)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "ok && !s.bleibtSichtbar(jetzt, document.MitFesterEcke(jetzt, neu[i])) {",
+    "neu": "ok && jetzt == nil {"
+  },
+  {
+    "name": "SV12 Schnellstil in der Eingabe ohne Prüfung (Kritik K-3)",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.bleibtSichtbar(o, document.MitFesterEcke(o, neu)) { // wie textAendern",
+    "neu": "\t\tif true { // wie textAendern"
+  },
+  {
+    "name": "SV13 Ablehnung setzt abgelehnt (Kritik K-6)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.setterAbgelehnt++ //",
+    "neu": "\ts.abgelehnt = AblehnungSichtbar\n\ts.setterAbgelehnt++ //"
+  },
+  {
+    "name": "SV14 Werkzeugstil mehrerer bei Ablehnung nicht gemerkt (Kritik K-5)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif merke != nil { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung",
+    "neu": "\tif merke != nil && false { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung"
   }
 ]

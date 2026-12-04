@@ -24,8 +24,8 @@
     "name": "GV4 Mindestmaß nur in x (F-1397)",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "b.Breite() >= needX-1e-9 && b.Hoehe() >= needY-1e-9",
-    "neu": "b.Breite() >= needX-1e-9 && needY == needY"
+    "alt": "b.Breite() >= nx-1e-9 && b.Hoehe() >= ny-1e-9",
+    "neu": "b.Breite() >= nx-1e-9 && ny == ny"
   },
   {
     "name": "GV5 Mindestmaß ohne eigene Ausdehnung (F-1397)",
@@ -33,5 +33,12 @@
     "paket": "./internal/canvas",
     "alt": "needX, needY := math.Min(mind, k.Breite()), math.Min(mind, k.Hoehe())",
     "neu": "needX, needY := mind, mind"
+  },
+  {
+    "name": "GV6 Mindestmaß über schmalen Abschnitten (Kritik K-4)",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "nx, ny := math.Min(needX, float64(x.b-x.a)), math.Min(needY, float64(y.b-y.a))",
+    "neu": "nx, ny := needX, needY + 0*float64(x.b-x.a+y.b-y.a)"
   }
 ]
