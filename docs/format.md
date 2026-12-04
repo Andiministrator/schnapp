@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 12**
+**Format version: 13**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -145,7 +145,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1` to `12` (version `12` only adds the attribute `s:flaeche` of the freehand stroke, 8.9; version `11` only adds the attribute `s:drehung` of box, text, step number and stamp, 8.12; version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `13` (version `13` only adds the object type `vieleck`, 8.13; version `12` only adds the attribute `s:flaeche` of the freehand stroke, 8.9; version `11` only adds the attribute `s:drehung` of box, text, step number and stamp, 8.12; version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -769,13 +769,37 @@ the body, so it still points at `s:spitze`. A layer shadow (8.5) is not turned: 
 
 A value that is not a number, not finite or outside `-180 < value <= 180` makes the file damaged; a valid value with
 more than two decimals is rounded to 1/100 degree. On a box with `s:aussen="true"` the attribute has no effect. Arrows,
-highlighters and freehand strokes have no angle: they are rotated by rotating their points.
+highlighters, freehand strokes and polygons have no angle: they are rotated by rotating their points.
 
 The attribute exists from format version 11 on: in a file with `s:format` below `"11"` it is unknown content and is
 ignored (section 11, rule 3); a writer emits `s:format="11"` if any object carries one (section 12), so that an older
 reader reports the file as newer instead of showing the object unrotated. Informative: the presentation keeps the data
 on the object element and draws the unrotated object inside a child `g` with `transform="rotate(W CX CY)"` (a rotated
 box becomes a `g` holding that group); a text stays a `text` element. Example: `testdata/format/rotation`.
+
+### 8.13 `"vieleck"` polygon (format version 13)
+
+A polygon is a closed shape of corners in original pixels, with a fill and a stroke.
+
+| Attribute | Value |
+|---|---|
+| `s:ecken` | REQUIRED. 3 to 1024 corners `x,y`, written like `s:punkte` of the freehand stroke (8.9): the first corner absolute, every further one the offset from its predecessor; a reader adds the offsets and rounds every corner to 1/100 pixel. The last corner is joined to the first. At least 3 different corners after rounding |
+| `s:strich` | REQUIRED. Stroke colour and width as for the arrow (8.1); width `0` or a transparent colour: no stroke |
+| `s:strichart` | OPTIONAL, as in 8.8 (the pattern runs side by side from corner to corner, with half a dash or a dot at every corner, like the square box) |
+| `s:fuellung` | REQUIRED. Fill colour `#RRGGBBAA` (5.2); alpha `00`: no fill |
+
+The fill covers the inside by the non-zero winding rule (the sides may cross). The stroke is centred on the sides and
+has mitred corners; where the mitre would reach more than 4 times half the stroke width beyond the corner (the SVG
+`stroke-miterlimit` default), the corner is bevelled. Every pixel of the stroke is covered once. Layer attributes (8.5)
+apply; a polygon has no `s:rand` (8.11) and no `s:drehung` (8.12): it is rotated by rotating its corners.
+
+The object type exists from format version 13 on: in a file with `s:format` below `"13"` it is an unknown object type
+(8.6), and the file is damaged; a writer emits `s:format="13"` if the document contains one (section 12). Fewer than 3
+or more than 1024 corners, an entry that does not parse, a sum that is not finite or outside `max_coordinate` (section
+10), or fewer than 3 different corners after rounding make the file damaged. The corners of all polygons count
+towards `max_freehand_total` (section 10). Informative: the presentation is a `path` with the same numbers as
+`s:ecken` (`M`, then `l` with the offsets, closed with `Z`), `fill-rule="nonzero"`, `stroke-linejoin="miter"` and
+`stroke-miterlimit="4"`. Example: `testdata/format/polygon`.
 
 ## 9. Redaction
 
@@ -813,7 +837,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 12 | highest value of `s:format` read and written by this version (`12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 13 | highest value of `s:format` read and written by this version (`13` only with a `vieleck`, 8.13; `12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -834,7 +858,8 @@ value here and to the code must happen in the same commit.
 | `max_font_size` | 4096 | largest `s:grad` and `s:radius` |
 | `max_number` | 1000000 | largest `s:wert` |
 | `max_freehand_points` | 4096 | most points of one `freihand` (8.9) |
-| `max_freehand_total` | 1048576 | most points of all `freihand` objects of one file; a reader MUST count them before allocating the list of a stroke |
+| `max_polygon_corners` | 1024 | most corners of one `vieleck` (8.13) |
+| `max_freehand_total` | 1048576 | most points of all `freihand` objects and corners of all `vieleck` objects of one file; a reader MUST count them before allocating the list of a stroke |
 | `min_stamp_side` | 4 | smallest width and height of a `stempel` area (8.10) |
 | `max_stamp_name_bytes` | 64 | longest `s:zeichen` (8.10) |
 | `min_scale` | 10 | smallest `s:skala` in percent (7.5) |
@@ -880,7 +905,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="12"` if and only if a `freihand` carries
+7. Write the lowest format version that carries the content: `s:format="13"` if and only if the document contains a
+   `vieleck` (8.13); otherwise `s:format="12"` if and only if a `freihand` carries
    `s:flaeche="true"` (8.9); otherwise `s:format="11"` if and only if an object carries
    `s:drehung` other than `0` (8.12); otherwise `s:format="10"` if and only if an object carries
    `s:rand` (8.11); otherwise `s:format="9"` if and only if a text has `s:umbruch`
@@ -945,6 +971,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
 | `border` | format version 10: a curved arrow with a white outline of automatic width, a dashed line with a translucent black outline 3 pixels wide, a text label with a yellow outline and a step number with a dark outline (`s:rand`, 8.11) |
+| `polygon` | format version 13: a red polygon with a translucent blue fill and a sharp corner that is bevelled, and a dotted outline without fill (`vieleck`, 8.13) |
 | `freehand-area` | format version 12: a white closed area drawn as a lasso cover (`s:flaeche="true"`, 8.9) over a blue freehand stroke |
 | `rotation` | format version 11: a box rotated by 30 degrees, an ellipse by -45, a text label by 90 with a callout tip that stays in place, a step number by 15 and a stamp by -120 (`s:drehung`, 8.12) |
 | `text-wrap` | format version 9: a text field 120 pixels wide (`s:umbruch`, 8.3) whose sentence wraps into several lines, centred in the field, on a label spanning the whole width |

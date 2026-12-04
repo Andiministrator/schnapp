@@ -77,3 +77,58 @@ zugleich, dazu genaue Ecken (nicht geglättet) und einen Griff je Ecke.
 - Die Werkzeugleiste bekommt in der Gruppe „Form“ eine dritte Variante; Menü Werkzeuge und F1-Übersicht wachsen um eine
   Zeile (die Übersicht muss weiter ins Startfenster 1200×800 passen).
 - Drehbücher mit festen Koordinaten in der ausgeklappten Werkzeugleiste unterhalb der Gruppe „Form“ sind nachzuziehen.
+
+## Nachtrag 1 (04.12.2026, umgesetzt): Festlegungen bei der Umsetzung
+
+Was die Entscheidung offen ließ, ist so entschieden (Claude Opus 5.5, Karte #437):
+
+1. **Ort der Rechnung.** `internal/document/vieleck.go` trägt schon die Vielecke der Bereiche in Form (Windungszahl,
+   Zeilen); das Objekt steht in `internal/document/vieleckobjekt.go` und teilt sich mit ihnen `VieleckEnthaelt` und
+   `VieleckHuelle`. Den Strich zerlegt der Renderer (`render.ZerlegeVieleck`), die Gehrung legt `document` fest
+   (`VieleckGehrungsGrenze` = 4, `VieleckGehrung`): Grenzen und Zeichnen fragen dieselbe Zahl.
+2. **Eckiger Strich.** `render.zerlegeLinieMit(…, eckig)` setzt an jedes Gelenk statt des Fächers die Gehrung als
+   Viereck (Punkt, beide äußeren Enden, Spitze), über dem Grenzwert bzw. an einer Kehrtwende die Abschrägung als
+   Dreieck; die Sechsecke der Seiten bleiben, die Teile überlappen so wenig wie beim runden Strich (bewusste Grenze:
+   gefaltete Gelenke wie F-814). Die Suche nach Bereichen über Nähten reicht 4 halbe Breiten + 1 px weit (`Suche`), so
+   weit wie eine Spitze. Die Grenzen sind genau: Ecken plus Gehrungspunkte, ohne Strich die Hülle der Ecken.
+3. **Strichart.** `document.VieleckAbschnitte` teilt je Seite wie der eckige Rahmen (`rahmenMuster`: halber Strich
+   bzw. Punkt an jeder Ecke, Striche über eine Ecke als ein Linienzug); diese Linienzüge bekommen dieselbe Gehrung.
+   Über `MaxMusterStuecke` wird der Strich voll gezeichnet. Der SVG-Export schreibt die Stücke mit
+   `stroke-linejoin="miter"` und `stroke-miterlimit="4"` (`musterSVGMit`).
+4. **Format.** `s:ecken` hat die Schreibweise von `s:punkte` der Freihand (erster Punkt absolut, die übrigen als
+   Abstand in Hundertsteln; ein Leser `punkteZahl` mit 3 bis 1024); `s:fuellung` ist Pflicht wie beim Kasten.
+   FormatVersion **13** (`versionVieleck`, `internal/fileformat/vieleck.go`), docs/format.md §8.13, Konstante
+   `max_polygon_corners`, Beispiel `testdata/format/polygon`. Darstellung ein `path` mit denselben Zahlen und `Z`.
+5. **Form im Aufbau.** Sie gehört der Sitzung (`canvas.vieleckAufbau` in `internal/canvas/vieleck.go`), nicht dem
+   Dokument: kein Zug, kein Schritt. Eine Ecke entsteht beim Loslassen (auch nach Ziehen); dieselbe Lage zweimal
+   hintereinander zählt einmal. **Rücktaste und Rückgängig** nehmen die letzte Ecke weg, ohne Ecke endet der Aufbau
+   (Rückgängig wirkt also wie beim offenen Rahmen des Zuschneidens zuerst auf den Aufbau). **Esc** verwirft ihn als
+   Stufe nach einem laufenden Zug und vor Rahmen, Bereich und Auswahl; das Werkzeug bleibt.
+6. **Schließen.** Klick auf die erste Ecke: Abstand des Fensterpunkts beim Loslassen (bzw. des letzten Ziehens) zur
+   ersten Ecke höchstens `FangWeite`, ab drei verschiedenen Ecken. Doppelklick: die Oberfläche meldet den zweiten
+   Druck als Doppelklick, die Ecke hat der erste Klick gesetzt. Enter, Werkzeugwechsel und jeder Weg über
+   `TextBestaetigen` (Speichern, Kopieren, Export, Kontextmenü …) schließen; unter drei verschiedenen Ecken verwerfen
+   letztere die Form, Enter und Doppelklick tun dann nichts.
+7. **Mindestgröße.** Verworfen wird eine geschlossene Form nur, wenn ihr Rahmen in der Ansicht in **beiden**
+   Richtungen kleiner als `MinObjekt` Fensterpixel ist; eine lange, flache Form bleibt (der Kasten verlangt beide
+   Seiten, ein Vieleck ist auch als schmaler Keil sinnvoll).
+8. **Einrasten und Umschalt.** Jede neue Ecke rastet an Objekten und Bild wie ein Pfeilende (`rastePunkt`), nicht an
+   den eigenen Ecken im Aufbau; Umschalt geht vor (45°-Raster in der Ansicht, entlang der Richtung im Bild gekürzt) und
+   rastet nicht ein. Hilfslinien zeigt nur ein gezogener Druck, nicht die Gummilinie.
+9. **Gummilinie und Vorschau.** Zeigerbewegungen ohne Druck setzen den Zeigerort (`VieleckZeiger`, mit Umschalt und
+   Alt); ab drei Ecken zeichnet der Editor die Form geschlossen und gefüllt mit dem Stil des Werkzeugs, mit zwei Ecken
+   den Strich der ersten Seite, ohne Schatten und ohne Schnitt an Nähten; die gesetzten Ecken als kleine Quadrate, die
+   erste ab drei Ecken als Rahmen in der Fangweite.
+10. **Grenze der Punkte.** Die Ecken aller Vielecke zählen zu `MaxFreihandGesamt` (`FreihandPunkteGesamt`) und zum
+    Speicherbedarf. Das Werkzeug meldet `AblehnungFreihand`, wenn keine drei Plätze frei sind, und setzt keine Ecke
+    über `min(MaxVieleckEcken, FreihandPlatz)`.
+11. **Drehen.** Über die Ecken um die Mitte ihrer Hülle, nicht um die Mitte der Grenzen (die Gehrung macht diese
+    schief; vier Drehungen um 90° kämen sonst nicht zurück). Um einen gemeinsamen Punkt wie Pfeil und Freihand.
+12. **Leiste und Stile.** Werkzeug, Stil (`[polygon]`, Schlüssel wie die Ellipse), Farbpaar, Farbzeilen „Rand“ und
+    „Füllung“, Strichstärke, Strichart, Schatten und Schnellstile (eingebaut die des Kastens, Kachel als Fünfeck) wie
+    beim Kasten; kein Eckradius, kein Rand nach ADR-0021 Nachtrag 31, kein Feld Drehung. Ebenenname „Polygon“ bzw.
+    „Vieleck“ aus dem Namen des Werkzeugs.
+13. **Ohne Fenster.** `--annotate`/MCP `polygon`: `color` darf `none` sein; die Ecken müssen nach dem Runden auf
+    Hundertstel drei verschiedene sein. Das MCP-Schema begrenzt `points` beim Typ `polygon` auf 3 bis 1024.
+14. **Offen** (eigene Karten): Ecken einfügen und löschen, Einrasten an den eigenen Ecken im Aufbau, Hilfslinien an
+    der Gummilinie, Echtlauf mit Doppelklick am echten Zeigegerät.
