@@ -3168,3 +3168,6 @@ msgstr "Bereich aufziehen. Umschalt: Quadrat bzw. Kreis. Dann kopieren, ausschne
 
 msgid "Select / area"
 msgstr "Auswählen / Bereich"
+
+msgid "Could not copy: the image has too many or too large annotations. Remove some first."
+msgstr "Kopieren nicht möglich: Das Bild hat zu viele oder zu große Beschriftungen. Bitte zuerst einige entfernen."

@@ -90,6 +90,7 @@ type bereichZustand struct {
 // an. Ein anderer Bereich, eine andere Art, Rückgängig oder jede andere Änderung geben sie wieder frei.
 type bereichGetan struct {
 	art   bereichHandlung
+	auch  bereichHandlung // gewollte Art, wenn statt ihrer geschwärzt wurde (zu schmal, F-1411); sonst bereichKeine
 	b     Bereich
 	stand uint64
 }
@@ -111,14 +112,20 @@ func schwaerzHandlung(art SchwaerzArt) bereichHandlung {
 // bereichSchonGetan meldet, ob h zuletzt genau an b geschah und sich das Dokument seither nicht geändert hat.
 func (s *Sitzung) bereichSchonGetan(h bereichHandlung, b Bereich) bool {
 	g := s.ber.getan
-	return g.art == h && g.b == b && g.stand == s.D.Stand()
+	return h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()
 }
 
 // merkeBereichGetan merkt h an b mit dem jetzigen Stand, wenn b der stehende Bereich ist (beim Ausschneiden kann er
 // inzwischen ein anderer sein).
 func (s *Sitzung) merkeBereichGetan(h bereichHandlung, b Bereich) {
+	s.merkeBereichGetanAuch(h, bereichKeine, b)
+}
+
+// merkeBereichGetanAuch merkt wie merkeBereichGetan die ausgeführte Handlung h und dazu die gewollte auch, an deren
+// Stelle h trat (Ersatz-Schwärzung, F-1411): Beide wiederholen sich am selben Bereich und Stand nicht.
+func (s *Sitzung) merkeBereichGetanAuch(h, auch bereichHandlung, b Bereich) {
 	if s.ber.steht && s.ber.b == b {
-		s.ber.getan = bereichGetan{art: h, b: b, stand: s.D.Stand()}
+		s.ber.getan = bereichGetan{art: h, auch: auch, b: b, stand: s.D.Stand()}
 	}
 }
 
@@ -398,7 +405,13 @@ func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
 	}
 	s.merkeAenderung(vor)
 	if s.D.Stand() != vor {
-		s.merkeBereichGetan(schwaerzHandlung(art), b)
+		// Gemerkt wird die ausgeführte Art: Wurde statt Verpixeln oder Weichzeichnen geschwärzt (zu schmal), ist ein
+		// folgendes Schwärzen dieselbe Handlung (F-1411); die gewollte Art bleibt ebenso gesperrt.
+		if ersatz {
+			s.merkeBereichGetanAuch(schwaerzHandlung(SchwaerzSchwarz), schwaerzHandlung(art), b)
+		} else {
+			s.merkeBereichGetan(schwaerzHandlung(art), b)
+		}
 	}
 	return BereichGeht
 }

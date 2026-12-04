@@ -1183,12 +1183,26 @@ type kopierErgebnis struct {
 // Fenster. Kann auch Gio das Bild nicht anbieten, ersetzt die Ereignisschleife die Meldung (zwischenablageFehlt, F-177).
 // Kopieren geht auch während eines Speicherns (F-285): Es ändert nichts am Dokument, und während des Speicherns läuft
 // kein Zug. Schließen und Zerstören warten auf ein laufendes Kopieren (F-281).
+// kopierBudgetPasst prüft vor dem Rendern einer Kopie (Bild oder Bereich) das Rechenbudget wie Export und Drucken
+// (F-1404); darüber meldet es und liefert false, außer mit --ignore-limit geöffnet.
+func (e *editor) kopierBudgetPasst() bool {
+	if err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {
+		diagnoseEditor("Kopieren: %v", err)
+		e.melde(i18n.T("Could not copy: the image has too many or too large annotations. Remove some first."), true)
+		return false
+	}
+	return true
+}
+
 func (e *editor) kopieren(gtx layout.Context) {
 	if e.kopierLaeuft {
 		e.melde(i18n.T("Copying is already in progress."), false)
 		return
 	}
 	e.s.RahmenUebernehmen() // Kopieren übernimmt einen offenen Rahmen wie Speichern (ADR-0023 Nachtrag 23 Punkt 4, Kritik K-2)
+	if !e.kopierBudgetPasst() {
+		return
+	}
 	abzug, err := e.s.D.Abzug()
 	if err != nil {
 		e.melde(i18n.T("Could not copy: finish the current action first."), true)

@@ -140,3 +140,19 @@ Kontextmenü, Zwischenablage). Was die Entscheidung offen ließ:
    Bildeffekten und Skala, Vorabprüfung beim Ausschneiden); Mutanten BR25–BR33 und BU21–BU23, zu den Punkten 1 bis 3
    BR34–BR41 und BU24–BU27.
 5. **Zählung (F-1410):** Die Werkzeugleiste hat siebzehn Knöpfe (die Sprechblase hat seit #320 keinen eigenen).
+
+## Nachtrag 3 (04.12.2026): Offene Befunde aus der Nacharbeit (F-1404, F-1411, F-1412)
+
+1. **Ersatz-Schwärzung (F-1411):** Ist der Bereich zu schmal zum Verpixeln oder Weichzeichnen, wird geschwärzt
+   (Nachtrag 1). Gemerkt wird seitdem die ausgeführte Handlung „Schwärzen“ und dazu die gewollte Art
+   (`bereichGetan.auch`): Ein folgendes B und eine Wiederholung von P bzw. U am selben Bereich und Stand legen keinen
+   weiteren Schritt an. Nach einem echten Verpixeln bleibt Schwärzen frei (eine andere Handlung).
+2. **Kopie und Budget (F-1404):** Bereich kopieren und ausschneiden prüfen vor dem Rendern das Rechenbudget wie Export
+   und Drucken (`editor.kopierBudgetPasst` über `pruefeBudget`); darüber sagt die Fußzeile „Could not copy: the image
+   has too many or too large annotations. Remove some first.“, mit `--ignore-limit` geöffnet wird trotzdem kopiert.
+   Dasselbe gilt seitdem für „Copy image“ (Strg+C ohne Auswahl, Strg+Umschalt+C), das bisher ebenfalls ohne Prüfung
+   renderte. Ausschneiden schneidet über dem Budget nichts.
+3. **Naht (F-1412):** Schwärzen am Bereich über einer Stauch-Naht schwärzt im Original auch den verborgenen Streifen
+   zwischen den sichtbaren Teilen (wie das Werkzeug Schwärzen, ADR-0059 Nachtrag 2 Punkt 1); ein Pixeltest hält es
+   für Spalten- und Zeilenstreifen fest (`TestBereichSchwaerzenUeberNaht`).
+4. **Mutanten:** BR42–BR44, BU28–BU30; BR39–BR41 auf das neue Muster von `bereichSchonGetan` nachgezogen.

@@ -479,22 +479,22 @@
     "name": "BR39 Sperre der Wiederholung übersteht Rückgängig (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn g.art == h && g.b == b"
+    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b"
   },
   {
     "name": "BR40 Sperre der Wiederholung gilt für jeden Bereich (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn g.art == h && g.stand == s.D.Stand()"
+    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.stand == s.D.Stand()"
   },
   {
     "name": "BR41 Sperre der Wiederholung gilt für jede Art (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn g.art == h && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn g.art != bereichKeine && g.b == b && g.stand == s.D.Stand()"
+    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
+    "neu": "\treturn h != bereichKeine && g.art != bereichKeine && g.b == b && g.stand == s.D.Stand()"
   },
   {
     "name": "BU24 Sperre ohne Meldung (F-1409)",
@@ -523,5 +523,47 @@
     "paket": "./internal/ui",
     "alt": "\t\te.bereichOder(menueEintrag{akt: aktTextKopieren,",
     "neu": "\t\t(menueEintrag{akt: aktTextKopieren,"
+  },
+  {
+    "name": "BR42 Ersatz-Schwärzung merkt die gewollte Art (F-1411)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\ts.merkeBereichGetanAuch(schwaerzHandlung(SchwaerzSchwarz), schwaerzHandlung(art), b)",
+    "neu": "\t\t\ts.merkeBereichGetanAuch(schwaerzHandlung(art), bereichKeine, b)"
+  },
+  {
+    "name": "BR43 Ersatz sperrt die gewollte Art nicht (F-1411)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "(g.art == h || g.auch == h)",
+    "neu": "(g.art == h)"
+  },
+  {
+    "name": "BR44 Schwärzen über der Naht lässt den Streifen aus (F-1412)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)",
+    "neu": "\tpx, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)\n\tif st := s.D.Streifen(); len(st) > 0 {\n\t\tpx = px.Intersect(image.Rect(0, 0, st[0].Von, 1<<20))\n\t}"
+  },
+  {
+    "name": "BU28 Bereich kopieren ohne Budgetprüfung (F-1404)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.kopierBudgetPasst() {\n\t\treturn\n\t}\n\tabzug, err := e.s.D.Abzug()",
+    "neu": "\tabzug, err := e.s.D.Abzug()"
+  },
+  {
+    "name": "BU29 Bild kopieren ohne Budgetprüfung (F-1404)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.kopierBudgetPasst() {\n\t\treturn\n\t}\n\tabzug, err := e.s.D.Abzug()\n\tif err != nil {\n\t\te.melde(i18n.T(\"Could not copy: finish the current action first.\"), true)\n\t\treturn\n\t}\n\te.kopierLaeuft, e.kopierStart, e.kopierStand = true, time.Now(), e.s.D.Stand()\n\te.melde(",
+    "neu": "\tabzug, err := e.s.D.Abzug()\n\tif err != nil {\n\t\te.melde(i18n.T(\"Could not copy: finish the current action first.\"), true)\n\t\treturn\n\t}\n\te.kopierLaeuft, e.kopierStart, e.kopierStand = true, time.Now(), e.s.D.Stand()\n\te.melde("
+  },
+  {
+    "name": "BU30 --ignore-limit kopiert über dem Budget nicht (F-1404)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {\n\t\tdiagnoseEditor(\"Kopieren: %v\", err)",
+    "neu": "\tif err := pruefeBudget(e.s.D); err != nil {\n\t\tdiagnoseEditor(\"Kopieren: %v\", err)"
   }
 ]

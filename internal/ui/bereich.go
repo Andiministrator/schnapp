@@ -263,6 +263,9 @@ func (e *editor) bereichKopieren(ausschneiden bool) {
 			return
 		}
 	}
+	if !e.kopierBudgetPasst() {
+		return
+	}
 	abzug, err := e.s.D.Abzug()
 	if err != nil {
 		e.melde(i18n.T("Could not copy: finish the current action first."), true)
