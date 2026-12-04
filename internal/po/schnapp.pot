@@ -1323,10 +1323,6 @@ msgid "Select an object to rotate it."
 msgstr ""
 
 #: internal/ui/drehung.go
-msgid "Select a single object to rotate it."
-msgstr ""
-
-#: internal/ui/drehung.go
 msgid "Magnifiers and spotlights cannot be rotated."
 msgstr ""
 

@@ -35,20 +35,6 @@
     "neu": "aussen := document.Pt(0*w, -1)"
   },
   {
-    "name": "DC6 Menü dreht auch mehrere gewählte",
-    "datei": "internal/canvas/drehung.go",
-    "paket": "./internal/canvas",
-    "alt": "\tcase s.AnzahlGewaehlt() > 1:\n\t\treturn DrehGrundMehrere",
-    "neu": "\tcase false:\n\t\treturn DrehGrundMehrere"
-  },
-  {
-    "name": "DC7 Drehgriff auch bei mehreren gewählten",
-    "datei": "internal/canvas/drehung.go",
-    "paket": "./internal/canvas",
-    "alt": "ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {",
-    "neu": "ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() < 1 {"
-  },
-  {
     "name": "DC8 Größen-Zeiger dreht nicht mit",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
@@ -59,8 +45,8 @@
     "name": "DC9 Zurücksetzen auch bei 0°",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "return s.KannDrehungSetzen() && ok && document.WinkelVon(o) != 0",
-    "neu": "return s.KannDrehungSetzen() && ok && o != nil"
+    "alt": "\t\tif document.WinkelVon(o) != 0 {\n\t\t\treturn true",
+    "neu": "\t\tif o != nil {\n\t\t\treturn true"
   },
   {
     "name": "DC10 Feld der Leiste wirkt auch bei mehreren",
@@ -157,15 +143,15 @@
     "name": "DD2 Biegepunkt des Pfeils dreht nicht",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
-    "neu": "dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
+    "alt": "\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
+    "neu": "\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
   },
   {
     "name": "DD3 Freihand gedreht nicht auf Hundertstel",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
-    "neu": "\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
+    "alt": "mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
+    "neu": "mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
   },
   {
     "name": "DE1 Editor zeichnet gedrehte Objekte ungedreht",
@@ -258,16 +244,8 @@
     "name": "DH2 Drehen bestätigt die Texteingabe nicht",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.zug == zugText {\n\t\ts.textBestaetigen()\n\t}\n\to, ok := s.D.Objekt(s.Auswahl)\n\tif !ok {\n\t\treturn false // ein leerer",
-    "neu": "\to, ok := s.D.Objekt(s.Auswahl)\n\tif !ok {\n\t\treturn false // ein leerer"
-  },
-  {
-    "name": "DH3 Text in der Eingabe gedreht gezeichnet",
-    "datei": "internal/ui/editor.go",
-    "paket": "./internal/ui",
-    "alt": "\t\to = document.Lokal(o)\n\t}\n\tif p := o.Ebenenwerte().Deckkraft()",
-    "neu": "\t\t_ = t\n\t}\n\tif p := o.Ebenenwerte().Deckkraft()",
-    "timeout": "20m"
+    "alt": "\tif s.zug == zugText {\n\t\ts.textBestaetigen()\n\t}\n\tif s.AnzahlGewaehlt() > 1 {\n\t\treturn s.dreheMehrere(delta)",
+    "neu": "\tif s.AnzahlGewaehlt() > 1 {\n\t\treturn s.dreheMehrere(delta)"
   },
   {
     "name": "DH4 Drehrahmen des Texts ohne Hülle",
@@ -318,14 +296,6 @@
     "paket": "./internal/ui",
     "alt": "\t\tif f.Dreht {",
     "neu": "\t\tif false && f.Dreht {",
-    "timeout": "20m"
-  },
-  {
-    "name": "DH11 gedrehter Rahmen auch in der Texteingabe",
-    "datei": "internal/ui/drehung.go",
-    "paket": "./internal/ui",
-    "alt": "\tif e.inEingabe(o) {\n\t\treturn nil, false\n\t}\n\tecken",
-    "neu": "\tecken",
     "timeout": "20m"
   },
   {
@@ -461,14 +431,6 @@
     "timeout": "20m"
   },
   {
-    "name": "DX18 Auswahl in der Eingabe am gedrehten Text",
-    "datei": "internal/ui/editor.go",
-    "paket": "./internal/ui",
-    "alt": "\to = e.auswahlZiel(o) // ein gedrehter Text in der Eingabe",
-    "neu": "\t// ein gedrehter Text in der Eingabe",
-    "timeout": "20m"
-  },
-  {
     "name": "DX19 Hervorhebung der Ebenenliste ungedreht",
     "datei": "internal/ui/ebenen.go",
     "paket": "./internal/ui",
@@ -511,5 +473,244 @@
     "paket": "./internal/canvas",
     "alt": "\td := dr.Gedreht(m).Minus(m)",
     "neu": "\td := m.Minus(m)"
+  },
+  {
+    "name": "DM1 Winkel-Objekte drehen um die gemeinsame Mitte ohne neue Lage",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\treturn verschobenMitWinkel(neu, d), true",
+    "neu": "\t\treturn neu, true"
+  },
+  {
+    "name": "DM2 Biegepunkt dreht nicht um die gemeinsame Mitte",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
+    "neu": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
+  },
+  {
+    "name": "DM3 Freihand um die gemeinsame Mitte nicht auf Hundertstel",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
+    "neu": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
+  },
+  {
+    "name": "DM4 Lage wandert in Gegenrichtung",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "d := NeueDrehung(NormDrehung(WinkelVon(neu)-WinkelVon(o)), m).Gedreht(c).Minus(c)",
+    "neu": "d := NeueDrehung(NormDrehung(WinkelVon(neu)-WinkelVon(o)), c).Gedreht(m).Minus(m)"
+  },
+  {
+    "name": "DM5 nur Lupen gewählt: Drehen nicht grau",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif len(s.drehObjekte()) == 0 {\n\t\t\treturn DrehGrundArt",
+    "neu": "\t\tif false {\n\t\t\treturn DrehGrundArt"
+  },
+  {
+    "name": "DM6 Lupe zählt zur gemeinsamen Mitte",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif document.DrehartVon(o) != document.DrehtNicht {\n\t\t\tr = append(r, o)",
+    "neu": "\t\tif true {\n\t\t\tr = append(r, o)"
+  },
+  {
+    "name": "DM7 Menü dreht bei mehreren nur die Hauptauswahl um ihre Mitte",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.AnzahlGewaehlt() > 1 {\n\t\treturn s.dreheMehrere(delta)",
+    "neu": "\tif false {\n\t\treturn s.dreheMehrere(delta)"
+  },
+  {
+    "name": "DM8 gemeinsames Drehen ohne Prüfung des sichtbaren Bilds",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.drehungSichtbar(o, n) {\n\t\t\treturn nil, false",
+    "neu": "\t\tif false {\n\t\t\treturn nil, false"
+  },
+  {
+    "name": "DM9 Feld bei mehreren setzt nur das erste",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tfor _, o := range s.drehTraeger() {\n\t\tn := o",
+    "neu": "\tfor _, o := range s.drehTraeger()[:1] {\n\t\tn := o"
+  },
+  {
+    "name": "DM10 Feld bei mehreren dreht relativ um die gemeinsame Mitte",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.AnzahlGewaehlt() > 1 {\n\t\treturn s.setzeDrehungMehrere(w)",
+    "neu": "\tif false {\n\t\treturn s.setzeDrehungMehrere(w)"
+  },
+  {
+    "name": "DM11 kein Drehgriff bei mehreren",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif len(os) == 0 {\n\t\t\treturn document.Rechteck{}, document.Drehung{}, false\n\t\t}\n\t\tr, m := drehRahmenMehrerer(os)",
+    "neu": "\t\tif len(os) >= 0 {\n\t\t\treturn document.Rechteck{}, document.Drehung{}, false\n\t\t}\n\t\tr, m := drehRahmenMehrerer(os)"
+  },
+  {
+    "name": "DM12 Drehgriff und Rahmen drehen im Zug nicht mit",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "document.NeueDrehung(s.drehWinkel, s.drehMehr.mitte), true",
+    "neu": "document.NeueDrehung(0, s.drehMehr.mitte), true"
+  },
+  {
+    "name": "DM13 Drehgriff mehrerer rastet nicht ein",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "w := document.NormDrehung(s.drehRasten(winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(z.mitte))) - s.drehStart))",
+    "neu": "w := document.NormDrehung(winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(z.mitte))) - s.drehStart)"
+  },
+  {
+    "name": "DM14 Drehgriff mehrerer hält nicht im sichtbaren Bild",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tneu, ok := s.gedrehtUm(z.start, w, z.mitte)\n\tif !ok {\n\t\treturn\n\t}",
+    "neu": "\tneu, ok := s.gedrehtUm(z.start, w, z.mitte)\n\tif !ok {\n\t\tneu = z.start\n\t}"
+  },
+  {
+    "name": "DM15 gemeinsamer Rahmen auch bei einem einzelnen Objekt",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.AnzahlGewaehlt() < 2 && !(s.zug == zugDrehen && s.drehMehr != nil) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "DM16 gemeinsamer Rahmen nicht gezeichnet",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.zeichneRahmenMehrerer(gtx) // gemeinsamer Rahmen",
+    "neu": "\t// gemeinsamer Rahmen",
+    "timeout": "20m"
+  },
+  {
+    "name": "DM17 Zurücksetzen bei mehreren um die gemeinsame Mitte",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif d := w - document.WinkelVon(o); d != 0 {\n\t\t\tn, _ = document.DreheUm(o, d)",
+    "neu": "\t\tif d := w - document.WinkelVon(o); d != 0 {\n\t\t\t_, m := drehRahmenMehrerer(s.drehTraeger())\n\t\t\tn, _ = document.DreheUmPunkt(o, d, m)"
+  },
+  {
+    "name": "DI1 gedrehter Text in der Eingabe ohne feste Ecke",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tneu = document.MitFesterEcke(alt, neu)",
+    "neu": "\t\t\t_ = alt"
+  },
+  {
+    "name": "DI2 Tippen ohne feste Ecke",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn s.zugSetzeText(t) == nil",
+    "neu": "\treturn s.D.ZugSetze(t) == nil"
+  },
+  {
+    "name": "DI3 Schriftgrad in der Eingabe ohne feste Ecke",
+    "datei": "internal/canvas/textstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif eingabe {\n\t\t_ = s.zugSetzeText(neu)",
+    "neu": "\tif eingabe {\n\t\t_ = s.D.ZugSetze(neu)"
+  },
+  {
+    "name": "DI4 Text in der Eingabe ungedreht gezeichnet",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt",
+    "neu": "\tif t, ok := e.s.TextObjekt(); ok && t.ID == o.Kennung() && !vorschau {\n\t\to = document.Lokal(o)\n\t}\n\te.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt",
+    "timeout": "20m"
+  },
+  {
+    "name": "DI5 kein gedrehter Rahmen in der Eingabe",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\tecken, ok := canvas.AuswahlUmriss(o)\n\tif !ok {\n\t\treturn nil, false\n\t}\n\treturn e.eckenNachAussen",
+    "neu": "\tif t, ein := e.s.TextObjekt(); ein && t.ID == o.Kennung() {\n\t\treturn nil, false\n\t}\n\tecken, ok := canvas.AuswahlUmriss(o)\n\tif !ok {\n\t\treturn nil, false\n\t}\n\treturn e.eckenNachAussen",
+    "timeout": "20m"
+  },
+  {
+    "name": "DI6 Griffe am ungedrehten Rahmen (auch in der Eingabe)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tfor _, gr := range canvas.Griffe(o) {",
+    "neu": "\tfor _, gr := range canvas.Griffe(document.Lokal(o)) {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DI7 Einfügemarke ungedreht",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif oben, unten, ok := einfuegemarkeLokal(t); ok {",
+    "neu": "\tif oben, unten, ok := einfuegemarkeLokal(t); ok && false {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DI8 Einfügemarke am Anfang der Zeile",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "oben = document.Pt(z.X+z.Vorschub, ",
+    "neu": "oben = document.Pt(z.X, ",
+    "timeout": "20m"
+  },
+  {
+    "name": "DV1 Sichtbarkeit gedreht nur über die Hülle",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbar(o) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "DV2 Verschieben gedreht ohne gemeinsames Zurücknehmen",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn e.Mal(t)",
+    "neu": "\t\treturn e"
+  },
+  {
+    "name": "DV3 Griff gedreht ohne gemeinsames Zurücknehmen",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tz = h.Plus(z.Minus(h).Mal(t))",
+    "neu": "\t\t_ = t"
+  },
+  {
+    "name": "DV4 Verschieben gedreht über die Hülle",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif document.WinkelVon(o) != 0 {\n\t\t// Gedreht zählt",
+    "neu": "\tif false {\n\t\t// Gedreht zählt"
+  },
+  {
+    "name": "DH13 Drehgriff hält die Spitze nicht im Bild",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tneu, _ = document.DreheUm(s.startObj, d)\n\t\tneu = s.spitzeImBild(neu)",
+    "neu": "\t\tneu, _ = document.DreheUm(s.startObj, d)"
+  },
+  {
+    "name": "DH14 Drehgriff weicht seitlich nicht aus",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return p.X >= 0 && p.Y >= 0 && p.X <= float64(s.fenster.X) && p.Y <= float64(s.fenster.Y)",
+    "neu": "return p.Y >= 0 && p.Y <= float64(s.fenster.Y)"
+  },
+  {
+    "name": "DH15 Knöpfe ↺ ↻ 0° melden die Ablehnung nicht",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "!e.s.DrehungStufe(drehStufen[i]) {\n\t\t\te.drehungAbgelehnt()",
+    "neu": "!e.s.DrehungStufe(drehStufen[i]) {\n\t\t\t_ = 0",
+    "timeout": "20m"
+  },
+  {
+    "name": "DH16 Pfeiltasten im Feld melden die Ablehnung nicht",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.s.DrehungStufe(d) {\n\t\te.drehungAbgelehnt()",
+    "neu": "\tif !e.s.DrehungStufe(d) {\n\t\t_ = 0",
+    "timeout": "20m"
   }
 ]

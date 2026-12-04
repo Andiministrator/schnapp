@@ -529,7 +529,7 @@ func (s *Sitzung) TauscheFarben() bool {
 	}
 	neu := Getauscht(o)
 	if s.zug == zugText {
-		return s.D.ZugSetze(neu) == nil
+		return s.zugSetzeText(neu) == nil
 	}
 	if document.Gleich(neu, o) {
 		return true // gleiche Farben: nichts zu tauschen, kein Schritt

@@ -180,8 +180,6 @@ func drehGrundText(g canvas.DrehGrund) string {
 	switch g {
 	case canvas.DrehGrundNichts:
 		return i18n.T("Select an object to rotate it.")
-	case canvas.DrehGrundMehrere:
-		return i18n.T("Select a single object to rotate it.")
 	case canvas.DrehGrundArt:
 		return i18n.T("Magnifiers and spotlights cannot be rotated.")
 	case canvas.DrehGrundGesperrt:
@@ -437,31 +435,18 @@ func umrissLinie(gtx layout.Context, pts []document.Punkt, breite int, farbe col
 	paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: pfad.End(), Width: float32(breite)}.Op())
 }
 
-// inEingabe meldet, ob o der Text in der laufenden Eingabe ist: Er steht dann ungedreht (ADR-0062 Nachtrag 4 Punkt 8).
-func (e *editor) inEingabe(o document.Objekt) bool {
-	t, ok := e.s.TextObjekt()
-	return ok && t.ID == o.Kennung()
-}
-
-// auswahlZiel ist das Objekt, um das Auswahl und Hervorhebung Rahmen und Griffe zeichnen: der Text in der Eingabe
-// ungedreht, wie er gezeichnet ist (document.Lokal, F-1388), sonst o.
-func (e *editor) auswahlZiel(o document.Objekt) document.Objekt {
-	if e.inEingabe(o) {
-		return document.Lokal(o)
-	}
-	return o
-}
-
 // gedrehteEcken liefert die Ecken des gedrehten Auswahlrahmens von o in Fensterpunkten, jede um rand nach außen; false,
-// wenn o nicht gedreht ist oder gerade als Text eingegeben wird (dann ungedreht, wie er gezeichnet ist).
+// wenn o nicht gedreht ist. Ein gedrehter Text in der Eingabe steht gedreht wie gezeichnet (ADR-0062 Nachtrag 6).
 func (e *editor) gedrehteEcken(o document.Objekt, rand float64) ([]document.Punkt, bool) {
-	if e.inEingabe(o) {
-		return nil, false
-	}
 	ecken, ok := canvas.AuswahlUmriss(o)
 	if !ok {
 		return nil, false
 	}
+	return e.eckenNachAussen(ecken, rand), true
+}
+
+// eckenNachAussen bildet die Ecken eines (gedrehten) Vierecks im Original ins Fenster ab, jede um rand nach außen.
+func (e *editor) eckenNachAussen(ecken []document.Punkt, rand float64) []document.Punkt {
 	fe := func(p document.Punkt) document.Punkt { return e.s.Abb.ZuFenster(e.s.D.ZuAnsicht(p)) }
 	pts := make([]document.Punkt, len(ecken))
 	for i, p := range ecken {
@@ -470,11 +455,19 @@ func (e *editor) gedrehteEcken(o document.Objekt, rand float64) ([]document.Punk
 		a, b := fe(ecken[(i+len(ecken)-1)%len(ecken)]), fe(ecken[(i+1)%len(ecken)])
 		pts[i] = q.Plus(einheit(q.Minus(a)).Plus(einheit(q.Minus(b))).Mal(rand))
 	}
-	return pts, true
+	return pts
+}
+
+// zeichneRahmenMehrerer zeichnet den gemeinsamen Rahmen mehrerer gewählter, an dem ihr Drehgriff steht (im Zug am
+// Drehgriff gedreht), 4 dp außen um die Rahmen der einzelnen (ADR-0062 Nachtrag 6).
+func (e *editor) zeichneRahmenMehrerer(gtx layout.Context) {
+	if ecken, ok := e.s.RahmenMehrerer(); ok {
+		umrissLinie(gtx, e.eckenNachAussen(ecken, float64(gtx.Dp(4))), gtx.Dp(1), farbeAuswahl)
+	}
 }
 
 // gedrehterRahmen zeichnet den Auswahlrahmen des gedrehten Objekts o (true) im Abstand von 2 dp; false, wenn o nicht
-// gedreht ist oder gerade als Text eingegeben wird (gedrehteEcken).
+// gedreht ist (gedrehteEcken).
 func (e *editor) gedrehterRahmen(gtx layout.Context, o document.Objekt) bool {
 	pts, ok := e.gedrehteEcken(o, float64(gtx.Dp(2)))
 	if ok {

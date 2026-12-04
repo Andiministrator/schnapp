@@ -139,7 +139,7 @@ func (s *Sitzung) SchalteSpitze() bool {
 		t.Blasenform = document.BlaseEckig // ohne Spitze keine Form: die Datei bleibt bei Version 1
 	}
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(t)
+		_ = s.zugSetzeText(t)
 		return false
 	}
 	vor := s.D.Stand()

@@ -14,8 +14,16 @@ import (
 const MinSichtbar = 8.0
 
 // sichtbarIn meldet je Achse, ob die Gestalt von o das sichtbare Bild (Ansicht) um mindestens MinSichtbar Fensterpixel
-// schneidet (bei kleineren Objekten: um ihre ganze Ausdehnung).
-func (s *Sitzung) sichtbarIn(o document.Objekt) (x, y bool) { return s.gestaltSichtbar(gestalt(o)) }
+// schneidet (bei kleineren Objekten: um ihre ganze Ausdehnung). Sagt die achsparallele Hülle eines gedrehten Objekts
+// „auf beiden Achsen sichtbar“, muss außerdem sein gedrehtes Viereck einen sichtbaren Bereich schneiden
+// (document.ObjektSichtbar, F-1393): Ragt nur eine leere Ecke der Hülle ins Bild, ist es auf keiner Achse sichtbar.
+func (s *Sitzung) sichtbarIn(o document.Objekt) (x, y bool) {
+	x, y = s.gestaltSichtbar(gestalt(o))
+	if x && y && document.WinkelVon(o) != 0 && !s.D.ObjektSichtbar(o) {
+		return false, false
+	}
+	return x, y
+}
 
 // gestaltSichtbar ist sichtbarIn für die Gestalt g (Original).
 func (s *Sitzung) gestaltSichtbar(g document.Rechteck) (x, y bool) {
@@ -61,6 +69,23 @@ func begrenzeSichtbar(ok func(t float64) bool) float64 {
 // Verschieben verschiebt die Gestalt mit: Sie wird einmal gerechnet und je Versuch der Bisektion nur das Rechteck
 // verschoben, nicht das Objekt (F-1038: ein Freihand-Strich kopierte sonst bis zu 80-mal je Ereignis seine Punkte).
 func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) document.Punkt {
+	if document.WinkelVon(o) != 0 {
+		// Gedreht zählt das gedrehte Viereck (sichtbarIn, F-1393): je Versuch das verschobene Objekt selbst (nur
+		// Objekte mit Winkel, keine Freihand-Punkte).
+		tx := begrenzeSichtbar(func(t float64) bool {
+			x, _ := s.sichtbarIn(Verschiebe(o, document.Pt(d.X*t, 0)))
+			return x
+		})
+		ty := begrenzeSichtbar(func(t float64) bool {
+			_, y := s.sichtbarIn(Verschiebe(o, document.Pt(0, d.Y*t)))
+			return y
+		})
+		e := document.Pt(d.X*tx, d.Y*ty)
+		// Jede Achse für sich kann gelten, beide zusammen nicht (das Viereck verlässt das Bild über eine Ecke): dann
+		// beide gemeinsam zurücknehmen.
+		t := begrenzeSichtbar(func(t float64) bool { return s.drehungSichtbar(o, Verschiebe(o, e.Mal(t))) })
+		return e.Mal(t)
+	}
 	g := gestalt(o)
 	um := func(v document.Punkt) document.Rechteck {
 		return document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)}
@@ -93,5 +118,13 @@ func (s *Sitzung) begrenzeGriff(o document.Objekt, art GriffArt, q document.Punk
 		_, y := s.sichtbarIn(s.zieheGriff(o, art, document.Pt(h.X, h.Y+(q.Y-h.Y)*t)))
 		return y
 	})
-	return s.zieheGriff(o, art, document.Pt(h.X+(q.X-h.X)*tx, h.Y+(q.Y-h.Y)*ty))
+	z := document.Pt(h.X+(q.X-h.X)*tx, h.Y+(q.Y-h.Y)*ty)
+	if document.WinkelVon(o) != 0 {
+		// Gedreht kann jede Achse für sich gelten, beide zusammen nicht (F-1393): dann gemeinsam zurücknehmen.
+		t := begrenzeSichtbar(func(t float64) bool {
+			return s.drehungSichtbar(o, s.zieheGriff(o, art, h.Plus(z.Minus(h).Mal(t))))
+		})
+		z = h.Plus(z.Minus(h).Mal(t))
+	}
+	return s.zieheGriff(o, art, z)
 }

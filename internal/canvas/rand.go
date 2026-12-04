@@ -174,7 +174,7 @@ func (s *Sitzung) SetzeRandBreite(b float64) bool {
 	}
 	neu, _ := mitRandBreite(o, b)
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(neu)
+		_ = s.zugSetzeText(neu)
 		return false
 	}
 	if document.Gleich(neu, o) {

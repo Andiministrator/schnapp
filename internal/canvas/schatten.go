@@ -97,7 +97,7 @@ func (s *Sitzung) SetzeSchatten(sch document.Schatten) bool {
 	}
 	neu := mitSchatten(o, sch)
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(neu)
+		_ = s.zugSetzeText(neu)
 		return false
 	}
 	if document.Gleich(neu, o) {

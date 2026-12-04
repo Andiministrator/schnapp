@@ -251,6 +251,60 @@ func DreheUm(o Objekt, delta float64) (Objekt, bool) {
 	return o, false
 }
 
+// DreheUmPunkt liefert o um delta Grad im Uhrzeigersinn um den Punkt m gedreht (Drehen mehrerer und von Gruppen um
+// die gemeinsame Mitte, ADR-0062 Punkt 5 und Nachtrag 6): Objekte mit Winkel bekommen den Winkel w+delta (normiert)
+// und eine neue Lage — ihre eigene Mitte (DrehMitte) wandert um m, um den tatsächlich gespeicherten Unterschied, die
+// Spitze einer Sprechblase mit; Pfeil, Linie, Textmarker und Freihand drehen ihre Punkte um m (Freihand auf 1/100 px).
+// false für Objekte, die nicht drehen (Lupe, Spotlight), und bei delta 0.
+func DreheUmPunkt(o Objekt, delta float64, m Punkt) (Objekt, bool) {
+	if delta == 0 || math.IsNaN(delta) || math.IsInf(delta, 0) || math.IsNaN(m.X) || math.IsNaN(m.Y) {
+		return o, false
+	}
+	switch DrehartVon(o) {
+	case DrehtMitWinkel:
+		neu, ok := DreheUm(o, delta)
+		if !ok {
+			return o, false
+		}
+		c, _ := DrehMitte(o)
+		d := NeueDrehung(NormDrehung(WinkelVon(neu)-WinkelVon(o)), m).Gedreht(c).Minus(c)
+		return verschobenMitWinkel(neu, d), true
+	case DrehtUeberPunkte:
+		dr := NeueDrehung(delta, m)
+		switch v := o.(type) {
+		case Pfeil:
+			v.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)
+			return v, true
+		case Freihand:
+			return v.MitPunkten(dr.Vieleck(v.Punkte())), true
+		}
+	}
+	return o, false
+}
+
+// verschobenMitWinkel liefert das Objekt mit Winkel o um d verschoben (Bereich, Ort samt Spitze als neuer Zeiger,
+// Mitte); wie canvas.Verschiebe für diese Arten. Andere Arten bleiben.
+func verschobenMitWinkel(o Objekt, d Punkt) Objekt {
+	switch v := o.(type) {
+	case Kasten:
+		v.Bereich = Rechteck{Min: v.Bereich.Min.Plus(d), Max: v.Bereich.Max.Plus(d)}
+		return v
+	case Text:
+		v.Ort = v.Ort.Plus(d)
+		if v.Spitze != nil { // Schild und Spitze gemeinsam; ein neuer Zeiger, der alte gehört dem Rückgängig-Stand
+			sp := v.Spitze.Plus(d)
+			v.Spitze = &sp
+		}
+		return v
+	case Nummer:
+		v.Mitte = v.Mitte.Plus(d)
+		return v
+	case Stempel:
+		return v.Verschoben(d)
+	}
+	return o
+}
+
 // Lokal liefert o ungedreht im eigenen Rahmen: Drehung 0, bei einer Sprechblase die Spitze in den Rahmen
 // zurückgedreht. Wer o ohne Drehung zerlegt (Renderer, Export), dreht die Teile danach mit DrehungVon(o).Gedreht.
 // Ohne Drehung ist es o.

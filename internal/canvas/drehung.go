@@ -11,10 +11,11 @@ import (
 )
 
 // Drehen in der Oberfläche (ADR-0062 Punkt 5, Teil b, Nachtrag 4): Drehgriff über dem gedrehten Auswahlrahmen, Feld
-// „Rotation“ der Leiste, Menü Ebene → um 90° rechts/links (Strg+R, Strg+Alt+R) und „Reset rotation“. Teil b dreht nur
-// ein einzeln gewähltes Objekt; bei mehreren gewählten sind Menü und Feld grau (das gemeinsame Drehen um die Mitte des
-// gemeinsamen Rahmens ist Teil c). Rechnungen der Gestalt bleiben lokal (document.Lokal); Treffer und Griffe drehen
-// den Punkt zurück bzw. ihre Orte hin (objekte.go, griffe.go).
+// „Rotation“ der Leiste, Menü Ebene → um 90° rechts/links (Strg+R, Strg+Alt+R) und „Reset rotation“. Mehrere gewählte
+// (auch eine Gruppe, Teil c, Nachtrag 6) drehen gemeinsam um die Mitte ihres gemeinsamen Rahmens (drehMitteMehrerer):
+// Drehgriff über dem gemeinsamen Rahmen, Menü, Kürzel, ↺ ↻ und ±1°/±15° im Feld; ein eingetippter Winkel und „Reset
+// rotation“ setzen dagegen jedes Objekt mit Winkel um seine eigene Mitte. Rechnungen der Gestalt bleiben lokal
+// (document.Lokal); Treffer und Griffe drehen den Punkt zurück bzw. ihre Orte hin (objekte.go, griffe.go).
 
 // DrehgriffDp ist der Abstand des Drehgriffs über der Mitte der Oberkante des Auswahlrahmens in dp; die Oberfläche
 // meldet ihn in Fensterpixeln (SetzeDrehgriffAbstand).
@@ -33,8 +34,7 @@ type DrehGrund int
 const (
 	DrehGrundKeiner       DrehGrund = iota
 	DrehGrundNichts                 // nichts gewählt
-	DrehGrundMehrere                // mehrere gewählt (gemeinsames Drehen: Teil c)
-	DrehGrundArt                    // Lupe, Spotlight: dreht nicht (ADR-0062 Punkt 1)
+	DrehGrundArt                    // Lupe, Spotlight (auch nur solche unter mehreren): dreht nicht (ADR-0062 Punkt 1)
 	DrehGrundGesperrt               // Ebene gesperrt oder ausgeblendet
 	DrehGrundBeschaeftigt           // Zug, Speichern, Laden
 )
@@ -67,8 +67,11 @@ func (s *Sitzung) DrehenGrund() DrehGrund {
 	switch {
 	case !ok:
 		return DrehGrundNichts
-	case s.AnzahlGewaehlt() > 1:
-		return DrehGrundMehrere
+	case s.AnzahlGewaehlt() > 1: // mehrere (nur wählbare, also bearbeitbare): dreht, wenn eins dreht
+		if len(s.drehObjekte()) == 0 {
+			return DrehGrundArt
+		}
+		return DrehGrundKeiner
 	case document.DrehartVon(o) == document.DrehtNicht:
 		return DrehGrundArt
 	case !o.Ebenenwerte().Bearbeitbar():
@@ -89,6 +92,9 @@ func (s *Sitzung) Drehe(delta float64) bool {
 	if s.zug == zugText {
 		s.textBestaetigen()
 	}
+	if s.AnzahlGewaehlt() > 1 {
+		return s.dreheMehrere(delta)
+	}
 	o, ok := s.D.Objekt(s.Auswahl)
 	if !ok {
 		return false // ein leerer Text fällt beim Bestätigen weg
@@ -108,6 +114,75 @@ func (s *Sitzung) Drehe(delta float64) bool {
 	return ok
 }
 
+// drehMehrZug ist der Zug am Drehgriff mehrerer gewählter: die drehenden Objekte beim Druck, die gemeinsame Mitte und
+// der gemeinsame Rahmen (Original), um die gedreht wird.
+type drehMehrZug struct {
+	start  []document.Objekt
+	mitte  document.Punkt
+	rahmen document.Rechteck
+}
+
+// drehObjekte sind die gewählten Objekte, die drehen (mit Winkel oder über ihre Punkte), in Stapelreihenfolge; Lupe
+// und Spotlight bleiben beim gemeinsamen Drehen stehen (ADR-0062 Nachtrag 6).
+func (s *Sitzung) drehObjekte() []document.Objekt {
+	var r []document.Objekt
+	for _, o := range s.gewaehlteObjekte() {
+		if document.DrehartVon(o) != document.DrehtNicht {
+			r = append(r, o)
+		}
+	}
+	return r
+}
+
+// drehRahmenMehrerer ist der gemeinsame Rahmen der drehenden Objekte os (Hülle ihrer Grenzen) und seine Mitte: um sie
+// drehen mehrere gemeinsam.
+func drehRahmenMehrerer(os []document.Objekt) (document.Rechteck, document.Punkt) {
+	r := huelle(os)
+	return r, document.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+}
+
+// gedrehtUm dreht jedes Objekt aus os um delta Grad um m (document.DreheUmPunkt; die Spitze einer Sprechblase im
+// sichtbaren Bild gehalten) und meldet false, wenn eines dabei das sichtbare Bild verließe (F-1384).
+func (s *Sitzung) gedrehtUm(os []document.Objekt, delta float64, m document.Punkt) ([]document.Objekt, bool) {
+	neu := make([]document.Objekt, len(os))
+	for i, o := range os {
+		n := o
+		if delta != 0 {
+			n, _ = document.DreheUmPunkt(o, delta, m)
+			n = s.spitzeImBild(n)
+		}
+		if !s.drehungSichtbar(o, n) {
+			return nil, false
+		}
+		neu[i] = n
+	}
+	return neu, true
+}
+
+// dreheMehrere dreht alle gewählten, die drehen, um delta Grad um die Mitte ihres gemeinsamen Rahmens, ein
+// Rückgängig-Schritt (Menü, Kürzel, ↺ ↻, Pfeiltasten im Feld). Verließe eins das sichtbare Bild, dreht keins.
+func (s *Sitzung) dreheMehrere(delta float64) bool {
+	os := s.drehObjekte()
+	if len(os) == 0 {
+		return false
+	}
+	_, m := drehRahmenMehrerer(os)
+	neu, ok := s.gedrehtUm(os, delta, m)
+	if !ok {
+		s.abgelehnt = AblehnungSichtbar
+		return false
+	}
+	return s.ersetzeDrehung(neu)
+}
+
+// ersetzeDrehung setzt die gedrehten Objekte neu als einen Rückgängig-Schritt (unveränderte zählen nicht).
+func (s *Sitzung) ersetzeDrehung(neu []document.Objekt) bool {
+	vor := s.D.Stand()
+	ok := s.D.ErsetzeMehrere(neu) == nil
+	s.merkeAenderung(vor)
+	return ok
+}
+
 // ersetze setzt neu als einen Rückgängig-Schritt an die Stelle des Objekts mit derselben Kennung (Dokument.Ersetzen);
 // ein gedrehter Text bleibt dabei an Ort und Stelle (document.MitFesterEcke, F-1385). Alle Setter, die ein einzelnes
 // Objekt ändern, gehen hierüber; mehrere über setzeMehrere, die Texteingabe beim Bestätigen (textBestaetigen).
@@ -118,8 +193,22 @@ func (s *Sitzung) ersetze(neu document.Objekt) error {
 	return s.D.Ersetzen(neu)
 }
 
+// zugSetzeText setzt den Stand des Texts in der laufenden Eingabe (Zug des Dokuments): Ein gedrehter Text behält
+// dabei die gedrehte Ecke seines Schilds (document.MitFesterEcke gegen den Stand davor), schon beim Tippen und bei
+// jeder Änderung von Schrift, Schriftgrad, Spitze, Form, Rand oder Schnellstil in der Eingabe — er steht während der
+// Eingabe gedreht an Ort und Stelle (ADR-0062 Nachtrag 6). Andere Objekte und Züge setzt es unverändert.
+func (s *Sitzung) zugSetzeText(neu document.Objekt) error {
+	if s.zug == zugText && neu.Kennung() == s.textID {
+		if alt, ok := s.D.Objekt(s.textID); ok {
+			neu = document.MitFesterEcke(alt, neu)
+		}
+	}
+	return s.D.ZugSetze(neu)
+}
+
 // DrehungWert ist der Winkel des gewählten Objekts für die Leiste; gemischt, wenn mehrere Objekte mit Winkel gewählt
-// sind und ihre Winkel verschieden sind (angezeigt wird dann der des obersten). false: kein gewähltes Objekt trägt
+// sind und ihre Winkel verschieden sind (angezeigt wird dann der der Hauptauswahl, trägt sie keinen, der des ersten
+// übrigen Trägers, drehTraeger). false: kein gewähltes Objekt trägt
 // einen Winkel.
 func (s *Sitzung) DrehungWert() (w float64, gemischt, ok bool) {
 	for _, o := range s.drehTraeger() {
@@ -150,18 +239,23 @@ func (s *Sitzung) drehTraeger() []document.Objekt {
 	return r
 }
 
-// KannDrehungSetzen meldet, ob Feld und Knöpfe der Leiste wirken: genau ein bearbeitbares Objekt mit Winkel.
+// KannDrehungSetzen meldet, ob Feld und Knöpfe der Leiste wirken: ein bearbeitbares Objekt mit Winkel, einzeln oder
+// unter mehreren gewählten (ADR-0062 Nachtrag 6).
 func (s *Sitzung) KannDrehungSetzen() bool {
-	o, ok := s.D.Objekt(s.Auswahl)
-	return s.DrehenGrund() == DrehGrundKeiner && ok && document.DrehartVon(o) == document.DrehtMitWinkel
+	return s.DrehenGrund() == DrehGrundKeiner && len(s.drehTraeger()) > 0
 }
 
 // SetzeDrehung setzt den Winkel des gewählten Objekts auf w (normiert), ein Rückgängig-Schritt; die Spitze einer
-// Sprechblase wandert mit. Ohne Änderung kein Schritt (true).
+// Sprechblase wandert mit. Bei mehreren gewählten bekommt jedes Objekt mit Winkel den Winkel w um seine eigene Mitte
+// (Pfeil und Freihand bleiben), ein Schritt; verließe eins das sichtbare Bild, ändert sich keins (ADR-0062 Nachtrag 6).
+// Ohne Änderung kein Schritt (true).
 func (s *Sitzung) SetzeDrehung(w float64) bool {
 	s.abgelehnt = AblehnungKeine // eine alte Ablehnung gilt nicht diesem Aufruf
 	if !s.KannDrehungSetzen() || math.IsNaN(w) || math.IsInf(w, 0) {
 		return false
+	}
+	if s.AnzahlGewaehlt() > 1 {
+		return s.setzeDrehungMehrere(w)
 	}
 	o, _ := s.D.Objekt(s.Auswahl)
 	delta := document.NormDrehung(w) - document.WinkelVon(o)
@@ -169,6 +263,28 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 		return true
 	}
 	return s.Drehe(delta)
+}
+
+// setzeDrehungMehrere setzt jedes gewählte Objekt mit Winkel auf w um seine eigene Mitte (SetzeDrehung bei mehreren).
+func (s *Sitzung) setzeDrehungMehrere(w float64) bool {
+	if s.zug == zugText {
+		s.textBestaetigen()
+	}
+	w = document.NormDrehung(w)
+	var neu []document.Objekt
+	for _, o := range s.drehTraeger() {
+		n := o
+		if d := w - document.WinkelVon(o); d != 0 {
+			n, _ = document.DreheUm(o, d)
+			n = s.spitzeImBild(n)
+		}
+		if !s.drehungSichtbar(o, n) {
+			s.abgelehnt = AblehnungSichtbar
+			return false
+		}
+		neu = append(neu, n)
+	}
+	return s.ersetzeDrehung(neu)
 }
 
 // SetzeDrehungText übernimmt den Text des Felds „Rotation“: eine Zahl in Grad, Komma oder Punkt, „°“ erlaubt.
@@ -190,19 +306,28 @@ func DrehungAusText(t string) (float64, bool) {
 }
 
 // DrehungStufe dreht das gewählte Objekt mit Winkel um delta (Pfeiltasten im Feld: ±1°, mit Umschalt ±15°; Knöpfe
-// ±90°).
+// ±90°); mehrere gewählte drehen gemeinsam um ihre Mitte wie im Menü (Drehe).
 func (s *Sitzung) DrehungStufe(delta float64) bool {
 	s.abgelehnt = AblehnungKeine
 	return s.KannDrehungSetzen() && s.Drehe(delta)
 }
 
-// KannDrehungZuruecksetzen meldet, ob „Reset rotation“ wirkt: ein einzeln gewähltes Objekt mit Winkel ungleich 0.
+// KannDrehungZuruecksetzen meldet, ob „Reset rotation“ wirkt: ein gewähltes Objekt mit Winkel ungleich 0 (bei
+// mehreren mindestens eins).
 func (s *Sitzung) KannDrehungZuruecksetzen() bool {
-	o, ok := s.D.Objekt(s.Auswahl)
-	return s.KannDrehungSetzen() && ok && document.WinkelVon(o) != 0
+	if !s.KannDrehungSetzen() {
+		return false
+	}
+	for _, o := range s.drehTraeger() {
+		if document.WinkelVon(o) != 0 {
+			return true
+		}
+	}
+	return false
 }
 
-// DrehungZuruecksetzen setzt den Winkel des gewählten Objekts auf 0, ein Rückgängig-Schritt.
+// DrehungZuruecksetzen setzt den Winkel des gewählten Objekts auf 0, ein Rückgängig-Schritt; bei mehreren jedes
+// Objekt mit Winkel um seine eigene Mitte (SetzeDrehung).
 func (s *Sitzung) DrehungZuruecksetzen() bool {
 	s.abgelehnt = AblehnungKeine
 	return s.KannDrehungZuruecksetzen() && s.SetzeDrehung(0)
@@ -247,11 +372,10 @@ func AuswahlUmriss(o document.Objekt) ([]document.Punkt, bool) {
 // außerhalb der Leinwandfläche (Fenster der Sitzung), steht er gegenüber unter der Mitte der Unterkante (F-1389);
 // Zeichnen, Treffer und Zeiger nehmen alle diese Lage.
 func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
-	o, ok := s.drehgriffObjekt()
+	r, dr, ok := s.drehgriffRahmen()
 	if !ok {
 		return griff, fuss, false
 	}
-	r, dr := drehRahmen(o)
 	w := dr.Winkel * math.Pi / 180
 	aussen := document.Pt(math.Sin(w), -math.Cos(w)) // nach außen über der Oberkante, gedreht
 	mx := (r.Min.X + r.Max.X) / 2
@@ -264,6 +388,47 @@ func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
 		}
 	}
 	return griff, fuss, true
+}
+
+// drehgriffRahmen ist der Rahmen (ungedreht, Original), über dem der Drehgriff steht, und die Drehung, mit der er im
+// Bild steht: beim einzelnen Objekt sein Auswahlrahmen (drehRahmen); bei mehreren gewählten der gemeinsame Rahmen der
+// drehenden (achsparallel, im Zug um den gezogenen Winkel um seine Mitte gedreht, ADR-0062 Nachtrag 6). false: kein
+// Drehgriff (gesperrt, Texteingabe, Werkzeug ohne Griffe, nichts Drehbares, ein anderer Zug).
+func (s *Sitzung) drehgriffRahmen() (document.Rechteck, document.Drehung, bool) {
+	if s.zug == zugDrehen && s.drehMehr != nil {
+		return s.drehMehr.rahmen, document.NeueDrehung(s.drehWinkel, s.drehMehr.mitte), true
+	}
+	if s.AnzahlGewaehlt() > 1 {
+		if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || ohneGriffe(s.Werkzeug) {
+			return document.Rechteck{}, document.Drehung{}, false
+		}
+		os := s.drehObjekte()
+		if len(os) == 0 {
+			return document.Rechteck{}, document.Drehung{}, false
+		}
+		r, m := drehRahmenMehrerer(os)
+		return r, document.NeueDrehung(0, m), true
+	}
+	o, ok := s.drehgriffObjekt()
+	if !ok {
+		return document.Rechteck{}, document.Drehung{}, false
+	}
+	r, dr := drehRahmen(o)
+	return r, dr, true
+}
+
+// RahmenMehrerer liefert die vier Ecken des gemeinsamen Rahmens mehrerer gewählter im Original (im Uhrzeigersinn ab
+// links oben; im Zug am Drehgriff gedreht), an dem ihr Drehgriff steht; false, wenn es keinen solchen Drehgriff gibt
+// (die Oberfläche zeichnet dann keinen gemeinsamen Rahmen).
+func (s *Sitzung) RahmenMehrerer() ([]document.Punkt, bool) {
+	if s.AnzahlGewaehlt() < 2 && !(s.zug == zugDrehen && s.drehMehr != nil) {
+		return nil, false
+	}
+	r, dr, ok := s.drehgriffRahmen()
+	if !ok {
+		return nil, false
+	}
+	return dr.Ecken(r), true
 }
 
 // inLeinwand meldet, ob der Fensterpunkt p in der Leinwandfläche liegt (SetzeFenster); ohne bekannte Fläche immer.
@@ -296,6 +461,10 @@ func (s *Sitzung) beginneDrehen(p document.Punkt) bool {
 	if !s.drehgriffTrifft(p) {
 		return false
 	}
+	s.drehMehr = nil
+	if s.AnzahlGewaehlt() > 1 {
+		return s.beginneDrehenMehrere(p)
+	}
 	o, _ := s.drehgriffObjekt()
 	if s.D.BeginneZug(o.Kennung()) != nil {
 		return false
@@ -304,6 +473,39 @@ func (s *Sitzung) beginneDrehen(p document.Punkt) bool {
 	s.drehStart = winkelUm(p, s.drehMitteFenster(o))
 	s.drehWinkel = document.WinkelVon(o)
 	return true
+}
+
+// beginneDrehenMehrere beginnt den Zug am Drehgriff mehrerer gewählter: ein Zug des Dokuments über alle drehenden,
+// gedreht wird um die Mitte ihres gemeinsamen Rahmens beim Druck; der Winkel des Zugs beginnt bei 0.
+func (s *Sitzung) beginneDrehenMehrere(p document.Punkt) bool {
+	os := s.drehObjekte()
+	ids := make([]int, len(os))
+	for i, o := range os {
+		ids[i] = o.Kennung()
+	}
+	if len(os) == 0 || s.D.BeginneZugMehrere(ids) != nil {
+		return false
+	}
+	r, m := drehRahmenMehrerer(os)
+	s.drehMehr = &drehMehrZug{start: os, mitte: m, rahmen: r}
+	s.zug, s.startObj = zugDrehen, nil
+	s.drehStart = winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(m)))
+	s.drehWinkel = 0
+	return true
+}
+
+// zieheDrehungMehrere führt den Zug am Drehgriff mehrerer zum Fensterpunkt p: alle drehen um den überstrichenen
+// Winkel (eingerastet wie beim einzelnen, auf 1/100 Grad) um die gemeinsame Mitte; verließe eins das sichtbare Bild,
+// bleibt der letzte gültige Winkel stehen.
+func (s *Sitzung) zieheDrehungMehrere(p document.Punkt) {
+	z := s.drehMehr
+	w := document.NormDrehung(s.drehRasten(winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(z.mitte))) - s.drehStart))
+	neu, ok := s.gedrehtUm(z.start, w, z.mitte)
+	if !ok {
+		return
+	}
+	s.drehWinkel = w
+	_ = s.D.ZugSetzeMehrere(neu)
 }
 
 // drehRasten rastet den Winkel w (Grad) ein: mit Umschalt auf DrehRaster, sonst nahe einem Vielfachen von 90° auf
@@ -322,6 +524,10 @@ func (s *Sitzung) drehRasten(w float64) float64 {
 // Mitte, eingerastet; das Objekt vom Zugbeginn wird gedreht (die Spitze einer Sprechblase wandert mit, im sichtbaren
 // Bild gehalten). Verließe es das sichtbare Bild, bleibt der letzte gültige Winkel stehen (F-1384).
 func (s *Sitzung) zieheDrehung(p document.Punkt) {
+	if s.drehMehr != nil {
+		s.zieheDrehungMehrere(p)
+		return
+	}
 	w0 := document.WinkelVon(s.startObj)
 	w := document.NormDrehung(s.drehRasten(w0 + winkelUm(p, s.drehMitteFenster(s.startObj)) - s.drehStart))
 	neu := s.startObj

@@ -52,8 +52,8 @@
     "name": "UB8 Schalter in der Eingabe als eigener Schritt",
     "datei": "internal/canvas/sprechblase.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.zug == zugText {\n\t\t_ = s.D.ZugSetze(t)",
-    "neu": "\tif false {\n\t\t_ = s.D.ZugSetze(t)"
+    "alt": "\tif s.zug == zugText {\n\t\t_ = s.zugSetzeText(t)",
+    "neu": "\tif false {\n\t\t_ = s.zugSetzeText(t)"
   },
   {
     "name": "UB9 Aufziehen: Spitze und Ort vertauscht",

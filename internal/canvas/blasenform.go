@@ -61,7 +61,7 @@ func (s *Sitzung) SetzeBlasenform(f document.Blasenform) bool {
 	}
 	t.Blasenform = f
 	if s.zug == zugText { // in der Texteingabe Teil der Eingabe, wie SchalteSpitze
-		_ = s.D.ZugSetze(t)
+		_ = s.zugSetzeText(t)
 		return false
 	}
 	vor := s.D.Stand()

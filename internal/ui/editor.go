@@ -1831,6 +1831,20 @@ func (e *editor) zeichneEinfuegemarke(gtx layout.Context) {
 	if !ok {
 		return
 	}
+	if oben, unten, ok := einfuegemarkeLokal(t); ok {
+		// Gedreht (ADR-0062 Nachtrag 6): die Marke als Strecke im ungedrehten Rahmen, beide Enden gedreht, 2 dp breit.
+		dr := document.DrehungVon(t)
+		fe := func(p document.Punkt) f32.Point {
+			q := e.s.Abb.ZuFenster(e.s.D.ZuAnsicht(dr.Gedreht(p)))
+			return f32.Pt(float32(q.X), float32(q.Y))
+		}
+		var pfad clip.Path
+		pfad.Begin(gtx.Ops)
+		pfad.MoveTo(fe(oben))
+		pfad.LineTo(fe(unten))
+		paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: pfad.End(), Width: float32(gtx.Dp(2))}.Op())
+		return
+	}
 	zeilen := t.Zeilen()
 	i := len(zeilen) - 1
 	z := zeilen[i] // Anfang nach der Ausrichtung, Vorschub aus demselben Satz wie Renderer und Editor (ADR-0021 Nachtrag 10)
@@ -1841,6 +1855,21 @@ func (e *editor) zeichneEinfuegemarke(gtx layout.Context) {
 	x := int(math.Round(oben.X))
 	r := image.Rect(x, int(math.Round(oben.Y)), x+gtx.Dp(2), int(math.Round(unten.Y)))
 	paint.FillShape(gtx.Ops, farbeAkzent, clip.Rect(r).Op())
+}
+
+// einfuegemarkeLokal liefert Ober- und Unterende der Einfügemarke eines gedrehten Texts t im ungedrehten Rahmen
+// (Original, lokal): am Ende der letzten Zeile, von 0,75 Schriftgrad über bis 0,25 unter der Grundlinie wie die
+// ungedrehte Marke. false, wenn t nicht gedreht ist (dann rechnet zeichneEinfuegemarke wie bisher in der Ansicht).
+func einfuegemarkeLokal(t document.Text) (oben, unten document.Punkt, ok bool) {
+	if document.WinkelVon(t) == 0 {
+		return oben, unten, false
+	}
+	l := document.Lokal(t).(document.Text)
+	zeilen := l.Zeilen()
+	i := len(zeilen) - 1
+	z := zeilen[i]
+	oben = document.Pt(z.X+z.Vorschub, l.Ort.Y+l.Schriftgrad*(0.25+document.Zeilenabstand*float64(i)))
+	return oben, oben.Plus(document.Pt(0, l.Schriftgrad)), true
 }
 
 func (e *editor) zeiger(gtx layout.Context) {
@@ -2107,11 +2136,6 @@ func (e *editor) zeichneObjekte(gtx layout.Context) {
 // ohne Ansicht abbildet (das Bild einer Lupe liegt dann nicht in Ansichtskoordinaten, ADR-0033).
 func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(document.Punkt) f32.Point, sicht image.Rectangle,
 	vorschau bool) {
-	if t, ok := e.s.TextObjekt(); ok && t.ID == o.Kennung() && !vorschau {
-		// Ein gedrehter Text in der Eingabe steht ungedreht an seinem Ort, wie die Einfügemarke (ADR-0062 Nachtrag 4;
-		// die Eingabe gedreht ist Teil c).
-		o = document.Lokal(o)
-	}
 	if p := o.Ebenenwerte().Deckkraft(); o.Ebenenwerte().Multipliziert() {
 		// Textmarker: Gios Ebene, multiplizierend eingemischt (Gio-Patch, ADR-0048 Punkt 3)
 		defer paint.PushMultiply(gtx.Ops, float32(p)/100).Pop()
@@ -2873,6 +2897,7 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 			}
 		}
 	}
+	e.zeichneRahmenMehrerer(gtx) // gemeinsamer Rahmen mehrerer mit ihrem Drehgriff (ADR-0062 Nachtrag 6)
 	if r, ok := e.s.AuswahlRahmen(); ok {
 		q := image.Rect(int(math.Round(r.Min.X)), int(math.Round(r.Min.Y)), int(math.Round(r.Max.X)),
 			int(math.Round(r.Max.Y))).Canon()
@@ -2883,7 +2908,6 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 	if !ok || o.Ebenenwerte().Ausgeblendet { // Ausgeblendetes zeigt keinen Rahmen (ADR-0032 Punkt 4)
 		return
 	}
-	o = e.auswahlZiel(o) // ein gedrehter Text in der Eingabe: Rahmen und Griffe am ungedreht gezeichneten (F-1388)
 	if !e.gedrehterRahmen(gtx, o) {
 		for _, g := range auswahlRechtecke(o) {
 			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()

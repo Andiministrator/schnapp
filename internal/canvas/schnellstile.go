@@ -593,7 +593,7 @@ func (s *Sitzung) WendeSchnellstilAn(st Schnellstil) bool {
 		neu = mitSchatten(neu, g.Schatten)
 	}
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(neu)
+		_ = s.zugSetzeText(neu)
 		return false
 	}
 	if document.Gleich(neu, o) {

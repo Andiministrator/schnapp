@@ -295,7 +295,7 @@ func (s *Sitzung) SetzeFarbe(c color.NRGBA) bool {
 	}
 	neu := UmgefaerbtIn(o, f, c)
 	if s.zug == zugText {
-		_ = s.D.ZugSetze(neu)
+		_ = s.zugSetzeText(neu)
 		return false
 	}
 	if document.Gleich(neu, o) {
@@ -951,7 +951,7 @@ func (s *Sitzung) aendereText(f func(string) string) bool {
 		return false
 	}
 	t.Inhalt = neu
-	return s.D.ZugSetze(t) == nil
+	return s.zugSetzeText(t) == nil
 }
 
 // TextBestaetigen beendet die Eingabe (Enter, Klick daneben, Werkzeugwechsel, Speichern, Schließen). Ein leerer Text

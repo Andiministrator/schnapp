@@ -3089,9 +3089,6 @@ msgstr "Text bearbeiten / alles auswählen"
 msgid "Select an object to rotate it."
 msgstr "Zum Drehen ein Objekt auswählen."
 
-msgid "Select a single object to rotate it."
-msgstr "Zum Drehen genau ein Objekt auswählen."
-
 msgid "Magnifiers and spotlights cannot be rotated."
 msgstr "Lupen und Spotlights lassen sich nicht drehen."
 

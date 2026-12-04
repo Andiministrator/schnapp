@@ -38,7 +38,7 @@
     "name": "SQ6 Texteingabe übernimmt den Stil nicht",
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
-    "alt": "\t\t_ = s.D.ZugSetze(neu)\n\t\treturn false\n",
+    "alt": "\t\t_ = s.zugSetzeText(neu)\n\t\treturn false\n",
     "neu": "\t\treturn false\n"
   },
   {

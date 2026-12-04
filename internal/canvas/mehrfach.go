@@ -113,10 +113,10 @@ var merkerRechnet func()
 
 // merkerGilt meldet, ob der Merker gelten darf: ohne Zug des Dokuments (dort ändert sich der Stand nicht), und in einem
 // Zug, der die gewählten Objekte nur im Stil ändert oder gemeinsam im sichtbaren Bild verschiebt (Regler, Farbfläche,
-// Ziehen mehrerer): Ihre Wählbarkeit ändert sich dabei nicht, und gerade diese Züge fragen bei vielen gewählten je Bild
+// Ziehen mehrerer, gemeinsames Drehen im sichtbaren Bild): Ihre Wählbarkeit ändert sich dabei nicht, und gerade diese Züge fragen bei vielen gewählten je Bild
 // oft (F-953).
 func (s *Sitzung) merkerGilt() bool {
-	return !s.D.ZugLaeuft() || s.mehrZug != nil || s.zug == zugMehrere
+	return !s.D.ZugLaeuft() || s.mehrZug != nil || s.zug == zugMehrere || (s.zug == zugDrehen && s.drehMehr != nil)
 }
 
 // gewaehltBerechnen geht die Objekte einmal in Stapelreihenfolge durch (F-944: vorher je Kennung eine lineare Suche

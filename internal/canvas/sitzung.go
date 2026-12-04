@@ -181,6 +181,9 @@ type Sitzung struct {
 	// Drehgriff (drehung.go, ADR-0062 Punkt 5): Abstand über dem Auswahlrahmen in Fensterpixeln (0: DrehgriffDp),
 	// Winkel des Zeigers um die Mitte beim Druck und der Winkel des Objekts im laufenden Zug (Fußzeile).
 	drehAbstand, drehStart, drehWinkel float64
+	// drehMehr ist der Zug am Drehgriff mehrerer gewählter (ADR-0062 Nachtrag 6): Stand beim Druck, gemeinsame Mitte
+	// und Rahmen; gilt nur, solange zug == zugDrehen (bei einem einzelnen Objekt nil).
+	drehMehr *drehMehrZug
 }
 
 // NeueSitzung beginnt mit eingepasster Ansicht, ohne Auswahl, mit dem Werkzeug Auswählen und dem Standardstil.

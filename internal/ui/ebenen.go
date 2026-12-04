@@ -1065,7 +1065,6 @@ func (e *editor) zeichneEbenenZeigen(gtx layout.Context) {
 		if !ok {
 			continue
 		}
-		o = e.auswahlZiel(o)
 		if pts, ok := e.gedrehteEcken(o, float64(gtx.Dp(4))); ok { // gedreht wie das Objekt (F-1388)
 			umrissLinie(gtx, pts, gtx.Dp(1), farbeAkzent)
 			continue

@@ -1,16 +1,26 @@
-# Sichtprobe ADR-0062 Teil b (Karte #324, Nachtrag 4): Beschriftungen drehen im Editor.
+# Sichtprobe ADR-0062 Teile b und c (Karte #324, Nachträge 4 und 6): Beschriftungen drehen im Editor, mehrere und
+# Gruppen drehen, Texteingabe gedreht.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/drehen-324.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.
 # Erwartet:
 #  01 Kasten (300,300)–(500,420), per Klick auf den linken Strich gewählt: Auswahlrahmen mit acht Griffen, darüber der Drehgriff (heller Kreis) bei
 #     etwa (400,271), mit einer kurzen grünen Linie zur Mitte der Oberkante.
-#  02 Während des Ziehens am Drehgriff (Zeiger rechts oben der Mitte): Kasten um 30° im Uhrzeigersinn gedreht, Rahmen
-#     und Griffe gedreht mit ihm, statt des Systemzeigers ein heller Drehpfeil am Zeiger; Fußzeile „Rotation 30°“.
+#  02 Während des Ziehens am Drehgriff mit gehaltener Umschalttaste (Zeiger rechts oben der Mitte, 29,92° rastet auf
+#     30°, F-1392): Kasten um 30° im Uhrzeigersinn gedreht, Rahmen und Griffe gedreht mit ihm, statt des Systemzeigers
+#     ein heller Drehpfeil am Zeiger; Fußzeile „Rotation 30°“.
 #  03 Losgelassen: der Kasten bleibt bei 30°, die Fußzeile zeigt wieder die Größe der Auswahl.
 #  04 Strg+R: 120°, Fußzeile „Rotation 120°“.
 #     Rechts in der Leiste (bei 1600 px offen) die Zeile „Drehung [120 °] ↺ ↻ 0°“ unter der Strichstärke.
 #  05 Text „Hallo Welt“ bei (800,600), bestätigt, gewählt und mit Strg+Alt+R um 90° nach links gedreht: der Text steht
 #     senkrecht von unten nach oben, das Schild dreht mit.
+#  06 Enter am gewählten gedrehten Text, „ und mehr“ getippt: Der Text steht in der Eingabe gedreht an seinem Ort und
+#     wächst nach oben (die untere Ecke des Schilds bleibt stehen), die orange Einfügemarke liegt quer am oberen Ende,
+#     Rahmen und Griffe gedreht wie der Text.
+#  07 Bestätigt, Strg+A: Kasten und Text gewählt, um beide ein gemeinsamer grüner Rahmen, darüber ein Drehgriff.
+#  08 Strg+R: beide um die Mitte des gemeinsamen Rahmens um 90° gedreht (Lage und Winkel): Kasten −150°, Text 0°
+#     (waagerecht); die Fußzeile nennt den Winkel der Hauptauswahl (Text, „Rotation 0°“).
+#  09 Strg+Z, Strg+G (Gruppe), Esc, Klick auf den Kasten: die Gruppe ist gewählt, gemeinsamer Rahmen mit Drehgriff.
+#  10 Strg+Alt+R: die Gruppe dreht um die Mitte ihres Rahmens um 90° nach links.
 warte 1500
 taste R
 warte 300
@@ -24,11 +34,13 @@ foto 01-drehgriff
 zeiger 400 272
 warte 200
 druecke 400 272
+taste-halten Umschalt
 bewege 440 290 4
 bewege 480 221 6
 warte 400
 foto 02-ziehen-30
 loslassen
+taste-loslassen Umschalt
 warte 400
 foto 03-losgelassen
 taste Strg+R
@@ -49,3 +61,29 @@ warte 300
 taste Strg+Alt+R
 warte 500
 foto 05-text-links
+taste Enter
+warte 300
+taste Leertaste
+schreibe und mehr
+warte 400
+foto 06-eingabe-gedreht
+taste Enter
+warte 300
+taste Strg+A
+warte 400
+foto 07-mehrere
+taste Strg+R
+warte 500
+foto 08-mehrere-gedreht
+taste Strg+Z
+warte 300
+taste Strg+G
+warte 300
+taste Esc
+warte 300
+klick 450 273
+warte 400
+foto 09-gruppe
+taste Strg+Alt+R
+warte 500
+foto 10-gruppe-gedreht

@@ -100,11 +100,58 @@ func TestDrehenAblehnungInDerFusszeile(t *testing.T) {
 	if !f.fehler || l.e.meldung.Text != soll || l.winkel(k) != 0 {
 		t.Errorf("Feld: Fehler %v, Meldung %q, Winkel %v", f.fehler, l.e.meldung.Text, l.winkel(k))
 	}
+}
+
+// F-1394 (c): Auch Pfeiltaste (Umschalt: 15°) und die Knöpfe ↺ ↻ 0° sagen eine Ablehnung in der Fußzeile. Ein langer
+// Balken, der 10 px ins Bild ragt: schon um 15° um seine Mitte gedreht verlässt sein sichtbares Ende das Bild (die
+// Hülle schnitte es noch, das gedrehte Viereck nicht, F-1393). Ein zweiter, um 90° gedrehter Balken steht senkrecht im
+// Bild; „0°“ legte ihn waagerecht ganz darüber.
+func TestDrehenAblehnungPfeilUndKnoepfe(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	gr := l.e.s.D.Groesse()
+	rot := color.NRGBA{R: 200, A: 255}
+	k, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(float64(gr.X)-10, 2),
+		document.Pt(float64(gr.X)+990, 6)), Fuellung: rot})
+	if err != nil {
+		t.Fatal(err)
+	}
+	mx := float64(gr.X) / 2
+	senk, _ := document.MitDrehung(document.Kasten{Bereich: document.R(document.Pt(mx-500, -102), document.Pt(mx+500, -98)),
+		Fuellung: rot}, 90)
+	k2, err := l.e.s.D.Hinzufuegen(senk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	soll := "Not rotated: the object would leave the visible image."
+	klick := func(r image.Rectangle) {
+		p := r.Min.Add(r.Size().Div(2)).Sub(image.Pt(0, l.e.seite.roll.rollen))
+		l.maus(pointer.Press, p, pointer.ButtonPrimary)
+		l.maus(pointer.Release, p, 0)
+		l.setle()
+	}
+	l.e.s.WaehleEbene(k)
+	l.setle()
+	for _, hoch := range []bool{true, false} {
+		l.e.melde("", false)
+		l.e.drehFeldPfeil(hoch, true)
+		if l.winkel(k) != 0 || l.e.meldung.Text != soll {
+			t.Errorf("Pfeil (hoch %v): Winkel %v, Meldung %q", hoch, l.winkel(k), l.e.meldung.Text)
+		}
+	}
+	for i := 0; i < 2; i++ {
+		l.e.melde("", false)
+		klick(l.e.drehL.rahmen[i])
+		if l.winkel(k) != 0 || l.e.meldung.Text != soll {
+			t.Errorf("Knopf %d: Winkel %v, Meldung %q", i, l.winkel(k), l.e.meldung.Text)
+		}
+	}
+	l.e.s.WaehleEbene(k2)
+	l.setle()
 	l.e.melde("", false)
-	l.e.drehFeldPfeil(true, true)
-	l.e.drehFeldPfeil(true, true)
-	if l.winkel(k) == 0 && l.e.meldung.Text != soll {
-		t.Errorf("Pfeil: Winkel %v, Meldung %q", l.winkel(k), l.e.meldung.Text)
+	klick(l.e.drehL.rahmen[2])
+	if l.winkel(k2) != 90 || l.e.meldung.Text != soll {
+		t.Errorf("Knopf 0°: Winkel %v, Meldung %q", l.winkel(k2), l.e.meldung.Text)
 	}
 }
 
@@ -153,9 +200,9 @@ func gedrehterTextEditor(t *testing.T) (*editor, int) {
 	return e, k
 }
 
-// F-1390 (M3), F-1388 (M17): In der Texteingabe steht der gedrehte Text ungedreht; Auswahlrahmen und Griffe stehen am
-// ungedreht gezeichneten Text, nicht gedreht.
-func TestTexteingabeGedrehtSteht(t *testing.T) {
+// ADR-0062 Nachtrag 6 (Teil c): In der Texteingabe steht der gedrehte Text gedreht an Ort und Stelle; Auswahlrahmen,
+// Griffe und Einfügemarke stehen gedreht am gezeichneten Text (vorher F-1388: ungedreht).
+func TestTexteingabeGedrehtAnOrt(t *testing.T) {
 	e, k := gedrehterTextEditor(t)
 	o, _ := e.s.D.Objekt(k)
 	lok := document.Lokal(o).(document.Text).Grenzen() // waagrecht
@@ -177,15 +224,11 @@ func TestTexteingabeGedrehtSteht(t *testing.T) {
 		t.Fatal("TextBearbeiten")
 	}
 	in := headlessBild(t, image.Pt(200, 200), func(gtx layout.Context) { e.zeichneObjekte(gtx) })
-	if !dunkel(in, nurLokal) || dunkel(in, nurGedreht) {
-		t.Error("in der Eingabe nicht ungedreht gezeichnet")
+	if !dunkel(in, nurGedreht) || dunkel(in, nurLokal) {
+		t.Error("in der Eingabe nicht gedreht gezeichnet")
 	}
-	// Rahmen und Griffe: am ungedrehten Text.
-	if _, ok := e.gedrehteEcken(o, 2); ok {
-		t.Error("gedrehter Rahmen in der Eingabe")
-	}
-	if z := e.auswahlZiel(o); document.WinkelVon(z) != 0 {
-		t.Errorf("Ziel der Auswahl in der Eingabe gedreht: %v", document.WinkelVon(z))
+	if _, ok := e.gedrehteEcken(o, 2); !ok {
+		t.Error("kein gedrehter Rahmen in der Eingabe")
 	}
 	fe := func(p document.Punkt) document.Punkt { return e.s.Abb.ZuFenster(e.s.D.ZuAnsicht(p)) }
 	aus := headlessBild(t, image.Pt(248, 248), func(gtx layout.Context) { e.zeichneAuswahl(gtx) })
@@ -193,29 +236,44 @@ func TestTexteingabeGedrehtSteht(t *testing.T) {
 		c := aus.RGBAAt(int(math.Round(p.X)), int(math.Round(p.Y)))
 		return c.R == farbeText.R && c.G == farbeText.G && c.B == farbeText.B && c.A == 255
 	}
-	for _, gr := range canvas.Griffe(document.Lokal(o)) {
-		if !weiss(fe(gr.Ort)) {
-			t.Errorf("kein Griff %d am ungedrehten Ort %v", gr.Art, gr.Ort)
-		}
-	}
 	for _, gr := range canvas.Griffe(o) {
-		if weiss(fe(gr.Ort)) {
-			t.Errorf("Griff %d am gedrehten Ort %v", gr.Art, gr.Ort)
+		if !weiss(fe(gr.Ort)) {
+			t.Errorf("kein Griff %d am gedrehten Ort %v", gr.Art, gr.Ort)
 		}
 	}
-	links := fe(document.Pt(lok.Min.X, lok.Max.Y)).Plus(document.Pt(-2, 2)) // Ecke des ungedrehten Rahmens, 2 dp außen
-	gruen := false
-	for dy := -1; dy <= 1; dy++ {
-		for dx := -1; dx <= 1; dx++ {
-			if c := aus.RGBAAt(int(links.X)+dx, int(links.Y)+dy); c.G > c.R+40 {
-				gruen = true
+	for _, gr := range canvas.Griffe(document.Lokal(o)) {
+		if weiss(fe(gr.Ort)) {
+			t.Errorf("Griff %d am ungedrehten Ort %v", gr.Art, gr.Ort)
+		}
+	}
+	// Einfügemarke gedreht: orange in der Mitte der gedrehten Strecke, nicht an der ungedrehten Stelle.
+	tx, _ := e.s.TextObjekt()
+	oben, unten, ok := einfuegemarkeLokal(tx)
+	if !ok {
+		t.Fatal("einfuegemarkeLokal am gedrehten Text")
+	}
+	dr := document.DrehungVon(tx)
+	marke := headlessBild(t, image.Pt(248, 248), func(gtx layout.Context) { e.zeichneEinfuegemarke(gtx) })
+	orange := func(p document.Punkt) bool {
+		for dy := -1; dy <= 1; dy++ {
+			for dx := -1; dx <= 1; dx++ {
+				if c := marke.RGBAAt(int(p.X)+dx, int(p.Y)+dy); c.A > 200 && c.R > c.B+60 {
+					return true
+				}
 			}
 		}
+		return false
 	}
-	if !gruen {
-		t.Errorf("kein Rahmen an der Ecke des ungedrehten Texts bei %v", links)
+	mitte := oben.Plus(unten).Mal(0.5)
+	if !orange(fe(dr.Gedreht(mitte))) {
+		t.Errorf("keine gedrehte Einfügemarke bei %v", fe(dr.Gedreht(mitte)))
 	}
-	// Nach der Eingabe wieder gedreht.
+	if orange(fe(mitte)) {
+		t.Errorf("Einfügemarke an der ungedrehten Stelle %v", fe(mitte))
+	}
+	if _, _, ok := einfuegemarkeLokal(document.Lokal(tx).(document.Text)); ok {
+		t.Error("einfuegemarkeLokal am ungedrehten Text")
+	}
 	e.s.TextBestaetigen()
 	if _, ok := e.gedrehteEcken(o, 2); !ok {
 		t.Error("nach der Eingabe kein gedrehter Rahmen")

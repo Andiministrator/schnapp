@@ -180,7 +180,7 @@
     "name": "BF26 in der Eingabe eigener Schritt",
     "datei": "internal/canvas/blasenform.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.zug == zugText { // in der Texteingabe Teil der Eingabe, wie SchalteSpitze\n\t\t_ = s.D.ZugSetze(t)\n\t\treturn false\n\t}\n",
+    "alt": "\tif s.zug == zugText { // in der Texteingabe Teil der Eingabe, wie SchalteSpitze\n\t\t_ = s.zugSetzeText(t)\n\t\treturn false\n\t}\n",
     "neu": ""
   },
   {

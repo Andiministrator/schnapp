@@ -35,8 +35,8 @@ func (l *menueLauf) winkel(id int) float64 {
 	return document.WinkelVon(o)
 }
 
-// Strg+R und Strg+Alt+R drehen um 90°, die Fußzeile nennt den Winkel; das Menü Ebene trägt die drei Einträge, bei
-// mehreren gewählten grau mit Erklärung.
+// Strg+R und Strg+Alt+R drehen um 90°, die Fußzeile nennt den Winkel; das Menü Ebene trägt die drei Einträge; bei
+// mehreren gewählten drehen sie alle gemeinsam (ADR-0062 Nachtrag 6).
 func TestDrehenKuerzelUndMenue(t *testing.T) {
 	l, k := drehLauf(t)
 	l.fokusiere(l.e)
@@ -70,14 +70,17 @@ func TestDrehenKuerzelUndMenue(t *testing.T) {
 		t.Error("Reset rotation")
 	}
 	l.e.s.WaehleAlle()
+	if l.e.s.AnzahlGewaehlt() < 2 {
+		t.Fatal("nicht mehrere gewählt")
+	}
 	for _, en := range l.e.menueEintraegeVon(menueEbene) {
-		if (en.akt == aktDrehenRechts || en.akt == aktDrehenLinks) && (en.an || en.erklaerung == "") {
-			t.Errorf("mehrere gewählt: %s an=%v, Erklärung %q", en.text, en.an, en.erklaerung)
+		if (en.akt == aktDrehenRechts || en.akt == aktDrehenLinks) && !en.an {
+			t.Errorf("mehrere gewählt: %s grau (%q)", en.text, en.erklaerung)
 		}
 	}
-	l.taste("R", key.ModShortcut)
-	if l.winkel(k) != 0 {
-		t.Error("Strg+R bei mehreren dreht")
+	l.taste("R", key.ModShortcut) // mehrere drehen gemeinsam (ADR-0062 Nachtrag 6)
+	if l.winkel(k) != 90 || l.winkel(l.id) != 90 {
+		t.Errorf("Strg+R bei mehreren: Kasten %v°, Text %v°", l.winkel(k), l.winkel(l.id))
 	}
 }
 
@@ -122,14 +125,19 @@ func TestDrehFeld(t *testing.T) {
 	if w := l.winkel(k); w != 0 {
 		t.Errorf("0°: %v°", w)
 	}
-	// Mehrere gewählt: Feld gesperrt, gemischt.
+	// Mehrere gewählt: Feld zeigt „Mixed“ und setzt jedes Objekt mit Winkel um seine eigene Mitte (ADR-0062 Nachtrag 6).
 	l.e.s.Drehe(10)
 	k2, _ := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(2, 2), document.Pt(6, 6))})
-	_ = k2
 	l.e.s.WaehleAlle()
 	l.setle()
-	if !l.e.drehL.feld.rahmen.Empty() || l.e.drehL.feld.gezeigt != gemischtText() {
+	if l.e.drehL.feld.rahmen.Empty() || l.e.drehL.feld.gezeigt != gemischtText() {
 		t.Errorf("mehrere: Feld %v zeigt %q", l.e.drehL.feld.rahmen, l.e.drehL.feld.gezeigt)
+	}
+	l.fokusiere(&l.e.drehL.feld)
+	l.tippe("30")
+	l.taste(key.NameReturn, 0)
+	if l.winkel(k) != 30 || l.winkel(k2) != 30 || l.winkel(l.id) != 30 {
+		t.Errorf("mehrere auf 30°: %v, %v, %v", l.winkel(k), l.winkel(k2), l.winkel(l.id))
 	}
 }
 

@@ -229,7 +229,7 @@ func feldDreht(ff []FussFeld, w float64) bool {
 }
 
 // Am gedrehten Objekt steht der Drehgriff über der gedrehten Oberkante; die Größen-Zeiger drehen mit, beim Zeigen und
-// beim Ziehen; mehrere gewählt: kein Drehgriff.
+// beim Ziehen; mehrere gewählt: Drehgriff am gemeinsamen Rahmen.
 func TestDrehgriffUndZeigerGedreht(t *testing.T) {
 	s, k := drehSitzung(t, nil)
 	if !s.Drehe(90) {
@@ -260,8 +260,8 @@ func TestDrehgriffUndZeigerGedreht(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.WaehleAlle()
-	if _, _, ok := s.Drehgriff(); ok {
-		t.Error("Drehgriff bei mehreren gewählten")
+	if _, _, ok := s.Drehgriff(); !ok {
+		t.Error("kein Drehgriff bei mehreren gewählten (ADR-0062 Nachtrag 6)")
 	}
 }
 
@@ -310,7 +310,7 @@ func TestDrehgriffNurWoErGilt(t *testing.T) {
 	}
 }
 
-// Menü: ±90° um die eigene Mitte, mehrere gewählt grau, Pfeil über seine Punkte.
+// Menü: ±90° um die eigene Mitte, mehrere gemeinsam, Pfeil über seine Punkte.
 func TestDreheMenue(t *testing.T) {
 	s, k := drehSitzung(t, nil)
 	if !s.Drehe(90) || document.WinkelVon(objektVon(t, s, k)) != 90 {
@@ -329,8 +329,8 @@ func TestDreheMenue(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.WaehleAlle()
-	if s.DrehenGrund() != DrehGrundMehrere || s.Drehe(90) || s.KannDrehungSetzen() {
-		t.Error("mehrere gewählt: Drehen nicht grau")
+	if s.DrehenGrund() != DrehGrundKeiner || !s.KannDrehungSetzen() || !s.Drehe(90) {
+		t.Error("mehrere gewählt: Drehen wirkt nicht (ADR-0062 Nachtrag 6)")
 	}
 	s.Abwaehlen()
 	if s.DrehenGrund() != DrehGrundNichts {
@@ -346,6 +346,9 @@ func TestDreheMenue(t *testing.T) {
 	}
 	if p.KannDrehungSetzen() || p.KannDrehungZuruecksetzen() {
 		t.Error("Pfeil hat keinen Winkel für die Leiste")
+	}
+	if i := p.Seitenleiste(); i.DrehungAn {
+		t.Error("Feld „Rotation“ am Pfeil bedienbar")
 	}
 }
 
@@ -415,7 +418,7 @@ func TestDrehungFeld(t *testing.T) {
 	if _, gem, _ := s.DrehungWert(); !gem {
 		t.Error("verschiedene Winkel nicht gemischt")
 	}
-	if i := s.Seitenleiste(); !i.Drehung || i.DrehungAn {
+	if i := s.Seitenleiste(); !i.Drehung || !i.DrehungAn {
 		t.Errorf("Leiste bei mehreren: %+v", i)
 	}
 	_ = k2

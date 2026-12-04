@@ -111,7 +111,7 @@ func (s *Sitzung) textAendern(werkzeug func(*Stil), text func(*document.Text)) b
 		return false
 	}
 	if eingabe {
-		_ = s.D.ZugSetze(neu)
+		_ = s.zugSetzeText(neu)
 		return false
 	}
 	vor := s.D.Stand()
