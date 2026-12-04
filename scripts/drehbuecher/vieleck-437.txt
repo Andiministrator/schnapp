@@ -1,0 +1,70 @@
+# Sichtprobe ADR-0065 (Karte #437): Werkzeug Vieleck — Ecken per Klick, Gummilinie, gefüllte Vorschau, Umschalt 45°,
+# Rücktaste, Schließen per Klick auf die erste Ecke und per Doppelklick, Griffe je Ecke, Esc, Werkzeugleiste und F1.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/vieleck-437.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1200 --hoehe 800
+# Erwartet:
+#  01 Werkzeug Vieleck (G) aktiv, Knopf Form zeigt das Vieleck (grün); drei Ecken gesetzt (kleine Quadrate, die erste
+#     als größerer Rahmen), die Form mit dem Zeiger als vierter Ecke schon geschlossen gezeichnet (rot, ohne Füllung),
+#     Fußzeile: „Klicks setzen weitere Ecken. Doppelklick, Enter …“.
+#  02 Vierte Ecke mit Umschalt: genau waagerecht zur dritten, obwohl der Zeiger 12 px tiefer stand.
+#  03 Fünfte Ecke gesetzt und mit der Rücktaste wieder weggenommen: die Form hat wieder vier Ecken plus Gummilinie.
+#  04 Klick auf die erste Ecke: das Vieleck ist geschlossen und gewählt, je Ecke ein Griff, spitze (Gehrung) bzw.
+#     abgeschrägte Ecken; rechte Leiste: Kopf „Vieleck“, Rand/Füllung, Strichstärke, Schnellstile als Fünfeck-Kacheln.
+#  05 Griff der zweiten Ecke nach unten gezogen: nur diese Ecke wandert.
+#  06 Zweites Vieleck: drei Klicks, Doppelklick auf die dritte Ecke schließt (keine doppelte Ecke).
+#  07 Drittes Vieleck begonnen und mit Esc verworfen: es bleibt nichts liegen, das Werkzeug bleibt Vieleck.
+#  08 Rechtsklick auf den Knopf Form: Varianten „Rechteck R“, „Ellipse E“, „Vieleck G“.
+#  09 Übersicht F1: eine Zeile „Ellipse / Vieleck E / G“; keine Rollleiste.
+warte 800
+taste G
+warte 200
+klick 250 200
+warte 150
+klick 520 180
+warte 150
+klick 470 330
+warte 150
+zeiger 330 430
+warte 300
+foto 01-aufbau-gummilinie
+taste-halten Umschalt
+zeiger 250 342
+warte 200
+klick 250 342
+taste-loslassen Umschalt
+warte 200
+foto 02-umschalt-waagerecht
+klick 200 300
+warte 150
+taste Rücktaste
+warte 200
+zeiger 220 280
+warte 200
+foto 03-ruecktaste
+klick 252 202
+warte 300
+foto 04-geschlossen-griffe
+ziehe 520 180 540 240 8
+warte 300
+foto 05-griff-ecke
+klick 700 250
+warte 150
+klick 860 270
+warte 150
+doppelklick 820 420
+warte 300
+foto 06-doppelklick
+klick 650 500
+warte 150
+klick 750 520
+warte 150
+taste Esc
+warte 300
+foto 07-esc
+rechtsklick 26 154
+warte 400
+foto 08-varianten-form
+taste Esc
+warte 200
+taste F1
+warte 500
+foto 09-f1

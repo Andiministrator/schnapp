@@ -29,6 +29,7 @@ func TestJedeObjektartHatDrehart(t *testing.T) {
 		"Stempel":  {Stempel{}, DrehtMitWinkel},
 		"Pfeil":    {Pfeil{}, DrehtUeberPunkte},
 		"Freihand": {Freihand{}, DrehtUeberPunkte},
+		"Vieleck":  {Vieleck{}, DrehtUeberPunkte},
 		"Lupe":     {Lupe{}, DrehtNicht},
 	}
 	dateien, err := filepath.Glob("*.go")

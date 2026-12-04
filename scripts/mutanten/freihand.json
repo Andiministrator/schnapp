@@ -68,10 +68,10 @@
     "name": "FH10 Punktgrenze nicht geprüft",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\tn := strings.Count(text, \" \") + 1\n\tif n < 2 || n > document.MaxFreihandPunkte {",
-    "neu": "\tn := strings.Count(text, \" \") + 1\n\tif n < 2 {",
+    "alt": "\tn := strings.Count(text, \" \") + 1\n\tif n < min || n > max {",
+    "neu": "\tn := strings.Count(text, \" \") + 1\n\tif n < min {",
     "aequivalent": true,
-    "grund": "Seit F-1049 zieht der Leser n vor dem Teilen von der Gesamtgrenze ab (document.MaxFreihandGesamt) und document.pruefe lehnt mehr als MaxFreihandPunkte je Strich ab: die Grenze je Strich im Leser ist doppelt gesichert; der Speicherschutz (F-1035) liegt bei der Gesamtgrenze, mutiert in freihand-gesamt.json (FG1)."
+    "grund": "Seit F-1049 zieht der Leser n vor dem Teilen von der Gesamtgrenze ab (document.MaxFreihandGesamt) und document.pruefe lehnt mehr als MaxFreihandPunkte je Strich bzw. MaxVieleckEcken je Vieleck (ADR-0065) ab: die Grenze je Objekt im Leser ist doppelt gesichert; der Speicherschutz (F-1035) liegt bei der Gesamtgrenze, mutiert in freihand-gesamt.json (FG1)."
   },
   {
     "name": "FH11 Umschalt nicht gerade",

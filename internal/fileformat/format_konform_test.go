@@ -236,6 +236,17 @@ func beispiele() []beispiel {
 			fuege(t, d, f, m)
 			return d
 		}, Metadaten{}, false},
+		{"polygon", func(t *testing.T) *document.Dokument { // Vieleck, Formatversion 13 (ADR-0065)
+			d := beispielDok(t, 64, 48)
+			v := document.NeuesVieleck([]document.Punkt{document.Pt(4, 40), document.Pt(10, 6), document.Pt(22, 24),
+				document.Pt(34, 4), document.Pt(30, 42)}, document.Strich{Farbe: color.NRGBA{220, 30, 30, 255}, Breite: 2},
+				color.NRGBA{30, 60, 220, 128})
+			p := document.NeuesVieleck([]document.Punkt{document.Pt(40, 8), document.Pt(60, 12), document.Pt(56, 40),
+				document.Pt(42, 34)}, document.Strich{Farbe: color.NRGBA{20, 20, 20, 255}, Breite: 2, Art: document.StrichGepunktet},
+				color.NRGBA{})
+			fuege(t, d, v, p)
+			return d
+		}, Metadaten{}, false},
 		{"freehand-area", func(t *testing.T) *document.Dokument { // Freihand als Fläche, Version 12 (ADR-0063 Nachtrag 4)
 			d := beispielDok(t, 64, 48)
 			f := document.NeuerFreihand([]document.Punkt{document.Pt(4, 40), document.Pt(56, 6), document.Pt(60, 44)},
@@ -885,6 +896,7 @@ func TestFormatSpezifikationKonstanten(t *testing.T) {
 		"max_coordinate":       document.MaxKoordinate,
 		"max_freehand_points":  document.MaxFreihandPunkte,
 		"max_freehand_total":   document.MaxFreihandGesamt,
+		"max_polygon_corners":  document.MaxVieleckEcken,
 		"min_stamp_side":       document.MinStempel,
 		"max_stamp_name_bytes": document.MaxStempelName,
 		"max_size":             document.MaxGroesse,

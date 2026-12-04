@@ -115,8 +115,9 @@ func TestRechtsklickOeffnetVarianten(t *testing.T) {
 		t.Fatalf("Rechtsklick: offen %v, Liste %d, Gruppe %d", l.e.menue.offen, l.e.menue.welches, l.e.wl.variante)
 	}
 	en := l.e.menueEintraege()
-	if len(en) != 2 || en[0].werkzeug != canvas.WerkzeugKasten || en[1].werkzeug != canvas.WerkzeugEllipse ||
-		menueKuerzel(en[1]) != "E" {
+	if len(en) != 3 || en[0].werkzeug != canvas.WerkzeugKasten || en[1].werkzeug != canvas.WerkzeugEllipse ||
+		menueKuerzel(en[1]) != "E" || en[2].werkzeug != canvas.WerkzeugVieleck || menueKuerzel(en[2]) != "G" { // ADR-0065
+
 		t.Fatalf("Varianten %+v", en)
 	}
 	if r := l.e.menue.rahmen[0]; r.Min.X < k.Max.X || r.Min.Y < k.Min.Y-1 {

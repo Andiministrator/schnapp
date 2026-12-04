@@ -1,0 +1,251 @@
+[
+  {
+    "name": "VE1 drei Ecken nicht Pflicht",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/document",
+    "alt": "\tif len(pts) < 3 || len(pts) > MaxVieleckEcken {",
+    "neu": "\tif len(pts) < 2 || len(pts) > MaxVieleckEcken {",
+    "aequivalent": true,
+    "grund": "Doppelt gesichert: pruefe verlangt danach drei verschiedene Ecken (VieleckOhneDoppel), zwei Ecken scheitern dort; die Mindestzahl selbst prüft dieselbe Zeile mit dem Höchstwert (VE2)."
+  },
+  {
+    "name": "VE2 höchstens MaxVieleckEcken nicht geprüft",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/document",
+    "alt": "\tif len(pts) < 3 || len(pts) > MaxVieleckEcken {",
+    "neu": "\tif len(pts) < 3 {"
+  },
+  {
+    "name": "VE3 drei verschiedene Ecken nicht Pflicht",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif len(VieleckOhneDoppel(pts)) < 3 { // drei verschiedene Ecken",
+    "neu": "\tif len(VieleckOhneDoppel(pts)) < 1 { // drei verschiedene Ecken"
+  },
+  {
+    "name": "VE4 Gleich ohne Ecken",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/document",
+    "alt": "\tif !slices.Equal(a.Punkte(), b.Punkte()) {\n\t\treturn false\n\t}\n\ta.Ecken, b.Ecken = nil, nil",
+    "neu": "\ta.Ecken, b.Ecken = nil, nil"
+  },
+  {
+    "name": "VE5 Grenzen ohne Gehrung",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/render",
+    "alt": "\t\tfor _, q := range VieleckGehrung(a, p, b, hw) {",
+    "neu": "\t\tfor _, q := range VieleckGehrung(a, p, b, 0) {"
+  },
+  {
+    "name": "VE6 Grenzen ohne Abschrägung",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/render",
+    "alt": "\tif g.Laenge() > VieleckGehrungsGrenze*hw*(1+1e-12) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE7 MitEcken rundet nicht",
+    "datei": "internal/document/vieleckobjekt.go",
+    "paket": "./internal/document",
+    "alt": "\t\tk[i] = aufHundertstel(p)\n\t}\n\tv.Ecken = &k",
+    "neu": "\t\tk[i] = p\n\t}\n\tv.Ecken = &k"
+  },
+  {
+    "name": "VE8 Gesamtgrenze ohne Vielecke",
+    "datei": "internal/document/freihand.go",
+    "paket": "./internal/document",
+    "alt": "\tn := vieleckEckenGesamt(objekte)",
+    "neu": "\tn := 0"
+  },
+  {
+    "name": "VE9 Strich ohne Abschrägung",
+    "datei": "internal/render/linienstrich.go",
+    "paket": "./internal/render",
+    "alt": "g.Laenge() <= document.VieleckGehrungsGrenze*hw*(1+1e-12) {",
+    "neu": "true {"
+  },
+  {
+    "name": "VE10 Strich ohne Spitze der Gehrung",
+    "datei": "internal/render/linienstrich.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tecke = append(ecke, p.Plus(g.Mal(o)))\n",
+    "neu": ""
+  },
+  {
+    "name": "VE11 Strich mit runden Ecken",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "zerlegeLinieMit(ecken, true, hw, true, true)",
+    "neu": "zerlegeLinieMit(ecken, true, hw, true, false)"
+  },
+  {
+    "name": "VE12 Renderer ohne Füllung",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "\tif v.Fuellung.A > 0 {\n\t\tz.jeStueck",
+    "neu": "\tif false {\n\t\tz.jeStueck"
+  },
+  {
+    "name": "VE13 Renderer zeichnet kein Vieleck",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tz.vieleck(v)\n",
+    "neu": "\t\t_ = v\n"
+  },
+  {
+    "name": "VE14 gemustert als voll",
+    "datei": "internal/render/vieleck.go",
+    "paket": "./internal/render",
+    "alt": "\tif s.Art != document.StrichVoll && hw > 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE15 Version 13 nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\tif hatVieleck(objekte) { // ein Vieleck braucht Version 13",
+    "neu": "\tif false && hatVieleck(objekte) { // ein Vieleck braucht Version 13"
+  },
+  {
+    "name": "VE16 Vieleck in Version 12 gelesen",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "if l.a[\"typ\"] == \"vieleck\" && version < versionVieleck {",
+    "neu": "if l.a[\"typ\"] == \"vieleck\" && version < 1 {"
+  },
+  {
+    "name": "VE17 Doppelklick schließt nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.abgelehnt = AblehnungKeine\n\t\ts.VieleckSchliessen()\n",
+    "neu": "\t\ts.abgelehnt = AblehnungKeine\n"
+  },
+  {
+    "name": "VE18 Klick auf erste Ecke schließt nicht",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif erste.Minus(s.vl.fenster).Laenge() <= FangWeite &&",
+    "neu": "\t\tif erste.Minus(s.vl.fenster).Laenge() <= 0 &&"
+  },
+  {
+    "name": "VE19 doppelte Ecke zweimal",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif n := len(s.vl.ecken); n > 0 && s.vl.ecken[n-1] == s.vl.neu {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE20 Umschalt ohne 45°",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.Umschalt && len(s.vl.ecken) > 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE21 Esc verwirft nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase s.VieleckLaeuft(): // Form im Aufbau verwerfen, das Werkzeug bleibt (ADR-0065 Punkt 3)\n\t\ts.VieleckVerwerfen()\n",
+    "neu": "\tcase s.VieleckLaeuft(): // Form im Aufbau verwerfen, das Werkzeug bleibt (ADR-0065 Punkt 3)\n"
+  },
+  {
+    "name": "VE22 Rückgängig nimmt keine Ecke",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == keinZug && !s.gesperrt() && s.VieleckLaeuft() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE23 Werkzeugwechsel übernimmt nicht",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\tv := s.VieleckUebernehmen()",
+    "neu": "\tv := false"
+  },
+  {
+    "name": "VE24 zu kleines Vieleck bleibt",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif math.Abs(b.X-a.X) < MinObjekt && math.Abs(b.Y-a.Y) < MinObjekt {",
+    "neu": "\tif false && math.Abs(b.X-a.X) < MinObjekt && math.Abs(b.Y-a.Y) < MinObjekt {"
+  },
+  {
+    "name": "VE25 ein Griff für alle Ecken",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tr[i] = Griff{GriffEcke + GriffArt(i), p}",
+    "neu": "\t\t\tr[i] = Griff{GriffEcke, p}"
+  },
+  {
+    "name": "VE26 Griff zieht die erste Ecke",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\treturn v.MitEcke(i, p)",
+    "neu": "\t\t\treturn v.MitEcke(0*i, p)"
+  },
+  {
+    "name": "VE27 Treffer innen ohne Füllung",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn v.Fuellung.A > 0 && v.Enthaelt(p) || v.AmStrich(p, tol)",
+    "neu": "\t\treturn v.Enthaelt(p) || v.AmStrich(p, tol)"
+  },
+  {
+    "name": "VE28 Drehen um die schiefen Grenzen",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tum := NeueDrehung(delta, mitteVon(VieleckHuelle(v.Punkte())))",
+    "neu": "\t\t\tum := NeueDrehung(delta, mitteVon(v.Grenzen()))"
+  },
+  {
+    "name": "VE29 Vieleck dreht nicht",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\tcase Pfeil, Freihand, Vieleck:\n\t\treturn DrehtUeberPunkte",
+    "neu": "\tcase Pfeil, Freihand:\n\t\treturn DrehtUeberPunkte"
+  },
+  {
+    "name": "VE30 höchstens MaxVieleckEcken nicht begrenzt",
+    "datei": "internal/canvas/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif len(s.vl.ecken) >= s.vieleckPlatz() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VE31 Werkzeug ohne Füllung",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tw == WerkzeugStempel || w == WerkzeugSpotlight || w == WerkzeugVieleck\n}\n\n// SpotlightDunkel",
+    "neu": "\t\tw == WerkzeugStempel || w == WerkzeugSpotlight\n}\n\n// SpotlightDunkel"
+  },
+  {
+    "name": "VE32 annotate mit zwei Ecken",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\tif len(e.Points) < 3 || len(e.Points) > document.MaxVieleckEcken {",
+    "neu": "\t\t\tif len(e.Points) < 2 || len(e.Points) > document.MaxVieleckEcken {"
+  },
+  {
+    "name": "VE33 annotate ohne Füllung",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "\t\t\to = document.NeuesVieleck(pts, strich, fuellung)",
+    "neu": "\t\t\to = document.NeuesVieleck(pts, strich, fuel)\n\t\t\t_ = fuellung"
+  },
+  {
+    "name": "VE34 Editor zeichnet kein Vieleck",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.zeichneVieleck(gtx, v, an, vorschau)\n\tcase document.Freihand:",
+    "neu": "\t\t_ = v\n\tcase document.Freihand:",
+    "timeout": "10m"
+  },
+  {
+    "name": "VE35 Editor ohne Füllung",
+    "datei": "internal/ui/vieleck.go",
+    "paket": "./internal/ui",
+    "alt": "\tif v.Fuellung.A > 0 {\n\t\tumriss := [][]document.Punkt{pts}",
+    "neu": "\tif false {\n\t\tumriss := [][]document.Punkt{pts}",
+    "timeout": "10m"
+  }
+]

@@ -4,11 +4,11 @@
 # Bei 1600 × 1000, Skala 1, rechte Leiste offen. Gruppenknöpfe x 6–46, y: Auswählen 38, Linie/Pfeil 90, Form 134,
 # Text 178, Nummer 222, Stempel 266, Lupe 310, Unkenntlich 362, Zuschneiden 414 (je 40 hoch); Umschalter «/» (0,948)–(51,970).
 # Die Liste der Varianten steht rechts am Knopf ab x 50, Zeilen 32 hoch ab Knopf-y + 6. Ausgeklappt (164 breit): Zeilen
-# 26 hoch ab y 36, Überschrift der Gruppe Lupe (0,472)–(163,498). Im Drehbuch-Lauf merkt die Leiste nichts in settings.ini.
+# 26 hoch ab y 36, Überschrift der Gruppe Lupe (0,498)–(163,524) (seit dem Vieleck, ADR-0065, eine Zeile tiefer). Im Drehbuch-Lauf merkt die Leiste nichts in settings.ini.
 # Erwartet (Texte englisch; der Probe-Lauf zeigt die Sprache des Rechners):
 #  01 neun Knöpfe, Dreieck unten rechts an allen außer Nummer und Stempel; Hinweis am Knopf Linie/Pfeil:
 #     „Arrow (A) · Line (I) · Freehand (F)“.
-#  02 Rechtsklick auf Form: Liste rechts am Knopf mit Symbol, „Rectangle R“, „Ellipse E“.
+#  02 Rechtsklick auf Form: Liste rechts am Knopf mit Symbol, „Rectangle R“, „Ellipse E“, „Polygon G“.
 #  02b Rechtsklick auf Linie/Pfeil bei offener Liste: gleich deren Liste „Arrow A“, „Line I“, „Freehand F“ (Nachtrag 21
 #     Punkt 4); danach öffnet ein Rechtsklick auf Form wieder deren Liste.
 #  03 Ellipse gewählt und gezogen: der Knopf Form zeigt die Ellipse, grün.
@@ -68,7 +68,7 @@ warte 300
 klick 26 959
 warte 500
 foto 09-ausgeklappt
-klick 70 485
+klick 70 511
 warte 400
 foto 10-lupe-zu
 klick 26 959
