@@ -35,6 +35,9 @@ type menueEintrag struct {
 	text   string
 	an     bool
 	gruppe bool // beginnt eine neue Gruppe (Trennlinie davor)
+	// nichtInHilfe: Die Übersicht F1 übergeht den Eintrag, weil seine Taste schon bei einem anderen Menü steht (Ausschnitt
+	// im Menü Bearbeiten ist Strg+D, das bei Ebene als Doppeln steht; ADR-0063 Nachtrag 7).
+	nichtInHilfe bool
 	// erklaerung sagt bei einem grauen Eintrag, warum er nicht geht (etwa „Install tesseract …“, ADR-0026 Nachtrag 8):
 	// Sie steht in der Statuszeile, solange der Eintrag überfahren oder per Tastatur angesteuert ist. Ein grauer Eintrag
 	// mit Erklärung ist deshalb per Tastatur erreichbar; auslösen lässt er sich nicht.

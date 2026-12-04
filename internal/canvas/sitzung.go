@@ -70,6 +70,9 @@ type Sitzung struct {
 	// Umschalt: Die Umschalttaste ist gedrückt (die Oberfläche setzt es je Zeigerereignis): Pfeil rastet auf 45°,
 	// Kasten wird ein Quadrat.
 	Umschalt bool
+	// Strg: Strg ist gedrückt (je Zeigerereignis wie Umschalt). Nur das Werkzeug Bereich liest es: Strg beim Beginn eines
+	// Zugs fügt einen Teil zum stehenden Bereich hinzu (ADR-0063 Punkt 2, Nachtrag 7).
+	Strg bool
 
 	// Einrasten (einrasten.go, ADR-0021 Nachtrag 12): alt = Alt gedrückt, einrastenAus = Menüschalter, linien = die
 	// Linien, an denen der laufende Zug einrastet.
@@ -192,6 +195,9 @@ type Sitzung struct {
 	// ber ist der Bereich des Werkzeugs Bereich, berForm die Form neuer Bereiche (bereich.go, ADR-0063 Punkt 2).
 	ber     bereichZustand
 	berForm BereichForm
+	// berFormMerker hält die Form eines mehrteiligen Bereichs im Original (bereich_teile.go): Leiste und Menüs fragen
+	// sie in jedem Bild ab.
+	berFormMerker bereichFormMerker
 }
 
 // NeueSitzung beginnt mit eingepasster Ansicht, ohne Auswahl, mit dem Werkzeug Auswählen und dem Standardstil.

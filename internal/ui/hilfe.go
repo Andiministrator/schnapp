@@ -38,6 +38,9 @@ func (e *editor) hilfeZeilen() []hilfeZeile {
 	for i := 0; i < menueAnzahl; i++ {
 		var teil []hilfeZeile
 		for _, en := range e.menueEintraegeVon(i) {
+			if en.nichtInHilfe {
+				continue
+			}
 			if _, zweite := hilfePaarZweite[en.akt]; zweite {
 				continue // steht mit der ersten auf einer Zeile
 			}

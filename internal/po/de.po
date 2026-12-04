@@ -3176,8 +3176,26 @@ msgstr "Im Bild einen Bereich aufziehen; dann hier, mit den Tasten oder per Rech
 msgid "Delete leaves the original in the Schnapp file; use Redact for secrets."
 msgstr "Löschen lässt das Original in der Schnapp-Datei; für Geheimes Schwärzen nehmen."
 
-msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard."
-msgstr "Bereich: Strg+C kopieren, Strg+X ausschneiden, Entf löschen, B/P/U schwärzen, verpixeln, weichzeichnen, Strg+Umschalt+T Text. Esc: verwerfen."
+msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+D excerpt. Ctrl+drag adds."
+msgstr "Bereich: Strg+C kopieren, Strg+X ausschneiden, Entf löschen, B/P/U schwärzen, verpixeln, weichzeichnen, Strg+D Ausschnitt. Strg+Ziehen fügt hinzu."
+
+msgid "Area of %d parts: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur. Ctrl+drag adds."
+msgstr "Bereich aus %d Teilen: Strg+C kopieren, Strg+X ausschneiden, Entf löschen, B/P/U schwärzen, verpixeln, weichzeichnen. Strg+Ziehen fügt hinzu."
+
+msgid "Ctrl+click: only for the next added part"
+msgstr "Strg+Klick: nur für den nächsten hinzugefügten Teil"
+
+msgid "Excerpt from area"
+msgstr "Ausschnitt aus dem Bereich"
+
+msgid "Excerpt"
+msgstr "Ausschnitt"
+
+msgid "An excerpt needs a rectangle or ellipse area."
+msgstr "Ein Ausschnitt braucht einen Bereich als Rechteck oder Ellipse."
+
+msgid "This needs a single area; this one has several parts."
+msgstr "Das geht nur mit einem einfachen Bereich; dieser hat mehrere Teile."
 
 msgid "Drag to select an area. Shift: square or circle. Then copy, cut, delete, redact or crop it."
 msgstr "Bereich aufziehen. Umschalt: Quadrat bzw. Kreis. Dann kopieren, ausschneiden, löschen, schwärzen oder zuschneiden."

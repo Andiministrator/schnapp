@@ -102,6 +102,13 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 	return WerkzeugAuswahl, false
 }
 
+// istFlaeche meldet, ob o eine Freihand-Fläche ist (Abdeckung eines Lassos, ADR-0063 Nachtrag 4): gefüllt in der Farbe
+// des Strichs, ohne Strich — Strichstärke, Strichart und „More options“ wirken dort nicht (F-1416, Nachtrag 7).
+func istFlaeche(o document.Objekt) bool {
+	f, ok := o.(document.Freihand)
+	return ok && f.Flaeche
+}
+
 // istLinie meldet, ob p eine Linie ist: ohne Spitze an beiden Enden (ADR-0031 Nachtrag 20 Punkt 3). Das Format kennt
 // keine eigene Art; die Linie ist der Pfeil, den ADR-0021 Nachtrag 20 schon „beide keine“ nennt.
 func istLinie(p document.Pfeil) bool {
@@ -170,21 +177,22 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 // Einstellungen bzw. des gewählten Objekts, bei mehreren gewählten die aller gewählten Arten mit seltenen Einstellungen
 // (Strich oder Text). spotlight meldet, ob ein Spotlight dabei ist.
 func (s *Sitzung) mehrWerkzeuge(i SeitenInhalt) (ws []Werkzeug, spotlight bool) {
-	nimm := func(w Werkzeug) {
+	nimm := func(w Werkzeug, flaeche bool) {
 		spotlight = spotlight || w == WerkzeugSpotlight
-		if (strichWerkzeug(w) || textWerkzeug(w)) && !slices.Contains(ws, paarSchluessel(w)) {
+		if (strichWerkzeug(w) && !flaeche || textWerkzeug(w)) && !slices.Contains(ws, paarSchluessel(w)) {
 			ws = append(ws, paarSchluessel(w))
 		}
 	}
 	if i.Auswahl && s.stilMehrere() {
 		for _, g := range s.gewaehlteObjekte() {
 			if w, ok := s.werkzeugVon(g); ok {
-				nimm(w)
+				nimm(w, istFlaeche(g))
 			}
 		}
 		return ws, spotlight
 	}
-	nimm(i.Werkzeug)
+	o, _ := s.D.Objekt(s.Auswahl)
+	nimm(i.Werkzeug, i.Auswahl && istFlaeche(o))
 	return ws, spotlight
 }
 
@@ -207,7 +215,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 		if o, ok := s.D.Objekt(s.Auswahl); ok {
 			if w, ok := s.werkzeugVon(o); ok {
 				i := SeitenInhalt{Auswahl: true, Werkzeug: w, Farbe: true,
-					Strich: strichWerkzeug(w), Text: textWerkzeug(w), Spitze: textWerkzeug(w), Vergroesserung: w == WerkzeugLupe,
+					Strich: strichWerkzeug(w) && !istFlaeche(o), Text: textWerkzeug(w), Spitze: textWerkzeug(w), Vergroesserung: w == WerkzeugLupe,
 					Pfeilform: pfeilWerkzeug(w), Lupenform: formWerkzeug(w),
 					// Das Kästchen gehört dem Werkzeug Textmarker; es bleibt, solange ein Textmarker gewählt ist, also auch
 					// nach einem Strich, der sich selbst wählt (F-1039).
@@ -220,7 +228,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 					i.Anzahl = s.AnzahlGewaehlt()
 					for _, g := range s.gewaehlteObjekte() {
 						if gw, ok := s.werkzeugVon(g); ok {
-							i.Strich = i.Strich || strichWerkzeug(gw)
+							i.Strich = i.Strich || strichWerkzeug(gw) && !istFlaeche(g)
 							i.Text = i.Text || textWerkzeug(gw)
 							i.Pfeilform = i.Pfeilform || pfeilWerkzeug(gw)
 							i.Lupenform = i.Lupenform || formWerkzeug(gw)

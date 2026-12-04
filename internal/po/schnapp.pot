@@ -1086,7 +1086,19 @@ msgid "Spotlight from area"
 msgstr ""
 
 #: internal/ui/bereich.go
+msgid "Excerpt from area"
+msgstr ""
+
+#: internal/ui/bereich.go
 msgid "A spotlight needs a rectangle or ellipse area."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "An excerpt needs a rectangle or ellipse area."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "This needs a single area; this one has several parts."
 msgstr ""
 
 #: internal/ui/bereich.go
@@ -1111,6 +1123,10 @@ msgstr ""
 
 #: internal/ui/bereich.go
 msgid "Already done to this area. Move or resize the area, or undo, to do it again."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Excerpt"
 msgstr ""
 
 #: internal/ui/bereich.go internal/ui/editor.go
@@ -1158,6 +1174,10 @@ msgid "Shape"
 msgstr ""
 
 #: internal/ui/bereich.go
+msgid "Ctrl+click: only for the next added part"
+msgstr ""
+
+#: internal/ui/bereich.go
 msgid "Drag in the image to select an area; then act on it here, with the keys or by right-click."
 msgstr ""
 
@@ -1190,7 +1210,11 @@ msgid "Copy text"
 msgstr ""
 
 #: internal/ui/bereich.go
-msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard."
+msgid "Area of %d parts: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur. Ctrl+drag adds."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+D excerpt. Ctrl+drag adds."
 msgstr ""
 
 #: internal/ui/bereich.go

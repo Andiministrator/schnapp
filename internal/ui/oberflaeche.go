@@ -144,6 +144,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktTextBearbeiten, text: i18n.T("Edit text"), an: s.KannTextBearbeiten(), gruppe: true},
 			e.bereichOder(menueEintrag{akt: aktLoeschen, text: i18n.T("Delete"), an: s.KannLoeschen()}),
 			e.bereichEintrag(aktBereichSpotlight), // ADR-0063 Punkt 3 (Teil b); ohne Bereich grau ohne Erklärung
+			e.ausschnittEintrag(),                 // Ausschnitt, Strg+D (Teil c); ohne Bereich grau ohne Erklärung
 			{akt: aktAllesWaehlen, text: i18n.T("Select all"), an: s.KannAlleWaehlen()},
 			{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: s.KannTauschen(), gruppe: true},
 			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft},
@@ -194,7 +195,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			zuruecksetzenGrau = i18n.T("The object is not rotated.")
 		}
 		return []menueEintrag{
-			{akt: aktDoppeln, text: i18n.T("Duplicate"), an: an},
+			e.bereichOder(menueEintrag{akt: aktDoppeln, text: i18n.T("Duplicate"), an: an}), // Strg+D: Ausschnitt mit Bereich (Teil c)
 			{akt: aktUmbenennen, text: i18n.T("Rename…"), an: an},
 			{akt: aktAusblenden, text: aus, an: an},
 			{akt: aktSperren, text: sperr, an: an},

@@ -1944,6 +1944,7 @@ func (e *editor) zeiger(gtx layout.Context) {
 		}
 		p := document.Pt(float64(pe.Position.X), float64(pe.Position.Y))
 		e.s.Umschalt = pe.Modifiers.Contain(key.ModShift) // Pfeil 45°, Quadrat (ADR-0021)
+		e.s.Strg = pe.Modifiers.Contain(key.ModShortcut)  // Bereich hinzufügen (ADR-0063 Punkt 2, Teil c)
 		e.s.SetzeAlt(pe.Modifiers.Contain(key.ModAlt))    // Alt schaltet das Einrasten ab (ADR-0021 Nachtrag 12)
 		switch pe.Kind {
 		case pointer.Press:

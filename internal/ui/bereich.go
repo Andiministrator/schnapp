@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"gioui.org/f32"
+	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
@@ -38,21 +39,23 @@ type bereichZustand struct {
 }
 
 // bereichAktionen sind die Handlungen der Leiste „Area“ in ihrer Reihenfolge (zwei Spalten).
+// Der Ausschnitt (Teil c) ist aktDoppeln: Strg+D wirkt mit stehendem Bereich auf ihn wie Strg+C, Strg+X und Entf
+// (bereichWirkung, ADR-0063 Nachtrag 7).
 var bereichAktionen = []aktion{aktKopieren, aktAusschneiden, aktLoeschen, aktBereichZuschneiden,
-	aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich, aktTextKopieren, aktBereichSpotlight}
+	aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich, aktTextKopieren, aktBereichSpotlight, aktDoppeln}
 
 // bereichLeiste ist der Abschnitt „Area“ der rechten Leiste: drei Knöpfe der Form, dann die Handlungen.
 type bereichLeiste struct {
 	form       [3]widget.Clickable
 	formRahmen [3]image.Rectangle
-	akt        [9]widget.Clickable
-	aktRahmen  [9]image.Rectangle
+	akt        [10]widget.Clickable
+	aktRahmen  [10]image.Rectangle
 	hinweis    string
 }
 
 // leeren vergisst die Lage vom letzten Bild (der Abschnitt wird nicht gezeigt).
 func (k *bereichLeiste) leeren() {
-	k.formRahmen, k.aktRahmen, k.hinweis = [3]image.Rectangle{}, [9]image.Rectangle{}, ""
+	k.formRahmen, k.aktRahmen, k.hinweis = [3]image.Rectangle{}, [10]image.Rectangle{}, ""
 }
 
 // alle sind die Knöpfe, wenn sie gezeigt werden (fokussierterKnopf).
@@ -115,10 +118,21 @@ func (e *editor) bereichEintrag(a aktion) menueEintrag {
 	case aktBereichSpotlight:
 		en.text = i18n.T("Spotlight from area")
 		grund(s.BereichSpotlightGrund())
+	case aktDoppeln: // Ausschnitt (Teil c)
+		en.text = i18n.T("Excerpt from area")
+		grund(s.BereichAusschnittGrund())
 	}
 	if !s.BereichSteht() {
 		en.an, en.erklaerung = false, ""
 	}
+	return en
+}
+
+// ausschnittEintrag ist der Eintrag „Excerpt from area“ im Menü Bearbeiten (Teil c): Strg+D steht in der Übersicht F1
+// schon beim Menü Ebene als Doppeln.
+func (e *editor) ausschnittEintrag() menueEintrag {
+	en := e.bereichEintrag(aktDoppeln)
+	en.nichtInHilfe = true
 	return en
 }
 
@@ -149,6 +163,10 @@ func bereichGrundText(g canvas.BereichGrund) string {
 	switch g {
 	case canvas.BereichKeinLasso: // Spotlight aus dem Bereich (Teil b)
 		return i18n.T("A spotlight needs a rectangle or ellipse area.")
+	case canvas.BereichAusschnittLasso: // Ausschnitt aus dem Bereich (Teil c)
+		return i18n.T("An excerpt needs a rectangle or ellipse area.")
+	case canvas.BereichMehrteilig: // Spotlight, Ausschnitt aus einem Bereich mit mehreren Teilen (Teil c)
+		return i18n.T("This needs a single area; this one has several parts.")
 	case canvas.BereichZuKomplex: // sehr viele Punkte über vielen Nähten (Teil b)
 		return i18n.T("The area is too complex here. Draw it with fewer turns.")
 	case canvas.BereichOhneBild:
@@ -180,8 +198,20 @@ func (e *editor) bereichWirkung(a aktion) func(layout.Context) {
 		return func(layout.Context) { e.bereichAbdecken() }
 	case aktTextKopieren:
 		return func(layout.Context) { e.bereichText() }
+	case aktDoppeln: // Strg+D: Ausschnitt (Teil c, Nachtrag 7)
+		return func(layout.Context) { e.bereichAusschnitt() }
 	}
 	return nil
+}
+
+// bereichAusschnitt legt aus dem Bereich einen Ausschnitt an (Strg+D, Leiste, Kontextmenü, Menü Bearbeiten), oder sagt,
+// warum nicht; danach ist er gewählt (Werkzeug Auswählen).
+func (e *editor) bereichAusschnitt() {
+	if _, g := e.s.BereichAusschnitt(i18n.T("Excerpt")); g != canvas.BereichGeht {
+		if t := bereichGrundText(g); t != "" {
+			e.melde(t, g == canvas.BereichVoll)
+		}
+	}
 }
 
 // bereichSchwaerzen macht den Bereich unkenntlich (B, P, U, Leiste, Kontextmenü), oder sagt, warum nicht.
@@ -375,24 +405,11 @@ func (e *editor) zeichneBereich(gtx layout.Context) {
 		return
 	}
 	r := document.R(a, c)
-	var pts []f32.Point
-	if b.Form == canvas.BereichLasso { // Linienzug in Fensterpunkten, geschlossen (Teil b)
-		for _, q := range append(slices.Clip(b.Punkte), b.Punkte[0]) { // Clip: nie in fremde Kapazität (Kritik #325 b, B-3)
-			f := e.s.Abb.ZuFenster(q)
-			pts = append(pts, f32.Pt(float32(f.X), float32(f.Y)))
-		}
-	} else if b.Form == canvas.BereichEllipse {
-		rx, ry := r.Breite()/2, r.Hoehe()/2
-		mx, my := r.Min.X+rx, r.Min.Y+ry
-		n := max(32, min(4096, int(math.Ceil(2*math.Pi*math.Max(rx, ry)/2))))
-		for i := 0; i <= n; i++ {
-			t := 2 * math.Pi * float64(i) / float64(n)
-			pts = append(pts, f32.Pt(float32(mx+rx*math.Cos(t)), float32(my+ry*math.Sin(t))))
-		}
-	} else {
-		pts = []f32.Point{f32.Pt(float32(r.Min.X), float32(r.Min.Y)), f32.Pt(float32(r.Max.X), float32(r.Min.Y)),
-			f32.Pt(float32(r.Max.X), float32(r.Max.Y)), f32.Pt(float32(r.Min.X), float32(r.Max.Y)),
-			f32.Pt(float32(r.Min.X), float32(r.Min.Y))}
+	// Je Teil eine geschlossene Ameisenlinie; ein mehrteiliger Bereich zeigt die Umrisse aller Teile, auch wo sie sich
+	// überlappen (Teil c, ADR-0063 Nachtrag 7).
+	var zuege [][]f32.Point
+	for _, t := range b.Einzelteile() {
+		zuege = append(zuege, e.bereichUmrissFenster(t))
 	}
 	breite := float32(max(1, gtx.Dp(1)))
 	strich := func(teil []f32.Point, farbe color.NRGBA) {
@@ -407,9 +424,11 @@ func (e *editor) zeichneBereich(gtx layout.Context) {
 		}
 		paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: p.End(), Width: breite}.Op())
 	}
-	strich(pts, color.NRGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}) // weiß darunter, schwarze Striche darüber
-	for _, teil := range ameisenStriche(pts, float32(gtx.Dp(4))) {
-		strich(teil, color.NRGBA{A: 0xFF})
+	for _, pts := range zuege {
+		strich(pts, color.NRGBA{R: 0xFF, G: 0xFF, B: 0xFF, A: 0xFF}) // weiß darunter, schwarze Striche darüber
+		for _, teil := range ameisenStriche(pts, float32(gtx.Dp(4))) {
+			strich(teil, color.NRGBA{A: 0xFF})
+		}
 	}
 	if !e.s.BereichGriffe() {
 		return
@@ -423,6 +442,33 @@ func (e *editor) zeichneBereich(gtx layout.Context) {
 		paint.FillShape(gtx.Ops, farbeText, clip.Rect(q).Op())
 		rahmen(gtx.Ops, q, gtx.Dp(1), farbeAuswahl)
 	}
+}
+
+// bereichUmrissFenster ist der geschlossene Umriss des einfachen Bereichs t in Fensterpunkten: Linienzug des Lassos,
+// Punkte auf der Ellipse, die vier Ecken des Rechtecks; der erste Punkt steht am Ende noch einmal.
+func (e *editor) bereichUmrissFenster(t canvas.Bereich) []f32.Point {
+	r := document.R(e.s.Abb.ZuFenster(t.Rahmen.Min), e.s.Abb.ZuFenster(t.Rahmen.Max))
+	var pts []f32.Point
+	switch t.Form {
+	case canvas.BereichLasso: // Linienzug in Fensterpunkten, geschlossen (Teil b)
+		for _, q := range append(slices.Clip(t.Punkte), t.Punkte[0]) { // Clip: nie in fremde Kapazität (Kritik #325 b, B-3)
+			f := e.s.Abb.ZuFenster(q)
+			pts = append(pts, f32.Pt(float32(f.X), float32(f.Y)))
+		}
+	case canvas.BereichEllipse:
+		rx, ry := r.Breite()/2, r.Hoehe()/2
+		mx, my := r.Min.X+rx, r.Min.Y+ry
+		n := max(32, min(4096, int(math.Ceil(2*math.Pi*math.Max(rx, ry)/2))))
+		for i := 0; i <= n; i++ {
+			w := 2 * math.Pi * float64(i) / float64(n)
+			pts = append(pts, f32.Pt(float32(mx+rx*math.Cos(w)), float32(my+ry*math.Sin(w))))
+		}
+	default:
+		pts = []f32.Point{f32.Pt(float32(r.Min.X), float32(r.Min.Y)), f32.Pt(float32(r.Max.X), float32(r.Min.Y)),
+			f32.Pt(float32(r.Max.X), float32(r.Max.Y)), f32.Pt(float32(r.Min.X), float32(r.Max.Y)),
+			f32.Pt(float32(r.Min.X), float32(r.Min.Y))}
+	}
+	return pts
 }
 
 // ameisenStriche zerlegt den Linienzug pts in Stücke der Länge l und liefert jedes zweite (die schwarzen Striche der
@@ -469,8 +515,18 @@ func ameisenStriche(pts []f32.Point, l float32) [][]f32.Point {
 func (e *editor) bereichLeisteAuswerten(gtx layout.Context) {
 	k := &e.bereichL
 	for j, f := range canvas.BereichFormen {
-		if k.form[j].Clicked(gtx) && e.seiteAn() {
-			e.s.SetzeBereichForm(f)
+		for {
+			c, ok := k.form[j].Update(gtx)
+			if !ok {
+				break
+			}
+			switch {
+			case !e.seiteAn():
+			case c.Modifiers.Contain(key.ModShortcut): // Strg+Klick: nur für den nächsten Teil (Teil c, Nachtrag 7)
+				e.s.SetzeBereichFormNeu(f)
+			default:
+				e.s.SetzeBereichForm(f)
+			}
 		}
 	}
 	for j, a := range bereichAktionen {
@@ -512,6 +568,9 @@ func (e *editor) zeichneBereichLeiste(gtx layout.Context, x, y, breite, spalte i
 		e.knopfAn(gtx, &k.form[j], r)
 		if k.form[j].Hovered() || gtx.Focused(&k.form[j]) {
 			k.hinweis = i18n.T("Shape") + ": " + bereichFormName(f)
+			if e.s.BereichSteht() { // Formen mischen (Teil c)
+				k.hinweis += " — " + i18n.T("Ctrl+click: only for the next added part")
+			}
 		}
 	}
 	y += hoch + gtx.Dp(10)
@@ -573,14 +632,20 @@ func bereichKnopfText(a aktion) string {
 		return i18n.T("Blur")
 	case aktBereichSpotlight:
 		return i18n.T("Spotlight")
+	case aktDoppeln:
+		return i18n.T("Excerpt")
 	}
 	return i18n.T("Copy text")
 }
 
-// bereichHinweis ist der Bedienhinweis der Fußzeile beim Werkzeug Bereich.
+// bereichHinweis ist der Bedienhinweis der Fußzeile beim Werkzeug Bereich; bei einem mehrteiligen Bereich mit der Zahl
+// der Teile (Teil c).
 func (e *editor) bereichHinweis() string {
-	if e.s.BereichSteht() {
-		return i18n.T("Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard.")
+	if b, ok := e.s.Bereich(); ok {
+		if n := len(b.Einzelteile()); n > 1 {
+			return fmt.Sprintf(i18n.T("Area of %d parts: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur. Ctrl+drag adds."), n)
+		}
+		return i18n.T("Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+D excerpt. Ctrl+drag adds.")
 	}
 	if e.s.BereichFormJetzt() == canvas.BereichLasso {
 		return i18n.T("Drag to draw a lasso; it closes when you release. Shift: straight lines. Then copy, cut, delete, redact or crop it.")
