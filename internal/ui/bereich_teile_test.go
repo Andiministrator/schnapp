@@ -12,7 +12,6 @@ import (
 	"image/png"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/key"
@@ -75,9 +74,6 @@ func TestBereichAusschnittStrgD(t *testing.T) {
 		ebene.text != "Excerpt from area" || !ebene.an || menueKuerzel(bearbeiten) == "" {
 		t.Errorf("Menüs: %+v / %+v", bearbeiten, ebene)
 	}
-	uhr := time.Unix(1000, 0) // Uhr der Sperre nach dem Ausschnitt (F-1461)
-	ausschnittUhr = func() time.Time { return uhr }
-	defer func() { ausschnittUhr = time.Now }()
 	vor := len(l.e.s.D.Objekte())
 	l.taste("D", key.ModShortcut)
 	os := l.e.s.D.Objekte()
@@ -94,11 +90,9 @@ func TestBereichAusschnittStrgD(t *testing.T) {
 	if k := l.e.seitenKopf(l.e.s.Seitenleiste()); k != "SELECTION: EXCERPT" { // F-1452
 		t.Errorf("Kopf %q", k)
 	}
-	// Gehalten (Tastenwiederholung ohne Loslassen) doppelt Strg+D den frischen Ausschnitt nicht (F-1461); jede
-	// Wiederholung verlängert die Sperre. Nach dem Loslassen von D ist Strg+D wieder Doppeln, ebenso nach einer Pause
-	// über doppelnSperrfrist.
+	// Gehalten (Tastenwiederholung ohne Loslassen) doppelt Strg+D den frischen Ausschnitt nicht (F-1461). Nach dem
+	// Loslassen von D ist Strg+D wieder Doppeln; die übrigen Wege prüft TestDoppelnSperreNurGehaltenesStrgD (F-1464).
 	for range 5 {
-		uhr = uhr.Add(doppelnSperrfrist / 2)
 		l.taste("D", key.ModShortcut)
 	}
 	if n := len(l.e.s.D.Objekte()); n != vor+1 {
@@ -109,12 +103,6 @@ func TestBereichAusschnittStrgD(t *testing.T) {
 	l.taste("D", key.ModShortcut)
 	if n := len(l.e.s.D.Objekte()); n != vor+2 {
 		t.Errorf("nach dem Loslassen: %d Objekte", n)
-	}
-	l.e.ber.doppelnSperre = uhr
-	uhr = uhr.Add(doppelnSperrfrist + time.Millisecond)
-	l.taste("D", key.ModShortcut)
-	if n := len(l.e.s.D.Objekte()); n != vor+3 {
-		t.Errorf("nach der Pause: %d Objekte", n)
 	}
 
 	l2 := bereichLauf(t, canvas.BereichRechteck)

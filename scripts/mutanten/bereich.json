@@ -1232,38 +1232,101 @@
     "neu": "if summe = n; n > document.MaxFreihandPunkte"
   },
   {
-    "name": "BU52 Strg+D ohne Sperre (F-1461)",
-    "datei": "internal/ui/menue.go",
-    "paket": "./internal/ui",
-    "alt": "if !e.doppelnGesperrt() { // gehaltenes",
-    "neu": "if true { // gehaltenes"
-  },
-  {
-    "name": "BU53 Ausschnitt setzt keine Sperre (F-1461)",
+    "name": "BU57 gehaltenes Strg+D ohne Sperre (F-1464)",
     "datei": "internal/ui/bereich.go",
     "paket": "./internal/ui",
-    "alt": "\te.ber.doppelnSperre = ausschnittUhr() // ein gehaltenes",
-    "neu": "\t_ = ausschnittUhr // ein gehaltenes"
+    "alt": "\tif e.ber.doppelnHaelt {\n\t\treturn\n\t}\n\tvor := e.ber.ausschnitte",
+    "neu": "\tif false {\n\t\treturn\n\t}\n\tvor := e.ber.ausschnitte"
   },
   {
-    "name": "BU54 Loslassen hebt die Sperre nicht auf (F-1461)",
+    "name": "BU58 Ausschnitt per Taste setzt keine Sperre (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "e.ber.doppelnHaelt = e.ber.ausschnitte != vor",
+    "neu": "e.ber.doppelnHaelt = false && e.ber.ausschnitte != vor"
+  },
+  {
+    "name": "BU59 jedes Strg+D setzt die Sperre (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "e.ber.doppelnHaelt = e.ber.ausschnitte != vor",
+    "neu": "e.ber.doppelnHaelt = true || e.ber.ausschnitte != vor"
+  },
+  {
+    "name": "BU60 Ausschnitt zählt nicht (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\te.ber.ausschnitte++ // per Taste",
+    "neu": "\t// e.ber.ausschnitte++ per Taste"
+  },
+  {
+    "name": "BU61 anderes Tastenereignis hebt die Sperre nicht auf (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "if e.ber.doppelnHaelt && !istStrgD(k) {",
+    "neu": "if false && e.ber.doppelnHaelt && !istStrgD(k) {"
+  },
+  {
+    "name": "BU62 Loslassen von Strg+D gilt als Wiederholung (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "return k.State == key.Press && k.Name == \"D\" && k.Modifiers == key.ModShortcut",
+    "neu": "return k.Name == \"D\" && k.Modifiers == key.ModShortcut"
+  },
+  {
+    "name": "BU63 kein Filter für D ohne Strg (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "return []key.Filter{{Name: \"D\", Optional: alle}, {Name: key.NameCtrl, Optional: alle},",
+    "neu": "return []key.Filter{{Name: key.NameCtrl, Optional: alle},"
+  },
+  {
+    "name": "BU64 kein Filter für Strg (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "{Name: \"D\", Optional: alle}, {Name: key.NameCtrl, Optional: alle},",
+    "neu": "{Name: \"D\", Optional: alle},"
+  },
+  {
+    "name": "BU65 Filter auch ohne Sperre (F-1464)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.ber.doppelnHaelt {\n\t\treturn nil\n\t}",
+    "neu": "\tif false {\n\t\treturn nil\n\t}"
+  },
+  {
+    "name": "BU66 Fensterfokus hebt die Sperre nicht auf (F-1464)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "if ok && k.State == key.Release && k.Name == \"D\" {",
-    "neu": "if false && ok && k.State == key.Release && k.Name == \"D\" {"
+    "alt": "\t\te.ber.doppelnHaelt = false // ohne Tastaturfokus",
+    "neu": "\t\t_ = 0 // ohne Tastaturfokus"
   },
   {
-    "name": "BU55 Sperre ohne Frist (F-1461)",
-    "datei": "internal/ui/bereich.go",
+    "name": "BU67 Strg+D am Tastenweg vorbei (F-1464)",
+    "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif jetzt.Sub(t) > doppelnSperrfrist {",
-    "neu": "\tif false && jetzt.Sub(t) > doppelnSperrfrist {"
+    "alt": "\t\tcase t.akt == aktDoppeln:\n\t\t\te.doppelnPerTaste(gtx)",
+    "neu": "\t\tcase false:\n\t\t\te.doppelnPerTaste(gtx)"
   },
   {
-    "name": "BU56 Sperre nicht verlängert (F-1461)",
-    "datei": "internal/ui/bereich.go",
+    "name": "BU68 tasten meldet Tastenereignisse nicht an die Sperre (F-1464)",
+    "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\te.ber.doppelnSperre = jetzt\n\treturn true",
-    "neu": "\treturn true"
+    "alt": "\t\t\te.doppelnHaltenFolgen(k) // jedes andere",
+    "neu": "\t\t\t_ = k // jedes andere"
+  },
+  {
+    "name": "BU69 Filter der Sperre nicht angemeldet (F-1464)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "for _, f := range e.doppelnHaltenFilter() {",
+    "neu": "for _, f := range e.doppelnHaltenFilter()[:0] {"
+  },
+  {
+    "name": "BU70 Menü Duplicate gesperrt (F-1464)",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "return func(layout.Context) { e.doppeln() } // gehaltenes Strg+D",
+    "neu": "return func(layout.Context) { if !e.ber.doppelnHaelt { e.doppeln() } } // gehaltenes Strg+D"
   }
 ]

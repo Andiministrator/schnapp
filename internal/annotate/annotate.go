@@ -140,10 +140,17 @@ var (
 const (
 	MinFormPunkte = 3
 	MaxFormPunkte = document.MaxFreihandPunkte
-	// MaxFormAufwand begrenzt die Summe der Zeilenfahrten aller Formen einer Liste (document.VieleckAufwand: Kreuzungen
-	// über alle Zeilen, F-1439).
+	// MaxFormAufwand begrenzt die Arbeit aller Formen einer Liste: die Zeilenfahrten (document.VieleckAufwand:
+	// Kreuzungen über alle Zeilen, F-1439, wächst mit Punkten mal überspannten Zeilen) und bei blur und pixelate die
+	// Mindestgröße an der Form (canvas.FormStaerkeAufwand: Bildanteil der Hüllfläche, ein Achtel je Pixel, F-1459,
+	// F-1465).
 	MaxFormAufwand = 1 << 28
 )
+
+// formZuTeuer ist der Fehlertext an den Agenten, wenn die Formen einer Liste MaxFormAufwand überschreiten; er nennt
+// beide Teile des Aufwands (F-1465).
+const formZuTeuer = "the shapes of this list are too costly together (many points spanning many rows, or with " +
+	"blur and pixelate large bounding areas); use fewer points, smaller shapes or several lists"
 
 // schwaerzFormen sind die Werte von "shape" bei redact, pixelate, blur; "rectangle" wie beim Spotlight.
 var schwaerzFormen = map[string]canvas.BereichForm{
@@ -397,8 +404,7 @@ func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintr
 			// Zeilenfahrt der Form und die Mindestgröße an der Form (Hüllfläche bei blur/pixelate, F-1459)
 			aufwand += document.VieleckAufwand(f) + canvas.FormStaerkeAufwand(d, b, schwaerzArt(e.Type))
 			if aufwand > MaxFormAufwand {
-				return &Fehler{i, "the shapes of this list are too costly together (too many points spanning many rows); " +
-					"use fewer points or several lists"}
+				return &Fehler{i, formZuTeuer}
 			}
 		}
 	}

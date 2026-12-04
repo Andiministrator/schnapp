@@ -136,6 +136,10 @@ func TestFormLeereSplitterKosten(t *testing.T) {
 		if want := map[bool]string{true: "no pixel centre", false: "too costly"}[typ == "redact"]; !strings.Contains(err.Error(), want) {
 			t.Errorf("%s: %v, erwartet %q", typ, err, want)
 		}
+		// Der Text nennt auch die Hüllfläche, die hier gezählt hat, nicht nur die Punkte (F-1465).
+		if typ != "redact" && (!strings.Contains(err.Error(), "points") || !strings.Contains(err.Error(), "bounding areas")) {
+			t.Errorf("%s: Text nennt Punkte und Hüllfläche nicht: %v", typ, err)
+		}
 		if dt > time.Second {
 			t.Errorf("%s × 200: %v, erwartet unter 1 s", typ, dt)
 		}

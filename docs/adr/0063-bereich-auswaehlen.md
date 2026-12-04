@@ -370,7 +370,7 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
       Ausschnitt ist dann in der Ansicht schmaler bzw. niedriger als die Quelle und zeigt sie gestaucht, wie jede Lupe,
       deren Ziel über einer Naht liegt (ADR-0033 Nachtrag 5 Punkt 3). Gezeigt wird nie mehr als die Quelle. Verschieben
       an eine nahtfreie Stelle stellt Faktor 1 her.
-    - **Strg+D gehalten (F-1461):** Nach einem Ausschnitt sperrt der Editor Doppeln, bis D losgelassen wird oder eine
+    - **Strg+D gehalten (F-1461; abgelöst durch Punkt 18):** Nach einem Ausschnitt sperrt der Editor Doppeln, bis D losgelassen wird oder eine
       Sekunde lang kein Strg+D kommt (`doppelnSperre`, jede gesperrte Wiederholung verlängert sie; länger als die
       Verzögerung der Tastenwiederholung). Gios Tastenereignis unterscheidet die Wiederholung nicht (Nachtrag 2 Punkt 1).
     - **Teil im Leinwandrand (F-1462):** Abdecken legt auch für einen Teil ganz im Rand eine Abdeckung an, wie für den
@@ -387,3 +387,20 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
       der Rundung („zu schmal an der gerundeten Hülle“, Rückfall in `SchwaerzForm`) streicht, ist gleichwertig und
       nicht aufgenommen: Hat die Form ein Quadrat von `MinBlock` Pixelmitten (sonst schwärzt schon `formStaerke`),
       ist auch der Pixelrahmen der gerundeten Form mindestens so groß; der Rückfall sichert nur ab.
+18. **Nach dem Verify an Teil c (Fable 5.2, F-1464, F-1465):**
+    - **Strg+D gehalten, ohne Frist (F-1464, ersetzt die Sekundenfrist aus Punkt 17):** Die Sperre schluckt nur die
+      Wiederholungen des gehaltenen Strg+D, das den Ausschnitt anlegte. Gio wiederholt eine Taste nur, solange kein
+      anderes Tastenereignis kommt (jedes Drücken oder Loslassen und der Verlust des Tastaturfokus beenden die
+      Wiederholung); also gilt nach einem Ausschnitt **per Taste** jedes weitere Strg+D als Wiederholung, bis ein anderes
+      Tastenereignis ankommt — das Loslassen von D (mit oder ohne Strg), Loslassen oder Drücken von Strg, eine andere
+      Taste — oder das Fenster den Fokus verliert (`bereichZustand.doppelnHaelt`, `doppelnPerTaste`,
+      `doppelnHaltenFolgen`). Damit das Loslassen ohne Strg ankommt, meldet der Editor während der Sperre Filter für D
+      und Strg mit jedem Umschalter an (`doppelnHaltenFilter`), sonst keine. Ausschnitt per Leiste, Menü oder
+      Kontextmenü setzt keine Sperre, der Menüeintrag „Duplicate“ wird nie gesperrt (die Sperre sitzt im Tastenweg von
+      `tasten`, nicht in `wirkung`). Keine Zeitfrist mehr: Die Verzögerung der Wiederholung ist frei einstellbar, eine
+      Frist wäre bei über einer Sekunde umgangen worden. Bleibt ein Loslassen aus (es ginge an einen anderen Empfänger),
+      hebt der nächste Druck von Strg die Sperre auf. Test `TestDoppelnSperreNurGehaltenesStrgD` (aus dem Belegtest des
+      Verify), Mutanten BU57–BU70; BU52–BU56 sind mit der Frist entfallen.
+    - **Fehlertext „too costly“ (F-1465):** Text an den Agenten und Kommentar an `MaxFormAufwand` nennen beide Teile des
+      Aufwands: Punkte mal überspannte Zeilen und bei blur/pixelate die Hüllfläche (`FormStaerkeAufwand`); Rat „use
+      fewer points, smaller shapes or several lists“; `docs/agents.md` ebenso.

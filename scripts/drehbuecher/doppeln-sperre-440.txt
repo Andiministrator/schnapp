@@ -1,0 +1,39 @@
+# Sichtprobe ADR-0063 Nachtrag 7 Punkt 18 (Karte #440, F-1464): gehaltenes Strg+D nach einem Ausschnitt doppelt ihn
+# nicht, auch nicht nach langer Wartezeit; ein neues Strg+D nach dem Loslassen doppelt, gleich in welcher Reihenfolge
+# Strg und D losgelassen wurden.
+# Aufruf: scripts/probe.sh --sprache en --ende 30 --drehbuch scripts/drehbuecher/doppeln-sperre-440.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000 und Zoom 1. Die Tastenwiederholung macht Gio selbst (Verzögerung und Takt vom virtuellen KWin).
+# Erwartet:
+#  01 Strg+D 2,5 s gehalten, Strg zuerst losgelassen: genau ein Ausschnitt, gewählt; Ebenenliste eine Zeile „Excerpt“.
+#  02 Strg+D einmal: zwei Zeilen „Excerpt“ (der Ausschnitt ist gedoppelt, F-1464 Fall A).
+#  03 Neuer Bereich, Strg+D 2,5 s gehalten, D zuerst losgelassen: drei Zeilen.
+#  04 Strg+D einmal: vier Zeilen.
+warte 800
+taste Q
+warte 200
+ziehe 150 560 330 700
+warte 300
+taste-halten Strg+D
+warte 2500
+taste-loslassen Strg
+warte 200
+taste-loslassen D
+warte 400
+foto 01-gehalten-strg-zuerst
+taste Strg+D
+warte 500
+foto 02-doppeln
+taste Q
+warte 200
+ziehe 700 150 850 300
+warte 300
+taste-halten Strg+D
+warte 2500
+taste-loslassen D
+warte 200
+taste-loslassen Strg
+warte 400
+foto 03-gehalten-d-zuerst
+taste Strg+D
+warte 500
+foto 04-doppeln

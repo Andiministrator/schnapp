@@ -36,32 +36,54 @@ import (
 type bereichZustand struct {
 	schneide      *canvas.Bereich // Bereich beim Auslösen von Strg+X; nil: kein Ausschneiden offen
 	schneideStand uint64          // Stand des Dokuments beim Auslösen
-	// doppelnSperre: Zeit des Ausschnitts bzw. des letzten danach gesperrten Doppelns (F-1461). Nach dem Ausschnitt
-	// ist der Bereich weg und der Ausschnitt gewählt; ein gehaltenes Strg+D käme per Tastenwiederholung als Doppeln an.
-	doppelnSperre time.Time
+	// ausschnitte zählt die gelungenen Ausschnitte; doppelnPerTaste erkennt daran, dass sein Strg+D einen anlegte.
+	ausschnitte uint64
+	// doppelnHaelt: Das Strg+D, das eben einen Ausschnitt anlegte, ist noch gedrückt (F-1461, F-1464). Nach dem
+	// Ausschnitt ist der Bereich weg und der Ausschnitt gewählt; die Tastenwiederholung käme als Doppeln an.
+	doppelnHaelt bool
 }
 
-// doppelnSperrfrist ist die Zeit ohne Druck von Strg+D, nach der Doppeln wieder geht: länger als die Verzögerung der
-// Tastenwiederholung (Plasma: 600 ms); jede gesperrte Wiederholung verlängert sie, das Loslassen von D hebt sie auf.
-const doppelnSperrfrist = time.Second
+// Strg+D gehalten nach einem Ausschnitt (F-1461, ADR-0063 Nachtrag 7 Punkt 18, F-1464): Gios Tastenereignis
+// unterscheidet die Wiederholung nicht vom neuen Druck. Gio wiederholt aber nur, solange kein anderes Tastenereignis
+// kommt (os_wayland: jedes Drücken oder Loslassen und der Verlust des Tastaturfokus beenden die Wiederholung). Also gilt
+// jedes Strg+D als Wiederholung, bis ein anderes Tastenereignis ankommt: das Loslassen von D (mit oder ohne Strg) oder
+// von Strg, ein Druck einer anderen Taste, oder das Fenster verliert den Fokus. Keine Zeitfrist: Die Wiederholung kann
+// beliebig spät einsetzen (Verzögerung in den Tastatur-Einstellungen). Nur der Tastenweg setzt die Sperre und nur er
+// wird gesperrt; Leiste, Menü und Kontextmenü legen den Ausschnitt an bzw. doppeln wie immer.
 
-// ausschnittUhr ist die Uhr der Sperre (Tests ersetzen sie).
-var ausschnittUhr = time.Now
+// doppelnPerTaste führt ein gedrücktes Strg+D aus, außer es ist die Wiederholung des Strg+D, das einen Ausschnitt
+// anlegte; legt es selbst einen an, gilt die Sperre bis zum nächsten anderen Tastenereignis.
+func (e *editor) doppelnPerTaste(gtx layout.Context) {
+	if e.ber.doppelnHaelt {
+		return
+	}
+	vor := e.ber.ausschnitte
+	e.fuehreAus(gtx, aktDoppeln, false)
+	e.ber.doppelnHaelt = e.ber.ausschnitte != vor
+}
 
-// doppelnGesperrt meldet, ob ein Doppeln jetzt die Wiederholung des Strg+D ist, das eben einen Ausschnitt anlegte
-// (F-1461), und verlängert die Sperre dann.
-func (e *editor) doppelnGesperrt() bool {
-	t := e.ber.doppelnSperre
-	if t.IsZero() {
-		return false
+// istStrgD meldet, ob k ein Druck von Strg+D ist, wie ihn die Tastenwiederholung des Ausschnitts schickt.
+func istStrgD(k key.Event) bool {
+	return k.State == key.Press && k.Name == "D" && k.Modifiers == key.ModShortcut
+}
+
+// doppelnHaltenFolgen hebt die Sperre bei jedem Tastenereignis außer einem weiteren Strg+D auf.
+func (e *editor) doppelnHaltenFolgen(k key.Event) {
+	if e.ber.doppelnHaelt && !istStrgD(k) {
+		e.ber.doppelnHaelt = false
 	}
-	jetzt := ausschnittUhr()
-	if jetzt.Sub(t) > doppelnSperrfrist {
-		e.ber.doppelnSperre = time.Time{}
-		return false
+}
+
+// doppelnHaltenFilter sind, solange die Sperre gilt, die Filter für das Loslassen von D und Strg mit jedem Umschalter
+// (das Kürzel Strg+D allein sähe D nicht, wenn Strg zuerst losgelassen wird). Ohne Sperre keine: ein einfaches D
+// bleibt dann unberührt.
+func (e *editor) doppelnHaltenFilter() []key.Filter {
+	if !e.ber.doppelnHaelt {
+		return nil
 	}
-	e.ber.doppelnSperre = jetzt
-	return true
+	alle := key.ModShortcut | key.ModCtrl | key.ModShift | key.ModAlt | key.ModSuper | key.ModCommand
+	return []key.Filter{{Name: "D", Optional: alle}, {Name: key.NameCtrl, Optional: alle},
+		{Name: key.NameCommand, Optional: alle}}
 }
 
 // bereichAktionen sind die Handlungen der Leiste „Area“ in ihrer Reihenfolge (zwei Spalten).
@@ -239,7 +261,7 @@ func (e *editor) bereichAusschnitt() {
 		}
 		return
 	}
-	e.ber.doppelnSperre = ausschnittUhr() // ein gehaltenes Strg+D doppelt den frischen Ausschnitt nicht (F-1461)
+	e.ber.ausschnitte++ // per Taste: ein gehaltenes Strg+D doppelt den frischen Ausschnitt nicht (doppelnPerTaste)
 }
 
 // bereichSchwaerzen macht den Bereich unkenntlich (B, P, U, Leiste, Kontextmenü), oder sagt, warum nicht.

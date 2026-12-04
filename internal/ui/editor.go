@@ -3046,6 +3046,9 @@ func (e *editor) alleTastenFilter() []event.Filter {
 	for _, f := range e.unten.markierTasten() { // Markierung an einer Vorschau der Leiste (Karte #361)
 		filter = append(filter, f)
 	}
+	for _, f := range e.doppelnHaltenFilter() { // Loslassen von D und Strg nach einem Ausschnitt per Taste (F-1464)
+		filter = append(filter, f)
+	}
 	return filter
 }
 
@@ -3054,6 +3057,7 @@ func (e *editor) alleTastenFilter() []event.Filter {
 func (e *editor) fensterFokus(an bool) {
 	if !an {
 		e.s.SetzeLeertaste(false)
+		e.ber.doppelnHaelt = false // ohne Tastaturfokus wiederholt Gio nichts mehr (F-1464)
 	}
 	if p := e.einst.arch.vor; p != nil {
 		p.frei.fokus(an) // Sperre des Imports beginnt nach einem Fokus-Erhalt neu, wie im Agenten-Dialog (Kritik #425 K-2)
@@ -3099,6 +3103,9 @@ func (e *editor) tasten(gtx layout.Context) {
 		ev, ok := gtx.Event(filter...)
 		if !ok {
 			return
+		}
+		if k, ok := ev.(key.Event); ok {
+			e.doppelnHaltenFolgen(k) // jedes andere Tastenereignis beendet die Wiederholung von Strg+D (F-1464)
 		}
 		if k, ok := ev.(key.Event); ok && k.Name == key.NameAlt {
 			// Alt gedrückt oder losgelassen, ohne dass sich der Zeiger bewegt (ADR-0021 Nachtrag 12 Punkt 4): Ein
@@ -3203,9 +3210,6 @@ func (e *editor) tasten(gtx layout.Context) {
 			continue
 		}
 		k, ok := ev.(key.Event)
-		if ok && k.State == key.Release && k.Name == "D" {
-			e.ber.doppelnSperre = time.Time{} // D losgelassen: das nächste Strg+D doppelt wieder (F-1461)
-		}
 		if !ok || k.State != key.Press {
 			continue
 		}
@@ -3336,6 +3340,8 @@ func (e *editor) tasten(gtx layout.Context) {
 				}
 			}
 			e.s.Enter(k.Modifiers.Contain(key.ModShift))
+		case t.akt == aktDoppeln:
+			e.doppelnPerTaste(gtx) // gehaltenes Strg+D nach einem Ausschnitt doppelt ihn nicht (F-1461, F-1464)
 		default:
 			// Per Taste wirken Kopieren und Export in der Texteingabe nicht (wie Strg+C bisher).
 			e.fuehreAus(gtx, t.akt, false)
