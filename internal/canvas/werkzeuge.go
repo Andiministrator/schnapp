@@ -36,6 +36,7 @@ const (
 	WerkzeugSpotlight                     // Ziehen wie der Kasten, außen abgedunkelt; Umschalt = Quadrat bzw. Kreis (ADR-0053)
 	WerkzeugWeichzeichnen                 // Rahmen ziehen: Pixel weichzeichnen, endgültig, nicht sicher (ADR-0058)
 	WerkzeugBereich                       // Bereich wählen (Rechteck, Ellipse), dann damit handeln (ADR-0063, bereich.go)
+	WerkzeugLinie                         // Ziehen wie der Pfeil, ohne Spitzen; Umschalt = 45° (ADR-0031 Nachträge 19 und 20)
 )
 
 // Werte des Verpixelns (ADR-0022 Nachtrag 1), Größen in Pixeln des Originals. Die Blockgröße ist nur noch Optik: Die
@@ -432,7 +433,7 @@ func (s *Sitzung) beginneNeu(q document.Punkt) {
 	}
 	switch s.Werkzeug {
 	case WerkzeugPfeil, WerkzeugKasten, WerkzeugEllipse, WerkzeugSpotlight, WerkzeugLupe, WerkzeugSprechblase, WerkzeugTextmarker,
-		WerkzeugFreihand:
+		WerkzeugFreihand, WerkzeugLinie:
 		s.zug = zugNeu
 	case WerkzeugSchwaerzen, WerkzeugVerpixeln, WerkzeugWeichzeichnen, WerkzeugZuschneiden, WerkzeugStauchen:
 		s.zug, s.rahmen = zugNeu, false
@@ -513,7 +514,7 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 	var o document.Objekt
 	s.linien = nil
 	switch s.neuArt {
-	case WerkzeugPfeil:
+	case WerkzeugPfeil, WerkzeugLinie:
 		if s.Umschalt {
 			b = s.umschaltEnde(WerkzeugPfeil, p)
 		} else {
@@ -521,6 +522,9 @@ func (s *Sitzung) zieheNeu(p document.Punkt) {
 		}
 		pf := document.GeraderPfeil(a, b, s.Stil.strich())
 		pf.Ende, pf.Anfang = s.Stil.KopfEnde, s.Stil.KopfAnfang
+		if s.neuArt == WerkzeugLinie { // die Linie ist ein Pfeil ohne Spitzen (ADR-0031 Nachtrag 19 Punkt 4)
+			pf = pf.MitKoepfen(document.KopfKeine, document.KopfKeine)
+		}
 		pf.ID = s.neuID
 		o = pf
 	case WerkzeugFreihand: // ADR-0049 Punkte 3 und 4

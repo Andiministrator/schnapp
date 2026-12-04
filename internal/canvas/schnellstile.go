@@ -34,6 +34,7 @@ const (
 	SchnellEllipse    // Kasten mit Form Ellipse (ADR-0047 Punkt 5); eingebaute Stile = die des Kastens
 	SchnellTextmarker // multiplizierender Pfeil (ADR-0048 Punkt 6)
 	SchnellFreihand   // freier Strich (ADR-0049 Punkt 4); eingebaute Stile = die des Pfeils
+	SchnellLinie      // Pfeil ohne Spitzen (ADR-0031 Nachtrag 20 Punkt 3); eingebaute Stile = die des Pfeils
 )
 
 // MaxEigeneSchnellstile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).
@@ -42,7 +43,7 @@ const MaxEigeneSchnellstile = settings.MaxEigeneStile
 // artNamen sind die Abschnittsnamen der Datei, in der Reihenfolge von SchnellArt.
 var artNamen = [...]string{settings.ArtPfeil, settings.ArtKasten, settings.ArtText, settings.ArtSprechblase,
 	settings.ArtNummer, settings.ArtLupe, settings.ArtEllipse, settings.ArtTextmarker,
-	settings.ArtFreihand}
+	settings.ArtFreihand, settings.ArtLinie}
 
 // Schnellstil ist ein Stil einer Objektart. Nicht jedes Feld gilt für jede Art: Pfeil und Lupe Farbe und Breite, Kasten
 // dazu Füllung, Text und Sprechblase Farbe (Schrift), Füllung (Schild), Schrift, Schriftgrad, Stil und Ausrichtung,
@@ -127,6 +128,8 @@ func schnellWerkzeug(a SchnellArt) (Werkzeug, bool) {
 		return WerkzeugTextmarker, true
 	case SchnellFreihand:
 		return WerkzeugFreihand, true
+	case SchnellLinie:
+		return WerkzeugLinie, true
 	}
 	return WerkzeugAuswahl, false
 }
@@ -152,6 +155,8 @@ func werkzeugArt(w Werkzeug) (SchnellArt, bool) {
 		return SchnellTextmarker, true
 	case WerkzeugFreihand:
 		return SchnellFreihand, true
+	case WerkzeugLinie:
+		return SchnellLinie, true
 	}
 	return 0, false
 }
@@ -160,7 +165,7 @@ func werkzeugArt(w Werkzeug) (SchnellArt, bool) {
 func (st Schnellstil) bereinigt() Schnellstil {
 	r := Schnellstil{Art: st.Art, Farbe: st.Farbe}
 	switch st.Art {
-	case SchnellPfeil, SchnellLupe, SchnellTextmarker, SchnellFreihand:
+	case SchnellPfeil, SchnellLupe, SchnellTextmarker, SchnellFreihand, SchnellLinie:
 		r.Breite = st.Breite
 	case SchnellKasten, SchnellEllipse:
 		r.Fuellung, r.Breite = st.Fuellung, st.Breite
@@ -181,7 +186,7 @@ func (st Schnellstil) bereinigt() Schnellstil {
 // Ausrichtung.
 func (st Schnellstil) gueltig() bool {
 	switch st.Art {
-	case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand:
+	case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand, SchnellLinie:
 		return st.Breite > 0
 	case SchnellText, SchnellSprechblase:
 		return st.Schriftgrad > 0 && st.Ausrichtung <= document.AusrichtungRechts &&
@@ -296,7 +301,7 @@ func EingebauteSchnellstile(a SchnellArt) []Schnellstil {
 		quelle = SchnellText
 	case SchnellEllipse:
 		quelle = SchnellKasten
-	case SchnellFreihand:
+	case SchnellFreihand, SchnellLinie:
 		quelle = SchnellPfeil
 	}
 	var r []Schnellstil
@@ -402,6 +407,8 @@ func objektStandOhneSchatten(o document.Objekt) (Schnellstil, bool) {
 		art := SchnellPfeil
 		if v.Multipliziert() {
 			art = SchnellTextmarker
+		} else if istLinie(v) {
+			art = SchnellLinie
 		}
 		return Schnellstil{Art: art, Farbe: v.Strich.Farbe, Breite: v.Strich.Breite}, true
 	case document.Kasten:
@@ -558,7 +565,7 @@ func (s *Sitzung) WendeSchnellstilAn(st Schnellstil) bool {
 	s.hsvGemerkt = false
 	s.aendereStil(w, func(z *Stil) {
 		switch st.Art {
-		case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand:
+		case SchnellPfeil, SchnellKasten, SchnellLupe, SchnellEllipse, SchnellTextmarker, SchnellFreihand, SchnellLinie:
 			z.Breite = g.Breite
 		case SchnellText, SchnellSprechblase:
 			z.Schriftgrad, z.Schrift = g.Schriftgrad, g.Schrift

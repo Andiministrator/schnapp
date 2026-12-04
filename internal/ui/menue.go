@@ -389,6 +389,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) { e.neueAufnahme(sek) }
 	case aktMauszeiger:
 		return func(layout.Context) { e.schalteMauszeiger() }
+	case aktWerkzeugnamen:
+		return func(layout.Context) { e.schalteWerkzeugnamen() }
 	case aktRueckgaengig:
 		return func(layout.Context) { e.rueckgaengig() }
 	case aktWiederholen:
@@ -721,6 +723,8 @@ func (e *editor) listenKnopf(i int) *widget.Clickable {
 		return &e.seite.ff.feld
 	case listePalettenMenue:
 		return &e.seite.ff.mehr
+	case listeVarianten, listeBildgroesse:
+		return e.gruppenKnopf(e.wl.variante)
 	}
 	return &e.menue.titel[i]
 }
@@ -901,13 +905,21 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 		farbFeld = gtx.Dp(44 + 12) // Vorschau der Spitze bzw. Strichart vor dem Namen
 		breite += farbFeld
 	}
-	if liste {
+	neben := m.welches == listeVarianten || m.welches == listeBildgroesse // rechts neben dem Gruppenknopf
+	if m.welches == listeVarianten || m.welches == menueWerkzeuge {
+		farbFeld = gtx.Dp(variantenSymbolDp) // Symbol des Werkzeugs vor dem Namen (ADR-0031 Nachtrag 19 Punkt 2)
+		breite += farbFeld
+	}
+	if liste && !neben {
 		// Unter dem Anker, wenn es passt (Farbfeld der Werkzeugleiste), sonst darüber (Felder der Fußzeile).
 		y = anker.Max.Y
 		if y+hoehe > mx.Y {
 			y = anker.Min.Y - hoehe
 		}
 		y = max(0, y)
+	}
+	if neben {
+		y = max(0, anker.Min.Y)
 	}
 	// Passt die Liste nicht unter den Knopf, rückt sie nach oben (über die Leiste); ist das Fenster niedriger als die
 	// Liste, fallen die Abstände der Gruppen weg und die Zeilen werden niedriger, bis zur Höhe einer Textzeile
@@ -963,9 +975,12 @@ func (e *editor) zeichneMenue(gtx layout.Context) {
 	m.aktivZeigen = false
 	m.rollen = rollBegrenze(m.rollen, m.rollMax)
 	var links int
-	if liste {
+	switch {
+	case neben:
+		links = anker.Max.X + gtx.Dp(4)
+	case liste:
 		links = anker.Min.X
-	} else {
+	default:
 		links = m.titelRahmen[m.welches].Min.X
 	}
 	ecke := image.Pt(max(0, min(links, mx.X-breite)), y)
@@ -1114,6 +1129,13 @@ func (e *editor) menueZeile(gtx layout.Context, c *widget.Clickable, en menueEin
 	if farbFeld > 0 && en.hatStrichart {
 		h := gtx.Dp(16)
 		zeichneStrichMuster(gtx, en.strichart, image.Rect(innen, (groesse.Y-h)/2, innen+gtx.Dp(44), (groesse.Y-h)/2+h), farbe)
+		textX += farbFeld
+	}
+	if farbFeld > 0 && !en.hatKopf && !en.hatStrichart { // Symbol des Werkzeugs (Varianten, Menü Werkzeuge)
+		if en.hatWerkzeug {
+			seite := min(gtx.Dp(18), groesse.Y-gtx.Dp(4))
+			zeichneSymbol(gtx, werkzeugSymbol(en.werkzeug), image.Pt(innen, (groesse.Y-seite)/2), seite, farbe, farbeAkzent)
+		}
 		textX += farbFeld
 	}
 	schreibe(en.text, farbe, false)

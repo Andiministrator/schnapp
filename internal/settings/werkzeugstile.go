@@ -76,7 +76,7 @@ func werkzeugSchluessel(art string) []string {
 		return []string{"color", "fill", "width", "line_style", "shadow_on", "shadow", "more_options"}
 	case ArtTextmarker: // wie der Pfeil ohne Köpfe (ADR-0048 Punkt 5), dazu frei oder gerade (ADR-0049 Punkt 5)
 		return []string{"color", "width", "line_style", "freehand", "shadow_on", "shadow", "more_options"}
-	case ArtFreihand: // ADR-0049 Punkt 4
+	case ArtFreihand, ArtLinie: // ADR-0049 Punkt 4; die Linie wie der Pfeil ohne Spitzen (ADR-0031 Nachtrag 20 Punkt 3)
 		return []string{"color", "width", "line_style", "border", "shadow_on", "shadow", "more_options"}
 	case ArtStempel: // ADR-0052 Punkt 7
 		return []string{"color", "fill", "stamp", "stamp_size", "shadow_on", "shadow"}

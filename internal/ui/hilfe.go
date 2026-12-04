@@ -41,12 +41,11 @@ func (e *editor) hilfeZeilen() []hilfeZeile {
 			if _, zweite := hilfePaarZweite[en.akt]; zweite {
 				continue // steht mit der ersten auf einer Zeile
 			}
-			if en.hatWerkzeug && en.werkzeug == canvas.WerkzeugBereich {
-				continue // steht mit Auswählen auf einer Zeile (ADR-0063 Nachtrag 1, F-705)
+			if en.hatWerkzeug && hilfeWerkzeugZweite[en.werkzeug] {
+				continue // steht mit dem ersten des Paars auf einer Zeile (ADR-0063 Nachtrag 1, F-705)
 			}
-			if en.hatWerkzeug && en.werkzeug == canvas.WerkzeugAuswahl {
-				teil = append(teil, hilfeZeile{text: i18n.T("Select / area"), taste: paarTaste(menueKuerzel(en),
-					werkzeugKuerzel(canvas.WerkzeugBereich))})
+			if p, ok := hilfeWerkzeugPaare[en.werkzeug]; ok && en.hatWerkzeug {
+				teil = append(teil, hilfeZeile{text: p.text(), taste: paarTaste(menueKuerzel(en), werkzeugKuerzel(p.zweite))})
 				continue
 			}
 			k := menueKuerzel(en)
@@ -130,6 +129,27 @@ var hilfePaare = map[aktion]hilfePaar{
 	aktDrehenRechts:   {aktDrehenLinks, func() string { return i18n.T("Rotate 90° right / left") }},
 	aktTextBearbeiten: {aktAllesWaehlen, func() string { return i18n.T("Edit text / select all") }},
 }
+
+// hilfeWerkzeugPaar legt zwei Werkzeuge einer Gruppe auf eine Zeile der Übersicht (F-705).
+type hilfeWerkzeugPaar struct {
+	zweite canvas.Werkzeug
+	text   func() string
+}
+
+var hilfeWerkzeugPaare = map[canvas.Werkzeug]hilfeWerkzeugPaar{
+	canvas.WerkzeugAuswahl: {canvas.WerkzeugBereich, func() string { return i18n.T("Select / area") }}, // ADR-0063 Nachtrag 1
+	// Werkzeug Linie (ADR-0031 Nachtrag 19 Punkt 4): eine Zeile mehr, ein Paar in seiner Gruppe.
+	canvas.WerkzeugPfeil: {canvas.WerkzeugLinie, func() string { return i18n.T("Arrow / line") }},
+}
+
+// hilfeWerkzeugZweite sind die zweiten Werkzeuge der Paare.
+var hilfeWerkzeugZweite = func() map[canvas.Werkzeug]bool {
+	m := map[canvas.Werkzeug]bool{}
+	for _, p := range hilfeWerkzeugPaare {
+		m[p.zweite] = true
+	}
+	return m
+}()
 
 // hilfePaarZweite sind die zweiten Handlungen der Paare.
 var hilfePaarZweite = func() map[aktion]bool {

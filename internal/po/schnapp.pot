@@ -1065,15 +1065,15 @@ msgstr ""
 msgid "Crop to area"
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/editor.go
+#: internal/ui/bereich.go internal/ui/werkzeuggruppen.go
 msgid "Redact"
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/editor.go
+#: internal/ui/bereich.go internal/ui/werkzeuggruppen.go
 msgid "Pixelate"
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/editor.go
+#: internal/ui/bereich.go internal/ui/werkzeuggruppen.go
 msgid "Blur"
 msgstr ""
 
@@ -1149,7 +1149,7 @@ msgstr ""
 msgid "Cut to the clipboard. Erased as a cover — the original stays in the Schnapp file. Use Redact (B) for secrets."
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/blasenform.go internal/ui/lupenform.go
+#: internal/ui/bereich.go internal/ui/blasenform.go internal/ui/lupenform.go internal/ui/werkzeuggruppen.go
 msgid "Shape"
 msgstr ""
 
@@ -1173,11 +1173,11 @@ msgstr ""
 msgid "Delete"
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/editor.go
+#: internal/ui/bereich.go internal/ui/werkzeuggruppen.go
 msgid "Crop"
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/editor.go
+#: internal/ui/bereich.go internal/ui/werkzeuggruppen.go
 msgid "Spotlight"
 msgstr ""
 
@@ -1769,54 +1769,6 @@ msgid "The image would become too large; remove some margin first."
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "Select"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Area"
-msgstr ""
-
-#: internal/ui/editor.go internal/ui/hilfe.go
-msgid "Arrow"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Highlighter"
-msgstr ""
-
-#: internal/ui/editor.go internal/ui/freihandleiste.go
-msgid "Freehand"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Rectangle"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Ellipse"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Text"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Step"
-msgstr ""
-
-#: internal/ui/editor.go internal/ui/stempel.go
-msgid "Stamp"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Magnifier"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Cut out"
-msgstr ""
-
-#: internal/ui/editor.go
 msgid "File dialog is open."
 msgstr ""
 
@@ -1840,6 +1792,10 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Drag to draw an arrow. Shift: 45° steps. Drag the middle handle to bend it."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Drag to draw a line. Shift: 45° steps. Drag the middle handle to bend it."
 msgstr ""
 
 #: internal/ui/editor.go
@@ -2259,6 +2215,10 @@ msgstr ""
 msgid "Language"
 msgstr ""
 
+#: internal/ui/einstellungen_logik.go internal/ui/oberflaeche.go
+msgid "Tool names"
+msgstr ""
+
 #: internal/ui/einstellungen_logik.go
 msgid "Capture screen"
 msgstr ""
@@ -2332,7 +2292,23 @@ msgid "Send along"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Show next to the tools"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Open in the toolbar with names"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Allowed"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Also View → Tool names and «/» below the tools."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Groups closed here show only their chosen tool; also ▾/▸ in the toolbar."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2842,8 +2818,8 @@ msgstr ""
 msgid "Fixed width: %d px"
 msgstr ""
 
-#: internal/ui/hilfe.go
-msgid "Select / area"
+#: internal/ui/freihandleiste.go internal/ui/werkzeuggruppen.go
+msgid "Freehand"
 msgstr ""
 
 #: internal/ui/hilfe.go
@@ -2946,6 +2922,10 @@ msgstr ""
 msgid "Extend the selection"
 msgstr ""
 
+#: internal/ui/hilfe.go internal/ui/werkzeuggruppen.go
+msgid "Arrow"
+msgstr ""
+
 #: internal/ui/hilfe.go
 msgid "Select all captures"
 msgstr ""
@@ -3020,6 +3000,14 @@ msgstr ""
 
 #: internal/ui/hilfe.go
 msgid "Edit text / select all"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Select / area"
+msgstr ""
+
+#: internal/ui/hilfe.go
+msgid "Arrow / line"
 msgstr ""
 
 #: internal/ui/hilfe.go internal/ui/oberflaeche.go
@@ -3182,7 +3170,7 @@ msgstr ""
 msgid "PgDn"
 msgstr ""
 
-#: internal/ui/leiste_unten.go internal/ui/mauszeiger.go
+#: internal/ui/leiste_unten.go internal/ui/mauszeiger.go internal/ui/werkzeuggruppen.go
 msgid "Could not remember the setting: %v"
 msgstr ""
 
@@ -3462,19 +3450,19 @@ msgstr ""
 msgid "Restore cut-out areas"
 msgstr ""
 
-#: internal/ui/oberflaeche.go
+#: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
 msgid "Add margin"
 msgstr ""
 
-#: internal/ui/oberflaeche.go
+#: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
 msgid "Scale down"
 msgstr ""
 
-#: internal/ui/oberflaeche.go
+#: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
 msgid "Scale up"
 msgstr ""
 
-#: internal/ui/oberflaeche.go
+#: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
 msgid "Original size"
 msgstr ""
 
@@ -3532,10 +3520,6 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "About Schnapp"
-msgstr ""
-
-#: internal/ui/oberflaeche.go internal/ui/seitenleiste.go
-msgid "Speech bubble"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
@@ -4038,6 +4022,10 @@ msgctxt "stamp"
 msgid "Flag"
 msgstr ""
 
+#: internal/ui/stempel.go internal/ui/werkzeuggruppen.go
+msgid "Stamp"
+msgstr ""
+
 #: internal/ui/strichart.go
 msgctxt "line style"
 msgid "Dashed"
@@ -4107,6 +4095,70 @@ msgstr ""
 
 #: internal/ui/wechsel.go
 msgid "The other capture was not opened: this one was changed meanwhile."
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Select"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Line / arrow"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Text"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Magnifier"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Obscure"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Area"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Line"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Highlighter"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Rectangle"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Ellipse"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Speech bubble"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Step"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Cut out"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Image size …"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Show tool names"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Hide tool names"
 msgstr ""
 
 #: internal/ui/ziehen.go

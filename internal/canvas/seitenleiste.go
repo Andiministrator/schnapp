@@ -70,6 +70,9 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 		if v.Multipliziert() { // ein multiplizierender Pfeil ist ein Textmarker (ADR-0048 Punkt 2)
 			return WerkzeugTextmarker, true
 		}
+		if istLinie(v) { // ein Pfeil ohne Spitzen ist eine Linie (ADR-0031 Nachtrag 20 Punkt 3)
+			return WerkzeugLinie, true
+		}
 		return WerkzeugPfeil, true
 	case document.Freihand:
 		if v.Multipliziert() { // freier Textmarker (ADR-0049 Punkt 5)
@@ -99,9 +102,19 @@ func objektWerkzeug(o document.Objekt) (Werkzeug, bool) {
 	return WerkzeugAuswahl, false
 }
 
+// istLinie meldet, ob p eine Linie ist: ohne Spitze an beiden Enden (ADR-0031 Nachtrag 20 Punkt 3). Das Format kennt
+// keine eigene Art; die Linie ist der Pfeil, den ADR-0021 Nachtrag 20 schon „beide keine“ nennt.
+func istLinie(p document.Pfeil) bool {
+	return p.Ende == document.KopfKeine && p.KopfAnfang() == document.KopfKeine
+}
+
+// pfeilWerkzeug meldet, ob w Pfeile anlegt, deren Spitzen die Leiste zeigt (Pfeil; die Linie nur als gewähltes Objekt,
+// ADR-0031 Nachtrag 20 Punkt 3).
+func pfeilWerkzeug(w Werkzeug) bool { return w == WerkzeugPfeil || w == WerkzeugLinie }
+
 // farbWerkzeug meldet, ob ein Werkzeug eine Beschriftungsfarbe verwendet.
 func farbWerkzeug(w Werkzeug) bool {
-	return w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugText || w == WerkzeugNummer || w == WerkzeugLupe ||
+	return w == WerkzeugPfeil || w == WerkzeugLinie || w == WerkzeugKasten || w == WerkzeugText || w == WerkzeugNummer || w == WerkzeugLupe ||
 		w == WerkzeugSprechblase || w == WerkzeugEllipse || w == WerkzeugTextmarker || w == WerkzeugFreihand ||
 		w == WerkzeugStempel || w == WerkzeugSpotlight
 }
@@ -111,7 +124,7 @@ func textWerkzeug(w Werkzeug) bool { return w == WerkzeugText || w == WerkzeugSp
 
 // strichWerkzeug meldet, ob ein Werkzeug einen Strich zeichnet (Pfeil, Kasten, Ellipse, Lupe, Textmarker).
 func strichWerkzeug(w Werkzeug) bool {
-	return w == WerkzeugPfeil || w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugLupe ||
+	return w == WerkzeugPfeil || w == WerkzeugLinie || w == WerkzeugKasten || w == WerkzeugEllipse || w == WerkzeugLupe ||
 		w == WerkzeugTextmarker || w == WerkzeugFreihand || w == WerkzeugSpotlight
 }
 
@@ -183,7 +196,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 			if w, ok := objektWerkzeug(o); ok {
 				i := SeitenInhalt{Auswahl: true, Werkzeug: w, Farbe: true,
 					Strich: strichWerkzeug(w), Text: textWerkzeug(w), Spitze: textWerkzeug(w), Vergroesserung: w == WerkzeugLupe,
-					Pfeilform: w == WerkzeugPfeil, Lupenform: formWerkzeug(w),
+					Pfeilform: pfeilWerkzeug(w), Lupenform: formWerkzeug(w),
 					// Das Kästchen gehört dem Werkzeug Textmarker; es bleibt, solange ein Textmarker gewählt ist, also auch
 					// nach einem Strich, der sich selbst wählt (F-1039).
 					Freihand: s.Werkzeug == WerkzeugTextmarker && w == WerkzeugTextmarker}
@@ -197,7 +210,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 						if gw, ok := objektWerkzeug(g); ok {
 							i.Strich = i.Strich || strichWerkzeug(gw)
 							i.Text = i.Text || textWerkzeug(gw)
-							i.Pfeilform = i.Pfeilform || gw == WerkzeugPfeil
+							i.Pfeilform = i.Pfeilform || pfeilWerkzeug(gw)
 							i.Lupenform = i.Lupenform || formWerkzeug(gw)
 							i.Blasenform = i.Blasenform || gw == WerkzeugSprechblase
 							i.Stempel = i.Stempel || gw == WerkzeugStempel

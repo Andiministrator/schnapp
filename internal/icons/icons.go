@@ -137,7 +137,9 @@ var (
 		flaeche(2, 4, 5, 2), flaeche(2, 6, 2, 3), flaeche(17, 4, 5, 2), flaeche(20, 6, 2, 3),
 		flaeche(2, 18, 5, 2), flaeche(2, 15, 2, 3), flaeche(17, 18, 5, 2), flaeche(20, 15, 2, 3),
 		flaeche(10, 4, 4, 2), flaeche(10, 18, 4, 2), flaeche(2, 10.5, 2, 3), flaeche(20, 10.5, 2, 3))}
-	Pfeil   = Symbol{"arrow", teile(linie(5, 19, 15.5, 8.5), vieleck(20, 4, 20, 13, 11, 4))}
+	Pfeil = Symbol{"arrow", teile(linie(5, 19, 15.5, 8.5), vieleck(20, 4, 20, 13, 11, 4))}
+	// Linie: schräger Strich ohne Spitze, Enden auf dem Raster wie beim Pfeil (ADR-0031 Nachtrag 19 Punkt 4).
+	Linie   = Symbol{"line", teile(linie(5, 19, 19, 5))}
 	Kasten  = Symbol{"rectangle", rahmen(3, 6, 18, 12)}
 	Ellipse = Symbol{"ellipse", ellipsenRing(12, 12, 9, 6.5, 24)} // ADR-0047
 	// Textmarker: schräger Stift mit Keilspitze über einem Balken in Akzentfarbe (ADR-0048).
@@ -261,7 +263,7 @@ var (
 // Gruppen liefert alle Symbole in Gruppen (Musterblatt, Doku, Test).
 func Gruppen() []Gruppe {
 	return []Gruppe{
-		{"tools", []Symbol{Auswahl, Bereich, Pfeil, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
+		{"tools", []Symbol{Auswahl, Bereich, Pfeil, Linie, Textmarker, Freihand, Kasten, Ellipse, Text, Sprechblase, Nummer, StempelWerkzeug,
 			LupeWerkzeug, Spotlight, Schwaerzen, Verpixeln, Weichzeichnen, Zuschneiden, Stauchen}},
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},

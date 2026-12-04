@@ -3184,3 +3184,42 @@ msgstr "Auswählen / Bereich"
 
 msgid "Could not copy: the image has too many or too large annotations. Remove some first."
 msgstr "Kopieren nicht möglich: Das Bild hat zu viele oder zu große Beschriftungen. Bitte zuerst einige entfernen."
+
+msgid "Line"
+msgstr "Linie"
+
+msgid "Line / arrow"
+msgstr "Linie / Pfeil"
+
+msgid "Obscure"
+msgstr "Unkenntlich"
+
+msgid "Image size …"
+msgstr "Bildgröße …"
+
+msgid "Tool names"
+msgstr "Werkzeugnamen"
+
+msgid "Show tool names"
+msgstr "Werkzeugnamen zeigen"
+
+msgid "Hide tool names"
+msgstr "Werkzeugnamen ausblenden"
+
+msgid "Drag to draw a line. Shift: 45° steps. Drag the middle handle to bend it."
+msgstr "Ziehen zeichnet eine Linie. Umschalt: 45°-Schritte. Am mittleren Griff ziehen biegt sie."
+
+msgid "Arrow / line"
+msgstr "Pfeil / Linie"
+
+msgid "Show next to the tools"
+msgstr "Neben den Werkzeugen zeigen"
+
+msgid "Open in the toolbar with names"
+msgstr "In der Leiste mit Namen aufgeklappt"
+
+msgid "Also View → Tool names and «/» below the tools."
+msgstr "Auch Ansicht → Werkzeugnamen und «/» unter den Werkzeugen."
+
+msgid "Groups closed here show only their chosen tool; also ▾/▸ in the toolbar."
+msgstr "Hier zugeklappte Gruppen zeigen nur ihr gewähltes Werkzeug; auch ▾/▸ in der Leiste."

@@ -443,6 +443,12 @@ func (e *editor) zeichneMini(gtx layout.Context, st canvas.Schnellstil, r image.
 		nx, ny := -ey, ex
 		fuss := f32.Pt(spitze.X-ex*d(11), spitze.Y-ey*d(11))
 		dreieck(spitze, fuss.Add(f32.Pt(nx*d(6), ny*d(6))), fuss.Sub(f32.Pt(nx*d(6), ny*d(6))), st.Farbe)
+	case canvas.SchnellLinie: // ADR-0031 Nachtrag 20 Punkt 3: der Pfeil ohne Spitze
+		var p clip.Path
+		p.Begin(gtx.Ops)
+		p.MoveTo(pt(9, 31))
+		p.LineTo(pt(31, 9))
+		paint.FillShape(gtx.Ops, st.Farbe, clip.Stroke{Path: p.End(), Width: w}.Op())
 	case canvas.SchnellKasten:
 		a, b := pt(9, 9), pt(31, 31)
 		if st.Fuellung.A > 0 {

@@ -48,6 +48,7 @@ const (
 	ArtFreihand    = "freehand"    // ADR-0049 Punkt 4
 	ArtStempel     = "stamp"       // ADR-0052 Punkt 7 (nur tools.ini, Schnellstile tragen keinen Stempel)
 	ArtSpotlight   = "spotlight"   // ADR-0053 Punkt 7 (nur tools.ini, Schnellstile tragen kein Spotlight)
+	ArtLinie       = "line"        // Pfeil ohne Spitzen (ADR-0031 Nachträge 19 und 20)
 )
 
 // MaxEigeneStile ist die Grenze eigener Stile je Objektart (ADR-0037 Punkt 5).
@@ -96,7 +97,7 @@ type Stil struct {
 // Schluessel je Art, in der Reihenfolge, in der sie geschrieben werden.
 func schluesselFuer(art string) []string {
 	switch art {
-	case ArtPfeil, ArtLupe, ArtTextmarker, ArtFreihand:
+	case ArtPfeil, ArtLupe, ArtTextmarker, ArtFreihand, ArtLinie:
 		return []string{"color", "width", "shadow"}
 	case ArtKasten, ArtEllipse:
 		return []string{"color", "fill", "width", "shadow"}

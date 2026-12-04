@@ -129,6 +129,10 @@ var schreibeEinstellungen = settings.SchreibeDatei
 var merkbar = map[[2]string]bool{
 	{"library", "bar"}:    true,
 	{"capture", "cursor"}: true, // Menü Datei → „Include mouse pointer“ (ADR-0043 Nachtrag 1)
+	// Werkzeugleiste: «/», Menü Ansicht → „Tool names“ und ▾/▸ der Gruppen (ADR-0031 Nachtrag 20 Punkt 5)
+	{"toolbar", "names"}: true, {"toolbar", "open-select"}: true, {"toolbar", "open-lines"}: true,
+	{"toolbar", "open-shapes"}: true, {"toolbar", "open-text"}: true, {"toolbar", "open-magnifier"}: true,
+	{"toolbar", "open-redact"}: true, {"toolbar", "open-crop"}: true,
 }
 
 // errNichtMerkbar: merkeEinstellung bekam einen Schlüssel außerhalb von merkbar (ein Programmfehler).
@@ -155,6 +159,7 @@ func merkeEinstellung(a settings.Aenderung) error {
 // laufenden Editor schon wirksamen Werte bleiben, wie sie sind (ADR-0034 Punkt 3).
 func (e *editor) einstellungenSpeichern(gtx layout.Context) {
 	leisteVorher := e.einst.geladen.Leiste // speichere setzt geladen auf den geschriebenen Stand
+	werkzeugeVorher := e.einst.geladen.Werkzeugleiste
 	geschrieben, ok := e.einst.speichere(schreibeEinstellungen)
 	if !ok {
 		return
@@ -169,6 +174,10 @@ func (e *editor) einstellungenSpeichern(gtx layout.Context) {
 	// kippte sonst jedes Speichern die Leiste.
 	if e.unten.l != nil && e.einst.wert.Leiste != leisteVorher && e.unten.an != e.einst.wert.Leiste {
 		e.unten.an = e.einst.wert.Leiste
+	}
+	// Ebenso die Werkzeugleiste (ADR-0031 Nachtrag 20 Punkt 5): nur, wenn die Tafel [toolbar] geändert hat.
+	if e.einst.wert.Werkzeugleiste != werkzeugeVorher {
+		e.werkzeugleisteUebernehmen(e.einst.wert.Werkzeugleiste)
 	}
 	// Der Haken „Include mouse pointer“ zeigt den Stand der Datei nach dem Speichern (ADR-0043 Nachtrag 1 Punkt 3), nicht
 	// den der Tafel: Ein zweites Fenster kann zwischen Öffnen und Speichern geschaltet haben (Kritik #386 K-2, F-1350).

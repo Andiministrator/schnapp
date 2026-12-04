@@ -51,7 +51,7 @@ func Werte(e Einstellungen) []Aenderung {
 	if sprache == "" {
 		sprache = "auto"
 	}
-	return []Aenderung{
+	r := []Aenderung{
 		{"general", "language", sprache},
 		{"capture", "screen", string(e.Bildschirm)},
 		{"capture", "open-editor", wahr(e.Editor)},
@@ -66,7 +66,13 @@ func Werte(e Einstellungen) []Aenderung {
 		{"agents", "image", ja(e.Agenten.Bild)},
 		{"agents", "library", ja(e.Agenten.Bibliothek)},
 		{"agents", "edit", ja(e.Agenten.Bearbeiten)},
+		// [toolbar] am Ende: Die Tafel zeigt die Zeilen im Reiter General (ADR-0031 Nachtrag 20 Punkt 5).
+		{"toolbar", "names", ja(e.Werkzeugleiste.Namen)},
 	}
+	for i, g := range WerkzeugGruppen {
+		r = append(r, Aenderung{"toolbar", "open-" + g, ja(e.Werkzeugleiste.Offen[i])})
+	}
+	return r
 }
 
 // Unterschiede liefert die Schlüssel, deren Wert in neu anders ist als in alt — nur diese schreibt der Dialog.

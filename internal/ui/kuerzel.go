@@ -126,6 +126,9 @@ const (
 	aktBereichWeich
 	// Spotlight aus dem Bereich (ADR-0063 Punkt 3, Teil b): Leiste, Kontextmenü, Menü Bearbeiten; ohne Kürzel.
 	aktBereichSpotlight
+	// Menü Ansicht (ADR-0031 Nachtrag 19 Punkt 3): Werkzeugleiste mit Namen und Kürzeln aus- bzw. einklappen, wie «/»
+	// unten in der Leiste; ohne Kürzel.
+	aktWerkzeugnamen
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)
@@ -223,6 +226,7 @@ func tastenTabelle() []taste {
 		wz("V", canvas.WerkzeugAuswahl),
 		wz("Q", canvas.WerkzeugBereich), // Q allein war frei; B, P, U wirken auf einen stehenden Bereich (ADR-0063 Punkt 1)
 		wz("A", canvas.WerkzeugPfeil),
+		wz("I", canvas.WerkzeugLinie),      // I wie ein senkrechter Strich; allein frei, Strg+I ist frei (ADR-0031 Nachtrag 19 Punkt 4)
 		wz("H", canvas.WerkzeugTextmarker), // H wie highlighter; allein frei, Strg+H bleibt Ausblenden (ADR-0048 Punkt 4)
 		wz("F", canvas.WerkzeugFreihand),   // F wie freehand; allein frei, Strg+F sucht in der Bibliothek (ADR-0049 Punkt 4)
 		wz("R", canvas.WerkzeugKasten),

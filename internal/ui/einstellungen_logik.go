@@ -71,6 +71,16 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAgenten, "agents", "image", artSchalter},
 	{reiterAgenten, "agents", "library", artSchalter},
 	{reiterAgenten, "agents", "edit", artSchalter},
+	// Werkzeugleiste (ADR-0031 Nachtrag 20 Punkt 5): im Reiter General unter der Sprache; am Ende der Liste, damit die
+	// Stellen der übrigen Zeilen bleiben. Namen und je Gruppe offen, in der Reihenfolge von settings.WerkzeugGruppen.
+	{reiterAllgemein, "toolbar", "names", artSchalter},
+	{reiterAllgemein, "toolbar", "open-select", artSchalter},
+	{reiterAllgemein, "toolbar", "open-lines", artSchalter},
+	{reiterAllgemein, "toolbar", "open-shapes", artSchalter},
+	{reiterAllgemein, "toolbar", "open-text", artSchalter},
+	{reiterAllgemein, "toolbar", "open-magnifier", artSchalter},
+	{reiterAllgemein, "toolbar", "open-redact", artSchalter},
+	{reiterAllgemein, "toolbar", "open-crop", artSchalter},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -295,7 +305,21 @@ func (t *tafel) schalte(z int) {
 		w.Agenten.Bibliothek = !w.Agenten.Bibliothek
 	case "agents.edit":
 		w.Agenten.Bearbeiten = !w.Agenten.Bearbeiten
+	case "toolbar.names":
+		w.Werkzeugleiste.Namen = !w.Werkzeugleiste.Namen
+	default:
+		if i := tafelGruppe(z); i >= 0 {
+			w.Werkzeugleiste.Offen[i] = !w.Werkzeugleiste.Offen[i]
+		}
 	}
+}
+
+// tafelGruppe ist die Stelle der Zeile z in settings.WerkzeugGruppen (-1: keine Zeile einer Gruppe).
+func tafelGruppe(z int) int {
+	if tafelZeilen[z].abschnitt != "toolbar" {
+		return -1
+	}
+	return slices.Index(settings.WerkzeugGruppen[:], strings.TrimPrefix(tafelZeilen[z].schluessel, "open-"))
 }
 
 // optionen sind die Einträge der Auswahl in Zeile z.
@@ -600,9 +624,18 @@ func reiterEinleitung(r tafelReiter) string {
 // zeileTitel ist die Beschriftung links, zeileSchalterText der Text neben einem Kästchen, zeileErklaerung der graue Text
 // unter dem Feld, zeileWarnung der Warnkasten unter einem eingeschalteten Agenten-Schalter (ADR-0034 Punkt 6).
 func zeileTitel(z int) string {
+	if i := tafelGruppe(z); i >= 0 { // Gruppe der Werkzeugleiste: ihr Titel wie in der Leiste
+		for g := range werkzeugGruppen {
+			if gruppeSchluessel(g) == i {
+				return gruppenTitel(g)
+			}
+		}
+	}
 	switch tafelZeilen[z].abschnitt + "." + tafelZeilen[z].schluessel {
 	case "general.language":
 		return i18n.T("Language")
+	case "toolbar.names":
+		return i18n.T("Tool names")
 	case "capture.screen", "agents.capture":
 		return i18n.T("Capture screen")
 	case "capture.open-editor":
@@ -645,6 +678,11 @@ func zeileSchalterText(z int) string {
 		return i18n.T("Ask")
 	case "agents.image":
 		return i18n.T("Send along")
+	case "toolbar.names":
+		return i18n.T("Show next to the tools")
+	}
+	if tafelGruppe(z) >= 0 {
+		return i18n.T("Open in the toolbar with names")
 	}
 	return i18n.T("Allowed")
 }
@@ -653,6 +691,10 @@ func zeileErklaerung(z int) string {
 	switch tafelZeilen[z].abschnitt + "." + tafelZeilen[z].schluessel {
 	case "general.language":
 		return i18n.T("Applies after Schnapp restarts.")
+	case "toolbar.names":
+		return i18n.T("Also View → Tool names and «/» below the tools.")
+	case "toolbar.open-crop":
+		return i18n.T("Groups closed here show only their chosen tool; also ▾/▸ in the toolbar.")
 	case "capture.screen":
 		return i18n.T("What “Capture screen” does without a monitor name: pick by clicking, the monitor under the pointer or all monitors.")
 	case "capture.seam":

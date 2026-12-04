@@ -383,6 +383,9 @@ func (e *editor) archivImportieren(perZeiger bool) {
 	if e.unten.l != nil && !probeLeisteAus {
 		e.unten.an = ladeLeiste()
 	}
+	if !probeLeisteAus { // Namen und Gruppen der Werkzeugleiste (ADR-0031 Nachtrag 20 Punkt 5)
+		e.werkzeugleisteUebernehmen(ladeWerkzeugleiste())
+	}
 	t.arch.tafelNeu = true
 	t.arch.hinweis = i18n.T("Settings imported.")
 	if gesichert > 0 {

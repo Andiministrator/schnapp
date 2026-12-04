@@ -92,17 +92,7 @@ func kantenName(k document.Kante) string {
 }
 
 // werkzeugName ist der Name eines Werkzeugs (wie in der Werkzeugleiste und im Menü „Werkzeuge“).
-func (e *editor) werkzeugName(w canvas.Werkzeug) string {
-	if w == canvas.WerkzeugSprechblase { // Text mit Spitze, ohne eigenen Knopf (ADR-0021 Nachtrag 30 Punkt 1)
-		return i18n.T("Speech bubble")
-	}
-	for _, k := range e.werkzeugKnoepfe() {
-		if k.w == w {
-			return k.text
-		}
-	}
-	return ""
-}
+func (e *editor) werkzeugName(w canvas.Werkzeug) string { return werkzeugText(w) }
 
 // seitenKopf ist die Überschrift oben in der Leiste: „Werkzeug: Text“ bzw. „Auswahl: Pfeil“, in Versalien gesetzt.
 func (e *editor) seitenKopf(i canvas.SeitenInhalt) string {

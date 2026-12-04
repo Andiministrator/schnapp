@@ -20,7 +20,7 @@ var StandardRand = document.Rand{Farbe: color.NRGBA{R: 0xFF, G: 0xFF, B: 0xFF}}
 // randWerkzeug meldet, ob Objekte des Werkzeugs w einen Rand tragen (Textmarker nicht, Punkt 1).
 func randWerkzeug(w Werkzeug) bool {
 	switch paarSchluessel(w) {
-	case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:
+	case WerkzeugPfeil, WerkzeugLinie, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:
 		return true
 	}
 	return false

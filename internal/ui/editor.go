@@ -202,8 +202,9 @@ func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettun
 	e.mauszeiger = ladeMauszeiger() && !probeLeisteAus // Haken „Include mouse pointer“ (ADR-0043 Nachtrag 1)
 	e.stileLaden()
 	e.farbfelderLaden()
-	e.werkzeugStileLaden() // Stil je Werkzeug aus tools.ini (ADR-0041)
-	e.rettungStart()       // vor dem ersten Bild: Wiederholte Schwärzungen ändern die Pixel
+	e.werkzeugStileLaden()  // Stil je Werkzeug aus tools.ini (ADR-0041)
+	e.werkzeugleisteLaden() // Gruppen und Namen der Werkzeugleiste aus settings.ini (ADR-0031 Nachtrag 20)
+	e.rettungStart()        // vor dem ersten Bild: Wiederholte Schwärzungen ändern die Pixel
 	e.bildNeu()
 	return e
 }
@@ -360,18 +361,15 @@ type editor struct {
 
 	// knoepfe: Werkzeugleiste links, Farbfeld und die anklickbaren Felder der Fußzeile (ADR-0031). Alle übrigen
 	// Handlungen stehen in der Menüzeile.
+	// knoepfe: die Gruppenknöpfe der Werkzeugleiste, benannt nach ihrer ersten Variante (ADR-0031 Nachtrag 19, gruppenKnopf),
+	// das Farbfeld und die Felder der Fußzeile.
 	knoepfe struct {
-		auswahl, pfeil, kasten, text, nummer, farbe         widget.Clickable
-		lupe                                                widget.Clickable // Werkzeug Lupe (ADR-0033)
-		ellipse                                             widget.Clickable // Werkzeug Ellipse (ADR-0047)
-		textmarker                                          widget.Clickable // Werkzeug Textmarker (ADR-0048)
-		freihand                                            widget.Clickable // Werkzeug Freihand (ADR-0049)
-		stempel                                             widget.Clickable // Werkzeug Stempel (ADR-0052)
-		spotlight                                           widget.Clickable // Werkzeug Spotlight (ADR-0053)
-		bereich                                             widget.Clickable // Werkzeug Bereich (ADR-0063)
-		schwaerzen, verpixeln, weich, zuschneiden, stauchen widget.Clickable
-		fussZoom, fussEinrasten, fussNavigator, fussLeiste  widget.Clickable
+		auswahl, pfeil, kasten, text, nummer, stempel, lupe, schwaerzen, zuschneiden widget.Clickable
+		farbe                                                                        widget.Clickable
+		fussZoom, fussEinrasten, fussNavigator, fussLeiste                           widget.Clickable
 	}
+	// wl: Gruppen der Werkzeugleiste, ausgeklappt mit Namen (ADR-0031 Nachträge 19 und 20, werkzeuggruppen.go).
+	wl werkzeugLeiste
 	// seiteZu: Die rechte Leiste ist eingeklappt (Ansicht → Seitenleiste, Strg+Umschalt+B; ADR-0031 Punkt 3). Der
 	// Nullwert zeigt sie, sofern das Fenster breit genug ist (seiteSichtbar).
 	seiteZu bool
@@ -3369,9 +3367,7 @@ func (e *editor) fokussierterKnopf(gtx layout.Context) *widget.Clickable {
 			alle = append(alle, &e.menue.eintraege[i])
 		}
 	}
-	for _, w := range e.werkzeugKnoepfe() {
-		alle = append(alle, w.c)
-	}
+	alle = append(alle, e.leistenKnoepfe()...)
 	for _, c := range alle {
 		if gtx.Focused(c) {
 			return c
@@ -3402,12 +3398,7 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 	// Hinter der Übersicht F1 und der Einstellungstafel wirkt kein Knopf, auch nicht per Leertaste, die Gio am Knopf mit
 	// Fokus selbst bedient (F-1321, F-257).
 	an := func() bool { return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen }
-	for _, w := range e.werkzeugKnoepfe() {
-		if w.c.Clicked(gtx) && an() {
-			e.s.SetzeWerkzeug(w.w)
-			e.meldeAnsicht() // ein offener Rahmen wurde übernommen (ADR-0023 Nachtrag 23)
-		}
-	}
+	e.werkzeugleisteAuswerten(gtx, an) // Gruppen, Varianten, ausgeklappte Zeilen (ADR-0031 Nachtrag 19)
 	// Vorschau der Farbe bei eingeklappter Leiste (ADR-0031 Nachtrag 17 Punkt 8): zeigt den Abschnitt Farbe.
 	if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {
 		e.farbKnopfGeklickt(gtx)
@@ -3484,10 +3475,12 @@ func (e *editor) ueberlagerungAuswerten(gtx layout.Context) {
 	}
 }
 
+// werkzeugKnopf ist ein Gruppenknopf der eingeklappten Leiste: c der Knopf, w die gezeigte Variante, g die Gruppe.
 type werkzeugKnopf struct {
 	c    *widget.Clickable
 	w    canvas.Werkzeug
 	text string
+	g    int
 }
 
 // zeichneEllipse zeichnet einen Kasten mit Form Ellipse (ADR-0047 Punkt 2) aus denselben Teilen wie der Renderer: die
@@ -3516,32 +3509,6 @@ func (e *editor) zeichneEllipse(gtx layout.Context, v document.Kasten, an func(d
 		e.jeStueckIn(gtx, stuecke, an, vorschau, func(abb func(document.Punkt) f32.Point) {
 			fuelleTeile(gtx, sz.Teile, v.Strich.Farbe, abb)
 		})
-	}
-}
-
-// werkzeugKnoepfe sind die Knöpfe der Werkzeuggruppe in Reihenfolge der Leiste (Kürzel V, A, H, F, R, E, T, N, S, M,
-// L, B, P, U, C, X; die Sprechblase K ist der Knopf Text mit Spitze, ADR-0021 Nachtrag 30 Punkt 1; ADR-0021, ADR-0022, ADR-0023, ADR-0033, ADR-0047, ADR-0048, ADR-0049, ADR-0052, ADR-0053,
-// ADR-0058).
-func (e *editor) werkzeugKnoepfe() []werkzeugKnopf {
-	k := &e.knoepfe
-	return []werkzeugKnopf{
-		{&k.auswahl, canvas.WerkzeugAuswahl, i18n.T("Select")},
-		{&k.bereich, canvas.WerkzeugBereich, i18n.T("Area")},
-		{&k.pfeil, canvas.WerkzeugPfeil, i18n.T("Arrow")},
-		{&k.textmarker, canvas.WerkzeugTextmarker, i18n.T("Highlighter")},
-		{&k.freihand, canvas.WerkzeugFreihand, i18n.T("Freehand")},
-		{&k.kasten, canvas.WerkzeugKasten, i18n.T("Rectangle")},
-		{&k.ellipse, canvas.WerkzeugEllipse, i18n.T("Ellipse")},
-		{&k.text, canvas.WerkzeugText, i18n.T("Text")},
-		{&k.nummer, canvas.WerkzeugNummer, i18n.T("Step")},
-		{&k.stempel, canvas.WerkzeugStempel, i18n.T("Stamp")},
-		{&k.lupe, canvas.WerkzeugLupe, i18n.T("Magnifier")},
-		{&k.spotlight, canvas.WerkzeugSpotlight, i18n.T("Spotlight")},
-		{&k.schwaerzen, canvas.WerkzeugSchwaerzen, i18n.T("Redact")},
-		{&k.verpixeln, canvas.WerkzeugVerpixeln, i18n.T("Pixelate")},
-		{&k.weich, canvas.WerkzeugWeichzeichnen, i18n.T("Blur")},
-		{&k.zuschneiden, canvas.WerkzeugZuschneiden, i18n.T("Crop")},
-		{&k.stauchen, canvas.WerkzeugStauchen, i18n.T("Cut out")},
 	}
 }
 
@@ -3609,6 +3576,8 @@ func (e *editor) hinweis() string {
 		return e.bereichHinweis()
 	case canvas.WerkzeugPfeil:
 		return i18n.T("Drag to draw an arrow. Shift: 45° steps. Drag the middle handle to bend it.")
+	case canvas.WerkzeugLinie: // ADR-0031 Nachtrag 19 Punkt 4
+		return i18n.T("Drag to draw a line. Shift: 45° steps. Drag the middle handle to bend it.")
 	case canvas.WerkzeugKasten:
 		return i18n.T("Drag to draw a rectangle. Shift: square.")
 	case canvas.WerkzeugEllipse:

@@ -20,6 +20,7 @@ import (
 	"os"
 	"os/user"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -111,6 +112,20 @@ type Einstellungen struct {
 	// yes (Voreinstellung) oder no; true/false gelten auch.
 	Leiste  bool
 	Agenten Agenten // [agents] (ADR-0030 Nachtrag 2)
+	// Werkzeugleiste ist [toolbar]: Namen neben den Werkzeugen und welche Gruppen dort offen sind (ADR-0031 Nachträge 19
+	// und 20).
+	Werkzeugleiste Werkzeugleiste
+}
+
+// WerkzeugGruppen sind die Namen der Werkzeuggruppen mit mehreren Varianten in [toolbar] (Schlüssel open-NAME), in der
+// Reihenfolge der Leiste (ADR-0031 Nachtrag 20 Punkt 5).
+var WerkzeugGruppen = [...]string{"select", "lines", "shapes", "text", "magnifier", "redact", "crop"}
+
+// Werkzeugleiste ist der Abschnitt [toolbar] (ADR-0031 Nachtrag 20 Punkt 5): names = yes zeigt die Leiste ausgeklappt
+// mit Namen und Kürzeln (Voreinstellung no), open-NAME = no lässt die Gruppe NAME dort zugeklappt (Voreinstellung yes).
+type Werkzeugleiste struct {
+	Namen bool
+	Offen [len(WerkzeugGruppen)]bool
 }
 
 // Agenten ist der Abschnitt [agents]: Einwilligungen für den MCP-Server `schnapp mcp` (ADR-0030 Nachtrag 2). Werte
@@ -141,7 +156,8 @@ const MaxVerzoegerung = 60
 // Voreinstellungen liefert die Werte, die gelten, wenn nichts eingestellt ist.
 func Voreinstellungen() Einstellungen {
 	return Einstellungen{Bildschirm: WahlKlick, Editor: true, Kante: document.KanteAbriss, Bibliothek: library.Voreinstellung,
-		Leiste: true, Agenten: Agenten{Bestaetigen: true, Bild: true}}
+		Leiste: true, Agenten: Agenten{Bestaetigen: true, Bild: true},
+		Werkzeugleiste: Werkzeugleiste{Offen: [len(WerkzeugGruppen)]bool{true, true, true, true, true, true, true}}}
 }
 
 // Pfad liefert den Ort der Datei: $XDG_CONFIG_HOME/schnapp/settings.ini, ohne gesetztes oder mit relativem
@@ -282,7 +298,8 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			}
 			abschnitt = strings.TrimSpace(zeile[1 : len(zeile)-1])
 			imAbschnitt = true
-			bekannt = abschnitt == "general" || abschnitt == "capture" || abschnitt == "library" || abschnitt == "agents"
+			bekannt = abschnitt == "general" || abschnitt == "capture" || abschnitt == "library" || abschnitt == "agents" ||
+				abschnitt == "toolbar"
 			if !bekannt {
 				melde(nr, i18n.T("Unknown section [%s]; its keys are ignored."), maske(kuerze(abschnitt)))
 			}
@@ -370,6 +387,17 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 				case "edit":
 					e.Agenten.Bearbeiten = w
 				}
+			}
+		case "toolbar.names":
+			bekannterSchluessel = true
+			if w, ok := janein(wert); ok {
+				e.Werkzeugleiste.Namen, gueltig = w, true
+			}
+		case "toolbar.open-select", "toolbar.open-lines", "toolbar.open-shapes", "toolbar.open-text", "toolbar.open-magnifier", "toolbar.open-redact", "toolbar.open-crop":
+			// je Gruppe aus WerkzeugGruppen (Test TestWerkzeugGruppenImLeser)
+			bekannterSchluessel = true
+			if w, ok := janein(wert); ok {
+				e.Werkzeugleiste.Offen[slices.Index(WerkzeugGruppen[:], strings.TrimPrefix(schluessel, "open-"))], gueltig = w, true
 			}
 		case "library.cleanup-days":
 			bekannterSchluessel = true

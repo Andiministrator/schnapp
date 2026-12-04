@@ -73,7 +73,7 @@ func (s *Sitzung) FarbZeilen() []FarbZeile {
 		z = append(z, rand, fl)
 	case w == WerkzeugTextmarker:
 		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
-	case w == WerkzeugPfeil || w == WerkzeugFreihand || w == WerkzeugNummer: // Füllung · Rand (ADR-0021 Nachtrag 31)
+	case w == WerkzeugPfeil || w == WerkzeugLinie || w == WerkzeugFreihand || w == WerkzeugNummer: // Füllung · Rand (ADR-0021 Nachtrag 31)
 		z = append(z, zeile(FeldVordergrund, ZielFuellung, false))
 		if s.RandTraeger() {
 			z = append(z, zeile(FeldRand, ZielRand, true))

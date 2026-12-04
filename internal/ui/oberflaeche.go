@@ -32,7 +32,7 @@ const (
 	werkzeugeDp     = 52 // Breite der Werkzeugleiste
 	werkzeugKnopfDp = 40 // Kantenlänge eines Werkzeugknopfs
 	// werkzeugKnopfMinDp: kleinste Kantenlänge, wenn die Leiste in niedrigen Fenstern schrumpft (F-516).
-	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320; seit #320 hat die Sprechblase keinen Knopf (sechzehn), mit dem Bereich (ADR-0063) wieder siebzehn Knöpfe (244 von 260 px, F-1410), bis Werkzeuge als Gruppen kommen (#223, F-1034)
+	werkzeugKnopfMinDp = 12 // 20 bis zur Lupe, 18 ab der Sprechblase, 16 ab der Ellipse, 14 ab dem Stempel, 13 ab dem Spotlight (ADR-0053); mit dem Weichzeichnen (ADR-0058) passen siebzehn Werkzeuge und das Farbfeld nur mit 12 in 480 × 320; seit #320 hat die Sprechblase keinen Knopf (sechzehn), mit dem Bereich (ADR-0063) wieder siebzehn Knöpfe (244 von 260 px, F-1410); seit #223 neun Gruppenknöpfe (ADR-0031 Nachtrag 19, F-1034), voll groß ab rund 570 dp Fensterhöhe
 	fusszeileDp        = 30
 	seiteDp            = 300 // Breite der rechten Leiste (ADR-0031 Punkt 3)
 	// minLeinwandDp: Die rechte Leiste erscheint nur, wenn daneben mindestens so viel Leinwand bleibt (ADR-0031
@@ -67,6 +67,8 @@ const (
 	listeKontext                            // Kontextmenü der Leinwand (ADR-0038), Anker am Punkt des Rechtsklicks
 	listePalette                            // Auswahl der Palette (ADR-0021 Nachtrag 29), Anker am Feld der rechten Leiste
 	listePalettenMenue                      // Menü „⋯“ bzw. Rechtsklick an einem Farbfeld der Palette
+	listeVarianten                          // Varianten eines Gruppenknopfs der Werkzeugleiste (ADR-0031 Nachtrag 19), rechts am Knopf
+	listeBildgroesse                        // „Image size …“ aus den Varianten des Zuschneidens (Nachtrag 19 Punkt 2)
 )
 
 // istListe meldet, ob i eine Aufklappliste der Fußzeile ist (kein Menü der Zeile).
@@ -157,6 +159,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktNavigator, text: i18n.T("Navigator"), an: true, aktiv: s.NavigatorAn()},
 			{akt: aktLeiste, text: i18n.T("Recent captures"), an: e.unten.l != nil, aktiv: e.unten.l != nil && e.unten.an,
 				erklaerung: e.leisteGrau(), gruppe: true},
+			{akt: aktWerkzeugnamen, text: i18n.T("Tool names"), an: true, aktiv: e.wl.namen}, // ADR-0031 Nachtrag 19 Punkt 3
 		}
 	case menueBild:
 		return []menueEintrag{
@@ -179,16 +182,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 				aktiv: s.BildeffektAn(canvas.EffektSchatten)},
 		}
 	case menueWerkzeuge:
-		var en []menueEintrag
-		for _, w := range e.werkzeugKnoepfe() {
-			en = append(en, menueEintrag{werkzeug: w.w, hatWerkzeug: true, text: w.text, an: true,
-				aktiv: e.s.Werkzeug == w.w})
-			if w.w == canvas.WerkzeugText { // die Sprechblase hat keinen eigenen Knopf mehr, aber ihren Eintrag (ADR-0021 Nachtrag 30)
-				en = append(en, menueEintrag{werkzeug: canvas.WerkzeugSprechblase, hatWerkzeug: true,
-					text: e.werkzeugName(canvas.WerkzeugSprechblase), an: true, aktiv: e.s.Werkzeug == canvas.WerkzeugSprechblase})
-			}
-		}
-		return en
+		return e.werkzeugMenue() // die Gruppen der Leiste mit Trennstrichen (ADR-0031 Nachtrag 19 Punkt 5)
 	case menueEbene:
 		eb, _ := s.GewaehlteEbene()
 		an := s.KannEbene()
@@ -253,6 +247,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return e.paletteListe()
 	case listePalettenMenue:
 		return e.palettenMenue()
+	case listeVarianten:
+		return e.variantenListe()
+	case listeBildgroesse:
+		return e.bildgroesseListe()
 	}
 	return nil
 }
@@ -292,7 +290,7 @@ func (e *editor) leinwandFlaeche(gtx layout.Context) image.Rectangle {
 	if e.seiteAngedockt(gtx) {
 		rechts -= gtx.Dp(seiteDp)
 	}
-	r := image.Rect(gtx.Dp(werkzeugeDp), gtx.Dp(menuezeileDp), rechts, mx.Y-gtx.Dp(fusszeileDp))
+	r := image.Rect(e.werkzeugBreite(gtx), gtx.Dp(menuezeileDp), rechts, mx.Y-gtx.Dp(fusszeileDp))
 	if e.leisteSichtbar(gtx) {
 		r.Max.Y -= gtx.Dp(leisteUntenDp) // Leiste der letzten Aufnahmen darunter (ADR-0036 Punkt 1)
 	}
@@ -412,6 +410,8 @@ func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 		return icons.Bereich
 	case canvas.WerkzeugPfeil:
 		return icons.Pfeil
+	case canvas.WerkzeugLinie:
+		return icons.Linie
 	case canvas.WerkzeugKasten:
 		return icons.Kasten
 	case canvas.WerkzeugEllipse:
@@ -446,21 +446,17 @@ func werkzeugSymbol(w canvas.Werkzeug) icons.Symbol {
 	return icons.Auswahl
 }
 
-// werkzeugGruppeBeginnt: vor diesen Werkzeugen ein größerer Abstand (ADR-0031 Punkt 2).
-func werkzeugGruppeBeginnt(w canvas.Werkzeug) bool {
-	return w == canvas.WerkzeugPfeil || w == canvas.WerkzeugSchwaerzen || w == canvas.WerkzeugZuschneiden
-}
-
-// werkzeugRahmen liefert die Lage der Werkzeugknöpfe und des Farbfelds (Fensterpixel). Passt die Leiste nicht in die
-// Höhe zwischen Menüzeile und Fußzeile, werden Knöpfe und Abstände gleichmäßig kleiner, bis zur Kantenlänge
-// werkzeugKnopfMinDp; erst darunter schneidet die Leiste unten ab, und Werkzeuge und Farbe bleiben über das Menü
-// „Werkzeuge“, die Buchstaben und die Fußzeile erreichbar (F-516, ADR-0031 Nachtrag 3).
+// werkzeugRahmen liefert die Lage der Gruppenknöpfe und des Farbfelds (Fensterpixel); unten bleibt der Umschalter «/».
+// Passt die Leiste nicht in die Höhe zwischen Menüzeile und Umschalter, werden Knöpfe und Abstände gleichmäßig kleiner,
+// bis zur Kantenlänge werkzeugKnopfMinDp; erst darunter schneidet die Leiste unten ab, und Werkzeuge und Farbe bleiben
+// über das Menü „Werkzeuge“, die Buchstaben und die Fußzeile erreichbar (F-516, ADR-0031 Nachtrag 3; mit neun Gruppen
+// erst unter rund 400 dp Fensterhöhe, Nachtrag 19 Punkt 6).
 func werkzeugRahmen(gtx layout.Context, ws []werkzeugKnopf) (knoepfe []image.Rectangle, farbe image.Rectangle) {
-	oben, unten := gtx.Dp(menuezeileDp), gtx.Constraints.Max.Y-gtx.Dp(fusszeileDp)
+	oben, unten := gtx.Dp(menuezeileDp), umschalterRahmenIn(gtx, gtx.Dp(werkzeugeDp)).Min.Y
 	k, rand, gruppe, abstand, vorFarbe := gtx.Dp(werkzeugKnopfDp), gtx.Dp(8), gtx.Dp(8), gtx.Dp(4), gtx.Dp(16)
 	gruppen := 0
 	for _, w := range ws {
-		if werkzeugGruppeBeginnt(w.w) {
+		if werkzeugGruppen[w.g].abstand {
 			gruppen++
 		}
 	}
@@ -475,7 +471,7 @@ func werkzeugRahmen(gtx layout.Context, ws []werkzeugKnopf) (knoepfe []image.Rec
 	x := (gtx.Dp(werkzeugeDp) - k) / 2
 	y := oben + rand
 	for i, w := range ws {
-		if werkzeugGruppeBeginnt(w.w) {
+		if werkzeugGruppen[w.g].abstand {
 			y += gruppe
 		}
 		knoepfe = append(knoepfe, image.Rect(x, y, x+k, y+k))
@@ -492,25 +488,38 @@ func werkzeugRahmen(gtx layout.Context, ws []werkzeugKnopf) (knoepfe []image.Rec
 // Farbfeld; Hinweis mit Name und Kürzel rechts neben dem Knopf (ADR-0031 Punkt 2).
 func (e *editor) zeichneWerkzeugleiste(gtx layout.Context) {
 	mx := gtx.Constraints.Max
-	b := gtx.Dp(werkzeugeDp)
+	b := e.werkzeugBreite(gtx)
 	oben, unten := gtx.Dp(menuezeileDp), mx.Y-gtx.Dp(fusszeileDp)
 	paint.FillShape(gtx.Ops, farbeLeisteVoll, clip.Rect(image.Rect(0, oben, b, unten)).Op())
 	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(b-gtx.Dp(1), oben, b, unten)).Op())
+	e.wl.folge(e.s.Werkzeug)
+	if e.wl.namen { // ausgeklappt mit Namen und Kürzeln (ADR-0031 Nachtrag 19 Punkt 3)
+		e.zeichneWerkzeugNamen(gtx, b)
+		e.zeichneUmschalter(gtx, b)
+		return
+	}
+	e.wl.zeileRahmen = [werkzeugAnzahl]image.Rectangle{}
+	e.wl.kopfRahmen = [gruppenAnzahl]image.Rectangle{}
 	ws := e.werkzeugKnoepfe()
 	rahmen, farbe := werkzeugRahmen(gtx, ws)
 	for i, w := range ws {
-		sym, aktiv := werkzeugSymbol(w.w), e.s.Werkzeug == w.w
-		if w.w == canvas.WerkzeugText && e.s.Werkzeug == canvas.WerkzeugSprechblase {
-			// Ein Knopf für Text und Sprechblase (ADR-0021 Nachtrag 30 Punkt 1): mit Spitze zeigt er die Blase.
-			sym, aktiv = werkzeugSymbol(canvas.WerkzeugSprechblase), true
+		e.wl.knopfRahmen[w.g] = rahmen[i]
+		e.werkzeugKnopfZeichnen(gtx, w.c, rahmen[i], werkzeugSymbol(w.w), e.s.Werkzeug == w.w)
+		if mehrereVarianten(w.g) {
+			f := farbeNebentext
+			if e.s.Werkzeug == w.w {
+				f = farbeText
+			}
+			zeichneVariantenDreieck(gtx, rahmen[i], f)
+			rechtsAnmelden(gtx, &e.wl.rechts[w.g], rahmen[i]) // über dem Knopf, lässt ihm Zeiger und Linksklick (PassOp)
 		}
-		e.werkzeugKnopfZeichnen(gtx, w.c, rahmen[i], sym, aktiv)
 	}
 	e.farbKnopfRahmen = image.Rectangle{}
 	if !e.seiteAngedockt(gtx) && e.s.Seitenleiste().Farbe { // nur bei eingeklappter Leiste (Nachtrag 17 Punkt 8)
 		e.farbKnopfRahmen = farbe
 		e.farbKnopf(gtx, farbe)
 	}
+	e.zeichneUmschalter(gtx, b) // nach den Knöpfen: Tab erreicht ihn nach dem letzten Werkzeug
 	if e.menue.offen {
 		return
 	}
@@ -522,15 +531,6 @@ func (e *editor) zeichneWerkzeugleiste(gtx layout.Context) {
 			}
 		}
 	}
-}
-
-// werkzeugHinweis ist der Text des Hinweises am Werkzeugknopf: Name und Kürzel (ADR-0031 Punkt 2).
-func werkzeugHinweis(w werkzeugKnopf) string {
-	h := w.text + " (" + werkzeugKuerzel(w.w) + ")"
-	if w.w == canvas.WerkzeugText { // die Sprechblase ist der Text mit Spitze (ADR-0021 Nachtrag 30 Punkt 1)
-		h += " · " + i18n.T("Speech bubble") + " (" + werkzeugKuerzel(canvas.WerkzeugSprechblase) + ")"
-	}
-	return h
 }
 
 // werkzeugKnopfZeichnen: eckiger Knopf mit Rand, Grund und Symbol; aktiv grün gefüllt; Fokusring 2 px orange.
@@ -1012,6 +1012,9 @@ func (e *editor) fussAuswerten(gtx layout.Context) {
 // listenAnker ist das Rechteck, an dem die Liste i aufklappt: die Farbe am Farbfeld der Werkzeugleiste, der Zoom am
 // Feld der Fußzeile; fehlt es (schmales Fenster), die rechte untere Ecke über der Fußzeile.
 func (e *editor) listenAnker(i int) image.Rectangle {
+	if i == listeVarianten || i == listeBildgroesse { // Varianten: rechts am Gruppenknopf (ADR-0031 Nachtrag 19)
+		return e.wl.anker
+	}
 	if i == listeKontext { // Kontextmenü: am Punkt des Rechtsklicks (ADR-0038)
 		return e.kontext.anker
 	}

@@ -50,14 +50,20 @@ func (s *Sitzung) setzePfeilform(aendere func(*document.Pfeil), stil func(*Stil)
 			}
 			aendere(&p)
 			return p, true
-		}, func(w Werkzeug) { s.aendereStil(w, stil) })
+		}, func(w Werkzeug) {
+			if w != WerkzeugLinie { // die Linie merkt keine Spitze, sie legt immer keine an (ADR-0031 Nachtrag 20 Punkt 3)
+				s.aendereStil(w, stil)
+			}
+		})
 	}
 	if o, ok := s.D.Objekt(s.Auswahl); ok {
 		if p, ok := o.(document.Pfeil); ok && p.Multipliziert() {
 			return false // gewählter Textmarker: weder Objekt noch Stil eines Werkzeugs ändern
 		}
 	}
-	s.aendereZielStil(stil)
+	if s.stilZiel() != WerkzeugLinie { // die Linie merkt keine Spitze (ADR-0031 Nachtrag 20 Punkt 3)
+		s.aendereZielStil(stil)
+	}
 	p, ok := s.gewaehlterPfeil()
 	if !ok {
 		return false
