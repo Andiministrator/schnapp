@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"image/color"
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -51,6 +52,15 @@ func TestWerkzeugPfeilOhneSpitzen(t *testing.T) {
 			}
 			if b := s.stilVon(WerkzeugLinie).Breite; b != linieVor {
 				t.Errorf("Stil der Linie geändert: %v → %v", linieVor, b)
+			}
+			lin := s.stilVon(WerkzeugLinie)
+			farbe := color.NRGBA{R: 12, G: 34, B: 56, A: 255}
+			s.SetzeFarbe(farbe)
+			if st := s.stilVon(WerkzeugPfeil); st.Farbe != farbe && st.Fuellung != farbe {
+				t.Errorf("Farbe nicht im Stil des Pfeils: %v / %v", st.Farbe, st.Fuellung)
+			}
+			if st := s.stilVon(WerkzeugLinie); st.Farbe != lin.Farbe || st.Fuellung != lin.Fuellung {
+				t.Errorf("Farbe im Stil der Linie gemerkt: %v / %v", st.Farbe, st.Fuellung)
 			}
 			s.SetzeKopf(false, document.KopfDreieck)
 			if e := s.stilVon(WerkzeugPfeil).KopfEnde; e != document.KopfDreieck {
