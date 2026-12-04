@@ -16,6 +16,7 @@ import (
 	"image"
 	"image/color"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,8 +30,13 @@ import (
 
 // Format ist die höchste Fassung des JSON, die diese Fassung von Schnapp liest; eine neuere wird nicht angewendet.
 // Fassung 2 kam mit dem Weichzeichnen (Feld „weich“, ADR-0058 Nachtrag 1, F-1202): Nur eine Kopie, die es trägt, wird
-// als 2 geschrieben, alle anderen bleiben 1 und gehen auch in älteren Fassungen von Schnapp.
-const Format = 2
+// als 2 geschrieben, alle anderen bleiben 1 und gehen auch in älteren Fassungen von Schnapp. Fassung 3 kam mit dem
+// Schwärzen in Form (Feld „form“, ADR-0063 Nachtrag 4): Nur eine Kopie mit einer Form wird als 3 geschrieben; ältere
+// Fassungen von Schnapp lehnen sie ab (ErrNeuer), statt die Form zu übergehen und das ganze Rechteck zu schwärzen.
+const Format = 3
+
+// FormatOhneForm ist die Fassung einer Kopie mit Weichzeichnen, aber ohne Form.
+const FormatOhneForm = 2
 
 // FormatOhneWeich ist die Fassung einer Kopie ohne Weichzeichnen.
 const FormatOhneWeich = 1
@@ -136,6 +142,9 @@ type Schwaerzung struct {
 	Farbe   string `json:"farbe"` // #rrggbbaa
 	Mosaik  int    `json:"mosaik,omitempty"`
 	Weich   int    `json:"weich,omitempty"` // σ beim Weichzeichnen (ADR-0058 Punkt 6)
+	// Form ist das Vieleck einer Schwärzung in Form (ADR-0063 Nachtrag 4): x0 y0 x1 y1 … in Hundertsteln eines Pixels des
+	// Originals (document.Schwaerzung.Form liegt auf Hundertsteln, also verlustfrei); fehlt: das ganze Rechteck.
+	Form []int64 `json:"form,omitempty"`
 }
 
 // Kopie ist eine Rettungskopie.
@@ -190,6 +199,14 @@ func Erzeuge(d *document.Dokument, k Kennung, jetzt time.Time) (_ Kopie, fehler 
 			Farbe: fmt.Sprintf("#%02x%02x%02x%02x", c.R, c.G, c.B, c.A),
 		})
 		if s.Art.Weich != 0 {
+			kp.Format = max(kp.Format, FormatOhneForm)
+		}
+		if s.Art.Form != nil {
+			f := make([]int64, 0, 2*len(*s.Art.Form))
+			for _, p := range *s.Art.Form {
+				f = append(f, int64(math.Round(p.X*100)), int64(math.Round(p.Y*100)))
+			}
+			kp.Schwaerzungen[len(kp.Schwaerzungen)-1].Form = f
 			kp.Format = Format
 		}
 	}
@@ -378,8 +395,21 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 			return fmt.Errorf("%w: Farbe %q", ErrFormat, s.Farbe)
 		}
 		r := image.Rect(s.Bereich[0], s.Bereich[1], s.Bereich[2], s.Bereich[3])
-		liste = append(liste, document.SchwaerzAngabe{Bereich: r, Art: document.Schwaerzung{Block: s.Block, Farbe: c, Mosaik: s.Mosaik,
-			Weich: s.Weich}})
+		art := document.Schwaerzung{Block: s.Block, Farbe: c, Mosaik: s.Mosaik, Weich: s.Weich}
+		if s.Form != nil { // Schwärzen in Form (ADR-0063 Nachtrag 4); Grenzen prüft document.PruefeSchwaerzung
+			if len(s.Form)%2 != 0 || len(s.Form) > 2*document.MaxFormPunkte {
+				return fmt.Errorf("%w: Form mit %d Werten", ErrFormat, len(s.Form))
+			}
+			if kp.Format < Format {
+				return fmt.Errorf("%w: Form erst ab Fassung %d", ErrFormat, Format)
+			}
+			f := make([]document.Punkt, len(s.Form)/2)
+			for i := range f {
+				f[i] = document.Pt(float64(s.Form[2*i])/100, float64(s.Form[2*i+1])/100)
+			}
+			art.Form = &f
+		}
+		liste = append(liste, document.SchwaerzAngabe{Bereich: r, Art: art})
 	}
 	// Schwärzungen vorab ohne Pixel prüfen und gegen den Platz im Verlauf rechnen (F-412).
 	if err := pruefeBudget(d, liste, d.VerlaufPlatz()); err != nil {

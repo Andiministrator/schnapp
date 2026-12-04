@@ -340,6 +340,8 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	switch a {
 	case aktBereichZuschneiden:
 		return func(layout.Context) { e.bereichZuschneiden() }
+	case aktBereichSpotlight:
+		return func(layout.Context) { e.bereichSpotlight() }
 	case aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich:
 		art := map[aktion]canvas.SchwaerzArt{aktBereichSchwaerzen: canvas.SchwaerzSchwarz,
 			aktBereichVerpixeln: canvas.SchwaerzMosaik, aktBereichWeich: canvas.SchwaerzWeich}[a]

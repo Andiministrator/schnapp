@@ -1,0 +1,249 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package document
+
+// Vielecke für Bereiche in Form (ADR-0063 Nachtrag 4, Karte #325 Teil b): Ein geschlossener Linienzug (Lasso, Ellipse
+// als umschriebenes Vieleck) gilt nach der Windungszahl (nonzero) wie die Füllungen von Renderer und Gio. Ein Pixel
+// gehört zum Vieleck, wenn seine Mitte darin liegt. Dieselbe Rechnung entscheidet beim Schwärzen in Form, welche Pixel
+// des Originals überschrieben werden, und beim Kopieren, welche durchsichtig werden.
+
+import (
+	"image"
+	"math"
+	"slices"
+	"sort"
+)
+
+// MaxFormPunkte begrenzt die Punkte der Form einer Schwärzung (Schwaerzung.Form): ein Lasso hat höchstens 4096 Punkte
+// (MaxFreihandPunkte), jede Naht, die eine Kante kreuzt, fügt beim Umrechnen ins Original zwei hinzu
+// (VieleckZuOriginal). Mehr lehnt Schwaerzen ab; die Oberfläche sagt es (canvas.BereichZuKomplex).
+const MaxFormPunkte = 1 << 16
+
+// VieleckHuelle ist der umgebende Rahmen der Punkte (leer ohne Punkte).
+func VieleckHuelle(pts []Punkt) Rechteck {
+	if len(pts) == 0 {
+		return Rechteck{}
+	}
+	r := Rechteck{Min: pts[0], Max: pts[0]}
+	for _, p := range pts[1:] {
+		r = r.Vereint(Rechteck{Min: p, Max: p})
+	}
+	return r
+}
+
+// VieleckEnthaelt meldet, ob p im geschlossenen Vieleck pts liegt (Windungszahl ungleich 0; Treffer, Zeiger).
+func VieleckEnthaelt(pts []Punkt, p Punkt) bool {
+	w := 0
+	for i := range pts {
+		a, b := pts[i], pts[(i+1)%len(pts)]
+		if a.Y <= p.Y {
+			if b.Y > p.Y && kreuz(a, b, p) > 0 {
+				w++
+			}
+		} else if b.Y <= p.Y && kreuz(a, b, p) < 0 {
+			w--
+		}
+	}
+	return w != 0
+}
+
+// kreuz ist das Kreuzprodukt (b − a) × (p − a): positiv, wenn p links von a→b liegt (y nach unten: rechts im Bild).
+func kreuz(a, b, p Punkt) float64 {
+	return (b.X-a.X)*(p.Y-a.Y) - (p.X-a.X)*(b.Y-a.Y)
+}
+
+// VieleckZeilen ruft f für jede Zeile y von r mit jedem Lauf [x0, x1) von Pixeln, deren Mitte im Vieleck pts liegt
+// (Windungszahl ungleich 0), beschnitten auf r; je Zeile von links nach rechts. Die Kanten werden einmal nach ihrer
+// oberen Lage sortiert und zeilenweise als aktive Liste geführt: Kosten etwa Zeilen × aktive Kanten.
+func VieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int)) {
+	if len(pts) < 3 || r.Empty() {
+		return
+	}
+	type kante struct {
+		y0, y1, x0, dx float64 // y0 < y1; x bei y0, Steigung dx/dy
+		w              int     // +1 abwärts, −1 aufwärts
+	}
+	ks := make([]kante, 0, len(pts))
+	for i := range pts {
+		a, b := pts[i], pts[(i+1)%len(pts)]
+		if a.Y == b.Y {
+			continue // waagerecht: keine Kreuzung mit einer Zeilenmitte (halboffen gezählt)
+		}
+		w := 1
+		if a.Y > b.Y {
+			a, b, w = b, a, -1
+		}
+		ks = append(ks, kante{y0: a.Y, y1: b.Y, x0: a.X, dx: (b.X - a.X) / (b.Y - a.Y), w: w})
+	}
+	sort.Slice(ks, func(i, j int) bool { return ks[i].y0 < ks[j].y0 })
+	type kreuzung struct {
+		x float64
+		w int
+	}
+	var aktiv []int
+	var kr []kreuzung
+	naechste := 0
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		yc := float64(y) + 0.5
+		for naechste < len(ks) && ks[naechste].y0 <= yc {
+			aktiv = append(aktiv, naechste)
+			naechste++
+		}
+		kr = kr[:0]
+		n := 0
+		for _, i := range aktiv {
+			k := ks[i]
+			if k.y1 <= yc {
+				continue // vorbei: fällt aus der Liste
+			}
+			aktiv[n] = i
+			n++
+			kr = append(kr, kreuzung{x: k.x0 + (yc-k.y0)*k.dx, w: k.w})
+		}
+		aktiv = aktiv[:n]
+		if len(kr) < 2 {
+			continue
+		}
+		sort.Slice(kr, func(i, j int) bool { return kr[i].x < kr[j].x })
+		w := 0
+		for i := 0; i+1 < len(kr); i++ {
+			w += kr[i].w
+			if w == 0 {
+				continue
+			}
+			// Pixel x mit Mitte x+0,5 in [kr[i].x, kr[i+1].x)
+			x0 := int(math.Ceil(kr[i].x - 0.5))
+			x1 := int(math.Ceil(kr[i+1].x - 0.5))
+			x0, x1 = max(x0, r.Min.X), min(x1, r.Max.X)
+			if x0 < x1 {
+				f(y, x0, x1)
+			}
+		}
+	}
+}
+
+// VieleckPixel ist der Rahmen der Pixel, deren Mitte im Rahmen der Punkte liegen kann (nach außen gerundet).
+func VieleckPixel(pts []Punkt) image.Rectangle {
+	h := VieleckHuelle(pts)
+	return image.Rect(int(math.Floor(h.Min.X)), int(math.Floor(h.Min.Y)), int(math.Ceil(h.Max.X)), int(math.Ceil(h.Max.Y)))
+}
+
+// EllipsenVieleck ist ein Vieleck, das die Ellipse im Rahmen r ganz enthält (umschrieben): Ein regelmäßiges n-Eck um
+// den Einheitskreis, affin auf die Ellipse abgebildet, umschließt sie; n so, dass es höchstens 0,05 px über sie
+// hinausreicht (ADR-0063 Nachtrag 4). Schwärzen in Form überschreibt so jedes Pixel, dessen Mitte in der Ellipse liegt,
+// und höchstens wenig mehr — nie weniger. Zusätzlich 0,01 px nach außen gegen das Runden auf Hundertstel.
+func EllipsenVieleck(r Rechteck) []Punkt {
+	rx, ry := r.Breite()/2, r.Hoehe()/2
+	if rx <= 0 || ry <= 0 {
+		return nil
+	}
+	cx, cy := r.Min.X+rx, r.Min.Y+ry
+	// Abstand umschriebenes n-Eck zum Kreis: R(1/cos(π/n) − 1) ≈ R(π/n)²/2 ≤ 0,05 → n ≥ π·√(10R).
+	n := int(math.Ceil(math.Pi * math.Sqrt(10*math.Max(rx, ry))))
+	n = max(16, min(MaxFreihandPunkte, n))
+	f := 1 / math.Cos(math.Pi/float64(n))
+	ax, ay := rx*f+0.01, ry*f+0.01
+	pts := make([]Punkt, n)
+	for i := range pts {
+		t := 2 * math.Pi * float64(i) / float64(n)
+		pts[i] = Pt(cx+ax*math.Cos(t), cy+ay*math.Sin(t))
+	}
+	return pts
+}
+
+// VieleckZuOriginal rechnet das geschlossene Vieleck pts der Ansicht ins Original um (ADR-0063 Nachtrag 4). Die
+// Abbildung ist je Achse eine stückweise Verschiebung mit Sprüngen an den Nähten; jede Kante, die eine Naht kreuzt (oder
+// an ihr endet), bekommt dort zwei Punkte: die Lage vor und die nach dem verborgenen Streifen. So ist jedes sichtbare
+// Stück des Vielecks im Original genau die Verschiebung des gezeigten, und die verborgenen Streifen dazwischen gehören
+// dazu, soweit das Vieleck über die Naht reicht (wie beim Rechteck, F-1412). Ohne Nähte ist es nur die Verschiebung
+// um den Zuschnitt.
+func (d *Dokument) VieleckZuOriginal(pts []Punkt) []Punkt {
+	if len(pts) < 3 {
+		return slices.Clone(pts)
+	}
+	x := nahtEinfuegen(pts, d.abbX, false)
+	return nahtEinfuegen(x, d.abbY, true)
+}
+
+// nahtEinfuegen bildet die Achse (zeilen: y) der Punkte über m ab und setzt an jeder Naht, die eine Kante kreuzt oder
+// berührt, die Lage vor und nach dem Streifen ein. Die andere Achse bleibt (ist sie schon abgebildet, liegt jede Kante
+// in einem Stück der anderen Achse oder läuft parallel zu ihr, dort ist das Teilen genau).
+func nahtEinfuegen(pts []Punkt, m abbildung, zeilen bool) []Punkt {
+	wert := func(p Punkt) float64 {
+		if zeilen {
+			return p.Y
+		}
+		return p.X
+	}
+	setze := func(p Punkt, v float64) Punkt {
+		if zeilen {
+			p.Y = v
+		} else {
+			p.X = v
+		}
+		return p
+	}
+	// Nähte in der Ansicht: e_i = weg[i][0] − kum[i] − von; links davon gilt weg[i][0], rechts (und auf ihr) weg[i][1].
+	naehte := make([]float64, len(m.weg))
+	for i, w := range m.weg {
+		naehte[i] = float64(w[0] - m.kum[i] - m.von)
+	}
+	links := func(v float64) float64 { // linksseitiger Grenzwert (vor dem Streifen)
+		k := sort.Search(len(naehte), func(i int) bool { return v <= naehte[i] })
+		return v + float64(m.von) + float64(m.kum[k])
+	}
+	rechts := m.zuOriginal // auf der Naht: nach dem Streifen
+	// bild ist die Abbildung eines Punkts auf der Seite, von der die Kante kommt bzw. zu der sie geht.
+	bild := func(v, nach float64) float64 {
+		if nach < v {
+			return links(v)
+		}
+		return rechts(v)
+	}
+	if len(naehte) == 0 {
+		aus := make([]Punkt, len(pts))
+		for i, p := range pts {
+			aus[i] = setze(p, rechts(wert(p)))
+		}
+		return aus
+	}
+	aus := make([]Punkt, 0, len(pts)+4)
+	n := len(pts)
+	for i := range n {
+		vor, p, nach := pts[(i+n-1)%n], pts[i], pts[(i+1)%n]
+		v := wert(p)
+		// Ankunft aus Richtung vor, Abfahrt in Richtung nach: liegt p auf einer Naht, unterscheiden sich beide.
+		an, ab := bild(v, wert(vor)), bild(v, wert(nach))
+		aus = append(aus, setze(p, an))
+		if ab != an {
+			aus = append(aus, setze(p, ab))
+		}
+		// Nähte echt zwischen p und nach (in Laufrichtung).
+		a, b := v, wert(nach)
+		if a == b {
+			continue
+		}
+		lo, hi := min(a, b), max(a, b)
+		i0 := sort.Search(len(naehte), func(i int) bool { return naehte[i] > lo })
+		i1 := sort.Search(len(naehte), func(i int) bool { return naehte[i] >= hi })
+		idx := make([]int, 0, max(0, i1-i0))
+		for j := i0; j < i1; j++ {
+			idx = append(idx, j)
+		}
+		if b < a {
+			slices.Reverse(idx)
+		}
+		for _, j := range idx {
+			e := naehte[j]
+			t := (e - a) / (b - a)
+			q := p.Plus(nach.Minus(p).Mal(t))
+			l, r := links(e), rechts(e)
+			if b > a {
+				aus = append(aus, setze(q, l), setze(q, r))
+			} else {
+				aus = append(aus, setze(q, r), setze(q, l))
+			}
+		}
+	}
+	return aus
+}

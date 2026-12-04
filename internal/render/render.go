@@ -620,6 +620,19 @@ func (z zeichner) objekt(o document.Objekt) error {
 		// kein Bereich den ganzen Pfeil (F-136). Die Köpfe ersetzen die runden Kappen des Schafts (ADR-0021 Nachtrag 19).
 		z.pfeil(v)
 	case document.Freihand: // offener Linienzug wie der Pfeilschaft, je Bereich beschnitten (ADR-0049 Punkt 2)
+		if v.Flaeche { // geschlossene Fläche ohne Strich (ADR-0063 Nachtrag 4), je Bereich wie die Ellipse
+			if pts := v.Punkte(); v.Strich.Farbe.A > 0 && len(pts) >= 3 {
+				z.ellipsenKosten(len(pts))
+				z.jeStueck(huelleVon(pts, 1), func(zs zeichner, abb func(document.Punkt) document.Punkt) {
+					q := make([]document.Punkt, len(pts))
+					for i, p := range pts {
+						q[i] = abb(p)
+					}
+					zs.fuelle([][]document.Punkt{q}, nil, v.Strich.Farbe)
+				})
+			}
+			break
+		}
 		if v.Strich.Breite > 0 && v.Strich.Farbe.A > 0 {
 			sz := ZerlegeStrich(v.Punkte(), v.Strich)
 			z.ellipsenKosten(len(v.Punkte()) + len(sz.Teile)) // Punkte und Teile zählen wie bei der Ellipse (F-1023)

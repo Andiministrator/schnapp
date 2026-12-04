@@ -40,7 +40,7 @@ func RandVon(o Objekt) (Rand, bool) {
 	case Pfeil:
 		return v.Rand, !v.Multipliziert()
 	case Freihand:
-		return v.Rand, !v.Multipliziert()
+		return v.Rand, !v.Multipliziert() && !v.Flaeche // die Fläche hat keinen Rand (ADR-0063 Nachtrag 4)
 	case Text:
 		return v.Rand, true
 	case Nummer:
@@ -59,7 +59,7 @@ func MitRand(o Objekt, r Rand) (Objekt, bool) {
 		v.Rand = r
 		return v, true
 	case Freihand:
-		if v.Multipliziert() {
+		if v.Multipliziert() || v.Flaeche {
 			return o, false
 		}
 		v.Rand = r

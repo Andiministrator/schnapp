@@ -236,6 +236,16 @@ func beispiele() []beispiel {
 			fuege(t, d, f, m)
 			return d
 		}, Metadaten{}, false},
+		{"freehand-area", func(t *testing.T) *document.Dokument { // Freihand als Fläche, Version 12 (ADR-0063 Nachtrag 4)
+			d := beispielDok(t, 64, 48)
+			f := document.NeuerFreihand([]document.Punkt{document.Pt(4, 40), document.Pt(56, 6), document.Pt(60, 44)},
+				document.Strich{Farbe: beispielBlau, Breite: 3})
+			a := document.NeuerFreihand([]document.Punkt{document.Pt(10, 8), document.Pt(40, 6), document.Pt(50, 22),
+				document.Pt(30, 40), document.Pt(16, 30), document.Pt(24, 20)}, document.Strich{Farbe: color.NRGBA{255, 255, 255, 255}})
+			a.Flaeche = true
+			fuege(t, d, f, a)
+			return d
+		}, Metadaten{}, false},
 		{"highlighter", func(t *testing.T) *document.Dokument { // Textmarker: Mischung an der Ebene, Formatversion 2 (ADR-0048)
 			d := beispielDok(t, 64, 48)
 			m := document.GeraderPfeil(document.Pt(6, 14), document.Pt(58, 14), document.Strich{Farbe: color.NRGBA{255, 230, 40, 255}, Breite: 10})
@@ -938,7 +948,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "rand", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten", "drehung"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten", "drehung", "flaeche"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)

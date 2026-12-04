@@ -141,6 +141,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktEinfuegen, text: i18n.T("Paste"), an: s.KannEinfuegen() && !s.TextLaeuft() && !e.einf.laeuft},
 			{akt: aktTextBearbeiten, text: i18n.T("Edit text"), an: s.KannTextBearbeiten(), gruppe: true},
 			e.bereichOder(menueEintrag{akt: aktLoeschen, text: i18n.T("Delete"), an: s.KannLoeschen()}),
+			e.bereichEintrag(aktBereichSpotlight), // ADR-0063 Punkt 3 (Teil b); ohne Bereich grau ohne Erklärung
 			{akt: aktAllesWaehlen, text: i18n.T("Select all"), an: s.KannAlleWaehlen()},
 			{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: s.KannTauschen(), gruppe: true},
 			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft},

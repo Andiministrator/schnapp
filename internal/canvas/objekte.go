@@ -5,6 +5,7 @@ package canvas
 import (
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 )
@@ -119,6 +120,12 @@ func trifft(o document.Objekt, p document.Punkt, tol float64) bool {
 		return ok
 	case document.Freihand: // auf dem Strich (ADR-0049)
 		pts, hw := v.Punkte(), v.Strich.Breite/2
+		if v.Flaeche { // Fläche (ADR-0063 Nachtrag 4): innen oder am Umriss
+			if document.VieleckEnthaelt(pts, p) {
+				return true
+			}
+			pts, hw = append(slices.Clone(pts), pts[0]), 0
+		}
 		if !v.Grenzen().Enthaelt(p) && len(pts) > 0 {
 			r := v.Grenzen()
 			if p.X < r.Min.X-tol || p.X > r.Max.X+tol || p.Y < r.Min.Y-tol || p.Y > r.Max.Y+tol {

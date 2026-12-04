@@ -8,28 +8,52 @@ package canvas
 // Oberfläche mit Bereich und BereichPixel.
 
 import (
+	"errors"
 	"image"
 	"image/color"
 	"math"
+	"slices"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 )
 
-// BereichForm ist die Form eines Bereichs (ADR-0063 Punkt 1; Lasso folgt mit Teil b).
+// BereichForm ist die Form eines Bereichs (ADR-0063 Punkt 1; Lasso seit Teil b, Nachtrag 4).
 type BereichForm int
 
 const (
 	BereichRechteck BereichForm = iota // Voreinstellung
 	BereichEllipse
+	BereichLasso // frei gezogen, beim Loslassen geschlossen (Teil b)
 )
 
 // BereichFormen sind die Formen in der Reihenfolge der Leiste.
-var BereichFormen = []BereichForm{BereichRechteck, BereichEllipse}
+var BereichFormen = []BereichForm{BereichRechteck, BereichEllipse, BereichLasso}
 
-// Bereich ist ein gewählter Bereich: Form und umgebender Rahmen in Ansichtspunkten (normiert, Min oben links).
+// Bereich ist ein gewählter Bereich: Form und umgebender Rahmen in Ansichtspunkten (normiert, Min oben links); beim
+// Lasso dazu der geschlossene Linienzug (Rahmen ist dessen Hülle). Punkte werden nie durchgeschrieben, nur ersetzt.
 type Bereich struct {
 	Form   BereichForm
 	Rahmen document.Rechteck
+	Punkte []document.Punkt // nur Lasso: Ansichtspunkte, geschlossen gedacht (Windungszahl)
+}
+
+// Gleich meldet, ob b und o derselbe Bereich sind (Form, Rahmen, Punkte dem Wert nach).
+func (b Bereich) Gleich(o Bereich) bool {
+	return b.Form == o.Form && b.Rahmen == o.Rahmen && slices.Equal(b.Punkte, o.Punkte)
+}
+
+// Umriss ist der Umriss des Bereichs als geschlossenes Vieleck in Ansichtspunkten: beim Lasso seine Punkte, bei der
+// Ellipse Punkte auf ihr (document.EllipsenUmriss), beim Rechteck die vier Ecken. Schwärzen in Form nimmt für die
+// Ellipse das umschriebene Vieleck (formImOriginal).
+func (b Bereich) Umriss() []document.Punkt {
+	r := b.Rahmen
+	switch b.Form {
+	case BereichLasso:
+		return b.Punkte
+	case BereichEllipse:
+		return document.EllipsenUmriss(r)
+	}
+	return []document.Punkt{r.Min, document.Pt(r.Max.X, r.Min.Y), r.Max, document.Pt(r.Min.X, r.Max.Y)}
 }
 
 // Enthaelt meldet, ob der Ansichtspunkt p im Bereich liegt (Rand eingeschlossen).
@@ -37,6 +61,9 @@ func (b Bereich) Enthaelt(p document.Punkt) bool {
 	r := b.Rahmen
 	if p.X < r.Min.X || p.Y < r.Min.Y || p.X > r.Max.X || p.Y > r.Max.Y {
 		return false
+	}
+	if b.Form == BereichLasso {
+		return document.VieleckEnthaelt(b.Punkte, p)
 	}
 	if b.Form != BereichEllipse {
 		return true
@@ -61,6 +88,29 @@ func (b Bereich) PixelDrin(x, y int) bool {
 	return b.Enthaelt(document.Pt(float64(x)+0.5, float64(y)+0.5))
 }
 
+// PixelMaske meldet je Pixel von px (zeilenweise), ob seine Mitte im Bereich liegt (Kopie, ADR-0063 Punkt 3): beim
+// Rechteck alle, bei der Ellipse wie PixelDrin, beim Lasso über die Zeilen des Vielecks (ein Test je Pixel kostete bei
+// 4096 Punkten zu viel).
+func (b Bereich) PixelMaske(px image.Rectangle) []bool {
+	m := make([]bool, px.Dx()*px.Dy())
+	switch b.Form {
+	case BereichLasso:
+		document.VieleckZeilen(b.Punkte, px, func(y, x0, x1 int) {
+			i := (y-px.Min.Y)*px.Dx() + x0 - px.Min.X
+			for k := range x1 - x0 {
+				m[i+k] = true
+			}
+		})
+	default:
+		for y := px.Min.Y; y < px.Max.Y; y++ {
+			for x := px.Min.X; x < px.Max.X; x++ {
+				m[(y-px.Min.Y)*px.Dx()+x-px.Min.X] = b.Form == BereichRechteck || b.PixelDrin(x, y)
+			}
+		}
+	}
+	return m
+}
+
 // bereichZugArt ist die Art eines Zugs mit dem Werkzeug Bereich.
 type bereichZugArt int
 
@@ -82,6 +132,11 @@ type bereichZustand struct {
 	vor      Bereich
 	vorSteht bool
 	getan    []bereichGetan // Handlungen, die das Dokument am stehenden Bereich änderten, jüngste zuletzt (F-1406, F-1413)
+	// Lasso im Zug (ADR-0063 Nachtrag 4): feste Punkte (Ansicht), ob der letzte Zeigerpunkt eine gerade Strecke mit
+	// Umschalt war, und dieser Punkt (wird beim Loslassen von Umschalt zur Ecke).
+	roh    []document.Punkt
+	gerade bool
+	zeiger document.Punkt
 }
 
 // bereichGetan ist eine Handlung am Bereich, die das Dokument geändert hat: Art, Bereich und der Stand danach. Dieselbe
@@ -104,6 +159,9 @@ const (
 	bereichSchwaerzt                 // + SchwaerzArt: Schwärzen, Verpixeln, Weichzeichnen
 )
 
+// bereichSpotlicht ist die Handlung „Spotlight aus dem Bereich“ (Teil b), abseits der Schwärz-Arten.
+const bereichSpotlicht = bereichSchwaerzt + 16
+
 // schwaerzHandlung ist die Handlung „Schwärzen in der Art art“.
 func schwaerzHandlung(art SchwaerzArt) bereichHandlung {
 	return bereichSchwaerzt + bereichHandlung(art)
@@ -117,7 +175,7 @@ func (s *Sitzung) bereichSchonGetan(h bereichHandlung, b Bereich) bool {
 	}
 	st := s.D.Stand()
 	for _, g := range s.ber.getan {
-		if (g.art == h || g.auch == h) && g.b == b && g.stand == st {
+		if (g.art == h || g.auch == h) && g.b.Gleich(b) && g.stand == st {
 			return true
 		}
 	}
@@ -137,7 +195,7 @@ func (s *Sitzung) merkeBereichGetan(h bereichHandlung, b Bereich) {
 // merkeBereichGetanAuch merkt wie merkeBereichGetan die ausgeführte Handlung h und dazu die gewollte auch, an deren
 // Stelle h trat (Ersatz-Schwärzung, F-1411): Beide wiederholen sich am selben Bereich und Stand nicht.
 func (s *Sitzung) merkeBereichGetanAuch(h, auch bereichHandlung, b Bereich) {
-	if s.ber.steht && s.ber.b == b {
+	if s.ber.steht && s.ber.b.Gleich(b) {
 		s.ber.getan = append(s.ber.getan, bereichGetan{art: h, auch: auch, b: b, stand: s.D.Stand()})
 		if n := len(s.ber.getan); n > bereichGetanGrenze {
 			s.ber.getan = append([]bereichGetan(nil), s.ber.getan[n-bereichGetanGrenze:]...)
@@ -149,13 +207,14 @@ func (s *Sitzung) merkeBereichGetanAuch(h, auch bereichHandlung, b Bereich) {
 type BereichGrund int
 
 const (
-	BereichGeht        BereichGrund = iota // die Handlung geht
-	BereichFehlt                           // kein Bereich steht (oder ein Zug der Leinwand läuft)
-	BereichNurRechteck                     // Ellipse: Schwärzen in Form folgt mit Teil b (ADR-0063 Punkt 3)
-	BereichOhneBild                        // der Bereich liegt ganz im Rand der Leinwand, nichts vom Bild darin
-	BereichVoll                            // das Dokument hat document.MaxObjekte Objekte (Abdecken)
-	BereichGesperrt                        // Speichern, Laden oder ein Zug am Dokument läuft (F-1409)
-	BereichSchonGetan                      // dieselbe Handlung ist an diesem Bereich schon geschehen (F-1406)
+	BereichGeht       BereichGrund = iota // die Handlung geht
+	BereichFehlt                          // kein Bereich steht (oder ein Zug der Leinwand läuft)
+	BereichKeinLasso                      // Spotlight aus dem Bereich nur mit Rechteck oder Ellipse (Teil b, Punkt 3)
+	BereichOhneBild                       // der Bereich liegt ganz im Rand der Leinwand, nichts vom Bild darin
+	BereichVoll                           // das Dokument hat document.MaxObjekte Objekte (Abdecken)
+	BereichGesperrt                       // Speichern, Laden oder ein Zug am Dokument läuft (F-1409)
+	BereichSchonGetan                     // dieselbe Handlung ist an diesem Bereich schon geschehen (F-1406)
+	BereichZuKomplex                      // die Form trüge im Original zu viele Punkte (Nähte, Freihand-Grenze; Teil b)
 )
 
 // BereichFormJetzt ist die Form neuer Bereiche (Leiste „Shape“).
@@ -164,11 +223,17 @@ func (s *Sitzung) BereichFormJetzt() BereichForm { return s.berForm }
 // SetzeBereichForm setzt die Form neuer Bereiche; ein stehender Bereich nimmt sie mit seinem Rahmen an (ADR-0063
 // Nachtrag 1). Während eines Zugs geschieht nichts.
 func (s *Sitzung) SetzeBereichForm(f BereichForm) bool {
-	if s.Zieht() || f < BereichRechteck || f > BereichEllipse {
+	if s.Zieht() || f < BereichRechteck || f > BereichLasso {
 		return false
 	}
 	s.berForm = f
 	if s.ber.steht {
+		// Zum Lasso wird der Umriss der alten Form der Linienzug; vom Lasso bleibt der umgebende Rahmen (Nachtrag 4).
+		if f == BereichLasso && s.ber.b.Form != BereichLasso {
+			s.ber.b.Punkte = slices.Clone(s.ber.b.Umriss())
+		} else if f != BereichLasso {
+			s.ber.b.Punkte = nil
+		}
 		s.ber.b.Form = f
 	}
 	return true
@@ -197,7 +262,8 @@ func (s *Sitzung) BereichZeigen() (b Bereich, a, c document.Punkt, ok bool) {
 
 // BereichGriffe meldet, ob die Leinwand Griffe am Bereich zeigt (nicht während des Aufziehens).
 func (s *Sitzung) BereichGriffe() bool {
-	return s.ber.steht && s.Werkzeug == WerkzeugBereich && !(s.zug == zugBereich && s.ber.art == bereichAufziehen)
+	return s.ber.steht && s.Werkzeug == WerkzeugBereich && !(s.zug == zugBereich && s.ber.art == bereichAufziehen) &&
+		s.ber.b.Form != BereichLasso // Lasso: keine Griffe, neu ziehen (ADR-0063 Punkt 2)
 }
 
 // BereichVerwerfen hebt den Bereich auf (Esc, Klick daneben); während eines Zugs nicht.
@@ -222,7 +288,7 @@ func (s *Sitzung) bereichGriffPunkte() map[GriffArt]document.Punkt {
 // bereichGriff liefert den Griff des stehenden Bereichs am Fensterpunkt p (innerhalb Toleranz); bei mehreren der
 // nächste, bei Gleichstand eine Ecke vor einer Kante.
 func (s *Sitzung) bereichGriff(p document.Punkt) (GriffArt, bool) {
-	if !s.ber.steht {
+	if !s.ber.steht || s.ber.b.Form == BereichLasso {
 		return 0, false
 	}
 	beste, bestD := GriffArt(0), math.Inf(1)
@@ -252,6 +318,7 @@ func (s *Sitzung) bereichDruck(p document.Punkt) {
 		return
 	}
 	s.zug, s.ber.art, s.ber.a = zugBereich, bereichAufziehen, s.klemmeAnsicht(s.Abb.ZuAnsicht(p))
+	s.ber.roh, s.ber.gerade = []document.Punkt{s.ber.a}, false // Lasso: der Druckpunkt ist der erste Punkt
 }
 
 // zieheBereich führt den Zug zum Fensterpunkt p; der Bereich bleibt im gezeigten Bild.
@@ -259,6 +326,10 @@ func (s *Sitzung) zieheBereich(p document.Punkt) {
 	q := s.klemmeAnsicht(s.Abb.ZuAnsicht(p))
 	switch s.ber.art {
 	case bereichAufziehen:
+		if s.berForm == BereichLasso {
+			s.zieheLasso(q)
+			return
+		}
 		e := q
 		if s.Umschalt { // Quadrat bzw. Kreis (ADR-0063 Punkt 1)
 			e = s.quadratImBild(s.ber.a, q)
@@ -285,7 +356,62 @@ func (s *Sitzung) zieheBereich(p document.Punkt) {
 		d.X = math.Max(float64(f.Min.X)-r.Min.X, math.Min(float64(f.Max.X)-r.Max.X, d.X))
 		d.Y = math.Max(float64(f.Min.Y)-r.Min.Y, math.Min(float64(f.Max.Y)-r.Max.Y, d.Y))
 		s.ber.b.Rahmen = document.Rechteck{Min: r.Min.Plus(d), Max: r.Max.Plus(d)}
+		if vor := s.ber.vor.Punkte; vor != nil { // Lasso: der Linienzug wandert mit (neue Punkte, nie durchschreiben)
+			pts := make([]document.Punkt, len(vor))
+			for i, q := range vor {
+				pts[i] = q.Plus(d)
+			}
+			s.ber.b.Punkte = pts
+		}
 	}
+}
+
+// lassoGrenze ist die Zahl der Rohpunkte, ab der ein Lasso im Zug verdichtet wird (wie Freihand, rohVerdichtet).
+const lassoGrenze = document.MaxFreihandPunkte
+
+// zieheLasso führt das Lasso zum Ansichtspunkt q (ADR-0063 Punkt 1, Nachtrag 4): ohne Umschalt ein neuer Punkt ab
+// freiAbstand Fensterpixeln zum letzten festen; mit Umschalt eine gerade Strecke vom letzten festen Punkt zum Zeiger,
+// deren Ende beim Loslassen von Umschalt zur Ecke wird. Der Zeiger gehört immer dazu; geschlossen wird beim Loslassen.
+func (s *Sitzung) zieheLasso(q document.Punkt) {
+	if len(s.ber.roh) == 0 {
+		s.ber.roh = []document.Punkt{s.ber.a}
+	}
+	if s.Umschalt {
+		s.ber.gerade = true
+	} else {
+		if s.ber.gerade { // Umschalt losgelassen: das Ende der Strecke ist eine Ecke
+			s.ber.roh = append(s.ber.roh, s.ber.zeiger)
+			s.ber.gerade = false
+		}
+		if q.Minus(s.ber.roh[len(s.ber.roh)-1]).Laenge()*s.Abb.Zoom >= freiAbstand {
+			if len(s.ber.roh) >= lassoGrenze {
+				s.ber.roh = rohVerdichtet(s.ber.roh, freiToleranz/4/s.Abb.Zoom)
+			}
+			s.ber.roh = append(s.ber.roh, q)
+		}
+	}
+	s.ber.zeiger = q
+	pts := s.ber.roh
+	if pts[len(pts)-1] != q {
+		pts = append(slices.Clip(pts), q)
+	}
+	s.ber.steht, s.ber.b = true, Bereich{Form: BereichLasso, Rahmen: document.VieleckHuelle(pts), Punkte: pts}
+}
+
+// lassoFertig schließt das Lasso beim Loslassen: vereinfacht mit freiToleranz Fensterpixeln (wie Freihand), höchstens
+// MaxFreihandPunkte Punkte (ADR-0063 Punkt 4). false: weniger als drei Punkte, der Bereich verfällt.
+func (s *Sitzung) lassoFertig() bool {
+	pts := document.Vereinfacht(s.ber.b.Punkte, freiToleranz/s.Abb.Zoom)
+	for len(pts) > 1 && pts[len(pts)-1] == pts[0] {
+		pts = pts[:len(pts)-1] // geschlossen gedacht: der Endpunkt am Anfang ist doppelt
+	}
+	pts = document.Ausgeduennt(pts, document.MaxFreihandPunkte)
+	if len(pts) < 3 {
+		return false
+	}
+	s.ber.b = Bereich{Form: BereichLasso, Rahmen: document.VieleckHuelle(pts), Punkte: pts}
+	s.ber.roh, s.ber.gerade = nil, false
+	return true
 }
 
 // quadratImBild ist die Ecke gegenüber a eines Quadrats in Richtung q, so groß, wie das gezeigte Bild es zulässt.
@@ -309,6 +435,10 @@ func (s *Sitzung) bereichLoslassen() {
 		if s.ber.art == bereichAufziehen {
 			s.ber = bereichZustand{}
 		}
+		return
+	}
+	if s.ber.art == bereichAufziehen && s.ber.b.Form == BereichLasso && !s.lassoFertig() {
+		s.ber = bereichZustand{}
 		return
 	}
 	r := s.ber.b.Rahmen
@@ -384,10 +514,10 @@ func (s *Sitzung) BereichSchwaerzenGrund(art SchwaerzArt) BereichGrund {
 	switch {
 	case g != BereichGeht:
 		return g
-	case b.Form != BereichRechteck:
-		return BereichNurRechteck
 	case b.Rahmen.Breite() <= 0 || !s.bereichImBild(b):
 		return BereichOhneBild
+	case !s.formPasst(b):
+		return BereichZuKomplex
 	case s.bereichSchonGetan(schwaerzHandlung(art), b):
 		return BereichSchonGetan
 	}
@@ -400,9 +530,28 @@ func (s *Sitzung) bereichImBild(b Bereich) bool {
 	return ok && px.Overlaps(s.D.BildInAnsicht())
 }
 
-// BereichSchwaerzen macht den stehenden Rechteck-Bereich unkenntlich, wie die Werkzeuge Schwärzen, Verpixeln und
-// Weichzeichnen ihren Rahmen (ADR-0063 Punkt 3, endgültig; ein Schritt). Ist er dafür zu schmal, wird geschwärzt und
-// NimmErsetzt meldet es. Liefert den Grund, wenn nichts geschah.
+// formImOriginal ist die Form des Bereichs b als Vieleck im Original (ADR-0063 Nachtrag 4): nil beim Rechteck (ganzes
+// Rechteck), bei der Ellipse das umschriebene Vieleck (nie weniger als die Pixel, deren Mitte in der Ellipse liegt),
+// beim Lasso sein Linienzug; über Nähte mit den Lagen vor und nach jedem Streifen (document.VieleckZuOriginal).
+func (s *Sitzung) formImOriginal(b Bereich) []document.Punkt {
+	switch b.Form {
+	case BereichEllipse:
+		return s.D.VieleckZuOriginal(document.EllipsenVieleck(b.Rahmen))
+	case BereichLasso:
+		return s.D.VieleckZuOriginal(b.Punkte)
+	}
+	return nil
+}
+
+// formPasst meldet, ob die Form von b im Original höchstens document.MaxFormPunkte Punkte trägt.
+func (s *Sitzung) formPasst(b Bereich) bool {
+	return len(s.formImOriginal(b)) <= document.MaxFormPunkte
+}
+
+// BereichSchwaerzen macht den stehenden Bereich unkenntlich, wie die Werkzeuge Schwärzen, Verpixeln und
+// Weichzeichnen ihren Rahmen (ADR-0063 Punkt 3, endgültig; ein Schritt); bei Ellipse und Lasso nur die Pixel, deren
+// Mitte in der Form liegt (Teil b, Nachtrag 4). Ist er dafür zu schmal, wird geschwärzt und NimmErsetzt meldet es.
+// Liefert den Grund, wenn nichts geschah.
 func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
 	if g := s.BereichSchwaerzenGrund(art); g != BereichGeht {
 		return g
@@ -411,6 +560,14 @@ func (s *Sitzung) BereichSchwaerzen(art SchwaerzArt) BereichGrund {
 	px, sw, ersatz, ok := SchwaerzBereich(s.D, b.Rahmen, art)
 	if !ok {
 		return BereichOhneBild
+	}
+	if f := s.formImOriginal(b); f != nil {
+		// Der Rahmen der Form, vereint mit dem des Rechtecks: Kein Pixel der Form fällt aus dem Bereich heraus.
+		px = px.Union(document.VieleckPixel(f)).Intersect(image.Rectangle{Max: s.D.OriginalGroesse()})
+		sw.Form = &f
+		if _, err := s.D.PruefeSchwaerzung(px, sw); err != nil {
+			return BereichOhneBild // kein Pixel der Form im Bild (die Form liegt ganz im Rand)
+		}
 	}
 	if ersatz {
 		s.ersatzArt = art
@@ -464,6 +621,9 @@ func (s *Sitzung) BereichAbdeckenGrund() BereichGrund {
 	if len(s.D.Objekte()) >= document.MaxObjekte {
 		return BereichVoll
 	}
+	if b.Form == BereichLasso && len(s.D.VieleckZuOriginal(b.Punkte)) > min(document.MaxFreihandPunkte, s.D.FreihandPlatz()) {
+		return BereichZuKomplex // die Fläche ist ein Freihand-Objekt mit dessen Grenzen (Nachtrag 4)
+	}
 	if s.bereichSchonGetan(bereichAbdeckt, b) {
 		return BereichSchonGetan
 	}
@@ -501,13 +661,69 @@ func (s *Sitzung) BereichAbdecken(b Bereich, name string) (int, BereichGrund) {
 		k.Form = document.FormEllipse
 	}
 	k.Name = name
+	var o document.Objekt = k
+	if b.Form == BereichLasso {
+		// Lasso: eine geschlossene Freihand-Fläche in der Farbe, ohne Strich (Nachtrag 4); über Nähte wie die Form beim
+		// Schwärzen umgerechnet, so deckt sie genau, was man sieht.
+		pts := s.D.VieleckZuOriginal(b.Punkte)
+		if len(pts) > document.MaxFreihandPunkte {
+			return 0, BereichZuKomplex
+		}
+		f := document.NeuerFreihand(pts, document.Strich{Farbe: k.Fuellung})
+		f.Flaeche, f.Name = true, name
+		o = f
+	}
+	vor := s.D.Stand()
+	id, err := s.D.Hinzufuegen(o)
+	s.merkeAenderung(vor)
+	if errors.Is(err, document.ErrFreihandVoll) {
+		return 0, BereichZuKomplex
+	}
+	if err != nil {
+		return 0, BereichVoll
+	}
+	s.merkeBereichGetan(bereichAbdeckt, b)
+	return id, BereichGeht
+}
+
+// BereichSpotlightGrund sagt, ob ein Spotlight aus dem Bereich geht (ADR-0063 Punkt 3, Teil b): nur Rechteck und
+// Ellipse (ein Spotlight hat keine freie Form).
+func (s *Sitzung) BereichSpotlightGrund() BereichGrund {
+	b, g := s.bereichBereit()
+	switch {
+	case g != BereichGeht:
+		return g
+	case b.Form == BereichLasso:
+		return BereichKeinLasso
+	case len(s.D.Objekte()) >= document.MaxObjekte:
+		return BereichVoll
+	case s.bereichSchonGetan(bereichSpotlicht, b):
+		return BereichSchonGetan
+	}
+	return BereichGeht
+}
+
+// BereichSpotlight legt ein Spotlight in Form des stehenden Bereichs an (ADR-0063 Punkt 3, ADR-0053): Rahmen ins
+// Original umgerechnet wie die Abdeckung, Füllung und Rand aus dem Stil des Werkzeugs Spotlight, Ellipse bzw. Rechteck
+// ohne Rundung; ein Schritt. Der Bereich bleibt stehen. Liefert die Kennung.
+func (s *Sitzung) BereichSpotlight() (int, BereichGrund) {
+	if g := s.BereichSpotlightGrund(); g != BereichGeht {
+		return 0, g
+	}
+	b, _ := s.Bereich()
+	st := s.stilVon(WerkzeugSpotlight)
+	k := document.Kasten{Bereich: document.R(s.D.ZuOriginal(b.Rahmen.Min), s.D.ZuOriginal(b.Rahmen.Max)),
+		Strich: st.strich(), Fuellung: st.Fuellung, Aussen: true}
+	if b.Form == BereichEllipse {
+		k.Form = document.FormEllipse
+	}
 	vor := s.D.Stand()
 	id, err := s.D.Hinzufuegen(k)
 	s.merkeAenderung(vor)
 	if err != nil {
 		return 0, BereichVoll
 	}
-	s.merkeBereichGetan(bereichAbdeckt, b)
+	s.merkeBereichGetan(bereichSpotlicht, b)
 	return id, BereichGeht
 }
 
@@ -541,6 +757,22 @@ func RandFarbe(bild *image.NRGBA, b Bereich) color.NRGBA {
 			nimm(px.Min.X, y)
 			if px.Dx() > 1 {
 				nimm(px.Max.X-1, y)
+			}
+		}
+	} else if ok && b.Form == BereichLasso {
+		// Punkte auf dem Linienzug im Abstand von höchstens einem halben Pixel; je Pixel nur einmal (Nachtrag 4).
+		gesehen := map[image.Point]bool{}
+		pts := b.Punkte
+		for i := range pts {
+			a, c := pts[i], pts[(i+1)%len(pts)]
+			n := max(1, int(math.Ceil(2*c.Minus(a).Laenge())))
+			for k := range n {
+				q := a.Plus(c.Minus(a).Mal(float64(k) / float64(n)))
+				p := image.Pt(int(math.Floor(q.X)), int(math.Floor(q.Y)))
+				if !gesehen[p] {
+					gesehen[p] = true
+					nimm(p.X, p.Y)
+				}
 			}
 		}
 	} else if ok {

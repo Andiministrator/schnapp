@@ -25,6 +25,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/icons"
 	"github.com/Andiministrator/schnapp/internal/render"
 	"github.com/Andiministrator/schnapp/internal/wlclip"
 )
@@ -37,20 +38,20 @@ type bereichZustand struct {
 
 // bereichAktionen sind die Handlungen der Leiste „Area“ in ihrer Reihenfolge (zwei Spalten).
 var bereichAktionen = []aktion{aktKopieren, aktAusschneiden, aktLoeschen, aktBereichZuschneiden,
-	aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich, aktTextKopieren}
+	aktBereichSchwaerzen, aktBereichVerpixeln, aktBereichWeich, aktTextKopieren, aktBereichSpotlight}
 
-// bereichLeiste ist der Abschnitt „Area“ der rechten Leiste: zwei Knöpfe der Form, dann die Handlungen.
+// bereichLeiste ist der Abschnitt „Area“ der rechten Leiste: drei Knöpfe der Form, dann die Handlungen.
 type bereichLeiste struct {
-	form       [2]widget.Clickable
-	formRahmen [2]image.Rectangle
-	akt        [8]widget.Clickable
-	aktRahmen  [8]image.Rectangle
+	form       [3]widget.Clickable
+	formRahmen [3]image.Rectangle
+	akt        [9]widget.Clickable
+	aktRahmen  [9]image.Rectangle
 	hinweis    string
 }
 
 // leeren vergisst die Lage vom letzten Bild (der Abschnitt wird nicht gezeigt).
 func (k *bereichLeiste) leeren() {
-	k.formRahmen, k.aktRahmen, k.hinweis = [2]image.Rectangle{}, [8]image.Rectangle{}, ""
+	k.formRahmen, k.aktRahmen, k.hinweis = [3]image.Rectangle{}, [9]image.Rectangle{}, ""
 }
 
 // alle sind die Knöpfe, wenn sie gezeigt werden (fokussierterKnopf).
@@ -58,7 +59,7 @@ func (k *bereichLeiste) alle() []*widget.Clickable {
 	if k.formRahmen[0].Empty() {
 		return nil
 	}
-	c := []*widget.Clickable{&k.form[0], &k.form[1]}
+	c := []*widget.Clickable{&k.form[0], &k.form[1], &k.form[2]}
 	for i := range k.akt {
 		c = append(c, &k.akt[i])
 	}
@@ -67,8 +68,11 @@ func (k *bereichLeiste) alle() []*widget.Clickable {
 
 // bereichFormName ist der Name einer Form des Bereichs.
 func bereichFormName(f canvas.BereichForm) string {
-	if f == canvas.BereichEllipse {
+	switch f {
+	case canvas.BereichEllipse:
 		return i18n.TK("area shape", "Ellipse")
+	case canvas.BereichLasso:
+		return i18n.TK("area shape", "Lasso")
 	}
 	return i18n.TK("area shape", "Rectangle")
 }
@@ -107,6 +111,9 @@ func (e *editor) bereichEintrag(a aktion) menueEintrag {
 		if t := e.ocrGrau(); t != "" {
 			en.an, en.erklaerung = false, t
 		}
+	case aktBereichSpotlight:
+		en.text = i18n.T("Spotlight from area")
+		grund(s.BereichSpotlightGrund())
 	}
 	if !s.BereichSteht() {
 		en.an, en.erklaerung = false, ""
@@ -130,7 +137,7 @@ func (e *editor) bereichEintraege() []menueEintrag {
 	var en []menueEintrag
 	for _, a := range bereichAktionen {
 		m := e.bereichEintrag(a)
-		m.gruppe = a == aktBereichZuschneiden || a == aktTextKopieren
+		m.gruppe = a == aktBereichZuschneiden || a == aktTextKopieren || a == aktBereichSpotlight
 		en = append(en, m)
 	}
 	return en
@@ -139,8 +146,10 @@ func (e *editor) bereichEintraege() []menueEintrag {
 // bereichGrundText erklärt, warum eine Handlung am Bereich nicht geht (leer: sie geht).
 func bereichGrundText(g canvas.BereichGrund) string {
 	switch g {
-	case canvas.BereichNurRechteck:
-		return i18n.T("Redacting in a shape comes later; for now switch the area to Rectangle.")
+	case canvas.BereichKeinLasso: // Spotlight aus dem Bereich (Teil b)
+		return i18n.T("A spotlight needs a rectangle or ellipse area.")
+	case canvas.BereichZuKomplex: // sehr viele Punkte über vielen Nähten (Teil b)
+		return i18n.T("The area is too complex here. Draw it with fewer turns.")
 	case canvas.BereichOhneBild:
 		return i18n.T("The area holds no part of the image.")
 	case canvas.BereichVoll:
@@ -201,6 +210,16 @@ func bereichSchwaerzArt(w canvas.Werkzeug) (canvas.SchwaerzArt, bool) {
 		return canvas.SchwaerzWeich, true
 	}
 	return 0, false
+}
+
+// bereichSpotlight legt ein Spotlight in Form des Bereichs an (Leiste, Kontextmenü, Menü Bearbeiten), oder sagt, warum
+// nicht.
+func (e *editor) bereichSpotlight() {
+	if _, g := e.s.BereichSpotlight(); g != canvas.BereichGeht {
+		if t := bereichGrundText(g); t != "" {
+			e.melde(t, g == canvas.BereichVoll)
+		}
+	}
 }
 
 // bereichZuschneiden schneidet auf den Rahmen des Bereichs zu.
@@ -311,9 +330,10 @@ func bereichPNG(d *document.Dokument, b canvas.Bereich, px image.Rectangle) ([]b
 	}
 	px = px.Intersect(bild.Bounds())
 	aus := image.NewNRGBA(image.Rectangle{Max: px.Size()})
+	drin := b.PixelMaske(px) // Ellipse und Lasso: Mitte in der Form (Teil b)
 	for y := px.Min.Y; y < px.Max.Y; y++ {
 		for x := px.Min.X; x < px.Max.X; x++ {
-			if b.Form == canvas.BereichRechteck || b.PixelDrin(x, y) {
+			if drin[(y-px.Min.Y)*px.Dx()+x-px.Min.X] {
 				aus.SetNRGBA(x-px.Min.X, y-px.Min.Y, bild.NRGBAAt(x, y))
 			}
 		}
@@ -353,7 +373,12 @@ func (e *editor) zeichneBereich(gtx layout.Context) {
 	}
 	r := document.R(a, c)
 	var pts []f32.Point
-	if b.Form == canvas.BereichEllipse {
+	if b.Form == canvas.BereichLasso { // Linienzug in Fensterpunkten, geschlossen (Teil b)
+		for _, q := range append(b.Punkte, b.Punkte[0]) {
+			f := e.s.Abb.ZuFenster(q)
+			pts = append(pts, f32.Pt(float32(f.X), float32(f.Y)))
+		}
+	} else if b.Form == canvas.BereichEllipse {
 		rx, ry := r.Breite()/2, r.Hoehe()/2
 		mx, my := r.Min.X+rx, r.Min.Y+ry
 		n := max(32, min(4096, int(math.Ceil(2*math.Pi*math.Max(rx, ry)/2))))
@@ -472,11 +497,15 @@ func (e *editor) zeichneBereichLeiste(gtx layout.Context, x, y, breite, spalte i
 		}
 		paint.FillShape(gtx.Ops, grund, clip.Rect(r).Op())
 		paint.FillShape(gtx.Ops, rnd, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(gtx.Dp(1))}.Op())
-		sym := symbolRechteck
-		if f == canvas.BereichEllipse {
-			sym = symbolEllipse
+		switch f {
+		case canvas.BereichLasso: // eigenes Symbol (icons.Lasso)
+			s := r.Dy() - gtx.Dp(6)
+			zeichneSymbol(gtx, icons.Lasso, image.Pt((r.Min.X+r.Max.X-s)/2, r.Min.Y+gtx.Dp(3)), s, linie, linie)
+		case canvas.BereichEllipse:
+			zeichneFormSymbol(gtx, symbolEllipse, r.Inset(gtx.Dp(6)), linie)
+		default:
+			zeichneFormSymbol(gtx, symbolRechteck, r.Inset(gtx.Dp(6)), linie)
 		}
-		zeichneFormSymbol(gtx, sym, r.Inset(gtx.Dp(6)), linie)
 		e.knopfAn(gtx, &k.form[j], r)
 		if k.form[j].Hovered() || gtx.Focused(&k.form[j]) {
 			k.hinweis = i18n.T("Shape") + ": " + bereichFormName(f)
@@ -539,6 +568,8 @@ func bereichKnopfText(a aktion) string {
 		return i18n.T("Pixelate")
 	case aktBereichWeich:
 		return i18n.T("Blur")
+	case aktBereichSpotlight:
+		return i18n.T("Spotlight")
 	}
 	return i18n.T("Copy text")
 }
@@ -547,6 +578,9 @@ func bereichKnopfText(a aktion) string {
 func (e *editor) bereichHinweis() string {
 	if e.s.BereichSteht() {
 		return i18n.T("Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard.")
+	}
+	if e.s.BereichFormJetzt() == canvas.BereichLasso {
+		return i18n.T("Drag to draw a lasso; it closes when you release. Shift: straight lines. Then copy, cut, delete, redact or crop it.")
 	}
 	return i18n.T("Drag to select an area. Shift: square or circle. Then copy, cut, delete, redact or crop it.")
 }

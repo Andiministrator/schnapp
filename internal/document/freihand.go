@@ -62,6 +62,10 @@ type Freihand struct {
 	Zug    *[]Punkt
 	Strich Strich
 	Rand   Rand // Umrandung (ADR-0021 Nachtrag 31)
+	// Flaeche macht den Linienzug zur geschlossenen Fläche (ADR-0063 Nachtrag 4: Abdeckung eines Lasso-Bereichs): gefüllt
+	// in Strich.Farbe nach der Windungszahl, ohne Strich und ohne Rand; Strich.Breite zählt nicht. Die Farbe bleibt so
+	// über das Farbfeld des Objekts umfärbbar wie bei jedem Freihand-Strich.
+	Flaeche bool
 }
 
 // NeuerFreihand liefert einen Freihand-Strich mit einer eigenen Kopie der Punkte.
@@ -130,6 +134,10 @@ func (f Freihand) pruefe() error {
 	pts := f.Punkte()
 	if len(pts) < 2 || len(pts) > MaxFreihandPunkte {
 		return fmt.Errorf("document: Freihand-Strich mit %d Punkten (2 bis %d)", len(pts), MaxFreihandPunkte)
+	}
+	if f.Flaeche && (len(pts) < 3 || f.Multipliziert() || f.Rand.An()) {
+		// Eine Fläche braucht drei Punkte; Textmarker und Rand gehören zum Strich (ADR-0063 Nachtrag 4).
+		return fmt.Errorf("document: Freihand-Fläche mit %d Punkten, Mischung oder Rand", len(pts))
 	}
 	for _, p := range pts {
 		if !endlich(p.X, p.Y) {

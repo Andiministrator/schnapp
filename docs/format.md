@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 11**
+**Format version: 12**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -672,7 +672,8 @@ A freehand stroke is an open polyline in original pixels.
 | `s:punkte` | REQUIRED. 2 to 4096 entries `x,y` (point syntax, 5.2), separated by single spaces, in drawing order: the first is the first point, every further one the offset from its predecessor. A reader adds the offsets and rounds every resulting point to 1/100 pixel; writers SHOULD write offsets in whole hundredths. Not all points equal |
 | `s:strich` | REQUIRED. Stroke colour and width as for the arrow (8.1) |
 | `s:strichart` | OPTIONAL, as in 8.8 (the pattern runs along the whole polyline, a whole dash or a dot at both ends) |
-| `s:rand` | OPTIONAL, format version 10 and later: outline around the stroke (8.11) |
+| `s:rand` | OPTIONAL, format version 10 and later: outline around the stroke (8.11); ignored with `s:flaeche` |
+| `s:flaeche` | OPTIONAL, format version 12 and later: `"true"` makes the polyline a closed area (see below); any other value makes the file damaged |
 
 The stroke has round ends and round joins and is drawn so that every pixel is covered once, also where the line
 crosses itself or turns back (a translucent colour does not get darker there). Layer attributes (8.5) apply, including
@@ -683,6 +684,15 @@ document contains one (section 12). Fewer than 2 or more than 4096 points, an en
 are not control points of a curve. The presentation is a `path` with the same numbers: `M` with the first point, then
 `l` with the offsets. Example:
 `testdata/format/freehand`.
+
+**Area** (`s:flaeche="true"`, format version 12): the points are a closed polygon (the last joined to the first), at
+least 3 of them, filled with the colour of `s:strich` by the non-zero winding rule; there is no stroke, the width of
+`s:strich`, `s:strichart` and `s:rand` have no effect, and `s:mischung="multiply"` or fewer than 3 points make the file
+damaged.
+Informative: Schnapp writes it when an area drawn with the lasso is erased as a cover; the presentation is a closed
+`path` with `fill` and `fill-rule="nonzero"`. The attribute exists from format version 12 on: in a file with
+`s:format` below `"12"` it is unknown content and is ignored (section 11), and the points are an open stroke.
+Example: `testdata/format/freehand-area`.
 
 ### 8.10 `"stempel"` stamp (format version 4)
 
@@ -803,7 +813,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 11 | highest value of `s:format` read and written by this version (`11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 12 | highest value of `s:format` read and written by this version (`12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -870,7 +880,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="11"` if and only if an object carries
+7. Write the lowest format version that carries the content: `s:format="12"` if and only if a `freihand` carries
+   `s:flaeche="true"` (8.9); otherwise `s:format="11"` if and only if an object carries
    `s:drehung` other than `0` (8.12); otherwise `s:format="10"` if and only if an object carries
    `s:rand` (8.11); otherwise `s:format="9"` if and only if a text has `s:umbruch`
    greater than `0` (8.3); otherwise `s:format="8"` if and only if `s:ansicht` carries
@@ -934,6 +945,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
 | `border` | format version 10: a curved arrow with a white outline of automatic width, a dashed line with a translucent black outline 3 pixels wide, a text label with a yellow outline and a step number with a dark outline (`s:rand`, 8.11) |
+| `freehand-area` | format version 12: a white closed area drawn as a lasso cover (`s:flaeche="true"`, 8.9) over a blue freehand stroke |
 | `rotation` | format version 11: a box rotated by 30 degrees, an ellipse by -45, a text label by 90 with a callout tip that stays in place, a step number by 15 and a stamp by -120 (`s:drehung`, 8.12) |
 | `text-wrap` | format version 9: a text field 120 pixels wide (`s:umbruch`, 8.3) whose sentence wraps into several lines, centred in the field, on a label spanning the whole width |
 | `effects` | format version 8: a dark border 3 pixels wide, corner radius 8 and a soft shadow down and to the right (7.6); the visible image has the effect size (84 x 68 pixels) with the view at its offset, without the effects themselves; one box |

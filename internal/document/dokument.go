@@ -396,6 +396,11 @@ type Schwaerzung struct {
 	// Weich > 0 zeichnet weich mit σ = Weich Pixeln (ADR-0058); Block muss dann 0 sein. Weichzeichnen ist endgültig,
 	// aber keine sichere Unkenntlichmachung: Vermuteter Text lässt sich durch Vergleich manchmal zurückraten.
 	Weich int
+	// Form begrenzt die Schwärzung auf die Pixel des Bereichs, deren Mitte im geschlossenen Vieleck liegt (Punkte im
+	// Original, auf Hundertsteln, Windungszahl; ADR-0063 Nachtrag 4); nil: das ganze Rechteck. Nur diese Pixel werden
+	// überschrieben, und Mittel (Mosaik, Block) und Weichzeichnen lesen nur sie: Nichts von außen wirkt hinein, nichts
+	// von innen hinaus. Ein Zeiger, damit Schwaerzung ein Wert bleibt; nie durchschreiben (Schwaerzen kopiert).
+	Form *[]Punkt
 }
 
 // MaxMosaik begrenzt Schwaerzung.Mosaik.
@@ -413,20 +418,22 @@ var zufall = func(n int) int {
 // MinBlock ist die kleinste Blockgröße beim Verpixeln; kleinere Blöcke lassen Text lesbar.
 const MinBlock = 8
 
-// schwaerze überschreibt die Pixel im Bereich r des Originals (r liegt schon im Bild).
+// schwaerze überschreibt die Pixel im Bereich r des Originals (r liegt schon im Bild); mit Form nur die Pixel, deren
+// Mitte im Vieleck liegt (ADR-0063 Nachtrag 4).
 func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 	o := d.original
+	m := formMaske(s.Form, r)
 	if s.Weich > 0 {
-		d.weichzeichne(r, s.Weich)
+		d.weichzeichneIn(r, s.Weich, m)
 		return
 	}
 	if s.Block <= 0 {
-		fuelle(o, r, s.Farbe)
+		fuelleIn(o, r, s.Farbe, m)
 		return
 	}
 	var gesamt color.NRGBA
 	if s.Mosaik > 0 {
-		gesamt = d.mittelSichtbar(r)
+		gesamt, _ = d.mittelSichtbarIn(r, m)
 		// Auch das Gesamtmittel trägt etwas Information (Tintenmenge); einmal verschieben (Schritt 2 unten je Block).
 		gesamt = verschoben(gesamt, zufall(2*s.Mosaik+1)-s.Mosaik)
 	}
@@ -435,44 +442,89 @@ func (d *Dokument) schwaerze(r image.Rectangle, s Schwaerzung) {
 			blk := image.Rect(xs[0], ys[0], xs[1], ys[1])
 			if s.Mosaik > 0 {
 				c := verschoben(gesamt, zufall(2*s.Mosaik+1)-s.Mosaik)
-				fuelle(o, blk, c)
+				fuelleIn(o, blk, c, m)
 				continue
 			}
-			// Blockmittel nur aus dem Sichtbaren des Blocks (F-1216, wie das Mosaik, F-1212).
-			fuelle(o, blk, d.mittelSichtbar(blk))
+			// Blockmittel nur aus dem Sichtbaren des Blocks (F-1216, wie das Mosaik, F-1212), mit Form nur aus ihr.
+			if c, ok := d.mittelSichtbarIn(blk, m); ok {
+				fuelleIn(o, blk, c, m)
+			}
 		}
 	}
+}
+
+// maske hält je Pixel des Rechtecks r, ob es zur Form gehört (ADR-0063 Nachtrag 4). Ein nil-Zeiger ist das ganze
+// Rechteck.
+type maske struct {
+	r  image.Rectangle
+	an []bool
+}
+
+// formMaske ist die Maske der Form f über r (nil ohne Form).
+func formMaske(f *[]Punkt, r image.Rectangle) *maske {
+	if f == nil {
+		return nil
+	}
+	m := &maske{r: r, an: make([]bool, r.Dx()*r.Dy())}
+	VieleckZeilen(*f, r, func(y, x0, x1 int) {
+		i := (y-r.Min.Y)*r.Dx() + x0 - r.Min.X
+		for k := range x1 - x0 {
+			m.an[i+k] = true
+		}
+	})
+	return m
+}
+
+// drin meldet, ob das Pixel (x, y) zur Form gehört; ohne Form (nil) jedes. (x, y) liegt in m.r.
+func (m *maske) drin(x, y int) bool {
+	return m == nil || m.an[(y-m.r.Min.Y)*m.r.Dx()+x-m.r.Min.X]
 }
 
 // mittelSichtbar liefert die mittlere Farbe der sichtbaren Teile von r: ohne die Pixel verborgener Stauch-Streifen,
 // damit das Mosaik über einer Naht nichts vom Herausgestauchten trägt (F-1212, wie das Weichzeichnen, ADR-0058
 // Nachtrag 2). Liegt r ganz in Streifen, das Mittel des ganzen Bereichs.
 func (d *Dokument) mittelSichtbar(r image.Rectangle) color.NRGBA {
-	var sum [4]int
-	n := 0
+	c, _ := d.mittelSichtbarIn(r, nil)
+	return c
+}
+
+// mittelSichtbarIn ist mittelSichtbar über die Pixel der Maske m (nil: alle): Pixel außerhalb der Form gehen nicht ein
+// (ADR-0063 Nachtrag 4). Liegen alle Pixel der Form in Streifen, das Mittel der Form. false: r enthält kein Pixel der
+// Form.
+func (d *Dokument) mittelSichtbarIn(r image.Rectangle, m *maske) (color.NRGBA, bool) {
+	var sum, alle [4]int
+	n, nAlle := 0, 0
 	for _, ys := range streifenTeile(r.Min.Y, r.Max.Y, d.streifen, true) {
-		if imStreifen(ys[0], d.streifen, true) {
-			continue
-		}
+		vy := !imStreifen(ys[0], d.streifen, true)
 		for _, xs := range streifenTeile(r.Min.X, r.Max.X, d.streifen, false) {
-			if imStreifen(xs[0], d.streifen, false) {
-				continue
-			}
+			sichtbar := vy && !imStreifen(xs[0], d.streifen, false)
 			for y := ys[0]; y < ys[1]; y++ {
 				for x := xs[0]; x < xs[1]; x++ {
+					if !m.drin(x, y) {
+						continue
+					}
 					i := d.original.PixOffset(x, y)
 					for k := 0; k < 4; k++ {
-						sum[k] += int(d.original.Pix[i+k])
+						alle[k] += int(d.original.Pix[i+k])
+						if sichtbar {
+							sum[k] += int(d.original.Pix[i+k])
+						}
+					}
+					nAlle++
+					if sichtbar {
+						n++
 					}
 				}
 			}
-			n += (xs[1] - xs[0]) * (ys[1] - ys[0])
 		}
 	}
 	if n == 0 {
-		return mittel(d.original, r)
+		if nAlle == 0 {
+			return color.NRGBA{}, false
+		}
+		sum, n = alle, nAlle
 	}
-	return color.NRGBA{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n), uint8(sum[3] / n)}
+	return color.NRGBA{uint8(sum[0] / n), uint8(sum[1] / n), uint8(sum[2] / n), uint8(sum[3] / n)}, true
 }
 
 // imStreifen meldet, ob v in einem Streifen der Achse liegt.
@@ -501,10 +553,15 @@ func mittel(o *image.NRGBA, r image.Rectangle) color.NRGBA {
 }
 
 // fuelle setzt alle Pixel von r in o auf c.
-func fuelle(o *image.NRGBA, r image.Rectangle, c color.NRGBA) {
+func fuelle(o *image.NRGBA, r image.Rectangle, c color.NRGBA) { fuelleIn(o, r, c, nil) }
+
+// fuelleIn setzt die Pixel von r in o, die zur Maske m gehören (nil: alle), auf c.
+func fuelleIn(o *image.NRGBA, r image.Rectangle, c color.NRGBA, m *maske) {
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		for x := r.Min.X; x < r.Max.X; x++ {
-			o.SetNRGBA(x, y, c)
+			if m.drin(x, y) {
+				o.SetNRGBA(x, y, c)
+			}
 		}
 	}
 }

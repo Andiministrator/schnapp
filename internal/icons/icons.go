@@ -143,6 +143,9 @@ var (
 	// Textmarker: schräger Stift mit Keilspitze über einem Balken in Akzentfarbe (ADR-0048).
 	Textmarker = Symbol{"highlighter", teile(ring(11, 11, 17, 5, 21, 9, 15, 15), vieleck(10.5, 12.5, 13.5, 15.5, 10, 19, 7, 16),
 		akzent(flaeche(2, 19.5, 10, 2.5)))}
+	// Lasso: geschlossene freie Schlinge mit kurzem Ende unten links (Form des Bereichs, ADR-0063 Nachtrag 4).
+	Lasso = Symbol{"lasso", teile(ring(11, 3.5, 17.5, 4.5, 21, 8.5, 19.5, 13, 14, 15, 8, 14.5, 4, 11.5, 4.5, 6.5),
+		linie(7, 14.5, 5, 21))}
 	// Freihand: geschwungene Linie (ADR-0049).
 	Freihand = Symbol{"freehand", zug(3, 17, 5, 12, 8, 9, 11, 10, 12, 14, 13, 17, 16, 18, 19, 14, 21, 7)}
 	Text     = Symbol{"text", teile(flaeche(5, 4, 14, 3), flaeche(10.5, 4, 3, 16), flaeche(8, 18, 8, 2))}
@@ -263,7 +266,7 @@ func Gruppen() []Gruppe {
 		{"actions", []Symbol{Aufnehmen, Oeffnen, Speichern, Exportieren, Kopieren, Rueck, Wieder, Einpassen, EinsZuEins,
 			Lupe, GanzesBild, Zurueckholen, Schliessen}},
 		{"properties", []Symbol{Farbe, Pipette, Strichstaerke, Schriftgroesse, KanteAbriss, KanteWelle, KanteZacken,
-			DrehenLinks, DrehenRechts}},
+			DrehenLinks, DrehenRechts, Lasso}},
 		{"layers", []Symbol{Sichtbar, Verborgen, Hoch, Runter, Doppeln, Loeschen, Sperren}},
 		{"status", []Symbol{Gespeichert, Ungesichert, Warnung, Fehler}},
 		{"other", []Symbol{Bibliothek, Einstellungen, Einrasten, Navigator, LeisteUnten}},

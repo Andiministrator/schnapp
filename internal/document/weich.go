@@ -43,13 +43,16 @@ func KastenBreiten(sigma float64) [3]int {
 // weichzeichne überschreibt die Pixel im Bereich r des Originals (r liegt im Bild) mit ihrer weichgezeichneten Fassung.
 // Stauch-Streifen teilen r: Jedes Stück zwischen den Kanten der Streifen wird für sich weichgezeichnet, damit nichts
 // aus einem verborgenen Streifen ins Sichtbare läuft und umgekehrt (ADR-0058 Nachtrag 1, F-1198).
-func (d *Dokument) weichzeichne(r image.Rectangle, sigma int) {
+func (d *Dokument) weichzeichne(r image.Rectangle, sigma int) { d.weichzeichneIn(r, sigma, nil) }
+
+// weichzeichneIn ist weichzeichne über die Pixel der Maske m (nil: alle; ADR-0063 Nachtrag 4).
+func (d *Dokument) weichzeichneIn(r image.Rectangle, sigma int, m *maske) {
 	if r.Empty() || sigma <= 0 {
 		return
 	}
 	for _, ys := range streifenTeile(r.Min.Y, r.Max.Y, d.streifen, true) {
 		for _, xs := range streifenTeile(r.Min.X, r.Max.X, d.streifen, false) {
-			d.weichzeichneStueck(image.Rect(xs[0], ys[0], xs[1], ys[1]), sigma)
+			d.weichzeichneStueckIn(image.Rect(xs[0], ys[0], xs[1], ys[1]), sigma, m)
 		}
 	}
 }
@@ -90,8 +93,41 @@ var weichBand = 0
 // genau das des ganzen Bereichs. Die Zeilen über dem Band, die das vorige Band schon überschrieben hat, kommen aus
 // einer Kopie (vorher).
 func (d *Dokument) weichzeichneStueck(r image.Rectangle, sigma int) {
+	d.weichzeichneStueckIn(r, sigma, nil)
+}
+
+// weichzeichneStueckIn ist weichzeichneStueck über die Pixel der Maske m (nil: alle). Mit Maske ist es eine
+// normierte Faltung (ADR-0063 Nachtrag 4): Gefaltet werden die Pixel der Form (außen 0) und daneben ihr Gewicht (1 in
+// der Form); jedes Pixel der Form bekommt Summe durch Gewicht. So wirkt nichts von außen hinein, und überschrieben
+// werden nur Pixel der Form — nichts von innen läuft hinaus. Rundet das Gewicht eines Pixels auf 0 (winzige Inseln bei
+// großem σ), bekommt es das Mittel der Form in diesem Stück.
+func (d *Dokument) weichzeichneStueckIn(r image.Rectangle, sigma int, m *maske) {
 	if r.Empty() { // Gürtel: streifenTeile liefert keine leeren Stücke (F-1209)
 		return
+	}
+	var ersatz [4]uint16 // Mittel der Form in r, vormultipliziert (nur mit Maske)
+	if m != nil {
+		var sum [4]uint64
+		n := uint64(0)
+		var q [4]uint16
+		for y := r.Min.Y; y < r.Max.Y; y++ {
+			for x := r.Min.X; x < r.Max.X; x++ {
+				if m.drin(x, y) {
+					i := d.original.PixOffset(x, y)
+					vormultipliziert(d.original.Pix[i:i+4], q[:])
+					for k := range q {
+						sum[k] += uint64(q[k])
+					}
+					n++
+				}
+			}
+		}
+		if n == 0 {
+			return // kein Pixel der Form in diesem Stück
+		}
+		for k := range ersatz {
+			ersatz[k] = uint16((sum[k] + n/2) / n)
+		}
 	}
 	o := d.original
 	w := r.Dx()
@@ -115,20 +151,53 @@ func (d *Dokument) weichzeichneStueck(r image.Rectangle, sigma int) {
 			i := o.PixOffset(r.Min.X, y)
 			for x := 0; x < w; x++ {
 				j := 4 * ((y-a)*w + x)
+				if !m.drin(r.Min.X+x, y) {
+					continue // außerhalb der Form: 0, wirkt nicht hinein (buf ist frisch, also schon 0)
+				}
 				vormultipliziert(o.Pix[i+4*x:i+4*x+4], buf[j:j+4])
 			}
 		}
 		// Ursprüngliche Zeilen [y1-reich, y1) für das nächste Band sichern, bevor sie überschrieben werden.
 		s := max(a, y1-reich)
 		vorher = append(vorher[:0], buf[4*w*(s-a):4*w*(y1-a)]...)
+		var gew []uint16 // Gewicht der Form (Kanal 3), wie buf gefaltet; die Maske ändert sich nicht, kein Merken nötig
+		if m != nil {
+			gew = make([]uint16, 4*w*h)
+			for y := a; y < b; y++ {
+				for x := 0; x < w; x++ {
+					if m.drin(r.Min.X+x, y) {
+						gew[4*((y-a)*w+x)+3] = 0xFFFF
+					}
+				}
+			}
+			weichPuffer(gew, w, h, sigma)
+		}
 		weichPuffer(buf, w, h, sigma)
 		for y := y0; y < y1; y++ {
 			i := o.PixOffset(r.Min.X, y)
 			for x := 0; x < w; x++ {
 				j := 4 * ((y-a)*w + x)
+				if m != nil {
+					if !m.drin(r.Min.X+x, y) {
+						continue // nur Pixel der Form werden überschrieben
+					}
+					normiert(buf[j:j+4], gew[j+3], ersatz)
+				}
 				zurueck(buf[j:j+4], o.Pix[i+4*x:i+4*x+4])
 			}
 		}
+	}
+}
+
+// normiert teilt die gefaltete Summe q durch das gefaltete Gewicht g (0xFFFF = volles Gewicht): q · 0xFFFF / g,
+// gerundet, höchstens 0xFFFF. Ohne Gewicht gilt ersatz (das Mittel der Form).
+func normiert(q []uint16, g uint16, ersatz [4]uint16) {
+	if g == 0 {
+		copy(q, ersatz[:])
+		return
+	}
+	for k := range 4 {
+		q[k] = uint16(min(0xFFFF, (uint32(q[k])*0xFFFF+uint32(g)/2)/uint32(g)))
 	}
 }
 

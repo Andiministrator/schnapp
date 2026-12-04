@@ -124,6 +124,8 @@ const (
 	aktBereichSchwaerzen
 	aktBereichVerpixeln
 	aktBereichWeich
+	// Spotlight aus dem Bereich (ADR-0063 Punkt 3, Teil b): Leiste, Kontextmenü, Menü Bearbeiten; ohne Kürzel.
+	aktBereichSpotlight
 )
 
 // taste ist ein Tastenkürzel des Editors. Genau eines gilt: akt (Handlung), werkzeug (wählt ein Werkzeug, hatWerkzeug)

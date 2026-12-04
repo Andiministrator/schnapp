@@ -1041,6 +1041,11 @@ msgstr ""
 
 #: internal/ui/bereich.go
 msgctxt "area shape"
+msgid "Lasso"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgctxt "area shape"
 msgid "Rectangle"
 msgstr ""
 
@@ -1077,7 +1082,15 @@ msgid "Copy text from area"
 msgstr ""
 
 #: internal/ui/bereich.go
-msgid "Redacting in a shape comes later; for now switch the area to Rectangle."
+msgid "Spotlight from area"
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "A spotlight needs a rectangle or ellipse area."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "The area is too complex here. Draw it with fewer turns."
 msgstr ""
 
 #: internal/ui/bereich.go
@@ -1164,12 +1177,20 @@ msgstr ""
 msgid "Crop"
 msgstr ""
 
+#: internal/ui/bereich.go internal/ui/editor.go
+msgid "Spotlight"
+msgstr ""
+
 #: internal/ui/bereich.go
 msgid "Copy text"
 msgstr ""
 
 #: internal/ui/bereich.go
 msgid "Area: Ctrl+C copy, Ctrl+X cut, Del delete, B/P/U redact, pixelate, blur, Ctrl+Shift+T text. Esc: discard."
+msgstr ""
+
+#: internal/ui/bereich.go
+msgid "Drag to draw a lasso; it closes when you release. Shift: straight lines. Then copy, cut, delete, redact or crop it."
 msgstr ""
 
 #: internal/ui/bereich.go
@@ -1789,10 +1810,6 @@ msgstr ""
 
 #: internal/ui/editor.go
 msgid "Magnifier"
-msgstr ""
-
-#: internal/ui/editor.go
-msgid "Spotlight"
 msgstr ""
 
 #: internal/ui/editor.go

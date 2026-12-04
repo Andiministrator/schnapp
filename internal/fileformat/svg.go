@@ -25,9 +25,10 @@ import (
 // 3 nur mit Freihand (ADR-0049), 4 nur mit einem Stempel (ADR-0052), 5 nur mit einem Spotlight (ADR-0053), 6 nur mit
 // einem Rand (Zuschnitt über das Original hinaus, ADR-0059), 7 nur mit einer Ausgabeskala außer 100 % (ADR-0059
 // Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060), 10 nur mit einem Rand an einem Objekt (ADR-0021 Nachtrag 31,
-// versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go);
+// versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go), 12
+// nur mit einer Freihand-Fläche (ADR-0063 Nachtrag 4, versionFlaeche in flaeche.go);
 // die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 11
+const FormatVersion = 12
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -79,6 +80,9 @@ func dokumentVersion(d *document.Dokument) int {
 
 // schreibVersion ist die Version, die der Schreiber für die Objekte objekte angibt.
 func schreibVersion(objekte []document.Objekt) int {
+	if hatFlaeche(objekte) { // eine Freihand-Fläche braucht Version 12 (ADR-0063 Nachtrag 4)
+		return versionFlaeche
+	}
 	if hatDrehung(objekte) { // ein gedrehtes Objekt braucht Version 11 (ADR-0062 Nachtrag 1)
 		return versionDrehung
 	}
@@ -522,6 +526,13 @@ func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt)
 			s.attr("s:strich", strich(o.Strich))
 			s.strichart(o.Strich)
 			s.randAttr(o)
+			if o.Flaeche { // geschlossene Fläche (ADR-0063 Nachtrag 4, Version 12)
+				s.attr("s:flaeche", "true")
+				s.WriteString(`>`)
+				s.flaecheDarstellung(o)
+				s.WriteString(`</g>`)
+				break
+			}
 			s.WriteString(`>`)
 			s.randDarstellung(o, false)
 			s.freihandDarstellung(o)
@@ -1137,7 +1148,7 @@ func (l *leser) objektOhneEbene(typ string) document.Objekt {
 		}
 		return lu
 	case "freihand": // ADR-0049 Punkt 6
-		return document.NeuerFreihand(l.punkte("punkte"), l.strichMitArt("strich"))
+		return l.leseFlaeche(document.NeuerFreihand(l.punkte("punkte"), l.strichMitArt("strich")))
 	}
 	// Unbekannte Objekttypen aus neueren Fassungen: als Fehler melden statt still verlieren.
 	l.fehler("unbekannter Objekttyp %q", typ)

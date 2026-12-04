@@ -540,6 +540,13 @@ func (d *Dokument) Schwaerzen(r image.Rectangle, s Schwaerzung) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
 	}
+	if s.Form != nil { // eigene Kopie auf Hundertsteln: die Rettungskopie trägt sie verlustfrei (ADR-0063 Nachtrag 4)
+		f := make([]Punkt, len(*s.Form))
+		for i, p := range *s.Form {
+			f[i] = aufHundertstel(p)
+		}
+		s.Form = &f
+	}
 	r, s, err := pruefeSchwaerzung(d.original.Rect, r, s)
 	if err != nil {
 		return err
@@ -576,6 +583,23 @@ func pruefeSchwaerzung(bild, r image.Rectangle, s Schwaerzung) (image.Rectangle,
 		return r, s, fmt.Errorf("document: Schwärzungsfarbe muss deckend sein")
 	}
 	r = r.Canon().Intersect(bild)
+	if s.Form != nil { // Schwärzen in Form (ADR-0063 Nachtrag 4): nur im Rahmen des Vielecks
+		f := *s.Form
+		if len(f) < 3 || len(f) > MaxFormPunkte {
+			return r, s, fmt.Errorf("document: Form einer Schwärzung mit %d Punkten (3 bis %d)", len(f), MaxFormPunkte)
+		}
+		for _, p := range f {
+			if !endlich(p.X, p.Y) { // endlich und höchstens MaxKoordinate
+				return r, s, fmt.Errorf("document: Form einer Schwärzung mit ungültigen Koordinaten")
+			}
+		}
+		r = r.Intersect(VieleckPixel(f))
+		leer := true
+		VieleckZeilen(f, r, func(int, int, int) { leer = false })
+		if leer {
+			return r, s, fmt.Errorf("document: Form der Schwärzung enthält kein Pixel des Bilds")
+		}
+	}
 	if r.Empty() {
 		return r, s, fmt.Errorf("document: Bereich zum Schwärzen liegt außerhalb des Bilds")
 	}

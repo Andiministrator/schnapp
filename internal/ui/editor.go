@@ -2191,6 +2191,15 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 	}
 	switch v := o.(type) {
 	case document.Freihand: // dieselben Teile wie der Renderer, je Bereich abgespielt (ADR-0049 Punkt 2), gemerkt (F-1038)
+		if v.Flaeche { // geschlossene Fläche ohne Strich (ADR-0063 Nachtrag 4), je Bereich wie die Ellipse
+			if pts := v.Punkte(); v.Strich.Farbe.A > 0 && len(pts) >= 3 {
+				umriss := [][]document.Punkt{pts}
+				e.jeStueck(gtx, document.VieleckHuelle(pts), 1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
+					fuelleTeile(gtx, umriss, v.Strich.Farbe, abb)
+				})
+			}
+			break
+		}
 		if v.Strich.Breite > 0 && (v.Strich.Farbe.A > 0 || document.RandBreite(v) > 0) {
 			b := e.freihandFuer(gtx, v, vorschau)
 			if vorschau {

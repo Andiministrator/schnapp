@@ -3112,6 +3112,10 @@ msgctxt "area shape"
 msgid "Ellipse"
 msgstr "Ellipse"
 
+msgctxt "area shape"
+msgid "Lasso"
+msgstr "Lasso"
+
 msgid "Copy area"
 msgstr "Bereich kopieren"
 
@@ -3130,8 +3134,17 @@ msgstr "Text aus dem Bereich kopieren"
 msgid "Copy text"
 msgstr "Text kopieren"
 
-msgid "Redacting in a shape comes later; for now switch the area to Rectangle."
-msgstr "Schwärzen in Form kommt später; vorerst den Bereich auf Rechteck stellen."
+msgid "A spotlight needs a rectangle or ellipse area."
+msgstr "Ein Spotlight braucht einen Bereich als Rechteck oder Ellipse."
+
+msgid "The area is too complex here. Draw it with fewer turns."
+msgstr "Der Bereich ist hier zu verwinkelt. Mit weniger Kurven ziehen."
+
+msgid "Spotlight from area"
+msgstr "Spotlight aus dem Bereich"
+
+msgid "Drag to draw a lasso; it closes when you release. Shift: straight lines. Then copy, cut, delete, redact or crop it."
+msgstr "Ziehen zeichnet ein Lasso, beim Loslassen schließt es sich. Umschalt: gerade Strecken. Dann kopieren, ausschneiden, löschen, schwärzen oder zuschneiden."
 
 msgid "The area holds no part of the image."
 msgstr "Im Bereich liegt nichts vom Bild."
