@@ -824,3 +824,47 @@ Entschieden von Claude Opus 5.5 bei der Umsetzung (Auftrag: „was der Nachtrag 
    `scripts/mutanten/werkzeugleiste.json` (WL1–WL35 ohne WL13, gleichwertig: Gio meldet das Loslassen über der Liste als Abbruch; WL34 und WL35 mit Tag probe); Sichtprobe `scripts/drehbuecher/werkzeugleiste-223.txt`. Drehbücher
    mit festen Knopf-Koordinaten der Leiste sind nachgezogen (`oberflaeche-187`, `hilfe-modal-274`, `farbvorschau-428`,
    `farbvorschau-428-breit`, `rueckfall-leiste-schmal`, `rueckfall-klick-ohne-zeiger`; `farbpaar-219` ist abgelöst).
+
+## Nachtrag 21 (04.12.2026): Nach der Kritik an Karte #223 (F-1432 bis F-1437)
+
+Kritik von Claude Fable 5.2 (`tmp/s14/bericht-kritik-223.md`), Nacharbeit und Entscheidungen von Claude Opus 5.5
+(Auftrag: „entscheide, begründe“).
+
+1. **Werkzeug Pfeil mit beiden Spitzen „keine“ (F-1432).** Bisher galt ein Pfeil ohne Spitzen überall als Linie; war
+   das aktive Werkzeug der Pfeil mit „keine/keine“ (über die Leiste oder aus einer älteren `tools.ini`, in der so
+   Linien gezeichnet wurden), merkte das eben gezeichnete und gewählte Objekt Breite und Farbe im Stil `[line]`, und eine
+   Spitze am Objekt kehrte nicht ins Werkzeug zurück. **Entscheidung:** Ist das aktive Werkzeug der Pfeil, gilt ein
+   Pfeil ohne Spitzen für Stil-Ziel, rechte Leiste, Farbziele und Schnellstile als Pfeil (`canvas.Sitzung.werkzeugVon`
+   statt `objektWerkzeug` an allen Stellen, die einen Stil merken oder die Leiste füllen). Mit Auswählen, dem Werkzeug
+   Linie und in der Ebenenliste bleibt er eine Linie (Nachtrag 20 Punkt 3 gilt dort unverändert). **Verworfen:** „Linie
+   nur, wenn das Objekt mit dem Werkzeug Linie entstand“ bräuchte eine Herkunft am Objekt (Formatwechsel oder Merker,
+   der Rückgängig und Wechsel überdauern müsste); „das Werkzeug Pfeil lässt keine/keine nicht zu“ bzw. eine alte
+   `tools.ini` beim Laden auf die Voreinstellung setzen änderte gespeicherte Stile still und nähme den bisherigen Weg
+   zu Linien. Alte `tools.ini` und `styles.ini` bleiben so unverändert gültig: `[arrow] end_head = none` zeichnet
+   weiter Pfeile ohne Spitzen, und deren Änderungen bleiben im Werkzeug Pfeil. Tests
+   `internal/canvas/pfeil_ohne_spitzen_test.go`, Mutanten WL36–WL40.
+2. **Tests der Leiste (F-1433).** Die 13 überlebenden Handmutanten der Kritik sind Mutanten in
+   `scripts/mutanten/werkzeugleiste.json` (WL41–WL51) mit Tests in `internal/ui/werkzeuggruppen_sperren_test.go`:
+   Leertaste an Zeile, Überschrift und Umschalter hinter Übersicht und Tafel, Rechtsklick und langer Druck während des
+   Speicherns (die Sperre `an()` ist dort die einzige: hinter Übersicht und Tafel erreicht kein Zeiger den Knopf),
+   „Add margin“ und „Image size …“ grau, Import übernimmt `[toolbar]`, Schreibfehler in der Fußzeile, langer Druck an
+   Nummer und Stempel ohne Liste, Ausklappen beginnt oben. M9 (weggerollte Zeilen angemeldet) ist mit Punkt 3 jetzt
+   gewollt; M11 (`p.Cancelled`) ist mit der Zeile gestrichen: ein beendeter oder abgebrochener Druck ist nicht mehr
+   `Pressed()`, die Prüfung war unerreichbar.
+3. **Ausgeklappt im niedrigen Fenster (F-1434).** Nach einem Werkzeugwechsel (gleich auf welchem Weg) und nach dem
+   Ausklappen rollt die Zeile des aktiven Werkzeugs ins Bild (bei zugeklappter Gruppe ihre Überschrift); eine Zeile oder
+   Überschrift, die eben den Tastaturfokus bekommen hat, ebenso (`werkzeugNamenZeigen`, Vorbild `menue.aktivZeigen`).
+   Gerollt wird nur beim Wechsel, damit das Rad nicht gegen einen stehenden Fokus kämpft. Weggerollte Zeilen bleiben im
+   Ausschnitt ohne Fläche angemeldet, damit Tab sie erreicht; ihre Rahmen (`zeileRahmen`, `kopfRahmen`) bleiben leer.
+   Mutanten WL52–WL56.
+4. **Zweiter Rechtsklick (F-1435).** Ist eine Liste offen (Varianten, „Image size …“, Kontextmenü der Leinwand oder
+   jede andere), öffnet ein Rechtsklick auf einen anderen Gruppenknopf mit Varianten dessen Liste direkt (wie
+   `kontextErneut`, Kritik K-6 #313a); auf den Knopf der eigenen Liste schließt er nur. Die Lagen der Knöpfe gelten
+   nicht hinter Bibliothek, Tafel und Übersicht und nicht ausgeklappt (`gruppenKnopfBei`). Ein Linksklick schließt
+   weiter nur, wie bei Menütiteln. Mutanten WL57–WL60.
+5. **Langer Druck (F-1436)** öffnet nur, solange der Zeiger auf dem Knopf steht (`c.Hovered()`): Gio hält den Druck am
+   Knopf, auch wenn der Zeiger ihn verlassen hat. Kehrt der Zeiger gedrückt zurück, öffnet die Liste dann. Mutant WL61.
+6. **Berichtigung zu Nachtrag 19 Punkt 5 (F-1437).** Das Menü „Werkzeuge“ wird mit den Gruppen nicht kürzer: Es hat
+   neunzehn Einträge (die Linie ist neu, die Trennstriche ersetzen keine Einträge) und acht Trennstriche, ist also
+   länger als vorher. F-1034 ist über das Rollen langer Listen (Karte #426)
+   erledigt, nicht über die Gruppen; Nachtrag 20 Punkt 7 nennt die Zahl richtig.

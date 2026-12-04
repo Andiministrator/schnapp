@@ -1,4 +1,4 @@
-# Sichtprobe ADR-0031 Nachträge 19 und 20 (Karte #223): Werkzeugleiste mit neun Gruppenknöpfen, Varianten per
+# Sichtprobe ADR-0031 Nachträge 19 bis 21 (Karte #223): Werkzeugleiste mit neun Gruppenknöpfen, Varianten per
 # Rechtsklick und langem Druck, neue Variante Linie (I), ausgeklappt mit Namen und Kürzeln.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/werkzeugleiste-223.txt --bild scripts/drehbuecher/testbild-1200x800.png --zeit 120
 # Bei 1600 × 1000, Skala 1, rechte Leiste offen. Gruppenknöpfe x 6–46, y: Auswählen 38, Linie/Pfeil 90, Form 134,
@@ -9,6 +9,8 @@
 #  01 neun Knöpfe, Dreieck unten rechts an allen außer Nummer und Stempel; Hinweis am Knopf Linie/Pfeil:
 #     „Arrow (A) · Line (I) · Freehand (F)“.
 #  02 Rechtsklick auf Form: Liste rechts am Knopf mit Symbol, „Rectangle R“, „Ellipse E“.
+#  02b Rechtsklick auf Linie/Pfeil bei offener Liste: gleich deren Liste „Arrow A“, „Line I“, „Freehand F“ (Nachtrag 21
+#     Punkt 4); danach öffnet ein Rechtsklick auf Form wieder deren Liste.
 #  03 Ellipse gewählt und gezogen: der Knopf Form zeigt die Ellipse, grün.
 #  04 Langer Druck auf Unkenntlich (noch gedrückt): Liste „Redact B“, „Pixelate P“, „Blur U“, kein Werkzeug gewechselt.
 #  05 Verpixeln gewählt: Knopf zeigt Verpixeln.
@@ -27,6 +29,11 @@ foto 01-knoepfe-hinweis
 rechtsklick 26 154
 warte 400
 foto 02-varianten-form
+rechtsklick 26 110
+warte 400
+foto 02b-zweiter-rechtsklick
+rechtsklick 26 154
+warte 400
 klick 120 188
 warte 300
 ziehe 400 300 600 450 10
