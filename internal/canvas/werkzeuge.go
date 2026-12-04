@@ -986,9 +986,9 @@ func (s *Sitzung) aendereText(f func(string) string) bool {
 // Ein offener Rahmen des Zuschneidens oder Stauchens wird dabei übernommen (ADR-0023 Nachtrag 23): Alles, was eine
 // Eingabe beendet, beendet auch ihn; nur Esc verwirft ihn.
 func (s *Sitzung) TextBestaetigen() bool {
-	v := s.VieleckUebernehmen() // ebenso eine Form im Aufbau des Werkzeugs Vieleck (ADR-0065 Punkt 3)
+	// RahmenUebernehmen übernimmt auch eine Form im Aufbau des Werkzeugs Vieleck (ADR-0065 Nachtrag 2).
 	r := s.RahmenUebernehmen()
-	return s.textBestaetigen() || r || v
+	return s.textBestaetigen() || r
 }
 
 // textBestaetigen ist TextBestaetigen ohne den offenen Rahmen (ein Druck auf die Leinwand zieht ihn nach).

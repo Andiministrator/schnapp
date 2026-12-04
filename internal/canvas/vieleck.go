@@ -72,7 +72,7 @@ func (s *Sitzung) vieleckLoslassen() {
 	s.vl.druck = false
 	if n := len(s.vl.ecken); n >= 3 {
 		erste := s.Abb.ZuFenster(s.D.ZuAnsicht(s.vl.ecken[0]))
-		if erste.Minus(s.vl.fenster).Laenge() <= FangWeite && len(document.VieleckOhneDoppel(s.vl.ecken)) >= 3 {
+		if erste.Minus(s.vl.fenster).Laenge() <= FangWeite && document.VieleckFormGueltig(s.vl.ecken) {
 			s.VieleckSchliessen()
 			return
 		}
@@ -118,10 +118,10 @@ func (s *Sitzung) VieleckEntwurf() (v document.Vieleck, gesetzt int, ok bool) {
 }
 
 // VieleckSchliessen schließt die Form im Aufbau als ein Rückgängig-Schritt und wählt sie aus (Doppelklick, Enter, Klick
-// auf die erste Ecke). Unter drei verschiedenen Ecken geschieht nichts (false). Ist ihr Rahmen in der Ansicht kleiner
+// auf die erste Ecke). Ohne drei verschiedene Ecken abseits einer Geraden geschieht nichts (false). Ist ihr Rahmen in der Ansicht kleiner
 // als MinObjekt Fensterpixel, wird sie verworfen wie ein zu kleiner Kasten.
 func (s *Sitzung) VieleckSchliessen() bool {
-	if s.gesperrt() || s.vl.druck || len(document.VieleckOhneDoppel(s.vl.ecken)) < 3 {
+	if s.gesperrt() || s.vl.druck || !document.VieleckFormGueltig(s.vl.ecken) {
 		return false
 	}
 	pts := document.VieleckOhneDoppel(s.vl.ecken)
@@ -132,6 +132,9 @@ func (s *Sitzung) VieleckSchliessen() bool {
 		return true // zu klein: verworfen, die Form ist trotzdem beendet
 	}
 	v := s.mitStilSchatten(document.NeuesVieleck(pts, s.Stil.strich(), s.Stil.Fuellung))
+	if !s.D.ObjektSichtbar(v) {
+		return true // ganz im Verborgenen (Zuschnitt, Streifen): nicht anlegen (ADR-0065 Nachtrag 2, F-1467)
+	}
 	vor := s.D.Stand()
 	id, err := s.D.Hinzufuegen(v)
 	s.merkeAenderung(vor)

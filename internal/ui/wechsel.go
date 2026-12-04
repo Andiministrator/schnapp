@@ -365,6 +365,8 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	e.schatten, e.schattenBytes = nil, 0
 	// Ebenso die gemerkten Freihand-Striche (F-1038).
 	e.freihand, e.freihandBytes = nil, 0
+	// Ebenso die gemerkten Vielecke (F-1471).
+	e.vieleck, e.vieleckBytes = nil, 0
 	e.objEbene.frei() // die Objektebene gehört der alten Aufnahme (F-799)
 	e.ebenen.umbenennen, e.ebenen.umbenennenFokus, e.ebenen.nameHatteFokus = 0, false, false
 	e.seite.ff.umbenennenEnde() // auch das Namensfeld einer Palette (Kritik #317 K-9)

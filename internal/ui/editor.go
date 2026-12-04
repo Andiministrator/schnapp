@@ -426,7 +426,12 @@ type editor struct {
 	freihandBytes int
 	freihandNeu   int // Zahl der neu zerlegten Striche (für Tests)
 	freihandRunde int
-	satz          textsatz // Glyphenumrisse der Beschriftungen (textsatz.go)
+	// vieleck: gemerkte Zerlegungen der Vielecke je Objekt (F-1471, vieleckmerker.go).
+	vieleck      map[freihandSchluessel]*vieleckBild
+	vieleckBytes int
+	vieleckNeu   int // Zahl der neu zerlegten Vielecke (für Tests)
+	vieleckRunde int
+	satz         textsatz // Glyphenumrisse der Beschriftungen (textsatz.go)
 	// nav: Zustand des Navigators auf der Leinwand (navigator.go, ADR-0031 Nachtrag 9); die Adresse ist das Zeigerziel.
 	nav navigatorZustand
 	// fussFeldRahmen: Lage der Felder der Fußzeile beim letzten Zeichnen (fehlt: nicht gezeigt), farbKnopfRahmen die der
@@ -2149,6 +2154,7 @@ func (e *editor) zeichneObjekte(gtx layout.Context) {
 	defer e.lupenAufraeumen()
 	defer e.schattenAufraeumen()
 	defer e.freihandAufraeumen()
+	defer e.vieleckAufraeumen()
 	// Über vielen Nähten zeigt der Editor ab bereichGrenze abgespielten Bereichen die Objektebene des Renderers statt
 	// eigener Pfade (ADR-0023 Nachtrag 20, F-787): Gio rastert jedes Bild alle Bereiche neu, an der Grenze von
 	// render.Pruefe rund 500 000 (120 gefüllte runde Kästen über 4096 Kacheln: 1,7 s je Bild mit llvmpipe, Dateien über

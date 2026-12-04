@@ -20,12 +20,38 @@ import (
 // Windungszahl, Strich aus render.ZerlegeVieleck), je Bereich beschnitten wie die Ellipse; dazu die Form im Aufbau mit
 // Gummilinie und Ecken.
 
-// zeichneVieleck zeichnet v; an bildet Originalpunkte ab, vorschau zeichnet ohne Bereiche (Ebenenliste, Entwurf).
+// zeichneVieleck zeichnet v; an bildet Originalpunkte ab, vorschau zeichnet ohne Bereiche (Ebenenliste). Zerlegung,
+// aufgezeichnete Pfade und Bereiche kommen aus dem Merker (F-1471), solange v dem Wert nach gleich bleibt.
 func (e *editor) zeichneVieleck(gtx layout.Context, v document.Vieleck, an func(document.Punkt) f32.Point, vorschau bool) {
-	pts := v.Punkte()
-	if len(pts) < 3 {
+	if len(v.Punkte()) < 3 {
 		return
 	}
+	if v.ID == 0 { // ohne Kennung (Form im Aufbau): nicht merken, sie ändert sich mit jedem Zeigerschritt
+		e.vieleckDirekt(gtx, v, an, vorschau)
+		return
+	}
+	b := e.vieleckFuer(gtx, v, vorschau)
+	if vorschau {
+		if v.Fuellung.A > 0 {
+			fuelleTeile(gtx, [][]document.Punkt{v.Punkte()}, v.Fuellung, an)
+		}
+		if b.strichDa {
+			fuelleTeile(gtx, b.sz.Teile, v.Strich.Farbe, an)
+		}
+		return
+	}
+	fl, st := e.vieleckStuecke(b)
+	if v.Fuellung.A > 0 {
+		e.spieleJeStueck(gtx, fl, b.fuell)
+	}
+	if b.strichDa {
+		e.spieleJeStueck(gtx, st, b.strich)
+	}
+}
+
+// vieleckDirekt zeichnet v ohne Merker (Form im Aufbau).
+func (e *editor) vieleckDirekt(gtx layout.Context, v document.Vieleck, an func(document.Punkt) f32.Point, vorschau bool) {
+	pts := v.Punkte()
 	if v.Fuellung.A > 0 {
 		umriss := [][]document.Punkt{pts}
 		e.jeStueck(gtx, document.VieleckHuelle(pts), 1, an, vorschau, func(abb func(document.Punkt) f32.Point) {
@@ -60,7 +86,7 @@ func (e *editor) zeichneVieleckEntwurf(gtx layout.Context) {
 	}
 	pts := v.Punkte()
 	switch {
-	case len(document.VieleckOhneDoppel(pts)) >= 3:
+	case document.VieleckFormGueltig(pts):
 		e.zeichneVieleck(gtx, v, an, true)
 	case len(pts) >= 2 && v.Strich.Breite > 0 && v.Strich.Farbe.A > 0:
 		st := v.Strich

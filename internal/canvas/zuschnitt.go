@@ -558,10 +558,13 @@ func (s *Sitzung) RahmenOffen() bool {
 
 // RahmenUebernehmen übernimmt den offenen Rahmen als einen Rückgängig-Schritt; liefert, ob einer offen war.
 func (s *Sitzung) RahmenUebernehmen() bool {
+	// Eine Form im Aufbau des Werkzeugs Vieleck ebenso: Kopieren und die Setter, die hier übernehmen, brauchen den Stand
+	// (ADR-0065 Nachtrag 2, F-1466).
+	v := s.VieleckUebernehmen()
 	o, ok := s.offenGilt()
 	if !ok {
 		s.offen = offenerRahmen{}
-		return false
+		return v
 	}
 	if s.gesperrt() || s.zug != keinZug { // erst prüfen, dann leeren: der Rahmen bleibt offen (Kritik K-6)
 		return false

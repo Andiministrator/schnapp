@@ -588,8 +588,8 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 				}
 				pts[j] = p
 			}
-			if len(document.VieleckOhneDoppel(document.FormAufHundertstel(pts))) < 3 {
-				return erg, f(`"points" needs 3 different points`)
+			if !document.VieleckFormGueltig(pts) { // F-1470
+				return erg, f(`"points" needs 3 different points that do not all lie on one straight line`)
 			}
 			c, err := farbe("color", e.Color, vorn, true)
 			if err != nil {
@@ -598,6 +598,9 @@ func Wende(ctx context.Context, d *document.Dokument, es []Eintrag) (Ergebnis, e
 			fuellung, err := farbe("fill", e.Fill, fuel, true)
 			if err != nil {
 				return erg, err
+			}
+			if c.A == 0 && fuellung.A == 0 { // unsichtbar (F-1469); der Editor sperrt das letzte Sichtbare ebenso
+				return erg, f(`"color" and "fill" must not both be none or transparent`)
 			}
 			breite, err := groesse("width", e.Width, st.Breite)
 			if err != nil {

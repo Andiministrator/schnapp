@@ -618,7 +618,14 @@ func (s *Sitzung) Rueckgaengig() bool {
 }
 
 // Wiederholen stellt die zuletzt zurückgenommene Änderung wieder her.
-func (s *Sitzung) Wiederholen() bool { return s.verlauf(s.D.Wiederholen) }
+func (s *Sitzung) Wiederholen() bool {
+	if s.zug == keinZug && s.VieleckLaeuft() {
+		// Wiederholen änderte die Ansicht unter der Form im Aufbau, die Rückgängig zuerst bedient (ADR-0065 Nachtrag 2,
+		// F-1467): erst schließen oder verwerfen.
+		return false
+	}
+	return s.verlauf(s.D.Wiederholen)
+}
 
 func (s *Sitzung) verlauf(f func() error) bool {
 	if s.zug != keinZug || s.gesperrt() {

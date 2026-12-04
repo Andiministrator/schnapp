@@ -9,6 +9,7 @@ package document
 import (
 	"fmt"
 	"image/color"
+	"math"
 	"slices"
 )
 
@@ -102,6 +103,11 @@ func (v Vieleck) Grenzen() Rechteck {
 			r = r.Vereint(Rechteck{Min: q, Max: q})
 		}
 	}
+	if v.Strich.Art == StrichGepunktet {
+		// An jeder Ecke liegt eine Scheibe vom Radius hw (VieleckAbschnitte); an einer abgeschrägten Ecke reicht sie über
+		// die Abschrägung hinaus (ADR-0065 Nachtrag 2, F-1468).
+		r = r.Vereint(aufgeweitet(VieleckHuelle(pts), v.Strich.Breite))
+	}
 	return r
 }
 
@@ -158,13 +164,44 @@ func (v Vieleck) pruefe() error {
 			return fmt.Errorf("document: Vieleck mit ungültigen Koordinaten")
 		}
 	}
-	if len(VieleckOhneDoppel(pts)) < 3 { // drei verschiedene Ecken (ADR-0065 Punkt 3)
-		return fmt.Errorf("document: Vieleck mit weniger als drei verschiedenen Ecken")
+	if !VieleckFormGueltig(pts) { // drei verschiedene Ecken, nicht auf einer Geraden (ADR-0065 Nachtrag 2)
+		return fmt.Errorf("document: Vieleck ohne drei verschiedene Ecken abseits einer Geraden")
 	}
 	if err := v.Ebene.pruefe(); err != nil {
 		return err
 	}
 	return v.Strich.pruefe()
+}
+
+// VieleckFormGueltig meldet, ob die Ecken pts eine Fläche umschließen können (ADR-0065 Nachtrag 2, F-1470): nach dem
+// Runden auf 1/100 px mindestens drei paarweise verschiedene Ecken, die nicht alle auf einer Geraden liegen. A, B, A, B
+// oder drei Punkte auf einer Strecke sind kein Vieleck (eine doppelt überstrichene Strecke ohne Fläche). Gerechnet in
+// ganzen Hundertsteln, ohne Rundungsfehler.
+func VieleckFormGueltig(pts []Punkt) bool {
+	type ganz struct{ x, y int64 }
+	h := func(p Punkt) ganz {
+		q := aufHundertstel(p)
+		return ganz{int64(math.Round(q.X * 100)), int64(math.Round(q.Y * 100))}
+	}
+	if len(pts) < 3 {
+		return false
+	}
+	a := h(pts[0])
+	var b ganz
+	hatB := false
+	for _, p := range pts[1:] {
+		q := h(p)
+		if !hatB {
+			if q != a {
+				b, hatB = q, true
+			}
+			continue
+		}
+		if (b.x-a.x)*(q.y-a.y)-(q.x-a.x)*(b.y-a.y) != 0 {
+			return true // drei Ecken abseits einer Geraden sind auch paarweise verschieden
+		}
+	}
+	return false
 }
 
 // gleichesVieleck vergleicht zwei Vielecke dem Wert nach (Ecken statt Adresse, wie Freihand).
