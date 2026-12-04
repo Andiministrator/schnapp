@@ -723,3 +723,37 @@ Werkzeug-Abschnitts, nicht im Abschnitt Farbe.
 9. **Nach der Kritik (Fable, F-1333, F-1334):** Das Kästchen wirkt nicht hinter der Übersicht F1. Bei mehreren
    gewählten gilt es für alle gewählten Arten mit seltenen Einstellungen: an, sobald eine davon an ist; Schalten setzt
    alle (`mehrWerkzeuge`). Die Form bleibt sichtbar, sobald ein Spotlight gewählt ist.
+
+## Nachtrag 19 (04.12.2026): Werkzeugleiste mit Gruppen, ausklappbar mit Namen (Karte #223)
+
+Muster: `docs/adr/bilder/0031-werkzeugleiste-gruppen-muster.png` (Muster 2). Entschieden von Andi am 04.12.2026
+(„ich würde deiner Empfehlung folgen — also B für schmal und ausklappbar (C), dort aber die Werkzeuge einzeln
+aufklappbar machen“; Fragen 2 und 3 „ja“, danach „ok“ zu Schwärzen als Voreinstellung und zum Zuschneiden-Menü).
+
+1. **Einspaltig bleibt.** Zweispaltig ist verworfen: Es nimmt der Leinwand immer Breite und reißt zusammengehörige
+   Werkzeuge auseinander.
+2. **Eingeklappt (Voreinstellung): Gruppenknöpfe.** Neun Knöpfe statt siebzehn:
+   - Auswählen (V) · Bereich (Q)
+   - **Linie / Pfeil:** Pfeil (A) · **Linie (I, neu)** · Freihand (F)
+   - **Form:** Rechteck (R) · Kreis / Ellipse (E) · **Vieleck (G, neu, eigene Karte und ADR)**
+   - **Text:** Text (T) · Sprechblase (K) · Textmarker (H)
+   - Nummer (N)
+   - Stempel (S)
+   - **Lupe:** Lupe (M) · Spotlight (L)
+   - **Unkenntlich:** Schwärzen (B, Voreinstellung — Verpixeltes lässt sich bei bekannter Schrift teils zurückraten,
+     Schwarz nicht) · Verpixeln (P) · Weichzeichnen (U)
+   - **Zuschneiden:** Zuschneiden (C) · Stauchen (X) · unter einem Strich die Handlungen „Bildgröße …“ und „Rand
+     hinzufügen“ (Menü Bild; keine Werkzeuge)
+
+   Ein Knopf mit mehreren Varianten trägt unten rechts ein kleines Dreieck. Langer Druck (≈ 400 ms) oder Rechtsklick
+   öffnet die Liste der Varianten (Symbol, Name, Kürzel) über die Menü-Mechanik; der Knopf zeigt danach die zuletzt
+   gewählte Variante (gemerkt je Gruppe). Ein kurzer Klick wählt diese Variante. Jedes Kürzel wählt seine Variante
+   direkt und macht sie zur gezeigten.
+3. **Ausgeklappt: Namen und Kürzel.** Über „«/»“ unten in der Leiste und Menü Ansicht → „Tool names“ wird die Leiste
+   etwa 150 dp breit und zeigt jede Gruppe mit Überschrift und kleinem Dreieck davor (▾ offen, ▸ zu); jede Gruppe
+   klappt einzeln auf und zu, eine zugeklappte zeigt ihre gewählte Variante. Gruppen mit nur einem Werkzeug stehen
+   ohne Überschrift. Ausgeklappt/eingeklappt und die zugeklappten Gruppen werden in `settings.ini` gemerkt.
+4. **Neue Variante Linie:** ein Pfeil ohne Spitzen als eigenes Werkzeug mit eigenem Stil (`tools.ini` `[line]`); das
+   Objekt bleibt ein `document.Pfeil` (kein Formatwechsel). Vieleck folgt mit eigener ADR.
+5. Menü „Werkzeuge“ folgt denselben Gruppen (Trennstriche statt Überschriften) und wird damit kürzer (F-1034).
+6. Die Leiste schrumpft weiter in niedrigen Fenstern (F-516); mit neun Knöpfen erst unter rund 400 dp Fensterhöhe.
