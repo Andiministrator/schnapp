@@ -96,6 +96,9 @@ type Sitzung struct {
 	freiRoh    []document.Punkt // rohe Punkte eines Freihand-Zugs (Original, ADR-0049 Punkt 3)
 	textID     int              // Kennung des Texts in der Eingabe
 	textNeu    bool             // die Eingabe gilt einem neuen Text (Abbrechen entfernt ihn)
+	// textVor ist ein vorhandener Text beim Beginn der Eingabe: Das Bestätigen hält einen gedrehten an der gedrehten
+	// Ecke seines Schilds fest (document.MitFesterEcke, F-1385).
+	textVor document.Objekt
 	// spitzeStandard: die neue Sprechblase der Eingabe hat die Standard-Spitze eines Klicks ohne Zug, gerechnet für den
 	// leeren Text; das Bestätigen rechnet sie neu, wenn sie nicht mehr gezeichnet wird (ADR-0051 Nachtrag 3 Punkt 7).
 	spitzeStandard bool
@@ -319,7 +322,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 	if s.textBereichDruck(p, t) { // Bereichsmodus „Text aus dem Bild kopieren“ (ADR-0035)
 		return
 	}
-	s.textBestaetigen() // ein Druck lässt einen offenen Rahmen stehen: er kann ihn nachziehen (ADR-0023 Nachtrag 23)
+	bestaetigt := s.textBestaetigen() // ein Druck lässt einen offenen Rahmen stehen: er kann ihn nachziehen (ADR-0023 Nachtrag 23)
 	if s.zug != keinZug || s.D.ZugLaeuft() {
 		return
 	}
@@ -329,7 +332,9 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		return
 	}
 	q := s.original(p)
-	if s.beginneDrehen(p) { // Drehgriff vor den Griffen (ADR-0062 Punkt 5)
+	// Drehgriff vor den Griffen (ADR-0062 Punkt 5); nicht mit dem Druck, der eben eine Texteingabe bestätigt hat: In
+	// der Eingabe war kein Drehgriff zu sehen (F-1386).
+	if !bestaetigt && s.beginneDrehen(p) {
 		return
 	}
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {

@@ -143,7 +143,7 @@ func (s *Sitzung) SchalteSpitze() bool {
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(t) == nil
+	ok = s.ersetze(t) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

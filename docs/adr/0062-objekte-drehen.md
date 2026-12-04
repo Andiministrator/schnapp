@@ -200,7 +200,8 @@ Teil a).
    möglich.
 5. **Griffe und Größe:** `canvas.Griffe` setzt am gedrehten Objekt die Griffe des ungedrehten (`document.Lokal`) an die
    gedrehten Orte; `ZieheGriff` dreht den gezogenen Punkt zurück, ändert die Größe lokal und verschiebt danach so, dass
-   der gegenüberliegende Griff (beim Text die obere Ecke der Gegenseite) im Bild stehen bleibt (`zieheGriffGedreht`);
+   der lokale Rahmen im Bild starr bleibt — was der Griff nicht bewegt, auch der gegenüberliegende Griff, bleibt stehen
+   (`zieheGriffGedreht`; berichtigt in Nachtrag 5 Punkt 7);
    die Spitze wird direkt gesetzt. Der Größen-Zeiger ist der nächste der vier Pfeilzeiger zur gedrehten Richtung des
    Griffs (`drehZeiger`), beim Zeigen und beim Ziehen. Beim Ändern der Größe eines gedrehten Objekts rastet nichts ein
    (keine Hilfslinien); die Spitze rastet weiter, Verschieben rastet über die Hülle wie bisher.
@@ -211,9 +212,9 @@ Teil a).
    je sichtbarem Bereich der Hülle beschnitten (`fuelleGedreht` über `jeStueck`), auch in der Vorschau der
    Ebenenliste; der Kreis der Nummer bleibt wie ungedreht, ihre Ziffern kommen aus `render.NummerZiffern`. Der Rand
    dreht über `ZerlegeRand(Lokal(o))` mit gedrehten Punkten. Der Auswahlrahmen eines gedrehten Objekts ist das gedrehte
-   Viereck (`canvas.AuswahlUmriss`), 2 dp nach außen. Vergleich mit dem Renderer ohne Fenster bei 0°, 30°, 90°
-   (`TestEditorZeichnetGedrehtWieRenderer`: bei 30° und 90° kein grob abweichendes Pixel; bei 0° ohne die Ziffern der
-   Nummer, die der Editor ungedreht weiter über Gio setzt).
+   Viereck (`canvas.AuswahlUmriss`), 2 dp nach außen. Vergleich mit dem Renderer ohne Fenster
+   (`TestEditorZeichnetGedrehtWieRenderer`, seit Nachtrag 5 Punkt 8 je Objekt bei 0°, 30°, 90° und −135°; bei 0° ohne
+   die Ziffern der Nummer, die der Editor ungedreht weiter über Gio setzt).
 8. **Texteingabe an einem gedrehten Text (bis Teil c):** Der Text steht während der Eingabe **ungedreht** an seinem
    lokalen Ort (samt zurückgedrehter Spitze und Rand), wie die Einfügemarke; nach dem Bestätigen dreht er wieder. Der
    Drehgriff fehlt in der Eingabe.
@@ -227,3 +228,45 @@ Teil a).
 11. **Offen für Teil c:** Drehen mehrerer und von Gruppen um die gemeinsame Mitte (Drehgriff am gemeinsamen Rahmen,
     Menü, Feld für alle); Texteingabe gedreht an Ort und Stelle; Griffquadrate selbst gedreht zeichnen (heute
     achsparallel an den gedrehten Orten).
+
+## Nachtrag 5 (04.12.2026, Kritik an Teil b): Festlegungen
+
+**Status:** Akzeptiert (Claude Opus 5.5 nach der Kritik von Fable 5.2, Karte #324 Teil b; F-1384 bis F-1391).
+
+1. **Drehen bleibt im sichtbaren Bild** (F-1384): Es gilt die Regel von F-160 (`MinSichtbar`): Menü, Kürzel, Feld,
+   ↺ ↻ und „Reset rotation“ drehen nicht, wenn das Objekt danach auf einer Achse nicht mehr sichtbar wäre, auf der es
+   vorher sichtbar war (`canvas.Sitzung.drehungSichtbar`; ein schon unsichtbar geladenes Objekt lässt sich so weiter
+   drehen, wie beim Verschieben). Die Ablehnung ist `AblehnungSichtbar`; die Fußzeile sagt „Not rotated: the object
+   would leave the visible image.“, das Feld zeigt den Fehler (`ui.drehungAbgelehnt`). Der Drehgriff hält am letzten
+   gültigen Winkel an (keine Suche nach dem Grenzwinkel). Die Spitze einer Sprechblase wird beim Drehen wie beim Griff
+   der Spitze in das gezeigte Bild geklemmt (`spitzeImBild`); eine Spitze im Bild bleibt, wo die Drehung sie hinträgt.
+2. **Gedrehter Text bleibt stehen** (F-1385): Ändert sich das Schild eines gedrehten Texts (Inhalt, Schriftgrad,
+   Schrift, Schnitt, Ausrichtung, feste Breite, Spitze, Form, Schnellstil, Farben), bleibt die **gedrehte obere linke
+   Ecke des Schilds** im Bild stehen (`document.SchildEcke`, `document.MitFesterEcke`: verschiebt den Ort um den
+   Unterschied, die Spitze bleibt im Original). Eine Stelle je Weg: `canvas.Sitzung.ersetze` für alle Setter eines
+   Objekts, `setzeMehrere` für mehrere, `textBestaetigen` gegen den Stand beim Beginn der Eingabe (`textVor`). In
+   der Eingabe selbst steht der Text ungedreht (Nachtrag 4 Punkt 8), die Ecke wird beim Bestätigen festgehalten. Das
+   Schild, nicht der Rahmen des runden Körpers: Eine andere Blasenform verschiebt den Text nicht. Die Abhängigkeit der
+   Drehmitte von der Schriftmessung (F-1374) bleibt offen.
+3. **Bestätigender Druck** (F-1386): Ein Druck, der eine Texteingabe bestätigt, beginnt keinen Drehzug (in der
+   Eingabe war kein Drehgriff zu sehen); er wirkt danach wie jeder Druck daneben.
+4. **Drehzeiger** (F-1387): Solange die Zeigerform `ZeigerDrehen` ist, verlangt jede Bewegung des Zeigers ein
+   Folgebild (`merkeZeiger`), sonst bliebe der selbst gezeichnete Pfeil stehen.
+5. **Rahmen in der Eingabe und Hervorhebung** (F-1388): In der Texteingabe stehen Auswahlrahmen und Griffe am
+   ungedreht gezeichneten Text (`ui.auswahlZiel` = `document.Lokal`); die orange Hervorhebung aus der Ebenenliste
+   zeigt ein gedrehtes Objekt als gedrehtes Viereck (`gedrehteEcken`, 4 dp nach außen).
+6. **Drehgriff weicht aus** (F-1389): Läge der Drehgriff außerhalb der Leinwandfläche (`SetzeFenster`), steht er
+   gegenüber unter der Mitte der gedrehten Unterkante, im selben Abstand; liegt auch dieser Ort außerhalb, bleibt er
+   oben. `Drehgriff` liefert die eine Lage für Zeichnen, Treffer und Zeiger.
+7. **Größe am gedrehten Objekt** (F-1390): Die Verschiebung nach dem Ändern der Größe hängt nicht vom Gegengriff ab:
+   Der lokale Rahmen bleibt starr, d = R(M′ − M) − (M′ − M) = `dr.Gedreht(M′) − M′` mit der neuen Mitte M′. Die Suche
+   nach dem Gegengriff (und `gegenGriff`) entfällt; Nachtrag 4 Punkt 5 ist berichtigt.
+8. **Prüfung** (F-1390): Editor gegen Renderer je Objekt (27 Fälle: Blasenformen mit und ohne Füllung, Ränder,
+   Textfeld, Striche, gemusterte Kästen und Ellipsen, flache Kästen, Deckkraft, Schatten, Stempel, Nummer) bei 0°,
+   30°, 90° und −135°, höchstens 0,2 % (mindestens 4) grob abweichende Pixel je Objekt; dazu je Objekt über zwei
+   Nähten. Verglichen werden nur deckende Pixel des Renderers (im durchsichtigen Spalt zeigt der Editor sein
+   Schachbrett). Die überlebenden Handmutanten der Kritik stehen als DH1–DH12 in `drehung-ui.json`, die Korrekturen
+   als DX1–DX24.
+9. **Anzeige** (F-1391): Der Winkel steht mit dem Dezimaltrenner der Sprache (Kontext `decimal separator`, deutsch
+   Komma) in Feld, Fußzeile und Meldung; das Feld nimmt weiter Komma und Punkt. Die Fußzeile nennt bei einem einzeln
+   gewählten gedrehten Objekt seine eigene Größe (lokal), nicht die Hülle.

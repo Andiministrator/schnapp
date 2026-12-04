@@ -13,6 +13,7 @@ import (
 	"image/color"
 	"math"
 	"strconv"
+	"strings"
 
 	"gioui.org/f32"
 	"gioui.org/layout"
@@ -68,10 +69,8 @@ func (e *editor) drehungAuswerten(gtx layout.Context) {
 		if !k.knoepfe[i].Clicked(gtx) || !e.seiteAn() {
 			continue
 		}
-		if i == 2 {
-			e.s.DrehungZuruecksetzen()
-		} else {
-			e.s.DrehungStufe(drehStufen[i])
+		if i == 2 && !e.s.DrehungZuruecksetzen() || i < 2 && !e.s.DrehungStufe(drehStufen[i]) {
+			e.drehungAbgelehnt()
 		}
 	}
 }
@@ -89,8 +88,11 @@ func (e *editor) drehFeldWert() string {
 	return drehText(w) + " °"
 }
 
-// drehText setzt einen Winkel ohne überflüssige Nachkommastellen (höchstens zwei, ADR-0062 Punkt 2).
-func drehText(w float64) string { return strconv.FormatFloat(w, 'f', -1, 64) }
+// drehText setzt einen Winkel ohne überflüssige Nachkommastellen (höchstens zwei, ADR-0062 Punkt 2), mit dem
+// Dezimaltrenner der Sprache (deutsch „37,42“, F-1391); das Feld nimmt Komma und Punkt (canvas.DrehungAusText).
+func drehText(w float64) string {
+	return strings.Replace(strconv.FormatFloat(w, 'f', -1, 64), ".", i18n.TK("decimal separator", "."), 1)
+}
 
 // drehFeldPfeil verarbeitet Pfeil hoch/runter im Feld: ±1°, mit Umschalt ±15° (ADR-0062 Punkt 5). Eine angefangene
 // Eingabe wird erst übernommen.
@@ -109,7 +111,9 @@ func (e *editor) drehFeldPfeil(hoch, umschalt bool) {
 	if !hoch {
 		d = -d
 	}
-	e.s.DrehungStufe(d)
+	if !e.s.DrehungStufe(d) {
+		e.drehungAbgelehnt()
+	}
 }
 
 // zeichneDrehleiste zeichnet die Zeile „Rotation [−20 °] ↺ ↻ 0°“ bei y und liefert das neue y. Bei mehreren gewählten
@@ -413,46 +417,70 @@ func (e *editor) schenkelGedreht(gtx layout.Context, pts []document.Punkt, zu bo
 // zeichneUmriss zieht den geschlossenen Linienzug pts (Fensterpunkte) als Auswahlrahmen: dunkle Kontur, darauf die
 // grüne Linie (wie auswahlLinie).
 func zeichneUmriss(gtx layout.Context, pts []document.Punkt) {
-	var pfad clip.Path
-	for _, lage := range []struct {
-		breite int
-		farbe  color.NRGBA
-	}{{3, farbeAuswahlKontur}, {1, farbeAuswahl}} {
-		pfad.Begin(gtx.Ops)
-		for i, p := range pts {
-			q := f32.Pt(float32(p.X), float32(p.Y))
-			if i == 0 {
-				pfad.MoveTo(q)
-			} else {
-				pfad.LineTo(q)
-			}
-		}
-		pfad.Close()
-		paint.FillShape(gtx.Ops, lage.farbe, clip.Stroke{Path: pfad.End(), Width: float32(gtx.Dp(1) * lage.breite)}.Op())
-	}
+	umrissLinie(gtx, pts, gtx.Dp(1)*3, farbeAuswahlKontur)
+	umrissLinie(gtx, pts, gtx.Dp(1), farbeAuswahl)
 }
 
-// gedrehterRahmen zeichnet den Auswahlrahmen des gedrehten Objekts o (true) im Abstand von 2 dp; false, wenn o nicht
-// gedreht ist oder gerade als Text eingegeben wird (dann ungedreht, wie er gezeichnet ist).
-func (e *editor) gedrehterRahmen(gtx layout.Context, o document.Objekt) bool {
-	if t, ok := e.s.TextObjekt(); ok && t.ID == o.Kennung() {
-		return false
+// umrissLinie zieht den geschlossenen Linienzug pts (Fensterpunkte) in farbe mit der Breite breite (Pixel).
+func umrissLinie(gtx layout.Context, pts []document.Punkt, breite int, farbe color.NRGBA) {
+	var pfad clip.Path
+	pfad.Begin(gtx.Ops)
+	for i, p := range pts {
+		q := f32.Pt(float32(p.X), float32(p.Y))
+		if i == 0 {
+			pfad.MoveTo(q)
+		} else {
+			pfad.LineTo(q)
+		}
+	}
+	pfad.Close()
+	paint.FillShape(gtx.Ops, farbe, clip.Stroke{Path: pfad.End(), Width: float32(breite)}.Op())
+}
+
+// inEingabe meldet, ob o der Text in der laufenden Eingabe ist: Er steht dann ungedreht (ADR-0062 Nachtrag 4 Punkt 8).
+func (e *editor) inEingabe(o document.Objekt) bool {
+	t, ok := e.s.TextObjekt()
+	return ok && t.ID == o.Kennung()
+}
+
+// auswahlZiel ist das Objekt, um das Auswahl und Hervorhebung Rahmen und Griffe zeichnen: der Text in der Eingabe
+// ungedreht, wie er gezeichnet ist (document.Lokal, F-1388), sonst o.
+func (e *editor) auswahlZiel(o document.Objekt) document.Objekt {
+	if e.inEingabe(o) {
+		return document.Lokal(o)
+	}
+	return o
+}
+
+// gedrehteEcken liefert die Ecken des gedrehten Auswahlrahmens von o in Fensterpunkten, jede um rand nach außen; false,
+// wenn o nicht gedreht ist oder gerade als Text eingegeben wird (dann ungedreht, wie er gezeichnet ist).
+func (e *editor) gedrehteEcken(o document.Objekt, rand float64) ([]document.Punkt, bool) {
+	if e.inEingabe(o) {
+		return nil, false
 	}
 	ecken, ok := canvas.AuswahlUmriss(o)
 	if !ok {
-		return false
+		return nil, false
 	}
 	fe := func(p document.Punkt) document.Punkt { return e.s.Abb.ZuFenster(e.s.D.ZuAnsicht(p)) }
-	rand := float64(gtx.Dp(2))
 	pts := make([]document.Punkt, len(ecken))
 	for i, p := range ecken {
 		q := fe(p)
-		// Die Ecke um rand nach außen, entlang beider Kanten: so steht der Rahmen wie ungedreht 2 dp vom Objekt ab.
+		// Die Ecke um rand nach außen, entlang beider Kanten: so steht der Rahmen wie ungedreht rand vom Objekt ab.
 		a, b := fe(ecken[(i+len(ecken)-1)%len(ecken)]), fe(ecken[(i+1)%len(ecken)])
 		pts[i] = q.Plus(einheit(q.Minus(a)).Plus(einheit(q.Minus(b))).Mal(rand))
 	}
-	zeichneUmriss(gtx, pts)
-	return true
+	return pts, true
+}
+
+// gedrehterRahmen zeichnet den Auswahlrahmen des gedrehten Objekts o (true) im Abstand von 2 dp; false, wenn o nicht
+// gedreht ist oder gerade als Text eingegeben wird (gedrehteEcken).
+func (e *editor) gedrehterRahmen(gtx layout.Context, o document.Objekt) bool {
+	pts, ok := e.gedrehteEcken(o, float64(gtx.Dp(2)))
+	if ok {
+		zeichneUmriss(gtx, pts)
+	}
+	return ok
 }
 
 // einheit ist der Einheitsvektor in Richtung v (0 für den Nullvektor).
@@ -498,6 +526,14 @@ func (e *editor) zeichneDrehzeiger(gtx layout.Context) {
 
 // drehMeldung ist der Text der Fußzeile nach einem Drehen per Menü (der neue Winkel).
 func drehMeldung(w float64) string { return fmt.Sprintf(i18n.T("Rotation %s°"), drehText(w)) }
+
+// drehungAbgelehnt sagt in der Fußzeile, warum Menü, Kürzel, Feld oder Knöpfe nicht gedreht haben, wenn das Objekt
+// das sichtbare Bild verlassen hätte (canvas.AblehnungSichtbar, F-1384); andere Gründe zeigt das Menü grau.
+func (e *editor) drehungAbgelehnt() {
+	if e.s.Abgelehnt() == canvas.AblehnungSichtbar {
+		e.melde(i18n.T("Not rotated: the object would leave the visible image."), false)
+	}
+}
 
 // drehungMelden nennt nach einem Drehen per Menü oder Kürzel den Winkel des Objekts in der Fußzeile; Pfeil und
 // Freihand haben keinen (ihre Punkte drehen).

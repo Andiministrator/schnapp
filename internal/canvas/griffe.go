@@ -171,38 +171,18 @@ func ZieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Obje
 	return o
 }
 
-// gegenGriff ist der Griff gegenüber von art (Ecke ↔ Ecke, Seite ↔ Seite); 0 für Punktgriffe.
-func gegenGriff(art GriffArt) GriffArt {
-	return map[GriffArt]GriffArt{GriffNW: GriffSO, GriffSO: GriffNW, GriffNO: GriffSW, GriffSW: GriffNO,
-		GriffN: GriffS, GriffS: GriffN, GriffO: GriffW, GriffW: GriffO}[art]
-}
-
 // zieheGriffGedreht ist ZieheGriff an einem um dr gedrehten Objekt (ADR-0062 Punkt 5): Die Größe ändert sich im
-// ungedrehten Rahmen (der Punkt wird zurückgedreht), und danach wird das Objekt so verschoben, dass der
-// gegenüberliegende Griff im Bild stehen bleibt — mit der neuen Größe wandert die Mitte, um die es dreht. Die Spitze
-// einer Sprechblase ist ein Punkt im Original und wird direkt gesetzt.
+// ungedrehten Rahmen (der Punkt wird zurückgedreht), und danach wird das Objekt so verschoben, dass sein lokaler Rahmen
+// im Bild starr bleibt — mit der neuen Größe wandert die Mitte, um die es dreht; was der Griff nicht bewegt (die
+// Gegenecke bzw. Gegenseite), bleibt stehen. Die Spitze einer Sprechblase ist ein Punkt im Original und wird direkt
+// gesetzt.
 func zieheGriffGedreht(o document.Objekt, dr document.Drehung, art GriffArt, p document.Punkt) document.Objekt {
 	if t, ok := o.(document.Text); ok && art == GriffSpitze && t.Spitze != nil {
 		sp := p // neuer Zeiger: der alte gehört dem Stand vor dem Zug
 		t.Spitze = &sp
 		return t
 	}
-	l := document.Lokal(o)
-	// Der Ort, der stehen bleibt (lokal): der Gegengriff; beim Text die obere Ecke der Gegenseite (die Oberkante bleibt
-	// beim Umbruch stehen, die Mitte der Seite nicht). Seine lokalen Koordinaten ändert der Griff nicht, auch wenn der
-	// Rahmen beim Überziehen umklappt und der Punkt danach anders heißt.
-	fest, festDa := document.Punkt{}, false
-	if g := gegenGriff(art); g != 0 {
-		for _, gr := range Griffe(l) {
-			if gr.Art == g {
-				fest, festDa = gr.Ort, true
-			}
-		}
-		if t, ist := l.(document.Text); ist && festDa {
-			fest.Y = t.Grenzen().Min.Y
-		}
-	}
-	neuL := ZieheGriff(l, art, dr.Lokal(p))
+	neuL := ZieheGriff(document.Lokal(o), art, dr.Lokal(p))
 	neu, ok := document.MitDrehung(neuL, dr.Winkel)
 	if !ok {
 		return o
@@ -212,12 +192,12 @@ func zieheGriffGedreht(o document.Objekt, dr document.Drehung, art GriffArt, p d
 		t.Spitze = &sp
 		neu = t
 	}
-	if !festDa {
-		return neu
-	}
-	// Wo der feste Ort jetzt stünde: lokal unverändert, aber um die neue Mitte gedreht. Der Unterschied zum alten Ort im
-	// Bild ist die Verschiebung.
-	d := dr.Gedreht(fest).Minus(document.DrehungVon(neu).Gedreht(fest))
+	// Der lokale Rahmen bleibt starr: Jeder lokale Punkt soll nach der Änderung um die neue Mitte M′ dort im Bild
+	// stehen, wo er um die alte Mitte M stand. Für jeden Punkt q ist das dieselbe Verschiebung
+	// R(q−M)+M − (R(q−M′)+M′) = R(M′−M) − (M′−M) = dr.Gedreht(M′) − M′; der Gegengriff (und jede Ecke, die der Griff
+	// nicht bewegt) bleibt damit stehen (ADR-0062 Nachtrag 5 Punkt 7, F-1390).
+	m, _ := document.DrehMitte(neuL)
+	d := dr.Gedreht(m).Minus(m)
 	if t, ist := neu.(document.Text); ist && t.Spitze != nil {
 		sp := *t.Spitze // Verschiebe nähme die Spitze mit; sie bleibt
 		v := Verschiebe(t, d).(document.Text)

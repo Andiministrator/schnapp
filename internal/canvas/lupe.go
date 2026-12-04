@@ -256,7 +256,7 @@ func (s *Sitzung) SetzeVergroesserung(k float64) bool {
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

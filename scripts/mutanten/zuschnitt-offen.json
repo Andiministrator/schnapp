@@ -66,8 +66,8 @@
     "name": "ZO10 Druck übernimmt den Rahmen (Karte #422)",
     "datei": "internal/canvas/sitzung.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.textBestaetigen() // ein Druck lässt",
-    "neu": "\ts.TextBestaetigen() // ein Druck lässt"
+    "alt": "\tbestaetigt := s.textBestaetigen() // ein Druck lässt",
+    "neu": "\tbestaetigt := s.TextBestaetigen() // ein Druck lässt"
   },
   {
     "name": "ZO11 Rückgängig nimmt den Schritt davor mit (Karte #422)",

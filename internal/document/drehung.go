@@ -314,6 +314,29 @@ func MitDrehung(o Objekt, w float64) (Objekt, bool) {
 	return o, false
 }
 
+// SchildEcke ist die gedrehte obere linke Ecke des Schilds von t im Original (ohne Drehung die Ecke selbst): der Ort,
+// an dem ein gedrehter Text stehen bleibt, wenn sich sein Schild ändert (MitFesterEcke).
+func SchildEcke(t Text) Punkt { return DrehungVon(t).Gedreht(t.schild().Min) }
+
+// MitFesterEcke liefert neu so verschoben, dass die gedrehte obere linke Ecke seines Schilds dort steht, wo sie bei alt
+// stand (ADR-0062 Nachtrag 5 Punkt 2, F-1385): Die Drehmitte ist die Mitte des Schilds; wächst oder schrumpft es
+// (Texteingabe, Schriftgrad, Schrift, Schnitt, feste Breite, Schnellstil), wanderte der gedrehte Text sonst mit der
+// Mitte. Gilt nur, wenn alt und neu Texte mit demselben Winkel ≠ 0 sind, sonst ist es neu selbst. Die Spitze einer
+// Sprechblase ist ein Punkt im Original und bleibt, wo sie ist.
+func MitFesterEcke(alt, neu Objekt) Objekt {
+	a, ok := alt.(Text)
+	n, ist := neu.(Text)
+	if !ok || !ist || a.Drehung == 0 || n.Drehung != a.Drehung {
+		return neu
+	}
+	d := SchildEcke(a).Minus(SchildEcke(n))
+	if d == (Punkt{}) {
+		return neu
+	}
+	n.Ort = n.Ort.Plus(d) // Schild und Mitte wandern mit dem Ort, die Ecke also um genau d
+	return n
+}
+
 // WinkelVon liefert den gespeicherten Winkel von o (0 für Objekte ohne Winkel).
 func WinkelVon(o Objekt) float64 { return DrehungVon(o).Winkel }
 

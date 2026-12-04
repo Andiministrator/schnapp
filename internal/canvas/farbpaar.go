@@ -535,7 +535,7 @@ func (s *Sitzung) TauscheFarben() bool {
 		return true // gleiche Farben: nichts zu tauschen, kein Schritt
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

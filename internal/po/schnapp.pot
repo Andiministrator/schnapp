@@ -1294,6 +1294,11 @@ msgid "Shape"
 msgstr ""
 
 #: internal/ui/drehung.go
+msgctxt "decimal separator"
+msgid "."
+msgstr ""
+
+#: internal/ui/drehung.go
 msgid "Rotation"
 msgstr ""
 
@@ -1331,6 +1336,10 @@ msgstr ""
 
 #: internal/ui/drehung.go
 msgid "Rotation %s°"
+msgstr ""
+
+#: internal/ui/drehung.go
+msgid "Not rotated: the object would leave the visible image."
 msgstr ""
 
 #: internal/ui/drucken.go

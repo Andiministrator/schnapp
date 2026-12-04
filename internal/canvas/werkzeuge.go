@@ -302,7 +302,7 @@ func (s *Sitzung) SetzeFarbe(c color.NRGBA) bool {
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }
@@ -362,7 +362,7 @@ func (s *Sitzung) SetzeBreite(b float64) bool {
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }
@@ -901,7 +901,7 @@ func (s *Sitzung) TextBearbeiten() bool {
 	if s.D.BeginneZug(s.Auswahl) != nil {
 		return false
 	}
-	s.zug, s.textID, s.textNeu, s.spitzeStandard = zugText, s.Auswahl, false, false
+	s.zug, s.textID, s.textNeu, s.spitzeStandard, s.textVor = zugText, s.Auswahl, false, false, o
 	s.textZieht = false // nur der eben gesetzte Text wird beim Halten zum Feld (F-1300)
 	return true
 }
@@ -982,6 +982,13 @@ func (s *Sitzung) textBestaetigen() bool {
 			_ = s.D.ZugSetze(t)
 		}
 		s.spitzeStandard = false
+		if !s.textNeu && s.textVor != nil {
+			// Ein gedrehter Text stand während der Eingabe ungedreht; gedreht bleibt die Ecke seines Schilds, wo sie vor
+			// der Eingabe war (F-1385), auch wenn Inhalt, Schriftgrad oder Breite das Schild verändert haben.
+			if n := document.MitFesterEcke(s.textVor, t); !document.Gleich(n, t) {
+				_ = s.D.ZugSetze(n)
+			}
+		}
 		if s.D.BeendeZug() == nil {
 			s.waehleHaupt(s.textID) // Text der Hauptauswahl: die weiteren bleiben gewählt
 		}

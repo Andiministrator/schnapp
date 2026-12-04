@@ -31,8 +31,8 @@
     "name": "DC5 Drehgriff dreht nicht mit dem Objekt",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "return fuss.Plus(document.Pt(math.Sin(w), -math.Cos(w)).Mal(s.drehAbstandPx())), fuss, true",
-    "neu": "return fuss.Plus(document.Pt(0*w, -1).Mal(s.drehAbstandPx())), fuss, true"
+    "alt": "aussen := document.Pt(math.Sin(w), -math.Cos(w))",
+    "neu": "aussen := document.Pt(0*w, -1)"
   },
   {
     "name": "DC6 Menü dreht auch mehrere gewählte",
@@ -87,8 +87,8 @@
     "name": "DG3 gezogener Punkt nicht zurückgedreht",
     "datei": "internal/canvas/griffe.go",
     "paket": "./internal/canvas",
-    "alt": "\tneuL := ZieheGriff(l, art, dr.Lokal(p))",
-    "neu": "\tneuL := ZieheGriff(l, art, p)"
+    "alt": "\tneuL := ZieheGriff(document.Lokal(o), art, dr.Lokal(p))",
+    "neu": "\tneuL := ZieheGriff(document.Lokal(o), art, p)"
   },
   {
     "name": "DG4 Seitengriff verschiebt die Spitze",
@@ -108,8 +108,8 @@
     "name": "DS1 Drehgriff wird nie gegriffen",
     "datei": "internal/canvas/sitzung.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.beginneDrehen(p) { // Drehgriff vor den Griffen",
-    "neu": "\tif false && s.beginneDrehen(p) { // Drehgriff vor den Griffen"
+    "alt": "\tif !bestaetigt && s.beginneDrehen(p) {",
+    "neu": "\tif !bestaetigt && false && s.beginneDrehen(p) {"
   },
   {
     "name": "DS2 Größe eines gedrehten Objekts rastet ein",
@@ -246,5 +246,270 @@
     "alt": "Required: key.ModShortcut | key.ModAlt}, akt: aktDrehenLinks},",
     "neu": "Required: key.ModShortcut | key.ModAlt}, akt: aktDrehenRechts},",
     "timeout": "20m"
+  },
+  {
+    "name": "DH1 Alt als Taste rechnet den Drehzug nicht neu",
+    "datei": "internal/canvas/einrasten.go",
+    "paket": "./internal/canvas",
+    "alt": " ||\n\t\ts.zug == zugDrehen) {",
+    "neu": ") {"
+  },
+  {
+    "name": "DH2 Drehen bestätigt die Texteingabe nicht",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.zug == zugText {\n\t\ts.textBestaetigen()\n\t}\n\to, ok := s.D.Objekt(s.Auswahl)\n\tif !ok {\n\t\treturn false // ein leerer",
+    "neu": "\to, ok := s.D.Objekt(s.Auswahl)\n\tif !ok {\n\t\treturn false // ein leerer"
+  },
+  {
+    "name": "DH3 Text in der Eingabe gedreht gezeichnet",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\to = document.Lokal(o)\n\t}\n\tif p := o.Ebenenwerte().Deckkraft()",
+    "neu": "\t\t_ = t\n\t}\n\tif p := o.Ebenenwerte().Deckkraft()",
+    "timeout": "20m"
+  },
+  {
+    "name": "DH4 Drehrahmen des Texts ohne Hülle",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tr = t.Huelle()\n",
+    "neu": "\t\t_ = t\n"
+  },
+  {
+    "name": "DH5 Menü dreht eine gesperrte Ebene",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tcase !o.Ebenenwerte().Bearbeitbar():\n\t\treturn DrehGrundGesperrt",
+    "neu": "\tcase false:\n\t\treturn DrehGrundGesperrt"
+  },
+  {
+    "name": "DH6 Drehgriff auch in der Texteingabe",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug)",
+    "neu": "if s.gesperrt() || ohneGriffe(s.Werkzeug)"
+  },
+  {
+    "name": "DH7 Spitze rastet am gedrehten Objekt nicht ein",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "if document.WinkelVon(s.startObj) == 0 || s.griff == GriffSpitze {",
+    "neu": "if document.WinkelVon(s.startObj) == 0 {"
+  },
+  {
+    "name": "DH8 Regel der Seitengriffe nicht lokal",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tt, q = document.Lokal(t).(document.Text), dr.Lokal(q)\n",
+    "neu": "\t\t_ = dr\n"
+  },
+  {
+    "name": "DH9 Rohwert des Felds mit Grad (Rücktaste)",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tw, _, _ := e.s.DrehungWert()\n\t\treturn drehText(w)",
+    "neu": "\t\tw, _, _ := e.s.DrehungWert()\n\t\treturn drehText(w) + \" °\"",
+    "timeout": "20m"
+  },
+  {
+    "name": "DH10 Fußzeile nennt den Winkel beim Ziehen nicht",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif f.Dreht {",
+    "neu": "\t\tif false && f.Dreht {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DH11 gedrehter Rahmen auch in der Texteingabe",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.inEingabe(o) {\n\t\treturn nil, false\n\t}\n\tecken",
+    "neu": "\tecken",
+    "timeout": "20m"
+  },
+  {
+    "name": "DH12 Rand gedreht über der ungedrehten Hülle beschnitten",
+    "datei": "internal/ui/rand.go",
+    "paket": "./internal/ui",
+    "alt": "dr.Huelle(rz.Huelle)",
+    "neu": "rz.Huelle",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX1 Drehe prüft die Sichtbarkeit nicht",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.drehungSichtbar(o, neu) {\n\t\ts.abgelehnt = AblehnungSichtbar",
+    "neu": "\tif false {\n\t\ts.abgelehnt = AblehnungSichtbar"
+  },
+  {
+    "name": "DX2 Drehgriff prüft die Sichtbarkeit nicht",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.drehungSichtbar(s.startObj, neu) {\n\t\treturn\n\t}",
+    "neu": "\tif false {\n\t\treturn\n\t}"
+  },
+  {
+    "name": "DX3 unsichtbar Geladenes lässt sich nicht drehen",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return (nx || !ax) && (ny || !ay)",
+    "neu": "return nx && ny || false && !ax && !ay"
+  },
+  {
+    "name": "DX4 Spitze beim Drehen nicht im Bild gehalten",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tneu = s.spitzeImBild(neu)\n\tif !s.drehungSichtbar(o, neu)",
+    "neu": "\tif !s.drehungSichtbar(o, neu)"
+  },
+  {
+    "name": "DX5 Ablehnung ohne Grund",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\ts.abgelehnt = AblehnungSichtbar\n\t\treturn false\n\t}\n\tvor := s.D.Stand()",
+    "neu": "\t\treturn false\n\t}\n\tvor := s.D.Stand()"
+  },
+  {
+    "name": "DX6 alte Ablehnung bleibt beim Feld stehen",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) SetzeDrehungText(t string) bool {\n\ts.abgelehnt = AblehnungKeine\n",
+    "neu": "func (s *Sitzung) SetzeDrehungText(t string) bool {\n"
+  },
+  {
+    "name": "DX7 Menü meldet die Ablehnung nicht",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t} else {\n\t\t\t\te.drehungAbgelehnt()\n\t\t\t}\n\t\t}\n\tcase aktDrehungZuruecksetzen:",
+    "neu": "\t\t\t}\n\t\t}\n\tcase aktDrehungZuruecksetzen:",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX8 Feld meldet die Ablehnung nicht",
+    "datei": "internal/ui/farbwaehler.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif ok = e.s.SetzeDrehungText(f.text); !ok {\n\t\t\te.drehungAbgelehnt()\n\t\t}",
+    "neu": "\t\tok = e.s.SetzeDrehungText(f.text)",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX9 Ablehnung ohne Text",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "e.melde(i18n.T(\"Not rotated: the object would leave the visible image.\"), false)",
+    "neu": "_ = i18n.T(\"Not rotated: the object would leave the visible image.\")",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX10 feste Ecke verschiebt nicht",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tn.Ort = n.Ort.Plus(d) // Schild",
+    "neu": "\tn.Ort = n.Ort.Plus(d.Mal(0)) // Schild"
+  },
+  {
+    "name": "DX11 Setter ohne feste Ecke",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tneu = document.MitFesterEcke(alt, neu)\n\t}\n\treturn s.D.Ersetzen(neu)",
+    "neu": "\t\t_ = alt\n\t}\n\treturn s.D.Ersetzen(neu)"
+  },
+  {
+    "name": "DX12 mehrere ohne feste Ecke",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "append(neu, document.MitFesterEcke(o, n))",
+    "neu": "append(neu, n)"
+  },
+  {
+    "name": "DX13 Texteingabe ohne feste Ecke",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.textNeu && s.textVor != nil {",
+    "neu": "\t\tif false && s.textVor != nil {"
+  },
+  {
+    "name": "DX14 feste Ecke auch am ungedrehten Text",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if !ok || !ist || a.Drehung == 0 || n.Drehung != a.Drehung {",
+    "neu": "if !ok || !ist || n.Drehung != a.Drehung {"
+  },
+  {
+    "name": "DX15 bestätigender Druck beginnt einen Drehzug",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !bestaetigt && s.beginneDrehen(p) {",
+    "neu": "\tif (!bestaetigt || true) && s.beginneDrehen(p) {"
+  },
+  {
+    "name": "DX16 Drehzeiger ohne Folgebild",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "|| altForm != e.zeigerForm || gezeichnet",
+    "neu": "|| altForm != e.zeigerForm || gezeichnet && false",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX17 Folgebild auch ohne Bewegung",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn *a == *b\n",
+    "neu": "\treturn false\n",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX18 Auswahl in der Eingabe am gedrehten Text",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\to = e.auswahlZiel(o) // ein gedrehter Text in der Eingabe",
+    "neu": "\t// ein gedrehter Text in der Eingabe",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX19 Hervorhebung der Ebenenliste ungedreht",
+    "datei": "internal/ui/ebenen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif pts, ok := e.gedrehteEcken(o, float64(gtx.Dp(4))); ok {",
+    "neu": "\t\tif pts, ok := e.gedrehteEcken(o, float64(gtx.Dp(4))); ok && false {",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX20 Drehgriff weicht nicht aus",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.inLeinwand(griff) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "DX21 Drehgriff weicht auch aus der Fläche heraus aus",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "; s.inLeinwand(g) {",
+    "neu": "; true {"
+  },
+  {
+    "name": "DX22 Dezimaltrenner immer Punkt",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\".\", i18n.TK(\"decimal separator\", \".\"), 1)",
+    "neu": "\".\", \".\", 1)",
+    "timeout": "20m"
+  },
+  {
+    "name": "DX23 Fußzeile nennt die Hülle",
+    "datei": "internal/canvas/fusszeile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tg = gestalt(document.Lokal(o)) //",
+    "neu": "\t\t\tg = gestalt(o) //"
+  },
+  {
+    "name": "DX24 Griff am gedrehten Objekt verschiebt nicht nach",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\td := dr.Gedreht(m).Minus(m)",
+    "neu": "\td := m.Minus(m)"
   }
 ]

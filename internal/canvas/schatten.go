@@ -104,7 +104,7 @@ func (s *Sitzung) SetzeSchatten(sch document.Schatten) bool {
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

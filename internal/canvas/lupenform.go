@@ -87,7 +87,7 @@ func (s *Sitzung) SetzeLupenform(f document.Lupenform) bool {
 	}
 	neu, _ := mitForm(o, f)
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

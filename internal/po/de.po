@@ -3064,6 +3064,13 @@ msgstr "Drehung"
 msgid "Rotation %s°"
 msgstr "Drehung %s°"
 
+msgid "Not rotated: the object would leave the visible image."
+msgstr "Nicht gedreht: Das Objekt würde das sichtbare Bild verlassen."
+
+msgctxt "decimal separator"
+msgid "."
+msgstr ","
+
 msgid "Rotate 90° right"
 msgstr "Um 90° rechts drehen"
 

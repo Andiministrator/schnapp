@@ -45,7 +45,7 @@
     "name": "SQ7 Objekt wird nicht ersetzt",
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
-    "alt": "ok = s.D.Ersetzen(neu) == nil",
+    "alt": "ok = s.ersetze(neu) == nil",
     "neu": "ok = neu != nil"
   },
   {
@@ -59,8 +59,8 @@
     "name": "SQ9 gleicher Stil ergibt einen Schritt",
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
-    "alt": "\tif document.Gleich(neu, o) {\n\t\treturn false\n\t}\n\tvor := s.D.Stand()\n\tok = s.D.Ersetzen",
-    "neu": "\tvor := s.D.Stand()\n\tok = s.D.Ersetzen"
+    "alt": "\tif document.Gleich(neu, o) {\n\t\treturn false\n\t}\n\tvor := s.D.Stand()\n\tok = s.ersetze",
+    "neu": "\tvor := s.D.Stand()\n\tok = s.ersetze"
   },
   {
     "name": "SQ10 Grenze eigener Stile beim Laden",

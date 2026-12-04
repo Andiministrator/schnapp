@@ -531,12 +531,16 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) {
 			if e.s.Drehe(delta) {
 				e.drehungMelden()
+			} else {
+				e.drehungAbgelehnt()
 			}
 		}
 	case aktDrehungZuruecksetzen:
 		return func(layout.Context) {
 			if e.s.DrehungZuruecksetzen() {
 				e.drehungMelden()
+			} else {
+				e.drehungAbgelehnt()
 			}
 		}
 	case aktDoppeln:

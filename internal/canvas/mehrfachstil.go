@@ -240,8 +240,8 @@ func werkzeugeVon(os []document.Objekt) []Werkzeug {
 func (s *Sitzung) setzeMehrere(aendere func(document.Objekt) (document.Objekt, bool), merke func(Werkzeug)) bool {
 	var alt, neu []document.Objekt
 	for _, o := range s.gewaehlteObjekte() {
-		if n, ok := aendere(o); ok {
-			alt, neu = append(alt, o), append(neu, n)
+		if n, ok := aendere(o); ok { // ein gedrehter Text bleibt an Ort und Stelle (F-1385)
+			alt, neu = append(alt, o), append(neu, document.MitFesterEcke(o, n))
 		}
 	}
 	if merke != nil {

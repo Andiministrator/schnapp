@@ -2037,7 +2037,7 @@ func (e *editor) merkeZeiger(pe pointer.Event) bool {
 		return image.Point{}, false
 	}
 	altOrt, altDa := zeigt()
-	altForm := e.zeigerForm
+	altForm, altFenster := e.zeigerForm, e.zeigerFenster
 	if pe.Kind == pointer.Leave {
 		e.zeigerFenster = nil
 	} else {
@@ -2046,7 +2046,18 @@ func (e *editor) merkeZeiger(pe pointer.Event) bool {
 	}
 	ort, da := zeigt()
 	e.zeigerForm = e.s.Zeiger(e.zeigerFenster)
-	return altDa != da || altOrt != ort || altForm != e.zeigerForm
+	// Den Drehzeiger zeichnet der Editor selbst am Fensterort (zeichneDrehzeiger): Jede Bewegung braucht dann ein
+	// Folgebild, auch wenn Bildpixel und Form gleich bleiben (F-1387).
+	gezeichnet := e.zeigerForm == canvas.ZeigerDrehen && !gleicherOrt(altFenster, e.zeigerFenster)
+	return altDa != da || altOrt != ort || altForm != e.zeigerForm || gezeichnet
+}
+
+// gleicherOrt meldet, ob zwei Zeigerorte gleich sind (nil: kein Zeiger).
+func gleicherOrt(a, b *document.Punkt) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }
 
 // zeichneObjekte zeichnet in Ansichtskoordinaten (die Affine-Abbildung liegt schon auf dem Stapel). Schrift in
@@ -2872,6 +2883,7 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 	if !ok || o.Ebenenwerte().Ausgeblendet { // Ausgeblendetes zeigt keinen Rahmen (ADR-0032 Punkt 4)
 		return
 	}
+	o = e.auswahlZiel(o) // ein gedrehter Text in der Eingabe: Rahmen und Griffe am ungedreht gezeichneten (F-1388)
 	if !e.gedrehterRahmen(gtx, o) {
 		for _, g := range auswahlRechtecke(o) {
 			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()

@@ -166,7 +166,9 @@ func (e *editor) feldUebernehmen(f *eingabe) {
 	case &e.ebenen.deck:
 		ok = e.s.SetzeEbenenDeckkraftText(f.text)
 	case &e.drehL.feld:
-		ok = e.s.SetzeDrehungText(f.text)
+		if ok = e.s.SetzeDrehungText(f.text); !ok {
+			e.drehungAbgelehnt()
+		}
 	case &e.seite.fw.hex:
 		ok = e.s.SetzeHex(f.text)
 	default:

@@ -71,6 +71,9 @@ func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
 		}
 	}
 	if g, ok := s.auswahlRahmen(); ok {
+		if o, ein := s.D.Objekt(s.Auswahl); ein && s.AnzahlGewaehlt() == 1 && document.WinkelVon(o) != 0 {
+			g = gestalt(document.Lokal(o)) // ein gedrehtes Objekt: seine eigene Größe, nicht die Hülle (F-1391)
+		}
 		w, dreht := s.DrehWinkel()
 		f = append(f, FussFeld{Art: FeldAuswahl, Groesse: image.Pt(int(math.Round(g.Max.X-g.Min.X)),
 			int(math.Round(g.Max.Y-g.Min.Y))), Dreht: dreht, Drehung: w})

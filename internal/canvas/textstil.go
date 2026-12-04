@@ -115,7 +115,7 @@ func (s *Sitzung) textAendern(werkzeug func(*Stil), text func(*document.Text)) b
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

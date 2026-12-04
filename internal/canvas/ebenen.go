@@ -158,7 +158,7 @@ func (s *Sitzung) aendereEbene(id int, f func(document.Ebene) document.Ebene) bo
 		return false
 	}
 	vor := s.D.Stand()
-	if s.D.Ersetzen(document.MitEbene(o, neu)) != nil {
+	if s.ersetze(document.MitEbene(o, neu)) != nil {
 		return false
 	}
 	s.merkeAenderung(vor)

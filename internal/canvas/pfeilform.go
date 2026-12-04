@@ -68,7 +68,7 @@ func (s *Sitzung) setzePfeilform(aendere func(*document.Pfeil), stil func(*Stil)
 		return false
 	}
 	vor := s.D.Stand()
-	ok = s.D.Ersetzen(neu) == nil
+	ok = s.ersetze(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
 }

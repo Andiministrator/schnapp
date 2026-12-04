@@ -78,8 +78,11 @@ func (s *Sitzung) DrehenGrund() DrehGrund {
 }
 
 // Drehe dreht das gewählte Objekt um delta Grad im Uhrzeigersinn (Menü: ±90°), ein Rückgängig-Schritt: Objekte mit
-// Winkel um ihre Mitte, Pfeil und Freihand über ihre Punkte (document.DreheUm).
+// Winkel um ihre Mitte, Pfeil und Freihand über ihre Punkte (document.DreheUm). Verließe das Objekt dabei das
+// sichtbare Bild, geschieht nichts (Abgelehnt: AblehnungSichtbar, F-1384); die Spitze einer Sprechblase bleibt im
+// sichtbaren Bild (spitzeImBild).
 func (s *Sitzung) Drehe(delta float64) bool {
+	s.abgelehnt = AblehnungKeine
 	if s.DrehenGrund() != DrehGrundKeiner {
 		return false
 	}
@@ -94,10 +97,25 @@ func (s *Sitzung) Drehe(delta float64) bool {
 	if !ok {
 		return false
 	}
+	neu = s.spitzeImBild(neu)
+	if !s.drehungSichtbar(o, neu) {
+		s.abgelehnt = AblehnungSichtbar
+		return false
+	}
 	vor := s.D.Stand()
 	ok = s.D.Ersetzen(neu) == nil
 	s.merkeAenderung(vor)
 	return ok
+}
+
+// ersetze setzt neu als einen Rückgängig-Schritt an die Stelle des Objekts mit derselben Kennung (Dokument.Ersetzen);
+// ein gedrehter Text bleibt dabei an Ort und Stelle (document.MitFesterEcke, F-1385). Alle Setter, die ein einzelnes
+// Objekt ändern, gehen hierüber; mehrere über setzeMehrere, die Texteingabe beim Bestätigen (textBestaetigen).
+func (s *Sitzung) ersetze(neu document.Objekt) error {
+	if alt, ok := s.D.Objekt(neu.Kennung()); ok {
+		neu = document.MitFesterEcke(alt, neu)
+	}
+	return s.D.Ersetzen(neu)
 }
 
 // DrehungWert ist der Winkel des gewählten Objekts für die Leiste; gemischt, wenn mehrere Objekte mit Winkel gewählt
@@ -141,6 +159,7 @@ func (s *Sitzung) KannDrehungSetzen() bool {
 // SetzeDrehung setzt den Winkel des gewählten Objekts auf w (normiert), ein Rückgängig-Schritt; die Spitze einer
 // Sprechblase wandert mit. Ohne Änderung kein Schritt (true).
 func (s *Sitzung) SetzeDrehung(w float64) bool {
+	s.abgelehnt = AblehnungKeine // eine alte Ablehnung gilt nicht diesem Aufruf
 	if !s.KannDrehungSetzen() || math.IsNaN(w) || math.IsInf(w, 0) {
 		return false
 	}
@@ -154,6 +173,7 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 
 // SetzeDrehungText übernimmt den Text des Felds „Rotation“: eine Zahl in Grad, Komma oder Punkt, „°“ erlaubt.
 func (s *Sitzung) SetzeDrehungText(t string) bool {
+	s.abgelehnt = AblehnungKeine
 	w, ok := DrehungAusText(t)
 	return ok && s.SetzeDrehung(w)
 }
@@ -172,6 +192,7 @@ func DrehungAusText(t string) (float64, bool) {
 // DrehungStufe dreht das gewählte Objekt mit Winkel um delta (Pfeiltasten im Feld: ±1°, mit Umschalt ±15°; Knöpfe
 // ±90°).
 func (s *Sitzung) DrehungStufe(delta float64) bool {
+	s.abgelehnt = AblehnungKeine
 	return s.KannDrehungSetzen() && s.Drehe(delta)
 }
 
@@ -183,6 +204,7 @@ func (s *Sitzung) KannDrehungZuruecksetzen() bool {
 
 // DrehungZuruecksetzen setzt den Winkel des gewählten Objekts auf 0, ein Rückgängig-Schritt.
 func (s *Sitzung) DrehungZuruecksetzen() bool {
+	s.abgelehnt = AblehnungKeine
 	return s.KannDrehungZuruecksetzen() && s.SetzeDrehung(0)
 }
 
@@ -221,16 +243,35 @@ func AuswahlUmriss(o document.Objekt) ([]document.Punkt, bool) {
 }
 
 // Drehgriff liefert den Ort des Drehgriffs und den Fuß seiner Linie (Mitte der Oberkante des gedrehten
-// Auswahlrahmens) in Fensterpunkten; false, wenn kein Objekt einen Drehgriff zeigt (drehgriffObjekt).
+// Auswahlrahmens) in Fensterpunkten; false, wenn kein Objekt einen Drehgriff zeigt (drehgriffObjekt). Läge er
+// außerhalb der Leinwandfläche (Fenster der Sitzung), steht er gegenüber unter der Mitte der Unterkante (F-1389);
+// Zeichnen, Treffer und Zeiger nehmen alle diese Lage.
 func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
 	o, ok := s.drehgriffObjekt()
 	if !ok {
 		return griff, fuss, false
 	}
 	r, dr := drehRahmen(o)
-	fuss = s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt((r.Min.X+r.Max.X)/2, r.Min.Y))))
 	w := dr.Winkel * math.Pi / 180
-	return fuss.Plus(document.Pt(math.Sin(w), -math.Cos(w)).Mal(s.drehAbstandPx())), fuss, true
+	aussen := document.Pt(math.Sin(w), -math.Cos(w)) // nach außen über der Oberkante, gedreht
+	mx := (r.Min.X + r.Max.X) / 2
+	fuss = s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Min.Y))))
+	griff = fuss.Plus(aussen.Mal(s.drehAbstandPx()))
+	if !s.inLeinwand(griff) {
+		unten := s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Max.Y))))
+		if g := unten.Minus(aussen.Mal(s.drehAbstandPx())); s.inLeinwand(g) {
+			return g, unten, true
+		}
+	}
+	return griff, fuss, true
+}
+
+// inLeinwand meldet, ob der Fensterpunkt p in der Leinwandfläche liegt (SetzeFenster); ohne bekannte Fläche immer.
+func (s *Sitzung) inLeinwand(p document.Punkt) bool {
+	if s.fenster.X <= 0 || s.fenster.Y <= 0 {
+		return true
+	}
+	return p.X >= 0 && p.Y >= 0 && p.X <= float64(s.fenster.X) && p.Y <= float64(s.fenster.Y)
 }
 
 // drehgriffTrifft meldet, ob der Fensterpunkt p den Drehgriff trifft.
@@ -278,16 +319,46 @@ func (s *Sitzung) drehRasten(w float64) float64 {
 }
 
 // zieheDrehung führt den Zug am Drehgriff zum Fensterpunkt p: Winkel beim Druck plus der überstrichene Winkel um die
-// Mitte, eingerastet; das Objekt vom Zugbeginn wird gedreht (die Spitze einer Sprechblase wandert mit).
+// Mitte, eingerastet; das Objekt vom Zugbeginn wird gedreht (die Spitze einer Sprechblase wandert mit, im sichtbaren
+// Bild gehalten). Verließe es das sichtbare Bild, bleibt der letzte gültige Winkel stehen (F-1384).
 func (s *Sitzung) zieheDrehung(p document.Punkt) {
 	w0 := document.WinkelVon(s.startObj)
 	w := document.NormDrehung(s.drehRasten(w0 + winkelUm(p, s.drehMitteFenster(s.startObj)) - s.drehStart))
-	s.drehWinkel = w
 	neu := s.startObj
 	if d := w - w0; d != 0 {
 		neu, _ = document.DreheUm(s.startObj, d)
+		neu = s.spitzeImBild(neu)
 	}
+	if !s.drehungSichtbar(s.startObj, neu) {
+		return
+	}
+	s.drehWinkel = w
 	_ = s.D.ZugSetze(neu)
+}
+
+// drehungSichtbar meldet, ob neu (gedreht aus alt) im sichtbaren Bild bleibt (Regel MinSichtbar, F-160, F-1384): Jede
+// Achse, auf der alt sichtbar war, muss es auch danach sein. Ein Objekt, das schon unsichtbar geladen wurde, lässt sich
+// so weiter drehen (wie begrenzeSichtbar beim Verschieben).
+func (s *Sitzung) drehungSichtbar(alt, neu document.Objekt) bool {
+	ax, ay := s.sichtbarIn(alt)
+	nx, ny := s.sichtbarIn(neu)
+	return (nx || !ax) && (ny || !ay)
+}
+
+// spitzeImBild hält die Spitze einer gedrehten Sprechblase im sichtbaren Bild wie der Griff der Spitze (Ziehen in
+// sitzung.go): Sonst wanderte sie beim Drehen um die Mitte des Schilds aus dem Bild und wäre nicht mehr zu greifen
+// (F-1384). Eine Spitze im Bild bleibt unverändert.
+func (s *Sitzung) spitzeImBild(o document.Objekt) document.Objekt {
+	t, ok := o.(document.Text)
+	if !ok || t.Spitze == nil {
+		return o
+	}
+	sp := s.D.ZuOriginal(s.klemmeAnsicht(s.D.ZuAnsicht(*t.Spitze)))
+	if sp.Minus(*t.Spitze).Laenge() < 1e-6 {
+		return o
+	}
+	t.Spitze = &sp // neuer Zeiger: der alte gehört dem Stand davor
+	return t
 }
 
 // DrehWinkel liefert während des Ziehens am Drehgriff den Winkel (Fußzeile); false sonst.
