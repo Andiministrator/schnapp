@@ -14,6 +14,7 @@ import (
 	"image/color"
 	"image/png"
 	"math"
+	"slices"
 	"time"
 
 	"gioui.org/f32"
@@ -374,7 +375,7 @@ func (e *editor) zeichneBereich(gtx layout.Context) {
 	r := document.R(a, c)
 	var pts []f32.Point
 	if b.Form == canvas.BereichLasso { // Linienzug in Fensterpunkten, geschlossen (Teil b)
-		for _, q := range append(b.Punkte, b.Punkte[0]) {
+		for _, q := range append(slices.Clip(b.Punkte), b.Punkte[0]) { // Clip: nie in fremde Kapazität (Kritik #325 b, B-3)
 			f := e.s.Abb.ZuFenster(q)
 			pts = append(pts, f32.Pt(float32(f.X), float32(f.Y)))
 		}

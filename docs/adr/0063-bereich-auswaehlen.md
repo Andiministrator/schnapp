@@ -228,3 +228,20 @@ und `internal/fileformat/flaeche.go` (Format 12). Was die Entscheidung offen lie
 10. **Übersicht F1:** keine neue Taste, keine neue Zeile.
 11. Mutanten `scripts/mutanten/bereich.json` (BR47–BR78, BU35–BU42) und `scripts/mutanten/bereich-form.json` (FS1–FS29,
     [S]-Pfad), Sichtprobe `scripts/drehbuecher/bereich-b-325.txt`.
+
+## Nachtrag 5 (04.12.2026): Nach der Kritik an Teil b (F-1418 bis F-1420)
+
+1. **Form an der Naht (F-1418, Kritik B-1):** Lag die rechte oder untere Kante einer Ellipse oder eines Lassos genau
+   auf einer Naht, schwärzte Schnapp den verborgenen Streifen dahinter mit (Lasso über eine Kante auf der Naht,
+   Ellipse über den Überstand des umschriebenen Vielecks). `nahtEinfuegen` entscheidet bei einer Kante, die auf der
+   Naht entlangläuft, nach dem anderen Nachbarn; das umschriebene Vieleck der Ellipse wird auf ihren Rahmen
+   beschnitten, nach außen auf Hundertstel gerundet (Schwaerzen rundet die Form auf Hundertstel; ohne die Rundung
+   fiele eine Pixelmitte knapp hinter der Kante heraus). Reicht die Form über die Naht, gehört der Streifen weiter
+   dazu (F-1412).
+2. **Tests (F-1419, Kritik B-2):** Halbe Lagen und überlappende Schlingen (`TestVieleckHalbeLagen`), Rückfall des
+   Mittels bei Formen ganz im Streifen, Ersatzmittel des Weichzeichnens, Zufallsprobe über Nähte, Zuschnitt und Rand
+   (`TestZufallFormDeckt`, 400 Fälle). Mutanten FS30–FS34. Der Ersatzzweig des Weichzeichnens ist im Test nicht
+   erreichbar (auch ein einzelnes Pixel bei σ = 64 behält Gewicht); er bleibt als Absicherung, sein Mutant (Kritik
+   M5) gilt als gleichwertig.
+3. **Fremde Kapazität (F-1420, Kritik B-3):** `zeichneBereich` hängt den Schlusspunkt an eine Kopie ohne freie
+   Kapazität an (`slices.Clip`).

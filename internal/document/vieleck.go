@@ -148,7 +148,13 @@ func EllipsenVieleck(r Rechteck) []Punkt {
 		t := 2 * math.Pi * float64(i) / float64(n)
 		pts[i] = Pt(cx+ax*math.Cos(t), cy+ay*math.Sin(t))
 	}
-	return pts
+	// Auf den Rahmen beschnitten: Das umschriebene Vieleck ragt an den Scheiteln über r hinaus; liegt eine Kante von r
+	// auf einer Naht, reichte es sonst über sie und nähme den verborgenen Streifen mit (Kritik #325 Teil b, F-1418).
+	// Jede Pixelmitte in der Ellipse liegt in r, die Deckung bleibt. Nach außen auf Hundertstel gerundet, weil Schwaerzen
+	// die Form auf Hundertstel rundet: sonst fiele eine Kante knapp hinter einer Pixelmitte vor sie.
+	ab := func(v float64) float64 { return math.Floor(v*100) / 100 }
+	auf := func(v float64) float64 { return math.Ceil(v*100) / 100 }
+	return clipVieleck(pts, Rechteck{Min: Pt(ab(r.Min.X), ab(r.Min.Y)), Max: Pt(auf(r.Max.X), auf(r.Max.Y))})
 }
 
 // VieleckZuOriginal rechnet das geschlossene Vieleck pts der Ansicht ins Original um (ADR-0063 Nachtrag 4). Die
@@ -193,9 +199,16 @@ func nahtEinfuegen(pts []Punkt, m abbildung, zeilen bool) []Punkt {
 		return v + float64(m.von) + float64(m.kum[k])
 	}
 	rechts := m.zuOriginal // auf der Naht: nach dem Streifen
-	// bild ist die Abbildung eines Punkts auf der Seite, von der die Kante kommt bzw. zu der sie geht.
-	bild := func(v, nach float64) float64 {
-		if nach < v {
+	// bild ist die Abbildung eines Punkts auf der Seite, von der die Kante kommt bzw. zu der sie geht (nach). Läuft die
+	// Kante auf der Naht entlang (nach == v), entscheidet der andere Nachbar (sonst): Ein Vieleck, das links an der
+	// Naht endet, bleibt vor dem Streifen und nimmt ihn nicht mit (F-1418).
+	bild := func(v, nach, sonst float64) float64 {
+		switch {
+		case nach < v:
+			return links(v)
+		case nach > v:
+			return rechts(v)
+		case sonst < v:
 			return links(v)
 		}
 		return rechts(v)
@@ -213,7 +226,7 @@ func nahtEinfuegen(pts []Punkt, m abbildung, zeilen bool) []Punkt {
 		vor, p, nach := pts[(i+n-1)%n], pts[i], pts[(i+1)%n]
 		v := wert(p)
 		// Ankunft aus Richtung vor, Abfahrt in Richtung nach: liegt p auf einer Naht, unterscheiden sich beide.
-		an, ab := bild(v, wert(vor)), bild(v, wert(nach))
+		an, ab := bild(v, wert(vor), wert(nach)), bild(v, wert(nach), wert(vor))
 		aus = append(aus, setze(p, an))
 		if ab != an {
 			aus = append(aus, setze(p, ab))

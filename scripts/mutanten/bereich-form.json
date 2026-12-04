@@ -201,5 +201,40 @@
     "paket": "./internal/rescue",
     "alt": "\t\t\tif len(s.Form)%2 != 0 || len(s.Form) > 2*document.MaxFormPunkte {",
     "neu": "\t\t\tif len(s.Form) > 2*document.MaxFormPunkte {"
+  },
+  {
+    "name": "FS30 Kante endet halboffen falsch (Kritik B-2, M1)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tif k.y1 <= yc {",
+    "neu": "\t\t\tif k.y1 < yc {"
+  },
+  {
+    "name": "FS31 Rückfall-Mittel im Streifen ohne Summe (Kritik B-2, M6)",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/document",
+    "alt": "\t\tsum, n = alle, nAlle",
+    "neu": "\t\tn = nAlle"
+  },
+  {
+    "name": "FS32 Kante auf der Naht nimmt den Streifen mit (F-1418)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tcase sonst < v:\n\t\t\treturn links(v)\n",
+    "neu": ""
+  },
+  {
+    "name": "FS33 Ellipse über den Rahmen hinaus (F-1418)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn clipVieleck(pts, Rechteck{Min: Pt(ab(r.Min.X), ab(r.Min.Y)), Max: Pt(auf(r.Max.X), auf(r.Max.Y))})",
+    "neu": "\t_, _ = ab, auf\n\treturn pts"
+  },
+  {
+    "name": "FS34 Ellipse auf den Rahmen ohne Rundung nach außen (F-1418)",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn clipVieleck(pts, Rechteck{Min: Pt(ab(r.Min.X), ab(r.Min.Y)), Max: Pt(auf(r.Max.X), auf(r.Max.Y))})",
+    "neu": "\t_, _ = ab, auf\n\treturn clipVieleck(pts, r)"
   }
 ]
