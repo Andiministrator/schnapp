@@ -1,0 +1,58 @@
+[
+  {
+    "name": "SV1 ersetze prüft die Sichtbarkeit nicht (F-1395)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.bleibtSichtbar(alt, neu) {\n\t\t\treturn errNichtSichtbar\n\t\t}",
+    "neu": "\t\tif false && !s.bleibtSichtbar(alt, neu) {\n\t\t\treturn errNichtSichtbar\n\t\t}"
+  },
+  {
+    "name": "SV2 mehrere ohne Sichtbarkeitsprüfung (F-1395)",
+    "datei": "internal/canvas/mehrfachstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.bleibtSichtbar(alt[i], neu[i]) {",
+    "neu": "\t\tif false && !s.bleibtSichtbar(alt[i], neu[i]) {"
+  },
+  {
+    "name": "SV3 Eingabe ohne Sichtbarkeitsprüfung (F-1395)",
+    "datei": "internal/canvas/textstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.bleibtSichtbar(t, document.MitFesterEcke(t, neu)) {",
+    "neu": "\t\tif false && !s.bleibtSichtbar(t, document.MitFesterEcke(t, neu)) {"
+  },
+  {
+    "name": "SV4 Ablehnung zählt nicht (F-1395)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.setterAbgelehnt++\n",
+    "neu": "\n"
+  },
+  {
+    "name": "SV5 Ablehnung ohne Grund (F-1395)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.abgelehnt = AblehnungSichtbar\n\ts.setterAbgelehnt++",
+    "neu": "\ts.setterAbgelehnt++"
+  },
+  {
+    "name": "SV6 Unsichtbares bleibt nicht setzbar (F-1395)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.drehungSichtbar(alt, neu) {\n\t\treturn true\n\t}",
+    "neu": "\tif nx, ny := s.sichtbarIn(neu); nx && ny {\n\t\treturn true\n\t}"
+  },
+  {
+    "name": "SV7 Fußzeile meldet die Ablehnung nicht (F-1395)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.melde(i18n.T(\"Not done: an object would leave the visible image.\"), false)\n\treturn true",
+    "neu": "\treturn true"
+  },
+  {
+    "name": "SV8 dieselbe Ablehnung wird wiederholt gemeldet (F-1395)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\te.setterAbgelehnt = n\n",
+    "neu": "\n"
+  }
+]

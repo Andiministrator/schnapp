@@ -244,6 +244,11 @@ func (s *Sitzung) setzeMehrere(aendere func(document.Objekt) (document.Objekt, b
 			alt, neu = append(alt, o), append(neu, document.MitFesterEcke(o, n))
 		}
 	}
+	for i := range neu { // keins verlässt das sichtbare Bild, sonst geschieht nichts (F-1395)
+		if !s.bleibtSichtbar(alt[i], neu[i]) {
+			return false
+		}
+	}
 	if merke != nil {
 		merkeWerkzeuge(alt, merke)
 	}

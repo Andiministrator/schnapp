@@ -113,6 +113,9 @@ type Sitzung struct {
 	leertaste bool      // Leertaste gehalten: ein Druck verschiebt die Ansicht (ADR-0039 Nachtrag 1, SetzeLeertaste)
 	lupenTeil LupenTeil // beim Verschieben einer Lupe: Quelle, Ziel oder beide (ADR-0033 Punkt 8)
 	abgelehnt Ablehnung
+	// setterAbgelehnt zählt Setter der Leiste, die abgelehnt wurden, weil ein Objekt das sichtbare Bild verlassen hätte
+	// (F-1395); die Oberfläche meldet jede neue Ablehnung (SetterAbgelehnt).
+	setterAbgelehnt uint64
 
 	// Farbwahl (ADR-0021 Nachtrag 9, farbwahl.go)
 	hsv          HSV  // gemerkter Farbton der Fläche

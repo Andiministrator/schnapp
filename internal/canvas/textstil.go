@@ -111,6 +111,10 @@ func (s *Sitzung) textAendern(werkzeug func(*Stil), text func(*document.Text)) b
 		return false
 	}
 	if eingabe {
+		// Auch in der Eingabe hält eine Stiländerung den Text im sichtbaren Bild (F-1395); Tippen selbst prüft nicht.
+		if !s.bleibtSichtbar(t, document.MitFesterEcke(t, neu)) {
+			return false
+		}
 		_ = s.zugSetzeText(neu)
 		return false
 	}

@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"errors"
 	"math"
 	"strconv"
 	"strings"
@@ -189,9 +190,31 @@ func (s *Sitzung) ersetzeDrehung(neu []document.Objekt) bool {
 func (s *Sitzung) ersetze(neu document.Objekt) error {
 	if alt, ok := s.D.Objekt(neu.Kennung()); ok {
 		neu = document.MitFesterEcke(alt, neu)
+		if !s.bleibtSichtbar(alt, neu) {
+			return errNichtSichtbar
+		}
 	}
 	return s.D.Ersetzen(neu)
 }
+
+// errNichtSichtbar: Ein Setter hätte ein Objekt ganz aus dem sichtbaren Bild gebracht (F-1395).
+var errNichtSichtbar = errors.New("canvas: das Objekt verließe das sichtbare Bild")
+
+// bleibtSichtbar hält für Setter der Leiste (Schrift, Schriftgrad, feste Breite, Strich, Form …) dieselbe Regel wie
+// für Verschieben, Griffe und Drehen (MinSichtbar, F-160, F-1384): Wer im sichtbaren Bild war, bleibt es. Sonst
+// merkt es die Ablehnung (AblehnungSichtbar, SetterAbgelehnt) und liefert false (F-1395, ADR-0062 Nachtrag 8).
+func (s *Sitzung) bleibtSichtbar(alt, neu document.Objekt) bool {
+	if s.drehungSichtbar(alt, neu) {
+		return true
+	}
+	s.abgelehnt = AblehnungSichtbar
+	s.setterAbgelehnt++
+	return false
+}
+
+// SetterAbgelehnt zählt die Setter, die abgelehnt wurden, weil ein Objekt das sichtbare Bild verlassen hätte; die
+// Oberfläche meldet, wenn die Zahl wächst (F-1395).
+func (s *Sitzung) SetterAbgelehnt() uint64 { return s.setterAbgelehnt }
 
 // zugSetzeText setzt den Stand des Texts in der laufenden Eingabe (Zug des Dokuments): Ein gedrehter Text behält
 // dabei die gedrehte Ecke seines Schilds (document.MitFesterEcke gegen den Stand davor), schon beim Tippen und bei

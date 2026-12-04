@@ -383,8 +383,8 @@
     "name": "DX11 Setter ohne feste Ecke",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tneu = document.MitFesterEcke(alt, neu)\n\t}\n\treturn s.D.Ersetzen(neu)",
-    "neu": "\t\t_ = alt\n\t}\n\treturn s.D.Ersetzen(neu)"
+    "alt": "\t\tneu = document.MitFesterEcke(alt, neu)\n\t\tif !s.bleibtSichtbar(alt, neu) {",
+    "neu": "\t\t_ = alt\n\t\tif !s.bleibtSichtbar(alt, neu) {"
   },
   {
     "name": "DX12 mehrere ohne feste Ecke",
@@ -605,8 +605,8 @@
     "name": "DI3 Schriftgrad in der Eingabe ohne feste Ecke",
     "datei": "internal/canvas/textstil.go",
     "paket": "./internal/canvas",
-    "alt": "\tif eingabe {\n\t\t_ = s.zugSetzeText(neu)",
-    "neu": "\tif eingabe {\n\t\t_ = s.D.ZugSetze(neu)"
+    "alt": "\t\t_ = s.zugSetzeText(neu)\n\t\treturn false",
+    "neu": "\t\t_ = s.D.ZugSetze(neu)\n\t\treturn false"
   },
   {
     "name": "DI4 Text in der Eingabe ungedreht gezeichnet",

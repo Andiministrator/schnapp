@@ -108,8 +108,8 @@
     "name": "T190-16 Wahl in der Eingabe wird eigener Schritt",
     "datei": "internal/canvas/textstil.go",
     "paket": "./internal/canvas",
-    "alt": "\tif eingabe {\n\t\t_ = s.zugSetzeText(neu)\n\t\treturn false\n\t}",
-    "neu": "\tif eingabe {\n\t\ts.TextBestaetigen()\n\t\tt = neu\n\t}"
+    "alt": "\t\t_ = s.zugSetzeText(neu)\n\t\treturn false\n\t}",
+    "neu": "\t\ts.TextBestaetigen()\n\t\tt = neu\n\t}"
   },
   {
     "name": "T190-17 Buchstaben bei offener Liste wirken als Kürzel",

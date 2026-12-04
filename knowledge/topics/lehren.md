@@ -2143,3 +2143,22 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
   deshalb im Prompt „HOME nicht umsetzen“ bzw. `GOMODCACHE` vor dem Umsetzen und `GOPROXY=off`.
 - **Fable-Limit**: Ein Fable-Lauf brach am 5-Stunden-Nutzungslimit ab (Kritik #324 Teil b). Der Agent behält seinen Stand;
   nach dem Zurücksetzen per `SendMessage` fortsetzen statt neu starten.
+
+## Verify-Nacharbeit Bereich, Setter-Sichtbarkeit (04.12.2026 vormittags, Sprint 14, Karten #325, #435, F-1404, F-1411 bis F-1414, F-1395)
+
+- **Vor jedem Commit der volle Lauf, nicht nur die berührten Pakete.** 8a85693b ging mit `go test ./internal/canvas
+  ./internal/ui` hinaus; der volle Lauf fand danach zwei Fehler: `TestRepoRegelnSPDXUndTestnamen` (`cmd/schnapp`)
+  verbietet Testdateien, die nach dem Arbeitsschritt heißen (`…_verify_test.go`, `…_kritik_test.go`), und
+  `TestVorlage` (`internal/i18n`) scheitert, sobald sich die Zeile eines Oberflächentexts verschiebt — auch ohne neuen
+  Text. Testdateien nach dem Gegenstand benennen (`bereich_eintrag_test.go`).
+- **Ein Merker „letzte Handlung“ hält keine Regel „bei diesem Stand“.** Liegt eine andere Handlung dazwischen und wird
+  zurückgenommen, kehrt der Stand zurück, der Merker nicht. Je Eintrag den Stand merken und eine kleine Liste führen
+  (F-1413).
+- **Ersatzhandlungen merken, was geschah, und was gewollt war** (zu schmal: Schwärzen statt Verpixeln, F-1411) — sonst
+  sperrt die Wiederholsperre das Falsche.
+- **Eine Regel für Zeigerwege gehört an die gemeinsame Ersetzung, nicht an jeden Setter** (F-1395): `ersetze` und
+  `setzeMehrere` sind die zwei Engstellen aller Leisten-Setter; Meldung über einen Zähler, den der Editor einmal nach
+  dem Ereignis abholt, statt an jedem Aufrufer.
+- **Ein eingefügter Prüfblock bricht fremde Mutanten-Muster**, die die Nachbarzeilen wörtlich tragen (DX11, DI3,
+  T190-16; BR39–BR41 gleich zweimal). Trockenlauf nach jeder Änderung an einer viel gemuteten Stelle; ein Mutant, der
+  eine Variable unbenutzt lässt, baut nicht (FEHLER statt ROT).

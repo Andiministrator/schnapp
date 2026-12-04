@@ -379,3 +379,20 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
 5. **Mehrere** (F-1402, Verify V-2): `zieheMehrere` mischt die Begrenzung je Achse über alle gewählten; diese gemischte
    Verschiebung prüft es für jedes gedrehte Objekt als Ganzes (`gedrehteSichtbar`) und nimmt sie sonst gemeinsam
    zurück.
+
+## Nachtrag 8 (04.12.2026, Karte #435): Setter der Leiste halten MinSichtbar (F-1395)
+
+1. **Entscheidung:** Die Regel F-160 („wer im sichtbaren Bild ist, bleibt es um mindestens `MinSichtbar`“) gilt nicht
+   nur für Zeigerwege und Drehen, sondern für jeden Setter der Leiste, der ein Objekt ersetzt: Schrift, Schriftgrad,
+   feste Breite, Strich, Strichart, Spitzen, Formen, Rand, Schatten, Schnellstil. Sonst ließ ein kleinerer
+   Schriftgrad einen Text am Bildrand ganz verschwinden (gedreht wie ungedreht), und er war nur noch über die
+   Ebenenliste greifbar.
+2. **Ort:** zentral in `canvas.Sitzung.ersetze` (ein Objekt) und `setzeMehrere` (alle gewählten, ein Schritt; bleibt
+   eins nicht sichtbar, geschieht für keins etwas), dazu in der Texteingabe für Stiländerungen (`textAendern`; Tippen
+   selbst prüft nicht). Maßstab ist `drehungSichtbar`: Ein schon unsichtbares Objekt (etwa aus einer Datei) bleibt
+   setzbar. Der Stil des Werkzeugs übernimmt die Wahl trotzdem (sie gilt für neue Objekte).
+3. **Meldung:** Die Ablehnung setzt `AblehnungSichtbar` und zählt `SetterAbgelehnt`; der Editor meldet jede neue
+   Ablehnung einmal nach dem Ereignis in der Fußzeile („Not done: an object would leave the visible image.“,
+   `editor.setterAblehnungMelden`), weil die Setter an vielen Stellen der Leiste aufgerufen werden.
+4. Tests `internal/canvas/setter_sichtbar_test.go`, `internal/ui/setter_sichtbar_test.go`, Mutanten
+   `scripts/mutanten/setter-sichtbar.json` (SV1–SV8); DX11, DI3, T190-16 nachgezogen.

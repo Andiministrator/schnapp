@@ -1702,11 +1702,11 @@ msgid "Saved to the library"
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "This text lies in a compressed area. Restore cut-out areas (Image menu) to edit it."
+msgid "Not done: an object would leave the visible image."
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "Not done: an object would leave the visible image."
+msgid "This text lies in a compressed area. Restore cut-out areas (Image menu) to edit it."
 msgstr ""
 
 #: internal/ui/editor.go

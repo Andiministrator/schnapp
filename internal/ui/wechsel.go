@@ -340,6 +340,7 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	einrasten, navigator := e.s.EinrastenAn(), e.s.NavigatorAn()
 	alt := e.s
 	e.s = canvas.NeueSitzung(g.Dokument)
+	e.setterAbgelehnt = 0 // die neue Sitzung zählt von vorn (F-1395)
 	e.s.EffektePassen = render.EffekteAnnehmbar
 	e.werkzeugStileMitnehmen(alt) // Stil je Werkzeug bleibt beim Wechsel (ADR-0041 Punkt 4)
 	// Die neue Aufnahme hat den Tastaturfokus (F-907), außer der Wechsel kam per Taste aus der Leiste: dort bleibt er

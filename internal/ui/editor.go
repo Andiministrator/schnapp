@@ -330,6 +330,8 @@ type editor struct {
 
 	// ohneGrenze: mit --ignore-limit geöffnet, der Export lehnt über dem Rechenbudget nicht ab (ADR-0033 Nachtrag 4).
 	ohneGrenze bool
+	// setterAbgelehnt ist der zuletzt gemeldete Stand von canvas.Sitzung.SetterAbgelehnt (F-1395).
+	setterAbgelehnt uint64
 	// aussen: Die offene Datei liegt außerhalb der Bibliothek und wird bei der ersten Änderung gespeichert
 	// (uebernahmePruefen, ADR-0016 Nachtrag 11); nach dem Anstoßen des Speicherns false.
 	aussen bool
@@ -614,6 +616,9 @@ func (e *editor) nachEreignis() {
 	// Nach jedem Ereignis nachsehen, ob die Meldung noch gilt: Eine abgelöste kehrt nicht zurück (F-160), auch wenn
 	// Ändern und Rückgängig in einem Bild liegen.
 	e.meldung.Frisch(e.s.D.Stand(), e.s.Werkzeug)
+	if e.setterAblehnungMelden() {
+		e.w.Invalidate()
+	}
 	if e.zwischenablageFehltMelden() {
 		e.w.Invalidate()
 	}
@@ -1617,6 +1622,19 @@ func (e *editor) meldeNebenbei(text string, fehler bool) {
 }
 
 // meldeAbgelehnt zeigt, warum ein Druck mit einem Zeichenwerkzeug nichts angelegt hat (F-154).
+// setterAblehnungMelden sagt in der Fußzeile, dass ein Setter der Leiste nichts getan hat, weil ein Objekt das sichtbare
+// Bild verlassen hätte (F-1395); die Setter laufen an vielen Stellen, gemeldet wird einmal nach dem Ereignis. Liefert,
+// ob eine Meldung kam.
+func (e *editor) setterAblehnungMelden() bool {
+	n := e.s.SetterAbgelehnt()
+	if n == e.setterAbgelehnt {
+		return false
+	}
+	e.setterAbgelehnt = n
+	e.melde(i18n.T("Not done: an object would leave the visible image."), false)
+	return true
+}
+
 func (e *editor) meldeAbgelehnt() {
 	switch e.s.Abgelehnt() {
 	case canvas.AblehnungObjekte:
