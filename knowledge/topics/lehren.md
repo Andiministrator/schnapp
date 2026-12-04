@@ -2122,3 +2122,24 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
 - **Zentrale Ersetzung statt vieler Setter** (F-1385): Feste Ecke eines gedrehten Texts über eine Stelle
   (`canvas.Sitzung.ersetze`, in der Eingabe `zugSetzeText`); ein Setter, der direkt `D.ZugSetze` ruft (feste Breite,
   F-1398), fällt sonst durch.
+
+## Bereich und Ablauf der Session (04.12.2026, Sprint 14, Karte #325 Teil a, ADR-0063 Nachtrag 1)
+
+- **Auswahl als Sitzungszustand** (#325): Der Bereich ist kein Objekt, hat keinen Rückgängig-Schritt und verfällt bei jeder
+  Änderung der Ansicht (`ansichtGeaendert`), sonst zeigt er nach Zuschnitt oder Stauchen auf andere Pixel. Nur seine
+  Handlungen (Schwärzen, Abdeckung, Zuschneiden) sind Schritte am Dokument.
+- **Ausschneiden = erst Kopieren, dann Löschen bei gleichem Stand** (wie F-989): sonst verschwindet Inhalt, dessen Kopie
+  gescheitert ist. Gilt für Objekte wie für den Bereich.
+- **Kürzel mit Vorrang bei stehender Auswahl** (B/P/U, Strg+C/X, Entf über `bereichWirkung`): Die Tastenbelegung hängt am
+  Zustand; Tests müssen beide Fälle fahren (mit und ohne Bereich), sonst überlebt der Mutant, der den Vorrang streicht.
+- **Neuer Werkzeugknopf verschiebt Drehbuch-Koordinaten**: Wer die Werkzeugleiste ändert, rechnet feste Koordinaten in
+  allen Drehbüchern aus `werkzeugRahmen` nach (fünf Drehbücher bei #325).
+- **Agenten-Ablauf, der getragen hat** (#324, #325): Bau im Worktree-Agenten (Basis vorher pushen, im Prompt prüfen),
+  danach im Worktree `git rebase main`, dort voll prüfen, main `git merge --ff-only`; Kritik und Verify mit einem anderen
+  Modell (Fable) auf einer `git archive`-Kopie; lange Aufträge als Datei unter `tmp/s14/`, im Agent-Prompt nur Auflage
+  und Verbote inline, Berichte als Datei mit kurzer Rückmeldung — das spart dem Orchestrator Kontext. Aufräumen:
+  `git worktree unlock`, `git worktree remove --force`, Zweig löschen; ein Agent mit eigenem HOME hinterlässt einen
+  schreibgeschützten Modulcache (`GOMODCACHE=<pfad> GOFLAGS=-modcacherw go clean -modcache`, dann `rm` mit vollem Pfad),
+  deshalb im Prompt „HOME nicht umsetzen“ bzw. `GOMODCACHE` vor dem Umsetzen und `GOPROXY=off`.
+- **Fable-Limit**: Ein Fable-Lauf brach am 5-Stunden-Nutzungslimit ab (Kritik #324 Teil b). Der Agent behält seinen Stand;
+  nach dem Zurücksetzen per `SendMessage` fortsetzen statt neu starten.

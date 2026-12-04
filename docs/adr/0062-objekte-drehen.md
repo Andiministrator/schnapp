@@ -54,7 +54,7 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
    - **Budget:** gedrehte Teile kosten gleich viel wie ungedrehte; die Füllkosten zählen die Fläche der Hülle
      (Trockenlauf wie heute).
 4. **Format:** `s:drehung="GRAD"` an `kasten`, `text`, `nummer`, `stempel` (docs/format.md §8, neuer Absatz),
-   **FormatVersion 10** nur mit einer Drehung ≠ 0 (`versionDrehung`); ältere Leser melden die Datei als neuer
+   **FormatVersion 10** (seit Nachtrag 1: **11**) nur mit einer Drehung ≠ 0 (`versionDrehung`); ältere Leser melden die Datei als neuer
    (§ Versionsregel), statt sie ungedreht zu zeigen oder beim Speichern die Drehung zu verlieren. Ein Wert außerhalb
    (−180, 180] oder nicht endlich ist beschädigt. Beispiel `testdata/format/rotation`.
 5. **Bedienung (Muster):**
@@ -88,7 +88,7 @@ verträgt sich damit (das Stück schneidet das gedrehte Vieleck wie heute ein ac
   sie braucht eigene Mutanten.
 - Der Editor zeichnet Text heute aus Glyphenumrissen (`internal/ui/textsatz.go`); gedrehter Text bleibt auf diesem Weg,
   nicht über den Gio-Shaper.
-- Kein Weg zurück ohne Formatsprung: Dateien mit Drehung lesen nur Versionen ab 10.
+- Kein Weg zurück ohne Formatsprung: Dateien mit Drehung lesen nur Versionen ab 11 (Nachtrag 1; Punkt 4 nannte 10).
 
 ## Fragen an Andi (beantwortet 03.12.2026)
 1. Nummer und Stempel drehbar: ja. 2. Leichtes Einrasten bei 0/90/180/270° ohne Umschalt: ja. 3. Kurzbefehle für 90°:

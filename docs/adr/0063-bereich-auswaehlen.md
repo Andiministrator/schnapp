@@ -58,7 +58,7 @@ Pixelschnitt.
 
 ## Konsequenzen
 - Strg+C, Strg+X, Entf, B, P, U und Strg+Umschalt+T wirken auf den Bereich, solange er steht; die Fußzeile nennt es,
-  das Menü Bearbeiten zeigt „Bereich kopieren/ausschneiden/löschen“.
+  das Menü Bearbeiten zeigt „Bereich kopieren/ausschneiden/löschen“ (umgesetzt in Nachtrag 1 als „Copy area“, „Cut area“, „Delete area“ und „Copy text from area“, deutsch über die PO-Datei).
 - Schwärzen in Form ändert die Rettungskopie (Format 3) und braucht eigene Mutanten am [S]-Pfad.
 - Q ist vergeben.
 
