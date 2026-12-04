@@ -479,22 +479,22 @@
     "name": "BR39 Sperre der Wiederholung übersteht Rückgängig (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b"
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
+    "neu": "\t\tif (g.art == h || g.auch == h) && g.b == b && st != st+1 {"
   },
   {
     "name": "BR40 Sperre der Wiederholung gilt für jeden Bereich (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.stand == s.D.Stand()"
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
+    "neu": "\t\tif (g.art == h || g.auch == h) && g.stand == st {"
   },
   {
     "name": "BR41 Sperre der Wiederholung gilt für jede Art (F-1406)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()",
-    "neu": "\treturn h != bereichKeine && g.art != bereichKeine && g.b == b && g.stand == s.D.Stand()"
+    "alt": "\t\tif (g.art == h || g.auch == h) && g.b == b && g.stand == st {",
+    "neu": "\t\tif g.art != bereichKeine && g.b == b && g.stand == st {"
   },
   {
     "name": "BU24 Sperre ohne Meldung (F-1409)",
@@ -565,5 +565,47 @@
     "paket": "./internal/ui",
     "alt": "\tif err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {\n\t\tdiagnoseEditor(\"Kopieren: %v\", err)",
     "neu": "\tif err := pruefeBudget(e.s.D); err != nil {\n\t\tdiagnoseEditor(\"Kopieren: %v\", err)"
+  },
+  {
+    "name": "BR45 Sperre merkt nur die letzte Handlung (F-1413)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tfor _, g := range s.ber.getan {\n\t\tif (g.art == h",
+    "neu": "\tfor _, g := range s.ber.getan[max(0, len(s.ber.getan)-1):] {\n\t\tif (g.art == h"
+  },
+  {
+    "name": "BR46 gemerkte Handlungen unbegrenzt gekürzt auf die älteste (F-1413)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "s.ber.getan[n-bereichGetanGrenze:]...",
+    "neu": "s.ber.getan[:bereichGetanGrenze]..."
+  },
+  {
+    "name": "BU31 Eintrag Pixelate fragt Schwärzen (F-1414)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tgrund(s.BereichSchwaerzenGrund(canvas.SchwaerzMosaik))",
+    "neu": "\t\tgrund(s.BereichSchwaerzenGrund(canvas.SchwaerzSchwarz))"
+  },
+  {
+    "name": "BU32 Eintrag Blur fragt Schwärzen (F-1414)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tgrund(s.BereichSchwaerzenGrund(canvas.SchwaerzWeich))",
+    "neu": "\t\tgrund(s.BereichSchwaerzenGrund(canvas.SchwaerzSchwarz))"
+  },
+  {
+    "name": "BU33 Entf: jede Ablehnung haltend (F-1414)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.melde(t, g == canvas.BereichVoll) // die Grenze hält",
+    "neu": "\t\t\te.melde(t, true) // die Grenze hält"
+  },
+  {
+    "name": "BU34 Strg+X: jede Ablehnung haltend (F-1414)",
+    "datei": "internal/ui/bereich.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.melde(bereichGrundText(g), g == canvas.BereichVoll)\n\t\t\treturn\n\t\t}\n\t}\n\tif !e.kopierBudgetPasst() {",
+    "neu": "\t\t\te.melde(bereichGrundText(g), true)\n\t\t\treturn\n\t\t}\n\t}\n\tif !e.kopierBudgetPasst() {"
   }
 ]

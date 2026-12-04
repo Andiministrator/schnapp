@@ -81,7 +81,7 @@ type bereichZustand struct {
 	a        document.Punkt
 	vor      Bereich
 	vorSteht bool
-	getan    bereichGetan // letzte Handlung, die das Dokument am stehenden Bereich änderte (F-1406)
+	getan    []bereichGetan // Handlungen, die das Dokument am stehenden Bereich änderten, jüngste zuletzt (F-1406, F-1413)
 }
 
 // bereichGetan ist eine Handlung am Bereich, die das Dokument geändert hat: Art, Bereich und der Stand danach. Dieselbe
@@ -109,11 +109,24 @@ func schwaerzHandlung(art SchwaerzArt) bereichHandlung {
 	return bereichSchwaerzt + bereichHandlung(art)
 }
 
-// bereichSchonGetan meldet, ob h zuletzt genau an b geschah und sich das Dokument seither nicht geändert hat.
+// bereichSchonGetan meldet, ob h an b geschah und das Dokument jetzt genau den Stand danach hat (auch nach Rückgängig
+// über eine andere Handlung hinweg, F-1413).
 func (s *Sitzung) bereichSchonGetan(h bereichHandlung, b Bereich) bool {
-	g := s.ber.getan
-	return h != bereichKeine && (g.art == h || g.auch == h) && g.b == b && g.stand == s.D.Stand()
+	if h == bereichKeine {
+		return false
+	}
+	st := s.D.Stand()
+	for _, g := range s.ber.getan {
+		if (g.art == h || g.auch == h) && g.b == b && g.stand == st {
+			return true
+		}
+	}
+	return false
 }
+
+// bereichGetanGrenze begrenzt die gemerkten Handlungen; die ältesten fallen weg. Jede trägt den Stand, nach dem sie
+// geschah: Nach Rückgängig über eine andere Handlung hinweg gilt die frühere wieder (F-1413).
+const bereichGetanGrenze = 32
 
 // merkeBereichGetan merkt h an b mit dem jetzigen Stand, wenn b der stehende Bereich ist (beim Ausschneiden kann er
 // inzwischen ein anderer sein).
@@ -125,7 +138,10 @@ func (s *Sitzung) merkeBereichGetan(h bereichHandlung, b Bereich) {
 // Stelle h trat (Ersatz-Schwärzung, F-1411): Beide wiederholen sich am selben Bereich und Stand nicht.
 func (s *Sitzung) merkeBereichGetanAuch(h, auch bereichHandlung, b Bereich) {
 	if s.ber.steht && s.ber.b == b {
-		s.ber.getan = bereichGetan{art: h, auch: auch, b: b, stand: s.D.Stand()}
+		s.ber.getan = append(s.ber.getan, bereichGetan{art: h, auch: auch, b: b, stand: s.D.Stand()})
+		if n := len(s.ber.getan); n > bereichGetanGrenze {
+			s.ber.getan = append([]bereichGetan(nil), s.ber.getan[n-bereichGetanGrenze:]...)
+		}
 	}
 }
 

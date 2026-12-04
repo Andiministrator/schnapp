@@ -156,3 +156,8 @@ Kontextmenü, Zwischenablage). Was die Entscheidung offen ließ:
    zwischen den sichtbaren Teilen (wie das Werkzeug Schwärzen, ADR-0059 Nachtrag 2 Punkt 1); ein Pixeltest hält es
    für Spalten- und Zeilenstreifen fest (`TestBereichSchwaerzenUeberNaht`).
 4. **Mutanten:** BR42–BR44, BU28–BU30; BR39–BR41 auf das neue Muster von `bereichSchonGetan` nachgezogen.
+5. **Nach dem Verify (F-1413, F-1414):** Die Sitzung merkt nicht nur die letzte Handlung am Bereich, sondern bis zu 32
+   (`bereichZustand.getan` als Liste, `bereichGetanGrenze`), jede mit dem Stand danach. Nimmt Rückgängig eine andere
+   Handlung zurück, gilt die frühere am selben Bereich und Stand wieder als getan (Entf, B, Strg+Z, Entf stapelt keine
+   zweite Abdeckung). Tests halten fest, dass jeder Eintrag der Schwärz-Arten seine eigene Art fragt und Ablehnungen
+   bei Entf und Strg+X nur an der Objektgrenze halten; Mutanten BR45, BR46, BU31–BU34, BR39–BR41 erneut nachgezogen.

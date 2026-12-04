@@ -92,3 +92,65 @@ func TestBereichErsatzMerktAusgefuehrteArt(t *testing.T) {
 		t.Errorf("Schwärzen nach echtem Verpixeln: %v", g)
 	}
 }
+
+// F-1413 (Verify #325 Teil a, V-1): Liegt eine andere Handlung dazwischen und wird zurückgenommen, gilt die frühere am
+// selben Bereich und Stand wieder als getan — Entf, B, Strg+Z, Entf stapelt keine zweite Abdeckung, U, P, Strg+Z, U
+// zeichnet nicht doppelt weich. Wiederholen sperrt wieder.
+func TestBereichSperreUeberRueckgaengigHinweg(t *testing.T) {
+	s := bereichSitzung(t, 100, 80)
+	ziehe(s, document.Pt(10, 10), document.Pt(50, 50))
+	b, _ := s.Bereich()
+	if _, g := s.BereichAbdecken(b, ""); g != BereichGeht {
+		t.Fatal(g)
+	}
+	st := s.D.Stand()
+	if g := s.BereichSchwaerzen(SchwaerzSchwarz); g != BereichGeht {
+		t.Fatal(g)
+	}
+	s.Rueckgaengig()
+	if s.D.Stand() != st {
+		t.Fatal("Stand nach Rückgängig")
+	}
+	if _, g := s.BereichAbdecken(b, ""); g != BereichSchonGetan || len(s.D.Objekte()) != 1 {
+		t.Errorf("Entf, B, Strg+Z, Entf: Grund %v, %d Objekte", g, len(s.D.Objekte()))
+	}
+	if g := s.BereichSchwaerzenGrund(SchwaerzSchwarz); g != BereichGeht {
+		t.Errorf("Schwärzen nach Rückgängig: %v", g)
+	}
+	s.Wiederholen()
+	if g := s.BereichSchwaerzenGrund(SchwaerzSchwarz); g != BereichSchonGetan {
+		t.Errorf("Schwärzen nach Wiederholen: %v", g)
+	}
+
+	s = bereichSitzung(t, 100, 80)
+	ziehe(s, document.Pt(10, 10), document.Pt(50, 50))
+	if g := s.BereichSchwaerzen(SchwaerzWeich); g != BereichGeht {
+		t.Fatal(g)
+	}
+	st = s.D.Stand()
+	if g := s.BereichSchwaerzen(SchwaerzMosaik); g != BereichGeht {
+		t.Fatal(g)
+	}
+	s.Rueckgaengig()
+	if g := s.BereichSchwaerzen(SchwaerzWeich); g != BereichSchonGetan || s.D.Stand() != st {
+		t.Errorf("U, P, Strg+Z, U: Grund %v, Stand geändert %v", g, s.D.Stand() != st)
+	}
+}
+
+// Die Liste ist begrenzt; die jüngsten Handlungen bleiben gemerkt.
+func TestBereichGetanBegrenzt(t *testing.T) {
+	s := bereichSitzung(t, 100, 80)
+	ziehe(s, document.Pt(10, 10), document.Pt(50, 50))
+	for i := range bereichGetanGrenze + 5 {
+		if g := s.BereichSchwaerzen(SchwaerzArt(i % 3)); g != BereichGeht {
+			t.Fatalf("Schritt %d: %v", i, g)
+		}
+	}
+	if n := len(s.ber.getan); n != bereichGetanGrenze {
+		t.Errorf("%d gemerkt, Grenze %d", n, bereichGetanGrenze)
+	}
+	letzte := SchwaerzArt((bereichGetanGrenze + 4) % 3)
+	if g := s.BereichSchwaerzenGrund(letzte); g != BereichSchonGetan {
+		t.Errorf("jüngste Handlung nicht gemerkt: %v", g)
+	}
+}
