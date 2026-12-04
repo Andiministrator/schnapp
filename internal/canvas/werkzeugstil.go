@@ -116,7 +116,7 @@ func (s *Sitzung) aendereStil(w Werkzeug, f func(*Stil)) {
 // an dem geändert wird (Texteingabe, sonst Auswahl), sonst das aktive.
 func (s *Sitzung) stilZiel() Werkzeug {
 	if o, ok := s.D.Objekt(s.stilObjektID()); ok {
-		if w, ok := objektWerkzeug(o); ok {
+		if w, ok := s.werkzeugVon(o); ok {
 			return w
 		}
 	}

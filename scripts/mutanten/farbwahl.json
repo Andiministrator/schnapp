@@ -241,8 +241,8 @@
     "name": "P219-7 Farbe am Objekt geht ins Paar des aktiven Werkzeugs",
     "datei": "internal/canvas/farbpaar.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif w, ok := objektWerkzeug(o); ok {\n\t\t\treturn w",
-    "neu": "\t\tif w, ok := objektWerkzeug(o); false && ok {\n\t\t\treturn w"
+    "alt": "\t\tif w, ok := s.werkzeugVon(o); ok {\n\t\t\treturn w",
+    "neu": "\t\tif w, ok := s.werkzeugVon(o); false && ok {\n\t\t\treturn w"
   },
   {
     "name": "P219-8 Keine wirkt auch ohne aktive Füllung",

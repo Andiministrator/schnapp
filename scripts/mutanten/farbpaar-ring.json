@@ -52,7 +52,7 @@
     "name": "FR15 Objekt bestimmt die Art nicht",
     "datei": "internal/canvas/farbpaar.go",
     "paket": "./internal/canvas",
-    "alt": "\tif o, ok := s.farbObjekt(); ok {\n\t\treturn objektWerkzeug(o)\n\t}\n\tif farbWerkzeug(s.Werkzeug) {",
+    "alt": "\tif o, ok := s.farbObjekt(); ok {\n\t\treturn s.werkzeugVon(o)\n\t}\n\tif farbWerkzeug(s.Werkzeug) {",
     "neu": "\tif farbWerkzeug(s.Werkzeug) {"
   },
   {

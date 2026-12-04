@@ -17,7 +17,7 @@
     "name": "MS3 Werkzeuge merken die Änderung nicht",
     "datei": "internal/canvas/mehrfachstil.go",
     "paket": "./internal/canvas",
-    "alt": "\tif merke != nil { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung, wie bei einem Objekt (Kritik K-5)\n\t\tmerkeWerkzeuge(alt, merke)\n\t}\n",
+    "alt": "\tif merke != nil { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung, wie bei einem Objekt (Kritik K-5)\n\t\ts.merkeWerkzeuge(alt, merke)\n\t}\n",
     "neu": ""
   },
   {
@@ -87,7 +87,7 @@
     "name": "MS13 Zug über mehrere merkt die Stile nicht",
     "datei": "internal/canvas/mehrfachstil.go",
     "paket": "./internal/canvas",
-    "alt": "\tmerkeWerkzeuge(s.mehrZug, merke)\n\tneu :=",
+    "alt": "\ts.merkeWerkzeuge(s.mehrZug, merke)\n\tneu :=",
     "neu": "\tneu :="
   },
   {

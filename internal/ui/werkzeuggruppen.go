@@ -195,6 +195,12 @@ type werkzeugLeiste struct {
 	rollen  int
 	rest    float32
 	rollMax int
+	// Ins Bild rollen (Nachtrag 21 Punkt 3): fokusZuletzt ist die Zeile mit Fokus im letzten Bild, aktivZuletzt das
+	// Werkzeug, dessen Zeile zuletzt gezeigt wurde (aktivGezeigt false: beim nächsten Bild zeigen, etwa nach dem
+	// Ausklappen).
+	fokusZuletzt *widget.Clickable
+	aktivZuletzt canvas.Werkzeug
+	aktivGezeigt bool
 	// Lagen beim letzten Zeichnen (Fenster; Tests und Drehbücher); leer, wenn nicht gezeichnet.
 	knopfRahmen      [gruppenAnzahl]image.Rectangle
 	zeileRahmen      [werkzeugAnzahl]image.Rectangle
@@ -274,6 +280,7 @@ func (e *editor) merkeWerkzeugleiste(schluessel string, an bool) {
 func (e *editor) schalteWerkzeugnamen() {
 	e.wl.namen = !e.wl.namen
 	e.wl.rollen, e.wl.rest = 0, 0
+	e.wl.aktivGezeigt = false // ausgeklappt: das aktive Werkzeug ins Bild (Nachtrag 21 Punkt 3)
 	e.merkeWerkzeugleiste("names", e.wl.namen)
 }
 
@@ -405,17 +412,35 @@ func (e *editor) langerGruppenDruck(gtx layout.Context, g int, an func() bool) {
 		return
 	}
 	p := h[len(h)-1]
-	if !p.End.IsZero() || p.Cancelled || p.Start.Equal(e.wl.langStart[g]) {
+	// Ein beendeter oder abgebrochener Druck ist nicht mehr Pressed(); der letzte Eintrag ist also der laufende (die
+	// Prüfung auf End/Cancelled ist mit der Kritik #223 V-1 M11 gestrichen, sie war unerreichbar).
+	if p.Start.Equal(e.wl.langStart[g]) {
 		return
 	}
 	if gtx.Now.Sub(p.Start) < variantenDruckZeit {
 		gtx.Execute(op.InvalidateCmd{At: p.Start.Add(variantenDruckZeit)})
 		return
 	}
-	if an() {
+	// Nur solange der Zeiger auf dem Knopf steht: Gio hält den Druck am Knopf, auch wenn der Zeiger ihn verlassen hat
+	// (Nachtrag 21 Punkt 5, F-1436). Kehrt er gedrückt zurück, öffnet die Liste dann.
+	if c.Hovered() && an() {
 		e.wl.langStart[g] = p.Start
 		e.variantenOeffnen(g, false)
 	}
+}
+
+// gruppenKnopfBei liefert den Gruppenknopf mit Varianten unter q (Fenster; eingeklappte Leiste, letztes Bild).
+// Hinter der Bibliothek, der Tafel und der Übersicht liegt keiner (die Lagen stammen dann von früher).
+func (e *editor) gruppenKnopfBei(q image.Point) (int, bool) {
+	if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen {
+		return 0, false
+	}
+	for g, r := range e.wl.knopfRahmen {
+		if mehrereVarianten(g) && q.In(r) {
+			return g, true
+		}
+	}
+	return 0, false
 }
 
 // variantenOeffnen öffnet die Liste der Varianten der Gruppe g rechts neben ihrem Knopf.
@@ -590,25 +615,42 @@ func (e *editor) zeichneWerkzeugNamen(gtx layout.Context, b int) {
 	}
 	inhalt := 2*rand + len(zeilen)*zh + gruppenAbstaende*abstand + farbeH
 	l.rollMax = max(0, inhalt-(unten-oben))
-	l.rollen = rollBegrenze(l.rollen, l.rollMax)
+	// Lagen der Zeilen im Inhalt (0 = Oberkante der Sicht ohne Rollen).
+	lagen := make([]image.Rectangle, len(zeilen))
+	ly := rand
+	for i, z := range zeilen {
+		if i > 0 && (z.kopf || !z.einzug && zeilen[i-1].einzug) {
+			ly += abstand
+		}
+		lagen[i] = image.Rect(0, ly, b-gtx.Dp(1), ly+zh)
+		ly += zh
+	}
+	l.rollen = rollBegrenze(e.werkzeugNamenZeigen(gtx, zeilen, lagen, unten-oben), l.rollMax)
 	sicht := image.Rect(0, oben, b-gtx.Dp(1), unten)
 	cl := clip.Rect(sicht).Push(gtx.Ops)
 	event.Op(gtx.Ops, &l.rad) // im Ausschnitt vor dem Inhalt, damit das Rad auch über den Zeilen ankommt (wie seitenrollen.go)
 	y := oben + rand - l.rollen
 	for i, z := range zeilen {
-		if i > 0 && (z.kopf || !z.einzug && zeilen[i-1].einzug) {
-			y += abstand
-		}
-		r := image.Rect(0, y, b-gtx.Dp(1), y+zh)
-		y += zh
-		if r.Max.Y <= oben || r.Min.Y >= unten {
-			continue // weggerollt: nicht angemeldet
-		}
+		r := lagen[i].Add(image.Pt(0, oben-l.rollen))
+		y = r.Max.Y
+		// Weggerollte Zeilen bleiben angemeldet (im Ausschnitt ohne Fläche, also ohne Klick), damit Tab sie erreicht;
+		// ihr Rahmen bleibt leer (Nachtrag 21 Punkt 3, F-1434, wie die Menülisten).
+		weg := r.Max.Y <= oben || r.Min.Y >= unten
 		if z.kopf {
 			e.zeichneLeistenKopf(gtx, z.g, r)
-			continue
+		} else {
+			e.zeichneWerkzeugZeile(gtx, z.w, r, z.einzug)
 		}
-		e.zeichneWerkzeugZeile(gtx, z.w, r, z.einzug)
+		if weg {
+			if z.kopf {
+				l.kopfRahmen[z.g] = image.Rectangle{}
+				if l.zu[z.g] {
+					l.zeileRahmen[e.gezeigteVariante(z.g)] = image.Rectangle{}
+				}
+			} else {
+				l.zeileRahmen[z.w] = image.Rectangle{}
+			}
+		}
 	}
 	cl.Pop()
 	// Vorschau der Farbe unter den Zeilen, nur ganz sichtbar und außerhalb des Ausschnitts gezeichnet: Ihr Hinweis steht
@@ -625,6 +667,50 @@ func (e *editor) zeichneWerkzeugNamen(gtx layout.Context, b int) {
 		paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(image.Rect(b-gtx.Dp(4), oben+oben2, b-gtx.Dp(1),
 			oben+oben2+laenge)).Op())
 	}
+}
+
+// werkzeugNamenZeigen liefert den Versatz der ausgeklappten Leiste, bei dem eine Zeile, die eben den Tastaturfokus
+// bekommen hat, bzw. nach einem Werkzeugwechsel (oder dem Ausklappen) die Zeile des aktiven Werkzeugs im Bild liegt
+// (Nachtrag 21 Punkt 3, F-1434; Vorbild `menue.aktivZeigen`, Fokus rollt mit). Sonst bleibt der Versatz, damit das Rad
+// nicht gegen einen stehenden Fokus kämpft. lagen sind die Zeilen im Inhalt, hoehe die Höhe der Sicht.
+func (e *editor) werkzeugNamenZeigen(gtx layout.Context, zeilen []namenZeile, lagen []image.Rectangle, hoehe int) int {
+	l := &e.wl
+	rollen := l.rollen
+	zeige := func(i int) {
+		r := lagen[i]
+		if i == 0 {
+			r.Min.Y = 0
+		}
+		rollen = rollZeige(rollen, r, 0, hoehe, 0, l.rollMax)
+	}
+	var fokus *widget.Clickable
+	for i, z := range zeilen {
+		var c *widget.Clickable
+		switch {
+		case z.kopf && gtx.Focused(&l.kopf[z.g]):
+			c = &l.kopf[z.g]
+		case z.kopf && l.zu[z.g] && gtx.Focused(&l.zeile[e.gezeigteVariante(z.g)]):
+			c = &l.zeile[e.gezeigteVariante(z.g)]
+		case !z.kopf && gtx.Focused(&l.zeile[z.w]):
+			c = &l.zeile[z.w]
+		}
+		if c != nil {
+			fokus = c
+			if c != l.fokusZuletzt {
+				zeige(i)
+			}
+		}
+	}
+	l.fokusZuletzt = fokus
+	if w := e.s.Werkzeug; !l.aktivGezeigt || l.aktivZuletzt != w {
+		for i, z := range zeilen {
+			if (!z.kopf && z.w == w) || (z.kopf && l.zu[z.g] && e.gezeigteVariante(z.g) == w) {
+				zeige(i)
+			}
+		}
+		l.aktivZuletzt, l.aktivGezeigt = w, true
+	}
+	return rollen
 }
 
 // zeichneLeistenKopf zeichnet die Überschrift der Gruppe g: Dreieck ▾/▸ und Titel; zugeklappt rechts die gezeigte

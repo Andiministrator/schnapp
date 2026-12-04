@@ -108,6 +108,18 @@ func istLinie(p document.Pfeil) bool {
 	return p.Ende == document.KopfKeine && p.KopfAnfang() == document.KopfKeine
 }
 
+// werkzeugVon ist das Werkzeug, dessen Stil und Leiste für o gelten: objektWerkzeug, nur gilt ein Pfeil ohne Spitzen bei
+// aktivem Werkzeug Pfeil als Pfeil (ADR-0031 Nachtrag 21 Punkt 1, F-1432). Sonst landeten Breite und Farbe des Werkzeugs
+// Pfeil mit „keine/keine“ (Leiste, ältere tools.ini) im Stil der Linie, und eine Spitze am eben gezeichneten Objekt kehrte
+// nicht ins Werkzeug zurück.
+func (s *Sitzung) werkzeugVon(o document.Objekt) (Werkzeug, bool) {
+	w, ok := objektWerkzeug(o)
+	if ok && w == WerkzeugLinie && s.Werkzeug == WerkzeugPfeil {
+		return WerkzeugPfeil, true
+	}
+	return w, ok
+}
+
 // pfeilWerkzeug meldet, ob w Pfeile anlegt, deren Spitzen die Leiste zeigt (Pfeil; die Linie nur als gewähltes Objekt,
 // ADR-0031 Nachtrag 20 Punkt 3).
 func pfeilWerkzeug(w Werkzeug) bool { return w == WerkzeugPfeil || w == WerkzeugLinie }
@@ -166,7 +178,7 @@ func (s *Sitzung) mehrWerkzeuge(i SeitenInhalt) (ws []Werkzeug, spotlight bool) 
 	}
 	if i.Auswahl && s.stilMehrere() {
 		for _, g := range s.gewaehlteObjekte() {
-			if w, ok := objektWerkzeug(g); ok {
+			if w, ok := s.werkzeugVon(g); ok {
 				nimm(w)
 			}
 		}
@@ -193,7 +205,7 @@ func (s *Sitzung) SchalteMehrOptionen() {
 func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 	if s.Auswahl != 0 {
 		if o, ok := s.D.Objekt(s.Auswahl); ok {
-			if w, ok := objektWerkzeug(o); ok {
+			if w, ok := s.werkzeugVon(o); ok {
 				i := SeitenInhalt{Auswahl: true, Werkzeug: w, Farbe: true,
 					Strich: strichWerkzeug(w), Text: textWerkzeug(w), Spitze: textWerkzeug(w), Vergroesserung: w == WerkzeugLupe,
 					Pfeilform: pfeilWerkzeug(w), Lupenform: formWerkzeug(w),
@@ -207,7 +219,7 @@ func (s *Sitzung) seitenleisteRoh() SeitenInhalt {
 				if s.stilMehrere() { // Abschnitte aller gewählten Arten; Spitze und Vergrößerung bleiben der Hauptauswahl
 					i.Anzahl = s.AnzahlGewaehlt()
 					for _, g := range s.gewaehlteObjekte() {
-						if gw, ok := objektWerkzeug(g); ok {
+						if gw, ok := s.werkzeugVon(g); ok {
 							i.Strich = i.Strich || strichWerkzeug(gw)
 							i.Text = i.Text || textWerkzeug(gw)
 							i.Pfeilform = i.Pfeilform || pfeilWerkzeug(gw)

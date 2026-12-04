@@ -215,10 +215,10 @@ func traegtStrich(o document.Objekt) bool {
 }
 
 // merkeWerkzeuge ruft merke einmal je Werkzeug der Objekte os (Text und Sprechblase sind eines).
-func merkeWerkzeuge(os []document.Objekt, merke func(Werkzeug)) {
+func (s *Sitzung) merkeWerkzeuge(os []document.Objekt, merke func(Werkzeug)) {
 	gesehen := map[Werkzeug]bool{}
 	for _, o := range os {
-		w, ok := objektWerkzeug(o)
+		w, ok := s.werkzeugVon(o)
 		if !ok || gesehen[paarSchluessel(w)] {
 			continue
 		}
@@ -228,9 +228,9 @@ func merkeWerkzeuge(os []document.Objekt, merke func(Werkzeug)) {
 }
 
 // werkzeugeVon sind die Werkzeuge der Objekte os, je eines.
-func werkzeugeVon(os []document.Objekt) []Werkzeug {
+func (s *Sitzung) werkzeugeVon(os []document.Objekt) []Werkzeug {
 	var ws []Werkzeug
-	merkeWerkzeuge(os, func(w Werkzeug) { ws = append(ws, w) })
+	s.merkeWerkzeuge(os, func(w Werkzeug) { ws = append(ws, w) })
 	return ws
 }
 
@@ -245,7 +245,7 @@ func (s *Sitzung) setzeMehrere(aendere func(document.Objekt) (document.Objekt, b
 		}
 	}
 	if merke != nil { // der Werkzeugstil übernimmt die Wahl auch bei Ablehnung, wie bei einem Objekt (Kritik K-5)
-		merkeWerkzeuge(alt, merke)
+		s.merkeWerkzeuge(alt, merke)
 	}
 	for i := range neu { // keins verlässt das sichtbare Bild, sonst geschieht nichts (F-1395)
 		if !s.bleibtSichtbar(alt[i], neu[i]) {
@@ -275,7 +275,7 @@ func (s *Sitzung) beginneMehrZug(traegt func(document.Objekt) bool) bool {
 			os, ids = append(os, o), append(ids, o.Kennung())
 		}
 	}
-	s.merkeZugStil(werkzeugeVon(os)...)
+	s.merkeZugStil(s.werkzeugeVon(os)...)
 	if len(ids) == 0 || s.D.BeginneZugMehrere(ids) != nil {
 		s.mehrZug = nil
 		return false
@@ -287,7 +287,7 @@ func (s *Sitzung) beginneMehrZug(traegt func(document.Objekt) bool) bool {
 // mehrZugSetze setzt während eines Zugs über mehrere den Stand f(Stand beim Beginn) jedes beteiligten Objekts und
 // merkt die Änderung über merke im Stil ihrer Werkzeuge.
 func (s *Sitzung) mehrZugSetze(f func(document.Objekt) document.Objekt, merke func(Werkzeug)) {
-	merkeWerkzeuge(s.mehrZug, merke)
+	s.merkeWerkzeuge(s.mehrZug, merke)
 	neu := make([]document.Objekt, len(s.mehrZug))
 	for i, o := range s.mehrZug {
 		neu[i] = f(o)
@@ -386,7 +386,7 @@ func (s *Sitzung) objektMitSchatten(o document.Objekt, neu document.Schatten, te
 	if istSpotlight(o) { // kein Schatten am Spotlight (F-1112)
 		return o, false
 	}
-	w, _ := objektWerkzeug(o)
+	w, _ := s.werkzeugVon(o)
 	n := mitSchatten(o, schattenUebertrag(o.Ebenenwerte().Schatten, neu, teile, s.schattenErsatz(w), true))
 	return n, !document.Gleich(n, o)
 }

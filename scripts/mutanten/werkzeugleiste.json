@@ -247,5 +247,187 @@
     "tags": "probe",
     "alt": "\tif probeLeisteAus {\n\t\treturn\n\t}\n\twert := \"no\"",
     "neu": "\twert := \"no\""
+  },
+  {
+    "name": "WL36 Werkzeug Pfeil: Pfeil ohne Spitzen bleibt Linie",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "if ok && w == WerkzeugLinie && s.Werkzeug == WerkzeugPfeil {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WL37 Stil-Ziel ohne aktives Werkzeug",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif o, ok := s.D.Objekt(s.stilObjektID()); ok {\n\t\tif w, ok := s.werkzeugVon(o); ok {",
+    "neu": "\tif o, ok := s.D.Objekt(s.stilObjektID()); ok {\n\t\tif w, ok := objektWerkzeug(o); ok {"
+  },
+  {
+    "name": "WL38 Leiste der Auswahl ohne aktives Werkzeug",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\tif w, ok := s.werkzeugVon(o); ok {\n\t\t\t\ti := SeitenInhalt{",
+    "neu": "\t\t\tif w, ok := objektWerkzeug(o); ok {\n\t\t\t\ti := SeitenInhalt{"
+  },
+  {
+    "name": "WL39 Schnellstil-Art ohne aktives Werkzeug",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif w, ok := s.werkzeugVon(o); ok {\n\t\t\treturn werkzeugArt(w)",
+    "neu": "\t\tif w, ok := objektWerkzeug(o); ok {\n\t\t\treturn werkzeugArt(w)"
+  },
+  {
+    "name": "WL40 Farbe merkt das Werkzeug des Objekts ohne aktives Werkzeug",
+    "datei": "internal/canvas/farbpaar.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif o, ok := s.farbObjekt(); ok {\n\t\tif w, ok := s.werkzeugVon(o); ok {",
+    "neu": "\tif o, ok := s.farbObjekt(); ok {\n\t\tif w, ok := objektWerkzeug(o); ok {"
+  },
+  {
+    "name": "WL41 Rechtsklick ohne Sperre",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "p.Buttons == pointer.ButtonSecondary && an() {",
+    "neu": "p.Buttons == pointer.ButtonSecondary {"
+  },
+  {
+    "name": "WL42 langer Druck ohne Sperre",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if c.Hovered() && an() {",
+    "neu": "if c.Hovered() {"
+  },
+  {
+    "name": "WL43 Umschalter hinter Tafel",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "l.umschalter.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {",
+    "neu": "l.umschalter.Clicked(gtx) {"
+  },
+  {
+    "name": "WL44 Zeile ohne Sperre",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if l.zeile[i].Clicked(gtx) && an() {",
+    "neu": "if l.zeile[i].Clicked(gtx) {"
+  },
+  {
+    "name": "WL45 Überschrift ohne Sperre",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if l.kopf[g].Clicked(gtx) && an() {",
+    "neu": "if l.kopf[g].Clicked(gtx) {"
+  },
+  {
+    "name": "WL46 Import übernimmt [toolbar] nicht",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.werkzeugleisteUebernehmen(ladeWerkzeugleiste())\n",
+    "neu": ""
+  },
+  {
+    "name": "WL47 Add margin immer an",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "an: e.s.KannRandErweitern()})",
+    "neu": "an: true})"
+  },
+  {
+    "name": "WL48 Schreibfehler stumm",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "e.meldeNebenbei(fmt.Sprintf(i18n.T(\"Could not remember the setting: %v\"), fehlerGrund(err)), true)",
+    "neu": "_ = fmt.Sprint(err)"
+  },
+  {
+    "name": "WL49 langer Druck auch ohne Varianten",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if !mehrereVarianten(g) || !c.Pressed() || len(h) == 0 {",
+    "neu": "if !c.Pressed() || len(h) == 0 {"
+  },
+  {
+    "name": "WL50 Ausklappen rollt nicht zurück",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.wl.rollen, e.wl.rest = 0, 0\n",
+    "neu": ""
+  },
+  {
+    "name": "WL51 Bildgröße-Einträge immer an",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "an: s.KannSkalieren(-1)}",
+    "neu": "an: true}"
+  },
+  {
+    "name": "WL52 Fokus rollt nicht mit",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if c != l.fokusZuletzt {\n\t\t\t\tzeige(i)",
+    "neu": "if false {\n\t\t\t\tzeige(i)"
+  },
+  {
+    "name": "WL53 aktives Werkzeug rollt nicht ins Bild",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if w := e.s.Werkzeug; !l.aktivGezeigt || l.aktivZuletzt != w {",
+    "neu": "if w := e.s.Werkzeug; false {"
+  },
+  {
+    "name": "WL54 Ausklappen zeigt das aktive Werkzeug nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.wl.aktivGezeigt = false // ausgeklappt: das aktive Werkzeug ins Bild (Nachtrag 21 Punkt 3)\n",
+    "neu": ""
+  },
+  {
+    "name": "WL55 weggerollte Zeilen behalten ihren Rahmen",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif weg {\n",
+    "neu": "\t\tif false && weg {\n"
+  },
+  {
+    "name": "WL56 weggerollte Zeilen nicht angemeldet",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif z.kopf {\n\t\t\te.zeichneLeistenKopf(gtx, z.g, r)\n\t\t} else {",
+    "neu": "\t\tif weg {\n\t\t\tcontinue\n\t\t}\n\t\tif z.kopf {\n\t\t\te.zeichneLeistenKopf(gtx, z.g, r)\n\t\t} else {"
+  },
+  {
+    "name": "WL57 zweiter Rechtsklick öffnet keine andere Gruppe",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if mehrereVarianten(g) && q.In(r) {",
+    "neu": "if mehrereVarianten(g) && q.In(r) && false {"
+  },
+  {
+    "name": "WL58 Rechtsklick auf die eigene Gruppe öffnet neu",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "eigene := (welches == listeVarianten || welches == listeBildgroesse) && variante == g",
+    "neu": "eigene := (welches == listeVarianten || welches == listeBildgroesse) && variante == g && false"
+  },
+  {
+    "name": "WL59 eigene Gruppe aus „Image size …“ öffnet neu",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "eigene := (welches == listeVarianten || welches == listeBildgroesse) && variante == g",
+    "neu": "eigene := welches == listeVarianten && variante == g"
+  },
+  {
+    "name": "WL60 Gruppenknopf auch hinter Ansicht und Tafel",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen {",
+    "neu": "if e.wl.namen {"
+  },
+  {
+    "name": "WL61 langer Druck öffnet auch neben dem Knopf",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if c.Hovered() && an() {",
+    "neu": "if an() {"
   }
 ]

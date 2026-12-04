@@ -768,11 +768,24 @@ func (e *editor) menueAuswerten(gtx layout.Context) {
 			break
 		}
 		if p, ok := ev.(pointer.Event); ok && p.Kind == pointer.Press && m.offen {
+			welches, variante := m.welches, e.wl.variante
 			e.menueSchliesse(gtx, false)
 			// Ein zweiter Rechtsklick auf die Leinwand öffnet das Kontextmenü am neuen Punkt für das neue Ziel, wie in
-			// Qt/KDE (Kritik K-6 #313a); sonst bräuchte es drei Klicks.
+			// Qt/KDE (Kritik K-6 #313a); sonst bräuchte es drei Klicks. Ebenso öffnet ein Rechtsklick auf einen anderen
+			// Gruppenknopf der Werkzeugleiste dessen Varianten, aus jeder offenen Liste (ADR-0031 Nachtrag 21 Punkt 4,
+			// F-1435); auf den Knopf der eigenen Liste schließt er nur.
 			q := image.Pt(int(p.Position.X), int(p.Position.Y))
-			if m.welches == listeKontext && p.Buttons == pointer.ButtonSecondary {
+			if p.Buttons != pointer.ButtonSecondary {
+				continue
+			}
+			if g, ok := e.gruppenKnopfBei(q); ok {
+				eigene := (welches == listeVarianten || welches == listeBildgroesse) && variante == g
+				if !eigene && an() {
+					e.variantenOeffnen(g, false)
+				}
+				continue
+			}
+			if welches == listeKontext {
 				e.kontextErneut(gtx, q)
 			}
 		}

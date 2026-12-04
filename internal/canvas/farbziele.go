@@ -192,7 +192,7 @@ func (s *Sitzung) SchalteFarbziel(f Farbfeld) bool {
 		return s.setzeMehrere(func(o document.Objekt) (document.Objekt, bool) {
 			c, ok := objektFarbe(o, f)
 			if f == FeldRand && c == (color.NRGBA{}) { // ohne Rand: die gemerkte Farbe seines Werkzeugs (F-1348)
-				w, _ := objektWerkzeug(o)
+				w, _ := s.werkzeugVon(o)
 				c = s.randStartFarbe(w)
 			}
 			return UmgefaerbtIn(o, f, alpha(c)), ok

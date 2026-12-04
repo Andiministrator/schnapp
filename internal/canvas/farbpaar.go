@@ -271,7 +271,7 @@ func (s *Sitzung) farbObjekt() (document.Objekt, bool) {
 // (ein umgefärbter Kasten färbt auch die nächsten Kästen), sonst das des Paars in Stil.
 func (s *Sitzung) zielWerkzeug() Werkzeug {
 	if o, ok := s.farbObjekt(); ok {
-		if w, ok := objektWerkzeug(o); ok {
+		if w, ok := s.werkzeugVon(o); ok {
 			return w
 		}
 	}
@@ -548,7 +548,7 @@ func (s *Sitzung) FarbzielArt() (Werkzeug, bool) {
 		var w Werkzeug
 		gefunden := false
 		for _, o := range s.gewaehlteObjekte() {
-			ow, ok := objektWerkzeug(o)
+			ow, ok := s.werkzeugVon(o)
 			if !ok {
 				continue
 			}
@@ -560,7 +560,7 @@ func (s *Sitzung) FarbzielArt() (Werkzeug, bool) {
 		return w, gefunden
 	}
 	if o, ok := s.farbObjekt(); ok {
-		return objektWerkzeug(o)
+		return s.werkzeugVon(o)
 	}
 	if farbWerkzeug(s.Werkzeug) {
 		return s.Werkzeug, true
