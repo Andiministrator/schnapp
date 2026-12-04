@@ -260,7 +260,7 @@
   },
   {
     "name": "UB39 Name des Werkzeugs falsch",
-    "datei": "internal/ui/seitenleiste.go",
+    "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
     "alt": "return i18n.T(\"Speech bubble\")",
     "neu": "return i18n.T(\"Speech balloon\")"

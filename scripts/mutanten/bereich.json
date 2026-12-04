@@ -309,10 +309,10 @@
   },
   {
     "name": "BU13 Werkzeugknopf fehlt",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "\t\t{&k.bereich, canvas.WerkzeugBereich, i18n.T(\"Area\")},\n",
-    "neu": ""
+    "alt": "{schluessel: \"select\", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugAuswahl, canvas.WerkzeugBereich}},",
+    "neu": "{schluessel: \"select\", werkzeuge: []canvas.Werkzeug{canvas.WerkzeugAuswahl}},"
   },
   {
     "name": "BU14 Rechtsklick in den Bereich ohne sein Menü",
@@ -346,7 +346,7 @@
     "name": "BU18 Übersicht mit eigener Zeile für Q",
     "datei": "internal/ui/hilfe.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif en.hatWerkzeug && en.werkzeug == canvas.WerkzeugBereich {\n\t\t\t\tcontinue",
+    "alt": "\t\t\tif en.hatWerkzeug && hilfeWerkzeugZweite[en.werkzeug] {\n\t\t\t\tcontinue",
     "neu": "\t\t\tif false {\n\t\t\t\tcontinue"
   },
   {

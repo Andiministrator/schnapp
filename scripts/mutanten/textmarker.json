@@ -199,8 +199,8 @@
     "name": "TM29 Schnellstil des Textmarkers ohne Breite",
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
-    "alt": "\tcase SchnellPfeil, SchnellLupe, SchnellTextmarker, SchnellFreihand:\n\t\tr.Breite = st.Breite",
-    "neu": "\tcase SchnellPfeil, SchnellLupe, SchnellFreihand:\n\t\tr.Breite = st.Breite"
+    "alt": "\tcase SchnellPfeil, SchnellLupe, SchnellTextmarker, SchnellFreihand, SchnellLinie:\n\t\tr.Breite = st.Breite",
+    "neu": "\tcase SchnellPfeil, SchnellLupe, SchnellFreihand, SchnellLinie:\n\t\tr.Breite = st.Breite"
   },
   {
     "name": "TM30 styles.ini ohne Breite: 6",

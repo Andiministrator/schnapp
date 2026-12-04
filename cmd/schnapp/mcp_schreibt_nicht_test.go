@@ -190,7 +190,8 @@ func TestMCPErreichtDenSchreiberNicht(t *testing.T) {
 			t.Errorf("%s: Bestaetige steht neben der Einstellungstafel", filepath.Base(d))
 		}
 		// merkeEinstellung (F-658) schreibt wie die Tafel: nur die Tafel selbst, der Menüschalter der Leiste der
-		// letzten Aufnahmen und der Schalter „Include mouse pointer“ dürfen ihn nennen, und nie die Datei von Bestaetige.
+		// letzten Aufnahmen, der Schalter „Include mouse pointer“ und die Werkzeugleiste (Namen, Gruppen; ADR-0031
+		// Nachtrag 20 Punkt 5) dürfen ihn nennen, und nie die Datei von Bestaetige.
 		if merke {
 			merker = append(merker, filepath.Base(d))
 			if bestaetige {
@@ -199,7 +200,7 @@ func TestMCPErreichtDenSchreiberNicht(t *testing.T) {
 		}
 	}
 	slices.Sort(merker)
-	if want := []string{"einstellungen.go", "leiste_unten.go", "mauszeiger.go"}; !slices.Equal(merker, want) {
+	if want := []string{"einstellungen.go", "leiste_unten.go", "mauszeiger.go", "werkzeuggruppen.go"}; !slices.Equal(merker, want) {
 		t.Errorf("merkeEinstellung steht in %v, erlaubt sind genau %v", merker, want)
 	}
 	if schreiber == 0 {

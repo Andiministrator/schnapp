@@ -117,6 +117,10 @@ func TestWerteDeckenParse(t *testing.T) {
 	anders.Mauszeiger = true
 	anders.Bibliothek.An, anders.Bibliothek.Tage = false, 7
 	anders.Leiste = false
+	anders.Werkzeugleiste.Namen = true
+	for i := range anders.Werkzeugleiste.Offen {
+		anders.Werkzeugleiste.Offen[i] = false
+	}
 	anders.Agenten = Agenten{Aufnehmen: true, Bibliothek: true, Bestaetigen: false, Bild: false, Bearbeiten: true}
 	for _, e := range []Einstellungen{Voreinstellungen(), anders} {
 		var b strings.Builder

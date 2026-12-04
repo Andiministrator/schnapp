@@ -501,8 +501,8 @@ func TestArchivSicherheitsSchluessel(t *testing.T) {
 		"capture.seam": true, "capture.delay": true, "capture.cursor": true}
 	for _, w := range Werte(Voreinstellungen()) {
 		k := w.Abschnitt + "." + w.Schluessel
-		if w.Abschnitt == "agents" || w.Abschnitt == "library" {
-			continue // [agents]: eigene Bestätigung; [library]: Ablage und Aufräumen, keine Freigabe
+		if w.Abschnitt == "agents" || w.Abschnitt == "library" || w.Abschnitt == "toolbar" {
+			continue // [agents]: eigene Bestätigung; [library]: Ablage und Aufräumen, keine Freigabe; [toolbar]: Ansicht
 		}
 		if !unbedenklich[k] {
 			t.Errorf("%s: neuer Schlüssel — Freigabe (dann in [agents] oder eigene Bestätigung) oder unbedenklich?", k)

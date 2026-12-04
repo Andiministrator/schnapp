@@ -44,7 +44,8 @@ klick 267 15
 klick 300 52
 warte 300
 foto nach-klick-4
-# Zusätzlich ein Werkzeugknopf der linken Leiste ohne Zeigerbewegung davor: Verpixeln (26,646, seit Karte #325 mit dem Knopf Bereich) muss aktiv werden (Stauchen ist schon gewählt).
-klick 26 646
+# Zusätzlich ein Werkzeugknopf der linken Leiste ohne Zeigerbewegung davor: der Gruppenknopf Unkenntlich (26,382, seit
+# Karte #223 mit neun Gruppenknöpfen) muss Schwärzen aktiv machen (Stauchen ist schon gewählt).
+klick 26 382
 warte 300
-foto nach-klick-knopf-verpixeln
+foto nach-klick-knopf-schwaerzen

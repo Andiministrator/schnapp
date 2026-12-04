@@ -5,6 +5,7 @@ package ui
 import (
 	"image"
 	"testing"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/input"
@@ -29,8 +30,9 @@ type menueLauf struct {
 	r     *input.Router
 	ops   *op.Ops
 	fenst image.Point
-	id    int     // Text-Objekt „Hallo“, ausgewählt
-	skala float32 // PxPerDp der Bilder; 0 heißt 1
+	id    int       // Text-Objekt „Hallo“, ausgewählt
+	skala float32   // PxPerDp der Bilder; 0 heißt 1
+	jetzt time.Time // Uhr der Bilder (gtx.Now); Nullwert wie bisher
 }
 
 func neuerMenueLauf(t *testing.T, fenster image.Point) *menueLauf {
@@ -64,7 +66,7 @@ func (l *menueLauf) gtx() layout.Context {
 		k = 1
 	}
 	return layout.Context{Ops: l.ops, Source: l.r.Source(), Metric: unit.Metric{PxPerDp: k, PxPerSp: k},
-		Constraints: layout.Exact(l.fenst)}
+		Constraints: layout.Exact(l.fenst), Now: l.jetzt}
 }
 
 // bild zeichnet ein Bild wie die Ereignisschleife und reicht es dem Router.

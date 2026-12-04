@@ -117,13 +117,15 @@ func TestTafelFokusUndReiter(t *testing.T) {
 	if tf.reiter != reiterAllgemein || tf.ziel() != 0 {
 		t.Fatalf("Start: Reiter %d, Ziel %d", tf.reiter, tf.ziel())
 	}
+	// General: die Sprache, dann die Zeilen der Werkzeugleiste (ADR-0031 Nachtrag 20 Punkt 5).
+	allg := append(zeilenDes(reiterAllgemein), zielAbbrechen, zielSpeichern)
 	var folge []int
-	for range 4 {
+	for range len(allg) + 1 {
 		tf.taste(key.NameTab, 0)
 		folge = append(folge, tf.ziel())
 	}
-	if !slices.Equal(folge, []int{zielAbbrechen, zielSpeichern, 0, zielAbbrechen}) {
-		t.Errorf("Tab-Folge %v", folge)
+	if soll := append(slices.Clone(allg[1:]), allg[0], allg[1]); !slices.Equal(folge, soll) {
+		t.Errorf("Tab-Folge %v, soll %v", folge, soll)
 	}
 	tf.taste(key.NameTab, key.ModShift)
 	if tf.ziel() != 0 {

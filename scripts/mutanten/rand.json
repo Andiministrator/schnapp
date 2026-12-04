@@ -210,8 +210,8 @@
     "name": "RB1 Textmarker trägt einen Rand",
     "datei": "internal/canvas/rand.go",
     "paket": "./internal/canvas",
-    "alt": "case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:",
-    "neu": "case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer, WerkzeugTextmarker:"
+    "alt": "case WerkzeugPfeil, WerkzeugLinie, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:",
+    "neu": "case WerkzeugPfeil, WerkzeugLinie, WerkzeugFreihand, WerkzeugText, WerkzeugNummer, WerkzeugTextmarker:"
   },
   {
     "name": "RB2 gewählter Kasten trägt einen Rand",

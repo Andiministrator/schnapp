@@ -150,18 +150,18 @@
   },
   {
     "name": "TF23 Menü Werkzeuge ohne Sprechblase",
-    "datei": "internal/ui/oberflaeche.go",
+    "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "if w.w == canvas.WerkzeugText { // die Sprechblase hat keinen eigenen Knopf",
-    "neu": "if false { // die Sprechblase hat keinen eigenen Knopf",
+    "alt": "canvas.WerkzeugText, canvas.WerkzeugSprechblase, canvas.WerkzeugTextmarker}",
+    "neu": "canvas.WerkzeugText, canvas.WerkzeugTextmarker}",
     "timeout": "10m"
   },
   {
     "name": "TF24 Hinweis am Knopf Text ohne Sprechblase",
-    "datei": "internal/ui/oberflaeche.go",
+    "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "if w.w == canvas.WerkzeugText { // die Sprechblase ist der Text mit Spitze",
-    "neu": "if false { // die Sprechblase ist der Text mit Spitze",
+    "alt": "\t\tif x != w.w {\n\t\t\tteile = append(",
+    "neu": "\t\tif false {\n\t\t\tteile = append(",
     "timeout": "10m"
   },
   {

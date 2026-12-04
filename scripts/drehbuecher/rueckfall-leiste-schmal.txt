@@ -3,23 +3,24 @@
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/rueckfall-leiste-schmal.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 480 --hoehe 800
 # Fotos unter tmp/probe/fotos/<Zeitstempel>/ mit Read ansehen.
 # Die alte Knopfleiste, die in mehrere Zeilen umbrach, gibt es nicht mehr: Die Werkzeugleiste links ist 52 breit und
-# umbricht nie, die Menüzeile ist 30 hoch. Koordinaten bei 480 x 800: Werkzeugknöpfe x = 26, Stauchen y = 684,
-# Schwärzen y = 524 (seit Karte #325 mit dem Knopf Bereich, Knöpfe gestaucht); Menü Datei (62,15), Eintrag „Exportieren“ (100,230; seit den
+# umbricht nie, die Menüzeile ist 30 hoch. Koordinaten bei 480 x 800: Werkzeugknöpfe x = 26; seit Karte #223 (ADR-0031
+# Nachtrag 19) neun Gruppenknöpfe ungestaucht: Zuschneiden (Gruppe mit Stauchen) y = 434, Unkenntlich (zeigt Schwärzen)
+# y = 382; Menü Datei (62,15), Eintrag „Exportieren“ (100,230; seit den
 # Karten #326, #335 und #341 stehen Öffnen, Neue Aufnahme, Neu aus Zwischenablage, Speichern und Speichern unter davor).
-# Lauf 8 (480x800): Werkzeugknopf weit unten klickbar (Stauchen), Hinweis in der Fußzeile gekürzt, Export per Menü ohne Portal
+# Lauf 8 (480x800): Werkzeugknopf weit unten klickbar (Zuschneiden), Hinweis in der Fußzeile gekürzt, Export per Menü ohne Portal
 warte 800
 # Rechte Leiste einklappen (ADR-0031 Nachtrag 3): Die Koordinaten unten gelten für die Leinwand ohne sie.
 taste Strg+Umschalt+B
 warte 200
 foto 00-start
-zeiger 26 684
+zeiger 26 434
 warte 200
-klick 26 684
+klick 26 434
 warte 300
-foto 01-stauchen-per-knopf
-zeiger 26 524
+foto 01-zuschneiden-per-knopf
+zeiger 26 382
 warte 200
-klick 26 524
+klick 26 382
 warte 300
 foto 02-schwaerzen-per-knopf
 zeiger 62 15

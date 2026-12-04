@@ -6,7 +6,7 @@ warte 800
 taste F1
 warte 400
 foto 01-hilfe-offen
-klick 20 90
+klick 26 110
 warte 400
 foto 02-nach-klick-werkzeugleiste
 taste F1

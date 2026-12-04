@@ -44,13 +44,26 @@ func TestF10UndPfeileWechselnMenues(t *testing.T) {
 	}
 }
 
-// TestMenueWerkzeuge: Das Menü „Werkzeuge“ führt alle neun Werkzeuge mit Buchstaben, markiert das aktive und wählt per
-// Eintrag.
+// TestMenueWerkzeuge: Das Menü „Werkzeuge“ führt alle Werkzeuge mit Buchstaben in den Gruppen der Leiste, mit einem
+// Trennstrich vor jeder Gruppe (ADR-0031 Nachtrag 19 Punkt 5), markiert das aktive und wählt per Eintrag.
 func TestMenueWerkzeuge(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	en := l.e.menueEintraegeVon(menueWerkzeuge)
-	if len(en) != len(l.e.werkzeugKnoepfe())+1 { // dazu die Sprechblase ohne eigenen Knopf (ADR-0021 Nachtrag 30)
-		t.Fatalf("%d Einträge, %d Werkzeuge", len(en), len(l.e.werkzeugKnoepfe()))
+	if len(en) != werkzeugAnzahl {
+		t.Fatalf("%d Einträge, %d Werkzeuge", len(en), werkzeugAnzahl)
+	}
+	striche := 0
+	for i, x := range en {
+		g, _ := gruppeVon(x.werkzeug)
+		if neu := i > 0 && g != func() int { h, _ := gruppeVon(en[i-1].werkzeug); return h }(); neu != x.gruppe {
+			t.Errorf("%s: Trennstrich %v, neue Gruppe %v", x.text, x.gruppe, neu)
+		}
+		if x.gruppe {
+			striche++
+		}
+	}
+	if striche != gruppenAnzahl-1 {
+		t.Errorf("%d Trennstriche, %d Gruppen", striche, gruppenAnzahl)
 	}
 	aktiv := 0
 	for _, x := range en {
@@ -295,9 +308,12 @@ func TestHinweisAmWerkzeugknopfNenntKuerzel(t *testing.T) {
 		if k == "" {
 			t.Errorf("%s: kein Kürzel", w.text)
 		}
+		// Die gezeigte Variante zuerst, dann die übrigen der Gruppe (ADR-0031 Nachtrag 20 Punkt 1).
 		soll := w.text + " (" + k + ")"
-		if w.w == canvas.WerkzeugText { // der Knopf gilt auch der Sprechblase (ADR-0021 Nachtrag 30 Punkt 1)
-			soll += " · Speech bubble (K)"
+		for _, x := range werkzeugGruppen[w.g].werkzeuge {
+			if x != w.w {
+				soll += " · " + werkzeugText(x) + " (" + werkzeugKuerzel(x) + ")"
+			}
 		}
 		if h := werkzeugHinweis(w); h != soll {
 			t.Errorf("Hinweis %q, erwartet %q", h, soll)
@@ -356,8 +372,9 @@ func TestTabFolgtDerReihenfolgeDerFussfelder(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1300)) // hoch genug für Schnellstile (ADR-0037), Drehung (ADR-0062), Farbe mit Kopf (#428) und Palette (#317) und Ebenen zugleich
 	mehrOptionenAn(l.e.s)                        // die seltenen Zeilen zeigen (ADR-0031 Nachtrag 18)
 	l.setle()
-	// Vom letzten Werkzeug aus (das Farbpaar links entfällt bei offener Leiste, ADR-0031 Nachtrag 17 Punkt 8).
-	l.fokusiere(&l.e.knoepfe.stauchen)
+	// Vom Umschalter «/» unter dem letzten Werkzeug aus (das Farbpaar links entfällt bei offener Leiste, ADR-0031
+	// Nachtrag 17 Punkt 8; der Umschalter seit Nachtrag 19).
+	l.fokusiere(&l.e.wl.umschalter)
 	// Zuerst der Abschnitt Schnellstile (ADR-0037): Überschrift, die Kacheln, „+“.
 	schnell := []*widget.Clickable{&l.e.schnell.kopf}
 	for j := range l.e.schnell.liste {

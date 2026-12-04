@@ -1,0 +1,74 @@
+# Sichtprobe ADR-0031 Nachträge 19 und 20 (Karte #223): Werkzeugleiste mit neun Gruppenknöpfen, Varianten per
+# Rechtsklick und langem Druck, neue Variante Linie (I), ausgeklappt mit Namen und Kürzeln.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/werkzeugleiste-223.txt --bild scripts/drehbuecher/testbild-1200x800.png --zeit 120
+# Bei 1600 × 1000, Skala 1, rechte Leiste offen. Gruppenknöpfe x 6–46, y: Auswählen 38, Linie/Pfeil 90, Form 134,
+# Text 178, Nummer 222, Stempel 266, Lupe 310, Unkenntlich 362, Zuschneiden 414 (je 40 hoch); Umschalter «/» (0,948)–(51,970).
+# Die Liste der Varianten steht rechts am Knopf ab x 50, Zeilen 32 hoch ab Knopf-y + 6. Ausgeklappt (164 breit): Zeilen
+# 26 hoch ab y 36, Überschrift der Gruppe Lupe (0,472)–(163,498). Im Drehbuch-Lauf merkt die Leiste nichts in settings.ini.
+# Erwartet (Texte englisch; der Probe-Lauf zeigt die Sprache des Rechners):
+#  01 neun Knöpfe, Dreieck unten rechts an allen außer Nummer und Stempel; Hinweis am Knopf Linie/Pfeil:
+#     „Arrow (A) · Line (I) · Freehand (F)“.
+#  02 Rechtsklick auf Form: Liste rechts am Knopf mit Symbol, „Rectangle R“, „Ellipse E“.
+#  03 Ellipse gewählt und gezogen: der Knopf Form zeigt die Ellipse, grün.
+#  04 Langer Druck auf Unkenntlich (noch gedrückt): Liste „Redact B“, „Pixelate P“, „Blur U“, kein Werkzeug gewechselt.
+#  05 Verpixeln gewählt: Knopf zeigt Verpixeln.
+#  06 Taste I, gezogen: eine Linie ohne Spitze, gewählt; Knopf Linie/Pfeil zeigt die Linie; Leiste rechts „Selection:
+#     Line“ mit Pfeil-Stil „Ende: Keine“ (eine Spitze macht sie zum Pfeil, Nachtrag 20 Punkt 3), Schnellstile der Linie.
+#  07 Rechtsklick auf Zuschneiden: „Crop C“, „Cut out X“, Strich, „Image size …“, „Add margin“.
+#  08 „Image size …“: Liste „Scale down“, „Scale up“, „Original size“ (grau) rechts am Knopf.
+#  09 «/»: Leiste ausgeklappt, Überschriften mit ▾, Werkzeuge mit Symbol, Name, Kürzel; Linie grün.
+#  10 Überschrift Lupe zugeklappt (▸), rechts daneben die Lupe mit M; die Gruppen darunter rücken hoch.
+#  11 «/» wieder: neun Knöpfe; F1-Übersicht passt ins Fenster (Zeile „Arrow / line A / I“).
+#  12 Menü Werkzeuge: die Gruppen mit Trennstrichen, je Eintrag Symbol, Name, Kürzel; Linie grün.
+warte 1500
+zeiger 26 110
+warte 400
+foto 01-knoepfe-hinweis
+rechtsklick 26 154
+warte 400
+foto 02-varianten-form
+klick 120 188
+warte 300
+ziehe 400 300 600 450 10
+warte 400
+foto 03-ellipse
+druecke 26 382
+warte 700
+foto 04-langer-druck
+loslassen
+warte 300
+klick 120 416
+warte 300
+ziehe 700 300 850 400 10
+warte 400
+foto 05-verpixeln
+taste I
+warte 200
+ziehe 300 650 700 750 10
+warte 400
+foto 06-linie
+rechtsklick 26 434
+warte 400
+foto 07-varianten-zuschneiden
+klick 120 509
+warte 400
+foto 08-bildgroesse
+taste Esc
+warte 300
+klick 26 959
+warte 500
+foto 09-ausgeklappt
+klick 70 485
+warte 400
+foto 10-lupe-zu
+klick 26 959
+warte 400
+taste F1
+warte 500
+foto 11-eingeklappt-f1
+taste Esc
+warte 300
+klick 336 15
+warte 400
+foto 12-menue-werkzeuge
+taste Esc

@@ -1,0 +1,249 @@
+[
+  {
+    "name": "WL1 Linie mit Spitzen des Stils",
+    "datei": "internal/canvas/werkzeuge.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.neuArt == WerkzeugLinie { // die Linie ist ein Pfeil ohne Spitzen",
+    "neu": "if false { // die Linie ist ein Pfeil ohne Spitzen"
+  },
+  {
+    "name": "WL2 Pfeil ohne Spitzen gilt als Pfeil",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "if istLinie(v) { // ein Pfeil ohne Spitzen ist eine Linie",
+    "neu": "if false { // ein Pfeil ohne Spitzen ist eine Linie"
+  },
+  {
+    "name": "WL3 Linie merkt die Spitze im Stil",
+    "datei": "internal/canvas/pfeilform.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.stilZiel() != WerkzeugLinie {",
+    "neu": "if true {"
+  },
+  {
+    "name": "WL4 Linie merkt die Spitze der Mehrfachauswahl",
+    "datei": "internal/canvas/pfeilform.go",
+    "paket": "./internal/canvas",
+    "alt": "if w != WerkzeugLinie { // die Linie merkt keine Spitze",
+    "neu": "if true { // die Linie merkt keine Spitze"
+  },
+  {
+    "name": "WL5 gewählte Linie ohne Pfeil-Stil",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "Pfeilform: pfeilWerkzeug(w), Lupenform: formWerkzeug(w),",
+    "neu": "Pfeilform: w == WerkzeugPfeil, Lupenform: formWerkzeug(w),"
+  },
+  {
+    "name": "WL6 Linie ohne eigenen Abschnitt in tools.ini",
+    "datei": "internal/canvas/werkzeugstil.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn settings.ArtLinie",
+    "neu": "\t\treturn settings.ArtPfeil"
+  },
+  {
+    "name": "WL7 Stand der Linie als Pfeil",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "} else if istLinie(v) {",
+    "neu": "} else if false {"
+  },
+  {
+    "name": "WL8 Werkzeug Linie zeigt Pfeil-Stil",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: s.Werkzeug == WerkzeugPfeil,",
+    "neu": "Strich: strichWerkzeug(s.Werkzeug), Text: textWerkzeug(s.Werkzeug), Pfeilform: pfeilWerkzeug(s.Werkzeug),"
+  },
+  {
+    "name": "WL9 Linie ohne Rand",
+    "datei": "internal/canvas/rand.go",
+    "paket": "./internal/canvas",
+    "alt": "case WerkzeugPfeil, WerkzeugLinie, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:",
+    "neu": "case WerkzeugPfeil, WerkzeugFreihand, WerkzeugText, WerkzeugNummer:"
+  },
+  {
+    "name": "WL10 gezeigte Variante nicht gemerkt",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif g, ok := gruppeVon(w); ok {\n\t\tl.gezeigt[g] = w\n\t}",
+    "neu": "\t_ = w"
+  },
+  {
+    "name": "WL11 langer Druck öffnet nie",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if gtx.Now.Sub(p.Start) < variantenDruckZeit {",
+    "neu": "if true {"
+  },
+  {
+    "name": "WL12 langer Druck öffnet sofort",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "if gtx.Now.Sub(p.Start) < variantenDruckZeit {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WL13 Loslassen nach langem Druck wählt",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "h[len(h)-1].Start.Equal(l.langStart[g]) {",
+    "neu": "false {"
+  },
+  {
+    "name": "WL14 Rechtsklick öffnet nichts",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "p.Buttons == pointer.ButtonSecondary && an() && mehrereVarianten(g) {",
+    "neu": "false {"
+  },
+  {
+    "name": "WL15 Nummer öffnet eine Liste",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "p.Buttons == pointer.ButtonSecondary && an() && mehrereVarianten(g) {",
+    "neu": "p.Buttons == pointer.ButtonSecondary && an() {"
+  },
+  {
+    "name": "WL16 Zuschneiden ohne Handlungen",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif werkzeugGruppen[g].handlungen {\n\t\ten = append(en,",
+    "neu": "\tif false {\n\t\ten = append(en,"
+  },
+  {
+    "name": "WL17 Bildgröße öffnet nichts",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "tu: func(layout.Context) { e.menueOeffne(listeBildgroesse, false) }},",
+    "neu": "tu: func(layout.Context) {}},"
+  },
+  {
+    "name": "WL18 Menü Werkzeuge ohne Trennstriche",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "gruppe: i == 0 && g > 0})",
+    "neu": "gruppe: false})"
+  },
+  {
+    "name": "WL19 ausgeklappt nicht gemerkt",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.merkeWerkzeugleiste(\"names\", e.wl.namen)\n",
+    "neu": ""
+  },
+  {
+    "name": "WL20 zugeklappte Gruppe nicht gemerkt",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.merkeWerkzeugleiste(\"open-\"+settings.WerkzeugGruppen[i], !e.wl.zu[g])\n",
+    "neu": ""
+  },
+  {
+    "name": "WL21 Leinwand rückt nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.wl.namen {\n\t\treturn gtx.Dp(werkzeugeBreitDp)",
+    "neu": "\tif false {\n\t\treturn gtx.Dp(werkzeugeBreitDp)"
+  },
+  {
+    "name": "WL22 zugeklappte Gruppe zeigt alle",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !l.zu[g] {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "WL23 Rad rollt die Leiste nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tl.rollen, l.rest = rollRad(l.rollen, l.rest, p.Scroll.Y, l.rollMax)\n",
+    "neu": ""
+  },
+  {
+    "name": "WL24 Knöpfe über dem Umschalter",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "oben, unten := gtx.Dp(menuezeileDp), umschalterRahmenIn(gtx, gtx.Dp(werkzeugeDp)).Min.Y",
+    "neu": "oben, unten := gtx.Dp(menuezeileDp), gtx.Constraints.Max.Y-gtx.Dp(fusszeileDp)"
+  },
+  {
+    "name": "WL25 Tafel schaltet Gruppe nicht",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tw.Werkzeugleiste.Offen[i] = !w.Werkzeugleiste.Offen[i]\n",
+    "neu": ""
+  },
+  {
+    "name": "WL26 Tafel-Speichern übernimmt die Leiste nicht",
+    "datei": "internal/ui/einstellungen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.werkzeugleisteUebernehmen(e.einst.wert.Werkzeugleiste)\n",
+    "neu": ""
+  },
+  {
+    "name": "WL27 Übernehmen vergisst die gezeigten Varianten",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\te.wl.grundstellung(t)\n\te.wl.gezeigt = gezeigt",
+    "neu": "\te.wl.grundstellung(t)\n\t_ = gezeigt"
+  },
+  {
+    "name": "WL28 Gruppe aus settings.ini nicht gelesen",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\te.Werkzeugleiste.Offen[slices.Index(WerkzeugGruppen[:], strings.TrimPrefix(schluessel, \"open-\"))], gueltig = w, true",
+    "neu": "\t\t\t\t_, gueltig = w, true"
+  },
+  {
+    "name": "WL29 Namen aus settings.ini nicht gelesen",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\te.Werkzeugleiste.Namen, gueltig = w, true",
+    "neu": "\t\t\t\t_, gueltig = w, true"
+  },
+  {
+    "name": "WL30 Hinweis nennt die übrigen Varianten nicht",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif x != w.w {\n\t\t\tteile = append(",
+    "neu": "\t\tif false {\n\t\t\tteile = append("
+  },
+  {
+    "name": "WL31 Knopf zeigt die erste statt der gemerkten Variante",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "\tif gg, ok := gruppeVon(e.wl.gezeigt[g]); ok && gg == g {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "WL32 Linie ohne Kürzel I",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "\t\twz(\"I\", canvas.WerkzeugLinie),",
+    "neu": "\t\twz(\"J\", canvas.WerkzeugLinie),"
+  },
+  {
+    "name": "WL33 Übersicht F1 ohne Paar Pfeil/Linie",
+    "datei": "internal/ui/hilfe.go",
+    "paket": "./internal/ui",
+    "alt": "\tcanvas.WerkzeugPfeil: {canvas.WerkzeugLinie, func() string { return i18n.T(\"Arrow / line\") }},\n",
+    "neu": ""
+  },
+  {
+    "name": "WL34 Drehbuch-Lauf liest settings.ini",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "tags": "probe",
+    "alt": "\tif !probeLeisteAus {\n\t\tt = ladeWerkzeugleiste()",
+    "neu": "\tif true {\n\t\tt = ladeWerkzeugleiste()"
+  },
+  {
+    "name": "WL35 Drehbuch-Lauf schreibt doch",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "tags": "probe",
+    "alt": "\tif probeLeisteAus {\n\t\treturn\n\t}\n\twert := \"no\"",
+    "neu": "\twert := \"no\""
+  }
+]
