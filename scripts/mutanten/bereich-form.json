@@ -217,13 +217,6 @@
     "neu": "\t\tn = nAlle"
   },
   {
-    "name": "FS32 Kante auf der Naht nimmt den Streifen mit (F-1418)",
-    "datei": "internal/document/vieleck.go",
-    "paket": "./internal/canvas",
-    "alt": "\t\tcase sonst < v:\n\t\t\treturn links(v)\n",
-    "neu": ""
-  },
-  {
     "name": "FS33 Ellipse über den Rahmen hinaus (F-1418)",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/canvas",
@@ -297,8 +290,8 @@
     "name": "FS43 mehrteilig schwärzt den Rahmen",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\tif b.Mehrteilig() { // Vereinigung als Vieleck",
-    "neu": "\tif false { // Vereinigung als Vieleck"
+    "alt": "\tif b.Mehrteilig() {\n\t\treturn VereinigungImOriginal(d, b)",
+    "neu": "\tif false {\n\t\treturn VereinigungImOriginal(d, b)"
   },
   {
     "name": "FS44 Streifen aus dem Lauf der oberen Zeile",
@@ -306,5 +299,12 @@
     "paket": "./internal/canvas",
     "alt": "\t\t\t\tif s := schnittLaeufe(vor, l); len(s) > 0 {",
     "neu": "\t\t\t\tif s := vor; len(s) > 0 {"
+  },
+  {
+    "name": "FS45 Vereinigung ohne Mindestgröße an der Form (F-1415)",
+    "datei": "internal/canvas/bereich.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif b.Form != BereichRechteck || b.Mehrteilig() {\n\t\t// Mindestgröße an der Form",
+    "neu": "\tif b.Form != BereichRechteck {\n\t\t// Mindestgröße an der Form"
   }
 ]

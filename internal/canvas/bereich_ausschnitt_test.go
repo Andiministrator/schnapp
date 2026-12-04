@@ -53,6 +53,15 @@ func TestBereichAusschnitt(t *testing.T) {
 		if s.Werkzeug != WerkzeugAuswahl || s.Auswahl != id || s.BereichSteht() {
 			t.Errorf("danach: Werkzeug %v, Auswahl %d, Bereich %v", s.Werkzeug, s.Auswahl, s.BereichSteht())
 		}
+		// Die Leiste nennt ihn Ausschnitt (F-1452); mit Strichbreite ist er wieder eine Lupe.
+		if i := s.Seitenleiste(); !i.Ausschnitt || i.Werkzeug != WerkzeugLupe {
+			t.Errorf("Leiste: %+v", i)
+		}
+		mit := l
+		mit.Strich.Breite = 2
+		if istAusschnitt(mit) || istAusschnitt(document.Kasten{}) {
+			t.Error("istAusschnitt mit Strich oder an einem Kasten")
+		}
 		s.Rueckgaengig()
 		if s.D.Stand() != vor || len(s.D.Objekte()) != 0 {
 			t.Error("nicht ein Schritt")

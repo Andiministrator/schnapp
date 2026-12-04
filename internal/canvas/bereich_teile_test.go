@@ -388,7 +388,7 @@ func TestBereichMindestgroesseAnDerForm(t *testing.T) {
 	zieheLassoZug(s, mittel...)
 	b, _ := s.Bereich()
 	sw := document.Schwaerzung{Block: VerpixelnBlock, Mosaik: VerpixelnMosaik}
-	if got, ersatz := s.formStaerke(b, sw, false); ersatz || got.Block != document.MinBlock {
+	if got, ersatz := formStaerke(s.D, b, sw, false); ersatz || got.Block != document.MinBlock {
 		t.Errorf("10 px hoch: Block %d, Ersatz %v", got.Block, ersatz)
 	}
 	// Ein großes Lasso bleibt beim großen Block, ein Rechteck misst weiter am Rahmen.
@@ -396,7 +396,7 @@ func TestBereichMindestgroesseAnDerForm(t *testing.T) {
 	ziehe(s, document.Pt(10, 10), document.Pt(100, 70))
 	s.SetzeBereichForm(BereichLasso)
 	b, _ = s.Bereich()
-	if got, ersatz := s.formStaerke(b, sw, false); ersatz || got.Block != VerpixelnBlock {
+	if got, ersatz := formStaerke(s.D, b, sw, false); ersatz || got.Block != VerpixelnBlock {
 		t.Errorf("groß: Block %d, Ersatz %v", got.Block, ersatz)
 	}
 }
@@ -452,6 +452,14 @@ func TestLeisteFreihandFlaecheOhneStrich(t *testing.T) {
 	if i := s.Seitenleiste(); !i.Strich || !i.MehrOptionen {
 		t.Errorf("Freihand: %+v", i)
 	}
+	if _, ok := s.SchnellArt(); !ok {
+		t.Error("Freihand ohne Schnellstile")
+	}
+	s.waehleNur(id)
+	if a, ok := s.SchnellArt(); ok { // F-1451: keine Schnellstile an der Fläche
+		t.Errorf("Fläche mit Schnellstilen der Art %v", a)
+	}
+	s.waehleNur(id2)
 	s.setzeAuswahl(id, []int{id2}) // beide: der Strich gilt dem Träger, der ihn hat
 	if i := s.Seitenleiste(); !i.Strich {
 		t.Errorf("beide: %+v", i)
@@ -567,5 +575,24 @@ func TestVereinigungStreifenNurImSchnitt(t *testing.T) {
 				t.Fatalf("Streifen (%d,%d) außerhalb des Schnitts geändert", x, y)
 			}
 		}
+	}
+}
+
+// F-1415 auch mehrteilig: zwei 6 px breite Balken mit großem gemeinsamem Rahmen werden beim Weichzeichnen geschwärzt.
+func TestBereichTeileMindestgroesse(t *testing.T) {
+	s := buntSitzung(t, 120, 80)
+	ziehe(s, document.Pt(10, 10), document.Pt(16, 70))
+	strgZug(s, document.Pt(100, 10), document.Pt(106, 70))
+	if b, _ := s.Bereich(); !b.Mehrteilig() {
+		t.Fatal("nicht mehrteilig")
+	}
+	if g := s.BereichSchwaerzen(SchwaerzWeich); g != BereichGeht {
+		t.Fatal(g)
+	}
+	if a, ok := s.NimmErsetzt(); !ok || a != SchwaerzWeich {
+		t.Errorf("nicht als Ersatz gemeldet: %v %v", a, ok)
+	}
+	if c := s.D.Ansichtsbild().NRGBAAt(12, 40); c != Schwaerzfarbe {
+		t.Errorf("Balken nicht geschwärzt: %v", c)
 	}
 }

@@ -87,6 +87,9 @@ func TestBereichAusschnittStrgD(t *testing.T) {
 	if l.e.s.Werkzeug != canvas.WerkzeugAuswahl || l.e.s.Auswahl != lu.ID || l.e.s.BereichSteht() {
 		t.Error("danach nicht gewählt oder Bereich steht noch")
 	}
+	if k := l.e.seitenKopf(l.e.s.Seitenleiste()); k != "SELECTION: EXCERPT" { // F-1452
+		t.Errorf("Kopf %q", k)
+	}
 	// Ohne Bereich ist Strg+D wieder Doppeln.
 	l.taste("D", key.ModShortcut)
 	if n := len(l.e.s.D.Objekte()); n != vor+2 {

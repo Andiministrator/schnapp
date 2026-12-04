@@ -1067,7 +1067,7 @@
     "name": "BR104 Mindestgröße am Rahmen (F-1415)",
     "datei": "internal/canvas/bereich.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tsw, ersatz = s.formStaerke(b, sw, ersatz)",
+    "alt": "\t\tsw, ersatz = formStaerke(d, b, sw, ersatz)",
     "neu": "\t\t_ = 0"
   },
   {
@@ -1181,5 +1181,33 @@
     "paket": "./internal/ui",
     "alt": "\t\t\te.ausschnittEintrag(), ",
     "neu": "\t\t\t"
+  },
+  {
+    "name": "BR113 Schnellstile an der Fläche (F-1451)",
+    "datei": "internal/canvas/schnellstile.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif istFlaeche(o) { // die Freihand-Fläche",
+    "neu": "\t\tif false { // die Freihand-Fläche"
+  },
+  {
+    "name": "BR114 Ausschnitt heißt Lupe (F-1452)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "i.Ausschnitt = istAusschnitt(o)",
+    "neu": "i.Ausschnitt = false"
+  },
+  {
+    "name": "BR115 jede Lupe ein Ausschnitt (F-1452)",
+    "datei": "internal/canvas/seitenleiste.go",
+    "paket": "./internal/canvas",
+    "alt": "return ok && l.Strich.Breite == 0",
+    "neu": "return ok"
+  },
+  {
+    "name": "BU51 Kopf nennt den Ausschnitt Magnifier (F-1452)",
+    "datei": "internal/ui/seitenleiste.go",
+    "paket": "./internal/ui",
+    "alt": "\tif i.Ausschnitt { // eine Lupe",
+    "neu": "\tif false { // eine Lupe"
   }
 ]
