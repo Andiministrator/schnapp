@@ -765,5 +765,47 @@
     "paket": "./internal/canvas",
     "alt": "\t// Ohne Abkürzung über ok(1): ein gültiges Ende hinter einer ungültigen Strecke wäre ein Sprung.\n",
     "neu": "\tif ok(1) {\n\t\treturn 1\n\t}\n"
+  },
+  {
+    "name": "DP1 Drehgriff am einzelnen Punkt-Objekt fehlt (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.AnzahlGewaehlt() > 1 || s.punktObjektEinzeln() {\n\t\tif s.gesperrt()",
+    "neu": "\tif s.AnzahlGewaehlt() > 1 {\n\t\tif s.gesperrt()"
+  },
+  {
+    "name": "DP2 Zug am Punkt-Objekt nicht über den Weg mehrerer (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.AnzahlGewaehlt() > 1 || s.punktObjektEinzeln() {\n\t\treturn s.beginneDrehenMehrere(p)",
+    "neu": "\tif s.AnzahlGewaehlt() > 1 {\n\t\treturn s.beginneDrehenMehrere(p)"
+  },
+  {
+    "name": "DP3 Feld nur für Objekte mit Winkel (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return s.DrehenGrund() == DrehGrundKeiner && len(s.drehObjekte()) > 0",
+    "neu": "return s.DrehenGrund() == DrehGrundKeiner && len(s.drehTraeger()) > 0"
+  },
+  {
+    "name": "DP4 eingetippter Winkel am Punkt-Objekt wirkt nicht (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn s.Drehe(w)\n\t}\n\tif s.AnzahlGewaehlt() > 1 {",
+    "neu": "\t\treturn true\n\t}\n\tif s.AnzahlGewaehlt() > 1 {"
+  },
+  {
+    "name": "DP5 Zeile Rotation am Punkt-Objekt verborgen (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "func (s *Sitzung) DrehungZeigen() bool { return len(s.drehObjekte()) > 0 }",
+    "neu": "func (s *Sitzung) DrehungZeigen() bool { return len(s.drehTraeger()) > 0 }"
+  },
+  {
+    "name": "DP6 Punkt-Objekt einzeln auch gesperrt (Karte #446)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "return ok && o.Ebenenwerte().Bearbeitbar() && document.DrehartVon(o) == document.DrehtUeberPunkte",
+    "neu": "return ok && document.DrehartVon(o) == document.DrehtUeberPunkte"
   }
 ]

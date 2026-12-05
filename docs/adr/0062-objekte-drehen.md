@@ -424,3 +424,21 @@ Auftrags entschieden wie unten; F-1374, F-1379, F-1381, F-1392; aus dem Verify z
    Aufrufer stehen.
 4. **Tests (F-1428, Kritik V-1, V-2):** `setter_wege_test.go`, `setter_wege2_test.go` (aus der Kritik), Mutanten SV9–SV14,
    GV6; SV5 entfällt mit dem Setzen von `abgelehnt`.
+
+## Nachtrag 11 (05.12.2026, Karte #446): Punkt-Objekte einzeln frei drehen
+
+**Status:** Akzeptiert (Claude Opus 5.5). Echtprobe Andi, 05.12.2026: „warum kann ich vielecke und so nicht drehen?“
+Pfeil, Linie, Textmarker, Freihand und Vieleck (`DrehtUeberPunkte`) drehten einzeln nur um 90° (Strg+R) und frei nur
+zusammen mit anderen.
+
+1. **Drehgriff:** Ein einzeln gewähltes, bearbeitbares Punkt-Objekt (`punktObjektEinzeln`) zeigt den Drehgriff über
+   der Mitte der Oberkante seines Rahmens und dreht daran über denselben Zug wie mehrere gewählte (`drehMehrZug`,
+   `DreheUmPunkt` um die Mitte des Rahmens beim Druck, eingerastet wie dort, MinSichtbar wie dort). Im Zug zeigt die
+   Leinwand den gedrehten Rahmen, die Fußzeile den gezogenen Winkel; in Ruhe bleibt es beim Auswahlrahmen.
+2. **Leiste:** Die Zeile „Rotation“ erscheint, sobald ein gewähltes Objekt dreht (`DrehungZeigen`, `KannDrehungSetzen`
+   über `drehObjekte`). Ohne gespeicherten Winkel zeigt das Feld „0 °“; ±1°/±15° und ↺ ↻ drehen um die Mitte, ein
+   eingetippter Winkel dreht um so viel (danach wieder „0 °“), 0 tut nichts. „Reset rotation“ bleibt grau: Es gibt
+   keinen Winkel, auf den zurückgesetzt werden könnte. Sind Objekte mit Winkel dabei, gilt Nachtrag 6 unverändert.
+3. **Kein Formatwechsel:** Es drehen weiter die Punkte (Nachtrag 4).
+4. **Prüfung:** `internal/canvas/drehung_punkte_test.go` (alle fünf Arten am Drehgriff, Feld am Pfeil, gesperrt),
+   angepasst `TestDrehgriffNurWoErGilt`, `TestDreheMenue`; Mutanten DP1–DP6 in `scripts/mutanten/drehung-ui.json`.

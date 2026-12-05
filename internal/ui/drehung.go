@@ -75,11 +75,13 @@ func (e *editor) drehungAuswerten(gtx layout.Context) {
 	}
 }
 
-// drehFeldWert ist der Text des Felds ohne Eingabe: der Winkel mit Grad, „Mixed“ bei mehreren verschiedenen, „–“
-// ohne Winkel.
+// drehFeldWert ist der Text des Felds ohne Eingabe: der Winkel mit Grad, „Mixed“ bei mehreren verschiedenen, „0 °“
+// bei Objekten, die über ihre Punkte drehen (sie haben keinen gespeicherten Winkel, ADR-0062 Nachtrag 11), sonst „–“.
 func (e *editor) drehFeldWert() string {
 	w, gemischt, ok := e.s.DrehungWert()
 	switch {
+	case !ok && e.s.DrehungZeigen():
+		return drehText(0) + " °"
 	case !ok:
 		return "–"
 	case gemischt:

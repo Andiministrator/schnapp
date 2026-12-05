@@ -283,7 +283,8 @@ func TestDrehgriffAbbrechen(t *testing.T) {
 	}
 }
 
-// Drehgriff nur bei Einzelauswahl eines Objekts mit Winkel, nicht an gesperrten, Pfeilen, Lupen, in Zuschneiden.
+// Drehgriff bei Einzelauswahl eines Objekts, das dreht (seit ADR-0062 Nachtrag 11 auch am Pfeil), nicht an
+// gesperrten, Lupen, in Zuschneiden.
 func TestDrehgriffNurWoErGilt(t *testing.T) {
 	s, k := drehSitzung(t, nil)
 	if _, _, ok := s.Drehgriff(); !ok {
@@ -300,8 +301,8 @@ func TestDrehgriffNurWoErGilt(t *testing.T) {
 		t.Error("gesperrt")
 	}
 	p, _ := drehSitzung(t, document.GeraderPfeil(document.Pt(10, 10), document.Pt(100, 50), document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 4}))
-	if _, _, ok := p.Drehgriff(); ok {
-		t.Error("am Pfeil")
+	if _, _, ok := p.Drehgriff(); !ok {
+		t.Error("am Pfeil kein Drehgriff (ADR-0062 Nachtrag 11)")
 	}
 	l, _ := drehSitzung(t, document.Lupe{Quelle: document.R(document.Pt(10, 10), document.Pt(40, 40)),
 		Ziel: document.R(document.Pt(100, 100), document.Pt(160, 160))})
@@ -344,11 +345,12 @@ func TestDreheMenue(t *testing.T) {
 	if !fast(v.A, document.Pt(150, 50)) || !fast(v.B, document.Pt(150, 150)) {
 		t.Errorf("Pfeil gedreht: %v → %v", v.A, v.B)
 	}
-	if p.KannDrehungSetzen() || p.KannDrehungZuruecksetzen() {
-		t.Error("Pfeil hat keinen Winkel für die Leiste")
+	// ADR-0062 Nachtrag 11: Feld und Knöpfe wirken, „Reset rotation“ nicht (kein gespeicherter Winkel).
+	if !p.KannDrehungSetzen() || p.KannDrehungZuruecksetzen() {
+		t.Error("Pfeil: Feld nicht bedienbar oder Zurücksetzen nicht grau")
 	}
-	if i := p.Seitenleiste(); i.DrehungAn {
-		t.Error("Feld „Rotation“ am Pfeil bedienbar")
+	if i := p.Seitenleiste(); !i.Drehung || !i.DrehungAn {
+		t.Errorf("Feld „Rotation“ am Pfeil: gezeigt %v, bedienbar %v", i.Drehung, i.DrehungAn)
 	}
 }
 

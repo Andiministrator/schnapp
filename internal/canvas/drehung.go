@@ -261,10 +261,26 @@ func (s *Sitzung) drehTraeger() []document.Objekt {
 	return r
 }
 
-// KannDrehungSetzen meldet, ob Feld und Knöpfe der Leiste wirken: ein bearbeitbares Objekt mit Winkel, einzeln oder
-// unter mehreren gewählten (ADR-0062 Nachtrag 6).
+// KannDrehungSetzen meldet, ob Feld und Knöpfe der Leiste wirken: ein bearbeitbares Objekt, das dreht, einzeln oder
+// unter mehreren gewählten (ADR-0062 Nachtrag 6); seit Nachtrag 11 auch Objekte, die über ihre Punkte drehen (Pfeil,
+// Linie, Textmarker, Freihand, Vieleck, Karte #446).
 func (s *Sitzung) KannDrehungSetzen() bool {
-	return s.DrehenGrund() == DrehGrundKeiner && len(s.drehTraeger()) > 0
+	return s.DrehenGrund() == DrehGrundKeiner && len(s.drehObjekte()) > 0
+}
+
+// DrehungZeigen meldet, ob die Leiste die Zeile „Rotation“ zeigt: ein gewähltes Objekt, das dreht (mit Winkel oder
+// über seine Punkte, ADR-0062 Nachtrag 11).
+func (s *Sitzung) DrehungZeigen() bool { return len(s.drehObjekte()) > 0 }
+
+// punktObjektEinzeln meldet, ob genau ein Objekt gewählt ist, das über seine Punkte dreht (Pfeil, Linie, Textmarker,
+// Freihand, Vieleck): Es hat keinen gespeicherten Winkel und dreht am Drehgriff wie mehrere gewählte um die Mitte
+// seines Rahmens (drehMehrZug, ADR-0062 Nachtrag 11, Karte #446).
+func (s *Sitzung) punktObjektEinzeln() bool {
+	if s.AnzahlGewaehlt() != 1 {
+		return false
+	}
+	o, ok := s.D.Objekt(s.Auswahl)
+	return ok && o.Ebenenwerte().Bearbeitbar() && document.DrehartVon(o) == document.DrehtUeberPunkte
 }
 
 // SetzeDrehung setzt den Winkel des gewählten Objekts auf w (normiert), ein Rückgängig-Schritt; die Spitze einer
@@ -275,6 +291,14 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 	s.abgelehnt = AblehnungKeine // eine alte Ablehnung gilt nicht diesem Aufruf
 	if !s.KannDrehungSetzen() || math.IsNaN(w) || math.IsInf(w, 0) {
 		return false
+	}
+	if len(s.drehTraeger()) == 0 {
+		// Nur Objekte ohne gespeicherten Winkel (Punkte drehen): Das Feld zeigt 0 °, ein eingetippter Winkel dreht um
+		// so viel, einzeln um die Mitte des Rahmens, mehrere gemeinsam (ADR-0062 Nachtrag 11).
+		if w = document.NormDrehung(w); w == 0 {
+			return true
+		}
+		return s.Drehe(w)
 	}
 	if s.AnzahlGewaehlt() > 1 {
 		return s.setzeDrehungMehrere(w)
@@ -327,8 +351,8 @@ func DrehungAusText(t string) (float64, bool) {
 	return w, true
 }
 
-// DrehungStufe dreht das gewählte Objekt mit Winkel um delta (Pfeiltasten im Feld: ±1°, mit Umschalt ±15°; Knöpfe
-// ±90°); mehrere gewählte drehen gemeinsam um ihre Mitte wie im Menü (Drehe).
+// DrehungStufe dreht das gewählte Objekt um delta (Pfeiltasten im Feld: ±1°, mit Umschalt ±15°; Knöpfe ±90°), auch
+// eins, das über seine Punkte dreht (Nachtrag 11); mehrere gewählte drehen gemeinsam um ihre Mitte wie im Menü (Drehe).
 func (s *Sitzung) DrehungStufe(delta float64) bool {
 	s.abgelehnt = AblehnungKeine
 	return s.KannDrehungSetzen() && s.Drehe(delta)
@@ -420,7 +444,7 @@ func (s *Sitzung) drehgriffRahmen() (document.Rechteck, document.Drehung, bool) 
 	if s.zug == zugDrehen && s.drehMehr != nil {
 		return s.drehMehr.rahmen, document.NeueDrehung(s.drehWinkel, s.drehMehr.mitte), true
 	}
-	if s.AnzahlGewaehlt() > 1 {
+	if s.AnzahlGewaehlt() > 1 || s.punktObjektEinzeln() {
 		if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || ohneGriffe(s.Werkzeug) {
 			return document.Rechteck{}, document.Drehung{}, false
 		}
@@ -484,7 +508,7 @@ func (s *Sitzung) beginneDrehen(p document.Punkt) bool {
 		return false
 	}
 	s.drehMehr = nil
-	if s.AnzahlGewaehlt() > 1 {
+	if s.AnzahlGewaehlt() > 1 || s.punktObjektEinzeln() {
 		return s.beginneDrehenMehrere(p)
 	}
 	o, _ := s.drehgriffObjekt()

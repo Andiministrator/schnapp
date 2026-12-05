@@ -56,8 +56,9 @@ type SeitenInhalt struct {
 	// Ausrichtung) sind die seltenen Zeilen; ist Mehr aus, sind sie, FesteBreite und die Form der Lupe aus.
 	MehrOptionen, Mehr                bool
 	Strichart, KopfAnfang, TextSelten bool
-	// Drehung: Feld „Rotation“ mit ↺ ↻ und 0° (ADR-0062 Punkt 5): ein gewähltes Objekt trägt einen Winkel (bei mehreren
-	// gewählten eines davon). DrehungAn: Feld und Knöpfe wirken (genau eins gewählt, bearbeitbar; Teil b, Nachtrag 4).
+	// Drehung: Feld „Rotation“ mit ↺ ↻ und 0° (ADR-0062 Punkt 5): ein gewähltes Objekt dreht, mit Winkel oder über
+	// seine Punkte (bei mehreren gewählten eines davon; Nachtrag 11). DrehungAn: Feld und Knöpfe wirken (bearbeitbar,
+	// nichts läuft; Teil b, Nachtrag 4).
 	Drehung, DrehungAn bool
 	// Bereich: Abschnitt „Area“ mit Form und Handlungen (Werkzeug Bereich, ADR-0063 Punkt 3).
 	Bereich bool
@@ -168,7 +169,7 @@ func (s *Sitzung) Seitenleiste() SeitenInhalt {
 	i := s.seitenleisteRoh()
 	i.Strichart, i.KopfAnfang, i.TextSelten = i.Strich, i.Pfeilform, i.Text
 	if i.Auswahl {
-		_, _, i.Drehung = s.DrehungWert()
+		i.Drehung = s.DrehungZeigen()
 		i.DrehungAn = s.KannDrehungSetzen()
 	}
 	ws, spotlight := s.mehrWerkzeuge(i)
