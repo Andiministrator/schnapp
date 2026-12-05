@@ -1,0 +1,128 @@
+[
+  {
+    "name": "GF1 durchsichtig zählt nicht",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "\tif durch {\n\t\tpal = append(pal, Durchsichtig)\n\t}",
+    "neu": "\tif false && durch {\n\t\tpal = append(pal, Durchsichtig)\n\t}"
+  },
+  {
+    "name": "GF2 festgehaltene fehlen",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "\t\tif !fest[c] && len(pal) < n && len(fest) < MaxListe {",
+    "neu": "\t\tif false && !fest[c] && len(pal) < n && len(fest) < MaxListe {"
+  },
+  {
+    "name": "GF3 gestrichene bleiben",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "\t\tif fest[c] || gestrichen(c, w.Weg) {",
+    "neu": "\t\tif fest[c] {"
+  },
+  {
+    "name": "GF4 Streichen ohne Nähe",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "abst(c[0], w.R) <= streichNaehe && abst(c[1], w.G) <= streichNaehe",
+    "neu": "abst(c[0], w.R) == 0 && abst(c[1], w.G) == 0"
+  },
+  {
+    "name": "GF5 Median-Cut ohne Grenze",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "\tfor len(kaesten) < n {",
+    "neu": "\tfor len(kaesten) < n+1 {"
+  },
+  {
+    "name": "GF6 Dithering ohne Fehlerverteilung",
+    "datei": "internal/palette/reduziere.go",
+    "paket": "./internal/palette",
+    "alt": "\t\t\t\tjetzt[x+2][k] += fehler[k] * 7",
+    "neu": "\t\t\t\tjetzt[x+2][k] += 0"
+  },
+  {
+    "name": "GF7 Dithering macht durchsichtig deckend",
+    "datei": "internal/palette/reduziere.go",
+    "paket": "./internal/palette",
+    "alt": "\t\t\tif !ok {\n\t\t\t\tzeile[x] = z.durch\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tvar soll",
+    "neu": "\t\t\tif !ok && false {\n\t\t\t\tzeile[x] = z.durch\n\t\t\t\tcontinue\n\t\t\t}\n\t\t\tvar soll"
+  },
+  {
+    "name": "GF8 Farben 0 bleibt 0",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tif wahl.Farben == 0 {\n\t\twahl.Farben = palette.MaxFarben",
+    "neu": "\tif false {\n\t\twahl.Farben = palette.MaxFarben"
+  },
+  {
+    "name": "GF9 GIF-Wahl nicht an den Kodierer",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif v.format == export.GIF {\n\t\topt.GIF = v.gif.wahl()\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "GF10 GIF-Wahl nicht in die Datei",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a != nil && a.v.format == export.GIF {\n\t\to.GIF = a.v.gif.wahl()\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "GF11 Klick auf frei hält nicht fest",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tg.fest = append(g.fest, c)\n\tcase feldFest:",
+    "neu": "\tcase feldFest:"
+  },
+  {
+    "name": "GF12 fest wird nicht gestrichen",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif len(g.weg) < palette.MaxListe {\n\t\t\tg.weg = append(g.weg, c)\n\t\t}",
+    "neu": ""
+  },
+  {
+    "name": "GF13 Pipette wirkt nicht",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.halteFarbe(color.NRGBAModel.Convert(b.At(x, y)).(color.NRGBA))\n\treturn true",
+    "neu": "\t_ = color.NRGBAModel.Convert(b.At(x, y))\n\treturn true"
+  },
+  {
+    "name": "GF14 Farben 1 gilt",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "n >= palette.MinFarben && n <= palette.MaxFarben",
+    "neu": "n >= 1 && n <= palette.MaxFarben"
+  },
+  {
+    "name": "GF15 Dithering per Leertaste nicht",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tt.v.gif.dithering = !t.v.gif.dithering\n\t\t\tt.geaendert()\n\t\t\treturn true",
+    "neu": "\t\t\treturn true"
+  },
+  {
+    "name": "GF16 Palette nicht in der Tab-Folge",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\treturn []int{ezFormat, ezFarben, ezDither, ezPalette, ezAbbrechen, ezExportieren}",
+    "neu": "\t\t\treturn []int{ezFormat, ezFarben, ezDither, ezAbbrechen, ezExportieren}"
+  },
+  {
+    "name": "GF17 Export mehrerer ohne gif",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase \"gif\":\n\t\treturn export.GIF",
+    "neu": ""
+  },
+  {
+    "name": "GF18 Endung .gif unbekannt",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tcase \".gif\":\n\t\treturn GIF, true",
+    "neu": ""
+  }
+]

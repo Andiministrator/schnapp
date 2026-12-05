@@ -159,7 +159,7 @@ func Auswerten(args []string) (Aufruf, error) {
 				return Aufruf{}, &Fehler{fmt.Sprintf(i18n.T("Option %s cannot be given more than once with different files."), name)}
 			}
 			if _, ok := export.AusEndung(wert); !ok {
-				return Aufruf{}, &Fehler{fmt.Sprintf(i18n.T("Unknown file type for %s: use a name ending in .png, .jpg, .svg or .pdf."), name)}
+				return Aufruf{}, &Fehler{fmt.Sprintf(i18n.T("Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf or .gif."), name)}
 			}
 			*ziel = wert
 			continue

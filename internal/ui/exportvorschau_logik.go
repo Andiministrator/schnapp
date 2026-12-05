@@ -8,6 +8,8 @@ package ui
 import (
 	"bytes"
 	"image"
+	"image/color"
+	"image/gif"
 	"image/jpeg"
 	"strconv"
 	"strings"
@@ -18,12 +20,16 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/palette"
 )
 
-// Ziele der Exporttafel (Tab-Folge); die Qualität zählt nur bei JPEG.
+// Ziele der Exporttafel (Tab-Folge); die Qualität zählt nur bei JPEG, Farben, Dithering und Palette nur bei GIF.
 const (
 	ezFormat = iota
 	ezQualitaet
+	ezFarben
+	ezDither
+	ezPalette
 	ezAbbrechen
 	ezExportieren
 	ezAnzahl
@@ -33,14 +39,16 @@ const (
 type exportVorgabe struct {
 	format    export.Format
 	qualitaet int // JPEG 1 bis 100
+	gif       gifVorgabe
 }
 
 // exportKodiert ist das Ergebnis eines Kodierens im Hintergrund.
 type exportKodiert struct {
-	gen   int
-	bytes int         // Dateigröße
-	klein image.Image // so, wie es in die Datei geht (JPEG wieder gelesen), verkleinert; nil: das gerenderte zeigen
-	err   error
+	gen     int
+	bytes   int           // Dateigröße
+	klein   image.Image   // so, wie es in die Datei geht (JPEG/GIF wieder gelesen), verkleinert; nil: das gerenderte zeigen
+	palette color.Palette // Palette des GIF
+	err     error
 }
 
 // exportAuftrag hält, was die Tafel zeigte, bis der Dateidialog antwortet: geschrieben wird dieser Abzug mit diesem
@@ -56,6 +64,9 @@ func (a *exportAuftrag) optionen(ohneGrenze bool) export.Optionen {
 	o := export.Optionen{OhneGrenze: ohneGrenze}
 	if a != nil && a.v.format == export.JPG {
 		o.Qualitaet = a.v.qualitaet
+	}
+	if a != nil && a.v.format == export.GIF {
+		o.GIF = a.v.gif.wahl()
 	}
 	return o
 }
@@ -88,14 +99,26 @@ type exportTafel struct {
 	ergebnis chan exportKodiert
 	rahmen   [ezAnzahl]image.Rectangle
 	tafelR   image.Rectangle // Fensterpixel beim letzten Zeichnen (Tests)
+
+	// GIF (ADR-0067)
+	fText     string            // Zahl der Farben im Feld
+	fNeu      bool              // der erste Tastendruck ersetzt sie
+	palette   color.Palette     // jüngste Palette (bleibt stehen, bis die nächste kommt)
+	feldFokus int               // Farbfeld mit Tastaturfokus
+	bildR     image.Rectangle   // Bild der Vorschau, Fensterpixel
+	ecke      image.Point       // Lage der Tafel im Fenster beim letzten Zeichnen
+	felderR   []image.Rectangle // Fensterpixel der Farbfelder beim letzten Zeichnen
+	paletteZ  int               // Zeiger-Ziel der Palette (Tag)
+	bildZ     int               // Zeiger-Ziel der Vorschau (Tag)
 }
 
 // oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.
 func (t *exportTafel) oeffne(d *document.Dokument) {
 	if !t.gesetzt {
-		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet}
+		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet, gif: gifVorgabe{farben: palette.MaxFarben}}
 		t.gesetzt = true
 	}
+	t.fText, t.fNeu, t.palette, t.feldFokus = strconv.Itoa(t.v.gif.farben), true, nil, 0
 	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
 	t.gen++
 	t.qText, t.qNeu = strconv.Itoa(t.v.qualitaet), true
@@ -103,15 +126,22 @@ func (t *exportTafel) oeffne(d *document.Dokument) {
 
 // ziele sind die Ziele der Tab-Folge.
 func (t *exportTafel) ziele() []int {
-	if t.v.format == export.JPG {
+	switch t.v.format {
+	case export.JPG:
 		return []int{ezFormat, ezQualitaet, ezAbbrechen, ezExportieren}
+	case export.GIF:
+		if len(t.gifFelder()) > 0 {
+			return []int{ezFormat, ezFarben, ezDither, ezPalette, ezAbbrechen, ezExportieren}
+		}
+		return []int{ezFormat, ezFarben, ezDither, ezAbbrechen, ezExportieren}
 	}
 	return []int{ezFormat, ezAbbrechen, ezExportieren}
 }
 
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
 func (t *exportTafel) bereit() bool {
-	return t.vorlage != nil && t.vorlage.err == nil && (t.v.format != export.JPG || t.qGueltig())
+	return t.vorlage != nil && t.vorlage.err == nil && (t.v.format != export.JPG || t.qGueltig()) &&
+		(t.v.format != export.GIF || t.fGueltig())
 }
 
 func (t *exportTafel) qGueltig() bool {
@@ -148,11 +178,18 @@ func (t *exportTafel) fokusAuf(z int) {
 	if t.ziel == ezQualitaet && z != ezQualitaet {
 		t.qText = strconv.Itoa(t.v.qualitaet)
 	}
-	t.ziel, t.qNeu = z, true
+	if t.ziel == ezFarben && z != ezFarben {
+		t.fText = strconv.Itoa(t.v.gif.farben)
+	}
+	t.ziel, t.qNeu, t.fNeu = z, true, true
 }
 
 // tippe nimmt Ziffern in die Qualität; der erste Tastendruck ersetzt den Wert.
 func (t *exportTafel) tippe(s string) {
+	if t.ziel == ezFarben {
+		t.tippeFarben(s)
+		return
+	}
 	if t.ziel != ezQualitaet {
 		return
 	}
@@ -188,6 +225,9 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 		}
 		t.setzeQualitaet(strconv.Itoa(min(100, max(1, t.v.qualitaet+d))))
 		t.qNeu = true
+	}
+	if n != key.NameTab && n != key.NameEscape && n != key.NameReturn && n != key.NameEnter && t.gifTaste(n, m) {
+		return efNichts
 	}
 	switch n {
 	case key.NameEscape:
@@ -254,13 +294,25 @@ var exportKodierer = export.Kodiere
 // es in die Datei geht: bei JPEG wieder gelesen und verkleinert, sonst nil (die Tafel zeigt das gerenderte).
 func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorgabe, ohneGrenze bool) exportKodiert {
 	var buf bytes.Buffer
-	if err := exportKodierer(d, b, v.format, &buf, export.Optionen{Qualitaet: v.qualitaet, OhneGrenze: ohneGrenze}); err != nil {
+	opt := export.Optionen{Qualitaet: v.qualitaet, OhneGrenze: ohneGrenze}
+	if v.format == export.GIF {
+		opt.GIF = v.gif.wahl()
+	}
+	if err := exportKodierer(d, b, v.format, &buf, opt); err != nil {
 		return exportKodiert{gen: gen, err: err}
 	}
 	r := exportKodiert{gen: gen, bytes: buf.Len()}
-	if v.format == export.JPG {
+	switch v.format {
+	case export.JPG:
 		if j, err := jpeg.Decode(&buf); err == nil {
 			r.klein = verkleinert(j)
+		}
+	case export.GIF:
+		if g, err := gif.Decode(&buf); err == nil {
+			r.klein = verkleinertScharf(g)
+			if p, ok := g.(*image.Paletted); ok {
+				r.palette = p.Palette
+			}
 		}
 	}
 	return r

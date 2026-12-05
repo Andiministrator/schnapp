@@ -73,6 +73,9 @@ func (e *editor) exportTafelArbeit() {
 			t.laeuft = false
 			if t.offen && k.gen == t.gen {
 				t.kodiert = &k
+				if k.palette != nil {
+					t.palette = k.palette
+				}
 				if k.err != nil {
 					diagnoseEditor("Exportvorschau: %v", k.err)
 				}
@@ -87,7 +90,9 @@ func (e *editor) exportTafelArbeit() {
 		t.ergebnis = make(chan exportKodiert, 1)
 	}
 	t.laeuft = true
-	gen, d, b, v, og, ch, wecker := t.gen, t.d, t.vorlage.bild, t.v, e.ohneGrenze, t.ergebnis, e.wecker
+	v := t.v
+	v.gif = v.gif.kopie() // die Listen ändert das Fenster weiter
+	gen, d, b, og, ch, wecker := t.gen, t.d, t.vorlage.bild, e.ohneGrenze, t.ergebnis, e.wecker
 	go func() {
 		ch <- exportKodieren(gen, d, b, v, og)
 		if wecker != nil {
@@ -109,7 +114,9 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 		return
 	}
 	// Geschrieben wird genau das Bild der Tafel (Sitzungs-Kritik B-2) mit ihrer Wahl (B-5).
-	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: t.v}
+	v := t.v
+	v.gif = v.gif.kopie()
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v}
 	e.exportTafelSchliessen(gtx)
 	e.exportStarten()
 	if e.exportOffen {
@@ -159,6 +166,15 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 	if t.knopf[ezQualitaet].Clicked(gtx) {
 		t.fokusAuf(ezQualitaet)
 	}
+	if t.knopf[ezFarben].Clicked(gtx) {
+		t.fokusAuf(ezFarben)
+	}
+	if t.knopf[ezDither].Clicked(gtx) {
+		t.fokusAuf(ezDither)
+		t.v.gif.dithering = !t.v.gif.dithering
+		t.geaendert()
+	}
+	e.gifZeigerAuswerten(gtx, t.ecke)
 	if !gtx.Focused(t) {
 		gtx.Execute(key.FocusCmd{Tag: t})
 	}
@@ -204,9 +220,16 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 
 	dp := gtx.Dp
 	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
-	groesse := image.Pt(vorschauTafelBreite(gtx, mx.X), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
+	breite := vorschauTafelBreite(gtx, mx.X)
+	inhaltH := dp(dtSeiteDp) + dp(40)
+	if t.v.format == export.GIF { // drei Wahlfelder, die Farbfelder und die Angaben in der rechten Spalte (ADR-0067)
+		_, rx0, _, _ := vorschauSpalten(gtx, breite, dp(dtSeiteDp))
+		inhaltH = max(inhaltH, dp(20)+3*(zeile+abst)+e.gifFelderHoehe(gtx, breite-rx0-dp(20))+dp(150))
+	}
+	groesse := image.Pt(breite, min(kopf+inhaltH+fuss, max(dp(240), mx.Y-dp(16))))
 	ecke := ganz.Size().Sub(groesse).Div(2)
 	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
+	t.ecke = ecke
 	W, H := groesse.X, groesse.Y
 	off := op.Offset(ecke).Push(gtx.Ops)
 	rand := clip.Rect(image.Rectangle{Max: groesse}).Push(gtx.Ops)
@@ -233,8 +256,13 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 
 	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
 	x0, y0 := dp(20), kopf+dp(20)
-	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, H-fuss-y0-dp(20))
-	e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
+	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, min(dp(dtSeiteDp), H-fuss-y0-dp(20)))
+	b := e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
+	t.bildR = image.Rectangle{}
+	if t.v.format == export.GIF && !b.Empty() {
+		t.bildR = fenster(b)
+		e.bildZiel(gtx, b)
+	}
 
 	y := y0
 	wahl := func(z int, titel, wert string, pfeile bool, fehler bool) {
@@ -273,6 +301,22 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	if t.v.format == export.JPG {
 		wahl(ezQualitaet, i18n.T("Quality"), t.qText, true, !t.qGueltig())
 	}
+	t.rahmen[ezFarben], t.rahmen[ezDither], t.rahmen[ezPalette] = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	t.felderR = t.felderR[:0]
+	if t.v.format == export.GIF {
+		wahl(ezFarben, i18n.T("Colors"), t.fText, true, !t.fGueltig())
+		an := i18n.T("Off")
+		if t.v.gif.dithering {
+			an = i18n.T("On")
+		}
+		wahl(ezDither, i18n.T("Dithering"), an, true, false)
+		if len(t.gifFelder()) > 0 {
+			fr := image.Rect(rx, y, W-dp(20), y+e.gifFelderHoehe(gtx, W-rx-dp(20)))
+			e.zeichneGifFelder(gtx, fr, ecke)
+			t.rahmen[ezPalette] = fenster(fr)
+			y = fr.Max.Y + abst
+		}
+	}
 	angabe := func(s string, c color.NRGBA) {
 		a := e.tafelText(gtx, s, unit.Sp(12), c, W-rx-dp(20), 3, false)
 		a.setze(gtx, image.Pt(rx, y))
@@ -292,6 +336,12 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	}
 	if t.v.format == export.JPG && !t.qGueltig() {
 		angabe(i18n.T("Quality: 1 to 100."), farbeRot)
+	}
+	if t.v.format == export.GIF {
+		if !t.fGueltig() {
+			angabe(i18n.T("Colors: 2 to 256."), farbeRot)
+		}
+		angabe(i18n.T("Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."), farbeNebentext)
 	}
 	angabe(i18n.T("The file dialog that follows chooses the name and folder."), farbeNebentext)
 	ic.Pop()
@@ -344,15 +394,16 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	off.Pop()
 }
 
-// zeichneExportBild zeichnet das Bild eingepasst auf Schachbrett in r (bei JPEG das kodierte, sobald es da ist).
-func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) {
+// zeichneExportBild zeichnet das Bild eingepasst auf Schachbrett in r (bei JPEG und GIF das kodierte, sobald es da
+// ist); Rückgabe: wo das Bild steht (leer ohne Bild).
+func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) image.Rectangle {
 	t := &e.ex
 	paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
 	if t.vorlage == nil || t.vorlage.klein == nil {
-		return
+		return image.Rectangle{}
 	}
 	k := t.vorlage.klein
-	if t.v.format == export.JPG && t.kodiert != nil && t.kodiert.klein != nil {
+	if (t.v.format == export.JPG || t.v.format == export.GIF) && t.kodiert != nil && t.kodiert.klein != nil {
 		k = t.kodiert.klein
 	}
 	kg := k.Bounds().Size()
@@ -376,8 +427,12 @@ func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) {
 	a := op.Affine(f32.Affine2D{}.Scale(f32.Point{}, f32.Pt(sx, sy)).Offset(f32.Pt(float32(b.Min.X), float32(b.Min.Y)))).Push(gtx.Ops)
 	bo := paint.NewImageOp(k)
 	bo.Filter = paint.FilterLinear
+	if t.v.format == export.GIF { // jedes Pixel in einer Farbe der Palette, auch vergrößert
+		bo.Filter = paint.FilterNearest
+	}
 	bo.Add(gtx.Ops)
 	paint.PaintOp{}.Add(gtx.Ops)
 	a.Pop()
 	cl.Pop()
+	return b
 }

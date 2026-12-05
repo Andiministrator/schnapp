@@ -284,7 +284,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Beschreibung: "Captures one monitor (screen), all monitors (all: true) or, without both, the active monitor. " +
 				"Needs consent ([agents] capture = yes); the user may have to confirm in a dialog. Without output the " +
 				"screenshot is stored in the Schnapp library (agents folder); with output (absolute path ending in " +
-				".png, .jpg, .svg or .pdf) it is written there instead.",
+				".png, .jpg, .svg, .pdf or .gif) it is written there instead.",
 			Eingabe: schema(`{"type":"object","properties":{"screen":{"type":"string","description":"Monitor name from list_screens"},` +
 				`"all":{"type":"boolean","description":"Capture all monitors as one image"},` +
 				`"output":{"type":"string","description":"Absolute path of the file to write instead of the library"}},"additionalProperties":false}`),
@@ -310,7 +310,7 @@ func (an mcpAnschluesse) werkzeuge() []mcp.Werkzeug {
 			Aufruf:  an.liesAusBibliothek},
 		{Name: "export", Titel: "Export a file",
 			Beschreibung: "Writes the visible image of a Schnapp file, PNG or JPEG (file) to target (both absolute paths; " +
-				"target ends in .png, .jpg, .svg or .pdf). width and height are the size of the written file, which follows the " +
+				"target ends in .png, .jpg, .svg, .pdf or .gif). width and height are the size of the written file, which follows the " +
 				"output scale (scale, in percent, if not 100) and grows by image effects (border, drop shadow): then offset " +
 				"[x, y] is where the 100 % image starts and effect_size its size with effects at 100 %; a point of the file is " +
 				"x * effect_size[0] / width - offset[0], y * effect_size[1] / height - offset[1]. " +
@@ -439,7 +439,7 @@ func pruefeAusgabe(name, pfad string) error {
 		return fmt.Errorf("%s must be an absolute path", name)
 	}
 	if _, ok := export.AusEndung(pfad); !ok {
-		return fmt.Errorf("%s must end in .png, .jpg, .jpeg, .svg or .pdf", name)
+		return fmt.Errorf("%s must end in .png, .jpg, .jpeg, .svg, .pdf or .gif", name)
 	}
 	return nil
 }

@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/gif"
 	"io"
 	"os"
 	"path/filepath"
@@ -24,8 +25,10 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
+	"github.com/Andiministrator/schnapp/internal/palette"
 	"github.com/Andiministrator/schnapp/internal/pdf"
 	"github.com/Andiministrator/schnapp/internal/render"
+	"github.com/Andiministrator/schnapp/internal/saveprogress"
 )
 
 // Format ist ein Exportformat. Die Reihenfolge ist die der Filter im Dialog (ADR-0025 Punkt 2).
@@ -36,10 +39,11 @@ const (
 	JPG
 	SVG
 	PDF // eine Seite mit dem gerenderten Bild (ADR-0056); hinten, damit die Filterindizes der übrigen bleiben
+	GIF // höchstens 256 Farben, Palette nach ADR-0067; ebenfalls hinten
 )
 
 // Formate in Reihenfolge der Filter.
-var Formate = []Format{PNG, JPG, SVG, PDF}
+var Formate = []Format{PNG, JPG, SVG, PDF, GIF}
 
 // JPGQualitaet ist die feste Qualität beim JPG-Export (ADR-0025 Punkt 4).
 const JPGQualitaet = 90
@@ -53,6 +57,8 @@ func (f Format) Endung() string {
 		return ".svg"
 	case PDF:
 		return ".pdf"
+	case GIF:
+		return ".gif"
 	}
 	return ".png"
 }
@@ -66,6 +72,8 @@ func (f Format) MIME() string {
 		return "image/svg+xml"
 	case PDF:
 		return "application/pdf"
+	case GIF:
+		return "image/gif"
 	}
 	return "image/png"
 }
@@ -81,7 +89,7 @@ func AusIndex(i int) Format {
 	return Formate[i]
 }
 
-// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, .pdf, ohne Beachtung der
+// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, .pdf, .gif, ohne Beachtung der
 // Groß-/Kleinschreibung) und ob die Endung bekannt ist (Kommandozeile, ADR-0030).
 func AusEndung(pfad string) (Format, bool) { return ausEndung(pfad) }
 
@@ -96,6 +104,8 @@ func ausEndung(pfad string) (Format, bool) {
 		return SVG, true
 	case ".pdf":
 		return PDF, true
+	case ".gif":
+		return GIF, true
 	}
 	return PNG, false
 }
@@ -146,11 +156,12 @@ func SchreibeOhneGrenze(d *document.Dokument, f Format, w io.Writer) (fehler err
 	return schreibe(d, f, w, true)
 }
 
-// Optionen eines Exports aus dem Editor (ADR-0025 Nachtrag 5): Qualität des JPEG (0: JPGQualitaet) und ohne die
-// Grenze der Lupenpixel im SVG (--ignore-limit).
+// Optionen eines Exports aus dem Editor (ADR-0025 Nachtrag 5): Qualität des JPEG (0: JPGQualitaet), ohne die
+// Grenze der Lupenpixel im SVG (--ignore-limit) und die Palette des GIF (ADR-0067; Farben 0: 256).
 type Optionen struct {
 	Qualitaet  int
 	OhneGrenze bool
+	GIF        palette.Wahl
 }
 
 // SchreibeMit ist Schreibe mit Optionen.
@@ -186,6 +197,8 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 	switch f {
 	case JPG:
 		return fileformat.ExportiereJPG(w, b, q)
+	case GIF:
+		return KodiereGIF(w, b, opt.GIF)
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).
@@ -193,6 +206,16 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*d.AusgabeFaktor()))
 	}
 	return fileformat.ExportierePNG(w, b)
+}
+
+// KodiereGIF reduziert b nach w (ADR-0067: Palette, Zuordnung) und schreibt ein GIF ohne Metadaten. Farben 0 gilt
+// als 256.
+func KodiereGIF(w io.Writer, b image.Image, wahl palette.Wahl) error {
+	if wahl.Farben == 0 {
+		wahl.Farben = palette.MaxFarben
+	}
+	p := palette.Reduziere(b, palette.Berechne(b, wahl), wahl.Dithering, saveprogress.Puls)
+	return gif.Encode(w, p, nil)
 }
 
 // SchreibeAtomar legt die Datei über eine temporäre Datei im Zielordner an und benennt sie um (ADR-0025 Punkt 5, Nachtrag

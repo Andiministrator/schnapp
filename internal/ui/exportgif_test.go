@@ -1,0 +1,258 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+import (
+	"bytes"
+	"context"
+	"image"
+	"image/color"
+	"image/gif"
+	"image/png"
+	"os"
+	"path/filepath"
+	"slices"
+	"testing"
+	"time"
+
+	"gioui.org/io/key"
+	"gioui.org/layout"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/portal"
+)
+
+// gifTafel öffnet die Exporttafel mit einem bunten Kasten im Bild und schaltet auf GIF.
+func gifTafel(t *testing.T) *menueLauf {
+	t.Helper()
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	gr := l.e.s.D.Groesse()
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X)/2, float64(gr.Y))),
+		Fuellung: color.NRGBA{R: 230, G: 40, B: 40, A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	l.e.ex.fokusAuf(ezFormat)
+	l.taste(key.NameLeftArrow, 0) // PNG → GIF (reihum rückwärts)
+	if l.e.ex.v.format != export.GIF {
+		t.Fatalf("Format %v", l.e.ex.v.format)
+	}
+	warteGIF(t, l)
+	return l
+}
+
+// warteGIF wartet, bis die Kodierung zur jetzigen Wahl da ist.
+func warteGIF(t *testing.T, l *menueLauf) {
+	t.Helper()
+	ende := time.Now().Add(10 * time.Second)
+	for l.e.ex.kodiert == nil || l.e.ex.kodiert.gen != l.e.ex.gen {
+		if time.Now().After(ende) {
+			t.Fatal("GIF-Kodierung kommt nicht")
+		}
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	l.setle()
+}
+
+// ADR-0067 Punkte 3 und 4: GIF zeigt Farben, Dithering und Palette; die Zahl der Farben begrenzt die Palette, das
+// kodierte Bild ist die Vorschau; Tab führt über die drei Ziele.
+func TestExporttafelGIF(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	if ex.kodiert.err != nil || ex.kodiert.bytes <= 0 || ex.kodiert.klein == nil || len(ex.palette) == 0 {
+		t.Fatalf("GIF: %+v, Palette %d", ex.kodiert, len(ex.palette))
+	}
+	if ex.v.gif.farben != 256 || ex.v.gif.dithering {
+		t.Errorf("Voreinstellung %+v", ex.v.gif)
+	}
+	if ex.rahmen[ezFarben].Empty() || ex.rahmen[ezDither].Empty() || ex.rahmen[ezPalette].Empty() || ex.rahmen[ezQualitaet] != (image.Rectangle{}) {
+		t.Errorf("Felder %v", ex.rahmen)
+	}
+	l.taste(key.NameTab, 0) // Farben
+	if ex.ziel != ezFarben {
+		t.Fatalf("Ziel %d", ex.ziel)
+	}
+	if len(ex.palette) <= 2 {
+		t.Fatalf("Testbild mit nur %d Farben", len(ex.palette))
+	}
+	l.tippe("2")
+	if ex.v.gif.farben != 2 {
+		t.Fatalf("Farben %d", ex.v.gif.farben)
+	}
+	warteGIF(t, l)
+	if len(ex.palette) > 2 {
+		t.Errorf("Palette %d bei 2 Farben", len(ex.palette))
+	}
+	l.taste(key.NameUpArrow, key.ModShift) // 2 → 12
+	l.taste(key.NameUpArrow, 0)            // → 13
+	l.taste(key.NameUpArrow, 0)            // → 14
+	if ex.v.gif.farben != 14 {
+		t.Errorf("Umschalt+↑: %d", ex.v.gif.farben)
+	}
+	l.taste(key.NameDeleteBackward, 0)
+	l.taste(key.NameDeleteBackward, 0)
+	if ex.bereit() || ex.fGueltig() {
+		t.Error("leere Zahl gilt")
+	}
+	l.tippe("1")
+	if ex.bereit() { // 1 Farbe ist zu wenig
+		t.Error("1 Farbe gilt")
+	}
+	l.tippe("6")
+	l.taste(key.NameTab, 0) // Dithering
+	l.taste(key.NameSpace, 0)
+	if ex.ziel != ezDither || !ex.v.gif.dithering {
+		t.Errorf("Dithering: Ziel %d, an %v", ex.ziel, ex.v.gif.dithering)
+	}
+	warteGIF(t, l)
+	l.taste(key.NameTab, 0) // Palette
+	if ex.ziel != ezPalette {
+		t.Fatalf("Ziel %d, Soll Palette", ex.ziel)
+	}
+	l.taste(key.NameEscape, 0)
+	// Die Wahl bleibt im Fenster.
+	l.taste("E", key.ModShortcut|key.ModShift)
+	if ex.v.format != export.GIF || ex.v.gif.farben != 16 || !ex.v.gif.dithering {
+		t.Errorf("gemerkt %+v", ex.v)
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// ADR-0067 Punkt 4: Klick auf ein Farbfeld schaltet frei → fest → gestrichen → frei; ein Klick in die Vorschau hält
+// die Farbe darunter fest; per Tastatur wählen Pfeile das Feld, die Leertaste schaltet.
+func TestExporttafelGIFPalette(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	felder := ex.gifFelder()
+	i := slices.IndexFunc(felder, func(f gifFeld) bool { return !f.durch })
+	if i < 0 || len(ex.felderR) != len(felder) {
+		t.Fatalf("Felder %d, Rahmen %d", len(felder), len(ex.felderR))
+	}
+	c := felder[i].farbe
+	l.klick(mittenPunkt(ex.felderR[i]))
+	if !slices.Contains(ex.v.gif.fest, c) || ex.gifFelder()[i].zustand != feldFest {
+		t.Fatalf("nach Klick 1: fest %v", ex.v.gif.fest)
+	}
+	warteGIF(t, l)
+	j := slices.IndexFunc(ex.gifFelder(), func(f gifFeld) bool { return f.farbe == c })
+	l.klick(mittenPunkt(ex.felderR[j]))
+	if slices.Contains(ex.v.gif.fest, c) || !slices.Contains(ex.v.gif.weg, c) {
+		t.Fatalf("nach Klick 2: fest %v, weg %v", ex.v.gif.fest, ex.v.gif.weg)
+	}
+	warteGIF(t, l)
+	for _, p := range ex.palette {
+		if p == c {
+			t.Errorf("gestrichene Farbe %v noch in der Palette", c)
+		}
+	}
+	felder = ex.gifFelder()
+	j = slices.IndexFunc(felder, func(f gifFeld) bool { return f.farbe == c && f.zustand == feldWeg })
+	if j < 0 {
+		t.Fatal("gestrichene Farbe nicht als Feld")
+	}
+	l.klick(mittenPunkt(ex.felderR[j]))
+	if len(ex.v.gif.weg) != 0 || len(ex.v.gif.fest) != 0 {
+		t.Errorf("nach Klick 3: fest %v, weg %v", ex.v.gif.fest, ex.v.gif.weg)
+	}
+	warteGIF(t, l)
+
+	// Pipette: oben links im Bild liegt der rote Kasten.
+	l.klick(ex.bildR.Min.Add(image.Pt(2, 2)))
+	if len(ex.v.gif.fest) != 1 || ex.v.gif.fest[0].R < 200 || ex.v.gif.fest[0].G > 80 {
+		t.Errorf("Pipette: %v", ex.v.gif.fest)
+	}
+	warteGIF(t, l)
+
+	// Tastatur: auf die Palette, zum zweiten Feld, Leertaste.
+	ex.fokusAuf(ezPalette)
+	ex.feldFokus = 0
+	l.taste(key.NameRightArrow, 0)
+	vorher := ex.gifFelder()[1]
+	l.taste(key.NameSpace, 0)
+	if !vorher.durch && ex.gifFelder()[1].zustand == vorher.zustand {
+		t.Errorf("Leertaste schaltet nicht: %+v", vorher)
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// ADR-0067 Punkt 1: „Export…“ mit GIF öffnet den Dialog mit Filter 4; geschrieben wird ein GIF mit der Palette der
+// Tafel.
+func TestExporttafelGIFSchreibt(t *testing.T) {
+	l := gifTafel(t)
+	ziel := filepath.Join(t.TempDir(), "bild")
+	var anfragen []portal.Anfrage
+	alt := exportDialog
+	exportDialog = func(_ context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		anfragen = append(anfragen, a)
+		return portal.Ergebnis{URI: "file://" + ziel, Filter: 4}, nil
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	l.e.ex.fokusAuf(ezFarben)
+	l.tippe("2")
+	warteGIF(t, l)
+	l.taste(key.NameReturn, 0)
+	ende := time.Now().Add(10 * time.Second)
+	for time.Now().Before(ende) {
+		if _, err := os.Stat(ziel + ".gif"); err == nil && !l.e.exportOffen {
+			break
+		}
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	if len(anfragen) != 1 || anfragen[0].Aktuell != 4 || len(anfragen[0].Filter) != 5 {
+		t.Fatalf("Dialog %+v", anfragen)
+	}
+	b, err := os.ReadFile(ziel + ".gif")
+	if err != nil {
+		t.Fatalf("kein GIF: %v (Meldung %q)", err, l.e.meldung.Text)
+	}
+	g, err := gif.Decode(bytes.NewReader(b))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, ok := g.(*image.Paletted); !ok || len(p.Palette) > 2 {
+		t.Errorf("Palette %T", g)
+	}
+}
+
+// ADR-0067 Punkt 1: Export mehrerer kennt „gif“.
+func TestFormatAusGIF(t *testing.T) {
+	if f := formatAus(map[string]string{formatAuswahl: "gif"}); f != export.GIF {
+		t.Errorf("gif → %v", f)
+	}
+	if formatName(export.GIF) != "GIF" {
+		t.Error("Name")
+	}
+}
+
+// Bild der Tafel mit GIF ohne Fenster (Sichtprobe mit SCHNAPP_BILD_ORDNER): Farbfelder stehen in der Tafel.
+func TestExporttafelGIFGezeichnet(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	ex.halteFarbe(color.NRGBA{R: 20, G: 120, B: 220, A: 255})
+	warteGIF(t, l)
+	if i := slices.IndexFunc(ex.gifFelder(), func(f gifFeld) bool { return !f.durch && f.zustand == feldFrei }); i >= 0 {
+		ex.schalteFeld(i)
+		ex.schalteFeld(i) // gestrichen
+	}
+	warteGIF(t, l)
+	bild := headlessBild(t, l.fenst, func(gtx layout.Context) { l.e.frame(gtx) })
+	for _, r := range ex.felderR {
+		if !r.In(ex.tafelR) {
+			t.Errorf("Farbfeld %v außerhalb der Tafel %v", r, ex.tafelR)
+		}
+	}
+	if o := os.Getenv("SCHNAPP_BILD_ORDNER"); o != "" {
+		f, err := os.Create(filepath.Join(o, "exporttafel-gif.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, bild); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

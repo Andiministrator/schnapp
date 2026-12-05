@@ -717,20 +717,20 @@ msgstr "Die Option %s braucht einen Dateinamen nach einem Gleichheitszeichen: %s
 msgid "Option %s cannot be given more than once with different files."
 msgstr "Die Option %s darf nicht mehrfach mit verschiedenen Dateien angegeben werden."
 
-msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg or .pdf."
-msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg, .svg oder .pdf enden."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf or .gif."
+msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg, .svg, .pdf oder .gif enden."
 
 msgid "Option --export needs the file to export: --export=TARGET FILE."
 msgstr "Die Option --export braucht die zu exportierende Datei: --export=ZIEL DATEI."
 
-msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf) instead of the library"
-msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg, .pdf) statt in die Bibliothek"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif) instead of the library"
+msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg, .pdf, .gif) statt in die Bibliothek"
 
 msgid "Print the result as one line of JSON"
 msgstr "Ergebnis als eine Zeile JSON ausgeben"
 
-msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf) without a window"
-msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg, .pdf)"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif) without a window"
+msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg, .pdf, .gif)"
 
 msgid "Could not write to standard output: %v"
 msgstr "Konnte nicht auf die Standardausgabe schreiben: %v"
@@ -3420,3 +3420,24 @@ msgstr "Qualität: 1 bis 100."
 
 msgid "The file dialog that follows chooses the name and folder."
 msgstr "Der folgende Dateidialog wählt Name und Ordner."
+
+msgid "GIF image"
+msgstr "GIF-Bild"
+
+msgid "Colors"
+msgstr "Farben"
+
+msgid "Dithering"
+msgstr "Dithering"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "On"
+msgstr "An"
+
+msgid "Colors: 2 to 256."
+msgstr "Farben: 2 bis 256."
+
+msgid "Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."
+msgstr "Ein Klick auf eine Farbe hält sie fest, ein zweiter streicht sie, ein dritter gibt sie frei. Ein Klick in die Vorschau hält die Farbe dort fest."

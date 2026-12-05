@@ -1426,6 +1426,7 @@ func (e *editor) exportStarten() {
 			dialogFilter(i18n.T("JPEG image"), export.JPG),
 			dialogFilter(i18n.T("SVG image"), export.SVG),
 			dialogFilter(i18n.T("PDF document"), export.PDF), // ADR-0056
+			dialogFilter(i18n.T("GIF image"), export.GIF),    // ADR-0067
 		},
 		Aktuell: int(format),
 	}

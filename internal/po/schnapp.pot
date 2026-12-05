@@ -84,7 +84,7 @@ msgid "Option %s cannot be given more than once with different files."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
-msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg or .pdf."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf or .gif."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
@@ -472,7 +472,7 @@ msgid "Include the mouse pointer or not (default: as set in the settings, off)"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf) instead of the library"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif) instead of the library"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -484,7 +484,7 @@ msgid "Open FILE in the editor"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf) without a window"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif) without a window"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -1545,14 +1545,6 @@ msgstr ""
 msgid "Another file dialog is open. Close it first."
 msgstr ""
 
-#: internal/ui/drucken.go internal/ui/druckvorschau.go
-msgid "Could not print: the image has too many or too large annotations. Remove some first."
-msgstr ""
-
-#: internal/ui/drucken.go internal/ui/druckvorschau.go
-msgid "Could not print: %v"
-msgstr ""
-
 #: internal/ui/drucken.go
 msgid "Sent to the printer."
 msgstr ""
@@ -1577,8 +1569,16 @@ msgstr ""
 msgid "Could not print: the page from the print dialog cannot be used."
 msgstr ""
 
+#: internal/ui/drucken.go internal/ui/druckvorschau.go
+msgid "Could not print: %v"
+msgstr ""
+
 #: internal/ui/drucken.go
 msgid "Printing was not finished when the window closed; the print job may be lost."
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Could not print: the image has too many or too large annotations. Remove some first."
 msgstr ""
 
 #: internal/ui/druckvorschau.go
@@ -1784,6 +1784,10 @@ msgstr ""
 
 #: internal/ui/editor.go internal/ui/export_mehrere.go
 msgid "PDF document"
+msgstr ""
+
+#: internal/ui/editor.go internal/ui/export_mehrere.go
+msgid "GIF image"
 msgstr ""
 
 #: internal/ui/editor.go internal/ui/einstellungen_archiv.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go
@@ -2586,6 +2590,22 @@ msgid "Quality"
 msgstr ""
 
 #: internal/ui/exportvorschau.go
+msgid "Colors"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Off"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "On"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Dithering"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
 msgid "Size %d × %d px"
 msgstr ""
 
@@ -2599,6 +2619,14 @@ msgstr ""
 
 #: internal/ui/exportvorschau.go
 msgid "Quality: 1 to 100."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Colors: 2 to 256."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."
 msgstr ""
 
 #: internal/ui/exportvorschau.go
