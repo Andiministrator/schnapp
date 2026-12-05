@@ -54,3 +54,18 @@ Eine zweite Aufnahme erst beim Umschalten im Overlay nähme das Overlay selbst m
    Zeiger.
 7. **Menü mit Schaltern beginnt oben:** Zum aktiven Eintrag rollen beim Öffnen nur Listen mit einer Wahl
    (Auswahllisten, Menü Werkzeuge), nicht Datei, Ansicht oder Bild (Kritik #386 K-6, F-1354).
+
+## Nachtrag 2 (05.12.2026, Karte #451): Wo der Zeiger im Bild steht
+
+**Status:** Akzeptiert (Claude Opus 5.5). Echtprobe Andi 05.12.: Schalter an, Strg+N, Bereich gewählt — kein Zeiger im
+Bild. Schnapps Weg bis `include-cursor` ist durchgängig (Kritik Fable an 3bef49f0 bestätigt); im virtuellen KWin sind
+Aufnahmen mit und ohne Option gleich, dort also nicht entscheidbar.
+
+1. **Eingefroren beim Auslösen:** Der Bereichsmodus nimmt alle Monitore vor dem Overlay auf. Der Zeiger steht im Bild
+   dort, wo er beim Auslösen war (bei Strg+N meist über dem eben minimierten Editorfenster), nicht im später gezogenen
+   Bereich; mit wirksamer Option zeigt das Overlay zwei Zeiger, den eingefrorenen und den lebenden. Die Fußzeile sagt
+   es beim Einschalten („… where it is when the capture starts“). Wer den Zeiger an einer bestimmten Stelle braucht,
+   nimmt „New capture in 3 s“ und stellt ihn während des Countdowns hin.
+2. **Diagnose:** Mit `SCHNAPP_DEBUG=1` nennt jede Aufnahme, ob sie `include-cursor` setzt (aus einem Terminal ohne Pipe
+   gestartet, sonst sieht man die Zeile des Kinds nicht).
+3. **Offen bis zur Echtprobe:** ob KWin 6.8 den Zeiger bei `CaptureScreen` mit `native-resolution` einzeichnet.

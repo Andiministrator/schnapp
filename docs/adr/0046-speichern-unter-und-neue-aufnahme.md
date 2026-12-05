@@ -171,4 +171,10 @@ durchsichtig in der Aufnahme. Die Messung aus Nachtrag 3 (144 ms) lief ohne Mini
    Wer langsame Animationen eingestellt hat, nimmt „New capture in 3 s“.
 3. **Prüfung:** `TestNeueAufnahmeWartetNachMinimieren`, `TestNeueAufnahmeArgs`, Mutanten NA15–NA17 in
    `scripts/mutanten/speichern-unter.json`. Die Verdrahtung in `main` ist ohne Prozessstart nicht getestet; Echtprobe
-   mit Andi (Strg+N bei eingeschalteter Minimier-Animation).
+   mit Andi (Strg+N bei eingeschalteter Minimier-Animation). *Nach der Kritik (K-4): `mitPause` in `main`, Test
+   `TestMitPause`, Mutanten NA18, NA19.*
+4. **Preis und Grenzen (Kritik Fable K-5, K-7):** Das Overlay erscheint nach Strg+N 600 ms später, auch bei
+   abgeschalteten Animationen und auch dann, wenn das Fenster im Vollbild nicht minimiert wurde (heute nur im
+   Probe-Build). Die 600 ms sind geschätzt (zwei Animationsdauern bei normaler Geschwindigkeit), nicht gemessen; bei
+   langsamer gestellter Animationsgeschwindigkeit reichen sie womöglich nicht. Die Echtprobe prüft eine Stufe langsamer
+   mit.

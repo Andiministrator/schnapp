@@ -2947,8 +2947,8 @@ msgstr "%s ist aus: zum Einschalten das Kästchen ankreuzen"
 msgid "Include mouse pointer"
 msgstr "Mauszeiger mit aufnehmen"
 
-msgid "The next captures include the mouse pointer"
-msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger"
+msgid "The next captures include the mouse pointer where it is when the capture starts"
+msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger dort, wo er beim Auslösen steht"
 
 msgid "The next captures leave out the mouse pointer"
 msgstr "Die nächsten Aufnahmen zeigen den Mauszeiger nicht"

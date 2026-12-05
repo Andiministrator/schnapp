@@ -47,7 +47,7 @@ func (e *editor) schalteMauszeiger() {
 	}
 	e.mauszeiger = neu
 	if neu {
-		e.meldeNebenbei(i18n.T("The next captures include the mouse pointer"), false)
+		e.meldeNebenbei(i18n.T("The next captures include the mouse pointer where it is when the capture starts"), false)
 	} else {
 		e.meldeNebenbei(i18n.T("The next captures leave out the mouse pointer"), false)
 	}

@@ -2035,7 +2035,8 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #441 und #440 (Re
   und der Rückbau ist `git worktree remove --force <voller Pfad>`.
 - **Ergebnisse:** Der Mauszeiger kostet bei der Aufnahme aller Monitore nichts Messbares (rund 80 ms mit und ohne);
   KWin blendet ein minimiertes Fenster in unter 150 ms aus (schon die erste Aufnahme nach `ActionMinimize` zeigt es
-  nicht mehr). Eine Aufnahme des ganzen Bildschirms dauert rund 110 ms, das PNG-Kodieren rund 130 ms; wer in einem
+  nicht mehr) — gemessen ohne Minimier-Animation; mit Animation reicht das nicht (ADR-0046 Nachtrag 4, Karte #448).
+  Lehre: Eine Messung von Zeiten in der echten Sitzung nennt die Einstellungen, unter denen sie lief. Eine Aufnahme des ganzen Bildschirms dauert rund 110 ms, das PNG-Kodieren rund 130 ms; wer in einem
   50-ms-Takt messen will, kodiert erst nach der Reihe.
 - **Messbilder zeigen Andis echten Bildschirm**: nur unter `tmp/`, nach der Auswertung löschen, nie einchecken.
 - **Ein Go-Modulcache ist schreibgeschützt**: Hat ein Kritik-Agent mit eigenem HOME Module nachgeladen, räumt

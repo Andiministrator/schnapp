@@ -88,9 +88,9 @@ func (e *editor) neueAufnahme(sek int) {
 	}
 	programm, err := neueAufnahmeProgramm()
 	if err == nil {
-		// Erst minimieren, dann starten (ADR-0046 Nachtrag 3): KWin blendet das Fenster aus, bevor der neue Prozess
-		// seine erste Aufnahme hat (gemessen < 150 ms, dazu Start und Aufnahme ~80 ms). Scheitert der Start, bleibt es
-		// minimiert; die Fußzeile sagt es, sobald es zurück ist.
+		// Erst minimieren, dann starten (ADR-0046 Nachtrag 3): Ohne Animation blendet KWin das Fenster in < 150 ms aus;
+		// mit Minimier-Animation wartet der neue Prozess vorher minimierPause (cmd/schnapp, Nachtrag 4). Scheitert der
+		// Start, bleibt es minimiert; die Fußzeile sagt es, sobald es zurück ist.
 		minimiert := e.fensterModus != app.Fullscreen // Gio minimiert ein Vollbild nicht (Kritik 03.12. K-5)
 		if minimiert {
 			e.minimieren()

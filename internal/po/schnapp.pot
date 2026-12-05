@@ -3311,7 +3311,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: internal/ui/mauszeiger.go
-msgid "The next captures include the mouse pointer"
+msgid "The next captures include the mouse pointer where it is when the capture starts"
 msgstr ""
 
 #: internal/ui/mauszeiger.go

@@ -164,3 +164,16 @@ F-629, F-630. Ändert Punkte 3, 5 und 6.
    `merkeEinstellung` nimmt nur die Schlüssel aus `merkbar` an (heute `library.bar` und `capture.cursor`, ADR-0043 Nachtrag 1) und lehnt jeden anderen ab;
    `TestMCPErreichtDenSchreiberNicht` lässt den Namen nur in `einstellungen.go` und `leiste_unten.go` zu, nie neben
    `Bestaetige` (F-658).
+
+## Nachtrag 3 (05.12.2026): Doppelte Schlüssel heilen beim Schreiben (F-1477, Karte #451)
+
+**Status:** Akzeptiert (Claude Opus 5.5), nach der Kritik Fable K-2 an 3bef49f0.
+
+1. **Anlass:** Der Schreiber kannte `[toolbar]` nicht und hängte den Abschnitt bei jedem Schalter neu an (F-1477,
+   behoben über `bekannterAbschnitt`). Dateien mit dieser Altlast warnten bei jeder Aufnahme („set again“), und der
+   Export der Einstellungen (ADR-0064) lehnte sie ab.
+2. **Regel:** `setzeZeilen` lässt beim Schreiben frühere Zeilen eines Schlüssels weg, den ein bekannter Abschnitt
+   später noch einmal setzt (gewirkt hat ohnehin die letzte), und einen dadurch leeren Abschnitt, dessen Name später
+   noch einmal kommt (Kopf und Leerzeilen; Zeile 0 bleibt wegen der BOM, ein Kommentar hält den Abschnitt). Punkt 5
+   („alle übrigen Zeilen bleiben Byte für Byte“) gilt sonst weiter.
+3. **Prüfung:** `TestSetzeZeilen` (zwei Fälle), `internal/settings/altlast_test.go` (Testvorschlag der Kritik).

@@ -224,7 +224,10 @@ func schreibeAtomar(ordner, ziel string, daten []byte, modus os.FileMode) (err e
 
 // setzeZeilen setzt die Schlüssel in inhalt (ADR-0034 Punkt 5): letzte Zeile des Schlüssels im letzten
 // gleichnamigen Abschnitt ersetzen, sonst hinter die letzte Schlüsselzeile dieses Abschnitts einfügen, sonst den
-// Abschnitt am Ende anhängen. Alle übrigen Zeilen bleiben Byte für Byte.
+// Abschnitt am Ende anhängen. Alle übrigen Zeilen bleiben Byte für Byte, mit einer Ausnahme (ADR-0034 Nachtrag 3,
+// F-1477): Frühere Zeilen eines Schlüssels, den ein bekannter Abschnitt später noch einmal setzt, fallen weg (der Leser
+// nimmt ohnehin die letzte und warnt), ebenso ein dadurch leerer Abschnitt, dessen Name später noch einmal kommt. So
+// heilt das nächste Schreiben eine Datei, in die der alte Schreiber [toolbar] immer wieder angehängt hatte.
 func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 	nl := "\n"
 	if strings.Contains(inhalt, "\r\n") {
@@ -238,6 +241,9 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 	// Abschnitt (im letzten gleichnamigen Abschnitt).
 	schluesselZeile := map[string]int{}
 	abschnittEnde := map[string]int{}
+	weg := map[int]bool{} // frühere Zeilen eines später wiederholten Schlüssels
+	var koepfe []int      // Kopfzeilen bekannter Abschnitte
+	kopfName := map[int]string{}
 	abschnitt, bekannt, imAbschnitt := "", false, false
 	for i, z := range zeilen {
 		if i == 0 {
@@ -257,6 +263,8 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 			bekannt = bekannterAbschnitt(abschnitt)
 			if bekannt {
 				abschnittEnde[abschnitt] = i
+				koepfe = append(koepfe, i)
+				kopfName[i] = abschnitt
 			}
 			continue
 		}
@@ -265,8 +273,40 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 		if !ok || s == "" || !imAbschnitt || !bekannt {
 			continue
 		}
+		if frueher, ok := schluesselZeile[abschnitt+"\x00"+s]; ok {
+			weg[frueher] = true
+		}
 		schluesselZeile[abschnitt+"\x00"+s] = i
 		abschnittEnde[abschnitt] = i
+	}
+	// Leere Doppel-Abschnitte: Kopf eines bekannten Abschnitts, dessen Rumpf bis zur nächsten Kopfzeile nur noch aus
+	// Leerzeilen und weggefallenen Zeilen besteht, und dessen Name später noch einmal kommt. Kopf und Leerzeilen fallen
+	// weg; Zeile 0 bleibt (sie kann die BOM tragen).
+	letzterKopf := map[string]int{}
+	for _, h := range koepfe {
+		letzterKopf[kopfName[h]] = h
+	}
+	for _, h := range koepfe {
+		if h == 0 || letzterKopf[kopfName[h]] == h {
+			continue
+		}
+		ende, leer := len(zeilen), true
+		for j := h + 1; j < len(zeilen); j++ {
+			t := strings.TrimSpace(zeilen[j])
+			if strings.HasPrefix(t, "[") {
+				ende = j
+				break
+			}
+			if t != "" && !weg[j] {
+				leer = false
+				break
+			}
+		}
+		if leer {
+			for j := h; j < ende; j++ {
+				weg[j] = true
+			}
+		}
 	}
 
 	ersetzt := map[int]string{}
@@ -297,6 +337,9 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 		return z + nl
 	}
 	for i, z := range zeilen {
+		if weg[i] {
+			continue
+		}
 		if neu, ok := ersetzt[i]; ok {
 			ende := ""
 			switch {

@@ -60,7 +60,21 @@ func TestNeueAufnahmeWartetNachMinimieren(t *testing.T) {
 	if got := strings.Join(folge, ","); got != "quelle" {
 		t.Errorf("ohne Strg+N: %v", got)
 	}
-	if minimierPause < 500*time.Millisecond || minimierPause > time.Second {
-		t.Errorf("minimierPause %v außerhalb 0,5 bis 1 s", minimierPause)
+}
+
+// Kritik #448 K-4: main setzt die Pause genau für Strg+N, mit minimierPause; sonst keine.
+func TestMitPause(t *testing.T) {
+	var geschlafen []time.Duration
+	schlaf := func(d time.Duration) { geschlafen = append(geschlafen, d) }
+	if an := mitPause(anschluesse{}, false, schlaf); an.nachMinimieren != nil {
+		t.Error("Pause ohne Strg+N")
+	}
+	an := mitPause(anschluesse{}, true, schlaf)
+	if an.nachMinimieren == nil {
+		t.Fatal("keine Pause bei Strg+N")
+	}
+	an.nachMinimieren()
+	if len(geschlafen) != 1 || geschlafen[0] != minimierPause {
+		t.Errorf("geschlafen %v, Soll [%v]", geschlafen, minimierPause)
 	}
 }

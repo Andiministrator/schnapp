@@ -33,7 +33,8 @@ Gio-Quelltext im Go-Modulcache (`go list -m -f '{{.Dir}}' gioui.org`) und eigene
 - **Minimieren (ADR-0046 Nachtrag 3, 03.12.2026):** Gio hob `Minimized` nur bei `wl_surface.enter` auf. KWin schickt
   das beim Zurückholen über die Taskleiste nicht, ein zweites `ActionMinimize` blieb wirkungslos. Der Patch setzt den
   Modus beim Tastaturfokus (`gio_onKeyboardEnter`) auf `Windowed`. KWin blendet ein minimiertes Fenster ohne
-  merkliche Animation aus (< 150 ms gemessen).
+  merkliche Animation aus (< 150 ms gemessen) — **nur ohne Minimier-Animation**; mit „Squash“ oder „Magic Lamp“ stand
+  es am 05.12. halb durchsichtig in der Aufnahme, seitdem wartet das Kind 600 ms (ADR-0046 Nachtrag 4).
 - **Multiplizieren (ADR-0048, 28.11.2026):** Gio mischt nur „über“. Eine Deckkraft-Ebene (`paint.PushOpacity`) zeichnet
   Gio aber erst in eine eigene Textur und blittet sie dann (`drawLayers` ersetzt die Ops der Ebene durch ein
   Textur-Op). Dort setzt der Patch an: `paint.PushMultiply` schreibt ein Byte mehr an den Deckkraft-Op

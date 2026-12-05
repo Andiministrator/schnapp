@@ -336,5 +336,19 @@
     "paket": "./cmd/schnapp",
     "alt": "return args[1:], true",
     "neu": "return args[1:], false"
+  },
+  {
+    "name": "NA18 main setzt die Pause nicht (Kritik #448 K-4)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif ausEditor {\n\t\tan.nachMinimieren = func() { schlaf(minimierPause) }",
+    "neu": "\tif false && ausEditor {\n\t\tan.nachMinimieren = func() { schlaf(minimierPause) }"
+  },
+  {
+    "name": "NA19 Pause schläft nicht (Kritik #448 K-4)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.nachMinimieren = func() { schlaf(minimierPause) }",
+    "neu": "an.nachMinimieren = func() {}"
   }
 ]

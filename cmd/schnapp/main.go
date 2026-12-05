@@ -62,11 +62,8 @@ func main() {
 		case len(args) == 1 && args[0] == bestaetigenArgument:
 			return laufeBestaetigung(os.Stdin, os.Stderr)
 		}
-		an := echteAnschluesse()
-		if ausEditor {
-			an.nachMinimieren = func() { time.Sleep(minimierPause) }
-		}
-		return laufe(args, os.Stdout, os.Stderr, ui.MonitoreMitSkala, settings.Lade, an.Ausfuehren)
+		return laufe(args, os.Stdout, os.Stderr, ui.MonitoreMitSkala, settings.Lade,
+			mitPause(echteAnschluesse(), ausEditor, time.Sleep).Ausfuehren)
 	})
 }
 
@@ -91,6 +88,15 @@ func neueAufnahmeArgs(args []string, schliesse func(ab int) []int) (rest []strin
 // Geschwindigkeit) stand es sonst halb durchsichtig in der Aufnahme (Echtprobe Andi 05.12., Karte #448). Eine
 // Rückmeldung „ausgeblendet“ gibt es unter Wayland nicht (ADR-0046 Nachtrag 4).
 const minimierPause = 600 * time.Millisecond
+
+// mitPause setzt an.nachMinimieren für eine Aufnahme aus Strg+N (ausEditor): schlaf(minimierPause). Sonst bleibt es nil,
+// dann wartet keine Aufnahme (Kritik #448 K-4: die Verdrahtung in main war ungetestet).
+func mitPause(an anschluesse, ausEditor bool, schlaf func(time.Duration)) anschluesse {
+	if ausEditor {
+		an.nachMinimieren = func() { schlaf(minimierPause) }
+	}
+	return an
+}
 
 // starteSprache setzt die Sprache der Oberfläche: aus [general] language, sonst aus der Umgebung (ADR-0014 Nachtrag
 // 2). Die Warnungen über die Einstellungsdatei gibt erst laufe aus (übersetzt, nur bei Aufnahmen); hier zählt nur die

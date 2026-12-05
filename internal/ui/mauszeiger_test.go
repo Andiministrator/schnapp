@@ -55,7 +55,7 @@ func TestMauszeigerSchalterSchreibtEinstellung(t *testing.T) {
 		// Die Fußzeile sagt, was geschrieben wurde (F-1351, Kritik #386 K-3).
 		soll := i18n.T("The next captures leave out the mouse pointer")
 		if w.Mauszeiger {
-			soll = i18n.T("The next captures include the mouse pointer")
+			soll = i18n.T("The next captures include the mouse pointer where it is when the capture starts")
 		}
 		if l.e.meldung.Text != soll {
 			t.Errorf("Meldung nach dem Schalten auf %v: %q", w.Mauszeiger, l.e.meldung.Text)
