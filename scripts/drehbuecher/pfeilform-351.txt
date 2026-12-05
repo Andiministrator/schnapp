@@ -16,6 +16,9 @@
 warte 1500
 taste A
 warte 400
+# Seit Karte #371 stehen Anfang und Strichart hinter „More options“: einschalten (nachgezogen 05.12.2026).
+klick 1325 340
+warte 400
 foto 01-leiste
 klick 1490 375
 warte 400
@@ -124,6 +127,10 @@ taste V
 klick 925 450
 warte 300
 ziehe 925 450 925 620 10
+warte 300
+# Die Linie hat ihr eigenes „More options“ (Werkzeug Linie): einschalten, sonst fehlt das Feld Anfang und bei y 341
+# steht die Zeile „Rotation“ (nachgezogen 05.12.2026).
+klick 1325 376
 warte 300
 klick 1490 341
 warte 200
