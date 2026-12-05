@@ -333,15 +333,12 @@ func (e *editor) zeichneSchriftwahl(gtx layout.Context, x, y, breite, spalte int
 	e.textMittig(gtx, sw.grText, 13, farbeText, wert)
 	y += hoch + gtx.Dp(8)
 
-	// Stil: F K, mit „More options“ auch U S (ADR-0031 Nachtrag 18).
+	// Stil: F K U S immer (Karte #447, ADR-0031 Nachtrag 23; vorher U S erst mit „More options“, Nachtrag 18). Sie
+	// passen in dieselbe Zeile, die Leiste wird nicht höher; nur die Ausrichtung bleibt hinter „More options“.
 	e.seiteText(gtx, i18n.T("Style"), 13, farbeNebentext, image.Pt(x, y+gtx.Dp(4)), spalte-gtx.Dp(4), 1)
 	q, abst := gtx.Dp(26), gtx.Dp(4)
 	sw.stilRahmen, sw.ausrRahmen = [4]image.Rectangle{}, [3]image.Rectangle{}
-	arten := stilArten
-	if !selten {
-		arten = stilArten[:2]
-	}
-	for j, a := range arten {
+	for j, a := range stilArten {
 		r := image.Rect(x+spalte+j*(q+abst), y, x+spalte+j*(q+abst)+q, y+hoch)
 		sw.stilRahmen[j] = r
 		e.knopfFlaeche(gtx, &sw.stil[j], r, st.An(a), true)

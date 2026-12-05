@@ -927,3 +927,15 @@ Verify von Claude Fable 5.2 (`tmp/s14/bericht-verify-223.md`), Umsetzung und Ent
    Rad kollidiert das nicht: Das Rad ändert die Höhe nicht, gerollt wird nur im Bild nach einer Höhenänderung, und
    `rollZeige` verschiebt nur so weit wie nötig. Beim Ziehen am Fensterrand folgt die Leiste in jedem Bild dem aktiven
    Werkzeug — gewollt, sonst verschwände es beim Verkleinern. `TestFensterhoeheRolltZumAktiven`, WL83.
+
+## Nachtrag 23 (05.12.2026): Unterstrichen und Durchgestrichen immer (Karte #447)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Echtprobe Andi 05.12.: „Warum gibt es beim Schriftstil nicht unterstrichen und
+durchgestrichen?“ Beides stand nach Nachtrag 18 hinter „More options“ und wurde dort nicht gefunden.
+
+1. Die Zeile „Style“ zeigt beim Text immer F K U S. Die vier Knöpfe passen in dieselbe Zeile; die Leiste wird dadurch
+   nicht höher, Drehbücher mit festen Leistenkoordinaten bleiben gültig.
+2. Hinter „More options“ bleibt beim Text nur die Ausrichtung (und „Fixed width“). `SeitenInhalt.TextSelten` steuert
+   nur noch sie.
+3. Prüfung: `TestMehrOptionenKaestchen` (U S ohne Kästchen da, Ausrichtung erst mit), Mutant MO13 in
+   `scripts/mutanten/mehr-optionen.json` (neu gefasst).

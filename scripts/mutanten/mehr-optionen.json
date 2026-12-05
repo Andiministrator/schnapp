@@ -77,11 +77,11 @@
     "neu": "\t\tif false {"
   },
   {
-    "name": "MO13 Unterstrichen immer gezeichnet (Karte #371)",
+    "name": "MO13 Unterstrichen und Durchgestrichen fehlen (Karte #447, früher #371)",
     "datei": "internal/ui/schriftwahl.go",
     "paket": "./internal/ui",
-    "alt": "\t\tarten = stilArten[:2]\n",
-    "neu": ""
+    "alt": "\tsw.stilRahmen, sw.ausrRahmen = [4]image.Rectangle{}, [3]image.Rectangle{}\n\tfor j, a := range stilArten {",
+    "neu": "\tsw.stilRahmen, sw.ausrRahmen = [4]image.Rectangle{}, [3]image.Rectangle{}\n\tfor j, a := range stilArten[:2] {"
   },
   {
     "name": "MO14 Ausrichtung immer gezeichnet (Karte #371)",

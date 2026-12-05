@@ -43,11 +43,12 @@ func TestMehrOptionenKaestchen(t *testing.T) {
 	if l.e.mehr.rahmen.Min.Y <= vor.Min.Y {
 		t.Errorf("Kästchen nicht unter den seltenen Zeilen: %v vor %v", l.e.mehr.rahmen, vor)
 	}
-	// Text: Unterstrichen, Durchgestrichen und Ausrichtung erst mit dem Kästchen.
+	// Text: Unterstrichen und Durchgestrichen immer (Karte #447, ADR-0031 Nachtrag 23), Ausrichtung erst mit dem
+	// Kästchen.
 	l.e.s.SetzeWerkzeug(canvas.WerkzeugText)
 	l.setle()
 	sw := &l.e.seite.sw
-	if sw.stilRahmen[1].Empty() || !sw.stilRahmen[2].Empty() || !sw.ausrRahmen[0].Empty() {
+	if sw.stilRahmen[3].Empty() || !sw.ausrRahmen[0].Empty() {
 		t.Fatalf("Text aus: Stil %v, Ausrichtung %v", sw.stilRahmen, sw.ausrRahmen)
 	}
 	l.klick(mittenPunkt(l.e.mehr.rahmen))

@@ -52,7 +52,7 @@ type SeitenInhalt struct {
 	Anzahl  int
 	Hinweis SeitenHinweis
 	// Kästchen „More options“ (ADR-0031 Nachtrag 18, Karte #371): MehrOptionen zeigt es (das Werkzeug hat seltene
-	// Einstellungen), Mehr ist sein Zustand. Strichart, KopfAnfang und TextSelten (Unterstrichen, Durchgestrichen,
+	// Einstellungen), Mehr ist sein Zustand. Strichart, KopfAnfang und TextSelten (seit Karte #447 nur noch
 	// Ausrichtung) sind die seltenen Zeilen; ist Mehr aus, sind sie, FesteBreite und die Form der Lupe aus.
 	MehrOptionen, Mehr                bool
 	Strichart, KopfAnfang, TextSelten bool
