@@ -2892,6 +2892,10 @@ func (e *editor) meldeAnsicht() {
 		e.melde(i18n.T("The crop must include part of the image."), true)
 	case canvas.AnsichtZuGross:
 		e.melde(i18n.T("The image would become too large; remove some margin first."), true)
+	case canvas.AnsichtRandVerborgen:
+		n := e.s.VerborgeneObjekte()
+		e.melde(fmt.Sprintf(i18n.N("%d annotation in the margin is now hidden; Image → Add margin brings the margin back.",
+			"%d annotations in the margin are now hidden; Image → Add margin brings the margin back.", n), n), false)
 	}
 }
 

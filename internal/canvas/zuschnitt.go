@@ -25,6 +25,9 @@ const (
 	AnsichtRand                     // das Band reichte bis an den Rand und wurde zum Zuschnitt (F-222, E-21)
 	AnsichtOhneBild                 // der Zuschnitt läge ganz im Rand (ADR-0059, F-1224); nichts geändert
 	AnsichtZuGross                  // die Ansicht würde größer als erlaubt (ADR-0059 Punkt 1, F-1218); nichts geändert
+	// AnsichtRandVerborgen: „Ganzes Bild“ hat einen Rand weggenommen, und Beschriftungen darin liegen nun im
+	// Verborgenen; „Rand hinzufügen“ holt sie zurück (F-1483, Entscheidung Andi 05.12.2026: (b)).
+	AnsichtRandVerborgen
 )
 
 // rahmenWerkzeug meldet, ob w mit einem gezogenen Rahmen arbeitet statt ein Objekt anzulegen.
@@ -300,12 +303,15 @@ func (s *Sitzung) HebeZuschnittAuf() bool {
 	if !ok {
 		return false
 	}
-	vor, verborgen := s.D.Stand(), s.vorAnsicht()
+	vor, verborgen, hatteRand := s.D.Stand(), s.vorAnsicht(), s.D.HatRand()
 	if s.D.SetzeAnsicht(ganz, st) != nil {
 		return false
 	}
 	s.merkeAenderung(vor)
 	s.ansichtGeaendert(verborgen)
+	if hatteRand && s.ansichtMeldung == AnsichtVerborgen {
+		s.ansichtMeldung = AnsichtRandVerborgen // Beschriftungen im Rand: der Weg zurück ist „Rand hinzufügen“ (F-1483)
+	}
 	return true
 }
 

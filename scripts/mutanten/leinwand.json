@@ -460,5 +460,12 @@
     "paket": "./internal/document",
     "alt": "g.Y-max(0, z.Max.Y-o.Max.Y))",
     "neu": "g.Y)"
+  },
+  {
+    "name": "LW71 Ganzes Bild meldet Beschriftungen im Rand wie einen Zuschnitt (F-1483)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "if hatteRand && s.ansichtMeldung == AnsichtVerborgen {",
+    "neu": "if false && hatteRand && s.ansichtMeldung == AnsichtVerborgen {"
   }
 ]

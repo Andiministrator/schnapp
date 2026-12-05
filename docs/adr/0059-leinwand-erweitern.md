@@ -215,3 +215,16 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
 
 `AusgabeGroesse` (Nachtrag 3 Punkt 1) rechnet seit ADR-0060 Punkt 4 von der Effektgröße aus (ohne Rahmen und Schatten
 die Ansicht) und ist auch bei 100 % auf `MaxSeite`/`MaxPixel` begrenzt.
+
+## Nachtrag 5 (05.12.2026, Sprint-Abschluss 14, Kritik A K-3, F-1483): Beschriftungen im Rand nach „Ganzes Bild“
+
+**Status:** Akzeptiert (Andi, 05.12.2026: „b“).
+
+1. **Anlass:** Wer Rand anlegt, darunter beschriftet und später „Ganzes Bild“ wählt, verliert Rand und Beschriftung aus
+   der Ansicht; die Meldung sagte, sie kämen zurück, „wenn Zuschnitt oder Stauchung entfallen“ — das stimmt für den Rand
+   nicht.
+2. **Entscheidung:** „Ganzes Bild“ nimmt den Rand weiter weg (Punkt 3 bleibt). Lagen Beschriftungen im Rand, nennt die
+   Fußzeile den Weg zurück: „Bild → Rand hinzufügen holt den Rand zurück“ (`canvas.AnsichtRandVerborgen`).
+3. **Folgearbeit (Andi):** „Rand hinzufügen“ soll die Breite in Pixeln je Seite wählen lassen, statt fest ein Zehntel
+   der kürzeren Seite rundum — eigene Karte, gemeinsam mit dem Dialog der Bildgröße (Karte #444).
+4. **Prüfung:** `TestGanzesBildMeldetBeschriftungImRand`, Mutant LW71.
