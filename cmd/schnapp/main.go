@@ -195,6 +195,8 @@ type Auftrag struct {
 	Verzoegerung int
 	// Mauszeiger: den Mauszeiger mit aufnehmen, --cursor/--no-cursor vor [capture] cursor (ADR-0043).
 	Mauszeiger bool
+	// Klang: Auslösegeräusch nach [capture] sound, nur bei Aufnahmen in die Bibliothek (nicht --output, ADR-0066).
+	Klang bool
 }
 
 // Bildschirmziel sagt, welcher Monitor aufgenommen wird.
@@ -215,6 +217,7 @@ func plane(a Aufruf, e settings.Einstellungen) Auftrag {
 			t.Verzoegerung = a.Verzoegerung
 		}
 		t.Mauszeiger = e.Mauszeiger && a.Mauszeiger >= 0 || a.Mauszeiger > 0
+		t.Klang = e.Klang && a.Ausgabe == ""
 	}
 	if a.Modus == ModusBildschirm {
 		if a.Bildschirm != "" {

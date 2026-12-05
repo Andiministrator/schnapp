@@ -63,6 +63,7 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAufnahme, "capture", "seam", artAuswahl},
 	{reiterAufnahme, "capture", "delay", artAuswahl},
 	{reiterAufnahme, "capture", "cursor", artSchalter},
+	{reiterAufnahme, "capture", "sound", artSchalter}, // ADR-0066
 	{reiterBibliothek, "library", "bar", artSchalter},
 	{reiterBibliothek, "library", "cleanup", artSchalter},
 	{reiterBibliothek, "library", "cleanup-days", artZahl},
@@ -291,6 +292,8 @@ func (t *tafel) schalte(z int) {
 		w.Editor = !w.Editor
 	case "capture.cursor":
 		w.Mauszeiger = !w.Mauszeiger
+	case "capture.sound":
+		w.Klang = !w.Klang
 	case "library.bar":
 		w.Leiste = !w.Leiste
 	case "library.cleanup":
@@ -646,6 +649,8 @@ func zeileTitel(z int) string {
 		return i18n.T("Delay")
 	case "capture.cursor":
 		return i18n.T("Mouse pointer")
+	case "capture.sound":
+		return i18n.T("Shutter sound")
 	case "library.bar":
 		return i18n.T("Recent captures")
 	case "library.cleanup":
@@ -670,6 +675,8 @@ func zeileSchalterText(z int) string {
 		return i18n.T("Open the editor")
 	case "capture.cursor":
 		return i18n.T("Include in the screenshot")
+	case "capture.sound":
+		return i18n.T("Play at every capture")
 	case "library.bar":
 		return i18n.T("Show below the image")
 	case "library.cleanup":
@@ -701,6 +708,8 @@ func zeileErklaerung(z int) string {
 		return i18n.T("Applies to new captures and opened images; a working file keeps its edge.")
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
+	case "capture.sound":
+		return i18n.T("The camera shutter of the desktop's sound theme; not for --output or agents.")
 	case "capture.delay":
 		return i18n.T("Wait before each capture, for example to open a menu; a notification counts down. --delay=SECONDS overrides it.")
 	case "library.bar":

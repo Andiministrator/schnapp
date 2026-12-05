@@ -158,6 +158,7 @@ func TestLaufeGibtAuftragWeiter(t *testing.T) {
 	} {
 		tc.want.Aufraeumen = alle.Bibliothek
 		tc.want.Editor = tc.want.Modus.Aufnahme() // Voreinstellung open-editor = true
+		tc.want.Klang = tc.want.Modus.Aufnahme()  // Voreinstellung sound = yes (ADR-0066)
 		m := &merkeAuftrag{}
 		var aus, fehler bytes.Buffer
 		code := laufe(tc.args, &aus, &fehler, abfrage, lade, m.ausfuehren)

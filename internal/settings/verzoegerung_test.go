@@ -38,3 +38,18 @@ func TestParseMauszeiger(t *testing.T) {
 		t.Error("Voreinstellung an")
 	}
 }
+
+// ADR-0066: [capture] sound, Voreinstellung yes.
+func TestParseKlang(t *testing.T) {
+	if !Voreinstellungen().Klang {
+		t.Error("Voreinstellung aus")
+	}
+	for wert, soll := range map[string]bool{"yes": true, "no": false, "true": true, "false": false} {
+		if e, warn := Parse("settings.ini", "[capture]\nsound = "+wert+"\n"); e.Klang != soll || len(warn) > 0 {
+			t.Errorf("sound = %s: %v, %q", wert, e.Klang, warn)
+		}
+	}
+	if e, warn := Parse("settings.ini", "[capture]\nsound = laut\n"); !e.Klang || len(warn) != 1 {
+		t.Errorf("ungültig: %v, %q", e.Klang, warn)
+	}
+}

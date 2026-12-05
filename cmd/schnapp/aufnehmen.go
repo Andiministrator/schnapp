@@ -20,6 +20,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/render"
 	"github.com/Andiministrator/schnapp/internal/selection"
 	"github.com/Andiministrator/schnapp/internal/settings"
+	"github.com/Andiministrator/schnapp/internal/sound"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
 
@@ -59,11 +60,24 @@ type anschluesse struct {
 	// nachMinimieren wartet vor einer Aufnahme ohne Verzögerung, bis KWin das minimierte Editorfenster ausgeblendet
 	// hat (Strg+N, ADR-0046 Nachtrag 4, Karte #448); nil = nicht warten. Mit Verzögerung deckt der Countdown die Zeit.
 	nachMinimieren func()
+	// klang spielt das Auslösegeräusch (ADR-0066); nil = still (Tests).
+	klang func(fehler io.Writer)
 }
+
+// ohneKlang schaltet das Auslösegeräusch ab (Probe-Build, klang_probe.go).
+var ohneKlang = false
 
 func echteAnschluesse() anschluesse {
 	return anschluesse{
-		quelle:   func() (capture.Quelle, error) { return capture.NeuKWin() },
+		quelle: func() (capture.Quelle, error) { return capture.NeuKWin() },
+		klang: func(fehler io.Writer) {
+			if ohneKlang { // Probe-Build: der virtuelle KWin teilt sich den Ton mit der echten Sitzung
+				diagnose(fehler, "Auslösegeräusch: im Probe-Build still")
+				return
+			}
+			p, err := sound.Spiele() // kehrt sofort zurück, das Programm läuft abgelöst (ADR-0066 Punkt 3)
+			diagnose(fehler, "Auslösegeräusch: %q %v", p, err)
+		},
 		monitore: ui.Monitore,
 		overlay:  ui.Overlay,
 		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
@@ -292,6 +306,9 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	// Die Messung endet mit dem Ablegen; die Editor-Sitzung misst eine eigene Zeile (sonst stand die ganze
 	// Bearbeitungszeit unter „Speichern“, Echtlauf #86).
 	start := time.Now()
+	if t.Klang && an.klang != nil { // Auslösegeräusch, sobald Bild und Bereich feststehen (ADR-0066 Punkt 2)
+		an.klang(fehler)
+	}
 	d, err := document.Neu(b.SubImage(bereich))
 	if err != nil {
 		return meldeFehler(fehler, err), nil

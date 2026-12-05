@@ -1,0 +1,65 @@
+[
+  {
+    "name": "KL1 canberra ohne Ereignis",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "starte(p, \"-i\", Ereignis, \"-d\", \"Schnapp\")",
+    "neu": "starte(p, \"-d\", \"Schnapp\")"
+  },
+  {
+    "name": "KL2 kein Rückfall auf die Datei",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "\tdatei := Datei()\n\tif datei == \"\" {",
+    "neu": "\tdatei := \"\"\n\tif datei == \"\" {"
+  },
+  {
+    "name": "KL3 paplay fehlt",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "[]string{\"pw-play\", \"paplay\"}",
+    "neu": "[]string{\"pw-play\"}"
+  },
+  {
+    "name": "KL4 freedesktop nicht zuerst",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tif d := imThema(filepath.Join(o, \"sounds\", \"freedesktop\")); d != \"\" {",
+    "neu": "\t\tif d := imThema(filepath.Join(o, \"sounds\", \"freedesktop\")); false && d != \"\" {"
+  },
+  {
+    "name": "KL5 Klang auch mit --output",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "t.Klang = e.Klang && a.Ausgabe == \"\"",
+    "neu": "t.Klang = e.Klang"
+  },
+  {
+    "name": "KL6 Einstellung übergangen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif t.Klang && an.klang != nil {",
+    "neu": "\tif an.klang != nil {"
+  },
+  {
+    "name": "KL7 Voreinstellung aus",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "Leiste: true, Klang: true,",
+    "neu": "Leiste: true,"
+  },
+  {
+    "name": "KL8 Einstellung nicht gelesen",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\t\te.Klang, gueltig = w, true",
+    "neu": "\t\t\t\t_, gueltig = w, true"
+  },
+  {
+    "name": "KL9 Tafel schaltet nicht",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tw.Klang = !w.Klang",
+    "neu": ""
+  }
+]

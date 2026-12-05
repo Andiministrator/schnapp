@@ -137,7 +137,7 @@ func TestTafelFokusUndReiter(t *testing.T) {
 	}
 	tf.taste(key.NamePageUp, key.ModShortcut)
 	tf.taste(key.NamePageUp, key.ModShortcut)
-	if tf.reiter != reiterAgenten || tf.ziel() != 9 { // erste Zeile der Agenten (seit capture.delay und cursor)
+	if tf.reiter != reiterAgenten || tf.ziel() != tafelZeileVon(t, "agents", "capture") { // erste Zeile der Agenten
 		t.Errorf("Strg+Bild↑ läuft nicht um: Reiter %d, Ziel %d", tf.reiter, tf.ziel())
 	}
 	tf.taste(key.NamePageDown, 0) // ohne Strg: nichts
@@ -384,7 +384,7 @@ func TestTafelSpeichern(t *testing.T) {
 	if err := os.MkdirAll(p, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	tf.schalte(9) // agents.capture
+	tf.schalte(tafelZeileVon(t, "agents", "capture"))
 	geschrieben, ok = tf.speichere(settings.SchreibeDatei)
 	if ok || geschrieben || !strings.HasSuffix(tf.fehler, ": the settings file is not a regular file") || strings.Contains(tf.fehler, ": settings: ") {
 		t.Errorf("Fehler: %v %v %q", geschrieben, ok, tf.fehler)
@@ -679,5 +679,32 @@ func TestTafelVerzoegerungStufen(t *testing.T) {
 	tf.waehle(z, 3)
 	if tf.wert.Verzoegerung != 10 {
 		t.Errorf("Stufe 10 gewählt: %d", tf.wert.Verzoegerung)
+	}
+}
+
+// tafelZeileVon ist die Stelle der Zeile abschnitt.schluessel in tafelZeilen (statt fester Nummern, die jede neue Zeile
+// verschiebt).
+func tafelZeileVon(t *testing.T, abschnitt, schluessel string) int {
+	t.Helper()
+	for i, z := range tafelZeilen {
+		if z.abschnitt == abschnitt && z.schluessel == schluessel {
+			return i
+		}
+	}
+	t.Fatalf("Zeile %s.%s fehlt", abschnitt, schluessel)
+	return -1
+}
+
+// ADR-0066: Die Zeile „Shutter sound“ im Reiter Capture schaltet [capture] sound.
+func TestTafelKlang(t *testing.T) {
+	eigeneEinstellungen(t, "")
+	tf := offeneTafel(t, "")
+	z := tafelZeileVon(t, "capture", "sound")
+	if tafelZeilen[z].reiter != reiterAufnahme || !tf.schalter(z) || !tf.wert.Klang {
+		t.Fatalf("Reiter %v, an %v", tafelZeilen[z].reiter, tf.schalter(z))
+	}
+	tf.schalte(z)
+	if tf.schalter(z) || tf.wert.Klang {
+		t.Error("Schalter wirkt nicht")
 	}
 }

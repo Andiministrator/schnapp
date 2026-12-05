@@ -2289,6 +2289,10 @@ msgstr ""
 msgid "Mouse pointer"
 msgstr ""
 
+#: internal/ui/einstellungen_logik.go
+msgid "Shutter sound"
+msgstr ""
+
 #: internal/ui/einstellungen_logik.go internal/ui/oberflaeche.go
 msgid "Recent captures"
 msgstr ""
@@ -2323,6 +2327,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "Include in the screenshot"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Play at every capture"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2371,6 +2379,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "--cursor and --no-cursor override it for one capture."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "The camera shutter of the desktop's sound theme; not for --output or agents."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

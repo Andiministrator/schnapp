@@ -107,6 +107,9 @@ type Einstellungen struct {
 	Verzoegerung int
 	// Mauszeiger ist [capture] cursor: den Mauszeiger mit aufnehmen, yes oder no (Voreinstellung, ADR-0043).
 	Mauszeiger bool
+	// Klang ist [capture] sound: Auslösegeräusch bei jeder Aufnahme in die Bibliothek, yes (Voreinstellung) oder no
+	// (ADR-0066).
+	Klang      bool
 	Bibliothek library.Einstellung // [library] cleanup, cleanup-days
 	// Leiste ist [library] bar: die Leiste der letzten Aufnahmen unter dem Bild (ADR-0036 Punkt 2, ADR-0018 Nachtrag 6),
 	// yes (Voreinstellung) oder no; true/false gelten auch.
@@ -156,7 +159,7 @@ const MaxVerzoegerung = 60
 // Voreinstellungen liefert die Werte, die gelten, wenn nichts eingestellt ist.
 func Voreinstellungen() Einstellungen {
 	return Einstellungen{Bildschirm: WahlKlick, Editor: true, Kante: document.KanteAbriss, Bibliothek: library.Voreinstellung,
-		Leiste: true, Agenten: Agenten{Bestaetigen: true, Bild: true},
+		Leiste: true, Klang: true, Agenten: Agenten{Bestaetigen: true, Bild: true},
 		Werkzeugleiste: Werkzeugleiste{Offen: [len(WerkzeugGruppen)]bool{true, true, true, true, true, true, true}}}
 }
 
@@ -359,6 +362,11 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			bekannterSchluessel = true
 			if w, ok := janein(wert); ok {
 				e.Mauszeiger, gueltig = w, true
+			}
+		case "capture.sound":
+			bekannterSchluessel = true
+			if w, ok := janein(wert); ok {
+				e.Klang, gueltig = w, true
 			}
 		case "capture.open-editor":
 			bekannterSchluessel = true

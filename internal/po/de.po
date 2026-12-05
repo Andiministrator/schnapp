@@ -3347,3 +3347,13 @@ msgstr "Übernehmen"
 
 msgid "Pick a color from the image."
 msgstr "Farbe aus dem Bild aufnehmen."
+
+# internal/ui/einstellungen_logik.go: Auslösegeräusch (ADR-0066)
+msgid "Shutter sound"
+msgstr "Auslösegeräusch"
+
+msgid "Play at every capture"
+msgstr "Bei jeder Aufnahme abspielen"
+
+msgid "The camera shutter of the desktop's sound theme; not for --output or agents."
+msgstr "Der Kameraverschluss aus dem Klangthema des Desktops; nicht bei --output und für Agenten."

@@ -498,7 +498,8 @@ func TestArchivVorschauVeraltet(t *testing.T) {
 // Bestätigung beim Import) oder ausdrücklich unbedenklich. Ein neuer Schlüssel braucht hier seine Entscheidung.
 func TestArchivSicherheitsSchluessel(t *testing.T) {
 	unbedenklich := map[string]bool{"general.language": true, "capture.screen": true, "capture.open-editor": true,
-		"capture.seam": true, "capture.delay": true, "capture.cursor": true}
+		"capture.seam": true, "capture.delay": true, "capture.cursor": true,
+		"capture.sound": true} // Auslösegeräusch: nur Ton, keine Freigabe (ADR-0066)
 	for _, w := range Werte(Voreinstellungen()) {
 		k := w.Abschnitt + "." + w.Schluessel
 		if w.Abschnitt == "agents" || w.Abschnitt == "library" || w.Abschnitt == "toolbar" {
