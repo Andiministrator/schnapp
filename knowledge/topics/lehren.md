@@ -2383,3 +2383,24 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   Verbindung schließen, dann räumt der Compositor (F-1518).
 - **Zwei Sicherungen derselben Sache machen jede einzelne zum gleichwertigen Mutanten** (CP15/CP16) — kennzeichnen,
   nicht wegwerfen; die Kombination steht im Grund.
+
+## Tafeln aufgeräumt, Countdown, GIF und PNG mit Palette (05.12.2026 spätabends, Sprint 15, Karten #477, #478, #476, #457, #456)
+- **Ein Weg, der nur noch in Tests lebt, verdeckt Lücken.** Über `druckStarten` waren Abzug-Probe und Dialogsperre
+  grün, über die Tafel aber war das Bild schon gerendert, bevor sich etwas ändern konnte — DR28 wurde gleichwertig.
+  Beim Umzug auf den echten Weg jeden Mutanten neu fahren und die Probe dorthin legen, wo der echte Weg verwundbar
+  ist (Änderung, während das Rendern läuft).
+- **Hintergrundarbeit gehört dem, der länger lebt als der Auslöser.** Gehört das Rendern der Tafel, stapelt Schließen
+  und Wiederöffnen Läufe samt Abzug; gehört es dem Fenster, reicht ein Stand-Vergleich (`Dokument.Stand`), um
+  anzuhängen oder zu warten.
+- **Ein Test, der „nach dem Ende“ prüft, übersieht ein kurz falsches Zwischenbild.** VR3 gab der wartenden Tafel das
+  alte Bild und gleich danach das richtige; erst ein getrennt angehaltenes zweites Rendern zeigt den Fehler.
+- **Eine Bildschleife holt Antworten ab.** Wer nach `l.bild()` noch selbst `exportAbholen` in einer Schleife ruft,
+  wartet ewig (der GIF-Test hing 10 min). Attrappe die Antwort mit Ziel geben lassen und auf die Wirkung warten.
+- **Mutanten, die eine Verwendung streichen, bauen nicht** („declared and not used“): die Variable mit `_ = …`
+  behalten oder das Muster auf den Wert setzen, nicht auf die ganze Zeile.
+- **Tests mit Farbanzahl brauchen ein Bild mit mehr Farben als die Grenze.** Mit dem kleinen Testbild (wenige
+  Farben) überlebten „Wahl nicht an den Kodierer“-Mutanten bei 4 bzw. 8 Farben; mit 2 Farben sind sie rot.
+- **Fehlerverteilung prüft man in einer Zeile.** Floyd–Steinberg ohne den Fehler nach rechts mischt über die Zeile
+  darunter weiter; erst ein Bild mit Höhe 1 macht den Verlust sichtbar (GF6).
+- **Ein Foto der eigenen Fernbedienung zeigt ihre eigene Fläche nicht zuverlässig.** Für die Sichtprobe auf hellem
+  Grund das Foto aus einer zweiten Fernbedienung nehmen; die Fläche hält die erste.
