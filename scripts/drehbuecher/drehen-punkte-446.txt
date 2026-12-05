@@ -1,0 +1,27 @@
+# Sichtprobe ADR-0062 Nachtrag 11 (Karte #446): Pfeil einzeln frei drehen.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/drehen-punkte-446.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Bei 1600 × 1000, Skala 1: das Bild liegt bei (76,100)–(1276,900), Zoom 1.
+# Erwartet:
+#  01 Pfeil (300,400)→(600,400), gewählt: Auswahlrahmen, darüber der Drehgriff bei etwa (450,370) mit kurzer Linie.
+#     Rechts in der Leiste die Zeile „Rotation [0 °] ↺ ↻ 0°“, ↺ ↻ hell, „0°“ (Reset) grau.
+#  02 Während des Ziehens am Drehgriff nach rechts (90°): Pfeil senkrecht um die Mitte (450,400), gedrehter Rahmen,
+#     Fußzeile „Rotation 90°“.
+#  03 Losgelassen: Pfeil senkrecht von (450,250) nach (450,550), das Feld zeigt wieder „0 °“.
+warte 1500
+taste A
+warte 300
+ziehe 300 400 600 400 10
+warte 300
+taste V
+warte 300
+klick 450 400
+warte 500
+foto 01-gewaehlt
+druecke 450 370
+bewege 520 400 10
+bewege 560 400 5
+warte 400
+foto 02-im-zug
+loslassen
+warte 500
+foto 03-losgelassen
