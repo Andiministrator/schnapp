@@ -31,8 +31,8 @@
     "name": "TM5 mischeEbene mischt normal",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "\t\t\tif mult {\n\t\t\t\tmischeMultipliziert(",
-    "neu": "\t\t\tif false {\n\t\t\t\tmischeMultipliziert("
+    "alt": "\t\t\t\tif mult {\n\t\t\t\t\tmischeMultipliziert(",
+    "neu": "\t\t\t\tif false {\n\t\t\t\t\tmischeMultipliziert("
   },
   {
     "name": "TM6 Schatten-Ebene mischt normal",

@@ -129,6 +129,37 @@ func wendeBlockAn[M maskenWert](bild *image.NRGBA, ausschnitt, sichtbar image.Re
 	}
 }
 
+// blockMinProArbeiter ist die kleinste Pixelzahl je Arbeiter, ab der wendeBlockAnVerteilt einen frisch gerasterten
+// Block aufteilt: rund 0,1 ms Mischen gegen wenige µs fürs Starten.
+const blockMinProArbeiter = 16_384
+
+// wendeBlockAnVerteilt ist wendeBlockAn mit den Zeilen des Blocks auf bis zu maskenArbeiter Kernen (F-1473): Ohne
+// Zwischenspeicher rastert der Rasterizer Block für Block nacheinander, das Mischen in bild ist aber je Pixel
+// unabhängig, das Ergebnis also dasselbe wie Zeile für Zeile. zeile darf nur die übergebene Zeile ändern. Vorher lief
+// das Mischen großer Füllungen auf einem Kern: 347 bildgroße Vielecke an der Budgetgrenze (4000×3000) 27 s.
+func wendeBlockAnVerteilt[M maskenWert](bild *image.NRGBA, ausschnitt, sichtbar image.Rectangle, y0 int, maske []M, zeile func([]M, []byte)) {
+	breite := ausschnitt.Dx()
+	von := max(sichtbar.Min.Y, ausschnitt.Min.Y+y0)
+	bis := min(sichtbar.Max.Y, ausschnitt.Min.Y+y0+len(maske)/breite)
+	teile := min(runtime.GOMAXPROCS(0), maskenArbeiter, max(0, bis-von)*sichtbar.Dx()/blockMinProArbeiter, bis-von)
+	if teile < 2 {
+		wendeBlockAn(bild, ausschnitt, sichtbar, y0, maske, zeile)
+		return
+	}
+	var wg sync.WaitGroup
+	for t := range teile {
+		a, b := von+(bis-von)*t/teile, von+(bis-von)*(t+1)/teile
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			// Die Zeilen a bis b als eigener Block ab der Zeile a − Ausschnitt.Min.Y.
+			ya := a - ausschnitt.Min.Y
+			wendeBlockAn(bild, ausschnitt, sichtbar, ya, maske[(ya-y0)*breite:(b-ausschnitt.Min.Y-y0)*breite], zeile)
+		}()
+	}
+	wg.Wait()
+}
+
 // ruht meldet, dass ein Pixel (vier Bytes NRGBA als Zahl, Alpha oben) ohne Deckung unverändert bleibt: deckend oder ganz
 // (0,0,0,0), das bliebe (0,0,0,0), misch liefert dasselbe (F-430).
 func ruht(px uint32) bool { return px>>24 == 0xff || px == 0 }
@@ -262,7 +293,7 @@ func (z zeichner) rasterGemerkt(punkte int, pfade func(pfad), ausschnitt image.R
 				dst[i] = uint16(v)
 			}
 		}
-		wendeBlockAn(z.bild, ausschnitt, sichtbar, y0, m, zeile32)
+		wendeBlockAnVerteilt(z.bild, ausschnitt, sichtbar, y0, m, zeile32)
 	})
 	if neu != nil {
 		neu.pkt = slices.Clone(c.scratch.pkt)

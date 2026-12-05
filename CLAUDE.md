@@ -134,7 +134,7 @@ der Wegwerf-Prototyp `prototype/` (entfernt in Sprint 9, ADR-0027; Stand in der 
   Füllen und Glyphen über den eigenen Rasterkern `internal/raster16` (16-Bit-Maske, aus x/image/vector übernommen, immer im Gleitkomma-Weg und dort bitgleich, ADR-0028 mit Nachtrag 1) und `einmischer`; `render.Pruefe` zählt die Textzeichen (`ZeichenBudget` 1e6, F-224) und schätzt den
   Aufwand per Trockenlauf (`Budget` 1,25e11, ADR-0020 Nachtrag 3), der abbricht, sobald eine Grenze überschritten ist (F-418); die Kante rechnet ihre Mittellinie einmal je Achse (`document.Kantenlinie`), der Editor lehnt präparierte Dateien beim Öffnen ab
   (`ladeFuerEditor`; `--ignore-limit` überspringt nur diese Prüfung, ADR-0017 Nachtrag 6), Speichern bricht nie ab und
-  warnt über dem Budget.
+  warnt über dem Budget. Zwischenbilder der Deckkraft/Mischung (`mischeEbene`) und frisch gerasterte Füllungen (`wendeBlockAnVerteilt`) mischen auf bis zu 8 Kernen, bitgleich; das Zeitversprechen gilt ab 4 Kernen (ADR-0020 Nachtrag 15, F-1473, offen einkernig F-1475; Messung `TestDeckkraftMessung` mit `SCHNAPP_MESSUNG=1`, Mutanten `mischen-verteilt.json`).
 - **wlclip** — Halter der Zwischenablage ohne Fenster (data-control, reines Go ohne libwayland, ADR-0024): Strg+C
   startet `schnapp --internal-keep-clipboard` abgelöst; endet bei neuem Inhalt oder nach 12 Stunden. Er schließt geerbte Deskriptoren ab 4 (`schliesseGeerbte`, ADR-0024 Nachtrag 5); mit `SCHNAPP_DEBUG` meldet er deren Zahl (im virtuellen KWin: 3), seine Fehlerausgabe geht dafür nie in eine Pipe (F-325).
 - **portal** — Desktop-Portal über D-Bus ohne Gio: Dateidialoge `FileChooser.SaveFile` und `OpenFile` (`Dialog.Speichern`/`Dialog.Oeffnen`, gemeinsamer Ablauf `Dialog.dialog`, Transport `Rufe`; Abo vor dem Aufruf, Attrappe im

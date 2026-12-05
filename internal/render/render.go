@@ -17,8 +17,10 @@ import (
 	"image/draw"
 	"image/png"
 	"math"
+	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"golang.org/x/image/font"
@@ -141,6 +143,11 @@ const (
 //     210 000 statt 530 000) rastert in 20,9 bis 22,1 s, Go „@“ im selben Lauf 20,5 bis 20,9 s (24.11.2026, ein Kern,
 //     Last rund 2 durch andere Läufe); ohne den Faktor waren es 41,4 und 42,5 s.
 //     Die Gewichte unten stammen aus den Messungen vor ADR-0028 und bleiben (die Grenzen sind Obergrenzen).
+//   - Flächen an der Grenze (F-1473, ADR-0020 Nachtrag 15, TestDeckkraftMessung): Gruppendeckkraft und Textmarker
+//     mischen ihr Zwischenbild, frisch gerasterte Füllungen ihre Blöcke auf bis zu 8 Kernen. Mit 4 Kernen bleiben
+//     138 bildgroße Kästen mit Deckkraft 50 % (vorher 49 s), 347 Zickzack-Vielecke und 207 bildgroße Textmarker auf
+//     4000×3000 unter 18 s. Auf einem Kern reißen Vielecke (27 bis 37 s) und Textmarker (40 s) das Versprechen (F-1475);
+//     das Gewicht bleibt, weil ein höheres das Alltagsdokument näher an die Grenze rückte (F-131).
 //     So werden die präparierten Fälle aus F-125 und F-132 (10000 große Glyphen oder Nummern, 10000 sehr breite
 //     Pfeile, 10000 Texte à 10000 winziger Glyphen, Hunderte bildgroßer Flächen) beim Öffnen abgelehnt.
 //   - Pruefe rechnet nur die Geometrie, die Mittellinie einer Kante einmal je Achse (document.Kantenlinie), und bricht
@@ -565,25 +572,55 @@ func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
 // mischeEbene mischt das Zwischenbild q mit der Deckkraft p (Prozent) über bild, Pixel für Pixel mit derselben Formel
 // wie jede Füllung (einmischer.misch, draw.Over in 16 Bit): das Pixel von q ist die Quelle, die Deckkraft die Deckung.
 // mult mischt multiplizierend (ADR-0048 Punkt 1, mischeMultipliziert).
+//
+// Jedes Pixel hängt nur von sich und dem Pixel von q ab: Waagerechte Bänder laufen auf bis zu maskenArbeiter Kernen
+// gleichzeitig, das Ergebnis ist dasselbe wie Zeile für Zeile. Der Einmischer gilt, solange die Quellfarbe gleich
+// bleibt (in einer Fläche fast immer), und mischt über mischeEins mit denselben Zahlen wie misch (F-1473: vorher
+// einkernig und je Pixel ein neuer Einmischer, rund 35 ns je Pixel gegen 7 ns einer Füllung).
 func mischeEbene(bild, q *image.NRGBA, p int, mult bool) {
 	ma := uint32(p) * 0xffff / 100
 	r := q.Rect.Intersect(bild.Rect)
-	for y := r.Min.Y; y < r.Max.Y; y++ {
-		saveprogress.Puls()
-		qi, bi := q.PixOffset(r.Min.X, y), bild.PixOffset(r.Min.X, y)
-		for x := 0; x < r.Dx(); x++ {
-			s := q.Pix[qi+4*x : qi+4*x+4 : qi+4*x+4]
-			if s[3] == 0 {
-				continue
+	if r.Empty() {
+		return
+	}
+	band := func(y0, y1 int) {
+		var e einmischer
+		var letzte color.NRGBA // Alpha 0: keine gültige Quelle, der erste Treffer legt den Einmischer an
+		for y := y0; y < y1; y++ {
+			saveprogress.Puls()
+			qi, bi := q.PixOffset(r.Min.X, y), bild.PixOffset(r.Min.X, y)
+			for x := 0; x < r.Dx(); x++ {
+				s := q.Pix[qi+4*x : qi+4*x+4 : qi+4*x+4]
+				if s[3] == 0 {
+					continue
+				}
+				f := color.NRGBA{R: s[0], G: s[1], B: s[2], A: s[3]}
+				ziel := bild.Pix[bi+4*x : bi+4*x+4 : bi+4*x+4]
+				if mult {
+					mischeMultipliziert(ziel, f, ma)
+					continue
+				}
+				if f != letzte {
+					e, letzte = neuerEinmischer(bild, f), f
+				}
+				e.mischeEins(ma, ziel)
 			}
-			if mult {
-				mischeMultipliziert(bild.Pix[bi+4*x:bi+4*x+4:bi+4*x+4], color.NRGBA{R: s[0], G: s[1], B: s[2], A: s[3]}, ma)
-				continue
-			}
-			e := neuerEinmischer(bild, color.NRGBA{R: s[0], G: s[1], B: s[2], A: s[3]})
-			e.misch(bild.Pix[bi+4*x:bi+4*x+4:bi+4*x+4], ma)
 		}
 	}
+	teile := min(runtime.GOMAXPROCS(0), maskenArbeiter, r.Dx()*r.Dy()/maskenMinProArbeiter, r.Dy())
+	if teile < 2 {
+		band(r.Min.Y, r.Max.Y)
+		return
+	}
+	var wg sync.WaitGroup
+	for t := range teile {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			band(r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile)
+		}()
+	}
+	wg.Wait()
 }
 
 // mischeMultipliziert mischt die Quelle s mit der Deckung ma (16 Bit) multiplizierend in das Pixel p (NRGBA), in
@@ -1060,7 +1097,7 @@ func ausradieren(ras *raster16.Rasterizer, pfade func(pfad), bild *image.NRGBA, 
 	sichtbar := ausschnitt.Intersect(bild.Rect)
 	ras.Bloecke(64, func(y0 int, maske []uint32) {
 		saveprogress.Puls()
-		wendeBlockAn(bild, ausschnitt, sichtbar, y0, maske, radiereZeile[uint32])
+		wendeBlockAnVerteilt(bild, ausschnitt, sichtbar, y0, maske, radiereZeile[uint32])
 	})
 }
 
@@ -1082,7 +1119,7 @@ var einmischen = func(ras *raster16.Rasterizer, pfade func(pfad), bild *image.NR
 	// Je 64 Zeilen ein Block der Maske (bleibt im Cache) und ein Fortschritts-Puls fürs Speichern (F-298).
 	ras.Bloecke(64, func(y0 int, maske []uint32) {
 		saveprogress.Puls()
-		wendeBlockAn(bild, ausschnitt, sichtbar, y0, maske, zeile)
+		wendeBlockAnVerteilt(bild, ausschnitt, sichtbar, y0, maske, zeile)
 	})
 }
 

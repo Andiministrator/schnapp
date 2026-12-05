@@ -562,3 +562,28 @@ Nachtrag 6 und 7; die 15-s-Frist zählt seit Nachtrag 9 ab dem letzten Fortschri
 - **Widerlegungsbedingung:** Zeigt echte Hardware (Intel, AMD, NVIDIA unter Plasma) ein anderes Bild als der virtuelle
   KWin — etwa zu dunkle oder helle Oberfläche, weil der Treiber die Fläche doch als sRGB behandelt —, ist der EGL-Teil
   (Punkt 3) zurückzunehmen und das Vorrastern zu bauen.
+
+## Nachtrag 15 (05.12.2026): Zwischenbilder und frische Füllungen mischen auf mehreren Kernen (F-1473, Karte #441)
+
+- **Anlass:** Die Kritik zu Karte #437 (N-1) maß an der Budgetgrenze 138 bildgroße Kästen mit Deckkraft 50 % in 69 s
+  (hier 49 s), deckend 16 s (hier 11 s). Das Budget zählt das Einmischen der Gruppendeckkraft wie eine Füllung über
+  dem Umriss (rund 7 ns je Pixel); `mischeEbene` brauchte rund 35 ns: einkernig und je Pixel ein neuer Einmischer.
+- **Entscheidung:** Nicht das Gewicht anheben, sondern die Arbeit schneller machen (ein höheres Gewicht rückte das
+  Alltagsdokument näher an die Grenze, F-131).
+  1. `mischeEbene` hält den Einmischer, solange die Quellfarbe gleich bleibt, mischt über `mischeEins` (dieselben
+     Zahlen wie `misch`) und teilt das Zwischenbild in waagerechte Bänder auf bis zu `maskenArbeiter` = 8 Kerne.
+  2. `wendeBlockAnVerteilt`: Frisch gerasterte Füllungen (Weg ohne Maskenspeicher, unter `maskenMinPunkte`, und das
+     Ausradieren des Spalts) mischen jeden 64-Zeilen-Block auf bis zu 8 Kernen, ab `blockMinProArbeiter` = 16 384 Pixel
+     je Arbeiter. Der Rasterizer selbst läuft weiter Block für Block auf einem Kern.
+  3. Beides ist bitgleich, weil jedes Pixel nur von sich abhängt (`TestMischeEbeneBitgleich` gegen die alte Fassung,
+     `TestWendeBlockAnVerteiltBitgleich`, dazu die bestehenden Prüfsummen); Mutanten `scripts/mutanten/mischen-verteilt.json`
+     (MV1–MV5, MW1–MW3).
+- **Messung** (`TestDeckkraftMessung`, `SCHNAPP_MESSUNG=1`, 4000×3000, je die größte angenommene Zahl; vorher / 16 Kerne /
+  4 Kerne / 1 Kern): Kästen 50 % 48,8 / 7,4 / 8,3 / 20,1 s; Zickzack-Vielecke deckend 27–45 / 17,4 / 17,8 / 26,8 s;
+  mit 50 % 26,5 / 14,7 / 17,1 / 37,1 s; Textmarker bildgroß 17,6 / 10,7 / 14,3 / 40,4 s; Kästen deckend 11,2 / 5,7 /
+  5,3 / 7,4 s.
+- **Grenze:** Das Zeitversprechen rund 21 s gilt damit ab 4 Kernen. Auf einem Kern reißen bildgroße Vielecke und
+  Textmarker es weiter (F-1475, schon vor diesem Nachtrag); das Gewicht `fuellGewicht` misst einkernig rund 7 ns je
+  Pixel, ein Dokument aus lauter ungespeicherten Füllungen braucht dort also rund 35 s.
+- **Widerlegungsbedingung:** Ein Dokument unter dem Budget braucht auf einem Rechner mit mindestens 4 Kernen deutlich
+  über 21 s; dann ist das Gewicht der betroffenen Füllung nachzueichen.

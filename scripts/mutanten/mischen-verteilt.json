@@ -1,0 +1,58 @@
+[
+  {
+    "name": "MV1 Einmischer nicht je Farbe erneuert",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tif f != letzte {\n\t\t\t\t\te, letzte = neuerEinmischer(bild, f), f",
+    "neu": "\t\t\t\tif letzte.A == 0 {\n\t\t\t\t\te, letzte = neuerEinmischer(bild, f), f"
+  },
+  {
+    "name": "MV2 Band ohne letzte Zeile",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "band(r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile)",
+    "neu": "band(r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile-1)"
+  },
+  {
+    "name": "MV3 Multiplizieren entfällt in der Ebene",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tif mult {\n\t\t\t\t\tmischeMultipliziert(ziel, f, ma)\n\t\t\t\t\tcontinue\n\t\t\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "MV4 durchsichtiges Pixel der Ebene gemischt",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\t\tif s[3] == 0 {\n\t\t\t\t\tcontinue\n\t\t\t\t}\n\t\t\t\tf := color.NRGBA{",
+    "neu": "\t\t\t\tf := color.NRGBA{"
+  },
+  {
+    "name": "MV5 Band beginnt eine Zeile tiefer",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "band(r.Min.Y+r.Dy()*t/teile, r.Min.Y",
+    "neu": "band(r.Min.Y+r.Dy()*t/teile+1, r.Min.Y"
+  },
+  {
+    "name": "MW1 Teilblock eine Zeile versetzt",
+    "datei": "internal/render/masken.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tya := a - ausschnitt.Min.Y\n",
+    "neu": "\t\t\tya := a - ausschnitt.Min.Y + 1\n"
+  },
+  {
+    "name": "MW2 Teilblock endet zu früh",
+    "datei": "internal/render/masken.go",
+    "paket": "./internal/render",
+    "alt": "maske[(ya-y0)*breite:(b-ausschnitt.Min.Y-y0)*breite]",
+    "neu": "maske[(ya-y0)*breite:(b-ausschnitt.Min.Y-y0-1)*breite]"
+  },
+  {
+    "name": "MW3 Teile ohne letzte Zeile",
+    "datei": "internal/render/masken.go",
+    "paket": "./internal/render",
+    "alt": "a, b := von+(bis-von)*t/teile, von+(bis-von)*(t+1)/teile",
+    "neu": "a, b := von+(bis-von)*t/teile, von+(bis-von)*(t+1)/teile-1"
+  }
+]
