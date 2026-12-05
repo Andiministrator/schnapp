@@ -54,5 +54,26 @@
     "paket": "./internal/render",
     "alt": "a, b := von+(bis-von)*t/teile, von+(bis-von)*(t+1)/teile",
     "neu": "a, b := von+(bis-von)*t/teile, von+(bis-von)*(t+1)/teile-1"
+  },
+  {
+    "name": "ML1 Lupe: Band ohne letzte Zeile",
+    "datei": "internal/render/lupe.go",
+    "paket": "./internal/render",
+    "alt": "r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile\n",
+    "neu": "r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile-1\n"
+  },
+  {
+    "name": "ML2 Lupe: Einmischer nicht je Farbe erneuert",
+    "datei": "internal/render/lupe.go",
+    "paket": "./internal/render",
+    "alt": "A: q[3]}); f != letzte {",
+    "neu": "A: q[3]}); letzte.A == 0 {"
+  },
+  {
+    "name": "ML3 Lupe: durchsichtige Quelle gemischt",
+    "datei": "internal/render/lupe.go",
+    "paket": "./internal/render",
+    "alt": "\t\t\tif q[3] == 0 {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tif f := ",
+    "neu": "\t\t\tif f := "
   }
 ]

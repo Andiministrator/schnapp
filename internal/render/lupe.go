@@ -6,6 +6,8 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"runtime"
+	"sync"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/saveprogress"
@@ -76,14 +78,37 @@ func (z zeichner) lupenBild(v document.Lupe) {
 	}
 	r = r.Intersect(z.bild.Rect) // im Zwischenbild der Gruppendeckkraft nur dessen Fläche
 	b := z.bild
-	lupenPixel(z.d, v, r, ansichtsMitte(z.d, false), ansichtsMitte(z.d, true), func(x, y int, q []byte) {
-		if q[3] == 0 {
-			return
-		}
-		e := neuerEinmischer(b, color.NRGBA{R: q[0], G: q[1], B: q[2], A: q[3]})
-		i := b.PixOffset(x, y)
-		e.misch(b.Pix[i:i+4:i+4], 0xffff) // wie mischeEbene bei voller Deckkraft
-	})
+	// Waagerechte Bänder auf bis zu maskenArbeiter Kernen, je Band ein Einmischer, solange die Farbe gleich bleibt, über
+	// mischeEins (dieselben Zahlen wie misch): jedes Pixel hängt nur von sich und der Quelle ab, das Ergebnis ist
+	// bitgleich zu Zeile für Zeile (Kritik #441 K-1, F-1476: vorher einkernig und je Pixel ein neuer Einmischer, 207
+	// bildgroße Lupen an der Budgetgrenze 71 s; dasselbe Muster wie mischeEbene, F-1473).
+	band := func(rb image.Rectangle) {
+		var e einmischer
+		var letzte color.NRGBA // Alpha 0: keine gültige Quelle
+		lupenPixel(z.d, v, rb, ansichtsMitte(z.d, false), ansichtsMitte(z.d, true), func(x, y int, q []byte) {
+			if q[3] == 0 {
+				return
+			}
+			if f := (color.NRGBA{R: q[0], G: q[1], B: q[2], A: q[3]}); f != letzte {
+				e, letzte = neuerEinmischer(b, f), f
+			}
+			i := b.PixOffset(x, y)
+			e.mischeEins(0xffff, b.Pix[i:i+4:i+4]) // wie mischeEbene bei voller Deckkraft
+		})
+	}
+	teile := min(runtime.GOMAXPROCS(0), maskenArbeiter, r.Dx()*r.Dy()/maskenMinProArbeiter, r.Dy())
+	if teile < 2 {
+		band(r)
+		return
+	}
+	var wg sync.WaitGroup
+	for t := range teile {
+		rb := r
+		rb.Min.Y, rb.Max.Y = r.Min.Y+r.Dy()*t/teile, r.Min.Y+r.Dy()*(t+1)/teile
+		wg.Add(1)
+		go func() { defer wg.Done(); band(rb) }()
+	}
+	wg.Wait()
 }
 
 // quellFlaeche ist die Fläche der Quelle von l, aufs Original begrenzt (Pixel).

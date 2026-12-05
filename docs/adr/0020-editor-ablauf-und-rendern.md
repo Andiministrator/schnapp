@@ -582,8 +582,20 @@ Nachtrag 6 und 7; die 15-s-Frist zählt seit Nachtrag 9 ab dem letzten Fortschri
   4 Kerne / 1 Kern): Kästen 50 % 48,8 / 7,4 / 8,3 / 20,1 s; Zickzack-Vielecke deckend 27–45 / 17,4 / 17,8 / 26,8 s;
   mit 50 % 26,5 / 14,7 / 17,1 / 37,1 s; Textmarker bildgroß 17,6 / 10,7 / 14,3 / 40,4 s; Kästen deckend 11,2 / 5,7 /
   5,3 / 7,4 s.
-- **Grenze:** Das Zeitversprechen rund 21 s gilt damit ab 4 Kernen. Auf einem Kern reißen bildgroße Vielecke und
-  Textmarker es weiter (F-1475, schon vor diesem Nachtrag); das Gewicht `fuellGewicht` misst einkernig rund 7 ns je
-  Pixel, ein Dokument aus lauter ungespeicherten Füllungen braucht dort also rund 35 s.
+- **Grenze:** Das Zeitversprechen rund 21 s gilt damit ab 4 Kernen. Unter 4 Kernen reißen bildgroße Vielecke,
+  Textmarker und Lupen es weiter (F-1475, schon vor diesem Nachtrag; mit 2 Kernen 23 bis 28 s, mit einem bis 50 s); das
+  Gewicht `fuellGewicht` misst einkernig rund 7 ns je Pixel, ein Dokument aus lauter ungespeicherten Füllungen braucht
+  dort also rund 35 s.
+- **Nach der Kritik (Fable, `tmp/s14/bericht-kritik-441.md`):**
+  - **Lupe (K-1, F-1476):** `lupenBild` mischte das Ziel einkernig mit je Pixel neuem Einmischer, dasselbe Muster wie
+    vorher `mischeEbene`: 207 Lupen mit bildgroßem Ziel an der Budgetgrenze 70,9 s, auch mit 16 Kernen. Jetzt Bänder
+    auf bis zu 8 Kernen, Einmischer je Farbe, `mischeEins`; deckend 11,7 s (4 Kerne 16,5 s), zweifach 10,6 s, mit 50 %
+    10,9 s. Bitgleich: `TestLupenBildWieVorher` (gegen die alte Regel auf halbdurchsichtigem Grund),
+    `TestLupenBildVerteiltBitgleich` (alle Formen, Naht, Deckkraft; ein gegen acht Kerne), `TestMischeEinsWieMisch`;
+    Mutanten ML1–ML3. Weitere Arten mit 4 Kernen hat die Kritik unter 21 s gemessen (Schatten 13,9 s, Spotlight 14,2 s,
+    Freihand-Fläche mit 50 % 19,1 s, Ellipse, Pfeil mit Rand, freier Textmarker).
+  - **Kernzahl in den Tests (V-1):** Die Bitgleich-Tests setzen `GOMAXPROCS` auf 8, sonst fuhren sie auf einem Kern
+    nur den einkernigen Weg.
+  - **„Ein Kern“ (D-1):** F-1475 und diese Grenze sagen jetzt „unter 4 Kernen“.
 - **Widerlegungsbedingung:** Ein Dokument unter dem Budget braucht auf einem Rechner mit mindestens 4 Kernen deutlich
   über 21 s; dann ist das Gewicht der betroffenen Füllung nachzueichen.

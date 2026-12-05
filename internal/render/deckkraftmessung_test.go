@@ -47,8 +47,11 @@ func budgetFuellen(t testing.TB, g image.Point, neu func() document.Objekt) (*do
 //   - Zickzack-Vielecke 1024 Ecken ohne Strich deckend (347): 27 bis 45 / 17,4 / 17,8 / 26,8 s
 //   - dieselben mit 50 % (198): 26,5 / 14,7 / 17,1 / 37,1 s
 //   - Textmarker bildgroß (207): 17,6 / 10,7 / 14,3 / 40,4 s
+//   - Lupen mit bildgroßem Ziel (Kritik #441 K-1, F-1476; vor / 16 / 4 / 2 / 1 Kern): deckend (207) 70,9 / 11,7 / 16,5
+//     / 27,0 / 49,5 s, zweifach (166) 54,0 / 10,6 / 13,7 / 23,0 / 40,0 s, mit 50 % (138) 49,6 / 10,9 / 14,9 / 24,3 /
+//     44,8 s
 //
-// Auf einem Kern reißen Vielecke und Textmarker das Versprechen weiter (F-1475), wie vor F-1473.
+// Unter 4 Kernen reißen Vielecke, Textmarker und Lupen das Versprechen weiter (F-1475; mit 2 Kernen 23 bis 28 s).
 // SCHNAPP_MESSUNG_FALL wählt Fälle nach einem Teil ihres Namens.
 func TestDeckkraftMessung(t *testing.T) {
 	if os.Getenv("SCHNAPP_MESSUNG") == "" {
@@ -87,6 +90,13 @@ func TestDeckkraftMessung(t *testing.T) {
 		p.Ende = document.KopfKeine
 		return document.MitEbene(p, document.Ebene{Mischung: document.MischMultiplizieren})
 	}
+	lupe := func(quelle document.Rechteck, tr uint8) func() document.Objekt { // Ziel bildgroß (Kritik #441 K-1, F-1476)
+		return func() document.Objekt {
+			l := document.Lupe{Quelle: quelle, Ziel: document.R(document.Pt(1, 1), document.Pt(gx-1, gy-1)),
+				Strich: document.Strich{Farbe: color.NRGBA{R: 200, A: 255}, Breite: 6}}
+			return document.MitEbene(l, document.Ebene{Transparenz: tr})
+		}
+	}
 	for _, f := range []struct {
 		name string
 		neu  func() document.Objekt
@@ -96,6 +106,9 @@ func TestDeckkraftMessung(t *testing.T) {
 		{"Vielecke deckend", vieleck(0)},
 		{"Vielecke 50 %", vieleck(50)},
 		{"Textmarker bildgroß", textmarker},
+		{"Lupe deckend", lupe(document.R(document.Pt(1000, 1000), document.Pt(1250, 1187)), 0)},
+		{"Lupe zweifach", lupe(document.R(document.Pt(1000, 750), document.Pt(3000, 2250)), 0)},
+		{"Lupe 50 %", lupe(document.R(document.Pt(1000, 1000), document.Pt(1250, 1187)), 50)},
 	} {
 		if w := os.Getenv("SCHNAPP_MESSUNG_FALL"); w != "" && !strings.Contains(f.name, w) {
 			continue

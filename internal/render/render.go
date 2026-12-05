@@ -143,11 +143,12 @@ const (
 //     210 000 statt 530 000) rastert in 20,9 bis 22,1 s, Go „@“ im selben Lauf 20,5 bis 20,9 s (24.11.2026, ein Kern,
 //     Last rund 2 durch andere Läufe); ohne den Faktor waren es 41,4 und 42,5 s.
 //     Die Gewichte unten stammen aus den Messungen vor ADR-0028 und bleiben (die Grenzen sind Obergrenzen).
-//   - Flächen an der Grenze (F-1473, ADR-0020 Nachtrag 15, TestDeckkraftMessung): Gruppendeckkraft und Textmarker
-//     mischen ihr Zwischenbild, frisch gerasterte Füllungen ihre Blöcke auf bis zu 8 Kernen. Mit 4 Kernen bleiben
-//     138 bildgroße Kästen mit Deckkraft 50 % (vorher 49 s), 347 Zickzack-Vielecke und 207 bildgroße Textmarker auf
-//     4000×3000 unter 18 s. Auf einem Kern reißen Vielecke (27 bis 37 s) und Textmarker (40 s) das Versprechen (F-1475);
-//     das Gewicht bleibt, weil ein höheres das Alltagsdokument näher an die Grenze rückte (F-131).
+//   - Flächen an der Grenze (F-1473, F-1476, ADR-0020 Nachtrag 15, TestDeckkraftMessung): Gruppendeckkraft und
+//     Textmarker mischen ihr Zwischenbild, frisch gerasterte Füllungen ihre Blöcke, Lupen ihr Ziel auf bis zu 8 Kernen.
+//     Mit 4 Kernen bleiben 138 bildgroße Kästen mit Deckkraft 50 % (vorher 49 s), 347 Zickzack-Vielecke, 207 bildgroße
+//     Textmarker und 207 bildgroße Lupen (vorher 71 s) auf 4000×3000 unter 18 s. Unter 4 Kernen reißen Vielecke,
+//     Textmarker und Lupen das Versprechen (F-1475: 2 Kerne 23 bis 28 s, 1 Kern bis 50 s); das Gewicht bleibt, weil ein
+//     höheres das Alltagsdokument näher an die Grenze rückte (F-131).
 //     So werden die präparierten Fälle aus F-125 und F-132 (10000 große Glyphen oder Nummern, 10000 sehr breite
 //     Pfeile, 10000 Texte à 10000 winziger Glyphen, Hunderte bildgroßer Flächen) beim Öffnen abgelehnt.
 //   - Pruefe rechnet nur die Geometrie, die Mittellinie einer Kante einmal je Achse (document.Kantenlinie), und bricht
