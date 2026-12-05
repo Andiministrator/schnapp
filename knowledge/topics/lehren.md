@@ -2304,6 +2304,14 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #451, #448, #446,
   `LIBGL_ALWAYS_SOFTWARE=1` (dazu `taskset -c 0-3` für die 4 Kerne des Runners). llvmpipe mischt eine Stufe anders
   (235 statt 236): Pixelvergleiche auf exakte Farben brauchen eine Toleranz (F-1489,
   `TestGriffQuadrateGedrehtGezeichnet`). Leeres HOME, C-Sprache, fehlende Systemschriften waren es nicht.
+- **rsvg setzt Text mit der Ersatzschrift von fontconfig**, Go ist dort selten installiert: lokal Noto Sans, auf
+  Ubuntu DejaVu Sans (rund ein Viertel breiter). Nachstellen mit einer `fonts.conf`, die `DejaVu Sans` vorn einträgt
+  (`FONTCONFIG_FILE=…`); Rastervergleiche nehmen Glyphen großzügig aus.
+- **Ein Test, der sich je nach Lage überspringt, ist in der CI ein Fehlschlag.** Das Kontextmenü ist im Runner
+  breiter (Ursache lokal nicht gefunden); `TestNachpruefungUeberlagerungZweiterRechtsklickZeile` sprang deshalb seit
+  dem 03.12. Statt `t.Skip` den Weg direkt aufrufen, den der Test absichern soll (hier `kontextErneut`).
+- **Fehlschläge nur im Runner lesen:** `scripts/testsprung` schreibt sie unter `GITHUB_ACTIONS=true` als
+  `::error`-Annotation; lesbar ohne Anmeldung über `…/check-runs/<Job-Id>/annotations`.
 - **Doppeln und Einfügen sind auch Verschiebungen.** Die Regel `MinSichtbar` hielten Verschieben, Griffe, Drehen,
   Setter, Ausrichten — Doppeln und das Weiterrücken beim Einfügen nicht (F-1482). Wer eine neue Handlung baut, die Lagen
   ändert, prüft sie gegen `sichtbarIn`; die Liste der Wege steht in `internal/canvas/sichtbar.go`.
