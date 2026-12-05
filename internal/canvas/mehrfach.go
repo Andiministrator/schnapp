@@ -430,13 +430,13 @@ func (s *Sitzung) loescheMehrere() bool {
 // doppleMehrere doppelt alle gewählten, je direkt über dem Original, als einen Schritt; die Kopien sind danach gewählt.
 func (s *Sitzung) doppleMehrere() bool {
 	ids := s.Gewaehlt()
-	v := DoppelVersatz / s.Abb.Zoom
-	kopien := make([]document.Objekt, 0, len(ids))
+	vorlagen := make([]document.Objekt, 0, len(ids))
 	for _, id := range ids {
 		o, _ := s.D.Objekt(id)
-		kopien = append(kopien, Verschiebe(o, document.Pt(v, v)))
+		vorlagen = append(vorlagen, o)
 	}
-	kopien = s.neueGruppenFuer(kopien) // eigene Gruppen der Kopien (ADR-0044 Punkt 4)
+	kopien := verschobenAlle(vorlagen, s.doppelVersatz(vorlagen)) // alle sichtbar wie ihre Vorlagen (F-1482)
+	kopien = s.neueGruppenFuer(kopien)                            // eigene Gruppen der Kopien (ADR-0044 Punkt 4)
 	vor := s.D.Stand()
 	neu, err := s.D.FuegeEinMehrere(kopien, ids)
 	if err != nil {

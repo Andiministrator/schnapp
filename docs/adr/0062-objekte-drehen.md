@@ -493,3 +493,7 @@ zusammen mit anderen.
    entsteht ein neues Objekt, im Werkzeug Auswählen ist er da), Mutant DP15, DH6 nachgezogen. README en/de nennen das
    Werkzeug Auswählen beim runden Griff.
 
+4. **Mehrere gewählte (Sprint-Abschluss 14, Kritik A K-1, F-1481):** Ein Rechtsklick auf ein Gruppenmitglied wählt die
+   Gruppe auch mit einem Zeichenwerkzeug (ADR-0031 Nachtrag 22); der Drehgriff am gemeinsamen Rahmen stand dann weiter
+   und fing den Klick ab. `drehgriffRahmen` verlangt nun auch für mehrere das Werkzeug Auswählen. Prüfung
+   `TestDrehgriffGruppeNichtImZeichenwerkzeug`, Mutant DP16.

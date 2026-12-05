@@ -15,7 +15,7 @@ pages, share. Also meant as a simple image editor.
 
 ## Status
 
-Version 0.6.0 (KDE Plasma only) brings a new editor window — menu bar, tool bar on the left, sidebar on the right, footer — with layers, quick styles, speech bubbles, a magnifier, a navigator, snapping, a colour picker with opacity, text recognition (OCR), a bar of recent captures, a full library view and a settings dialog; scripts and AI agents can annotate and redact files without a window (`--annotate`) and use the MCP server `schnapp mcp`. Since 0.5.0 Schnapp opens PNG and JPEG files from the file manager ("Open with", JPEG rotated as its EXIF data says), can join all monitors into one image, saves faster, and draws text the same in the editor, in PNG/JPG and in SVG. Since 0.4.0 closing or quitting waits as long as a slow save still makes progress. Since 0.3.0 Schnapp saves and copies in the background: the window no longer freezes with large images (editing pauses until the save is done, copying and closing still work), and the menu works entirely from the keyboard. Schnapp captures on KDE Plasma (area, monitor, window; **Print** key), saves every screenshot to
+Version 0.8.0 (KDE Plasma only) adds ellipses, polygons, freehand lines, a highlighter, lines with a choice of arrow heads and line styles, stamps and spotlights; objects can be rotated, grouped, aligned and given drop shadows and outlines; the area tool copies, crops or redacts any shape (also with a lasso); the image can be resized, framed and printed or exported as PDF; objects can be copied between captures, captures dragged into other programs, and the settings exported and imported. Version 0.6.0 brought a new editor window — menu bar, tool bar on the left, sidebar on the right, footer — with layers, quick styles, speech bubbles, a magnifier, a navigator, snapping, a colour picker with opacity, text recognition (OCR), a bar of recent captures, a full library view and a settings dialog; scripts and AI agents can annotate and redact files without a window (`--annotate`) and use the MCP server `schnapp mcp`. Since 0.5.0 Schnapp opens PNG and JPEG files from the file manager ("Open with", JPEG rotated as its EXIF data says), can join all monitors into one image, saves faster, and draws text the same in the editor, in PNG/JPG and in SVG. Since 0.4.0 closing or quitting waits as long as a slow save still makes progress. Since 0.3.0 Schnapp saves and copies in the background: the window no longer freezes with large images (editing pauses until the save is done, copying and closing still work), and the menu works entirely from the keyboard. Schnapp captures on KDE Plasma (area, monitor, window; **Print** key), saves every screenshot to
 the library and opens it in an editor where you draw arrows (straight or bent), boxes, text labels and step numbers
 and select, move and resize them, black out, pixelate or blur areas for good, crop, cut out the middle of a long screenshot
 and copy the result to the clipboard. It is written in Go with the [Gio](https://gioui.org) UI library,
@@ -27,7 +27,7 @@ reaches the edge of the image is cropped off and comes back with *Image → Whol
 
 - A stamp collection with search and your own stamps (the twelve built-in stamps are there already).
 - Desktops other than KDE Plasma, through the desktop portal.
-- PDF export.
+- A print preview of its own (the KDE print dialog shows none).
 - A Flatpak package.
 
 ## Building

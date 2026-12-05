@@ -112,3 +112,20 @@ zwischen zwei Aufnahmen über die Leiste); Klipper und fremde Programme prüft A
    neutral, dass die Objekte noch da sind und Strg+X sie entfernt.
 4. Menü und Kontextmenü wirken auch mit Fokus in einem Eingabefeld auf die Leinwand; nur die Tasten gelten dem Feld
    (Nachtrag 1 Punkt 3).
+
+## Nachtrag 3 (05.12.2026, Sprint-Abschluss 14, Kritik A K-2, F-1482): Doppeln und Einfügen bleiben im Bild
+
+**Status:** Akzeptiert (Claude Opus 5.5 im Auftrag Andis: Sprint-Abschluss, „los“).
+
+1. **Anlass:** Verschieben, Griffe, Drehen, Setter, Ausrichten und Verteilen halten die Regel `MinSichtbar` (ADR-0021
+   Nachtrag 2); Doppeln (Strg+D, auch mehrerer) und das Weiterrücken beim Einfügen (Punkt 3) nicht. Zweimal Strg+D in der
+   Bildecke legte die Kopie ganz außerhalb des Originals: nicht wählbar, nur noch über die Ebenenliste zu löschen. Eine
+   eingefügte Gruppe, größer als das Zielbild, ließ Objekte außerhalb liegen.
+2. **Entscheidung:** Der Versatz geht nach rechts unten, solange jede Kopie auf jeder Achse sichtbar bleibt, auf der ihre
+   Vorlage sichtbar ist; sonst in die nächste Ecke (links unten, rechts oben, links oben), zuletzt ohne Versatz
+   (`canvas.doppelVersatz`, `internal/canvas/doppelversatz.go`). Beim Einfügen bleibt die Kette nach rechts unten; am Rand
+   nimmt das Weiterrücken bevorzugt eine Ecke, an der noch nichts Gleiches steht (`weiterRuecken`), und hält an, wenn
+   keine Richtung alle sichtbar hält. Ist das Eingefügte größer als das Ziel, kommt jedes nicht sichtbare Objekt einzeln
+   ins Bild (`insBild`); die Lage der Objekte zueinander geht dabei verloren, dafür bleibt jedes greifbar.
+3. **Prüfung:** `internal/canvas/doppeln_einfuegen_sichtbar_test.go`, Mutanten `scripts/mutanten/doppelversatz.json`
+   (DV1–DV7), GR11 nachgezogen.

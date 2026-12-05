@@ -11,6 +11,7 @@ import (
 	"bufio"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"syscall"
@@ -144,6 +145,11 @@ func TestAnnotateBlockiertesStdoutEndetBeiSignal(t *testing.T) {
 	}
 	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP} {
 		t.Run(sig.String(), func(t *testing.T) {
+			if sig == syscall.SIGHUP && signal.Ignored(syscall.SIGHUP) {
+				// Unter nohup erbt das Kind das Ignorieren, und es ehrt geerbtes Ignorieren absichtlich (ADR-0030
+				// Nachtrag 1); der Fall ist dann nicht prüfbar (F-1487).
+				t.Skip("SIGHUP geerbt ignoriert (nohup)")
+			}
 			cmd, ende, _ := starteAnnotateKind(t, "still")
 			erwarteSignalEnde(t, cmd, ende, sig)
 		})

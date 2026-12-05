@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -24,6 +25,8 @@ func eigenerBus(t *testing.T) {
 	if err != nil {
 		t.Skip("dbus-daemon fehlt")
 	}
+	// Abstrakter Socket wie in internal/capture/farbe_bus_test.go: unix:dir unter einem langen TMPDIR scheitert an
+	// der Länge von sun_path (F-1487).
 	// Eigene Konfiguration statt --session: session.conf liegt unter Ubuntu in einem eigenen Paket, das in der CI
 	// fehlen kann; so hängt der Test nur am Programm dbus-daemon.
 	ordner := t.TempDir()
@@ -32,7 +35,7 @@ func eigenerBus(t *testing.T) {
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
 <busconfig>
   <type>session</type>
-  <listen>unix:dir=`+ordner+`</listen>
+  <listen>unix:abstract=schnapp-notify-`+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
   <auth>EXTERNAL</auth>
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>

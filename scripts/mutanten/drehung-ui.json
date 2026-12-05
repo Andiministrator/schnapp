@@ -870,5 +870,12 @@
     "paket": "./internal/canvas",
     "alt": "if s.gesperrt() || s.zug == zugText || s.Werkzeug != WerkzeugAuswahl || s.AnzahlGewaehlt() != 1 {",
     "neu": "if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {"
+  },
+  {
+    "name": "DP16 Drehgriff mehrerer auch im Zeichenwerkzeug (F-1481)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || s.Werkzeug != WerkzeugAuswahl {",
+    "neu": "if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || ohneGriffe(s.Werkzeug) {"
   }
 ]

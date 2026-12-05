@@ -1,0 +1,51 @@
+[
+  {
+    "name": "DV1 Doppelversatz ohne Sichtprüfung (F-1482)",
+    "datei": "internal/canvas/doppelversatz.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif s.sichtbarWie(os, verschobenAlle(os, d)) {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "DV2 Doppeln einzeln mit festem Versatz (F-1482)",
+    "datei": "internal/canvas/ebenen.go",
+    "paket": "./internal/canvas",
+    "alt": "Verschiebe(o, s.doppelVersatz([]document.Objekt{o}))",
+    "neu": "Verschiebe(o, document.Pt(DoppelVersatz/s.Abb.Zoom, DoppelVersatz/s.Abb.Zoom))"
+  },
+  {
+    "name": "DV3 Doppeln mehrerer mit festem Versatz (F-1482)",
+    "datei": "internal/canvas/mehrfach.go",
+    "paket": "./internal/canvas",
+    "alt": "verschobenAlle(vorlagen, s.doppelVersatz(vorlagen))",
+    "neu": "verschobenAlle(vorlagen, doppelRichtungen[0].Mal(DoppelVersatz/s.Abb.Zoom))"
+  },
+  {
+    "name": "DV4 Einfügen größer als das Ziel ohne insBild (F-1482)",
+    "datei": "internal/canvas/zwischenablage.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tos = s.insBild(os)",
+    "neu": "\t\tos = os[:len(os):len(os)]"
+  },
+  {
+    "name": "DV5 Weiterrücken ohne Sichtprüfung (F-1482)",
+    "datei": "internal/canvas/zwischenablage.go",
+    "paket": "./internal/canvas",
+    "alt": "if n := verschobenAlle(os, doppelRichtungen[0].Mal(v)); s.sichtbarWie(os, n) {",
+    "neu": "if n := verschobenAlle(os, doppelRichtungen[0].Mal(v)); true {"
+  },
+  {
+    "name": "DV6 Weiterrücken nimmt eine belegte Ecke vor einer freien (F-1482)",
+    "datei": "internal/canvas/zwischenablage.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif !s.stehtSchonDa(n, document.Punkt{}) {\n\t\t\treturn n, true",
+    "neu": "\t\tif true {\n\t\t\treturn n, true"
+  },
+  {
+    "name": "DV7 insBild verschiebt nur nach rechts (F-1482)",
+    "datei": "internal/canvas/doppelversatz.go",
+    "paket": "./internal/canvas",
+    "alt": "\treturn math.Min(math.Max(lo, 0), max-(hi-lo))",
+    "neu": "\treturn math.Max(lo, 0)"
+  }
+]

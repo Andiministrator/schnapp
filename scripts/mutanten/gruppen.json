@@ -73,8 +73,8 @@
     "name": "GR11 Kopie eines Mitglieds bleibt in der Gruppe",
     "datei": "internal/canvas/ebenen.go",
     "paket": "./internal/canvas",
-    "alt": "kopie := mitGruppe(Verschiebe(o, document.Pt(v, v)), 0)",
-    "neu": "kopie := Verschiebe(o, document.Pt(v, v))"
+    "alt": "kopie := mitGruppe(Verschiebe(o, s.doppelVersatz([]document.Objekt{o})), 0)",
+    "neu": "kopie := Verschiebe(o, s.doppelVersatz([]document.Objekt{o}))"
   },
   {
     "name": "GR12 Ebenenliste ohne Gruppe",

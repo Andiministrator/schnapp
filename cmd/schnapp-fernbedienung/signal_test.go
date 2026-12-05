@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"strings"
 	"syscall"
 	"testing"
@@ -60,6 +61,11 @@ func TestSignalLoestGehaltenes(t *testing.T) {
 	}
 	for _, sig := range []syscall.Signal{syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP} {
 		t.Run(sig.String(), func(t *testing.T) {
+			if sig == syscall.SIGHUP && signal.Ignored(syscall.SIGHUP) {
+				// Unter nohup erbt das Kind das Ignorieren, und es ehrt geerbtes Ignorieren absichtlich (ADR-0030
+				// Nachtrag 1); der Fall ist dann nicht prüfbar (F-1487).
+				t.Skip("SIGHUP geerbt ignoriert (nohup)")
+			}
 			cmd := exec.Command(os.Args[0], "-test.run=^TestKindFernbedienungHaelt$", "-test.count=1")
 			cmd.Env = append(os.Environ(), kindFBUmgebung+"=1")
 			fehler, err := cmd.StderrPipe()

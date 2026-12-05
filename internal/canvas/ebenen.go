@@ -263,7 +263,7 @@ func grenzAblehnung(err error) Ablehnung {
 }
 
 // Doppeln legt eine Kopie der gewählten Ebene direkt darüber, um DoppelVersatz Fensterpixel nach rechts unten
-// versetzt, und wählt sie.
+// versetzt (am Bildrand in eine andere Ecke, doppelVersatz), und wählt sie.
 // Scheitert es an einer Grenze des Dokuments, nennt Abgelehnt den Grund (F-1056).
 func (s *Sitzung) Doppeln() bool {
 	s.abgelehnt = AblehnungKeine
@@ -277,8 +277,8 @@ func (s *Sitzung) Doppeln() bool {
 	if !ok {
 		return false
 	}
-	v := DoppelVersatz / s.Abb.Zoom
-	kopie := mitGruppe(Verschiebe(o, document.Pt(v, v)), 0) // die Kopie eines Mitglieds steht allein (ADR-0044)
+	// Versatz nach rechts unten, am Bildrand in eine andere Ecke, damit die Kopie sichtbar bleibt (F-1482)
+	kopie := mitGruppe(Verschiebe(o, s.doppelVersatz([]document.Objekt{o})), 0) // die Kopie eines Mitglieds steht allein (ADR-0044)
 	vor := s.D.Stand()
 	id, err := s.D.FuegeEin(kopie, s.D.Stelle(o.Kennung())+1)
 	if err != nil {

@@ -459,13 +459,15 @@ func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
 // drehgriffRahmen ist der Rahmen (ungedreht, Original), über dem der Drehgriff steht, und die Drehung, mit der er im
 // Bild steht: beim einzelnen Objekt sein Auswahlrahmen (drehRahmen); bei mehreren gewählten der gemeinsame Rahmen der
 // drehenden (achsparallel, im Zug um den gezogenen Winkel um seine Mitte gedreht, ADR-0062 Nachtrag 6). false: kein
-// Drehgriff (gesperrt, Texteingabe, Werkzeug ohne Griffe, nichts Drehbares, ein anderer Zug).
+// Drehgriff (gesperrt, Texteingabe, anderes Werkzeug als Auswählen, nichts Drehbares, ein anderer Zug).
 func (s *Sitzung) drehgriffRahmen() (document.Rechteck, document.Drehung, bool) {
 	if s.zug == zugDrehen && s.drehMehr != nil {
 		return s.drehMehr.rahmen, document.NeueDrehung(s.drehWinkel, s.drehMehr.mitte), true
 	}
+	// Mehrere nur im Werkzeug Auswählen (F-1481, Rest von F-1479): Ein Rechtsklick auf ein Gruppenmitglied wählt die
+	// Gruppe auch mit einem Zeichenwerkzeug.
 	if s.AnzahlGewaehlt() > 1 || s.punktObjektEinzeln() {
-		if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || ohneGriffe(s.Werkzeug) {
+		if s.gesperrt() || s.zug != keinZug || s.D.ZugLaeuft() || s.Werkzeug != WerkzeugAuswahl {
 			return document.Rechteck{}, document.Drehung{}, false
 		}
 		os := s.drehObjekte()

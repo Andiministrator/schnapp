@@ -79,7 +79,8 @@ func (s *Sitzung) Ausschneiden(ids []int, stand uint64) bool {
 
 // Einfuegen fügt die Objekte aus q (Dokument ohne Pixel aus der Zwischenablage, KopierObjekte) zuoberst ein, als ein
 // Schritt, und wählt sie (ADR-0045 Punkt 3). Die Lage im sichtbaren Bild bleibt, sonst Mitte des Fensterausschnitts;
-// stehen an der Stelle schon gleiche Objekte, rückt es um den Versatz des Doppelns weiter. Gruppen bekommen neue
+// stehen an der Stelle schon gleiche Objekte, rückt es um den Versatz des Doppelns weiter, ohne das sichtbare Bild zu
+// verlassen (am Rand in eine andere Ecke; ein Ganzes größer als das Ziel kommt Objekt für Objekt ins Bild, F-1482). Gruppen bekommen neue
 // Kennungen, Ausgeblendet und Gesperrt fallen weg. pruefe (nil: keine Prüfung) bekommt vorher ein Dokument ohne Pixel
 // mit allen Objekten danach — die Oberfläche prüft damit das Budget des Öffnens (render.Pruefe); ein Fehler daraus
 // verhindert das Einfügen.
@@ -97,14 +98,21 @@ func (s *Sitzung) Einfuegen(q *document.Dokument, pruefe func(*document.Dokument
 	}
 	b := gemeinsameGrenzen(os)
 	delta := s.einfuegeVersatz(q, b)
-	if s.Abb.Zoom > 0 && len(os)*len(s.D.Objekte()) <= vergleichGrenze {
-		v := DoppelVersatz / s.Abb.Zoom
-		for k := 0; k < einfuegeVersuche && s.stehtSchonDa(os, delta); k++ {
-			delta = delta.Plus(document.Pt(v, v))
-		}
+	os = verschobenAlle(os, delta)
+	if s.Abb.Zoom > 0 {
+		os = s.insBild(os) // größer als das Ziel: jedes Objekt einzeln ins Bild (F-1482)
 	}
-	for i, o := range os {
-		os[i] = Verschiebe(o, delta)
+	if s.Abb.Zoom > 0 && len(os)*len(s.D.Objekte()) <= vergleichGrenze {
+		// Weiterrücken wie beim Doppeln nach rechts unten; verließe das sichtbare Bild ein Objekt, in eine andere Ecke,
+		// bevorzugt eine freie (F-1482). Geht keine Richtung, bleibt die Lage.
+		v := DoppelVersatz / s.Abb.Zoom
+		for k := 0; k < einfuegeVersuche && s.stehtSchonDa(os, document.Punkt{}); k++ {
+			n, ok := s.weiterRuecken(os, v)
+			if !ok {
+				break
+			}
+			os = n
+		}
 	}
 	os = s.neueGruppenFuer(os) // eigene Gruppen der Eingefügten (ADR-0044 Punkt 4)
 	if pruefe != nil {
@@ -135,6 +143,29 @@ func (s *Sitzung) Einfuegen(q *document.Dokument, pruefe func(*document.Dokument
 	s.pipette = false
 	s.setzeAuswahl(ids[len(ids)-1], ids)
 	return ids, nil
+}
+
+// weiterRuecken verschiebt os um v in die erste Richtung aus doppelRichtungen, in der alle sichtbar bleiben wie
+// vorher: rechts unten, wenn das geht (dann wie bisher eine Kette), sonst zuerst eine Ecke, an der noch nichts
+// Gleiches steht. false: keine Richtung hält alle sichtbar.
+func (s *Sitzung) weiterRuecken(os []document.Objekt, v float64) ([]document.Objekt, bool) {
+	if n := verschobenAlle(os, doppelRichtungen[0].Mal(v)); s.sichtbarWie(os, n) {
+		return n, true
+	}
+	var belegt []document.Objekt
+	for _, r := range doppelRichtungen[1:] {
+		n := verschobenAlle(os, r.Mal(v))
+		if !s.sichtbarWie(os, n) {
+			continue
+		}
+		if !s.stehtSchonDa(n, document.Punkt{}) {
+			return n, true
+		}
+		if belegt == nil {
+			belegt = n
+		}
+	}
+	return belegt, belegt != nil
 }
 
 // gemeinsameGrenzen vereint die Grenzen aller Objekte.
