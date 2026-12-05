@@ -292,5 +292,12 @@
     "paket": "./internal/settings",
     "alt": "\t\tneuGesetzt[a.Abschnitt+\"\\x00\"+a.Schluessel] = true",
     "neu": "\t\t_ = a"
+  },
+  {
+    "name": "HE6 Export heilt die Altlast nicht (Kritik orch3 K-2)",
+    "datei": "internal/settings/archiv.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tinhalt = setzeZeilen(inhalt, nil)\n",
+    "neu": ""
   }
 ]

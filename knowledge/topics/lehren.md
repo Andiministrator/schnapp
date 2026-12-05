@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #441 und #440 (Rendern an der Budgetgrenze, Zeilenfahrt), davor Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #451, #448, #446, #447 (Altlast heilen, Drehmitte, Drehgriff im Zeichenwerkzeug, Messbedingungen, übernommene Testvorschläge), davor Karten #441 und #440 (Rendern an der Budgetgrenze, Zeilenfahrt), davor Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Objektrand: eine Fläche, drei Zeichner (03.12.2026, Karten #429/#430, ADR-0021 Nachtrag 31)
 
@@ -2248,3 +2248,47 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #441 und #440 (Re
   Rundungsrauschen. Abhilfe ohne Änderung der Läufe: nach dem Wert sortieren, der das Ergebnis bestimmt (Pixelgrenze
   ceil(x − 0,5)), dazu ein Deckel mit Rückfall — und für den Deckel einen Zähler, der beweist, dass er greift
   (Verify V-1: „Rückfall nie“ überlebte).
+
+## Altlast heilen, Drehmitte, Drehgriff, Messbedingungen (05.12.2026 nachmittags, Sprint 14, Karten #451, #448, #446, #447, F-1477 bis F-1479)
+
+- **Heilung einer Altlast entfernt nur, was nachweislich nicht wirkt.** Die erste Fassung von F-1477 löschte beim
+  Schreiben frühere Zeilen eines doppelten Schlüssels. Der Leser nimmt aber die letzte *gültige* Zeile (F-93); vor einer
+  ungültigen letzten wirkte die frühere, und ihr Löschen schaltete still Einstellungen um (`cleanup = no`, `image =
+  nein`; F-1478, P1). Vor jeder Bereinigung die Regel des Lesers nachlesen und an ihr, nicht an der Dateiform, entscheiden;
+  ein Zufallstest über viele Dateien (Schreiben, Lesen, gleiche Werte) hätte es gefunden.
+- **Ein Schreiber, der den Abschnitt des Lesers nicht kennt, hängt an.** Wer im Leser einen Abschnitt einführt
+  (`[toolbar]`), führt ihn im Schreiber in derselben Liste (`bekannterAbschnitt`) und prüft es mit einem Test über alle
+  Schlüssel von `Werte` (zwei Änderungen, ein Abschnitt).
+- **Eine Messung in der echten Sitzung nennt ihre Einstellungen.** „KWin blendet in unter 150 ms aus“ galt ohne
+  Minimier-Animation; Andis Sitzung hatte „Squash“/„Magic Lamp“ (rund 250 ms), das Fenster stand halb durchsichtig im
+  Bild (#448). Messprotokoll: Animationsgeschwindigkeit, Effekte, Skalierung, Kernzahl mitschreiben. Und: der Compositor
+  meldet kein „fertig ausgeblendet“; eine feste Pause (600 ms) ist geschätzt und kein Beleg — Echtprobe eine Stufe
+  langsamer.
+- **Eine Drehmitte muss drehfest sein.** Die Mitte der Grenzen oder der Hülle ändert sich mit Biegung, Gehrung und Form;
+  +45° und −45° ließen das Objekt versetzt stehen, 45 Schritte zu 1° ergaben etwas anderes als ein Schritt zu 45°.
+  Mitte aus den Punkten rechnen (Mitte A–B, Linienschwerpunkt nach Bogenlänge, Schwerpunkt der Ecken), nicht aus dem
+  gezeichneten Rahmen; Prüfung „hin und zurück“ und „viele kleine Schritte gleich ein großer“ (`drehung_punktmitte_test.go`).
+  Der Schwerpunkt der *Punkte* eines Freihandzugs ist keine Mitte: Punkte stehen in Kurven dicht (V-5).
+- **Ein neuer Bedienweg an einem Objekt, das im Zeichenwerkzeug gewählt bleibt, fängt Klicks ab.** Nach dem Zeichnen
+  bleibt das Objekt gewählt; sein Drehgriff (24 dp darüber) schluckte den Druck für das nächste Objekt, und die Zeile
+  „Rotation“ schob die Leiste nach jedem Strich. Neue Griffe und Leistenzeilen gleich mit Werkzeug-Bedingung
+  entwerfen und im Zeichenwerkzeug nach einem Klick auf die Griffstelle zählen (Objekte vorher/nachher). Für Nummer,
+  Stempel, Kasten, Ellipse offen (F-1479, Entscheidung Andi).
+- **Drehbücher mit festen Leistenkoordinaten veralten still.** Eine Zeile mehr oder weniger in der Leiste (hier U S
+  beim Text, #447) verschiebt jeden Klick; die Drehbücher laufen weiter und treffen etwas anderes. Nach jeder
+  Änderung der Leiste `grep -ln "klick " scripts/drehbuecher/*.txt` und die betroffenen im virtuellen KWin fahren
+  (K-4 an 689d0e52: mehrfachstil-377, pfeilform-351, schrift-190, mehr-optionen-371 nachgezogen).
+- **Testdateien heißen nach dem Gegenstand, nicht nach dem Arbeitsschritt.** Entwürfe der Kritik und des Verify
+  (`kritik446_test.go`, `canvas_verify2_test.go`) werden beim Übernehmen umbenannt (`drehung_punktmitte_test.go`,
+  `drehung_punktobjekt_lagen_test.go`, `schreiben_heilung_test.go`); `TestRepoRegelnSPDXUndTestnamen` sagt es erst im
+  vollen Lauf.
+- **Eine Aussage zu einem Wert in der Oberfläche ist so genau wie der Wert — und eine Vermutung bleibt eine.**
+  „Zeiger mit aufnehmen“ nimmt vermutlich den Zeiger des Auslösens, nicht den im gezogenen Bereich (Bild vor dem
+  Overlay eingefroren); der Hinweistext sagt es seitdem (ADR-0043 Nachtrag 2), bestätigt ist es erst mit der Echtprobe. Wo der virtuelle KWin zwei Fälle nicht unterscheidet (mit/ohne `include-cursor`), die
+  Diagnose (`SCHNAPP_DEBUG`) in den Code legen, damit die Echtprobe sie sieht.
+
+- **Ein Test, der sich überspringt, wenn der Befund nicht mehr gilt, macht nach dem Fix die CI rot.** Der Testvorschlag
+  der Kritik (`t.Skip("… Befund gilt nicht")`) landete nach dem Fix immer im Überspringen-Zweig; `scripts/testsprung`
+  lehnt jeden unerlaubten Sprung ab (Kritik orch3 B-1, gepusht und erst im nächsten Lauf bemerkt). Übernommene
+  Testvorschläge vor dem Commit umbauen: kein Skip, feste Lage statt aus dem Prüfling abgeleitet, und den vollen Lauf
+  mit `testsprung` fahren, nicht nur die Pakete. Ebenso Tests, die nur loggen: Sie gehören erst mit Sollwert ins Repo.

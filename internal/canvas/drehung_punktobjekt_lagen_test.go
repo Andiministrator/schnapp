@@ -45,8 +45,14 @@ func TestVerifyDrift(t *testing.T) {
 				}
 			}
 			m, _ := document.PunktMitte(objektVon(t, s2, k2))
+			abw := maxAbw(start, punkteVon(objektVon(t, s2, k2)))
 			t.Logf("%s: %d Umdrehungen in 1°-Schritten: größte Abweichung einer Ecke %.3f px, Mitte gewandert %.3f px, abgelehnt %d",
-				fall.name, runden, maxAbw(start, punkteVon(objektVon(t, s2, k2))), m.Minus(m0).Laenge(), abgelehnt)
+				fall.name, runden, abw, m.Minus(m0).Laenge(), abgelehnt)
+			// Grenze aus ADR-0062 Nachtrag 12 Punkt 5: Rundung auf 1/100 px je Schritt, eine Umdrehung höchstens rund 0,3 px
+			if grenze := 0.3 * float64(runden); abgelehnt > 0 || abw > grenze || m.Minus(m0).Laenge() > 0.1*float64(runden) {
+				t.Errorf("%s, %d Umdrehungen: Abweichung %.3f (Grenze %.1f), Mitte %.3f, abgelehnt %d", fall.name, runden, abw,
+					grenze, m.Minus(m0).Laenge(), abgelehnt)
+			}
 		}
 		// hin und zurück, viele Male
 		s3, k3 := drehSitzung(t, fall.o)
@@ -54,7 +60,9 @@ func TestVerifyDrift(t *testing.T) {
 			s3.DrehungStufe(37)
 			s3.DrehungStufe(-37)
 		}
-		t.Logf("%s: 200 × (+37°, −37°): Abweichung %.3f px", fall.name, maxAbw(start, punkteVon(objektVon(t, s3, k3))))
+		if abw := maxAbw(start, punkteVon(objektVon(t, s3, k3))); abw > 0.05 {
+			t.Errorf("%s: 200 × (+37°, −37°): Abweichung %.3f px, Soll höchstens 0,05", fall.name, abw)
+		}
 	}
 }
 
@@ -76,7 +84,7 @@ func TestVerifyEinDrehendesUnterMehreren(t *testing.T) {
 	s, k := drehSitzung(t, pf)
 	lupe := document.Lupe{Quelle: document.R(document.Pt(20, 20), document.Pt(40, 40)), Ziel: document.R(document.Pt(300, 20), document.Pt(340, 60)), Strich: vStrich()}
 	if _, err := s.D.Hinzufuegen(lupe); err != nil {
-		t.Skipf("Lupe: %v", err)
+		t.Fatalf("Lupe: %v", err)
 	}
 	if !s.WaehleAlle() {
 		t.Fatal("alle")
@@ -101,7 +109,10 @@ func TestVerifyEinDrehendesUnterMehreren(t *testing.T) {
 	t.Logf("nach +90/−90 mit Lupe: A %v (vorher %v), Abweichung %.3f", z.A, pf.A, z.A.Minus(pf.A).Laenge())
 	// Drehgriff im selben Zustand
 	g, _, ok := s.Drehgriff()
-	if ok {
+	if !ok {
+		t.Fatal("kein Drehgriff an Pfeil und Lupe")
+	}
+	{
 		vor := objektVon(t, s, k)
 		pm2, _ := document.PunktMitte(vor)
 		s.Druecken(g, TastePrimaer)
@@ -110,7 +121,9 @@ func TestVerifyEinDrehendesUnterMehreren(t *testing.T) {
 		s.Ziehen(ziel)
 		s.Loslassen(ziel)
 		want, _ := document.DreheUmPunkt(vor, 90, pm2)
-		t.Logf("Drehgriff mit Lupe dreht um PunktMitte: %v", document.Gleich(objektVon(t, s, k), want))
+		if !document.Gleich(objektVon(t, s, k), want) {
+			t.Error("Drehgriff mit Lupe dreht nicht um PunktMitte")
+		}
 	}
 }
 
@@ -147,6 +160,9 @@ func TestVerifyGebogenerPfeil(t *testing.T) {
 	t.Logf("Grenzen %v, PunktMitte %v", o.Grenzen(), pm)
 	g, fuss, ok := s.Drehgriff()
 	t.Logf("Drehgriff %v Fuß %v ok %v (Fenster 448×348)", g, fuss, ok)
+	if !ok || pm != document.Pt(200, 250) || !s.inLeinwand(g) {
+		t.Errorf("gebogener Pfeil: Drehgriff %v (ok %v, in der Leinwand %v), PunktMitte %v, Soll (200, 250)", g, ok, s.inLeinwand(g), pm)
+	}
 	for _, d := range []float64{90, 180, 45} {
 		s2, k2 := drehSitzung(t, pf)
 		okd := s2.DrehungStufe(d)
@@ -166,6 +182,9 @@ func TestVerifyWerkzeugwechsel(t *testing.T) {
 	_, _, griff := s.Drehgriff()
 	t.Logf("Pfeilwerkzeug nach dem Zeichnen: Auswahl %d, Zeile %v, bedienbar %v, Drehgriff %v, DrehenGrund %v, KannDrehungSetzen %v",
 		k, i.Drehung, i.DrehungAn, griff, s.DrehenGrund(), s.KannDrehungSetzen())
+	if k == 0 || i.Drehung || griff {
+		t.Errorf("Werkzeug Pfeil nach dem Zeichnen: Auswahl %d, Zeile %v, Drehgriff %v — Soll gewählt, ohne Zeile und Griff", k, i.Drehung, griff)
+	}
 	vor := objektVon(t, s, k)
 	t.Logf("DrehungStufe(15) im Zeichenwerkzeug: %v, SetzeDrehungText(30): %v, geändert %v", s.DrehungStufe(15), s.SetzeDrehungText("30"),
 		!document.Gleich(vor, objektVon(t, s, k)))
@@ -173,6 +192,9 @@ func TestVerifyWerkzeugwechsel(t *testing.T) {
 	i = s.Seitenleiste()
 	_, _, griff = s.Drehgriff()
 	t.Logf("nach Wechsel zu Auswählen: Auswahl %d, Zeile %v, Drehgriff %v", s.Auswahl, i.Drehung, griff)
+	if s.Auswahl != k || !i.Drehung || !griff {
+		t.Errorf("nach Wechsel zu Auswählen: Auswahl %d, Zeile %v, Drehgriff %v — Soll alles da", s.Auswahl, i.Drehung, griff)
+	}
 	s.SetzeWerkzeug(WerkzeugFreihand)
 	i = s.Seitenleiste()
 	t.Logf("nach Wechsel zu Freihand: Auswahl %d, Zeile %v", s.Auswahl, i.Drehung)

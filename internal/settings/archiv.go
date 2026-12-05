@@ -119,6 +119,11 @@ func packeArchiv(o ImportOrte) ([]byte, error) {
 			continue
 		}
 		inhalt := string(daten)
+		if name == "settings.ini" {
+			// Altlast aus F-1477 (doppelte [toolbar]) heilen wie beim nächsten Schreiben (ADR-0034 Nachtrag 3), sonst
+			// lehnte pruefeArchivDatei die Datei ab, solange niemand geschrieben hat (Kritik orch3 K-2).
+			inhalt = setzeZeilen(inhalt, nil)
+		}
 		if name == "settings.ini" && o.AgentenDatei != "" && !gleicherPfad(o.AgentenDatei, filepath.Join(o.Ordner, name)) {
 			// Die Freigaben, die der MCP-Server wirklich liest, stehen in seiner eigenen Datei (Kritik #425 K-9).
 			ag, _ := LadeDatei(o.AgentenDatei)

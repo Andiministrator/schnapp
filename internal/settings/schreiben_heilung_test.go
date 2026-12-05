@@ -105,6 +105,32 @@ func TestVerifyBeispiele(t *testing.T) {
 		{"[toolbar]\nnames = yes\n[fremd]\nx = 1\n[toolbar]\nnames = no\n\n\n", []Aenderung{{"toolbar", "names", "yes"}, {"toolbar", "open-text", "no"}}},
 		{"[capture]\ndelay = 3\n[kaputt\ndelay = 5\n[capture]\ndelay = 7\n", nil},
 	} {
-		t.Logf("\nein: %q\naus: %q", f.ein, setzeZeilen(f.ein, f.a))
+		aus := setzeZeilen(f.ein, f.a)
+		t.Logf("\nein: %q\naus: %q", f.ein, aus)
+		// Soll: geändert ist genau, was f.a setzt; alles übrige liest der Leser wie vorher, ohne neue Warnungen
+		// (Kritik orch3 K-1: vorher nur geloggt).
+		vor, wv := Parse("", f.ein)
+		nach, wn := Parse("", aus)
+		gesetzt := map[string]string{}
+		for _, ae := range f.a {
+			gesetzt[ae.Abschnitt+"."+ae.Schluessel] = ae.Wert
+		}
+		wvor := map[string]string{}
+		for _, w := range Werte(vor) {
+			wvor[w.Abschnitt+"."+w.Schluessel] = w.Wert
+		}
+		for _, w := range Werte(nach) {
+			k := w.Abschnitt + "." + w.Schluessel
+			soll, ok := gesetzt[k]
+			if !ok {
+				soll = wvor[k]
+			}
+			if w.Wert != soll {
+				t.Errorf("%q: %s = %q nach dem Schreiben, Soll %q", f.ein, k, w.Wert, soll)
+			}
+		}
+		if len(wn) > len(wv) {
+			t.Errorf("%q: mehr Warnungen danach: %v", f.ein, wn)
+		}
 	}
 }

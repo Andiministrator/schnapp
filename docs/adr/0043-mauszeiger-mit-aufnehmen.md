@@ -61,9 +61,9 @@ Eine zweite Aufnahme erst beim Umschalten im Overlay nähme das Overlay selbst m
 Bild. Schnapps Weg bis `include-cursor` ist durchgängig (Kritik Fable an 3bef49f0 bestätigt); im virtuellen KWin sind
 Aufnahmen mit und ohne Option gleich, dort also nicht entscheidbar.
 
-1. **Eingefroren beim Auslösen:** Der Bereichsmodus nimmt alle Monitore vor dem Overlay auf. Der Zeiger steht im Bild
-   dort, wo er beim Auslösen war (bei Strg+N meist über dem eben minimierten Editorfenster), nicht im später gezogenen
-   Bereich; mit wirksamer Option zeigt das Overlay zwei Zeiger, den eingefrorenen und den lebenden. Die Fußzeile sagt
+1. **Eingefroren beim Auslösen (Vermutung bis zur Echtprobe #451):** Der Bereichsmodus nimmt alle Monitore vor dem
+   Overlay auf. Zeichnet KWin den Zeiger ein (Punkt 3), steht er im Bild dort, wo er beim Auslösen war (bei Strg+N meist über dem eben minimierten Editorfenster), nicht im später gezogenen
+   Bereich; mit wirksamer Option zeigte das Overlay zwei Zeiger, den eingefrorenen und den lebenden. Die Fußzeile sagt
    es beim Einschalten („… where it is when the capture starts“). Wer den Zeiger an einer bestimmten Stelle braucht,
    nimmt „New capture in 3 s“ und stellt ihn während des Countdowns hin.
 2. **Diagnose:** Mit `SCHNAPP_DEBUG=1` nennt jede Aufnahme, ob sie `include-cursor` setzt (aus einem Terminal ohne Pipe

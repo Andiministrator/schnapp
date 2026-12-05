@@ -88,6 +88,7 @@
 | **Zuletzt benutzte Farbe** | Eine der höchstens acht Farben im Raster neben der Farbfläche; füllt sich von selbst mit jeder benutzten sichtbaren Farbe, gilt je Fenster, wird nicht gespeichert (`canvas.ZuletztGrenze`). ADR-0021 Nachträge 9, 17, 24. |
 | **Fortsetzen, gemerkte Aufnahme** | Beim Wechsel merkt der Editor das Dokument der verlassenen Aufnahme mit Rückgängig-Verlauf (höchstens 4, zusammen 512 MiB, nur gespeichert, ohne Schwärzung im Verlauf, mit dem Dateistand der eigenen Speicherfunktion); führt ein Wechsel zurück und trägt die Datei noch diesen Stand, wird damit fortgesetzt statt neu geladen (`ui.Anbindung.Fortsetzen`, `internal/ui/verlaufmerker.go`). ADR-0036 Zusatz Karte #356. |
 | **Agenten-Aufnahme** | Aufnahme, die ein Agent über den MCP-Server (`schnapp mcp`) gemacht oder beschriftet hat; sie liegt in der Bibliothek unter `agents/`, fehlt in der Leiste der letzten Aufnahmen und erscheint in der vollen Ansicht nur mit dem Schalter. ADR-0030 (Nachträge 2 und 13). |
+| **Punkt-Objekt** | Objekt, das über seine Punkte dreht und keinen Winkel speichert: Pfeil, Linie, Textmarker, Freihand, Vieleck (`document.DrehtUeberPunkte`). Dreht einzeln um die feste Mitte `document.PunktMitte` (Mitte von A und B, Schwerpunkt der Linie nach Bogenlänge, Schwerpunkt der Ecken); Drehgriff und Zeile „Rotation“ nur im Werkzeug Auswählen. ADR-0062 Nachträge 11 und 12. |
 
 ## Entwicklungsbegriffe
 

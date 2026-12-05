@@ -19,6 +19,8 @@ Property `Version` (u).
 | `CaptureInteractive` | `kind u` (0 Fenster, 1 Bildschirm) — KWin lässt den Nutzer klicken | v1 |
 | `CaptureWorkspace` | — (alle Bildschirme zusammen) | v3 |
 
+**include-cursor (Stand 05.12.2026, ADR-0043 Nachtrag 2, Karte #451):** Schnapp setzt die Option durchgängig (`internal/capture/kwin.go`, Test `kwin_test.go`); im virtuellen KWin sind Aufnahmen mit und ohne Option bytegleich, auch mit einem Fenster unter dem Zeiger — dort nicht entscheidbar. KWin 6.5 (`src/plugins/screenshot/screenshot.cpp`) blendet den Zeiger als Szenen-Element aus, wenn die Option fehlt, sonst zeichnet die Szene ihn mit. Im Bereichsmodus nimmt Schnapp vor dem Overlay auf: ein eingezeichneter Zeiger steht dort, wo er beim Auslösen war. Offen bis zur Echtprobe: ob KWin 6.8 ihn bei `CaptureScreen` mit `native-resolution` tatsächlich einzeichnet.
+
 Optionen: `include-cursor` (false), `include-decoration` (false), `include-shadow` (true), `native-resolution`
 (false), `hide-caller-windows` (true, ab v5).
 

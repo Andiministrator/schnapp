@@ -124,6 +124,7 @@ Was die Entscheidung offen ließ, ist so entschieden; Punkt 7 ändert Punkt 1 (M
     über `min(MaxVieleckEcken, FreihandPlatz)`.
 11. **Drehen.** Über die Ecken um die Mitte ihrer Hülle, nicht um die Mitte der Grenzen (die Gehrung macht diese
     schief; vier Drehungen um 90° kämen sonst nicht zurück). Um einen gemeinsamen Punkt wie Pfeil und Freihand.
+    *Überholt durch Nachtrag 4: um den Schwerpunkt der Ecken.*
 12. **Leiste und Stile.** Werkzeug, Stil (`[polygon]`, Schlüssel wie die Ellipse), Farbpaar, Farbzeilen „Rand“ und
     „Füllung“, Strichstärke, Strichart, Schatten und Schnellstile (eingebaut die des Kastens, Kachel als Fünfeck) wie
     beim Kasten; kein Eckradius, kein Rand nach ADR-0021 Nachtrag 31, kein Feld Drehung. Ebenenname „Polygon“ bzw.

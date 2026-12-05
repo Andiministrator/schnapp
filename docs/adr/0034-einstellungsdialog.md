@@ -183,3 +183,7 @@ F-629, F-630. Ändert Punkte 3, 5 und 6.
    (`cleanup = false` vor `cleanup = no`, `[agents] image = no` vor `image = nein`). Grenze: Ein leerer Doppel-Abschnitt
    in Zeile 0 bleibt stehen (BOM), harmlos. Tests `schreiben_heilung_test.go` (auch ein Zufallstest über 200 000 Dateien),
    Mutanten HE1–HE5 in `scripts/mutanten/einstellungen.json`.
+5. **Export (Kritik orch3 K-2):** Der Export der Einstellungen (ADR-0064) heilt `settings.ini` im exportierten Text
+   ebenso (`setzeZeilen(inhalt, nil)`), sonst lehnte er eine Datei mit der Altlast aus F-1477 ab, solange niemand
+   geschrieben hatte — je nachdem, ob die Agentendatei dieselbe war, uneinheitlich. Test `TestOrch3ExportAltlast`.
+

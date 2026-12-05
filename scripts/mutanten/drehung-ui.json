@@ -856,5 +856,12 @@
     "paket": "./internal/ui",
     "alt": "\t\t\tif _, _, mitWinkel := s.DrehungWert(); !mitWinkel {",
     "neu": "\t\t\tif _, _, mitWinkel := s.DrehungWert(); false && !mitWinkel {"
+  },
+  {
+    "name": "DP14 Flächen-Freihand ohne Schlussstrecke (Kritik orch3 K-3)",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif v.Flaeche && len(ps) > 2 {",
+    "neu": "\t\tif false && v.Flaeche && len(ps) > 2 {"
   }
 ]

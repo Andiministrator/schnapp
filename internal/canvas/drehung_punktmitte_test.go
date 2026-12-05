@@ -65,11 +65,14 @@ func TestKritik446FreihandWerkzeugZeichnetWeiter(t *testing.T) {
 	s.Ziehen(f(220, 200))
 	s.Loslassen(f(220, 200))
 	n := len(s.D.Objekte())
-	g, _, ok := s.Drehgriff()
-	if !ok {
-		t.Skip("kein Drehgriff am eben gezeichneten Strich: Befund K-2 gilt nicht")
+	if _, _, ok := s.Drehgriff(); ok {
+		t.Error("Drehgriff am eben gezeichneten Strich im Werkzeug Freihand (ADR-0062 Nachtrag 12 Punkt 2)")
 	}
+	// Dort, wo der Drehgriff im Werkzeug Auswählen stünde (24 px über der Mitte der Oberkante), beginnt ein neuer
+	// Strich (feste Lage statt Drehgriff(), sonst übersprang der Test sich selbst, Kritik orch3 B-1).
 	vorher := objektVon(t, s, s.Auswahl)
+	r := vorher.Grenzen()
+	g := f((r.Min.X+r.Max.X)/2, r.Min.Y-DrehgriffDp)
 	alt := s.Auswahl
 	s.Druecken(g, TastePrimaer) // dort beginnt der nächste Strich
 	s.Ziehen(g.Plus(document.Pt(20, 6)))

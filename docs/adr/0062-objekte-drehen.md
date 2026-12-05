@@ -186,6 +186,7 @@ Teil a).
    ausgeblendete Ebene grau. Drehen bestätigt eine laufende Texteingabe vorher. Jedes Drehen ist ein Rückgängig-Schritt
    (`Dokument.Ersetzen`, am Drehgriff ein Zug am Dokument); die Spitze einer Sprechblase wandert um den gespeicherten
    Winkelunterschied mit (`DrehMitte`).
+   *Für Punkt-Objekte überholt durch Nachträge 11 und 12 (Drehgriff und Feld im Werkzeug Auswählen, feste Mitte).*
 3. **Drehgriff:** `canvas.Sitzung.Drehgriff` (Fensterpunkte): Mitte der Oberkante des gedrehten Auswahlrahmens
    (`drehRahmen`: Grenzen des ungedrehten Objekts, beim Text dessen `Huelle`), 24 dp plus 2 dp Rahmenabstand nach außen
    (`SetzeDrehgriffAbstand`), Fangradius max(Toleranz, Abstand/4), geprüft vor den Griffen. Ziehen (`zugDrehen`):
@@ -449,7 +450,7 @@ zusammen mit anderen.
 
 1. **Feste Drehmitte (K-1):** Punkt-Objekte drehen einzeln um `document.PunktMitte` statt um die Mitte ihrer Grenzen:
    Pfeil, Linie, Textmarker um die Mitte von A und B (der Biegepunkt dreht mit), Freihand und Vieleck um den
-   Schwerpunkt ihrer Punkte bzw. Ecken. Diese Mitte bleibt beim Drehen an ihrem Ort; die Mitte der Grenzen wanderte
+   Schwerpunkt ihrer Punkte bzw. Ecken (Freihand nach Punkt 5 nach Bogenlänge). Diese Mitte bleibt beim Drehen an ihrem Ort; die Mitte der Grenzen wanderte
    mit Biegung, Gehrung und Form, sodass +45° und −45° das Objekt versetzt stehen ließen und 45 Schritte zu 1° etwas
    anderes ergaben als ein Schritt zu 45°. Gilt für Menü, Kürzel, Feld, Knöpfe und den Drehgriff (der Rahmen dreht im
    Zug um dieselbe Mitte). Das Vieleck drehte vorher um die Mitte der Hülle seiner Ecken (ADR-0065 Nachtrag 1); auch
@@ -472,3 +473,8 @@ zusammen mit anderen.
    Vieleck runden je Schritt auf 1/100 px; eine Umdrehung in 1°-Schritten verformt um höchstens rund 0,16 px, erst
    tausende Schritte sichtbar. Offen (V-7, F-1479): Der Drehgriff von Nummer und Stempel fängt im eigenen Werkzeug den
    Klick für das nächste Objekt ab — Entscheidung Andi. Tests `drehung_punktobjekt_lagen_test.go`.
+6. **Nach der Kritik am Orchestrator (Fable, orch3):** Flächen-Freihand (Lasso-Abdeckung) dreht um den Schwerpunkt ihres
+   geschlossenen Umrisses (die Schlussstrecke zählt mit, K-3). Die übernommenen Tests der Kritik und des Verify prüfen
+   Sollwerte statt nur zu loggen; der Test zum Werkzeug Freihand übersprang sich nach dem Fix selbst und machte die CI
+   rot (F-1480, behoben). Tests `drehung_flaeche_test.go`, `drehung_punktobjekt_lagen_test.go`.
+

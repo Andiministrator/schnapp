@@ -236,6 +236,10 @@ func PunktMitte(o Objekt) (Punkt, bool) {
 		// und dünn auf Geraden; ihr bloßes Mittel läge bei einem Knäuel mit langem Auslauf im Knäuel. Die Mitte der
 		// Linie liegt in der sichtbaren Mitte und dreht ebenso starr mit.
 		ps := v.Punkte()
+		if v.Flaeche && len(ps) > 2 {
+			// Flächen-Freihand ist geschlossen: die Schlussstrecke zählt mit (Kritik orch3 K-3)
+			ps = append(append([]Punkt(nil), ps...), ps[0])
+		}
 		var summe Punkt
 		var laenge float64
 		for i := 1; i < len(ps); i++ {
