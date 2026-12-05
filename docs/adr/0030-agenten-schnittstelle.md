@@ -588,3 +588,13 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
    nur noch bis rund 28 000 Zeilen unter die Grenze (vorher 32 000). Eine Form über `document.MaxFormPunkte` (Nähte
    unter ihr) zählt im ersten Durchgang nicht mit, sie scheitert ohne Zeilenfahrt als „too complex“. Mutanten
    `scripts/mutanten/vieleck-sortiert.json` (VS1–VS6), AF26, AF29, AF31 nachgezogen.
+9. **Nach der Kritik an Punkt 8 (Kritik #440 K-1, D-1, 05.12.2026):** Die Schranke Kanten² galt nicht für kollineare,
+   sich überdeckende Kanten: deren x unterscheiden sich nur im Rundungsrauschen und kippen je Zeile (Zickzack auf
+   x = y/100 + 5 über 32 000 Zeilen 10,6 s statt vorher 1,9 s). Die Liste ordnet seither nach der Pixelgrenze
+   ceil(x − 0,5) statt nach x — monoton in x, zwischen Kreuzungen gleicher Grenze liegt keine Pixelmitte, die Läufe
+   bleiben dieselben —, und eine Zeile mit mehr als `zeilenTausch(k)` = max(64, k · bits.Len(k)) Vertauschungen
+   sortiert von vorn (höchstens so teuer wie vor F-1449). Gemessen (4096 Punkte, 32 000 Zeilen, kollinear mit
+   Steigungen 0,01 bis 1, auch genau auf Pixelgrenzen): 0,45 bis 0,49 s, vorher 0,68 bis 1,7 s. Die Aussage „Liste
+   rund 2 s“ in Punkt 8 gilt je Zeilenfahrt; eine Liste fährt jede Form mindestens zweimal (Prüfung „leer?“ und
+   Schwärzen). Test `TestVieleckZeilenSortiertWieVonVorn` mit kollinearen Fällen, Mutanten VS7, VS8, FS3/FS4 und AF26
+   auf die Grenze nachgezogen.

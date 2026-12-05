@@ -3,8 +3,8 @@
     "name": "VS1 Einfügen nur einen Schritt",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/document",
-    "alt": "for j := i; j > 0 && cmp.Less(kr[j].x, kr[j-1].x); j-- {",
-    "neu": "for j := i; j > 0 && j == i && cmp.Less(kr[j].x, kr[j-1].x); j-- {"
+    "alt": "for j := i; j > 0 && cmp.Less(kr[j].g, kr[j-1].g); j-- {",
+    "neu": "for j := i; j > 0 && j == i && cmp.Less(kr[j].g, kr[j-1].g); j-- {"
   },
   {
     "name": "VS2 Aufwand ohne Vertauschungen",
@@ -31,8 +31,8 @@
     "name": "VS5 Lage nicht je Zeile neu",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tc.x = k.x0 + (yc-k.y0)*k.dx\n",
-    "neu": "\t\t\tif c.x == 0 {\n\t\t\t\tc.x = k.x0 + (yc-k.y0)*k.dx\n\t\t\t}\n"
+    "alt": "\t\t\tc.g = math.Ceil(x - 0.5)\n",
+    "neu": "\t\t\tif c.g == 0 {\n\t\t\t\tc.g = math.Ceil(x - 0.5)\n\t\t\t}\n"
   },
   {
     "name": "VS6 zu komplexe Form zählt im ersten Durchgang",
@@ -40,5 +40,19 @@
     "paket": "./internal/annotate",
     "alt": "f != nil && len(f) <= document.MaxFormPunkte {",
     "neu": "f != nil {"
+  },
+  {
+    "name": "VS7 Rückfall ohne Sortieren",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\t\t\tslices.SortFunc(kr, func(a, b kreuzung) int { return cmp.Compare(a.g, b.g) })\n",
+    "neu": ""
+  },
+  {
+    "name": "VS8 Grenze aus x statt aus x − 0,5",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "c.g = math.Ceil(x - 0.5)",
+    "neu": "c.g = math.Ceil(x)"
   }
 ]

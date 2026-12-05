@@ -11,6 +11,7 @@ import (
 	"cmp"
 	"image"
 	"math"
+	"math/bits"
 	"slices"
 	"sort"
 )
@@ -81,7 +82,11 @@ func FormAufHundertstel(f []Punkt) []Punkt {
 // VieleckAufwand schätzt die Arbeit einer Zeilenfahrt über das Vieleck pts: je nicht waagerechter Kante die Zahl der
 // Zeilen, die sie überspannt (|Δy| + 1). So viele Kreuzungen rechnet VieleckZeilen über alle Zeilen; ein Zickzack über
 // die ganze Höhe kostet Punkte × Höhe, eine gewöhnliche Form etwa zweimal die Höhe (F-1439). Dazu kommen die
-// Vertauschungen der sortiert geführten Liste, höchstens Kanten² über die ganze Fahrt (F-1449).
+// Vertauschungen der sortiert geführten Liste: sich kreuzende Kanten tauschen höchstens einmal, neue werden einmal
+// eingereiht, zusammen höchstens Kanten² (F-1449). Kollineare Kanten kippen nur, wo die Gerade an einer Pixelgrenze
+// liegt; dort deckelt zeilenTausch die Zeile auf die Kosten des Sortierens wie vor F-1449 (Kritik #440 K-1, gemessen
+// kollinear 0,45 s statt 1,7 s vorher). Die Grenze rechnet so mit den Kreuzungen, das Sortieren je Zeile ist ein
+// seltener Rest.
 func VieleckAufwand(pts []Punkt) int64 {
 	var a, kanten int64
 	for i := range pts {
@@ -117,17 +122,22 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 	}
 	sort.Slice(ks, func(i, j int) bool { return ks[i].y0 < ks[j].y0 })
 	type kreuzung struct {
-		x float64
+		g float64 // Pixelgrenze ceil(x − 0,5): der erste Pixel, dessen Mitte rechts der Kreuzung liegt
 		w int
 		k int // Stelle in ks
 	}
 	// kr ist die aktive Liste, sortiert geführt (F-1449): Jede Zeile rechnet die Kreuzungen in der Reihenfolge der
-	// vorigen Zeile neu und sortiert durch Einfügen nach. Das kostet die Kreuzungen plus die Vertauschungen, und zwei
-	// gerade Kanten tauschen ihre Reihenfolge höchstens einmal, eine neue Kante wird einmal eingereiht: über alle Zeilen
-	// höchstens Kanten² Vertauschungen (VieleckAufwand). Vorher sortierte jede Zeile von vorn (k log k), ein Zickzack
-	// mit ungeordneten Kreuzungen kostete an der Grenze von annotate rund das Neunfache des Gezählten.
-	// Gleiche x stehen in anderer Folge als beim Sortieren von vorn; zwischen ihnen liegt kein Pixel, die Windungszahl
-	// danach ist dieselbe, die Läufe also auch.
+	// vorigen Zeile neu und sortiert durch Einfügen nach. Das kostet die Kreuzungen plus die Vertauschungen; zwei gerade
+	// Kanten tauschen ihre Reihenfolge höchstens einmal, eine neue Kante wird einmal eingereiht. Vorher sortierte jede
+	// Zeile von vorn (k log k), ein Zickzack mit ungeordneten Kreuzungen kostete an der Grenze von annotate rund das
+	// Neunfache des Gezählten.
+	//
+	// Geordnet wird nach der Pixelgrenze g, nicht nach x: g ist in x monoton, und zwischen Kreuzungen mit gleichem g
+	// liegt keine Pixelmitte; ihre Folge ändert die Läufe nicht, die Windungszahl danach ist dieselbe. Kollineare,
+	// sich überdeckende Kanten haben x, die nur im Rundungsrauschen verschieden sind und je Zeile anders kippen
+	// (Kritik #440 K-1: 10,6 s statt 1,9 s), aber fast immer dasselbe g. Wo die Gerade genau an einer Pixelgrenze
+	// liegt, kippt auch g; deshalb sortiert eine Zeile mit mehr als zeilenTausch(k) Vertauschungen von vorn (höchstens
+	// so teuer wie vorher, k log k).
 	var kr []kreuzung
 	naechste := 0
 	for y := r.Min.Y; y < r.Max.Y; y++ {
@@ -142,7 +152,8 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 			if k.y1 <= yc {
 				continue // vorbei: fällt aus der Liste
 			}
-			c.x = k.x0 + (yc-k.y0)*k.dx
+			x := k.x0 + (yc-k.y0)*k.dx // derselbe Ausdruck wie vor F-1449, dann dieselbe Grenze
+			c.g = math.Ceil(x - 0.5)
 			kr[n] = c
 			n++
 		}
@@ -150,9 +161,16 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 		if len(kr) < 2 {
 			continue
 		}
-		for i := 1; i < len(kr); i++ { // Einfügen; cmp.Less ordnet NaN wie cmp.Compare zuerst
-			for j := i; j > 0 && cmp.Less(kr[j].x, kr[j-1].x); j-- {
+		// Einfügen; cmp.Less ordnet NaN wie cmp.Compare zuerst.
+		grenze, tausch := zeilenTausch(len(kr)), 0
+	einfuegen:
+		for i := 1; i < len(kr); i++ {
+			for j := i; j > 0 && cmp.Less(kr[j].g, kr[j-1].g); j-- {
 				kr[j], kr[j-1] = kr[j-1], kr[j]
+				if tausch++; tausch > grenze {
+					slices.SortFunc(kr, func(a, b kreuzung) int { return cmp.Compare(a.g, b.g) })
+					break einfuegen
+				}
 			}
 		}
 		w := 0
@@ -161,9 +179,9 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 			if w == 0 {
 				continue
 			}
-			// Pixel x mit Mitte x+0,5 in [kr[i].x, kr[i+1].x)
-			x0 := int(math.Ceil(kr[i].x - 0.5))
-			x1 := int(math.Ceil(kr[i+1].x - 0.5))
+			// Pixel x mit Mitte x+0,5 in [x der Kreuzung i, x der Kreuzung i+1)
+			x0 := int(kr[i].g)
+			x1 := int(kr[i+1].g)
 			x0, x1 = max(x0, r.Min.X), min(x1, r.Max.X)
 			if x0 < x1 && !f(y, x0, x1) {
 				return
@@ -171,6 +189,10 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 		}
 	}
 }
+
+// zeilenTausch ist die Zahl der Vertauschungen, nach der eine Zeile mit k Kreuzungen von vorn sortiert: etwa so viele,
+// wie das Sortieren selbst kostet (k · log₂ k), mindestens 64.
+func zeilenTausch(k int) int { return max(64, k*bits.Len(uint(k))) }
 
 // VieleckPixel ist der Rahmen der Pixel, deren Mitte im Rahmen der Punkte liegen kann (nach außen gerundet).
 func VieleckPixel(pts []Punkt) image.Rectangle {

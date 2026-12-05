@@ -171,8 +171,8 @@
     "name": "AF26 Kreuzungen absteigend sortiert",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/annotate",
-    "alt": "cmp.Less(kr[j].x, kr[j-1].x); j-- {",
-    "neu": "cmp.Less(kr[j-1].x, kr[j].x); j-- {"
+    "alt": "cmp.Less(kr[j].g, kr[j-1].g); j-- {",
+    "neu": "cmp.Less(kr[j-1].g, kr[j].g); j-- {"
   },
   {
     "name": "AF27 Schema: Schwärzungen mit zwei Punkten (F-1442)",

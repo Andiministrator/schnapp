@@ -114,6 +114,22 @@ func TestVieleckZeilenSortiertWieVonVorn(t *testing.T) {
 			}
 		}
 	}
+	// Kollinear (Kritik #440 K-1): ein Zickzack auf einer schrägen Geraden, Ecken auf Hundertsteln, dazu eine Ecke
+	// abseits, damit die Form Fläche hat; die Kreuzungen sind nur im Rundungsrauschen verschieden und liegen teils genau
+	// an Pixelgrenzen.
+	for _, g := range []struct{ s, off float64 }{{0.01, 5}, {1, 0}, {0.5, 0}, {0.3, 0.15}, {0.7, 0.35}, {1, 0.5}} {
+		pts := make([]Punkt, 0, 301)
+		for i := range 300 {
+			y := float64((i % 2) * 199)
+			pts = append(pts, aufHundertstel(Pt(y*g.s+g.off, y)))
+		}
+		pts = append(pts, Pt(250, 100))
+		for _, a := range []image.Rectangle{image.Rect(0, 0, 300, 200), image.Rect(-3, 5, 120, 150)} {
+			if alt, neu := laeufe(vieleckZeilenVonVorn, pts, a), laeufe(VieleckZeilen, pts, a); !slices.Equal(alt, neu) {
+				t.Fatalf("kollinear s=%v off=%v, Ausschnitt %v: Läufe verschieden (%d gegen %d)", g.s, g.off, a, len(alt), len(neu))
+			}
+		}
+	}
 	for _, n := range []int{4, 64, 512} {
 		pts := zickzackZufall(r, n, 300, 200)
 		a := image.Rect(0, 0, 300, 200)

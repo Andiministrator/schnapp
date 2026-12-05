@@ -17,15 +17,15 @@
     "name": "FS3 Lauf beginnt ein Pixel zu früh",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tx0 := int(math.Ceil(kr[i].x - 0.5))",
-    "neu": "\t\t\tx0 := int(math.Floor(kr[i].x - 0.5))"
+    "alt": "\t\t\tx0 := int(kr[i].g)",
+    "neu": "\t\t\tx0 := int(kr[i].g) - 1"
   },
   {
     "name": "FS4 Lauf endet ein Pixel zu spät",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/document",
-    "alt": "\t\t\tx1 := int(math.Ceil(kr[i+1].x - 0.5))",
-    "neu": "\t\t\tx1 := int(math.Ceil(kr[i+1].x + 0.5))"
+    "alt": "\t\t\tx1 := int(kr[i+1].g)",
+    "neu": "\t\t\tx1 := int(kr[i+1].g) + 1"
   },
   {
     "name": "FS5 Zeilen gerade-ungerade statt Windungszahl",
