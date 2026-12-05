@@ -1,10 +1,10 @@
 [
   {
     "name": "DR1 Ausrichtung nicht nach dem Bild",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\twahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)",
-    "neu": "\twahl, err := druckVorbereiten(ctx, titel, false)"
+    "alt": "\treturn bild.X > bild.Y\n}",
+    "neu": "\treturn false\n}"
   },
   {
     "name": "DR2 Token nicht weitergegeben",
@@ -22,21 +22,21 @@
   },
   {
     "name": "DR4 Seite nicht gedreht",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tif quer && b < h {\n\t\tb, h = h, b",
     "neu": "\tif false && quer && b < h {\n\t\tb, h = h, b"
   },
   {
     "name": "DR5 ohne Papier kein A4",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tif b <= 0 || h <= 0 {\n\t\tb, h, quer, rand = pdf.A4.Breite",
-    "neu": "\tif false && (b <= 0 || h <= 0) {\n\t\tb, h, quer, rand = pdf.A4.Breite"
+    "alt": "\tif b <= 0 || h <= 0 {\n\t\tp := druckPapiere[v.papier]",
+    "neu": "\tif false && (b <= 0 || h <= 0) {\n\t\tp := druckPapiere[v.papier]"
   },
   {
     "name": "DR6 Rand ohne Fläche bleibt",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tif 2*rand >= min(b, h) {",
     "neu": "\tif false && 2*rand >= min(b, h) {"
@@ -71,10 +71,10 @@
   },
   {
     "name": "DR11 Faktor nicht beachtet",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\treturn pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: 96 * faktor}",
-    "neu": "\treturn pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: 96}"
+    "alt": "\tdpi := 96 * faktor",
+    "neu": "\tdpi := 96.0"
   },
   {
     "name": "DR12 Erfolg nicht gemeldet",
@@ -225,14 +225,14 @@
   },
   {
     "name": "DR33 Ledger gedreht (Kritik K-5)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tif quer && b < h {",
     "neu": "\tif quer != (b > h) {"
   },
   {
     "name": "DR34 Papier nicht begrenzt (Kritik K-8)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tb, h = min(b, pdf.MaxSeite), min(h, pdf.MaxSeite)\n",
     "neu": ""

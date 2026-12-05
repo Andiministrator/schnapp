@@ -449,10 +449,10 @@
   },
   {
     "name": "BE65 Drucken immer quer (V-3)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "wahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)",
-    "neu": "wahl, err := druckVorbereiten(ctx, titel, true)"
+    "alt": "\treturn bild.X > bild.Y\n}",
+    "neu": "\treturn true\n}"
   },
   {
     "name": "BE66 Deckung abgerundet",

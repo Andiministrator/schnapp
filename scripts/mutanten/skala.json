@@ -437,8 +437,8 @@
     "name": "SK75 Tasten hinter der Größentafel",
     "datei": "internal/ui/groessentafel.go",
     "paket": "./internal/ui",
-    "alt": "func (e *editor) tafelOffen() bool { return e.einst.offen || e.gt.offen }",
-    "neu": "func (e *editor) tafelOffen() bool { return e.einst.offen }"
+    "alt": "e.einst.offen || e.gt.offen || e.dt.offen",
+    "neu": "e.einst.offen || e.dt.offen"
   },
   {
     "name": "SK76 Feld Bild öffnet nichts",
