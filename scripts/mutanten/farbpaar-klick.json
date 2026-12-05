@@ -206,8 +206,8 @@
     "paket": "./internal/ui",
     "name": "FK30 Wechsel lässt die Überlagerung stehen (F-1323)",
     "datei": "internal/ui/wechsel.go",
-    "alt": "\te.seiteUeber = false // eine neue Aufnahme",
-    "neu": "\t_ = 0 // eine neue Aufnahme"
+    "alt": "\te.seiteUeber = false  ",
+    "neu": "\t_ = 0                 "
   },
   {
     "paket": "./internal/ui",

@@ -138,8 +138,8 @@
     "name": "BS1 Leiste ist ohne Einstellung aus",
     "datei": "internal/settings/einstellungen.go",
     "paket": "./internal/settings",
-    "alt": "Leiste: true, Agenten:",
-    "neu": "Leiste: false, Agenten:"
+    "alt": "Leiste: true, Klang: true,",
+    "neu": "Leiste: false, Klang: true,"
   },
   {
     "name": "BS2 bar = no wird überlesen",
