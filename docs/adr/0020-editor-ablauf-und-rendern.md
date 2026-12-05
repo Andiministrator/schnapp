@@ -582,7 +582,8 @@ Nachtrag 6 und 7; die 15-s-Frist zählt seit Nachtrag 9 ab dem letzten Fortschri
   4 Kerne / 1 Kern): Kästen 50 % 48,8 / 7,4 / 8,3 / 20,1 s; Zickzack-Vielecke deckend 27–45 / 17,4 / 17,8 / 26,8 s;
   mit 50 % 26,5 / 14,7 / 17,1 / 37,1 s; Textmarker bildgroß 17,6 / 10,7 / 14,3 / 40,4 s; Kästen deckend 11,2 / 5,7 /
   5,3 / 7,4 s.
-- **Grenze:** Das Zeitversprechen rund 21 s gilt damit ab 4 Kernen. Unter 4 Kernen reißen bildgroße Vielecke,
+- **Grenze:** Das Zeitversprechen rund 21 s gilt damit für Füllungen, Gruppendeckkraft, Mischung und Lupen ab 4 Kernen;
+  für Text und Nähte (Nachträge 3, 12, 13) gilt es weiter einkernig. Unter 4 Kernen reißen bildgroße Vielecke,
   Textmarker und Lupen es weiter (F-1475, schon vor diesem Nachtrag; mit 2 Kernen 23 bis 28 s, mit einem bis 50 s); das
   Gewicht `fuellGewicht` misst einkernig rund 7 ns je Pixel, ein Dokument aus lauter ungespeicherten Füllungen braucht
   dort also rund 35 s.

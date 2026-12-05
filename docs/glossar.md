@@ -34,6 +34,7 @@
 | **Schwärzen** | Bereich deckend überdecken; überschreibt die Pixel auch im Original. Endgültig. |
 | **Verpixeln** | Bereich grob aufrastern; überschreibt ebenfalls das Original. |
 | **Weichzeichnen** | Bereich unscharf machen (Taste U, „Blur“); überschreibt ebenfalls das Original, nur aus den Pixeln im Bereich und je Stück zwischen Stauch-Nähten, lässt aber eine Spur — für Geheimes Schwärzen (ADR-0058). |
+| **Zeilenfahrt** | Das Durchlaufen eines Vielecks Pixelzeile für Pixelzeile (`document.VieleckZeilen`), um die Läufe zu finden, deren Pixelmitte innen liegt; Grundlage der Form-Schwärzung. Die Kreuzungen führt eine sortierte Kantenliste, geordnet nach der **Pixelgrenze** ceil(x − 0,5), dem ersten Pixel, dessen Mitte rechts der Kreuzung liegt (ADR-0030 Nachtrag 17 Punkte 8 bis 10). |
 | **Stauchen** | Aus der Mitte eines Bildes einen Streifen ausblenden (Header und Footer bleiben), nicht zerstörend, mit Kante an der Naht (Kantenform). Snagit: „Cut Out". |
 | **Stauchnaht** | Die Stelle, an der gestaucht wird; Schnapp kann eine vorschlagen (Bildvergleich). |
 | **Zackenkante** | Gezackter Rand an einer Stauchnaht oder Bildkante, zeigt „hier fehlt etwas"; heute eine der drei Kantenformen (`zigzag`). |

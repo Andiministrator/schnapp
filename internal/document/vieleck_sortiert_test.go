@@ -179,3 +179,13 @@ func TestVieleckZeilenRueckfallGreift(t *testing.T) {
 		t.Fatalf("Läufe verschieden (%d gegen %d)", len(alt), len(neu))
 	}
 }
+
+// TestZeilenTauschHoehe hält die Höhe des Deckels fest: etwa so viele Vertauschungen, wie das Sortieren der Zeile
+// kostet (k · bits.Len(k)), mindestens 64 (Kritik Orchestrator 05.12. B-6: „Deckel zehnfach“ überlebte).
+func TestZeilenTauschHoehe(t *testing.T) {
+	for _, f := range []struct{ k, want int }{{1, 64}, {2, 64}, {8, 64}, {16, 80}, {600, 6000}, {4096, 4096 * 13}} {
+		if got := zeilenTausch(f.k); got != f.want {
+			t.Errorf("zeilenTausch(%d) = %d, erwartet %d", f.k, got, f.want)
+		}
+	}
+}

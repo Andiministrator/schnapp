@@ -602,4 +602,5 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
     Familien, auch mit Rückfall), keine Eingabe langsamer als vorher. Den Gewinn bringt der Schlüssel g allein; auch
     kollineare Kanten genau an Pixelgrenzen kosten nichts extra. Der Rückfall `zeilenTausch` bleibt als Sicherung für
     Zeilen, in die viele Kanten in anderer Folge als ihrer Lage kommen (erste Zeile eines Ausschnitts); ein Zähler nur
-    für Tests (`zeilenRueckfaelle`) belegt, dass er greift (`TestVieleckZeilenRueckfallGreift`, Mutant VS9).
+    für Tests (`zeilenRueckfaelle`) belegt, dass er greift (`TestVieleckZeilenRueckfallGreift`, Mutant VS9); die
+    Höhe des Deckels hält `TestZeilenTauschHoehe` fest (Mutant VS10, Kritik Orchestrator 05.12. B-6).

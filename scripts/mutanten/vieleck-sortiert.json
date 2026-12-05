@@ -61,5 +61,12 @@
     "paket": "./internal/document",
     "alt": "return max(64, k*bits.Len(uint(k)))",
     "neu": "return max(1<<60, k*bits.Len(uint(k)))"
+  },
+  {
+    "name": "VS10 Deckel zehnfach",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "return max(64, k*bits.Len(uint(k)))",
+    "neu": "return max(640, 10*k*bits.Len(uint(k)))"
   }
 ]
