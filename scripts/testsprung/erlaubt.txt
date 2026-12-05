@@ -8,4 +8,5 @@ github.com/Andiministrator/schnapp/internal/render TestNahtGrenzeMessen # Messun
 github.com/Andiministrator/schnapp/internal/library TestInPapierkorbMehrereZeit # Messung von Hand, SCHNAPP_MESSUNG=1 (F-889, Kritik #373a K-3)
 github.com/Andiministrator/schnapp/internal/render TestEffektMessung # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1240, F-1241)
 github.com/Andiministrator/schnapp/internal/render TestDeckkraftMessung # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1473, F-1475)
+github.com/Andiministrator/schnapp/internal/document TestVieleckAufwandMessung # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1449)
 github.com/Andiministrator/schnapp/internal/portal TestUebergabeEcht # Probe von Hand gegen das Dokumenten-Portal der Sitzung, SCHNAPP_PORTAL_ECHT=Datei (ADR-0061 Nachtrag 5)

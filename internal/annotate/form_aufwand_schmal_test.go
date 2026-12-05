@@ -95,10 +95,10 @@ func (k *abzaehlKontext) Err() error {
 }
 
 // Endet ctx zwischen dem Durchgang über den Aufwand und dem über die Fläche, fährt die Vorprüfung keine Form mehr: Der
-// zweite Durchgang schaut je Eintrag auf ctx (F-1439, F-1453). Zwei leere Zickzacks über 32000 Zeilen (innerhalb von
+// zweite Durchgang schaut je Eintrag auf ctx (F-1439, F-1453). Zwei leere Zickzacks über 28000 Zeilen (innerhalb von
 // MaxFormAufwand) kosten je über 1 s, weil die Prüfung „leer?“ alle Zeilen fährt; die Rückkehr kommt ohne sie.
 func TestFormAbbruchZwischenDenDurchgaengen(t *testing.T) {
-	const h = 32000
+	const h = 28000 // zwei passen unter MaxFormAufwand, seit die Vertauschungen (Kanten²) mitzählen (F-1449)
 	d := dokument(t, 16, h)
 	es := lies(t, `{"annotations":[`+leererZickzack(h)+","+leererZickzack(h)+`]}`) // ohne Pixelmitte: volle Zeilenfahrt
 	ctx := &abzaehlKontext{Context: context.Background(), n: 2}                    // zwei Abfragen im ersten Durchgang

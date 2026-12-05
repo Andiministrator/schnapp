@@ -79,17 +79,19 @@ func FormAufHundertstel(f []Punkt) []Punkt {
 }
 
 // VieleckAufwand schätzt die Arbeit einer Zeilenfahrt über das Vieleck pts: je nicht waagerechter Kante die Zahl der
-// Zeilen, die sie überspannt (|Δy| + 1). So viele Kreuzungen rechnet und sortiert VieleckZeilen über alle Zeilen; ein
-// Zickzack über die ganze Höhe kostet Punkte × Höhe, eine gewöhnliche Form etwa zweimal die Höhe (F-1439).
+// Zeilen, die sie überspannt (|Δy| + 1). So viele Kreuzungen rechnet VieleckZeilen über alle Zeilen; ein Zickzack über
+// die ganze Höhe kostet Punkte × Höhe, eine gewöhnliche Form etwa zweimal die Höhe (F-1439). Dazu kommen die
+// Vertauschungen der sortiert geführten Liste, höchstens Kanten² über die ganze Fahrt (F-1449).
 func VieleckAufwand(pts []Punkt) int64 {
-	var a int64
+	var a, kanten int64
 	for i := range pts {
 		p, q := pts[i], pts[(i+1)%len(pts)]
 		if p.Y != q.Y && endlich(p.X, p.Y) && endlich(q.X, q.Y) {
 			a += int64(math.Abs(q.Y-p.Y)) + 1
+			kanten++
 		}
 	}
-	return a
+	return a + kanten*kanten
 }
 
 // vieleckZeilen ist VieleckZeilen; gibt f false zurück, endet die Fahrt.
@@ -117,32 +119,42 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 	type kreuzung struct {
 		x float64
 		w int
+		k int // Stelle in ks
 	}
-	var aktiv []int
+	// kr ist die aktive Liste, sortiert geführt (F-1449): Jede Zeile rechnet die Kreuzungen in der Reihenfolge der
+	// vorigen Zeile neu und sortiert durch Einfügen nach. Das kostet die Kreuzungen plus die Vertauschungen, und zwei
+	// gerade Kanten tauschen ihre Reihenfolge höchstens einmal, eine neue Kante wird einmal eingereiht: über alle Zeilen
+	// höchstens Kanten² Vertauschungen (VieleckAufwand). Vorher sortierte jede Zeile von vorn (k log k), ein Zickzack
+	// mit ungeordneten Kreuzungen kostete an der Grenze von annotate rund das Neunfache des Gezählten.
+	// Gleiche x stehen in anderer Folge als beim Sortieren von vorn; zwischen ihnen liegt kein Pixel, die Windungszahl
+	// danach ist dieselbe, die Läufe also auch.
 	var kr []kreuzung
 	naechste := 0
 	for y := r.Min.Y; y < r.Max.Y; y++ {
 		yc := float64(y) + 0.5
 		for naechste < len(ks) && ks[naechste].y0 <= yc {
-			aktiv = append(aktiv, naechste)
+			kr = append(kr, kreuzung{k: naechste, w: ks[naechste].w})
 			naechste++
 		}
-		kr = kr[:0]
 		n := 0
-		for _, i := range aktiv {
-			k := ks[i]
+		for _, c := range kr {
+			k := ks[c.k]
 			if k.y1 <= yc {
 				continue // vorbei: fällt aus der Liste
 			}
-			aktiv[n] = i
+			c.x = k.x0 + (yc-k.y0)*k.dx
+			kr[n] = c
 			n++
-			kr = append(kr, kreuzung{x: k.x0 + (yc-k.y0)*k.dx, w: k.w})
 		}
-		aktiv = aktiv[:n]
+		kr = kr[:n]
 		if len(kr) < 2 {
 			continue
 		}
-		slices.SortFunc(kr, func(a, b kreuzung) int { return cmp.Compare(a.x, b.x) }) // ohne Reflexion (F-1439)
+		for i := 1; i < len(kr); i++ { // Einfügen; cmp.Less ordnet NaN wie cmp.Compare zuerst
+			for j := i; j > 0 && cmp.Less(kr[j].x, kr[j-1].x); j-- {
+				kr[j], kr[j-1] = kr[j-1], kr[j]
+			}
+		}
 		w := 0
 		for i := 0; i+1 < len(kr); i++ {
 			w += kr[i].w

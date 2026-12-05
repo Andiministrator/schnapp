@@ -171,8 +171,8 @@
     "name": "AF26 Kreuzungen absteigend sortiert",
     "datei": "internal/document/vieleck.go",
     "paket": "./internal/annotate",
-    "alt": "return cmp.Compare(a.x, b.x) })",
-    "neu": "return cmp.Compare(b.x, a.x) })"
+    "alt": "cmp.Less(kr[j].x, kr[j-1].x); j-- {",
+    "neu": "cmp.Less(kr[j-1].x, kr[j].x); j-- {"
   },
   {
     "name": "AF27 Schema: Schwärzungen mit zwei Punkten (F-1442)",
@@ -192,8 +192,8 @@
     "name": "AF29 Formen ohne Pixelmitte nicht gezählt (F-1453)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\tif f := canvas.FormImOriginal(d, b); f != nil {",
-    "neu": "\t\tif f := canvas.FormImOriginal(d, b); false && f != nil {"
+    "alt": "\t\tif f := canvas.FormImOriginal(d, b); f != nil && len(f) <= document.MaxFormPunkte {",
+    "neu": "\t\tif f := canvas.FormImOriginal(d, b); false && f != nil && len(f) <= document.MaxFormPunkte {"
   },
   {
     "name": "AF30 Mindestgröße nicht an der Form (F-1454)",
@@ -206,8 +206,8 @@
     "name": "AF31 Aufwandsprüfung ohne Abbruch (F-1453)",
     "datei": "internal/annotate/annotate.go",
     "paket": "./internal/annotate",
-    "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal",
-    "neu": "\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\tif f := canvas.FormImOriginal"
+    "alt": "\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn err\n\t\t}\n\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\t// Eine Form über document.MaxFormPunkte",
+    "neu": "\t\tb, err := schwaerzBereichAus(d, e)\n\t\tif err != nil {\n\t\t\tcontinue\n\t\t}\n\t\t// Eine Form über document.MaxFormPunkte"
   },
   {
     "name": "AF32 Aufwand ohne Mindestgröße an der Form (F-1459)",

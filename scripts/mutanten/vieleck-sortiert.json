@@ -1,0 +1,44 @@
+[
+  {
+    "name": "VS1 Einfügen nur einen Schritt",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "for j := i; j > 0 && cmp.Less(kr[j].x, kr[j-1].x); j-- {",
+    "neu": "for j := i; j > 0 && j == i && cmp.Less(kr[j].x, kr[j-1].x); j-- {"
+  },
+  {
+    "name": "VS2 Aufwand ohne Vertauschungen",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "return a + kanten*kanten",
+    "neu": "return a"
+  },
+  {
+    "name": "VS3 neue Kante ohne Richtung",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "kr = append(kr, kreuzung{k: naechste, w: ks[naechste].w})",
+    "neu": "kr = append(kr, kreuzung{k: naechste, w: 1})"
+  },
+  {
+    "name": "VS4 beendete Kante bleibt an der Zeilenmitte",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tif k.y1 <= yc {\n\t\t\t\tcontinue // vorbei: fällt aus der Liste",
+    "neu": "\t\t\tif k.y1 < yc {\n\t\t\t\tcontinue // vorbei: fällt aus der Liste"
+  },
+  {
+    "name": "VS5 Lage nicht je Zeile neu",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "\t\t\tc.x = k.x0 + (yc-k.y0)*k.dx\n",
+    "neu": "\t\t\tif c.x == 0 {\n\t\t\t\tc.x = k.x0 + (yc-k.y0)*k.dx\n\t\t\t}\n"
+  },
+  {
+    "name": "VS6 zu komplexe Form zählt im ersten Durchgang",
+    "datei": "internal/annotate/annotate.go",
+    "paket": "./internal/annotate",
+    "alt": "f != nil && len(f) <= document.MaxFormPunkte {",
+    "neu": "f != nil {"
+  }
+]

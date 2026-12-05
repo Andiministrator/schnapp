@@ -402,7 +402,9 @@ func pruefeSchwaerzFlaeche(ctx context.Context, d *document.Dokument, es []Eintr
 		if err != nil {
 			continue
 		}
-		if f := canvas.FormImOriginal(d, b); f != nil {
+		// Eine Form über document.MaxFormPunkte (Nähte unter ihr) fährt SchwaerzForm nicht, sie scheitert als „too
+		// complex“; mitgezählt verdeckten ihre Kanten² diese Meldung (F-1449).
+		if f := canvas.FormImOriginal(d, b); f != nil && len(f) <= document.MaxFormPunkte {
 			// Zeilenfahrt der Form und die Mindestgröße an der Form (Hüllfläche bei blur/pixelate, F-1459)
 			aufwand += document.VieleckAufwand(f) + canvas.FormStaerkeAufwand(d, b, schwaerzArt(e.Type))
 			if aufwand > MaxFormAufwand {

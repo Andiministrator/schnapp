@@ -576,3 +576,15 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
      Schranke bräuchte eine sortiert geführte aktive Kantenliste in `vieleckZeilen` (Umbau am [S]-Pfad). Mutanten
      AF29–AF31, AF11/AF22/AF23 auf die zwei Durchgänge nachgezogen.
 7. **Nach Kritik und Verify an ADR-0063 Teil c (F-1459, F-1465):** `SchwaerzForm` prüft „leer“ vor der Mindestgröße (`formStaerke` kostet die Hüllfläche), `--annotate` zählt `FormStaerkeAufwand` mit dem Aufwand der Zeilenfahrt gegen `MaxFormAufwand`, auch für leere Einträge; der Fehlertext „too costly“ nennt beide Teile (Punkte mal Zeilen, Hüllfläche bei blur/pixelate) und rät zu weniger Punkten, kleineren Formen oder mehreren Listen. Einzelheiten: ADR-0063 Nachtrag 7 Punkte 17 und 18; Mutanten AF32–AF34.
+8. **Sortiert geführte Kantenliste (F-1449, Karte #440, 05.12.2026):** `document.vieleckZeilen` sortiert die
+   Kreuzungen nicht mehr je Zeile von vorn (k log k), sondern führt die aktive Liste in der Reihenfolge der vorigen
+   Zeile und sortiert durch Einfügen nach. Zwei gerade Kanten tauschen höchstens einmal, eine neue Kante wird einmal
+   eingereiht: über die ganze Fahrt höchstens Kanten² Vertauschungen, die `VieleckAufwand` jetzt mitzählt. Gleiche
+   x-Lagen stehen in anderer Folge als beim Sortieren, zwischen ihnen liegt kein Pixel; die Läufe sind dieselben
+   (`TestVieleckZeilenSortiertWieVonVorn` gegen die alte Fahrt, 3000 Zufallsvielecke mit ganzen, halben und
+   hundertstel Lagen, Zickzacks). Messung (`TestVieleckAufwandMessung`, `SCHNAPP_MESSUNG=1`): Zickzack aus 4096
+   Punkten mit zufälligen x-Lagen über 8192×32768 (die halbe Grenze) 9,1 s vorher, 1,1 s danach; mit 512 Punkten
+   0,52 s → 0,10 s. An `MaxFormAufwand` braucht eine Liste damit rund 2 s. Zwei Zickzacks aus 4096 Punkten passen
+   nur noch bis rund 28 000 Zeilen unter die Grenze (vorher 32 000). Eine Form über `document.MaxFormPunkte` (Nähte
+   unter ihr) zählt im ersten Durchgang nicht mit, sie scheitert ohne Zeilenfahrt als „too complex“. Mutanten
+   `scripts/mutanten/vieleck-sortiert.json` (VS1–VS6), AF26, AF29, AF31 nachgezogen.
