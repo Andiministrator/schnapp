@@ -320,15 +320,15 @@
     "name": "NA15 Strg+N wartet nicht nach dem Minimieren (Karte #448)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "if t.Verzoegerung == 0 && an.nachMinimieren != nil {",
-    "neu": "if false && t.Verzoegerung == 0 && an.nachMinimieren != nil {"
+    "alt": "\tif !vorher && an.nachMinimieren != nil {",
+    "neu": "\tif false && !vorher && an.nachMinimieren != nil {"
   },
   {
     "name": "NA16 Pause auch vor dem Countdown (Karte #448)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "if t.Verzoegerung == 0 && an.nachMinimieren != nil {",
-    "neu": "if an.nachMinimieren != nil {"
+    "alt": "\tif !vorher && an.nachMinimieren != nil {",
+    "neu": "\tif an.nachMinimieren != nil {"
   },
   {
     "name": "NA17 aus dem Editor nicht erkannt (Karte #448)",

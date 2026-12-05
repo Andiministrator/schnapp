@@ -1,0 +1,170 @@
+[
+  {
+    "name": "CS1 erst warten, dann wählen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tnachWahl := t.Verzoegerung > 0 && an.warteZiel != nil && hatZiel(t)",
+    "neu": "\tnachWahl := false && an.warteZiel != nil && hatZiel(t)"
+  },
+  {
+    "name": "CS2 keine frische Aufnahme",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tbild, skala = b.Pixel, b.Skala\n",
+    "neu": "\t\tskala = b.Skala\n"
+  },
+  {
+    "name": "CS3 Größe nicht verglichen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if b.Pixel.Bounds().Size() != groesse || !",
+    "neu": "if b.Pixel.Bounds().Size() != groesse && false || !"
+  },
+  {
+    "name": "CS4 Skala nicht verglichen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": " || !(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala) {",
+    "neu": " {"
+  },
+  {
+    "name": "CS5 Abbruch im Countdown übergangen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif warteAufZiel(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}) {",
+    "neu": "\t\tif warteAufZiel(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}) && false {"
+  },
+  {
+    "name": "CS6 Anzeige bleibt stehen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\taufraeumen = append(aufraeumen, danach)\n",
+    "neu": "\t\t_ = danach\n"
+  },
+  {
+    "name": "CS7 Monitor am Zeiger gilt als Ziel",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "t.Ziel.Wahl != settings.WahlZeiger && t.Ziel.Wahl != settings.WahlAlle",
+    "neu": "t.Ziel.Wahl != settings.WahlAlle"
+  },
+  {
+    "name": "CS8 keine Pause vor dem Overlay",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif !vorher && an.nachMinimieren != nil {",
+    "neu": "\tif t.Verzoegerung == 0 && an.nachMinimieren != nil {"
+  },
+  {
+    "name": "CS9 kein Rückfall auf den Hinweis",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn countdown(sek, fehler), func() {}",
+    "neu": "\t\treturn false, func() {}"
+  },
+  {
+    "name": "CS10 --repeat wartet nicht über dem Bereich",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif warteAufZiel(sichtbar.Ziel{Monitor: l.Monitor, Bereich: l.Bereich}) {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "CP1 Tastaturfokus",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "n().U32(0)}, // kein Tastaturfokus",
+    "neu": "n().U32(1)}, // kein Tastaturfokus"
+  },
+  {
+    "name": "CP2 Exklusivzone 0",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "n().U32(uint32(0xffffffff))}",
+    "neu": "n().U32(uint32(0))}"
+  },
+  {
+    "name": "CP3 Rahmen nimmt Klicks",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\tif !klickbar {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "CP4 Klick überall bricht ab",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "a.ueber == a.plakette.surface && a.ueber != 0",
+    "neu": "a.ueber != 0"
+  },
+  {
+    "name": "CP5 nicht durchsichtig am Ende",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\ta.Verbirg()\n\treturn false\n}",
+    "neu": "\treturn false\n}"
+  },
+  {
+    "name": "CP6 nicht durchsichtig beim Abbruch",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif a.klick {\n\t\t\ta.Verbirg()\n",
+    "neu": "\t\tif a.klick {\n"
+  },
+  {
+    "name": "CP7 Plakette rechts nicht geklemmt",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\tif d := voll.Max.X - p.Max.X; d < 0 {\n\t\tp = p.Add(image.Pt(d, 0))\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "CP8 Rahmen ohne Abstand",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "l.Rahmen = lb.Inset(-RahmenDp).Intersect(voll)",
+    "neu": "l.Rahmen = lb.Intersect(voll)"
+  },
+  {
+    "name": "CP9 falscher Ausgang",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif n != z.Monitor {\n\t\t\tcontinue\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "CP10 Abschnitt der kdeglobals übergangen",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif abschnitt != \"[KDE]\" {",
+    "neu": "\t\tif abschnitt == \"\" && false {"
+  },
+  {
+    "name": "CP11 erste Zahl wächst",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": " && zahl != int(gesamt/time.Second) {",
+    "neu": " {"
+  },
+  {
+    "name": "CP12 reduziert gleitet",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\tif reduziert {\n\t\treturn Stand{",
+    "neu": "\tif false {\n\t\treturn Stand{"
+  },
+  {
+    "name": "CP13 Ring leert sich nicht",
+    "datei": "internal/countdown/bild.go",
+    "paket": "./internal/countdown",
+    "alt": "\trest := math.Max(0, math.Min(1, s.Rest))",
+    "neu": "\trest := 1.0"
+  },
+  {
+    "name": "CP14 Zahl blinkt leer",
+    "datei": "internal/countdown/bild.go",
+    "paket": "./internal/countdown",
+    "alt": "math.Round(255 * (0.4 + 0.6*e))",
+    "neu": "math.Round(255 * e)"
+  }
+]

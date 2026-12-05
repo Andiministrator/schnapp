@@ -22,8 +22,11 @@ Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin di
 
 Without `--output`, a capture is stored in the library (`~/Pictures/schnapp/YYYY-MM/…`, see the README) and the
 editor opens unless `--no-editor` is given or the setting `[capture] open-editor` is off. `--cursor`/`--no-cursor` include the mouse pointer or not (`[capture] cursor`). `--delay=SEC` (0 to 60) waits
-before capturing and shows a countdown notification; *Cancel* on that notification ends the capture with exit code 3;
-`[capture] delay` does the same for every capture.
+before capturing. With `--region`, `--repeat`, `--screen=NAME` and `--screen` with `pick`, the area or monitor is chosen
+first; the countdown then runs visibly on top of it (a badge with the remaining seconds, plus a frame around the area),
+and the monitor is captured fresh when it ends. Clicking the badge ends the capture with exit code 3. If the compositor
+offers no layer-shell overlay, and for `--window` and `--screen` with `all`/`pointer`, the countdown is a notification
+before the capture instead; *Cancel* on it also ends with exit code 3. `[capture] delay` does the same for every capture.
 
 Rules:
 
@@ -103,7 +106,7 @@ language of the system; do not parse them.
 | 0 | Success |
 | 1 | Error (capture failed, file not readable or not writable, …); details on standard error |
 | 2 | Wrong call (unknown option, options that do not combine); nothing was captured or written |
-| 3 | Cancelled by the user (Esc in the area or window selection, or *Cancel* on the countdown notification of `--delay`) |
+| 3 | Cancelled by the user (Esc in the area or window selection, or a click on the countdown badge / *Cancel* on the countdown notification of `--delay`) |
 
 ## Limits and privacy
 

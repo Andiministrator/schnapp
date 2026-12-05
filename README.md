@@ -58,7 +58,7 @@ What exists:
 | `schnapp --repeat` | capture the last area again |
 | `schnapp --no-editor …` | capture without opening the editor afterwards |
 | `schnapp --cursor …` | include the mouse pointer (`--no-cursor`: without; `[capture] cursor = yes` makes it the default; in the editor: File → “Include mouse pointer”) |
-| `schnapp --delay=5 …` | wait 5 seconds (0 to 60) before capturing, with a countdown notification — to catch an open menu; *Cancel* on the notification stops it; `[capture] delay = 5` sets it for every capture, `--delay=0` overrides that |
+| `schnapp --delay=5 …` | wait 5 seconds (0 to 60) before capturing — to catch an open menu. You select the area first; a countdown badge then runs on top of it, and the area is captured fresh when it ends (click the badge to cancel). Window captures count down in a notification beforehand. `[capture] delay = 5` sets it for every capture, `--delay=0` overrides that |
 | `schnapp FILE` | open a PNG or JPEG in the editor (also what "Open with" in a file manager runs; a JPEG with EXIF orientation is rotated or mirrored as image viewers show it, the EXIF data itself is not kept) |
 | `schnapp --ignore-limit FILE` | open the file even if it has so many or such large annotations that rendering exceeds the compute budget (for your own work that grew past it) |
 | `schnapp … --output=shot.png` | write the capture to `shot.png` (or `.jpg`, `.svg`, `.pdf`) instead of the library, without the editor |

@@ -130,6 +130,9 @@ msgstr "Noch kein Bereich zum Wiederholen. Zuerst einen mit --region wählen."
 msgid "The monitor of the last area has changed. Select a new area with --region."
 msgstr "Der Monitor des letzten Bereichs hat sich geändert. Mit --region einen neuen Bereich wählen."
 
+msgid "The monitor changed during the countdown. Nothing was captured."
+msgstr "Der Monitor hat sich während des Countdowns geändert. Es wurde nichts aufgenommen."
+
 msgid "The selection is outside the captured image."
 msgstr "Die Auswahl liegt außerhalb des aufgenommenen Bildes."
 

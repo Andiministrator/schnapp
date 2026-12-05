@@ -1,0 +1,406 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package countdown
+
+import (
+	"errors"
+	"image"
+	"net"
+	"os"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/Andiministrator/schnapp/internal/wlwire"
+)
+
+// nachbau ist ein nachgebauter Compositor: Globale, Ausgänge mit Modus, Namen und logischer Größe, Layer-Flächen mit
+// Konfiguration, Rückrufe und ein Zeiger. Er merkt sich, was der Client verlangt.
+type nachbau struct {
+	t          *testing.T
+	s          *wlwire.Verbindung
+	ohne       string // Schnittstelle, die er nicht anbietet
+	mu         sync.Mutex
+	gebunden   map[uint32]string // Objekt -> Schnittstelle bzw. Name des Ausgangs ("wl_output DP-1")
+	layerZu    map[uint32]uint32 // Layer-Fläche -> wl_surface
+	ausgangVon map[uint32]uint32 // Layer-Fläche -> gebundener Ausgang
+	margin     map[uint32][4]int32
+	groesse    map[uint32][2]uint32
+	tastatur   map[uint32]uint32
+	exklusiv   map[uint32]int32
+	eingabe    map[uint32]bool // wl_surface mit gesetzter Eingaberegion
+	angehaengt map[uint32][]uint32
+	puffer     map[uint32][2]uint32 // Puffer -> Breite, Höhe
+	frames     map[uint32][]uint32
+	zeiger     uint32
+	konfig     map[uint32]bool
+}
+
+type ausgangDef struct {
+	name             string
+	b, h, logB, logH uint32
+}
+
+var ausgaenge = []ausgangDef{{"HDMI-1", 1920, 1080, 1920, 1080}, {"DP-1", 2560, 1440, 2048, 1152}}
+
+func paar(t *testing.T) (client, server *wlwire.Verbindung) {
+	t.Helper()
+	fds, err := syscall.Socketpair(syscall.AF_UNIX, syscall.SOCK_STREAM|syscall.SOCK_CLOEXEC, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ende := func(fd int) *net.UnixConn {
+		f := os.NewFile(uintptr(fd), "paar")
+		defer f.Close()
+		c, err := net.FileConn(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.(*net.UnixConn)
+	}
+	return wlwire.Neue(ende(fds[0])), wlwire.Neue(ende(fds[1]))
+}
+
+// starte setzt verbinde auf einen neuen Nachbau.
+func starte(t *testing.T, ohne string) *nachbau {
+	t.Helper()
+	c, s := paar(t)
+	n := &nachbau{t: t, s: s, ohne: ohne, gebunden: map[uint32]string{}, layerZu: map[uint32]uint32{},
+		ausgangVon: map[uint32]uint32{}, margin: map[uint32][4]int32{}, groesse: map[uint32][2]uint32{},
+		tastatur: map[uint32]uint32{}, exklusiv: map[uint32]int32{}, eingabe: map[uint32]bool{},
+		angehaengt: map[uint32][]uint32{}, puffer: map[uint32][2]uint32{}, frames: map[uint32][]uint32{},
+		konfig: map[uint32]bool{}}
+	alt := verbinde
+	verbinde = func() (*wlwire.Verbindung, error) { return c, nil }
+	t.Cleanup(func() { verbinde = alt; s.Close() })
+	go n.lauf()
+	return n
+}
+
+func (n *nachbau) lauf() {
+	var registry uint32
+	var offen []func()
+	msg := func() *wlwire.Nachricht { return new(wlwire.Nachricht) }
+	for {
+		e, err := n.s.Lies()
+		if err != nil {
+			return
+		}
+		l := wlwire.Leser{B: e.Args}
+		n.mu.Lock()
+		art := n.gebunden[e.Obj]
+		switch {
+		case e.Obj == wlwire.IDDisplay && e.Op == wlwire.OpDisplaySync:
+			cb := l.U32()
+			for _, f := range offen {
+				f()
+			}
+			offen = nil
+			n.s.Sende(cb, wlwire.EvCallbackDone, msg().U32(0))
+		case e.Obj == wlwire.IDDisplay && e.Op == wlwire.OpDisplayGetRegistry:
+			registry = l.U32()
+			for i, g := range []string{"wl_compositor", "wl_shm", "wl_seat", "zwlr_layer_shell_v1", "zxdg_output_manager_v1", "wp_viewporter"} {
+				if g != n.ohne {
+					n.s.Sende(registry, wlwire.EvRegistryGlobal, msg().U32(uint32(i+1)).Str(g).U32(4))
+				}
+			}
+			for i := range ausgaenge {
+				n.s.Sende(registry, wlwire.EvRegistryGlobal, msg().U32(uint32(10+i)).Str("wl_output").U32(4))
+			}
+		case e.Obj == registry && e.Op == wlwire.OpRegistryBind:
+			name, schnitt, _, id := l.U32(), l.Str(), l.U32(), l.U32()
+			n.gebunden[id] = schnitt
+			if schnitt == "wl_output" {
+				a := ausgaenge[name-10]
+				n.gebunden[id] = "wl_output " + a.name
+				offen = append(offen, func() {
+					n.s.Sende(id, evOutputMode, msg().U32(modusAktuell).U32(a.b).U32(a.h).U32(60000))
+					n.s.Sende(id, evOutputName, msg().Str(a.name))
+				})
+			}
+		case art == "zxdg_output_manager_v1" && e.Op == opXdgManagerGetXdgOutput:
+			xdg, out := l.U32(), l.U32()
+			var a ausgangDef
+			for _, d := range ausgaenge {
+				if n.gebunden[out] == "wl_output "+d.name {
+					a = d
+				}
+			}
+			offen = append(offen, func() { n.s.Sende(xdg, evXdgLogicalSize, msg().U32(a.logB).U32(a.logH)) })
+		case art == "wl_compositor" && e.Op == opCompositorCreateSurface:
+			n.gebunden[l.U32()] = "wl_surface"
+		case art == "wl_compositor" && e.Op == opCompositorCreateRegion:
+			n.gebunden[l.U32()] = "wl_region"
+		case art == "zwlr_layer_shell_v1" && e.Op == opLayerShellGetSurface:
+			ls, surf, out := l.U32(), l.U32(), l.U32()
+			n.gebunden[ls] = "layer"
+			n.layerZu[ls] = surf
+			n.ausgangVon[ls] = out
+		case art == "layer" && e.Op == opLayerSurfaceSetSize:
+			n.groesse[e.Obj] = [2]uint32{l.U32(), l.U32()}
+		case art == "layer" && e.Op == opLayerSurfaceSetMargin:
+			n.margin[e.Obj] = [4]int32{int32(l.U32()), int32(l.U32()), int32(l.U32()), int32(l.U32())}
+		case art == "layer" && e.Op == opLayerSurfaceSetTastatur:
+			n.tastatur[e.Obj] = l.U32()
+		case art == "layer" && e.Op == opLayerSurfaceSetExklusiv:
+			n.exklusiv[e.Obj] = int32(l.U32())
+		case art == "wl_surface" && e.Op == opSurfaceSetInputRegion:
+			n.eingabe[e.Obj] = true
+		case art == "wl_surface" && e.Op == opSurfaceAttach:
+			n.angehaengt[e.Obj] = append(n.angehaengt[e.Obj], l.U32())
+		case art == "wl_surface" && e.Op == opSurfaceFrame:
+			n.frames[e.Obj] = append(n.frames[e.Obj], l.U32())
+		case art == "wl_surface" && e.Op == opSurfaceCommit:
+			for ls, surf := range n.layerZu {
+				if surf == e.Obj && !n.konfig[ls] {
+					n.konfig[ls] = true
+					g := n.groesse[ls]
+					n.s.Sende(ls, evLayerSurfaceConfigure, msg().U32(7).U32(g[0]).U32(g[1]))
+				}
+			}
+			for _, cb := range n.frames[e.Obj] {
+				n.s.Sende(cb, wlwire.EvCallbackDone, msg().U32(1))
+			}
+			n.frames[e.Obj] = nil
+		case art == "wl_shm" && e.Op == opShmCreatePool:
+			n.gebunden[l.U32()] = "pool"
+			if fd, err := n.s.NimmFD(); err == nil {
+				syscall.Close(fd)
+			}
+		case art == "pool" && e.Op == opPoolCreateBuffer:
+			id, _, b, h := l.U32(), l.U32(), l.U32(), l.U32()
+			n.gebunden[id] = "wl_buffer"
+			n.puffer[id] = [2]uint32{b, h}
+		case art == "wl_seat" && e.Op == opSeatGetPointer:
+			n.zeiger = l.U32()
+		}
+		n.mu.Unlock()
+	}
+}
+
+// layer liefert die Layer-Fläche mit der Größe g (Plakette: 144×144).
+func (n *nachbau) layer(g [2]uint32) uint32 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for ls, gg := range n.groesse {
+		if gg == g {
+			return ls
+		}
+	}
+	return 0
+}
+
+// zuletzt ist der zuletzt an die Fläche gehängte Puffer samt Größe.
+func (n *nachbau) zuletzt(surf uint32) [2]uint32 {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	p := n.angehaengt[surf]
+	if len(p) == 0 {
+		return [2]uint32{}
+	}
+	return n.puffer[p[len(p)-1]]
+}
+
+// ADR-0042 Nachtrag 3 Punkt 2: Plakette in der Mitte des Bereichs auf dem richtigen Ausgang, Rahmen außen herum mit
+// leerer Eingaberegion, beide ohne Tastaturfokus und mit Exklusivzone −1; Puffer in physischen Pixeln (1,25).
+func TestZeigeAufbau(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "DP-1", Bereich: image.Rect(1000, 500, 1500, 900)}, 5, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	p := n.layer([2]uint32{PlaketteDp, PlaketteDp})
+	r := n.layer([2]uint32{404, 324}) // (800,400)-(1200,720) ± 2
+	if p == 0 || r == 0 {
+		t.Fatalf("Flächen fehlen: %v", n.groesse)
+	}
+	n.mu.Lock()
+	if got := n.margin[p]; got != [4]int32{488, 0, 0, 928} {
+		t.Errorf("Plakette an %v", got)
+	}
+	if got := n.margin[r]; got != [4]int32{398, 0, 0, 798} {
+		t.Errorf("Rahmen an %v", got)
+	}
+	for _, ls := range []uint32{p, r} {
+		if n.gebunden[n.ausgangVon[ls]] != "wl_output DP-1" {
+			t.Errorf("Ausgang %q", n.gebunden[n.ausgangVon[ls]])
+		}
+		if n.tastatur[ls] != 0 || n.exklusiv[ls] != -1 {
+			t.Errorf("Tastatur %d, Exklusiv %d", n.tastatur[ls], n.exklusiv[ls])
+		}
+	}
+	if n.eingabe[n.layerZu[p]] || !n.eingabe[n.layerZu[r]] {
+		t.Errorf("Eingaberegion Plakette %v, Rahmen %v (Soll: nur Rahmen leer)", n.eingabe[n.layerZu[p]], n.eingabe[n.layerZu[r]])
+	}
+	ps, rs := n.layerZu[p], n.layerZu[r]
+	n.mu.Unlock()
+	if g := n.zuletzt(ps); g != [2]uint32{180, 180} {
+		t.Errorf("Puffer der Plakette %v, Soll 180×180", g)
+	}
+	if g := n.zuletzt(rs); g != [2]uint32{505, 405} {
+		t.Errorf("Puffer des Rahmens %v", g)
+	}
+}
+
+// ADR-0042 Nachtrag 3 Punkte 3 und 4: Ein Klick auf die Plakette bricht ab; vorher werden beide Flächen durchsichtig
+// (1×1). Ohne Klick endet der Lauf nach sek Sekunden, ebenfalls durchsichtig.
+func TestLaufeKlickUndEnde(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "DP-1", Bereich: image.Rect(0, 0, 400, 300)}, 3, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	pl := n.layer([2]uint32{PlaketteDp, PlaketteDp})
+	n.mu.Lock()
+	ps := n.layerZu[pl]
+	n.mu.Unlock()
+	go func() {
+		time.Sleep(150 * time.Millisecond)
+		n.mu.Lock()
+		z := n.zeiger
+		n.s.Sende(z, evPointerEnter, new(wlwire.Nachricht).U32(1).U32(ps).U32(0).U32(0))
+		n.s.Sende(z, evPointerButton, new(wlwire.Nachricht).U32(2).U32(0).U32(0x110).U32(tasteGedrueckt))
+		n.mu.Unlock()
+	}()
+	start := time.Now()
+	if !a.Laufe(3) {
+		t.Error("Klick bricht nicht ab")
+	}
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("Abbruch erst nach %v", d)
+	}
+	n.mu.Lock()
+	for ls, surf := range n.layerZu {
+		p := n.angehaengt[surf]
+		if g := n.puffer[p[len(p)-1]]; g != [2]uint32{1, 1} {
+			t.Errorf("Fläche %d zuletzt %v, Soll durchsichtig 1×1", ls, g)
+		}
+	}
+	n.mu.Unlock()
+	a.Close()
+
+	// Ohne Klick: rund eine Sekunde, am Ende durchsichtig; Klicks auf den Rahmen zählen nicht.
+	n = starte(t, "")
+	a, err = Zeige(Ziel{Monitor: "HDMI-1"}, 1, Optionen{Reduziert: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	n.mu.Lock()
+	flaechen := len(n.layerZu)
+	var surfs []uint32
+	for _, s := range n.layerZu {
+		surfs = append(surfs, s)
+	}
+	n.mu.Unlock()
+	if flaechen != 1 {
+		t.Errorf("ohne Bereich %d Flächen, Soll nur die Plakette", flaechen)
+	}
+	start = time.Now()
+	if a.Laufe(1) {
+		t.Error("ohne Klick abgebrochen")
+	}
+	if d := time.Since(start); d < time.Second || d > 2*time.Second {
+		t.Errorf("Lauf %v", d)
+	}
+	for _, surf := range surfs {
+		if g := n.zuletzt(surf); g != [2]uint32{1, 1} {
+			t.Errorf("am Ende %v", g)
+		}
+	}
+}
+
+// ADR-0042 Nachtrag 3 Punkt 5: Fehlt eine Schnittstelle oder der Ausgang, liefert Zeige einen Fehler (der Aufrufer
+// zählt dann über die Benachrichtigung herunter).
+func TestZeigeFehler(t *testing.T) {
+	starte(t, "zwlr_layer_shell_v1")
+	if _, err := Zeige(Ziel{Monitor: "DP-1"}, 3, Optionen{}); !errors.Is(err, ErrFehlt) {
+		t.Errorf("ohne Layer-Shell: %v", err)
+	}
+	starte(t, "")
+	if _, err := Zeige(Ziel{Monitor: "eDP-9"}, 3, Optionen{}); !errors.Is(err, ErrKeinAusgang) {
+		t.Errorf("fremder Monitor: %v", err)
+	}
+}
+
+// Lage: Plakette an den Ausgang geklemmt, Rahmen am Rand innen, ganzer Monitor ohne Rahmen.
+func TestLage(t *testing.T) {
+	aus := image.Pt(1920, 1080)
+	l := Lage(image.Rect(0, 0, 100, 80), 1, aus)
+	if l.Plakette != image.Rect(0, 0, 144, 144) {
+		t.Errorf("Plakette in der Ecke %v", l.Plakette)
+	}
+	if l.Rahmen != image.Rect(0, 0, 102, 82) {
+		t.Errorf("Rahmen am Rand %v", l.Rahmen)
+	}
+	l = Lage(image.Rect(1880, 1000, 1920, 1080), 1, aus)
+	if l.Plakette != image.Rect(1776, 936, 1920, 1080) {
+		t.Errorf("Plakette unten rechts %v", l.Plakette)
+	}
+	l = Lage(image.Rect(0, 0, 1920, 1080), 1, aus)
+	if !l.Rahmen.Empty() || l.Plakette != image.Rect(888, 468, 1032, 612) {
+		t.Errorf("ganzer Monitor %+v", l)
+	}
+	l = Lage(image.Rectangle{}, 1.5, aus)
+	if !l.Rahmen.Empty() || l.Plakette.Min != image.Pt(888, 468) {
+		t.Errorf("ohne Bereich %+v", l)
+	}
+}
+
+// StandZu: Ring gleitet, die erste Zahl steht sofort, eine neue wächst 200 ms; reduziert springt der Ring je Sekunde.
+func TestStandZu(t *testing.T) {
+	s := StandZu(2500*time.Millisecond, 5*time.Second, 100*time.Millisecond, 3, false)
+	if s.Rest != 0.5 || s.Auftritt != 0.5 || s.Zahl != 3 {
+		t.Errorf("gleitend %+v", s)
+	}
+	if s := StandZu(5*time.Second, 5*time.Second, 0, 5, false); s.Auftritt != 1 {
+		t.Errorf("erste Zahl %+v", s)
+	}
+	if s := StandZu(2500*time.Millisecond, 5*time.Second, 0, 3, true); s.Rest != 0.6 || s.Auftritt != 1 {
+		t.Errorf("reduziert %+v", s)
+	}
+}
+
+func TestReduziertIn(t *testing.T) {
+	for text, soll := range map[string]bool{
+		"[KDE]\nAnimationDurationFactor=0\n":            true,
+		"[KDE]\nAnimationDurationFactor=0.5\n":          false,
+		"[General]\nAnimationDurationFactor=0\n[KDE]\n": false,
+		"[KDE]\nSingleClick=false\n":                    false,
+		"":                                              false,
+	} {
+		if reduziertIn(text) != soll {
+			t.Errorf("%q: Soll %v", text, soll)
+		}
+	}
+}
+
+// ADR-0042 Nachtrag 3 Punkt 3: Nur die Plakette nimmt Klicks an; ein Klick, während der Zeiger über dem Rahmen steht
+// (er hätte keine Eingaberegion, der Nachbau meldet es trotzdem), bricht nicht ab.
+func TestKlickAufRahmenZaehltNicht(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "HDMI-1", Bereich: image.Rect(100, 100, 700, 500)}, 1, Optionen{Reduziert: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	r := n.layer([2]uint32{604, 404})
+	n.mu.Lock()
+	rs, z := n.layerZu[r], n.zeiger
+	n.mu.Unlock()
+	if r == 0 {
+		t.Fatal("kein Rahmen")
+	}
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		n.mu.Lock()
+		n.s.Sende(z, evPointerEnter, new(wlwire.Nachricht).U32(1).U32(rs).U32(0).U32(0))
+		n.s.Sende(z, evPointerButton, new(wlwire.Nachricht).U32(2).U32(0).U32(0x110).U32(tasteGedrueckt))
+		n.mu.Unlock()
+	}()
+	if a.Laufe(1) {
+		t.Error("Klick auf den Rahmen bricht ab")
+	}
+}

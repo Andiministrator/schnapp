@@ -71,3 +71,48 @@ Benachrichtigung in der Plasma-Sitzung offen. Seit Nachtrag 2 dazu: `internal/no
    bei Abweichung einmal neu gefragt, F-1058). Steht das Abonnement nicht, trägt der Hinweis keinen Knopf (F-1060).
    Die Regel wird auch nach einer überschrittenen Aufbaufrist abgemeldet, das Abmelden hat eine Frist (F-1061). Geprüft auf
    einem eigenen, leeren Bus (`internal/notify/abo_bus_test.go`, startet `dbus-daemon`).
+
+## Nachtrag 3 (05.12.2026, Karte #449; Echtprobe Andi zu #396)
+Andi nach der Echtprobe: Bei „Neue Aufnahme in N s“ soll sofort der Bereichswähler kommen, erst danach läuft der
+Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Benachrichtigung.
+
+1. **Erst wählen, dann warten (löst Punkt 3 für Aufnahmen mit Ziel ab):** Hat die Aufnahme ein Ziel, das vor dem
+   Warten feststeht, wird zuerst gewählt und dann gewartet: `--region` (Overlay mit eingefrorenem Bild wie sonst),
+   `--screen` mit `pick` (Monitor per Klick), `--repeat` (der gemerkte Bereich) und `--screen=NAME` (der ganze
+   Monitor). Nach dem Countdown nimmt Schnapp den Monitor des Ziels **frisch** auf und schneidet den gewählten Bereich
+   aus dem neuen Bild; das eingefrorene Bild dient nur der Wahl. Hat sich der Monitor dazwischen geändert (andere
+   Größe oder Skala), endet die Aufnahme mit der Meldung von `--repeat` („The monitor … has changed“), nichts wird
+   abgelegt. `--screen` mit `all`/`pointer` und `--window` haben kein Ziel vor der Aufnahme und warten wie bisher
+   vorher mit der Benachrichtigung (Punkt 4, Nachträge 1 und 2).
+2. **Sichtbarer Countdown:** eine eigene Fläche über dem Ziel, `zwlr_layer_shell_v1` auf der Ebene *overlay*,
+   verankert am Monitor des Ziels (Ausgang über `wl_output.name`, logische Größe über `zxdg_output_v1`), Exklusivzone
+   −1 (Leisten verschieben sie nicht), **ohne Tastaturfokus** (`keyboard_interactivity` none). Eigenes Paket
+   `internal/countdown`, reines Go über `internal/wlwire` wie `wlclip`, ohne Gio, ohne zweites Fenster im
+   Fenstermanager. Zwei Flächen:
+   - **Rahmen** um den gewählten Bereich: 2 px gruen-500 außen am Bereich mit Eckwinkeln in orange-500 (wie die Auswahl
+     im Editor, `brand/corporate-design.md`), leere Eingaberegion — Klicks gehen an das Programm darunter. Beim ganzen
+     Monitor (`pick`, `NAME`) entfällt er; liegt der Bereich am Monitorrand, sitzt der Rahmen dort innen.
+   - **Plakette** in der Mitte des Bereichs (an den Monitor geklemmt), 144 × 144 logische Pixel: Fläche grau-900 mit
+     1-px-Rand grau-700, darin ein Ring (Spur grau-700, Rest orange-500), der sich über die ganze Wartezeit gleichmäßig
+     leert, und in der Mitte die verbleibenden Sekunden in eigens gezeichneten Monoline-Ziffern (runde Enden, Bögen als
+     abgerundete Rechtecke, Formsprache des Schriftzugs) in grau-100. Beim Wechsel der Zahl wächst die neue in 200 ms
+     von 85 % auf volle Größe und blendet ein. Gezeichnet in physischen Pixeln (`wp_viewporter`, sonst ganzzahlige
+     Pufferskala), etwa 30 Bilder je Sekunde.
+   - **Bewegung reduzieren:** Steht in `kdeglobals` `[KDE] AnimationDurationFactor=0`, entfallen Wachsen und Einblenden,
+     und der Ring springt je Sekunde statt zu gleiten (Regel „Bewegungen abschaltbar“ der Marke).
+3. **Abbrechen:** Ein Klick auf die Plakette bricht ab (Exit 3, nichts abgelegt, kein Editor), ebenso Strg+C im
+   Terminal. **Esc gibt es während des Countdowns nicht:** Die Wartezeit ist dafür da, im Programm darunter Menüs und
+   Hover-Zustände herzustellen; eine Fläche mit Tastaturfokus schlösse genau diese Menüs. Esc bleibt im Overlay (vor
+   dem Countdown). Die Plakette nimmt Klicks nur auf ihrer eigenen Fläche an, der Rahmen keine.
+4. **Verschwinden vor der Aufnahme:** Die Flächen werden nicht zerstört, sondern bekommen einen ganz durchsichtigen
+   Puffer; Schnapp wartet, bis der Compositor diesen Stand gezeichnet hat (Rückruf `wl_surface.frame`, höchstens
+   250 ms), und danach 50 ms. Erst dann wird aufgenommen; zerstört werden die Flächen nach der Aufnahme. Ein Zerstören
+   vorher könnte eine Ausblend-Animation des Compositors auslösen, die dann im Bild stünde (vgl. F-490 bei der
+   Benachrichtigung).
+5. **Rückfall:** Fehlt `zwlr_layer_shell_v1`, `zxdg_output_manager_v1` oder der Ausgang des Ziels, oder scheitert der
+   Aufbau, zählt Schnapp wie bisher über die Benachrichtigung herunter (mit „Cancel“), aber ebenfalls erst nach der
+   Wahl und vor der frischen Aufnahme. Bricht die Verbindung während des Countdowns ab, wird bis zum Ende ohne Anzeige
+   weiter gewartet (Ausfall in Richtung Nichtstun, keine zweite Anzeige mitten im Lauf).
+6. **Strg+N mit Verzögerung:** Weil jetzt zuerst das Overlay kommt, wartet auch eine verzögerte neue Aufnahme aus dem
+   Editor, bis das minimierte Fenster ausgeblendet ist (`nachMinimieren`, ADR-0046 Nachtrag 4); nur der Weg ohne Ziel
+   (Punkt 1) wartet weiter allein über den Countdown.

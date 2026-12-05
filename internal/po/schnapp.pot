@@ -160,6 +160,10 @@ msgid "The selection is outside the captured image."
 msgstr ""
 
 #: cmd/schnapp/aufnehmen.go
+msgid "The monitor changed during the countdown. Nothing was captured."
+msgstr ""
+
+#: cmd/schnapp/aufnehmen.go
 msgid "Could not save the screenshot: %v"
 msgstr ""
 

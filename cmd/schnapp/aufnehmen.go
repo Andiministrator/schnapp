@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
+	sichtbar "github.com/Andiministrator/schnapp/internal/countdown"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/fileformat"
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -57,6 +58,10 @@ type anschluesse struct {
 	// warte wartet vor der Aufnahme sek Sekunden mit sichtbarem Countdown (ADR-0042); nil = nicht warten. true heißt
 	// abgebrochen (Knopf „Cancel“ am Hinweis, ADR-0042 Nachtrag 2).
 	warte func(sek int, fehler io.Writer) bool
+	// warteZiel wartet sek Sekunden mit dem Countdown über dem schon gewählten Ziel (ADR-0042 Nachtrag 3); true heißt
+	// abgebrochen. danach räumt die Anzeige weg und läuft erst nach der frischen Aufnahme. nil = wie bisher vor der
+	// Aufnahme mit warte.
+	warteZiel func(sek int, z sichtbar.Ziel, fehler io.Writer) (abgebrochen bool, danach func())
 	// nachMinimieren wartet vor einer Aufnahme ohne Verzögerung, bis KWin das minimierte Editorfenster ausgeblendet
 	// hat (Strg+N, ADR-0046 Nachtrag 4, Karte #448); nil = nicht warten. Mit Verzögerung deckt der Countdown die Zeit.
 	nachMinimieren func()
@@ -118,7 +123,50 @@ func echteAnschluesse() anschluesse {
 		bearbeiten: bearbeiteNeu,
 		schutz:     probeGuard,
 		warte:      countdown,
+		warteZiel:  sichtbarWarten,
 	}
+}
+
+// countdownZeige baut die sichtbare Anzeige auf; Tests tauschen sie.
+var countdownZeige = func(z sichtbar.Ziel, sek int, opt sichtbar.Optionen) (laeufer, error) {
+	a, err := sichtbar.Zeige(z, sek, opt)
+	if err != nil {
+		return nil, err
+	}
+	return a, nil
+}
+
+// laeufer ist die laufende Anzeige (sichtbar.Anzeige).
+type laeufer interface {
+	Laufe(sek int) bool
+	Close()
+}
+
+// sichtbarWarten zählt über dem Ziel herunter (ADR-0042 Nachtrag 3 Punkt 2); geht das nicht, über die
+// Benachrichtigung wie bisher (Punkt 5).
+func sichtbarWarten(sek int, z sichtbar.Ziel, fehler io.Writer) (bool, func()) {
+	opt := sichtbar.Optionen{
+		Reduziert: sichtbar.BewegungReduziert(os.Getenv),
+		Diagnose:  func(format string, a ...any) { diagnose(fehler, format, a...) },
+	}
+	a, err := countdownZeige(z, sek, opt)
+	if err != nil {
+		diagnose(fehler, "Countdown über dem Ziel nicht möglich, zähle über die Benachrichtigung: %v", err)
+		return countdown(sek, fehler), func() {}
+	}
+	return a.Laufe(sek), a.Close
+}
+
+// hatZiel: Das Ziel der Aufnahme steht vor dem Warten fest (ADR-0042 Nachtrag 3 Punkt 1) — Bereich, gemerkter
+// Bereich, benannter Monitor oder Monitor per Klick; nicht bei Fenster, allen Monitoren und dem Monitor am Zeiger.
+func hatZiel(t Auftrag) bool {
+	switch t.Modus {
+	case ModusBereich, ModusWiederholen:
+		return true
+	case ModusBildschirm:
+		return t.Ziel.Name != "" || (t.Ziel.Wahl != settings.WahlZeiger && t.Ziel.Wahl != settings.WahlAlle)
+	}
+	return false
 }
 
 // Ausfuehren ist die echte Ausführung.
@@ -178,14 +226,32 @@ type abgelegt struct {
 // aufnehmen nimmt auf und legt in der Bibliothek ab. Zurück kommen der Exit-Code und bei Erfolg die abgelegte
 // Aufnahme. Alles, was die Aufnahme braucht (Verbindung zu KWin, Bilder aller Monitore), lebt nur bis zur Rückkehr.
 func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
-	if t.Verzoegerung > 0 && an.warte != nil {
+	var aufraeumen []func() // Anzeige des Countdowns, nach der Aufnahme
+	defer func() {
+		for _, f := range aufraeumen {
+			f()
+		}
+	}()
+	// Mit Ziel wird erst gewählt, dann gewartet, dann frisch aufgenommen (ADR-0042 Nachtrag 3 Punkt 1).
+	nachWahl := t.Verzoegerung > 0 && an.warteZiel != nil && hatZiel(t)
+	vorher := t.Verzoegerung > 0 && !nachWahl
+	if vorher && an.warte != nil {
 		// vor der Verbindung zu KWin: das Bild entsteht erst nach dem Warten
 		if an.warte(t.Verzoegerung, fehler) {
 			return exitAbgebrochen, nil // wie Esc im Overlay: nichts abgelegt, kein Editor
 		}
 	}
-	if t.Verzoegerung == 0 && an.nachMinimieren != nil {
+	if !vorher && an.nachMinimieren != nil { // Strg+N: ohne Countdown davor muss das Fenster erst weg sein (Punkt 6)
 		an.nachMinimieren()
+	}
+	// warteAufZiel zählt über dem Ziel herunter; die Anzeige verschwindet nach der Aufnahme (defer, vor dem Editor).
+	warteAufZiel := func(z sichtbar.Ziel) bool {
+		if !nachWahl {
+			return false
+		}
+		abgebrochen, danach := an.warteZiel(t.Verzoegerung, z, fehler)
+		aufraeumen = append(aufraeumen, danach)
+		return abgebrochen
 	}
 	q, err := an.quelle()
 	if err != nil {
@@ -218,6 +284,9 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			}
 			return meldeFehler(fehler, err), nil
 		}
+		if warteAufZiel(sichtbar.Ziel{Monitor: l.Monitor, Bereich: l.Bereich}) {
+			return exitAbgebrochen, nil
+		}
 		b, err := q.Bildschirm(ctx, l.Monitor, opt)
 		if err != nil {
 			return meldeFehler(fehler, err), nil
@@ -229,6 +298,9 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		return an.speichere(b.Pixel, l.Bereich, t, aus, fehler)
 
 	case t.Modus == ModusBildschirm && t.Ziel.Name != "":
+		if warteAufZiel(sichtbar.Ziel{Monitor: t.Ziel.Name}) {
+			return exitAbgebrochen, nil
+		}
 		b, err := q.Bildschirm(ctx, t.Ziel.Name, opt)
 		if err != nil {
 			return meldeFehler(fehler, err), nil
@@ -294,8 +366,27 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		fmt.Fprintln(fehler, i18n.T("The selection is outside the captured image."))
 		return exitFehler, nil
 	}
-	an.merke(monitore[e.Monitor].Name, pixel[e.Monitor], skalen[e.Monitor], e.Bereich, fehler)
-	return an.speichere(pixel[e.Monitor], e.Bereich, t, aus, fehler)
+	name, bild, skala := monitore[e.Monitor].Name, pixel[e.Monitor], skalen[e.Monitor]
+	if nachWahl {
+		// Das eingefrorene Bild diente nur der Wahl; nach dem Countdown wird der Monitor frisch aufgenommen
+		// (ADR-0042 Nachtrag 3 Punkt 1). Die übrigen Monitorbilder hält während des Wartens nichts mehr fest.
+		groesse := bild.Bounds().Size()
+		bilder, pixel, bild = nil, nil, nil
+		if warteAufZiel(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}) {
+			return exitAbgebrochen, nil
+		}
+		b, err := q.Bildschirm(ctx, name, opt)
+		if err != nil {
+			return meldeFehler(fehler, err), nil
+		}
+		if b.Pixel.Bounds().Size() != groesse || !(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala) {
+			fmt.Fprintln(fehler, i18n.T("The monitor changed during the countdown. Nothing was captured."))
+			return exitFehler, nil
+		}
+		bild, skala = b.Pixel, b.Skala
+	}
+	an.merke(name, bild, skala, e.Bereich, fehler)
+	return an.speichere(bild, e.Bereich, t, aus, fehler)
 }
 
 // speichere legt den Bereich als neue Aufnahme in der Bibliothek ab und schreibt den Pfad nach aus. Das Original
