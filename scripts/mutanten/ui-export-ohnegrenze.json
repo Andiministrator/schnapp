@@ -50,10 +50,10 @@
   },
   {
     "name": "X8 Editor mit --ignore-limit schreibt das SVG trotzdem mit Grenze (QS-2)",
-    "datei": "internal/ui/editor.go",
+    "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\topt := export.Optionen{OhneGrenze: e.ohneGrenze}\n",
-    "neu": "\topt := export.Optionen{}\n"
+    "alt": "\to := export.Optionen{OhneGrenze: ohneGrenze}\n",
+    "neu": "\to := export.Optionen{}\n"
   },
   {
     "name": "X9 --export --ignore-limit hebt die Grenze der Lupenpixel nicht auf (QS-2)",

@@ -76,7 +76,7 @@ func (e *editor) druckGrau() string {
 		return i18n.T("Printing is still being prepared. Please wait a moment.")
 	case e.dateidialogOffen():
 		return i18n.T("Another file dialog is open. Close it first.")
-	case e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():
+	case e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:
 		return i18n.T("Finish the current action first.")
 	}
 	return ""
@@ -100,9 +100,9 @@ func (e *editor) druckStarten() {
 		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not print: %v"), exportFehlerText(err, "")), true)
 		return
 	}
-	if !e.dt.gesetzt {
+	if !e.dt.gesetzt { // Voreinstellung der Wahl wie beim ersten Öffnen der Tafel, ohne den Abzug dort zu lassen
 		e.dt.oeffne(d, os.Getenv)
-		e.dt.offen = false
+		e.dt.schliesseOhneFokus()
 	}
 	e.druckLos(d, nil, e.dt.v)
 }
@@ -134,7 +134,10 @@ func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe
 // druckeDokument zeigt den Dialog mit der Vorbelegung v, rendert nach der Wahl das PDF (aus bild, sonst neu gerendert)
 // in eine anonyme Speicherdatei und sendet es. Läuft in einer Goroutine, ohne Zustand des Editors.
 func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool, v druckVorgabe, bild image.Image) error {
-	gr := d.EffektGroesse() // Ausrichtung nach dem gedruckten Bild, mit Rahmen und Schatten (K-7, ADR-0060)
+	gr := d.AusgabeGroesse() // Ausrichtung nach dem gedruckten Bild (Rahmen, Schatten, Skala; K-7, ADR-0060, Kritik B-3)
+	if bild != nil {
+		gr = bild.Bounds().Size()
+	}
 	wahl, err := druckVorbereiten(ctx, titel, v.portal(gr))
 	dialog.Store(false)
 	if err != nil {

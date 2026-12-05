@@ -248,7 +248,7 @@
     "name": "DR36 Laden macht nicht grau (Kritik K-6)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():",
+    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:",
     "neu": "\tcase false:"
   },
   {
@@ -311,8 +311,8 @@
     "name": "DR45 Drucken im Zug nicht grau (Sitzungs-QA Q-4)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft():",
-    "neu": "\tcase e.wechsel.laedt || e.s.SpeichernLaeuft():"
+    "alt": "\tcase e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:",
+    "neu": "\tcase e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:"
   },
   {
     "name": "DR46 Export mehrerer im Zug (Sitzungs-QA Q-4)",

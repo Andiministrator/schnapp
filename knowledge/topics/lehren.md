@@ -1,6 +1,6 @@
 # Lehren aus der Arbeit an Schnapp
 
-Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint-Abschluss 14 (CI zwei Tage rot, F-1481 bis F-1495), davor Sprint 14, Karten #451, #448, #446, #447 (Altlast heilen, Drehmitte, Drehgriff im Zeichenwerkzeug, Messbedingungen, übernommene Testvorschläge), davor Karten #441 und #440 (Rendern an der Budgetgrenze, Zeilenfahrt), davor Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
+Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdown, Druck- und Exporttafel (F-1516 bis F-1533), davor Sprint-Abschluss 14 (CI zwei Tage rot, F-1481 bis F-1495), davor Sprint 14, Karten #451, #448, #446, #447 (Altlast heilen, Drehmitte, Drehgriff im Zeichenwerkzeug, Messbedingungen, übernommene Testvorschläge), davor Karten #441 und #440 (Rendern an der Budgetgrenze, Zeilenfahrt), davor Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
 ## Objektrand: eine Fläche, drei Zeichner (03.12.2026, Karten #429/#430, ADR-0021 Nachtrag 31)
 
@@ -2343,3 +2343,43 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint-Abschluss 14 (CI zwei Tage r
   um → Race. Naht vor `go func()` in eine lokale Variable (F-1515).
 - **Rückfall nach einem Fehlerende kann eine Nutzerwahl übergehen:** `canberra-gtk-play` endet auch mit Fehler, wenn
   Ereignisklänge abgeschaltet sind; ein Rückfall auf `pw-play` hätte das ignoriert (F-1511).
+
+## Sichtbarer Countdown, Druck- und Exporttafel (05.12.2026 abends, Sprint 15, Karten #449, #445, #454)
+
+- **Eine Anzeige, die nicht ins Bild darf, wird vor der Aufnahme durchsichtig, nicht zerstört.** Ein Zerstören kann
+  eine Ausblend-Animation des Compositors auslösen (vgl. F-490); ein durchsichtiger 1×1-Puffer bis zum Frame-Rückruf
+  plus kurzer Nachlauf ist sicher, zerstört wird nach der Aufnahme. Die Probe im virtuellen KWin prüft das Bild auf
+  schwarze Pixel (der virtuelle Bildschirm ist leer).
+- **Layer-Shell geht ohne Gio über `internal/wlwire`.** Eigene Verbindung, `zwlr_layer_shell_v1` auf Ebene overlay,
+  Ausgang über `wl_output.name`, logische Größe über `zxdg_output_v1`, Exklusivzone −1 (sonst schieben Leisten die
+  Fläche), `keyboard_interactivity` none (sonst schließen Menüs des Programms darunter), leere Eingaberegion für reine
+  Anzeigen. Gebrochene Skala über `wp_viewporter`. Ein nachgebauter Compositor im Test (Socketpair) prüft Lage,
+  Ausgang, Puffergrößen und Klicks ohne Bildschirm.
+- **Eine Lese-Goroutine braucht einen Ausgang, auch wenn niemand mehr liest.** Nach Close blockiert `ein <- e` sonst
+  für immer; ein `fertig`-Kanal im select beendet sie. Und sie liest die Verbindung, die ihr beim Start gegeben wurde,
+  nicht das Feld, das Close auf nil setzt (Race im Test gefunden).
+- **`image.Rect(x0, y0, 0, 0)` sortiert Min und Max.** Wer ein Rechteck ab einem Punkt baut und danach `Max` setzt,
+  bekommt (0,0) als Min — die Seite der Drucktafel lag in der Ecke. `image.Rectangle{Min: p, Max: p.Add(g)}` nehmen.
+- **Ein Umbau verschiebt Mutantenmuster anderer Gruppen.** Vor jedem Push den Trockenlauf über ALLE Gruppen
+  (`go run . -trocken`); diesmal brachen VZ1, NA15, NA16, DR1–DR34, BE65, SK75, X8, X10. Umgezogene Mutanten einzeln
+  mit `-nur` nachfahren.
+- **Ein Mutationslauf aus mehreren Aufrufen kopiert den Baum je Aufruf.** Wer zwischendurch Go-Dateien halbfertig
+  liegen lässt, macht spätere Mutanten zu Bau-FEHLERN; während eines solchen Laufs nur Doku ändern.
+- **Ein neuer `t.Skip` braucht eine Zeile in `scripts/testsprung/erlaubt.txt`.** Sonst ist die CI rot (diesmal ein
+  Sichtprobe-Test, der nur mit `SCHNAPP_BILD_ORDNER` zeichnet).
+- **Tafeln teilen ihren Rahmen.** Drucktafel und Exporttafel folgen der Größentafel (modal, Zeigerziel über allem,
+  Fokus auf dem Zustand, Auswerten vor `feldTasten`/`tasten`, Eintrag in `tafelOffen`). Einmal rendern beim Öffnen,
+  danach nur noch kodieren bzw. senden — das Bild der Tafel ist genau das, was gedruckt oder exportiert wird.
+- **Eine modale Tafel schützt nur vor dem Nutzer, nicht vor Antworten im Hintergrund.** Das Lesen der Zwischenablage
+  („New from clipboard“) kam hinter der offenen Tafel an und wechselte die Aufnahme; die Tafel zeigte die alte, der
+  Export schrieb die neue (F-1525, P1). Jede neue Tafel prüft: Welche Goroutine-Antworten (Wechsel, Einfügen, Laden)
+  ändern das Dokument, während sie offen ist? Sperren beim Öffnen, Antworten aufschieben, `uebernimm` schließt sie.
+- **Was die Vorschau zeigt, muss das sein, was geschrieben wird.** Erst gerendert für die Tafel, dann beim Schreiben
+  aus dem Fenster neu gerendert — zwei Renderläufe und ein anderer Stand (F-1526). Abzug und Bild bis zum Schreiben
+  halten.
+- **Eine Frist auf der Verbindung gilt, bis jemand sie aufhebt.** Die Schreibfrist des letzten Bilds lief ab und ließ
+  das Verschwinden scheitern (F-1517); Frist nur um das Senden setzen (`mitFrist`).
+- **„Verloren“ muss etwas abräumen.** Ein Fehler, der nur ein Merkzeichen setzt, lässt die Anzeige stehen; die
+  Verbindung schließen, dann räumt der Compositor (F-1518).
+- **Zwei Sicherungen derselben Sache machen jede einzelne zum gleichwertigen Mutanten** (CP15/CP16) — kennzeichnen,
+  nicht wegwerfen; die Kombination steht im Grund.

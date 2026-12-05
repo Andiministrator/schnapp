@@ -30,7 +30,7 @@ func (e *editor) exportGrau() string {
 	switch {
 	case e.dateidialogOffen():
 		return i18n.T("Another file dialog is open. Close it first.")
-	case e.s.Zieht() || e.wechsel.laedt:
+	case e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:
 		return i18n.T("Finish the current action first.")
 	}
 	return ""
@@ -127,8 +127,13 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 	if !t.bereit() {
 		return
 	}
+	// Geschrieben wird genau das Bild der Tafel (Sitzungs-Kritik B-2) mit ihrer Wahl (B-5).
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: t.v}
 	e.exportTafelSchliessen(gtx)
 	e.exportStarten()
+	if e.exportOffen {
+		e.exAuftrag = auftrag
+	}
 }
 
 // exportFilter sind die Tasten der Tafel.
@@ -380,9 +385,9 @@ func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) {
 	q := max(2, gtx.Dp(8))
 	for y := b.Min.Y; y < b.Max.Y; y += q {
 		for x := b.Min.X; x < b.Max.X; x += q {
-			c := color.NRGBA{R: 0xd0, G: 0xd0, B: 0xd0, A: 0xff}
+			c := schachHell // dasselbe Schachbrett wie auf der Leinwand (Sitzungs-Kritik B-8)
 			if ((x-b.Min.X)/q+(y-b.Min.Y)/q)%2 == 1 {
-				c = color.NRGBA{R: 0xf4, G: 0xf4, B: 0xf4, A: 0xff}
+				c = schachDunkel
 			}
 			paint.FillShape(gtx.Ops, c, clip.Rect(image.Rect(x, y, min(x+q, b.Max.X), min(y+q, b.Max.Y))).Op())
 		}

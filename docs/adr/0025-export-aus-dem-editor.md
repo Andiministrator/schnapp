@@ -149,3 +149,12 @@ denselben Teilen auf.
 4. **Gemerkt** wird die Wahl (Format, Qualität) nur im Fenster. `--export` und MCP bleiben bei Qualität 90.
 5. **Sperren** wie bisher (Punkt 1 und Hinweise): nicht während Zug, Laden, Speichern oder eines anderen Dateidialogs;
    die Tafel ist modal.
+
+## Nachtrag 6 (05.12.2026, Sitzungs-Kritik zu Karte #454, F-1525, F-1526, F-1529)
+1. **Geschrieben wird das Bild der Tafel (B-2, präzisiert Nachtrag 5 Punkt 3):** Abzug, gerendertes Bild und Wahl der
+   Tafel bleiben bis zur Antwort des Dateidialogs (`exportAuftrag`); geschrieben wird daraus (`export.Kodiere`, SVG aus
+   dem Abzug), nicht aus dem Stand des Fensters und ohne zweites Rendern.
+2. **Qualität nur bei JPEG in der Tafel (B-5):** Die gewählte Qualität gilt, wenn die Tafel beim Bestätigen JPEG zeigte;
+   wählt erst der Dialog JPEG, gilt 90.
+3. **Sperren (B-1):** wie ADR-0057 Nachtrag 3 Punkt 1; die Tafel öffnet auch nicht während des Speicherns.
+4. **Dateigröße** in B, kB (Teilung durch 1000) und MB; das Schachbrett ist das der Leinwand (B-8).

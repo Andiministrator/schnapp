@@ -111,6 +111,8 @@ func (e *editor) wechselAnfrage(abs string) bool {
 		return false // die offene Aufnahme: nichts zu wechseln, also auch keine Sperrmeldung (F-774)
 	case e.erzwungen || e.s.SignalVorgemerkt():
 		return false // das Fenster schließt
+	case e.dt.offen || e.ex.offen:
+		return false // hinter einer Druck- oder Exporttafel kein Wechsel (Sitzungs-Kritik B-1); die Tafel ist modal
 	case e.wechsel.laedt:
 		e.meldeNebenbei(i18n.T("Another capture is still loading. Please wait a moment, then try again."), false)
 		return false
@@ -328,8 +330,11 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	if g.Pfad != nil {
 		e.verlaeufe.vergiss(g.Pfad()) // jetzt offen: der Eintrag ist verbraucht oder veraltet (F-838)
 	}
-	e.seiteUeber = false   // eine neue Aufnahme beginnt ohne Überlagerung der Leiste (F-1320)
-	e.gt = groessenTafel{} // die Größentafel rechnete mit der alten Aufnahme (ADR-0059 Nachtrag 7 Punkt 2, Kritik B-2)
+	e.seiteUeber = false      // eine neue Aufnahme beginnt ohne Überlagerung der Leiste (F-1320)
+	e.gt = groessenTafel{}    // die Größentafel rechnete mit der alten Aufnahme (ADR-0059 Nachtrag 7 Punkt 2, Kritik B-2)
+	e.dt.schliesseOhneFokus() // ebenso Druck- und Exporttafel (Sitzungs-Kritik B-1)
+	e.ex.schliesseOhneFokus()
+	e.exAuftrag = nil
 	// Die alte Aufnahme ist gespeichert: Kopie verwerfen, Sperre freigeben — im Hintergrund, Ende wartet bis zu 5 s auf
 	// die Schreibkette (F-637).
 	if e.rettung != nil {

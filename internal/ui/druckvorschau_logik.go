@@ -33,17 +33,21 @@ const (
 	papierLetter = 3
 )
 
-// papierVorgabe wählt Letter, wenn das Land der Sprache US oder CA ist (LC_PAPER, sonst LC_ALL, sonst LANG), sonst
-// A4 (ADR-0057 Nachtrag 2 Punkt 1).
+// letterLaender sind die Länder, in denen Letter üblich ist (glibc LC_PAPER: Amerika außer den A4-Ländern, Philippinen).
+var letterLaender = map[string]bool{"US": true, "CA": true, "MX": true, "PH": true, "CL": true, "CO": true,
+	"VE": true, "PR": true, "CR": true, "GT": true, "PA": true, "SV": true, "DO": true, "NI": true}
+
+// papierVorgabe wählt Letter, wenn das Land der Sprache ein Letter-Land ist (LC_ALL, sonst LC_PAPER, sonst LANG, wie
+// POSIX), sonst A4 (ADR-0057 Nachtrag 2 Punkt 1, Nachtrag 3).
 func papierVorgabe(getenv func(string) string) int {
-	for _, k := range []string{"LC_PAPER", "LC_ALL", "LANG"} {
+	for _, k := range []string{"LC_ALL", "LC_PAPER", "LANG"} {
 		w := getenv(k)
 		if w == "" {
 			continue
 		}
 		w, _, _ = strings.Cut(w, ".")
 		w, _, _ = strings.Cut(w, "@")
-		if _, land, ok := strings.Cut(w, "_"); ok && (land == "US" || land == "CA") {
+		if _, land, ok := strings.Cut(w, "_"); ok && letterLaender[land] {
 			return papierLetter
 		}
 		return papierA4
@@ -105,10 +109,13 @@ func druckSeiteMit(w portal.Druckwahl, v druckVorgabe, bild image.Point, faktor 
 		b, h = h, b
 	}
 	b, h = min(b, pdf.MaxSeite), min(h, pdf.MaxSeite)
-	rand := max(mmZuPt(w.RandMM), mmZuPt(float64(v.randMM)))
+	rand := mmZuPt(w.RandMM)
 	if 2*rand >= min(b, h) { // ein Rand ohne Fläche (unsinnige Angabe) gilt nicht
 		rand = 0
 	}
+	// Der Rand der Tafel gilt, wenn er größer ist, höchstens ein Viertel der kürzeren Seite (Sitzungs-Kritik B-4: vorher
+	// fiel ein zu großer Rand ganz weg und es wurde randlos gedruckt).
+	rand = max(rand, min(mmZuPt(float64(v.randMM)), min(b, h)/4))
 	dpi := 96 * faktor
 	if v.fuellen && bild.X > 0 && bild.Y > 0 {
 		dpi = max(float64(bild.X)*72/(b-2*rand), float64(bild.Y)*72/(h-2*rand))
@@ -148,6 +155,13 @@ type druckVorschau struct {
 	err         error
 }
 
+// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (Wechsel der Aufnahme); ein laufendes Rendern endet
+// ungelesen. Die Wahl bleibt.
+func (t *druckTafel) schliesseOhneFokus() {
+	t.offen, t.d, t.vorlage, t.warten = false, nil, nil, nil
+	t.fokusAuf(dzDrucken)
+}
+
 // druckTafel ist der Zustand der Tafel „Print“.
 type druckTafel struct {
 	offen    bool
@@ -175,7 +189,7 @@ func (t *druckTafel) oeffne(d *document.Dokument, getenv func(string) string) {
 		t.gesetzt = true
 	}
 	t.offen, t.ziel, t.d, t.vorlage = true, dzDrucken, d, nil
-	t.gr, t.faktor = d.EffektGroesse(), druckFaktor(d)
+	t.gr, t.faktor = d.AusgabeGroesse(), druckFaktor(d) // eine Größe für Automatic überall (Sitzungs-Kritik B-3)
 	t.randText, t.randNeu = strconv.Itoa(t.v.randMM), true
 }
 

@@ -430,7 +430,7 @@
     "name": "BE62 Drucken nach der Ansicht (K-7)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tgr := d.EffektGroesse()",
+    "alt": "\tgr := d.AusgabeGroesse()",
     "neu": "\tgr := d.Groesse()"
   },
   {

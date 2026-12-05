@@ -56,6 +56,8 @@ const (
 	evLayerSurfaceConfigure = 0
 	evLayerSurfaceClosed    = 1
 	evBufferRelease         = 0
+	evSeatFaehigkeiten      = 0
+	seatZeiger              = 1
 	evPointerEnter          = 0
 	evPointerLeave          = 1
 	evPointerButton         = 3
@@ -70,8 +72,9 @@ const (
 // verbinde öffnet die Verbindung zum Compositor; Tests setzen einen nachgebauten ein.
 var verbinde = wlwire.Verbinde
 
-// Frist ist die längste Wartezeit beim Aufbau je Rundlauf mit dem Compositor.
-const Frist = 2 * time.Second
+// aufbauFrist ist die längste Zeit für den ganzen Aufbau (alle Rundläufe zusammen); danach zählt der Aufrufer über
+// die Benachrichtigung herunter (ADR-0042 Nachtrag 3 Punkt 5, Kritik A-6).
+const aufbauFrist = 2 * time.Second
 
 // Fristen beim Verschwinden (ADR-0042 Nachtrag 3 Punkt 4): höchstens so lange auf das Zeichnen des durchsichtigen
 // Stands warten, danach noch nachlauf.
@@ -119,7 +122,8 @@ type Anzeige struct {
 	zeiger           uint32 // wl_pointer
 	ueber            uint32 // Fläche unter dem Zeiger
 	klick            bool
-	weg              bool // Verbindung verloren: nur noch warten
+	weg              bool      // Verbindung verloren und geschlossen: nur noch warten
+	wegSeit          time.Time // seit wann
 	reduziert        bool
 	diagnose         func(string, ...any)
 }
@@ -177,7 +181,11 @@ type ausgabe struct {
 
 func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 	v := a.v
-	if err := v.SetWriteDeadline(time.Now().Add(3 * Frist)); err != nil {
+	// Eine Gesamtfrist über alle Rundläufe (Kritik A-6): Antwortet der Compositor träge, soll der Rückfall auf die
+	// Benachrichtigung bald kommen, nicht nach vier vollen Fristen.
+	ende := time.Now().Add(aufbauFrist)
+	rest := func() time.Duration { return max(time.Millisecond, time.Until(ende)) }
+	if err := v.SetWriteDeadline(ende); err != nil {
 		return err
 	}
 	registry := v.NeueID()
@@ -185,7 +193,7 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		return err
 	}
 	var globale []global
-	if err := v.Rundlauf(Frist, func(e wlwire.Ereignis) error {
+	if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error {
 		if e.Obj != registry || e.Op != wlwire.EvRegistryGlobal {
 			return nil
 		}
@@ -264,7 +272,14 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		}
 		ausgaben = append(ausgaben, o)
 	}
-	if err := v.Rundlauf(Frist, func(e wlwire.Ereignis) error {
+	zeigerDa := false // wl_seat.capabilities: Zeiger vorhanden (Kritik A-8; get_pointer ohne ist ein Protokollfehler)
+	if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error {
+		if e.Obj == seat && e.Op == evSeatFaehigkeiten {
+			l := wlwire.Leser{B: e.Args}
+			if f := l.U32(); l.Err == nil {
+				zeigerDa = f&seatZeiger != 0
+			}
+		}
 		for _, o := range ausgaben {
 			l := wlwire.Leser{B: e.Args}
 			switch {
@@ -330,9 +345,11 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 	if a.plakette, err = a.neueFlaeche(shell, ziel.id, l.Plakette, true); err != nil {
 		return err
 	}
-	a.zeiger = v.NeueID()
-	if err := v.Sende(seat, opSeatGetPointer, new(wlwire.Nachricht).U32(a.zeiger)); err != nil {
-		return err
+	if zeigerDa { // ohne Zeiger kein Abbruch per Klick; Strg+C bleibt
+		a.zeiger = v.NeueID()
+		if err := v.Sende(seat, opSeatGetPointer, new(wlwire.Nachricht).U32(a.zeiger)); err != nil {
+			return err
+		}
 	}
 	// Konfigurieren abwarten und bestätigen.
 	offen := map[uint32]bool{a.plakette.layer: true}
@@ -343,7 +360,7 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		if tries > 3 {
 			return fmt.Errorf("countdown: keine Konfiguration der Fläche")
 		}
-		if err := v.Rundlauf(Frist, func(e wlwire.Ereignis) error {
+		if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error {
 			if e.Obj != a.plakette.layer && (a.rahmen.layer == 0 || e.Obj != a.rahmen.layer) {
 				return nil
 			}
@@ -388,10 +405,10 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 			return err
 		}
 	}
-	if err := a.zeichne(Stand{Zahl: sek, Rest: 1, Auftritt: 1}); err != nil {
+	if _, err := a.zeichne(Stand{Zahl: sek, Rest: 1, Auftritt: 1}); err != nil {
 		return err
 	}
-	if err := v.Rundlauf(Frist, func(e wlwire.Ereignis) error { return a.ereignis(e) }); err != nil {
+	if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error { return a.ereignis(e) }); err != nil {
 		return err
 	}
 	if err := v.SetWriteDeadline(time.Time{}); err != nil {
@@ -572,8 +589,9 @@ func (a *Anzeige) zeige(surface, puffer uint32, g image.Point, frame uint32) err
 	return a.v.Sende(surface, opSurfaceCommit, nil)
 }
 
-// zeichne zeigt s auf der Plakette, wenn ein Puffer frei ist (sonst fällt das Bild aus).
-func (a *Anzeige) zeichne(s Stand) error {
+// zeichne zeigt s auf der Plakette, wenn ein Puffer frei ist; gezeichnet sagt, ob es geschah (sonst fällt das Bild aus
+// und der Aufrufer versucht es im nächsten Takt wieder, Kritik A-5).
+func (a *Anzeige) zeichne(s Stand) (gezeichnet bool, err error) {
 	for i := range a.puffer {
 		p := &a.puffer[i]
 		if !p.frei {
@@ -581,12 +599,24 @@ func (a *Anzeige) zeichne(s Stand) error {
 		}
 		inShm(a.plakette.speicher[p.offset:], Plakette(a.seite, s))
 		p.frei = false
-		if err := a.v.SetWriteDeadline(time.Now().Add(time.Second)); err != nil {
-			return err
-		}
-		return a.zeige(a.plakette.surface, p.id, image.Pt(a.seite, a.seite), 0)
+		return true, a.mitFrist(time.Second, func() error {
+			return a.zeige(a.plakette.surface, p.id, image.Pt(a.seite, a.seite), 0)
+		})
 	}
-	return nil
+	return false, nil
+}
+
+// mitFrist sendet mit einer Schreibfrist d und hebt sie danach wieder auf: Eine alte Frist darf ein späteres Senden
+// nicht scheitern lassen (Kritik A-1, Verbirg nach langer Pause).
+func (a *Anzeige) mitFrist(d time.Duration, senden func() error) error {
+	if err := a.v.SetWriteDeadline(time.Now().Add(d)); err != nil {
+		return err
+	}
+	err := senden()
+	if e := a.v.SetWriteDeadline(time.Time{}); err == nil {
+		err = e
+	}
+	return err
 }
 
 // ereignis verarbeitet ein Ereignis des Compositors.
@@ -610,7 +640,7 @@ func (a *Anzeige) ereignis(e wlwire.Ereignis) error {
 		case evLayerSurfaceClosed:
 			return ErrGeschlossen
 		}
-	case e.Obj == a.zeiger:
+	case e.Obj == a.zeiger && a.zeiger != 0:
 		switch e.Op {
 		case evPointerEnter:
 			_, surf := l.U32(), l.U32()
@@ -670,11 +700,16 @@ func (a *Anzeige) abholen(d time.Duration) {
 	}
 }
 
+// verloren gibt die Anzeige auf: Die Verbindung wird sofort geschlossen, der Compositor entfernt damit die Flächen
+// (Kritik A-2: sonst stünde eine Plakette nach einem Fehler bis nach der Aufnahme da). Der Lauf wartet ohne Anzeige
+// weiter; Verbirg hält danach Abstand bis zur Aufnahme.
 func (a *Anzeige) verloren(err error) {
-	if !a.weg {
-		a.diagnose("Countdown-Anzeige verloren, warte ohne Anzeige weiter: %v", err)
+	if a.weg {
+		return
 	}
-	a.weg = true
+	a.diagnose("Countdown-Anzeige verloren, warte ohne Anzeige weiter: %v", err)
+	a.weg, a.wegSeit = true, time.Now()
+	_ = a.v.Close()
 }
 
 // Laufe zählt sek Sekunden herunter (ab jetzt) und lässt die Flächen zum Schluss durchsichtig werden. true heißt: Ein
@@ -698,10 +733,13 @@ func (a *Anzeige) Laufe(sek int) (abgebrochen bool) {
 		}
 		s := StandZu(rest, gesamt, jetzt.Sub(wechsel), zahl, a.reduziert)
 		if s != letzter && !a.weg {
-			if err := a.zeichne(s); err != nil {
+			gezeichnet, err := a.zeichne(s)
+			if err != nil {
 				a.verloren(err)
 			}
-			letzter = s
+			if gezeichnet {
+				letzter = s
+			}
 		}
 		a.abholen(min(rest, bildTakt))
 		if a.klick {
@@ -740,7 +778,16 @@ func StandZu(rest, gesamt, seit time.Duration, zahl int, reduziert bool) Stand {
 // Verbirg macht beide Flächen ganz durchsichtig und wartet, bis der Compositor das gezeichnet hat (höchstens
 // verschwindenFrist), danach nachlauf (ADR-0042 Nachtrag 3 Punkt 4). Zerstört wird erst mit Close.
 func (a *Anzeige) Verbirg() {
-	if a.weg {
+	if a.weg { // geschlossen: dem Compositor Zeit lassen, die Flächen abzuräumen (Kritik A-2)
+		if d := time.Until(a.wegSeit.Add(verschwindenFrist + nachlauf)); d > 0 {
+			time.Sleep(d)
+		}
+		return
+	}
+	// Eigene Schreibfrist: Die des letzten Bilds kann längst abgelaufen sein (Kritik A-1).
+	if err := a.v.SetWriteDeadline(time.Now().Add(verschwindenFrist)); err != nil {
+		a.verloren(err)
+		a.Verbirg()
 		return
 	}
 	warten := map[uint32]bool{}
@@ -748,9 +795,28 @@ func (a *Anzeige) Verbirg() {
 		if f.surface == 0 {
 			continue
 		}
+		// Die unsichtbare Fläche nimmt keine Klicks und keinen Zeiger mehr (Kritik A-4: sonst fehlt dem Programm
+		// darunter im Moment der Aufnahme der Hover-Zustand).
+		region := a.v.NeueID()
+		for _, st := range []struct {
+			obj uint32
+			op  uint16
+			m   *wlwire.Nachricht
+		}{
+			{a.compositor, opCompositorCreateRegion, new(wlwire.Nachricht).U32(region)},
+			{f.surface, opSurfaceSetInputRegion, new(wlwire.Nachricht).U32(region)},
+			{region, opRegionDestroy, nil},
+		} {
+			if err := a.v.Sende(st.obj, st.op, st.m); err != nil {
+				a.verloren(err)
+				a.Verbirg()
+				return
+			}
+		}
 		if a.ganzzahlig > 0 {
 			if err := a.v.Sende(f.surface, opSurfaceSetBufferScale, new(wlwire.Nachricht).U32(1)); err != nil {
 				a.verloren(err)
+				a.Verbirg()
 				return
 			}
 		}
@@ -758,6 +824,7 @@ func (a *Anzeige) Verbirg() {
 		warten[cb] = true
 		if err := a.zeige(f.surface, f.durchsichtig, image.Pt(1, 1), cb); err != nil {
 			a.verloren(err)
+			a.Verbirg()
 			return
 		}
 	}
@@ -780,6 +847,11 @@ func (a *Anzeige) Verbirg() {
 			warten = nil
 		}
 	}
+	if a.weg { // im Warten verloren: Abstand wie oben
+		a.Verbirg()
+		return
+	}
+	_ = a.v.SetWriteDeadline(time.Time{})
 	time.Sleep(nachlauf)
 }
 

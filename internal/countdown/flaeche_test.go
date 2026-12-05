@@ -21,6 +21,8 @@ type nachbau struct {
 	t          *testing.T
 	s          *wlwire.Verbindung
 	ohne       string // Schnittstelle, die er nicht anbietet
+	ohneZeiger bool   // Sitz ohne Zeiger (capabilities)
+	freigeben  bool   // gibt den vorigen Puffer frei, sobald ein neuer an der Fläche hängt (wie KWin)
 	mu         sync.Mutex
 	gebunden   map[uint32]string // Objekt -> Schnittstelle bzw. Name des Ausgangs ("wl_output DP-1")
 	layerZu    map[uint32]uint32 // Layer-Fläche -> wl_surface
@@ -111,6 +113,9 @@ func (n *nachbau) lauf() {
 		case e.Obj == registry && e.Op == wlwire.OpRegistryBind:
 			name, schnitt, _, id := l.U32(), l.Str(), l.U32(), l.U32()
 			n.gebunden[id] = schnitt
+			if schnitt == "wl_seat" && !n.ohneZeiger {
+				offen = append(offen, func() { n.s.Sende(id, evSeatFaehigkeiten, msg().U32(seatZeiger|2)) })
+			}
 			if schnitt == "wl_output" {
 				a := ausgaenge[name-10]
 				n.gebunden[id] = "wl_output " + a.name
@@ -148,6 +153,9 @@ func (n *nachbau) lauf() {
 		case art == "wl_surface" && e.Op == opSurfaceSetInputRegion:
 			n.eingabe[e.Obj] = true
 		case art == "wl_surface" && e.Op == opSurfaceAttach:
+			if alt := n.angehaengt[e.Obj]; n.freigeben && len(alt) > 0 {
+				n.s.Sende(alt[len(alt)-1], evBufferRelease, nil)
+			}
 			n.angehaengt[e.Obj] = append(n.angehaengt[e.Obj], l.U32())
 		case art == "wl_surface" && e.Op == opSurfaceFrame:
 			n.frames[e.Obj] = append(n.frames[e.Obj], l.U32())
@@ -403,4 +411,126 @@ func TestKlickAufRahmenZaehltNicht(t *testing.T) {
 	if a.Laufe(1) {
 		t.Error("Klick auf den Rahmen bricht ab")
 	}
+}
+
+// Kritik A-1: Auch nach langer Zeit ohne neues Bild (kein Puffer frei) wird die Plakette am Ende durchsichtig; die
+// Frist des letzten Bilds lässt Verbirg nicht scheitern.
+func TestVerbirgNachLangerPause(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "HDMI-1"}, 2, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	ps := plaketteVon(n)
+	if a.Laufe(2) || a.weg {
+		t.Fatalf("Lauf: weg %v", a.weg)
+	}
+	if g := n.zuletzt(ps); g != [2]uint32{1, 1} {
+		t.Errorf("Plakette am Ende %v, Soll durchsichtig 1×1", g)
+	}
+}
+
+// Kritik A-2: Schließt der Compositor eine Fläche, gibt die Anzeige sofort auf und schließt die Verbindung (der
+// Compositor räumt die Flächen ab); der Lauf wartet trotzdem bis zum Ende.
+func TestVerlorenSchliesstVerbindung(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "HDMI-1", Bereich: image.Rect(100, 100, 700, 500)}, 1, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	r := n.layer([2]uint32{604, 404})
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		n.mu.Lock()
+		n.s.Sende(r, evLayerSurfaceClosed, nil)
+		n.mu.Unlock()
+	}()
+	start := time.Now()
+	if a.Laufe(1) {
+		t.Error("abgebrochen")
+	}
+	if d := time.Since(start); d < time.Second {
+		t.Errorf("Lauf nur %v", d)
+	}
+	if !a.weg {
+		t.Fatal("nicht aufgegeben")
+	}
+	if err := a.v.Sende(wlwire.IDDisplay, wlwire.OpDisplaySync, new(wlwire.Nachricht).U32(99)); err == nil {
+		t.Error("Verbindung nach dem Aufgeben noch offen")
+	}
+}
+
+// Kritik A-3/A-5: Mit freigebendem Compositor wird über die ganze Zeit gezeichnet (Ring gleitet, Zahl wechselt);
+// ohne Viewporter mit ganzzahliger Pufferskala (DP-1 1,25 → 2); am Ende durchsichtig.
+func TestLaufeMitFreigabeOhneViewporter(t *testing.T) {
+	n := starte(t, "wp_viewporter")
+	n.mu.Lock()
+	n.freigeben = true
+	n.mu.Unlock()
+	a, err := Zeige(Ziel{Monitor: "DP-1", Bereich: image.Rect(1000, 500, 1500, 900)}, 2, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	ps := plaketteVon(n)
+	if g := n.zuletzt(ps); a.ganzzahlig != 2 || g != [2]uint32{288, 288} {
+		t.Fatalf("Pufferskala %d, Puffer %v", a.ganzzahlig, g)
+	}
+	a.Laufe(2)
+	n.mu.Lock()
+	bilder := len(n.angehaengt[ps])
+	n.mu.Unlock()
+	if bilder < 20 {
+		t.Errorf("nur %d Bilder in 2 s", bilder)
+	}
+	if g := n.zuletzt(ps); g != [2]uint32{1, 1} {
+		t.Errorf("am Ende %v", g)
+	}
+}
+
+// Kritik A-4: Beim Verschwinden bekommen die Flächen eine leere Eingaberegion (die Plakette fängt den Zeiger nicht
+// mehr); Kritik A-8: ohne Zeiger am Sitz kein get_pointer.
+func TestVerbirgEingabeUndSitzOhneZeiger(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "HDMI-1"}, 1, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	ps := plaketteVon(n)
+	n.mu.Lock()
+	vorher := n.eingabe[ps]
+	n.mu.Unlock()
+	a.Verbirg()
+	n.mu.Lock()
+	nachher := n.eingabe[ps]
+	n.mu.Unlock()
+	if vorher || !nachher {
+		t.Errorf("Eingaberegion der Plakette vorher %v, nachher %v", vorher, nachher)
+	}
+
+	n = starte(t, "")
+	n.mu.Lock()
+	n.ohneZeiger = true
+	n.mu.Unlock()
+	b, err := Zeige(Ziel{Monitor: "HDMI-1"}, 1, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	n.mu.Lock()
+	z := n.zeiger
+	n.mu.Unlock()
+	if z != 0 || b.zeiger != 0 {
+		t.Errorf("get_pointer ohne Zeiger am Sitz (%d)", z)
+	}
+}
+
+func plaketteVon(n *nachbau) uint32 {
+	pl := n.layer([2]uint32{PlaketteDp, PlaketteDp})
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.layerZu[pl]
 }

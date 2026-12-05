@@ -24,8 +24,8 @@
     "name": "DT4 Rand der Tafel übergangen",
     "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\trand := max(mmZuPt(w.RandMM), mmZuPt(float64(v.randMM)))",
-    "neu": "\trand := mmZuPt(w.RandMM)"
+    "alt": "\trand = max(rand, min(mmZuPt(float64(v.randMM)), min(b, h)/4))",
+    "neu": "\trand = max(rand, 0)"
   },
   {
     "name": "DT5 Fit to page wirkt nicht",
@@ -45,8 +45,8 @@
     "name": "DT7 Kanada ohne Letter",
     "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "land == \"US\" || land == \"CA\"",
-    "neu": "land == \"US\""
+    "alt": "\"US\": true, \"CA\": true,",
+    "neu": "\"US\": true,"
   },
   {
     "name": "DT8 ungültiger Rand druckt",

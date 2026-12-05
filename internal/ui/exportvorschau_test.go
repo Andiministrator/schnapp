@@ -110,7 +110,7 @@ func TestExporttafelQualitaetUndGroesse(t *testing.T) {
 	if x.v.qualitaet != 100 || x.qText != "100" || !x.bereit() { // vom geltenden Wert 90 aus: +10
 		t.Errorf("Qualität %d, Text %q", x.v.qualitaet, x.qText)
 	}
-	for n, soll := range map[int]string{999: "999 B", 12_400: "12 KB", 2_345_678: "2.3 MB"} {
+	for n, soll := range map[int]string{999: "999 B", 12_400: "12 kB", 2_345_678: "2.3 MB"} {
 		if got := groesseText(n); got != soll {
 			t.Errorf("%d: %q, Soll %q", n, got, soll)
 		}

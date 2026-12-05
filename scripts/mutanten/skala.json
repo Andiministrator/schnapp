@@ -472,8 +472,8 @@
     "name": "SK80 Tafel überlebt den Wechsel (Kritik B-2)",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\te.gt = groessenTafel{} //",
-    "neu": "\t_ = groessenTafel{} //"
+    "alt": "\te.gt = groessenTafel{}    //",
+    "neu": "\t//"
   },
   {
     "name": "SK81 Apply bei Ruhe schließt still (Kritik B-2)",

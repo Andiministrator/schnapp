@@ -81,8 +81,8 @@ Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Be
    `--screen` mit `pick` (Monitor per Klick), `--repeat` (der gemerkte Bereich) und `--screen=NAME` (der ganze
    Monitor). Nach dem Countdown nimmt Schnapp den Monitor des Ziels **frisch** auf und schneidet den gewählten Bereich
    aus dem neuen Bild; das eingefrorene Bild dient nur der Wahl. Hat sich der Monitor dazwischen geändert (andere
-   Größe oder Skala), endet die Aufnahme mit der Meldung von `--repeat` („The monitor … has changed“), nichts wird
-   abgelegt. `--screen` mit `all`/`pointer` und `--window` haben kein Ziel vor der Aufnahme und warten wie bisher
+   Größe oder Skala), endet die Aufnahme mit Exit 1 und der Meldung „The monitor changed during the countdown. Nothing
+   was captured.“, nichts wird abgelegt (Kritik A-7). `--screen` mit `all`/`pointer` und `--window` haben kein Ziel vor der Aufnahme und warten wie bisher
    vorher mit der Benachrichtigung (Punkt 4, Nachträge 1 und 2).
 2. **Sichtbarer Countdown:** eine eigene Fläche über dem Ziel, `zwlr_layer_shell_v1` auf der Ebene *overlay*,
    verankert am Monitor des Ziels (Ausgang über `wl_output.name`, logische Größe über `zxdg_output_v1`), Exklusivzone
@@ -116,3 +116,19 @@ Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Be
 6. **Strg+N mit Verzögerung:** Weil jetzt zuerst das Overlay kommt, wartet auch eine verzögerte neue Aufnahme aus dem
    Editor, bis das minimierte Fenster ausgeblendet ist (`nachMinimieren`, ADR-0046 Nachtrag 4); nur der Weg ohne Ziel
    (Punkt 1) wartet weiter allein über den Countdown.
+
+## Nachtrag 4 (05.12.2026, Sitzungs-Kritik zu Karte #449, F-1517 bis F-1524)
+1. **Verschwinden mit eigener Frist (A-1):** `Verbirg` setzt eine eigene Schreibfrist; jedes Bild sendet mit einer
+   Frist, die danach aufgehoben wird (`mitFrist`). Vorher konnte die abgelaufene Frist des letzten Bilds das
+   Verschwinden scheitern lassen, und die Plakette stand im Bild.
+2. **Aufgeben heißt schließen (A-2, ergänzt Punkt 5 von Nachtrag 3):** Bei jedem Fehler während des Countdowns
+   (Fläche geschlossen, Schreibfehler, Lesefehler) schließt die Anzeige sofort die Verbindung, der Compositor räumt die
+   Flächen ab; der Lauf wartet ohne Anzeige weiter und hält vor der Aufnahme mindestens 300 ms Abstand zum Schließen.
+3. **Unsichtbar heißt auch klickdurchlässig (A-4):** Beim Verschwinden bekommen beide Flächen eine leere
+   Eingaberegion, damit das Programm darunter im Moment der Aufnahme den Zeiger hat (Hover-Zustände).
+4. **Ausgelassene Bilder** (kein Puffer frei) werden im nächsten Takt nachgeholt (A-5).
+5. **Gesamtfrist des Aufbaus 2 s (A-6)** über alle Rundläufe; danach Rückfall auf die Benachrichtigung.
+6. **Sitz ohne Zeiger (A-8):** `wl_seat.capabilities` wird gelesen, `get_pointer` nur mit Zeiger. Abbruch per Touch
+   gibt es nicht (Grenze); Strg+C im Terminal bleibt, Esc gibt es bewusst nicht (Nachtrag 3 Punkt 3).
+7. **Offen (Karte):** Zeigerform über der Plakette (der Client setzt keine), Lage der Plakette bei Bereichen kleiner
+   als sie (sie deckt dann den ganzen Bereich, ein Klick dort bricht ab), Sichtprobe auf hellem Grund mit Pixelvergleich.

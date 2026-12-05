@@ -117,3 +117,16 @@ Andi nach der Echtprobe: Der Druckdialog von KDE zeigt keine Vorschau. Schnapp z
 4. **Gemerkt** wird die Wahl nur im Fenster (bis zum Schließen), nicht in den Einstellungen.
 5. **Sperren** wie bisher (Punkt 1, Nachtrag 1): Die Tafel öffnet nicht, solange Speichern, Laden, ein Zug, ein Druck
    oder ein Dateidialog läuft; während sie offen ist, sperrt sie wie die übrigen Tafeln.
+
+## Nachtrag 3 (05.12.2026, Sitzungs-Kritik zu Karte #445, F-1525 bis F-1530)
+1. **Keine Änderung hinter der Tafel (B-1):** Solange Druck- oder Exporttafel offen ist, wechselt die Aufnahme nicht
+   (`wechselAnfrage` lehnt ab) und die Antwort eines Lesens der Zwischenablage wartet; ein laufendes Lesen sperrt das
+   Öffnen der Tafeln. Ein Wechsel schließt beide Tafeln (`uebernimm`).
+2. **Eine Größe für Automatic (B-3):** Vorbelegung, Anzeige und Seite richten sich nach dem gerenderten Bild
+   (Ausgabegröße), nicht nach der Effektgröße.
+3. **Rand begrenzen statt löschen (B-4):** Ein unsinniger Rand des Dialogs fällt allein weg; der Rand der Tafel gilt,
+   höchstens ein Viertel der kürzeren Papierseite.
+4. **Papier-Voreinstellung (B-6, löst die Reihenfolge in Nachtrag 2 Punkt 1 ab):** LC_ALL, dann LC_PAPER, dann LANG
+   (POSIX); Letter in US, CA, MX, PH, CL, CO, VE, PR, CR, GT, PA, SV, DO, NI.
+5. **Offen (Karte):** `druckStarten` ist nur noch der Weg der Tests (B-7); höchstens ein Vorschau-Rendern zugleich und
+   die Tafel unter 400 dp Breite (B-9).

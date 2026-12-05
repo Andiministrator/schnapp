@@ -248,8 +248,8 @@ func (e *editor) einfuegenLesen(neu bool, lies func(context.Context) einfuegeErg
 
 // einfuegenAbholen nimmt die Antwort des Lesens an (Ereignisschleife).
 func (e *editor) einfuegenAbholen() {
-	if !e.einf.laeuft {
-		return
+	if !e.einf.laeuft || e.dt.offen || e.ex.offen {
+		return // hinter einer offenen Druck- oder Exporttafel wartet die Antwort (Sitzungs-Kritik B-1)
 	}
 	var r einfuegeErgebnis
 	select {

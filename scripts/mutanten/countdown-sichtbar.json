@@ -166,5 +166,51 @@
     "paket": "./internal/countdown",
     "alt": "math.Round(255 * (0.4 + 0.6*e))",
     "neu": "math.Round(255 * e)"
+  },
+  {
+    "name": "CP15 Verbirg ohne eigene Frist",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t// Eigene Schreibfrist: Die des letzten Bilds kann längst abgelaufen sein (Kritik A-1).\n\tif err := a.v.SetWriteDeadline(time.Now().Add(verschwindenFrist)); err != nil {",
+    "neu": "\t// Eigene Schreibfrist: Die des letzten Bilds kann längst abgelaufen sein (Kritik A-1).\n\tif err := error(nil); err != nil {",
+    "aequivalent": true,
+    "grund": "doppelte Sicherung: mitFrist hebt die Frist jedes Bilds auf, Verbirg setzt zusätzlich eine eigene; erst ohne beide bleibt die Plakette stehen (CP16 zusammen mit CP15 wäre rot, TestVerbirgNachLangerPause)"
+  },
+  {
+    "name": "CP16 Frist des Bilds bleibt stehen",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\terr := senden()\n\tif e := a.v.SetWriteDeadline(time.Time{}); err == nil {",
+    "neu": "\terr := senden()\n\tif e := error(nil); err == nil {",
+    "aequivalent": true,
+    "grund": "doppelte Sicherung mit CP15 (Verbirg setzt eine eigene Frist)"
+  },
+  {
+    "name": "CP17 Aufgeben schließt nicht",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\ta.weg, a.wegSeit = true, time.Now()\n\t_ = a.v.Close()",
+    "neu": "\ta.weg, a.wegSeit = true, time.Now()"
+  },
+  {
+    "name": "CP18 Eingaberegion beim Verschwinden bleibt",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\t{f.surface, opSurfaceSetInputRegion, new(wlwire.Nachricht).U32(region)},\n",
+    "neu": ""
+  },
+  {
+    "name": "CP19 get_pointer ohne Zeiger",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\tif zeigerDa { // ohne Zeiger kein Abbruch per Klick; Strg+C bleibt",
+    "neu": "\tif zeigerDa || true { // ohne Zeiger kein Abbruch per Klick; Strg+C bleibt"
+  },
+  {
+    "name": "CP20 ausgelassenes Bild nicht nachgeholt",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\tif gezeichnet {\n\t\t\t\tletzter = s",
+    "neu": "\t\t\tif gezeichnet || true {\n\t\t\t\tletzter = s"
   }
 ]

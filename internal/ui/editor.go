@@ -460,6 +460,8 @@ type editor struct {
 	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
 	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
 	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
+	// exAuftrag ist der Stand der Exporttafel bis zur Antwort des Dateidialogs (Sitzungs-Kritik B-2); nil: wie bisher.
+	exAuftrag *exportAuftrag
 
 	// Doppelklick erkennen (ADR-0021: Text bearbeiten): Zeit und Ort des letzten Drucks der linken Taste.
 	bildStand    uint64         // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
@@ -1467,6 +1469,8 @@ func (e *editor) exportAbholen() bool {
 
 // exportFertig wertet die Antwort aus: Abbruch tut nichts, Fehler und Erfolg erscheinen in der Fußzeile.
 func (e *editor) exportFertig(r exportErgebnis) {
+	auftrag := e.exAuftrag // Stand der Exporttafel; nach jeder Antwort verbraucht, auch bei Abbruch (Speicher)
+	e.exAuftrag = nil
 	switch {
 	case errors.Is(r.err, portal.ErrAbgebrochen), errors.Is(r.err, context.Canceled):
 		return
@@ -1521,12 +1525,19 @@ func (e *editor) exportFertig(r exportErgebnis) {
 			ueberBudget = true
 		}
 	}
-	opt := export.Optionen{OhneGrenze: e.ohneGrenze}
-	if e.ex.gesetzt {
-		opt.Qualitaet = e.ex.v.qualitaet // gewählte JPEG-Qualität (ADR-0025 Nachtrag 5 Punkt 3)
-	}
+	// Mit Tafel: deren Abzug und Bild (Sitzungs-Kritik B-2), Qualität nur, wenn sie JPEG zeigte (B-5).
+	opt := auftrag.optionen(e.ohneGrenze)
 	schreibeDok := func(d *document.Dokument, f export.Format, w io.Writer) error {
 		return export.SchreibeMit(d, f, w, opt)
+	}
+	if auftrag != nil {
+		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {
+			var b image.Image = auftrag.bild
+			if f == export.SVG {
+				b = nil
+			}
+			return export.Kodiere(auftrag.d, b, f, w, opt)
+		}
 	}
 	schreibe := export.SchreibeAtomar
 	if angehaengt {

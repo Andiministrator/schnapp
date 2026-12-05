@@ -43,6 +43,29 @@ type exportKodiert struct {
 	err   error
 }
 
+// exportAuftrag hält, was die Tafel zeigte, bis der Dateidialog antwortet: geschrieben wird dieser Abzug mit diesem
+// Bild und dieser Wahl (Sitzungs-Kritik B-2, B-5).
+type exportAuftrag struct {
+	d    *document.Dokument
+	bild image.Image
+	v    exportVorgabe
+}
+
+// optionen sind die Optionen des Schreibens: Qualität nur, wenn die Tafel JPEG zeigte.
+func (a *exportAuftrag) optionen(ohneGrenze bool) export.Optionen {
+	o := export.Optionen{OhneGrenze: ohneGrenze}
+	if a != nil && a.v.format == export.JPG {
+		o.Qualitaet = a.v.qualitaet
+	}
+	return o
+}
+
+// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (Wechsel der Aufnahme); ein laufendes Rendern oder Kodieren
+// endet ungelesen.
+func (t *exportTafel) schliesseOhneFokus() {
+	t.offen, t.d, t.vorlage, t.warten, t.kodiert, t.ergebnis, t.laeuft = false, nil, nil, nil, nil, nil, false
+}
+
 // exportTafel ist der Zustand der Tafel „Export“.
 type exportTafel struct {
 	offen   bool
@@ -240,13 +263,13 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 	return r
 }
 
-// groesseText setzt eine Dateigröße in B, KB oder MB (1000er, eine Nachkommastelle ab 10 KB nicht).
+// groesseText setzt eine Dateigröße in B, kB oder MB (Teilung durch 1000; kB ganzzahlig, MB mit einer Nachkommastelle).
 func groesseText(n int) string {
 	switch {
 	case n < 1000:
 		return strconv.Itoa(n) + " B"
 	case n < 1000*1000:
-		return strconv.Itoa((n+500)/1000) + " KB"
+		return strconv.Itoa((n+500)/1000) + " kB"
 	}
 	m := strconv.FormatFloat(float64(n)/1e6, 'f', 1, 64)
 	return strings.Replace(m, ".", i18n.TK("decimal separator", "."), 1) + " MB"

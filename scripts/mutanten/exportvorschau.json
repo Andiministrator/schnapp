@@ -1,0 +1,93 @@
+[
+  {
+    "name": "EV1 Strg+Umschalt+E ohne Tafel",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.exportTafelOeffnen(gtx) // erst die Vorschau (ADR-0025 Nachtrag 5)",
+    "neu": "\t\t\t\te.exportStarten() // erst die Vorschau (ADR-0025 Nachtrag 5)"
+  },
+  {
+    "name": "EV2 alte Kodierung gilt",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "if t.offen && k.gen == t.gen {",
+    "neu": "if t.offen {"
+  },
+  {
+    "name": "EV3 Format nicht im Dialog",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tAktuell: int(format),",
+    "neu": "\t\tAktuell: 0,"
+  },
+  {
+    "name": "EV4 Qualität auch ohne JPEG",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a != nil && a.v.format == export.JPG {",
+    "neu": "\tif a != nil {"
+  },
+  {
+    "name": "EV5 ungültige Qualität exportiert",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "(t.v.format != export.JPG || t.qGueltig())",
+    "neu": "(t.v.format != export.JPG || true)"
+  },
+  {
+    "name": "EV6 Tafel sperrt den Wechsel nicht",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.dt.offen || e.ex.offen:\n\t\treturn false // hinter",
+    "neu": "\tcase false:\n\t\treturn false // hinter"
+  },
+  {
+    "name": "EV7 Einfügen hinter der Tafel",
+    "datei": "internal/ui/einfuegen.go",
+    "paket": "./internal/ui",
+    "alt": "if !e.einf.laeuft || e.dt.offen || e.ex.offen {",
+    "neu": "if !e.einf.laeuft {"
+  },
+  {
+    "name": "EV8 Export schreibt den Stand des Fensters",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tif auftrag != nil {\n\t\tschreibeDok = func(_ *document.Dokument",
+    "neu": "\tif false && auftrag != nil {\n\t\tschreibeDok = func(_ *document.Dokument"
+  },
+  {
+    "name": "EV9 Exporttafel trotz Einfügen",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.Zieht() || e.wechsel.laedt || e.s.SpeichernLaeuft() || e.einf.laeuft:",
+    "neu": "e.s.Zieht() || e.wechsel.laedt:"
+  },
+  {
+    "name": "EV10 Wahl wird nicht gemerkt",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !t.gesetzt {\n\t\tt.v = exportVorgabe{",
+    "neu": "\tif true {\n\t\tt.v = exportVorgabe{"
+  },
+  {
+    "name": "EV11 Druck trotz Einfügen",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.SpeichernLaeuft() || e.einf.laeuft:",
+    "neu": "e.s.SpeichernLaeuft():"
+  },
+  {
+    "name": "EV12 Rand fällt weg statt begrenzt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\trand = max(rand, min(mmZuPt(float64(v.randMM)), min(b, h)/4))",
+    "neu": "\trand = max(rand, mmZuPt(float64(v.randMM)))\n\tif 2*rand >= min(b, h) {\n\t\trand = 0\n\t}"
+  },
+  {
+    "name": "EV13 LC_PAPER vor LC_ALL",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "[]string{\"LC_ALL\", \"LC_PAPER\", \"LANG\"}",
+    "neu": "[]string{\"LC_PAPER\", \"LC_ALL\", \"LANG\"}"
+  }
+]

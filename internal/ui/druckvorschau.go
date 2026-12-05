@@ -317,7 +317,7 @@ func (e *editor) zeichneDruckTafel(gtx layout.Context) {
 	aus := druckAusrichtungName(t.v.ausrichtung)
 	if t.v.ausrichtung == druckAuto {
 		quer := druckAusrichtungName(druckHoch)
-		if t.v.quer(t.gr) {
+		if t.v.quer(t.bildPx()) {
 			quer = druckAusrichtungName(druckQuer)
 		}
 		aus = fmt.Sprintf(i18n.T("Automatic (%s)"), quer)
