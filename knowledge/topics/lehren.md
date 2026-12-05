@@ -2292,3 +2292,18 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint 14, Karten #451, #448, #446,
   lehnt jeden unerlaubten Sprung ab (Kritik orch3 B-1, gepusht und erst im nächsten Lauf bemerkt). Übernommene
   Testvorschläge vor dem Commit umbauen: kein Skip, feste Lage statt aus dem Prüfling abgeleitet, und den vollen Lauf
   mit `testsprung` fahren, nicht nur die Pakete. Ebenso Tests, die nur loggen: Sie gehören erst mit Sollwert ins Repo.
+
+## CI zwei Tage rot, Sprint-Abschluss 14 (05.12.2026, F-1481 bis F-1490)
+
+- **„Lokal grün“ ist nicht „CI grün“ — den Lauf ansehen, nicht annehmen.** Die CI war vom 03.12. bis 05.12. über rund 60
+  Pushes rot; Übergaben und Commits meldeten „CI wieder grün“, gemeint war der lokale Lauf. Nach jedem Push den Lauf
+  abfragen: `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/runs?head_sha=<SHA>"
+  | jq -r '.workflow_runs[0].conclusion'` (öffentlich, ohne Anmeldung). Das Protokoll selbst gibt die API nur mit
+  Anmeldung heraus (403); die Jobs mit dem scheiternden Schritt schon (`…/runs/<id>/jobs`).
+- **Der Runner hat keine GPU: Headless-Tests laufen dort auf llvmpipe.** Lokal nachstellen mit
+  `LIBGL_ALWAYS_SOFTWARE=1` (dazu `taskset -c 0-3` für die 4 Kerne des Runners). llvmpipe mischt eine Stufe anders
+  (235 statt 236): Pixelvergleiche auf exakte Farben brauchen eine Toleranz (F-1489,
+  `TestGriffQuadrateGedrehtGezeichnet`). Leeres HOME, C-Sprache, fehlende Systemschriften waren es nicht.
+- **Doppeln und Einfügen sind auch Verschiebungen.** Die Regel `MinSichtbar` hielten Verschieben, Griffe, Drehen,
+  Setter, Ausrichten — Doppeln und das Weiterrücken beim Einfügen nicht (F-1482). Wer eine neue Handlung baut, die Lagen
+  ändert, prüft sie gegen `sichtbarIn`; die Liste der Wege steht in `internal/canvas/sichtbar.go`.
