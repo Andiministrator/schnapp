@@ -7,7 +7,9 @@ import (
 	"image/color"
 	"testing"
 
+	"gioui.org/app"
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -262,4 +264,113 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return s
+}
+
+// Kritik B-1: Ein offener Zuschnittrahmen wird beim Öffnen der Tafel übernommen; sie rechnet mit dem Stand, den sie
+// zeigt (ADR-0059 Nachtrag 7 Punkt 1).
+func TestGroessentafelUebernimmtOffenenRahmen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.s.SetzeWerkzeug(canvas.WerkzeugZuschneiden)
+	l.setle()
+	l.zug(image.Pt(4, 4), image.Pt(24, 20))
+	if !l.e.s.RahmenOffen() {
+		t.Fatal("Vorbedingung: kein offener Rahmen")
+	}
+	l.e.fuehreAus(l.gtx(), aktBildgroesse, true)
+	l.setle()
+	if l.e.s.RahmenOffen() || l.e.gt.bild.Grund != l.e.s.D.EffektGroesse() || l.e.s.D.Groesse() == image.Pt(40, 30) {
+		t.Fatalf("offen %v, Grund %v, Ansicht %v", l.e.s.RahmenOffen(), l.e.gt.bild.Grund, l.e.s.D.Groesse())
+	}
+	l.tippe(itoa(l.e.s.D.Groesse().X * 2))
+	l.taste(key.NameReturn, 0)
+	if a := l.e.s.D.AusgabeGroesse(); a.X != l.e.s.D.Groesse().X*2 {
+		t.Errorf("Ausgabe %v bei Ansicht %v", a, l.e.s.D.Groesse())
+	}
+}
+
+// Kritik B-2: Der Wechsel der Aufnahme schließt die Tafel; bei ruhender Sitzung bleibt sie mit ihrer Eingabe offen.
+func TestGroessentafelWechselUndRuhe(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.fuehreAus(l.gtx(), aktBildgroesse, true)
+	l.setle()
+	l.tippe("20")
+	l.e.uebernimm(Geoeffnet{Titel: "neu.png", Dokument: freiTestDokument(t), Rettung: &leistenRettung{}})
+	l.setle()
+	if l.e.gt.offen || l.e.tafelOffen() {
+		t.Fatal("Tafel nach dem Wechsel offen")
+	}
+	l.e.fuehreAus(l.gtx(), aktBildgroesse, true)
+	l.setle()
+	l.tippe("20")
+	l.e.s.SetzeRuhe(true)
+	l.taste(key.NameReturn, 0)
+	if !l.e.gt.offen || l.e.gt.feldText(gfBreite) != "20" || !l.e.s.D.Skala().Eins() {
+		t.Errorf("ruhend: offen %v, Breite %q, Skala %v", l.e.gt.offen, l.e.gt.feldText(gfBreite), l.e.s.D.Skala())
+	}
+	l.e.s.SetzeRuhe(false)
+}
+
+// Kritik B-4: ↑/↓ am Prozentfeld gehen von den Millionsteln aus, nicht von den gerundeten Hundertsteln.
+func TestGroessentafelSchrittMillionstel(t *testing.T) {
+	gt := groessenTafel{art: gtBild, bild: canvas.Bildgroesse{Grund: image.Pt(4000, 3000)}, ziel: gzProzent}
+	for _, f := range []struct{ m, d, soll int }{{670_049, -1, 67}, {669_951, 1, 67}, {670_000, 1, 68}, {665_000, -10, 57}} {
+		gt.bild.Skala = document.SkalaMillionstel(f.m)
+		gt.schritt(f.d)
+		if p, ganz := gt.bild.Skala.Ganz(); !ganz || p != f.soll {
+			t.Errorf("%d Millionstel %+d: %s %%, erwartet %d", f.m, f.d, gt.bild.Skala.Text(), f.soll)
+		}
+	}
+}
+
+// Weggeschnittene Seite ohne Feld, Kette aus bei ungleichem Rand, Farbe aus der Datei wählbar, zu großer Rand rot.
+func TestRandtafelVorbelegung(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.SetzeZuschnitt(image.Rect(5, -10, 50, 30)); err != nil { // links weggeschnitten, oben 10, rechts 10
+		t.Fatal(err)
+	}
+	if err := l.e.s.D.SetzeLeinwand(color.NRGBA{R: 1, G: 2, B: 3, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.fuehreAus(l.gtx(), aktRandDialog, true)
+	l.setle()
+	gt := &l.e.gt
+	if gt.frei[canvas.SeiteLinks] || gt.kette || len(gt.farben) != 4 || gt.farbe != gt.farben[3] {
+		t.Fatalf("frei %v, Kette %v, Farben %v (%v)", gt.frei, gt.kette, gt.farben, gt.farbe)
+	}
+	for _, z := range gt.ziele() {
+		if z == gzSeite+canvas.SeiteLinks {
+			t.Error("weggeschnittene Seite in der Tab-Folge")
+		}
+	}
+	if !gt.rahmen.ziel[gzSeite+canvas.SeiteLinks].Empty() {
+		t.Error("weggeschnittene Seite mit Feld")
+	}
+	if gt.rand[canvas.SeiteOben] != 10 || gt.rand[canvas.SeiteRechts] != 10 || gt.rand[canvas.SeiteUnten] != 0 {
+		t.Errorf("Vorbelegung %v", gt.rand)
+	}
+}
+
+// Ziehen über die Schwelle am Feld Bild öffnet die Liste nicht (es gibt das Bild weiter); Begrenzt nennt der Fuß.
+func TestFeldBildZiehenOeffnetNichts(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	alt := starteZiehen
+	starteZiehen = func(*app.Window, app.DragSource) error { return app.ErrDragUnsupported }
+	t.Cleanup(func() { starteZiehen = alt })
+	r := l.e.fussFeldRahmen[canvas.FeldBild]
+	a := mitte(r)
+	l.maus(pointer.Move, a, 0)
+	l.setle()
+	l.maus(pointer.Press, a, pointer.ButtonPrimary)
+	l.setle()
+	l.maus(pointer.Move, a.Add(image.Pt(0, -60)), pointer.ButtonPrimary) // Gio macht daraus Drag
+	l.setle()
+	l.maus(pointer.Release, a.Add(image.Pt(0, -60)), 0)
+	l.setle()
+	if l.e.menue.offen && l.e.menue.welches == listeGroessen {
+		t.Error("Ziehen öffnet die Liste")
+	}
+	gt := groessenTafel{art: gtBild, bild: canvas.Bildgroesse{Grund: image.Pt(30000, 100), Skala: document.SkalaProzent(400)}}
+	if s, fehler := gt.fussText(l.e.s); s == "" || fehler {
+		t.Errorf("begrenzt: %q %v", s, fehler)
+	}
 }

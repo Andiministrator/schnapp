@@ -41,10 +41,13 @@ func SkalaProzent(p int) Skala { return skalaAus(p * skalaProzent) }
 // SkalaMillionstel ist die Skala von m Millionsteln (1 000 000 = 100 %).
 func SkalaMillionstel(m int) Skala { return skalaAus(m) }
 
-// skalaAus speichert 100 % als Nullwert.
+// skalaAus speichert 100 % als Nullwert. Null und Negatives werden ungültig (−1), nie zum Nullwert 100 % (Kritik B-5).
 func skalaAus(m int) Skala {
-	if m == skalaEins {
+	switch {
+	case m == skalaEins:
 		return Skala{}
+	case m <= 0:
+		return Skala{m: -1}
 	}
 	return Skala{m: m}
 }
@@ -79,6 +82,9 @@ func (s Skala) Gueltig() bool {
 // §7.5).
 func (s Skala) Text() string {
 	m := s.Millionstel()
+	if m < 0 {
+		return "0" // ungültig (skalaAus)
+	}
 	t := strconv.Itoa(m / skalaProzent)
 	if r := m % skalaProzent; r != 0 {
 		t += "." + strings.TrimRight(fmt.Sprintf("%0*d", SkalaStellen, r), "0")
@@ -190,8 +196,8 @@ func AusgabeGroesseVon(g image.Point, s Skala) image.Point {
 // SkalaFuer ist die Skala, mit der die Ausgabe einer Größe g in einer Achse genau w Pixel misst (senkrecht: die Höhe,
 // sonst die Breite; ADR-0059 Nachtrag 6 Punkt 2). Unter allen passenden Millionsteln gilt die mit den wenigsten
 // Nachkommastellen in Prozent, bei der auch die andere Achse dem Seitenverhältnis folgt (gerundet w · andere / g);
-// davon die nächste an w/g. ok = false, wenn g oder w nicht positiv oder über MaxSeite ist. Die Grenzen
-// MinSkala/MaxSkala und die Begrenzung der Ausgabe prüft der Aufrufer.
+// davon die nächste an w/g. Nur Skalen von MinSkala bis MaxSkala kommen in Frage. ok = false, wenn g oder w nicht
+// positiv oder über MaxSeite ist oder keine erlaubte Skala w trifft. Die Begrenzung der Ausgabe prüft der Aufrufer.
 func SkalaFuer(g image.Point, w int, senkrecht bool) (Skala, bool) {
 	l, a := g.X, g.Y
 	if senkrecht {
@@ -206,8 +212,11 @@ func SkalaFuer(g image.Point, w int, senkrecht bool) (Skala, bool) {
 	if w == 1 { // skaliereAchse hebt alles unter 1 auf 1
 		lo = 1
 	}
+	// Nur erlaubte Skalen (ADR-0059 Nachtrag 7 Punkt 3, Kritik B-3): sonst wiche die Suche an der unteren Grenze auf
+	// 9,99 % aus, obwohl 10 % die Breite trifft.
+	lo, hi = max(lo, MinSkala*skalaProzent), min(hi, MaxSkala*skalaProzent)
 	if lo > hi {
-		return Skala{}, false // kann nach der Breite der Menge (≥ 30) nicht eintreten
+		return Skala{}, false // außerhalb der Grenzen
 	}
 	genau := float64(w) * skalaEins / float64(l)
 	soll := max(1, (w*a*2+l)/(2*l)) // andere Achse nach dem Seitenverhältnis, Halbe aufwärts

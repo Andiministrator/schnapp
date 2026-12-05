@@ -394,9 +394,10 @@ func (t *groessenTafel) schritt(d int) {
 		t.bild.MitHoehe(t.bild.Ausgabe().Y + d)
 	case gzProzent, gzRegler:
 		// auf das nächste ganze Prozent in der Richtung (66,65 → 67 bzw. 66)
-		p := t.bild.Hundertstel()
-		g := p / 100
-		if p%100 != 0 && d < 0 {
+		// aus den Millionsteln, nicht den gerundeten Hundertsteln: 67,0049 % ↓ ist 67 % (Kritik B-4)
+		m := t.bild.Skala.Millionstel()
+		g := m / 10_000
+		if m%10_000 != 0 && d < 0 {
 			g++
 		}
 		t.bild.MitHundertstel(min(document.MaxSkala, max(document.MinSkala, g+d)) * 100)

@@ -35,6 +35,12 @@ const (
 
 // groessenOeffnen öffnet die Tafel der Art a; der Fokus geht an sie.
 func (e *editor) groessenOeffnen(gtx layout.Context, a gtArt) {
+	// Ein offener Zuschnitt- oder Stauchrahmen gilt vor dem Öffnen: Die Tafel rechnet mit dem Stand, den sie zeigt
+	// (ADR-0059 Nachtrag 7 Punkt 1, Kritik B-1).
+	if e.s.RahmenUebernehmen() {
+		e.bildNeu()
+		e.meldeAnsicht()
+	}
 	if a == gtBild {
 		e.gt.oeffneBild(e.s)
 	} else {
@@ -58,7 +64,12 @@ func (e *editor) groessenAnwenden(gtx layout.Context) {
 	if !t.okAn(e.s) {
 		return
 	}
-	art := t.art
+	if e.s.Zieht() || e.s.SpeichernLaeuft() || e.s.Ruht() {
+		// Bearbeiten ruht: Die Tafel bleibt offen, die Eingabe geht nicht verloren (Kritik B-2).
+		e.meldeNebenbei(i18n.T("Please wait a moment, then try again."), false)
+		return
+	}
+	art, groesseVor := t.art, e.s.D.Groesse()
 	geaendert := t.anwenden(e.s)
 	e.groessenSchliessen(gtx)
 	if !geaendert {
@@ -69,8 +80,11 @@ func (e *editor) groessenAnwenden(gtx layout.Context) {
 		return
 	}
 	e.bildNeu()
-	g := e.s.D.Groesse()
-	e.melde(fmt.Sprintf(i18n.T("Canvas size %d × %d px"), g.X, g.Y), false)
+	if g := e.s.D.Groesse(); g != groesseVor {
+		e.melde(fmt.Sprintf(i18n.T("Canvas size %d × %d px"), g.X, g.Y), false)
+	} else {
+		e.melde(leinwandMeldung(e.s.D.Leinwand()), false) // nur die Farbe (Kritik B-6)
+	}
 	e.meldeAnsicht() // Beschriftungen in einem weggenommenen Rand (F-1483)
 }
 
@@ -251,7 +265,7 @@ func (e *editor) zeichneGroessen(gtx layout.Context) {
 		r := image.Rect(feldX, y, feldX+feldB, y+zeile)
 		paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
 		rc := farbeLinie
-		if t.felder[f].fehler {
+		if t.felder[f].fehler || f >= gfSeite && !e.s.RandMoeglich(t.rand) { // zu großer Rand: alle Seiten rot (B-6)
 			rc = farbeRot
 		}
 		paint.FillShape(gtx.Ops, rc, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(dp(1))}.Op())

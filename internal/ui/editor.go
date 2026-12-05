@@ -3576,6 +3576,9 @@ func (e *editor) hinweis() string {
 		return e.seite.ff.hinweis
 	}
 	if e.seite.fw.pipHinweis && !e.s.PipetteLaeuft() { // Pipette mit Fokus oder Zeiger: auch Umschalt+Klick (ADR-0054, F-1139)
+		if e.bfarbe.ohne { // ohne KWins Farbwähler nimmt der Klick aus dem Bild (ADR-0054 Nachtrag 2 Punkt 3)
+			return i18n.T("Pick a color from the image.")
+		}
 		return pipettenHinweis()
 	}
 	if e.pfeilform.hinweis != "" { // Feld der Spitze am Anfang oder Ende (ADR-0021 Nachtrag 20)

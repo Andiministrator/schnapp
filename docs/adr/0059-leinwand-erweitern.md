@@ -283,3 +283,19 @@ usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 
 8. **Umsetzung:** Logik ohne Gio in `internal/canvas/groesse_dialog.go` (Entwürfe `BildgroesseEntwurf`,
    `RandEntwurf`), Felder und Tasten in `internal/ui/groessentafel_logik.go`, Zeichnen in
    `internal/ui/groessentafel.go`; die Tafel hält wie die Einstellungen den Fokus selbst und läuft vor `tasten`.
+
+## Nachtrag 7 (05.12.2026): Kritik 447dfab0 (Fable; F-1496 bis F-1503)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Offener Rahmen** (F-1496): Ein offener Zuschnitt- oder Stauchrahmen wird beim Öffnen der Größentafel übernommen
+   (`groessenOeffnen`), nicht erst beim Anwenden; die Tafel rechnet mit dem Stand, den sie zeigt.
+2. **Wechsel und Ruhe** (F-1497): `uebernimm` schließt die Tafel. Ruht das Bearbeiten (Speichern, Laden, Zug), bleibt
+   die Tafel bei „Apply“ mit ihrer Eingabe offen und die Fußzeile bittet zu warten.
+3. **Grenzbreiten** (F-1498): `SkalaFuer` sucht nur zwischen 10 und 400 %; trifft dort keine Skala die Länge, ist das
+   Ergebnis ungültig. Die kleinste und die größte erlaubte Breite sind damit immer erreichbar.
+4. **Kleinere Punkte** (F-1499 bis F-1501): ↑/↓ am Prozentfeld runden aus den Millionsteln; null und negative Skalen
+   sind ungültig statt 100 %; ein zu großer Rand färbt die Seitenfelder rot; nur eine geänderte Farbe meldet die
+   Farbe statt „Canvas size“. Die Rechnungen heißen im Code `canvas.Bildgroesse` und `canvas.RandStand` (Punkt 8 von
+   Nachtrag 6 nannte Arbeitsnamen).
+5. **64 Bit** (F-1503, akzeptiert): Die Skala-Rechnung braucht ein 64-Bit-`int`; Schnapp baut nur für amd64/arm64.

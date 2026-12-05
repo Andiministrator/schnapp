@@ -1435,7 +1435,7 @@ msgctxt "shadow"
 msgid "Softness"
 msgstr ""
 
-#: internal/ui/bildschirmfarbe.go
+#: internal/ui/bildschirmfarbe.go internal/ui/groessentafel.go
 msgid "Please wait a moment, then try again."
 msgstr ""
 
@@ -1808,6 +1808,10 @@ msgstr[1] ""
 
 #: internal/ui/editor.go
 msgid "File dialog is open."
+msgstr ""
+
+#: internal/ui/editor.go
+msgid "Pick a color from the image."
 msgstr ""
 
 #: internal/ui/editor.go

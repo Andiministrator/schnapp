@@ -188,3 +188,16 @@ func TestSkalaGenauLesen(t *testing.T) {
 		t.Errorf("ganze Prozent Version %d", v)
 	}
 }
+
+// Die Rettungsangaben tragen eine Skala mit Nachkommastellen (Version 14) unverändert (Kritik B-7).
+func TestSkalaGenauInAngaben(t *testing.T) {
+	d := beispielDok(t, 64, 48)
+	sk := document.SkalaMillionstel(666_700)
+	if err := d.SetzeSkala(sk); err != nil {
+		t.Fatal(err)
+	}
+	a, err := LeseAngaben(bytes.NewReader(AngabenSVG(d)))
+	if err != nil || a.Skala != sk {
+		t.Fatalf("Angaben %v, %v", a.Skala, err)
+	}
+}

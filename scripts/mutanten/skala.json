@@ -17,8 +17,8 @@
     "name": "SK3 100 nicht Nullwert",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "\tif m == skalaEins {\n\t\treturn Skala{}\n\t}\n\treturn Skala{m: m}",
-    "neu": "\treturn Skala{m: m}"
+    "alt": "\tcase m == skalaEins:\n\t\treturn Skala{}\n",
+    "neu": ""
   },
   {
     "name": "SK4 gleiche Skala ist ein Schritt",
@@ -444,8 +444,8 @@
     "name": "SK74 Enter trotz Fehler",
     "datei": "internal/ui/groessentafel.go",
     "paket": "./internal/ui",
-    "alt": "\tif !t.okAn(e.s) {\n\t\treturn\n\t}\n\tart := t.art",
-    "neu": "\tart := t.art"
+    "alt": "\tif !t.okAn(e.s) {\n\t\treturn\n\t}\n\tif e.s.Zieht()",
+    "neu": "\tif e.s.Zieht()"
   },
   {
     "name": "SK75 Tasten hinter der Größentafel",
@@ -474,5 +474,47 @@
     "paket": "./internal/ui",
     "alt": "case (r == '.' || r == ',') && f == gfProzent",
     "neu": "case r == '.' && f == gfProzent"
+  },
+  {
+    "name": "SK79 offener Rahmen nicht übernommen (Kritik B-1)",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.RahmenUebernehmen() {\n\t\te.bildNeu()\n\t\te.meldeAnsicht()\n\t}\n\tif a == gtBild {",
+    "neu": "\tif a == gtBild {"
+  },
+  {
+    "name": "SK80 Tafel überlebt den Wechsel (Kritik B-2)",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "\te.gt = groessenTafel{} //",
+    "neu": "\t_ = groessenTafel{} //"
+  },
+  {
+    "name": "SK81 Apply bei Ruhe schließt still (Kritik B-2)",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.Zieht() || e.s.SpeichernLaeuft() || e.s.Ruht() {\n\t\t// Bearbeiten ruht",
+    "neu": "\tif false {\n\t\t// Bearbeiten ruht"
+  },
+  {
+    "name": "SK82 SkalaFuer ohne Grenzen (Kritik B-3)",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tlo, hi = max(lo, MinSkala*skalaProzent), min(hi, MaxSkala*skalaProzent)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "SK83 Schritt aus Hundertsteln (Kritik B-4)",
+    "datei": "internal/ui/groessentafel_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tm := t.bild.Skala.Millionstel()\n",
+    "neu": "\t\tm := t.bild.Hundertstel() * 100\n"
+  },
+  {
+    "name": "SK84 Null wird 100 % (Kritik B-5)",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tcase m <= 0:\n\t\treturn Skala{m: -1}\n",
+    "neu": ""
   }
 ]

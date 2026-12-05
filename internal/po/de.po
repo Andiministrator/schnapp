@@ -3344,3 +3344,6 @@ msgstr "Leinwandgröße %d × %d px"
 
 msgid "Apply"
 msgstr "Übernehmen"
+
+msgid "Pick a color from the image."
+msgstr "Farbe aus dem Bild aufnehmen."

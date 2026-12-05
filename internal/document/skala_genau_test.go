@@ -58,7 +58,7 @@ func TestSkalaText(t *testing.T) {
 // Werten gilt einer mit den wenigsten Nachkommastellen (zufällige Größen, fester Samen).
 func TestSkalaFuerTrifftGenau(t *testing.T) {
 	r := rand.New(rand.NewPCG(4, 75))
-	for range 20000 {
+	for range 3000 {
 		g := image.Pt(1+r.IntN(MaxSeite), 1+r.IntN(MaxSeite))
 		if r.IntN(3) == 0 {
 			g = image.Pt(1+r.IntN(5000), 1+r.IntN(5000))
@@ -70,10 +70,25 @@ func TestSkalaFuerTrifftGenau(t *testing.T) {
 		}
 		w := 1 + r.IntN(min(MaxSeite, 4*l))
 		s, ok := SkalaFuer(g, w, senkrecht)
+		unten, oben := skaliereAchse(l, MinSkala*skalaProzent), skaliereAchse(l, MaxSkala*skalaProzent)
 		if !ok {
-			t.Fatalf("%v → %d: keine Skala", g, w)
+			if w >= unten && w <= oben {
+				t.Fatalf("%v → %d (senkrecht %v): keine Skala, obwohl %d bis %d erlaubt", g, w, senkrecht, unten, oben)
+			}
+			continue
+		}
+		if !s.Gueltig() {
+			t.Fatalf("%v → %d: ungültige Skala %s", g, w, s.Text())
 		}
 		m := s.Millionstel()
+		// Wenigste Nachkommastellen (Kritik B-7): keine erlaubte Skala mit weniger Stellen trifft beide Achsen.
+		for schritt := skalaProzent; schritt > 1 && m%schritt != 0; schritt /= 10 {
+			for k := MinSkala * skalaProzent / schritt; k*schritt <= MaxSkala*skalaProzent; k++ {
+				if skaliereAchse(l, k*schritt) == w && skaliereAchse(a, k*schritt) == max(1, (w*a*2+l)/(2*l)) {
+					t.Fatalf("%v → %d: %s %%, aber %d Millionstel hat weniger Stellen", g, w, s.Text(), k*schritt)
+				}
+			}
+		}
 		if got := skaliereAchse(l, m); got != w {
 			t.Fatalf("%v → %d (senkrecht %v): %s %% gibt %d", g, w, senkrecht, s.Text(), got)
 		}
@@ -127,5 +142,33 @@ func TestSkalaGenauImDokument(t *testing.T) {
 	}
 	if err := d.SetzeSkala(SkalaMillionstel(4_000_001)); err == nil {
 		t.Error("400,0001 % angenommen")
+	}
+}
+
+// Die kleinste und die größte erlaubte Breite werden getroffen, auch wenn 10 % bzw. 400 % die andere Achse verfehlen
+// (Kritik B-3: 7053×7316 → 705 px wich auf 9,99 % aus).
+func TestSkalaFuerGrenzbreiten(t *testing.T) {
+	for _, g := range []image.Point{{7053, 7316}, {2263, 4928}, {1034, 3480}, {40, 30}, {3, 7}} {
+		for _, p := range []int{MinSkala, MaxSkala} {
+			w := skaliereAchse(g.X, p*skalaProzent)
+			s, ok := SkalaFuer(g, w, false)
+			if !ok || !s.Gueltig() || skaliereAchse(g.X, s.Millionstel()) != w {
+				t.Errorf("%v → %d (%d %%): %s %v", g, w, p, s.Text(), ok)
+			}
+		}
+	}
+}
+
+// Null und Negatives sind nie 100 % (Kritik B-5).
+func TestSkalaNullUngueltig(t *testing.T) {
+	for _, s := range []Skala{SkalaProzent(0), SkalaMillionstel(0), SkalaMillionstel(-5)} {
+		if s.Gueltig() || s.Eins() {
+			t.Errorf("%v gültig %v, eins %v", s, s.Gueltig(), s.Eins())
+		}
+	}
+	for _, txt := range []string{"0", "000", "0.0"} {
+		if s, ok := SkalaAusText(txt, false); ok && s.Gueltig() {
+			t.Errorf("%q gilt als %s", txt, s.Text())
+		}
 	}
 }

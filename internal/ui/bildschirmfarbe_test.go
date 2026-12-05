@@ -145,6 +145,11 @@ func TestPipetteOhneKWinFarbwahl(t *testing.T) {
 			aufrufe.Load())
 	}
 	l.e.s.BeendePipette()
+	l.maus(pointer.Move, p, 0)
+	l.setle()
+	if h := l.e.hinweis(); h != "Pick a color from the image." {
+		t.Errorf("Hinweis ohne Farbwähler %q", h)
+	}
 	// Das Kürzel fragt KWin weiter und meldet den Fehler.
 	l.taste("P", key.ModShortcut|key.ModShift)
 	tor <- struct{}{}
