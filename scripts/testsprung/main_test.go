@@ -136,10 +136,10 @@ func TestAnnotationenFuerFehlschlag(t *testing.T) {
 	if len(zeilen) != 2 {
 		t.Fatalf("%d Annotationen, erwartet 2:\n%s", len(zeilen), b.String())
 	}
-	if want := "::error title=FAIL TestRot::x/a%0A    a_test.go%3A3%3A 50%25 falsch%2C a%3A b%0A"; zeilen[0] != want {
+	if want := "::error title=FAIL TestRot::x/a%0A    a_test.go:3: 50%25 falsch, a: b%0A"; zeilen[0] != want {
 		t.Errorf("Annotation\n%q\nerwartet\n%q", zeilen[0], want)
 	}
-	if !strings.HasPrefix(zeilen[1], "::error title=SKIP unerlaubt TestWeg::x/a%3A ") {
+	if !strings.HasPrefix(zeilen[1], "::error title=SKIP unerlaubt TestWeg::x/a: ") {
 		t.Errorf("Sprung-Annotation %q", zeilen[1])
 	}
 }

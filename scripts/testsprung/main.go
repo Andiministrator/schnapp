@@ -222,7 +222,7 @@ func annotationen(w io.Writer, erg ergebnis) {
 		if len(text) > annotationGrenze {
 			text = text[:annotationGrenze] + " …"
 		}
-		fmt.Fprintf(w, "::error title=%s::%s\n", annotationWert(titel), annotationWert(text))
+		fmt.Fprintf(w, "::error title=%s::%s\n", annotationTitel(titel), annotationWert(text))
 	}
 	for _, f := range erg.fehlschlaege {
 		melde("FAIL "+f.test, f.paket+"\n"+f.text)
@@ -240,12 +240,16 @@ func annotationen(w io.Writer, erg ergebnis) {
 	}
 }
 
-// annotationWert maskiert %, CR, LF und (im Titel) Doppelpunkt und Komma, wie GitHub Actions es für Workflow-Befehle
-// verlangt.
+// annotationWert maskiert %, CR und LF im Text eines Workflow-Befehls von GitHub Actions.
 func annotationWert(s string) string {
 	s = strings.ReplaceAll(s, "%", "%25")
 	s = strings.ReplaceAll(s, "\r", "%0D")
-	s = strings.ReplaceAll(s, "\n", "%0A")
+	return strings.ReplaceAll(s, "\n", "%0A")
+}
+
+// annotationTitel maskiert wie annotationWert, dazu Doppelpunkt und Komma (Eigenschaften eines Workflow-Befehls).
+func annotationTitel(s string) string {
+	s = annotationWert(s)
 	s = strings.ReplaceAll(s, ":", "%3A")
 	return strings.ReplaceAll(s, ",", "%2C")
 }

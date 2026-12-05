@@ -134,10 +134,13 @@ func vergleicheDrehungExport(t *testing.T, rsvg string, mitNaht bool) {
 	for _, o := range alle {
 		switch v := o.(type) {
 		case document.Text: // je Zeile Ober- bis Unterlänge über den Vorschub, 2 px weiter
+			// rsvg setzt die Glyphen mit der Ersatzschrift von fontconfig (Go fehlt meist): auf Ubuntu DejaVu Sans,
+			// rund ein Viertel breiter als Go (F-1489). Deshalb je Seite ein Viertel des Vorschubs mehr.
 			for _, z := range v.Zeilen() {
+				mehr := 0.25*z.Vorschub + 2
 				ausnahmen = append(ausnahmen, aus{dr: document.DrehungVon(v), r: document.Rechteck{
-					Min: document.Pt(z.X-2, z.Grundlinie-1.1*v.Schriftgrad),
-					Max: document.Pt(z.X+z.Vorschub+2, z.Grundlinie+0.35*v.Schriftgrad)}})
+					Min: document.Pt(z.X-mehr, z.Grundlinie-1.1*v.Schriftgrad),
+					Max: document.Pt(z.X+z.Vorschub+mehr, z.Grundlinie+0.35*v.Schriftgrad)}})
 			}
 		case document.Nummer:
 			n := v

@@ -97,23 +97,33 @@ func TestNachpruefungUeberlagerungZweiterRechtsklickZeile(t *testing.T) {
 	roll := image.Pt(0, l.e.seite.roll.rollen)
 	zs := l.e.ebenen.zeilen
 	bild := image.Pt(zs[len(zs)-1].rahmen.Min.X+2, mitte(zs[len(zs)-1].rahmen).Y).Sub(roll)
-	text := image.Pt(zs[0].rahmen.Max.X-3, mitte(zs[0].rahmen).Y).Sub(roll)
 	l.rechtsklick(bild)
 	if !l.e.menue.offen || l.e.kontext.objekt {
 		t.Fatalf("Vorlauf: offen %v objekt %v", l.e.menue.offen, l.e.kontext.objekt)
 	}
-	for i, r := range l.e.menue.rahmen {
-		if text.In(r) {
-			t.Skipf("Zeile liegt unter dem Menü (Eintrag %d)", i)
+	// Eine Objektzeile, die das Menü nicht verdeckt (Lage des Menüs je nach Schrift und Sprache verschieden; im
+	// CI-Runner lag Zeile 0 unter Eintrag 4 und der Test übersprang sich, F-1489).
+	ziel, text := -1, image.Point{}
+	for j := 0; j < len(zs)-1 && ziel < 0; j++ {
+		p := image.Pt(zs[j].rahmen.Max.X-3, mitte(zs[j].rahmen).Y).Sub(roll)
+		frei := true
+		for _, r := range l.e.menue.rahmen {
+			frei = frei && !p.In(r)
 		}
+		if frei {
+			ziel, text = j, p
+		}
+	}
+	if ziel < 0 {
+		t.Fatalf("jede Objektzeile liegt unter dem Menü %v", l.e.menue.rahmen)
 	}
 	if !text.In(l.e.leinwandRahmen) {
 		t.Logf("Zeile %v nicht im leinwandRahmen %v", text, l.e.leinwandRahmen)
 	}
 	l.rechtsklick(text)
-	if !l.e.menue.offen || !l.e.kontext.objekt || l.e.s.Auswahl != zs[0].id {
-		t.Errorf("zweiter Rechtsklick auf Zeile in der Überlagerung: offen %v, objekt %v, Auswahl %d (Soll %d)",
-			l.e.menue.offen, l.e.kontext.objekt, l.e.s.Auswahl, zs[0].id)
+	if !l.e.menue.offen || !l.e.kontext.objekt || l.e.s.Auswahl != zs[ziel].id {
+		t.Errorf("zweiter Rechtsklick auf Zeile %d in der Überlagerung: offen %v, objekt %v, Auswahl %d (Soll %d)",
+			ziel, l.e.menue.offen, l.e.kontext.objekt, l.e.s.Auswahl, zs[ziel].id)
 	}
 }
 
