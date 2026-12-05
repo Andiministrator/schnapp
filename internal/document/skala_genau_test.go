@@ -4,6 +4,7 @@ package document
 
 import (
 	"image"
+	"image/color"
 	"math/rand/v2"
 	"testing"
 )
@@ -170,5 +171,22 @@ func TestSkalaNullUngueltig(t *testing.T) {
 		if s, ok := SkalaAusText(txt, false); ok && s.Gueltig() {
 			t.Errorf("%q gilt als %s", txt, s.Text())
 		}
+	}
+}
+
+// SetzeRand ist ein Rückgängig-Schritt für Zuschnitt und Farbe zusammen (ADR-0059 Nachtrag 6 Punkt 7, Mutant SK70).
+func TestSetzeRandEinSchritt(t *testing.T) {
+	d, err := Neu(image.NewNRGBA(image.Rect(0, 0, 40, 30)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeRand(image.Rect(-5, -5, 45, 35), color.NRGBA{R: 255, G: 255, B: 255, A: 255}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Rueckgaengig(); err != nil {
+		t.Fatal(err)
+	}
+	if d.HatRand() || d.Leinwand().A != 0 || d.KannRueckgaengig() {
+		t.Errorf("nach einem Rückgängig: Rand %v, Farbe %v, weiter %v", d.HatRand(), d.Leinwand(), d.KannRueckgaengig())
 	}
 }

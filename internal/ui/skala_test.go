@@ -62,7 +62,11 @@ func TestMenueSkala(t *testing.T) {
 			t.Errorf("800 px: an %v, Erklärung %q", en.an, en.erklaerung)
 		}
 	}
+	e.meldung.Text = ""
 	e.fuehreAus(layout.Context{}, aktOriginalgroesse, true)
+	if e.meldung.Text != skalaMeldung(document.Skala{}, e.s.D.AusgabeGroesse()) {
+		t.Errorf("Meldung nach Originalgröße %q", e.meldung.Text)
+	}
 	if !e.s.D.Skala().Eins() || an(aktOriginalgroesse) {
 		t.Errorf("Original: %v", e.s.D.Skala())
 	}

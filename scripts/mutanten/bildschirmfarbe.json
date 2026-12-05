@@ -109,7 +109,7 @@
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
     "alt": "\t\te.pipetteKlick(k.Modifiers.Contain(key.ModShift))",
-    "neu": "\t\te.pipetteKlick(false)"
+    "neu": "\t\te.pipetteKlick(k.Modifiers.Contain(key.ModShift) && false)"
   },
   {
     "name": "BF18 Menüeintrag während der Wahl an",
@@ -312,7 +312,7 @@
     "datei": "internal/ui/bildschirmfarbe.go",
     "paket": "./internal/ui",
     "alt": "\t\tcase ausPipette && errors.Is(r.err, capture.ErrKeinFarbwaehler):",
-    "neu": "\t\tcase errors.Is(r.err, capture.ErrKeinFarbwaehler):"
+    "neu": "\t\tcase (ausPipette || true) && errors.Is(r.err, capture.ErrKeinFarbwaehler):"
   },
   {
     "name": "BF55 Herkunft nicht gemerkt",
