@@ -2228,3 +2228,22 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
   unverändert blieb (`cmp` gegen den Stand der Basis); dann die eigene Seite nehmen und nur die Zahlen aus main
   nachtragen. Lange Absätze als eine Zeile machen jeden zweiten Worktree zum Konflikt; je Karte eine eigene Zeile
   (Absatz) halten.
+
+## Rendern an der Budgetgrenze, Zeilenfahrt der Form-Schwärzung (05.12.2026, Sprint 14, Karten #441, #440)
+
+- **Erst profilieren, dann am Gewicht drehen** (F-1473): Die Lücke lag nicht im Budget, sondern in einer einkernigen
+  Schleife mit je Pixel neuem Einmischer (`mischeEbene`, 35 statt 7 ns je Pixel). Bänder auf mehreren Kernen und ein
+  gemerkter Einmischer brachten 49 s → 7 s, bitgleich; ein höheres Gewicht hätte das Alltagsdokument an die Grenze
+  gerückt.
+- **Ein gefundenes Muster im ganzen Paket suchen** (F-1476): Die Kritik fand dasselbe Muster ein zweites Mal in der Lupe
+  (71 s auch mit 16 Kernen). Nach einem Fix an einer Schleife nach Geschwistern suchen (`grep neuerEinmischer`).
+- **Parallele Tests müssen die Kernzahl setzen** (Kritik #441 V-1): Bitgleich-Tests gegen „verteilt“ prüfen auf einem
+  Einkern-Runner nur den einkernigen Weg. `defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(8))`; ein Vergleich „ein gegen
+  acht Kerne“ allein sieht keinen Fehler, der in beiden Wegen steckt — dazu ein Vergleich gegen die alte Regel.
+- **Zeitversprechen nennen die Kernzahl** (F-1475): „gilt ab 4 Kernen“ statt „gilt“; mit 2 Kernen gemessen, nicht nur 1
+  und 16.
+- **Eine Kostenschranke mit Gleitkomma-Schlüssel braucht den Fall „gleich bis aufs Rauschen“** (Kritik #440 K-1):
+  Einfügesortieren über die Zeilen ist bei sich kreuzenden Geraden billig, aber kollineare Kanten kippen je Zeile im
+  Rundungsrauschen. Abhilfe ohne Änderung der Läufe: nach dem Wert sortieren, der das Ergebnis bestimmt (Pixelgrenze
+  ceil(x − 0,5)), dazu ein Deckel mit Rückfall — und für den Deckel einen Zähler, der beweist, dass er greift
+  (Verify V-1: „Rückfall nie“ überlebte).

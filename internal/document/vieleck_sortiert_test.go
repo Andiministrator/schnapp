@@ -159,3 +159,23 @@ func TestVieleckAufwandZaehltVertauschungen(t *testing.T) {
 		t.Fatalf("VieleckAufwand = %d, erwartet %d", got, want)
 	}
 }
+
+// TestVieleckZeilenRueckfallGreift: Beginnen viele Kanten oberhalb des Ausschnitts in der umgekehrten Folge ihrer Lage,
+// kämen sie in der ersten Zeile umgekehrt in die Liste; über zeilenTausch sortiert die Zeile von vorn, mit denselben
+// Läufen (Verify #440/#441 V-1: „Rückfall nie“ überlebte vorher).
+func TestVieleckZeilenRueckfallGreift(t *testing.T) {
+	var pts []Punkt
+	for i := range 300 {
+		x := 2000 - 6*float64(i)
+		pts = append(pts, Pt(x, 0.001*float64(i)), Pt(x-3, 500))
+	}
+	a := image.Rect(0, 100, 2100, 300)
+	vorher := zeilenRueckfaelle.Load()
+	neu := laeufe(VieleckZeilen, pts, a)
+	if zeilenRueckfaelle.Load() == vorher {
+		t.Fatal("kein Rückfall, obwohl die erste Zeile 600 Kreuzungen umgekehrt einreiht")
+	}
+	if alt := laeufe(vieleckZeilenVonVorn, pts, a); !slices.Equal(alt, neu) {
+		t.Fatalf("Läufe verschieden (%d gegen %d)", len(alt), len(neu))
+	}
+}

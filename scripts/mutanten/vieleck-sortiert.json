@@ -54,5 +54,12 @@
     "paket": "./internal/document",
     "alt": "c.g = math.Ceil(x - 0.5)",
     "neu": "c.g = math.Ceil(x)"
+  },
+  {
+    "name": "VS9 Rückfall nie",
+    "datei": "internal/document/vieleck.go",
+    "paket": "./internal/document",
+    "alt": "return max(64, k*bits.Len(uint(k)))",
+    "neu": "return max(1<<60, k*bits.Len(uint(k)))"
   }
 ]

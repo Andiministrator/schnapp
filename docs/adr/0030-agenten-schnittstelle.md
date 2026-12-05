@@ -598,3 +598,8 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
    rund 2 s“ in Punkt 8 gilt je Zeilenfahrt; eine Liste fährt jede Form mindestens zweimal (Prüfung „leer?“ und
    Schwärzen). Test `TestVieleckZeilenSortiertWieVonVorn` mit kollinearen Fällen, Mutanten VS7, VS8, FS3/FS4 und AF26
    auf die Grenze nachgezogen.
+10. **Nach dem Verify (Fable, `tmp/s14/bericht-verify-440-441.md`, V-1):** Läufe gleich (6000 Vielecke in zehn
+    Familien, auch mit Rückfall), keine Eingabe langsamer als vorher. Den Gewinn bringt der Schlüssel g allein; auch
+    kollineare Kanten genau an Pixelgrenzen kosten nichts extra. Der Rückfall `zeilenTausch` bleibt als Sicherung für
+    Zeilen, in die viele Kanten in anderer Folge als ihrer Lage kommen (erste Zeile eines Ausschnitts); ein Zähler nur
+    für Tests (`zeilenRueckfaelle`) belegt, dass er greift (`TestVieleckZeilenRueckfallGreift`, Mutant VS9).

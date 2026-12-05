@@ -14,6 +14,7 @@ import (
 	"math/bits"
 	"slices"
 	"sort"
+	"sync/atomic"
 )
 
 // MaxFormPunkte begrenzt die Punkte der Form einer Schwärzung (Schwaerzung.Form): ein Lasso hat höchstens 4096 Punkte
@@ -135,9 +136,10 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 	// Geordnet wird nach der Pixelgrenze g, nicht nach x: g ist in x monoton, und zwischen Kreuzungen mit gleichem g
 	// liegt keine Pixelmitte; ihre Folge ändert die Läufe nicht, die Windungszahl danach ist dieselbe. Kollineare,
 	// sich überdeckende Kanten haben x, die nur im Rundungsrauschen verschieden sind und je Zeile anders kippen
-	// (Kritik #440 K-1: 10,6 s statt 1,9 s), aber fast immer dasselbe g. Wo die Gerade genau an einer Pixelgrenze
-	// liegt, kippt auch g; deshalb sortiert eine Zeile mit mehr als zeilenTausch(k) Vertauschungen von vorn (höchstens
-	// so teuer wie vorher, k log k).
+	// (Kritik #440 K-1: 10,6 s statt 1,9 s), aber fast immer dasselbe g (auch genau an Pixelgrenzen gemessen ohne
+	// Mehrkosten, Verify #440/#441). Als Sicherung sortiert eine Zeile mit mehr als zeilenTausch(k) Vertauschungen von vorn
+	// (höchstens so teuer wie vorher, k log k); sie greift etwa in der ersten Zeile eines Ausschnitts, unter dem viele
+	// Kanten in anderer Folge als ihrer Lage begonnen haben (TestVieleckZeilenRueckfallGreift).
 	var kr []kreuzung
 	naechste := 0
 	for y := r.Min.Y; y < r.Max.Y; y++ {
@@ -168,6 +170,7 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 			for j := i; j > 0 && cmp.Less(kr[j].g, kr[j-1].g); j-- {
 				kr[j], kr[j-1] = kr[j-1], kr[j]
 				if tausch++; tausch > grenze {
+					zeilenRueckfaelle.Add(1)
 					slices.SortFunc(kr, func(a, b kreuzung) int { return cmp.Compare(a.g, b.g) })
 					break einfuegen
 				}
@@ -189,6 +192,11 @@ func vieleckZeilen(pts []Punkt, r image.Rectangle, f func(y, x0, x1 int) bool) {
 		}
 	}
 }
+
+// zeilenRueckfaelle zählt die Zeilen, die nach zeilenTausch von vorn sortierten (nur für Tests: Verify #440/#441 V-1,
+// ohne Zähler überlebte „Rückfall nie“). Typischer Auslöser ist die erste Zeile eines Ausschnitts, unter dem viele
+// Kanten schon begonnen haben: Sie kommen in der Folge ihres Beginns, nicht ihrer Lage.
+var zeilenRueckfaelle atomic.Int64
 
 // zeilenTausch ist die Zahl der Vertauschungen, nach der eine Zeile mit k Kreuzungen von vorn sortiert: etwa so viele,
 // wie das Sortieren selbst kostet (k · log₂ k), mindestens 64.
