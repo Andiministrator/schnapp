@@ -61,7 +61,7 @@ Eine zweite Aufnahme erst beim Umschalten im Overlay nähme das Overlay selbst m
 Bild. Schnapps Weg bis `include-cursor` ist durchgängig (Kritik Fable an 3bef49f0 bestätigt); im virtuellen KWin sind
 Aufnahmen mit und ohne Option gleich, dort also nicht entscheidbar.
 
-1. **Eingefroren beim Auslösen (Vermutung bis zur Echtprobe #451):** Der Bereichsmodus nimmt alle Monitore vor dem
+1. **Eingefroren beim Auslösen (bestätigt durch die Echtprobe Andi 05.12.2026, Teil A):** Der Bereichsmodus nimmt alle Monitore vor dem
    Overlay auf. Zeichnet KWin den Zeiger ein (Punkt 3), steht er im Bild dort, wo er beim Auslösen war (bei Strg+N meist über dem eben minimierten Editorfenster), nicht im später gezogenen
    Bereich; mit wirksamer Option zeigte das Overlay zwei Zeiger, den eingefrorenen und den lebenden. Die Fußzeile sagt
    es beim Einschalten („… where it is when the capture starts“). Wer den Zeiger an einer bestimmten Stelle braucht,
@@ -69,3 +69,10 @@ Aufnahmen mit und ohne Option gleich, dort also nicht entscheidbar.
 2. **Diagnose:** Mit `SCHNAPP_DEBUG=1` nennt jede Aufnahme, ob sie `include-cursor` setzt (aus einem Terminal ohne Pipe
    gestartet, sonst sieht man die Zeile des Kinds nicht).
 3. **Offen bis zur Echtprobe:** ob KWin 6.8 den Zeiger bei `CaptureScreen` mit `native-resolution` einzeichnet.
+4. **Echtprobe Andi 05.12.2026, Teil A:** `schnapp --screen --cursor --output=…` (KWin 6.8.3, drei Monitore, Bereich per
+   Overlay, weil `[capture] screen` auf Klick steht): Die Diagnose meldet `include-cursor: true`, die Datei zeigt den
+   Zeiger, und zwar an der Stelle beim Auslösen (im Debug-Log „Zeiger kommt an bei 1876,770“ = Lage im Bild), nicht am
+   Rand des später gezogenen Bereichs. KWin zeichnet den Zeiger also bei `CaptureScreen` mit `native-resolution` ein;
+   Punkt 3 ist damit beantwortet. Andis `settings.ini` trug kein `[capture] cursor`: Der Schalter aus der ersten
+   Echtprobe kam nie in der Datei an. Teil B (Schalter im Menü, dann Strg+N) klärt, ob er heute geschrieben wird.
+
