@@ -265,8 +265,8 @@
     "name": "DH6 Drehgriff auch in der Texteingabe",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug)",
-    "neu": "if s.gesperrt() || ohneGriffe(s.Werkzeug)"
+    "alt": "if s.gesperrt() || s.zug == zugText || s.Werkzeug != WerkzeugAuswahl",
+    "neu": "if s.gesperrt() || s.Werkzeug != WerkzeugAuswahl"
   },
   {
     "name": "DH7 Spitze rastet am gedrehten Objekt nicht ein",
@@ -863,5 +863,12 @@
     "paket": "./internal/canvas",
     "alt": "\t\tif v.Flaeche && len(ps) > 2 {",
     "neu": "\t\tif false && v.Flaeche && len(ps) > 2 {"
+  },
+  {
+    "name": "DP15 Drehgriff auch im Zeichenwerkzeug (F-1479, ADR-0062 Nachtrag 13)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.gesperrt() || s.zug == zugText || s.Werkzeug != WerkzeugAuswahl || s.AnzahlGewaehlt() != 1 {",
+    "neu": "if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {"
   }
 ]

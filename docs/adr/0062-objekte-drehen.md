@@ -478,3 +478,18 @@ zusammen mit anderen.
    Sollwerte statt nur zu loggen; der Test zum Werkzeug Freihand übersprang sich nach dem Fix selbst und machte die CI
    rot (F-1480, behoben). Tests `drehung_flaeche_test.go`, `drehung_punktobjekt_lagen_test.go`.
 
+## Nachtrag 13 (05.12.2026, Karte #471): Drehgriff nur im Werkzeug Auswählen (F-1479)
+
+**Status:** Akzeptiert (Claude Opus 5.5 im Auftrag Andis: „entscheide du das“).
+
+1. **Anlass (Verify S14 V-7):** Mit Nummer, Stempel, Kasten oder Ellipse bleibt das eben gesetzte Objekt gewählt und trug
+   24 dp darüber einen Drehgriff. Ein Klick dort setzte keine neue Nummer und keinen Stempel, ein Zug drehte das vorige
+   Objekt — derselbe abgefangene Druck wie bei den Punkt-Objekten (Nachtrag 12 Punkt 2).
+2. **Entscheidung:** Der Drehgriff erscheint für alle Objekte nur im Werkzeug Auswählen (`drehgriffObjekt`). Wer im
+   Zeichenwerkzeug drehen will, nimmt Strg+R/Strg+Alt+R, das Menü oder die Zeile „Rotation“ der Leiste (sie bleibt bei
+   Objekten mit Winkel in jedem Werkzeug; Drehen dort fängt keinen Klick auf der Leinwand ab) oder wechselt mit V.
+   Einheitlich mit den Punkt-Objekten; ein Werkzeug setzt, Auswählen bearbeitet.
+3. **Prüfung:** `TestDrehgriffNichtImZeichenwerkzeug` (Nummer, Stempel, Kasten, Ellipse: kein Griff, an seiner Stelle
+   entsteht ein neues Objekt, im Werkzeug Auswählen ist er da), Mutant DP15, DH6 nachgezogen. README en/de nennen das
+   Werkzeug Auswählen beim runden Griff.
+

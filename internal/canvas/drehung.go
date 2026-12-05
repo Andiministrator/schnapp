@@ -397,10 +397,12 @@ func (s *Sitzung) DrehungZuruecksetzen() bool {
 	return s.KannDrehungZuruecksetzen() && s.SetzeDrehung(0)
 }
 
-// drehgriffObjekt ist das Objekt, das einen Drehgriff zeigt: genau eins gewählt, bearbeitbar, mit Winkel, ein Werkzeug
-// mit Griffen, keine Texteingabe.
+// drehgriffObjekt ist das Objekt, das einen Drehgriff zeigt: genau eins gewählt, bearbeitbar, mit Winkel, Werkzeug
+// Auswählen, keine Texteingabe. Nur im Werkzeug Auswählen (ADR-0062 Nachtrag 13, F-1479): Mit einem Zeichenwerkzeug
+// bleibt das eben gesetzte Objekt gewählt; sein Drehgriff fing sonst den Klick für die nächste Nummer, den nächsten
+// Stempel oder Kasten ab. Menü, Kürzel und Leiste drehen weiter in jedem Werkzeug.
 func (s *Sitzung) drehgriffObjekt() (document.Objekt, bool) {
-	if s.gesperrt() || s.zug == zugText || ohneGriffe(s.Werkzeug) || s.AnzahlGewaehlt() != 1 {
+	if s.gesperrt() || s.zug == zugText || s.Werkzeug != WerkzeugAuswahl || s.AnzahlGewaehlt() != 1 {
 		return nil, false
 	}
 	o, ok := s.D.Objekt(s.Auswahl)
