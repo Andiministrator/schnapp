@@ -2184,3 +2184,47 @@ Stand: 2026-12-03 (laufend ergänzt, zuletzt Sprint 14, Karten #386 und #425 (Ma
 - **`append(feld, …)` auf einem Feld der Sitzung kann fremde Kapazität beschreiben** (F-1420): `slices.Clip` vorschalten.
 - **`t.Skip` in übernommenen Kritik-Tests** wird von `scripts/testsprung` als nicht erlaubter Sprung gemeldet: beim
   Übernehmen in `t.Fatal` wandeln und Testdateien nach dem Gegenstand benennen.
+
+## Schwärzen in Form, Teil c, Vieleck (04./05.12.2026, Sprint 14, Karten #325, #437, #439, #440, F-1417, F-1439 bis F-1473)
+
+- **Am [S]-Pfad die Form vor Prüfen und Anwenden runden, nicht dazwischen** (F-1440): Die Vorprüfung sah die ungerundete
+  Form (ein Splitter von 0,008 px bestand), `Schwaerzen` rundete danach auf Hundertstel und scheiterte erst beim
+  Anwenden. Eine Funktion (`canvas.SchwaerzForm`) rundet einmal; die Zusage („Pixelmitte im gerundeten Vieleck, linke
+  und obere Kante zählt“) wird an der gerundeten Form getestet, nicht an den Eingabepunkten.
+- **„Leer“ vor „zu schmal“ prüfen** (F-1454 → F-1459): Der Fix, der die Mindestgröße an die Form legte (`formStaerke`,
+  O(Hüllfläche)), lief vor der Leer-Prüfung; leere Splitter mit großer Hülle kosteten bei blur/pixelate je Eintrag
+  30 ms und 36 MB ungezählt. Wer eine Prüfung verschiebt, zählt neu, was vor ihr passiert; billige
+  Ausschlusskriterien zuerst.
+- **Aufwandsgrenzen zählen auch, was am Ende abgelehnt wird** (F-1439, F-1453): Ein Eintrag, den ein späterer
+  Durchgang überspringt, hat seine Arbeit schon gekostet. Die Vorprüfung zählt alle Formen in einem eigenen Durchgang
+  vor der ersten Zeilenfahrt und schaut je Eintrag auf ctx; Gegenprobe mit 18 leeren Zickzacks (0,1 s statt 24 s).
+  Der Zähler nennt, was er zählt (Punkte mal Zeilen, Hüllfläche): ein Fehlertext, der nur einen Teil nennt, schickt
+  den Nutzer in die falsche Richtung (F-1465).
+- **Eine Sperre gegen Tastenwiederholung folgt dem Ereignisstrom, nicht der Uhr** (F-1461 → F-1464): Die Sekundenfrist
+  schluckte ein bewusstes Doppeln und war bei langer Wiederholverzögerung umgehbar. Gio beendet eine Wiederholung bei
+  jedem anderen Tastenereignis und beim Fokusverlust; die Sperre gilt deshalb bis zu genau diesem Ereignis und nur
+  nach einem Auslösen per Taste (Menü, Maus, Kontextmenü setzen keine). Dafür muss der Editor das Loslassen sehen
+  (Filter für D und Strg mit jedem Umschalter, nur solange die Sperre steht).
+- **„Unerreichbar“ ist eine Behauptung, die ein Test belegt** (F-1445, F-1462): Die Verify hielt Zweige für tot, die
+  über einen Rechtsklick auf eine Gruppe erreichbar waren; umgekehrt war der Zweig „Teil im Leinwandrand lassen wir
+  weg“ wirklich tot, und die Doku sagte das Gegenteil. Erst den Zweig erreichen oder entfernen, dann Doku und Mutant.
+- **Eine Form im Aufbau braucht denselben Übernahmeweg wie der offene Zuschnitt** (F-1466): Kopieren, Setter, Skala,
+  Leinwandfarbe und Export übernehmen den offenen Rahmen über `RahmenUebernehmen`; die Form im Aufbau hing nur an
+  `TextBestaetigen` und ging beim Kopieren verloren. Neuer Sitzungszustand → alle Aufrufer der gemeinsamen Übernahme
+  nachsehen (`grep RahmenUebernehmen`), und Wiederholen im Aufbau sperren (F-1467).
+- **Die Mindestform gehört in Leser, Editor und Agenten-Schnittstelle zugleich** (F-1470): „Drei Ecken“ zählte nur
+  aufeinanderfolgende; A, B, A, B und drei Punkte auf einer Geraden waren gültig. Eine Funktion
+  (`VieleckFormGueltig`, in ganzen Hundertsteln) für Leser, Editor und annotate; die Spezifikation sagt das Gleiche.
+- **Gepunktet, gedreht, abgeschrägt: Grenzen aus der Zerlegung ableiten, nicht aus der Gestalt** (F-1468): Die Scheiben
+  an den Ecken lagen außerhalb der Grenzen; Reichweite, Auswahlrahmen und Sichtbarkeit rechnen mit dem, was gezeichnet
+  wird.
+- **Eine Messung an der Budgetgrenze gehört zu jedem neuen Objekttyp** (F-1473): 138 bildgroße Kästen mit 50 %
+  Deckkraft brauchten 69 s statt der versprochenen 21 s; das Budget zählte die Zwischenbilder der Gruppendeckkraft
+  nicht. Neue Objekte an der Grenze messen, nicht nur an der Mitte.
+- **Ein Befund, der aus einem Fix folgt, gehört auf dieselbe Karte** (F-1459, F-1464): Beide kamen aus Nacharbeiten
+  und wurden im selben Sprint geschlossen; offen blieb nur, was einen Umbau am [S]-Pfad bräuchte (F-1449: Sortieren
+  der Kreuzungen je Zeile, aktive Kantenliste), mit Prüfbefehl und Karte.
+- **Rebase zweier Zweige, die dieselbe lange CLAUDE.md-Zeile ändern:** Vorher prüfen, ob die Zeile in main
+  unverändert blieb (`cmp` gegen den Stand der Basis); dann die eigene Seite nehmen und nur die Zahlen aus main
+  nachtragen. Lange Absätze als eine Zeile machen jeden zweiten Worktree zum Konflikt; je Karte eine eigene Zeile
+  (Absatz) halten.

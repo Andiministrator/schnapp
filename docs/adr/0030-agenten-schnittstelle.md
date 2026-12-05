@@ -575,3 +575,4 @@ Rechteck bleiben). Löst ADR-0063 Punkt 5 und Nachtrag 4 Punkt 9 ein; ändert Na
    - **F-1449 bleibt offen:** Der Aufwand zählt Kreuzungen, nicht das Sortieren je Zeile (k log k); eine ehrliche
      Schranke bräuchte eine sortiert geführte aktive Kantenliste in `vieleckZeilen` (Umbau am [S]-Pfad). Mutanten
      AF29–AF31, AF11/AF22/AF23 auf die zwei Durchgänge nachgezogen.
+7. **Nach Kritik und Verify an ADR-0063 Teil c (F-1459, F-1465):** `SchwaerzForm` prüft „leer“ vor der Mindestgröße (`formStaerke` kostet die Hüllfläche), `--annotate` zählt `FormStaerkeAufwand` mit dem Aufwand der Zeilenfahrt gegen `MaxFormAufwand`, auch für leere Einträge; der Fehlertext „too costly“ nennt beide Teile (Punkte mal Zeilen, Hüllfläche bei blur/pixelate) und rät zu weniger Punkten, kleineren Formen oder mehreren Listen. Einzelheiten: ADR-0063 Nachtrag 7 Punkte 17 und 18; Mutanten AF32–AF34.
