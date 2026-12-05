@@ -1,0 +1,7 @@
+# Sichtprobe Karte #447: Text-Werkzeug zeigt F K U S ohne „More options“.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/textstil-447.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Erwartet: rechts in der Leiste Zeile „Stil“ mit vier Knöpfen F K U S, keine Zeile Ausrichtung.
+warte 1500
+taste T
+warte 500
+foto 01-textwerkzeug
