@@ -14,7 +14,6 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -39,7 +38,7 @@ func navigatorBildLauf(t *testing.T, g image.Point, streifen []document.Streifen
 		}
 	}
 	e := &editor{s: canvas.NeueSitzung(d)}
-	e.thema = material.NewTheme()
+	e.thema = editorThema()
 	e.speichern = func(*document.Dokument) (Gespeichert, error) { return Gespeichert{}, nil }
 	e.bildNeu()
 	l := &menueLauf{t: t, e: e, r: new(input.Router), ops: new(op.Ops), fenst: image.Pt(1200, 800)}

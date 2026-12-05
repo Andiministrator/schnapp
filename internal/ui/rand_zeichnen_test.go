@@ -10,7 +10,6 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/op/paint"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -58,7 +57,7 @@ func TestEditorZeichnetRandWieRenderer(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	soll, err := render.Bild(d)
 	if err != nil {
 		t.Fatal(err)

@@ -198,7 +198,7 @@ func TestRadUeberEbenenlisteBlaettertErstDieListe(t *testing.T) {
 	l.rolle(1 << 20)
 	li := eb.liste.Sub(image.Pt(0, roll.rollen)).Intersect(roll.sicht)
 	if li.Empty() || eb.inhaltH <= eb.liste.Dy() {
-		t.Skipf("Liste %v hat nichts zu blättern (Inhalt %d)", eb.liste, eb.inhaltH)
+		t.Fatalf("Liste %v hat nichts zu blättern (Inhalt %d)", eb.liste, eb.inhaltH)
 	}
 	vor := roll.rollen
 	l.radSchritte(mitte(li), 1, 3)

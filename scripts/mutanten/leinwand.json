@@ -462,10 +462,24 @@
     "neu": "g.Y)"
   },
   {
-    "name": "LW71 Ganzes Bild meldet Beschriftungen im Rand wie einen Zuschnitt (F-1483)",
+    "name": "LW71 Beschriftungen im Rand ohne eigene Meldung (F-1483)",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "if hatteRand && s.ansichtMeldung == AnsichtVerborgen {",
-    "neu": "if false && hatteRand && s.ansichtMeldung == AnsichtVerborgen {"
+    "alt": "\tcase imRand > vorher.imRand:",
+    "neu": "\tcase false && imRand > vorher.imRand:"
+  },
+  {
+    "name": "LW72 im Rand zählt auch, was das Original berührt (F-1483, SK-3)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "r.Max.X <= original.Min.X || r.Min.X >= original.Max.X",
+    "neu": "true || r.Max.X <= original.Min.X || r.Min.X >= original.Max.X"
+  },
+  {
+    "name": "LW73 Zahl der Meldung alle verborgenen statt der neu im Rand (F-1483, SK-3)",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "s.ansichtMeldung, s.randVerborgenNeu = AnsichtRandVerborgen, imRand-vorher.imRand",
+    "neu": "s.ansichtMeldung, s.randVerborgenNeu = AnsichtRandVerborgen, alle"
   }
 ]

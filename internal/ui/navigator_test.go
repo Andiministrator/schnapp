@@ -12,7 +12,6 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -39,7 +38,7 @@ func navigatorEditorLauf(t *testing.T) *menueLauf {
 		t.Fatal(err)
 	}
 	e := &editor{s: canvas.NeueSitzung(d)}
-	e.thema = material.NewTheme()
+	e.thema = editorThema()
 	e.speichern = func(*document.Dokument) (Gespeichert, error) { return Gespeichert{}, nil }
 	if _, err := d.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(600, 400)),
 		Fuellung: navRot}); err != nil {

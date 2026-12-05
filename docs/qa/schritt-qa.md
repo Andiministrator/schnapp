@@ -25,6 +25,8 @@ Schritt.
 ## 5. Code-Qualität
 - [ ] `go vet ./...` und `go test ./...` grün; `gofmt` angewendet. Bei Änderungen an `cmd/schnapp-fernbedienung` oder
       Probe-Code zusätzlich mit Tag `probe` (`GOFLAGS=-tags=novulkan,nox11,probe go vet … && go test …`).
+- [ ] Nach dem Push: CI-Lauf des Commits abgefragt (Befehl in `docs/qa/sprint-abschluss.md` Phase 3), nicht nur lokal
+      grün? Pixel- und Schriftvergleiche CI-nah geprüft (`LIBGL_ALWAYS_SOFTWARE=1`, `taskset -c 0-3`, DejaVu-`FONTCONFIG_FILE`)?
 - [ ] Sichtbares Verhalten selbst geprüft, soweit der virtuelle KWin es kann (`scripts/probe.sh --drehbuch`)?
 - [ ] Keine Hacks, kein toter Code, keine `// TODO` ohne Finding.
 - [ ] Kein `cgo` ohne ADR.

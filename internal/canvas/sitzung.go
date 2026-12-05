@@ -177,6 +177,7 @@ type Sitzung struct {
 	rahmenZuKlein    bool        // letzter Schwärzungsrahmen lag unter der Mindestgröße und tat nichts (F-227)
 	bildAenderung    uint64      // zählt Änderungen am Ansichtsbild: Schwärzungen, Zuschnitt, Streifen
 	ansichtMeldung   AnsichtMeldung
+	randVerborgenNeu int // zur Meldung AnsichtRandVerborgen: neu verborgene Beschriftungen im Rand (F-1483)
 	// hg ist das Speichern im Hintergrund (hintergrund.go, ADR-0020 Nachtrag 6).
 	hg hintergrund
 	// ruht: Das Bearbeiten ruht von außen, ohne dass gespeichert wird (die Oberfläche lädt eine andere Aufnahme,

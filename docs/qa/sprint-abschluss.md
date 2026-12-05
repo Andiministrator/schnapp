@@ -42,6 +42,7 @@ Code-Änderung triagiert wurden (im Recap vermerken). Ein **zweiter** Durchlauf 
   `scripts/testsprung/erlaubt.txt` enthält nur Messungen und Tests, die ein anderer Job fährt. Ein Eintrag dort braucht
   einen Grund.
 - CI-Pins prüfen (F-316): für jede gepinnte Aktion in `.github/workflows/test.yml` die neueste Version über die öffentliche API ansehen (`curl -s -A ci-pin-check https://api.github.com/repos/<besitzer>/<aktion>/releases/latest | jq -r .tag_name`, SHA des Tags über `…/git/ref/tags/<tag>`). Ist sie neuer, Pin und Versionskommentar heben, CI-Lauf abwarten, Annotationen ansehen. Ergebnis eine Zeile im Recap.
+- CI-Lauf des Tag-Kandidaten abfragen (F-1489): `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/runs?head_sha=<SHA>" | jq -r '.workflow_runs[0].conclusion'` muss `success` sein; bei Rot die Annotationen des scheiternden Jobs lesen (Jobs über `…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`; das Protokoll gibt die API nur angemeldet heraus). Vor dem Push CI-nah prüfen: `LIBGL_ALWAYS_SOFTWARE=1 taskset -c 0-3 go test ./internal/...` und rsvg-Vergleiche mit `FONTCONFIG_FILE` auf eine `fonts.conf` mit DejaVu Sans vorn. Ein Test, der sich je nach Lage überspringt, ist dort ein Fehlschlag.
 
 ## Freigabekriterien
 Vor dem Tag-Vorschlag: `README.md`, `README.de.md` und `CLAUDE.md` nennen die neue Version, und genau dieser Commit wird

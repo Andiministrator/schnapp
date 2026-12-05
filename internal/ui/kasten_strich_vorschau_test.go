@@ -10,7 +10,6 @@ import (
 
 	"gioui.org/f32"
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -38,7 +37,7 @@ func TestVorschauRundKastenWieRenderer(t *testing.T) {
 		if _, err := d.Hinzufuegen(k); err != nil {
 			t.Fatal(err)
 		}
-		e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+		e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 		an := func(p document.Punkt) f32.Point { return f32.Pt(float32(p.X), float32(p.Y)) }
 		vor := headlessBild(t, image.Pt(360, 300), func(gtx layout.Context) {
 			e.zeichneObjekt(gtx, k, an, image.Rect(0, 0, 360, 300), true)

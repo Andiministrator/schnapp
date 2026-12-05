@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -26,7 +25,7 @@ func TestRahmenMehrererGezeichnet(t *testing.T) {
 		Fuellung: color.NRGBA{R: 200, A: 255}})
 	b, _ := d.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(110, 120), document.Pt(150, 160)),
 		Fuellung: color.NRGBA{B: 200, A: 255}})
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	e.s.SetzeFenster(image.Pt(248, 248))
 	e.s.WaehleEbene(a)
 	if _, ok := e.s.RahmenMehrerer(); ok {

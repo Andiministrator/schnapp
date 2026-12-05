@@ -12,7 +12,6 @@ import (
 	"testing"
 
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -57,7 +56,7 @@ func TestGriffQuadrateGedrehtGezeichnet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	e.s.SetzeFenster(image.Pt(248, 248))
 	e.s.WaehleEbene(id)
 	o, _ := e.s.D.Objekt(id)
@@ -65,7 +64,7 @@ func TestGriffQuadrateGedrehtGezeichnet(t *testing.T) {
 	weiss := func(x, y float64) bool {
 		// Toleranz 2 je Kanal: llvmpipe (CI-Runner ohne GPU) mischt eine Stufe anders als eine GPU (F-1489).
 		c := aus.RGBAAt(int(math.Round(x)), int(math.Round(y)))
-		nah := func(a, b uint8) bool { return a+2 >= b && b+2 >= a }
+		nah := func(a, b uint8) bool { return max(int(a)-int(b), int(b)-int(a)) <= 2 }
 		return nah(c.R, farbeText.R) && nah(c.G, farbeText.G) && nah(c.B, farbeText.B) && c.A == 255
 	}
 	geprueft := 0

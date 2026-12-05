@@ -25,8 +25,9 @@ const (
 	AnsichtRand                     // das Band reichte bis an den Rand und wurde zum Zuschnitt (F-222, E-21)
 	AnsichtOhneBild                 // der Zuschnitt läge ganz im Rand (ADR-0059, F-1224); nichts geändert
 	AnsichtZuGross                  // die Ansicht würde größer als erlaubt (ADR-0059 Punkt 1, F-1218); nichts geändert
-	// AnsichtRandVerborgen: „Ganzes Bild“ hat einen Rand weggenommen, und Beschriftungen darin liegen nun im
-	// Verborgenen; „Rand hinzufügen“ holt sie zurück (F-1483, Entscheidung Andi 05.12.2026: (b)).
+	// AnsichtRandVerborgen: „Ganzes Bild“ oder Zuschneiden hat einen Rand weggenommen, und Beschriftungen darin liegen
+	// nun im Verborgenen (Zahl: RandVerborgenNeu); Rückgängig oder „Rand hinzufügen“ holt sie zurück (F-1483,
+	// Entscheidung Andi 05.12.2026: (b); Sitzungs-Kritik SK-3).
 	AnsichtRandVerborgen
 )
 
@@ -53,20 +54,36 @@ func (s *Sitzung) NimmAnsichtMeldung() AnsichtMeldung {
 // Spotlight zählt mit, wenn sein heller Bereich ganz im Verborgenen liegt: Es dunkelt weiter ab, aber was es
 // hervorhebt, ist weg (ADR-0053 Nachtrag 4 Punkt 2, F-1110 a).
 func (s *Sitzung) VerborgeneObjekte() int {
-	n := 0
-	for _, o := range s.D.Objekte() {
-		if k, ok := o.(document.Kasten); ok && k.Aussen {
-			if !s.D.SpotlightBereichSichtbar(k) {
-				n++
-			}
-			continue
-		}
-		if !s.D.ObjektSichtbar(o) {
-			n++
-		}
-	}
+	n, _ := s.verborgenZahlen()
 	return n
 }
+
+// verborgenZahlen zählt die verborgenen Objekte (VerborgeneObjekte) und davon die im Rand: deren Gestalt das Original
+// nicht berührt, also nur ein Rand sie zeigen kann (ADR-0059 Nachtrag 5, F-1483, Sitzungs-Kritik SK-3).
+func (s *Sitzung) verborgenZahlen() (alle, imRand int) {
+	g := s.D.OriginalGroesse()
+	original := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))
+	for _, o := range s.D.Objekte() {
+		verborgen, r := false, gestalt(o)
+		if k, ok := o.(document.Kasten); ok && k.Aussen {
+			verborgen, r = !s.D.SpotlightBereichSichtbar(k), k.Bereich
+		} else {
+			verborgen = !s.D.ObjektSichtbar(o)
+		}
+		if !verborgen {
+			continue
+		}
+		alle++
+		if r.Max.X <= original.Min.X || r.Min.X >= original.Max.X || r.Max.Y <= original.Min.Y || r.Min.Y >= original.Max.Y {
+			imRand++
+		}
+	}
+	return alle, imRand
+}
+
+// RandVerborgenNeu ist die Zahl der Beschriftungen im Rand, die das letzte Zuschneiden, Stauchen oder „Ganze Bild“
+// neu verborgen hat (zur Meldung AnsichtRandVerborgen).
+func (s *Sitzung) RandVerborgenNeu() int { return s.randVerborgenNeu }
 
 // sichtbareObjekte sind die Objekte, die Treffer finden kann: Verborgenes ist nicht zu sehen und nicht zu greifen,
 // ausgeblendete und gesperrte Ebenen auch nicht (ADR-0032 Punkte 4 und 5).
@@ -108,7 +125,11 @@ func (s *Sitzung) ansichtGeaendert(vorher ansichtVorher) {
 	if o, ok := s.D.Objekt(s.Auswahl); ok && !s.D.ObjektSichtbar(o) {
 		s.waehleNur(0)
 	}
-	if s.VerborgeneObjekte() > vorher.verborgen {
+	alle, imRand := s.verborgenZahlen()
+	switch {
+	case imRand > vorher.imRand: // der Rand mit Beschriftungen ist weg; Zuschnitt aufheben holt sie nicht zurück (F-1483)
+		s.ansichtMeldung, s.randVerborgenNeu = AnsichtRandVerborgen, imRand-vorher.imRand
+	case alle > vorher.verborgen:
 		s.ansichtMeldung = AnsichtVerborgen
 	}
 }
@@ -116,6 +137,7 @@ func (s *Sitzung) ansichtGeaendert(vorher ansichtVorher) {
 // ansichtVorher hält fest, was ansichtGeaendert vom Stand vor einer Änderung von Zuschnitt oder Streifen braucht.
 type ansichtVorher struct {
 	verborgen   int // VerborgeneObjekte
+	imRand      int // davon im Rand (verborgenZahlen)
 	vollGroesse image.Point
 	vollVersatz image.Point
 	streifen    []document.Streifen
@@ -123,7 +145,8 @@ type ansichtVorher struct {
 
 // vorAnsicht merkt den Stand vor einer Änderung von Zuschnitt oder Streifen (für ansichtGeaendert).
 func (s *Sitzung) vorAnsicht() ansichtVorher {
-	return ansichtVorher{verborgen: s.VerborgeneObjekte(), vollGroesse: s.D.VollGroesse(), vollVersatz: s.D.VollVersatz(),
+	alle, imRand := s.verborgenZahlen()
+	return ansichtVorher{verborgen: alle, imRand: imRand, vollGroesse: s.D.VollGroesse(), vollVersatz: s.D.VollVersatz(),
 		streifen: s.D.Streifen()}
 }
 
@@ -303,15 +326,12 @@ func (s *Sitzung) HebeZuschnittAuf() bool {
 	if !ok {
 		return false
 	}
-	vor, verborgen, hatteRand := s.D.Stand(), s.vorAnsicht(), s.D.HatRand()
+	vor, verborgen := s.D.Stand(), s.vorAnsicht()
 	if s.D.SetzeAnsicht(ganz, st) != nil {
 		return false
 	}
 	s.merkeAenderung(vor)
-	s.ansichtGeaendert(verborgen)
-	if hatteRand && s.ansichtMeldung == AnsichtVerborgen {
-		s.ansichtMeldung = AnsichtRandVerborgen // Beschriftungen im Rand: der Weg zurück ist „Rand hinzufügen“ (F-1483)
-	}
+	s.ansichtGeaendert(verborgen) // Beschriftungen im Rand meldet es als AnsichtRandVerborgen (F-1483)
 	return true
 }
 

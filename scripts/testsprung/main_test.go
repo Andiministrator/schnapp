@@ -5,6 +5,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"unicode/utf8"
 )
 
 const lauf = `{"Action":"run","Package":"x/a","Test":"TestGut"}
@@ -141,5 +142,34 @@ func TestAnnotationenFuerFehlschlag(t *testing.T) {
 	}
 	if !strings.HasPrefix(zeilen[1], "::error title=SKIP unerlaubt TestWeg::x/a: ") {
 		t.Errorf("Sprung-Annotation %q", zeilen[1])
+	}
+}
+
+// Sitzungs-Kritik SK-4/5: Die Annotation trägt das Ende der Ausgabe (dort steht die Fehlerzeile), schneidet nur an
+// Zeichengrenzen, und ein Bau-Fehler neben einem roten Test bekommt eine eigene Annotation. Der Titel maskiert
+// Doppelpunkt und Komma.
+func TestAnnotationEndeUndBaufehler(t *testing.T) {
+	lang := strings.Repeat("ä", annotationGrenze) + "LETZTE ZEILE"
+	k := annotationEnde(lang)
+	if !strings.HasSuffix(k, "LETZTE ZEILE") || !utf8.ValidString(k) || len(k) > annotationGrenze+len("… ") {
+		t.Errorf("annotationEnde: Ende %q, gültig %v, Länge %d", k[len(k)-12:], utf8.ValidString(k), len(k))
+	}
+	if annotationTitel("a: b, c") != "a%3A b%2C c" {
+		t.Errorf("Titel %q", annotationTitel("a: b, c"))
+	}
+	erg, err := werte(strings.NewReader(`{"Action":"start","Package":"x/a"}
+{"Action":"output","Package":"x/a","Test":"TestRot","Output":"rot\n"}
+{"Action":"fail","Package":"x/a","Test":"TestRot"}
+{"Action":"fail","Package":"x/a"}
+{"ImportPath":"x/b","Action":"build-output","Output":"b.go:1: kaputt\n"}
+{"ImportPath":"x/b","Action":"build-fail"}
+`), map[schluessel]bool{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	annotationen(&b, erg)
+	if !strings.Contains(b.String(), "title=Ausgabe außerhalb der Tests::b.go:1: kaputt") || strings.Count(b.String(), "::error") != 2 {
+		t.Errorf("Annotationen:\n%s", b.String())
 	}
 }

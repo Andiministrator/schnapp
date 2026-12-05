@@ -45,8 +45,8 @@
     "name": "SG7 verborgener Bereich nicht gezählt",
     "datei": "internal/canvas/zuschnitt.go",
     "paket": "./internal/canvas",
-    "alt": "\t\t\tif !s.D.SpotlightBereichSichtbar(k) {\n\t\t\t\tn++",
-    "neu": "\t\t\tif false {\n\t\t\t\tn++"
+    "alt": "verborgen, r = !s.D.SpotlightBereichSichtbar(k), k.Bereich",
+    "neu": "verborgen, r = false, k.Bereich"
   },
   {
     "name": "SG8 Spotlight wie andere Objekte gezählt",

@@ -10,7 +10,6 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op/paint"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -303,7 +302,7 @@ func TestEbenenVorschauZeigtSpitze(t *testing.T) {
 // einer Blase, leer bei einem Text. Gemessen oben links im Kästchen, abseits des Hakens.
 func TestSpitzenSchalterZeigtZustand(t *testing.T) {
 	e := blasenEditor(t, color.NRGBA{R: 200, A: 255}, 100)
-	e.thema = material.NewTheme()
+	e.thema = editorThema()
 	id := e.s.D.Objekte()[0].Kennung()
 	e.s.Auswahl = id
 	kaestchenFarbe := func() color.NRGBA {

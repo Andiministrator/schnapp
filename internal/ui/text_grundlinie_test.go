@@ -20,7 +20,7 @@ import (
 // Textfelds auf Ort.Y. Die Grundlinie des echten Labels in Go Regular liegt unter der Oberkante, und textEcke
 // legt sie genau auf die verlangte Höhe.
 func TestEditorTextAufGrundlinie(t *testing.T) {
-	th := material.NewTheme()
+	th := editorThema()
 	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 	for _, grad := range []float32{12, 40, 100} {
 		gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1},

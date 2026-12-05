@@ -199,7 +199,7 @@ func TestFarbkopfZustandFokusAufVerschwundenemMehr(t *testing.T) {
 	l.setle()
 	l.setle()
 	if l.e.s.Schatten().An {
-		t.Skip("Strg+Z nahm den Schatten nicht zurück (Taste kam nicht an)")
+		t.Fatal("Strg+Z nahm den Schatten nicht zurück (Taste kam nicht an)")
 	}
 	t.Logf("nach Rückgängig: ▸ %v, Fokus an ▸ %v, an Leinwand %v", k.fk.mehrRahmen, l.fokus(&k.fk.mehr), l.fokus(l.e))
 	if !l.fokus(l.e) && !l.fokus(&k.fk.haken[zeileVon(k, canvas.FeldSchatten)]) {
@@ -267,7 +267,7 @@ func TestFarbkopfZustandFokusZeileNachWerkzeugtaste(t *testing.T) {
 	l.setle()
 	l.setle()
 	if l.e.s.Werkzeug != canvas.WerkzeugTextmarker {
-		t.Skipf("Taste H wechselte nicht zum Textmarker (Werkzeug %v)", l.e.s.Werkzeug)
+		t.Fatalf("Taste H wechselte nicht zum Textmarker (Werkzeug %v)", l.e.s.Werkzeug)
 	}
 	t.Logf("nach H: %d Zeilen, Fokus an Zeile[2] %v, an Leinwand %v", len(k.fk.zeilen), l.fokus(&k.fk.zeile[2]), l.fokus(l.e))
 	l.taste("E", 0) // Ellipse

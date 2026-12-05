@@ -9,7 +9,6 @@ import (
 
 	"gioui.org/f32"
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -31,7 +30,7 @@ func TestEditorRundKastenSeiteImStreifen(t *testing.T) {
 	if _, err := d.Hinzufuegen(k); err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	voll := headlessBild(t, image.Pt(400, 200), func(gtx layout.Context) { e.zeichneObjekte(gtx) })
 	zus := image.Rect(10, 14, 390, 190)
 	sx0, sx1 := 150, 250
@@ -84,7 +83,7 @@ func TestVorschauRundKastenStrichImOriginal(t *testing.T) {
 	if err := d.SetzeAnsicht(image.Rect(20, 30, 380, 190), nil); err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	an := func(p document.Punkt) f32.Point { return f32.Pt(float32(p.X), float32(p.Y)) }
 	b := headlessBild(t, image.Pt(400, 200), func(gtx layout.Context) {
 		e.zeichneObjekt(gtx, k, an, image.Rect(0, 0, 400, 200), true)

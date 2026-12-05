@@ -187,14 +187,19 @@ func EditorMit(g Geoeffnet, bib *Anbindung) error {
 	return e.laufen()
 }
 
+// editorThema ist das Thema der Oberfläche: nur die Go-Schriften, wie im Renderer — sonst zeigte der Bildschirm Zeichen
+// aus Systemschriften, die in der gespeicherten Datei als Kästchen erscheinen (Kritik A-3). Tests nehmen dasselbe Thema,
+// sonst setzen sie Menüs und Leisten mit den Systemschriften des Rechners anders als der Editor und als die CI (F-1491).
+func editorThema() *material.Theme {
+	th := material.NewTheme()
+	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
+	return th
+}
+
 // neuerEditor legt den Editor an, wendet eine Rettungskopie an und baut das erste Ansichtsbild; das Fenster öffnet
 // erst laufen. Eigene Funktion, damit Tests den Aufbau ohne Fenster prüfen (F-385).
 func neuerEditor(titel string, d *document.Dokument, speichern Speichern, rettung Rettung) *editor {
-	th := material.NewTheme()
-	// Nur die Go-Schriften, wie im Renderer: sonst zeigte der Bildschirm Zeichen aus Systemschriften, die in der
-	// gespeicherten Datei als Kästchen erscheinen (Kritik A-3).
-	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
-	e := &editor{w: new(app.Window), thema: th, s: canvas.NeueSitzung(d), titel: titel, speichern: speichern, rettung: rettung,
+	e := &editor{w: new(app.Window), thema: editorThema(), s: canvas.NeueSitzung(d), titel: titel, speichern: speichern, rettung: rettung,
 		ohneGrenze: exportOhneGrenze.Load(), fokusHolen: true}
 	e.s.EffektePassen = render.EffekteAnnehmbar // Bildeffekte über dem Budget nimmt die Leiste nicht an (ADR-0060 Nachtrag 7)
 	// Systemschriften im Hintergrund suchen, damit die Schriftliste sie kennt (ADR-0021 Nachtrag 10 Punkt 3).
@@ -2893,9 +2898,9 @@ func (e *editor) meldeAnsicht() {
 	case canvas.AnsichtZuGross:
 		e.melde(i18n.T("The image would become too large; remove some margin first."), true)
 	case canvas.AnsichtRandVerborgen:
-		n := e.s.VerborgeneObjekte()
-		e.melde(fmt.Sprintf(i18n.N("%d annotation in the margin is now hidden; Image → Add margin brings the margin back.",
-			"%d annotations in the margin are now hidden; Image → Add margin brings the margin back.", n), n), false)
+		n := e.s.RandVerborgenNeu()
+		e.melde(fmt.Sprintf(i18n.N("%d annotation in the margin is now hidden; Undo or Image → Add margin (repeat if needed) brings it back.",
+			"%d annotations in the margin are now hidden; Undo or Image → Add margin (repeat if needed) brings them back.", n), n), false)
 	}
 }
 

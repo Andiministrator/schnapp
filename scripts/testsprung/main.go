@@ -23,6 +23,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 // ereignis ist eine Zeile von `go test -json` (test2json).
@@ -44,10 +45,11 @@ type sprung struct {
 type ergebnis struct {
 	bestanden, gescheitert int
 	sprünge                []sprung
-	fehlerAusgabe          []string     // Ausgabe gescheiterter Tests und Pakete, in Reihenfolge
-	fehlschlaege           []fehlschlag // gescheiterte Tests mit ihrer Ausgabe, für die Annotationen der CI
-	ungenutzt              []string     // erlaubte Sprünge, die nicht vorkamen
-	ohneEnde               []string     // gestartete Pakete ohne pass/fail/skip: der Lauf wurde abgeschnitten
+	fehlerAusgabe          []string        // Ausgabe gescheiterter Tests und Pakete, in Reihenfolge
+	fehlschlaege           []fehlschlag    // gescheiterte Tests mit ihrer Ausgabe, für die Annotationen der CI
+	ausTest                map[string]bool // Zeilen der fehlerAusgabe, die aus der Ausgabe eines gescheiterten Tests stammen
+	ungenutzt              []string        // erlaubte Sprünge, die nicht vorkamen
+	ohneEnde               []string        // gestartete Pakete ohne pass/fail/skip: der Lauf wurde abgeschnitten
 	ereignisse             int
 }
 
@@ -137,6 +139,12 @@ func werte(r io.Reader, erlaubt map[schluessel]bool) (ergebnis, error) {
 			if e.Test != "" {
 				erg.gescheitert++
 				erg.fehlschlaege = append(erg.fehlschlaege, fehlschlag{paket: e.Package, test: e.Test, text: strings.Join(ausgabe[k], "")})
+				if erg.ausTest == nil {
+					erg.ausTest = map[string]bool{}
+				}
+				for _, z := range ausgabe[k] {
+					erg.ausTest[z] = true
+				}
 			}
 			erg.fehlerAusgabe = append(erg.fehlerAusgabe, ausgabe[k]...)
 			delete(ausgabe, k)
@@ -211,6 +219,9 @@ type fehlschlag struct {
 	paket, test, text string
 }
 
+// stopToken beendet die Sperre der Workflow-Befehle; fest, aber nicht aus der Testausgabe zu erraten.
+const stopToken = "testsprung-7f3c9a2e"
+
 // annotationGrenze begrenzt den Text einer Annotation (GitHub kürzt lange Meldungen ohnehin).
 const annotationGrenze = 2000
 
@@ -219,10 +230,7 @@ const annotationGrenze = 2000
 // Protokoll des Jobs nicht (F-1489): So lässt sich ein Fehlschlag, der nur im Runner auftritt, von außen lesen.
 func annotationen(w io.Writer, erg ergebnis) {
 	melde := func(titel, text string) {
-		if len(text) > annotationGrenze {
-			text = text[:annotationGrenze] + " …"
-		}
-		fmt.Fprintf(w, "::error title=%s::%s\n", annotationTitel(titel), annotationWert(text))
+		fmt.Fprintf(w, "::error title=%s::%s\n", annotationTitel(titel), annotationWert(annotationEnde(text)))
 	}
 	for _, f := range erg.fehlschlaege {
 		melde("FAIL "+f.test, f.paket+"\n"+f.text)
@@ -235,9 +243,30 @@ func annotationen(w io.Writer, erg ergebnis) {
 	for _, p := range erg.ohneEnde {
 		melde("Paket ohne Ende", p)
 	}
-	if erg.gescheitert == 0 && len(erg.fehlerAusgabe) > 0 {
-		melde("Ausgabe außerhalb der Tests", strings.Join(erg.fehlerAusgabe, ""))
+	// Ausgabe ohne Test (Bau-Fehler, Paket-Fehler, Zeilen ohne JSON) — auch neben roten Tests, sonst ginge ein
+	// Bau-Fehler im selben Lauf unter (Sitzungs-Kritik SK-4).
+	var aussen []string
+	for _, z := range erg.fehlerAusgabe {
+		if !erg.ausTest[z] {
+			aussen = append(aussen, z)
+		}
 	}
+	if len(aussen) > 0 {
+		melde("Ausgabe außerhalb der Tests", strings.Join(aussen, ""))
+	}
+}
+
+// annotationEnde kürzt text auf annotationGrenze Bytes vom Ende her — die Fehlerzeile steht bei go test am Schluss —
+// und schneidet nur an einer Grenze zwischen UTF-8-Zeichen.
+func annotationEnde(text string) string {
+	if len(text) <= annotationGrenze {
+		return text
+	}
+	i := len(text) - annotationGrenze
+	for i < len(text) && !utf8.RuneStart(text[i]) {
+		i++
+	}
+	return "… " + text[i:]
 }
 
 // annotationWert maskiert %, CR und LF im Text eines Workflow-Befehls von GitHub Actions.
@@ -276,10 +305,18 @@ func main() {
 		fmt.Fprintln(os.Stderr, "testsprung:", err)
 		os.Exit(2)
 	}
-	if os.Getenv("GITHUB_ACTIONS") == "true" {
+	actions := os.Getenv("GITHUB_ACTIONS") == "true"
+	if actions {
+		// Rohe Testausgabe darf keine Workflow-Befehle auslösen (eine Zeile, die mit „::“ beginnt): zwischen
+		// stop-commands und dem Token ist sie nur Text (Sitzungs-Kritik SK-5).
+		fmt.Printf("::stop-commands::%s\n", stopToken)
+	}
+	ok := bericht(os.Stdout, erg)
+	if actions {
+		fmt.Printf("::%s::\n", stopToken)
 		annotationen(os.Stdout, erg)
 	}
-	if !bericht(os.Stdout, erg) {
+	if !ok {
 		os.Exit(1)
 	}
 }

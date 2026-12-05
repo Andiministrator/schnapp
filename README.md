@@ -90,7 +90,7 @@ file, so redact anything secret before cropping it away — exports and the clip
 Annotations lying entirely in a hidden part are hidden too (the footer says how many) and come back with it.
 *Image → Add margin* puts room around the screenshot for annotations (a tenth of the shorter side on every side that
 is not cropped; choose it again for more), *Image → Canvas: …* switches the margin between transparent, white and
-black. Crop makes the margin smaller again, *Whole image* removes it; redacting never reaches into the margin.
+black. Crop makes the margin smaller again, *Whole image* removes it (annotations in the margin stay hidden until *Add margin* brings it back); redacting never reaches into the margin.
 *Image → Scale down* / *Scale up* change the size of everything the screenshot gives to the outside — saved image,
 export, copy and print — in steps from 25 % to 400 % (33 % and 67 % give a screenshot taken at 300 % or 150 % display
 scaling its logical size); *Original size* goes back to 100 %. The editor keeps showing the full resolution, the status

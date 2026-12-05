@@ -228,3 +228,8 @@ die Ansicht) und ist auch bei 100 % auf `MaxSeite`/`MaxPixel` begrenzt.
 3. **Folgearbeit (Andi):** „Rand hinzufügen“ soll die Breite in Pixeln je Seite wählen lassen, statt fest ein Zehntel
    der kürzeren Seite rundum — eigene Karte, gemeinsam mit dem Dialog der Bildgröße (Karte #444).
 4. **Prüfung:** `TestGanzesBildMeldetBeschriftungImRand`, Mutant LW71.
+5. **Nach der Sitzungs-Kritik (05.12.2026 abends, SK-3, F-1492):** Die Meldung gilt für jeden Weg, der Beschriftungen im
+   Rand verbirgt (auch Zuschneiden, und wenn zugleich eine weggeschnittene zurückkehrt), und zählt nur die neu
+   verborgenen, deren Gestalt das Original nicht berührt (`verborgenZahlen`, `RandVerborgenNeu`). Sie nennt Rückgängig und
+   „Rand hinzufügen (bei Bedarf mehrmals)“, weil ein Schritt einen breiteren Rand nicht zurückholt. Tests
+   `ganzesbild_rand_faelle_test.go`, Mutanten LW71–LW73.

@@ -15,7 +15,6 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 	"gioui.org/widget"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -38,7 +37,7 @@ type menueLauf struct {
 func neuerMenueLauf(t *testing.T, fenster image.Point) *menueLauf {
 	t.Helper()
 	e := testEditor(t)
-	e.thema = material.NewTheme()
+	e.thema = editorThema()
 	// Ein Speichern, das nichts tut: Löst ein Mutant versehentlich „Speichern“ aus, endet der Lauf rot mit Testnamen
 	// statt in einer Panik der Hintergrund-Goroutine ohne Namen (Kritik B-1, Mutant O2).
 	e.speichern = func(*document.Dokument) (Gespeichert, error) { return Gespeichert{}, nil }

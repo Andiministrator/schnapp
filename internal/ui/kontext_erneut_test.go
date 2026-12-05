@@ -62,7 +62,7 @@ func TestNachpruefungUeberlagerungZweiterRechtsklickNebenListe(t *testing.T) {
 		l.setle()
 	}
 	if !l.e.ebenen.gezeigt || len(l.e.ebenen.zeilen) == 0 {
-		t.Skipf("Ebenen nicht gezeigt (autoZu %v)", l.e.ebenen.autoZu)
+		t.Fatalf("Ebenen nicht gezeigt (autoZu %v)", l.e.ebenen.autoZu)
 	}
 	roll := image.Pt(0, l.e.seite.roll.rollen)
 	bild := mitte(l.e.ebenen.zeilen[len(l.e.ebenen.zeilen)-1].rahmen).Sub(roll)
@@ -102,21 +102,17 @@ func TestNachpruefungUeberlagerungZweiterRechtsklickZeile(t *testing.T) {
 	if !l.e.menue.offen || l.e.kontext.objekt {
 		t.Fatalf("Vorlauf: offen %v objekt %v", l.e.menue.offen, l.e.kontext.objekt)
 	}
-	verdeckt := false
-	for _, r := range l.e.menue.rahmen {
-		verdeckt = verdeckt || text.In(r)
+	// Mit dem Thema des Editors (editorThema, F-1491) liegt die Lage fest, lokal wie in der CI; deckt das Menü die Zeile,
+	// prüfte der Rechtsklick das Menü statt kontextErneut — dann ist der Aufbau des Tests falsch.
+	for i, r := range l.e.menue.rahmen {
+		if text.In(r) {
+			t.Fatalf("Zeile %v liegt unter Eintrag %d des Menüs %v", text, i, r)
+		}
 	}
-	if verdeckt {
-		// Im CI-Runner ist das Menü breiter und deckt die Zeile (F-1489): Dann bekäme es selbst den Klick. Geprüft wird
-		// die Reihenfolge in kontextErneut, also der Weg, den ein zweiter Rechtsklick neben dem Menü nimmt.
-		l.e.kontextErneut(l.gtx(), text)
-		l.bild()
-	} else {
-		l.rechtsklick(text)
-	}
+	l.rechtsklick(text)
 	if !l.e.menue.offen || !l.e.kontext.objekt || l.e.s.Auswahl != zs[0].id {
-		t.Errorf("zweiter Rechtsklick auf Zeile in der Überlagerung (verdeckt %v): offen %v, objekt %v, Auswahl %d (Soll %d)",
-			verdeckt, l.e.menue.offen, l.e.kontext.objekt, l.e.s.Auswahl, zs[0].id)
+		t.Errorf("zweiter Rechtsklick auf Zeile in der Überlagerung: offen %v, objekt %v, Auswahl %d (Soll %d)",
+			l.e.menue.offen, l.e.kontext.objekt, l.e.s.Auswahl, zs[0].id)
 	}
 }
 
@@ -216,10 +212,10 @@ func TestNachpruefungAendertNachRueckgaengigImZug(t *testing.T) {
 	stand := l.e.s.D.Stand()
 	l.taste("Z", key.ModShortcut)
 	if l.e.s.D.Stand() == stand {
-		t.Skip("Strg+Z wirkt während des Ziehens nicht")
+		t.Fatal("Strg+Z wirkt während des Ziehens nicht")
 	}
 	if !eb.druck.zieht {
-		t.Skip("Zug endet mit Strg+Z")
+		t.Fatal("Zug endet mit Strg+Z")
 	}
 	soll := l.e.s.OrdnenAendert(eb.druck.ids, eb.druck.ziel.slot, eb.druck.ziel.gruppe, !eb.druck.block)
 	if eb.druck.aendert != soll {
@@ -260,7 +256,7 @@ func TestNachpruefungWeggerollteZeileOhneKlick(t *testing.T) {
 	l.menueRad(image.Pt(m.pfeilRahmen[0].Min.X+20, (m.pfeilRahmen[0].Max.Y+m.pfeilRahmen[1].Min.Y)/2), float32(zeile+6))
 	t.Logf("rollen %d, Rahmen0 %v, Fokus0 %v", m.rollen, m.rahmen[0], l.fokus(&m.eintraege[0]))
 	if !m.rahmen[0].Empty() {
-		t.Skip("Eintrag 0 noch sichtbar")
+		t.Fatal("Eintrag 0 noch sichtbar")
 	}
 	l.klick(mitte(m.pfeilRahmen[0]))
 	if !m.offen || l.e.s.Werkzeug == en[0].werkzeug {

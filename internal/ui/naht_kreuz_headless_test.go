@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -53,7 +52,7 @@ func TestEditorKreuzendeNaehteMitZuschnitt(t *testing.T) {
 		if _, err := d.Hinzufuegen(o); err != nil {
 			t.Fatal(err)
 		}
-		e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+		e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 		voll := headlessBild(t, image.Pt(400, 200), func(gtx layout.Context) { e.zeichneObjekte(gtx) })
 		if err := d.SetzeAnsicht(zus, []document.Streifen{{Von: sx0, Bis: sx1}, {Zeilen: true, Von: sy0, Bis: sy1}}); err != nil {
 			t.Fatal(err)

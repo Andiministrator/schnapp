@@ -94,7 +94,7 @@ schwärzen — Exporte und Zwischenablage enthalten nur den sichtbaren Teil. Bes
 verborgenen Teil liegen, sind mit verborgen (die Fußzeile nennt ihre Zahl) und kehren mit ihm zurück.
 *Bild → Rand hinzufügen* legt Platz für Beschriftungen um die Aufnahme (ein Zehntel der kürzeren Seite an jeder
 Seite, die nicht abgeschnitten ist; noch einmal wählen gibt mehr), *Bild → Leinwand: …* wechselt den Rand zwischen
-durchsichtig, weiß und schwarz. Zuschneiden macht den Rand wieder kleiner, *Ganzes Bild* nimmt ihn weg; Schwärzen
+durchsichtig, weiß und schwarz. Zuschneiden macht den Rand wieder kleiner, *Ganzes Bild* nimmt ihn weg (Beschriftungen im Rand bleiben verborgen, bis *Rand hinzufügen* ihn zurückholt); Schwärzen
 reicht nie in den Rand.
 *Bild → Bild verkleinern* / *Bild vergrößern* ändern die Größe von allem, was die Aufnahme nach außen gibt —
 gespeichertes Bild, Export, Kopie und Druck — in Stufen von 25 % bis 400 % (33 % und 67 % geben einer Aufnahme bei

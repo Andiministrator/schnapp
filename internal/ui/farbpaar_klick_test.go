@@ -75,7 +75,7 @@ func TestFarbpaarKlickNimmtEbenenVorrang(t *testing.T) {
 	l.e.ebenen.vorrang = true
 	l.setle()
 	if l.e.seite.farbeGezeigt {
-		t.Skip("bei dieser Höhe kein Platzmangel — Fall nicht herstellbar")
+		t.Fatal("bei dieser Höhe kein Platzmangel — Aufbau des Tests stimmt nicht (F-1491)")
 	}
 	l.klickFarbpaar()
 	if !l.e.seite.farbeGezeigt || l.e.ebenen.vorrang {

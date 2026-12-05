@@ -12,7 +12,6 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -194,7 +193,7 @@ func gedrehterTextEditor(t *testing.T) (*editor, int) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	e.s.SetzeFenster(image.Pt(248, 248))
 	e.s.WaehleEbene(k)
 	return e, k

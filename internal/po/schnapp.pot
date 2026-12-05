@@ -1797,8 +1797,8 @@ msgid "The image would become too large; remove some margin first."
 msgstr ""
 
 #: internal/ui/editor.go
-msgid "%d annotation in the margin is now hidden; Image → Add margin brings the margin back."
-msgid_plural "%d annotations in the margin are now hidden; Image → Add margin brings the margin back."
+msgid "%d annotation in the margin is now hidden; Undo or Image → Add margin (repeat if needed) brings it back."
+msgid_plural "%d annotations in the margin are now hidden; Undo or Image → Add margin (repeat if needed) brings them back."
 msgstr[0] ""
 msgstr[1] ""
 

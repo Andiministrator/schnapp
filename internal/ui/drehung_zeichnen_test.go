@@ -13,7 +13,6 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op/paint"
-	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -199,7 +198,7 @@ func vergleicheMitRenderer(t *testing.T, o document.Objekt, naehte []document.St
 			t.Fatal(err)
 		}
 	}
-	e := &editor{s: canvas.NeueSitzung(d), thema: material.NewTheme()}
+	e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
 	soll, err := render.Bild(d)
 	if err != nil {
 		t.Fatal(err)
