@@ -1,0 +1,399 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+// Exporttafel „Export“ (ADR-0025 Nachtrag 5): Vorschau vor dem Dateidialog. Modal wie die Drucktafel; der Abzug wird
+// einmal gerendert, jede Wahl kodiert im Hintergrund neu (Dateigröße, JPEG mit Artefakten). „Export…“ öffnet danach
+// den Dateidialog mit dem gewählten Format. Logik in exportvorschau_logik.go.
+
+import (
+	"fmt"
+	"image"
+	"image/color"
+
+	"gioui.org/f32"
+	"gioui.org/io/event"
+	"gioui.org/io/key"
+	"gioui.org/io/pointer"
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"gioui.org/unit"
+
+	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+)
+
+// exportGrau sagt, warum die Exporttafel gerade nicht öffnet (leer: sie öffnet).
+func (e *editor) exportGrau() string {
+	switch {
+	case e.dateidialogOffen():
+		return i18n.T("Another file dialog is open. Close it first.")
+	case e.s.Zieht() || e.wechsel.laedt:
+		return i18n.T("Finish the current action first.")
+	}
+	return ""
+}
+
+// exportTafelOeffnen öffnet die Tafel (Strg+Umschalt+E, Datei → „Export…“): Abzug, Rendern in einer Goroutine.
+func (e *editor) exportTafelOeffnen(gtx layout.Context) {
+	if grund := e.exportGrau(); grund != "" {
+		e.meldeNebenbei(grund, false)
+		return
+	}
+	e.s.TextBestaetigen()
+	if err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {
+		diagnoseEditor("Export: %v", err)
+		e.meldeNebenbei(i18n.T("Could not export: the image has too many or too large annotations. Remove some first."), true)
+		return
+	}
+	d, err := e.s.D.Abzug()
+	if err != nil {
+		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(err, "")), true)
+		return
+	}
+	t := &e.ex
+	t.oeffne(d)
+	ch := make(chan druckVorschau, 1)
+	t.warten, t.ergebnis, t.laeuft = ch, nil, false
+	wecker := e.wecker
+	go func() {
+		ch <- vorschauRendern(d)
+		if wecker != nil {
+			wecker.Anfordern()
+		}
+	}()
+	e.hilfeOffen = false
+	gtx.Execute(key.FocusCmd{Tag: t})
+}
+
+// exportTafelArbeit holt Bild und Kodierung ab und startet das nächste Kodieren, wenn die Wahl sich geändert hat.
+func (e *editor) exportTafelArbeit() {
+	t := &e.ex
+	if t.warten != nil {
+		select {
+		case v := <-t.warten:
+			t.warten = nil
+			if t.offen {
+				t.vorlage = &v
+			}
+		default:
+		}
+	}
+	if t.ergebnis != nil {
+		select {
+		case k := <-t.ergebnis:
+			t.laeuft = false
+			if t.offen && k.gen == t.gen {
+				t.kodiert = &k
+				if k.err != nil {
+					diagnoseEditor("Exportvorschau: %v", k.err)
+				}
+			}
+		default:
+		}
+	}
+	if !t.offen || t.vorlage == nil || t.vorlage.err != nil || t.kodiert != nil || t.laeuft {
+		return
+	}
+	if t.ergebnis == nil {
+		t.ergebnis = make(chan exportKodiert, 1)
+	}
+	t.laeuft = true
+	gen, d, b, v, og, ch, wecker := t.gen, t.d, t.vorlage.bild, t.v, e.ohneGrenze, t.ergebnis, e.wecker
+	go func() {
+		ch <- kodiereVorschau(gen, d, b, v, og)
+		if wecker != nil {
+			wecker.Anfordern()
+		}
+	}()
+}
+
+// exportTafelSchliessen schließt die Tafel; ein laufendes Kodieren endet ungelesen (sein Kanal ist gepuffert).
+func (e *editor) exportTafelSchliessen(gtx layout.Context) {
+	t := &e.ex
+	t.fokusAuf(ezExportieren)
+	t.offen, t.d, t.vorlage, t.warten, t.kodiert = false, nil, nil, nil, nil
+	if t.laeuft { // die Antwort des alten Kodierens gehört nicht mehr hierher
+		t.ergebnis, t.laeuft = nil, false
+	}
+	gtx.Execute(key.FocusCmd{Tag: e})
+}
+
+// exportTafelExportieren schließt die Tafel und öffnet den Dateidialog mit dem gewählten Format.
+func (e *editor) exportTafelExportieren(gtx layout.Context) {
+	t := &e.ex
+	if !t.bereit() {
+		return
+	}
+	e.exportTafelSchliessen(gtx)
+	e.exportStarten()
+}
+
+// exportFilter sind die Tasten der Tafel.
+func (e *editor) exportFilter() []event.Filter {
+	f := []event.Filter{key.FocusFilter{Target: &e.ex}}
+	for _, n := range []key.Name{key.NameEscape, key.NameReturn, key.NameEnter, key.NameSpace, key.NameTab,
+		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward} {
+		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
+	}
+	return f
+}
+
+// exportTafelAuswerten verarbeitet Klicks und Tasten der offenen Tafel; läuft im Bild vor allen anderen.
+func (e *editor) exportTafelAuswerten(gtx layout.Context) {
+	e.exportTafelArbeit()
+	t := &e.ex
+	if !t.offen {
+		return
+	}
+	for {
+		if _, ok := gtx.Event(pointer.Filter{Target: t, Kinds: pointer.Press | pointer.Scroll,
+			ScrollX: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20},
+			ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20}}); !ok {
+			break
+		}
+	}
+	if t.kreuz.Clicked(gtx) || t.knopf[ezAbbrechen].Clicked(gtx) {
+		e.exportTafelSchliessen(gtx)
+		return
+	}
+	if t.knopf[ezExportieren].Clicked(gtx) {
+		t.fokusAuf(ezExportieren)
+		e.exportTafelExportieren(gtx)
+		if !t.offen {
+			return
+		}
+	}
+	if t.knopf[ezFormat].Clicked(gtx) {
+		t.fokusAuf(ezFormat)
+		t.wechsleFormat(1)
+	}
+	if t.knopf[ezQualitaet].Clicked(gtx) {
+		t.fokusAuf(ezQualitaet)
+	}
+	if !gtx.Focused(t) {
+		gtx.Execute(key.FocusCmd{Tag: t})
+	}
+	for {
+		ev, ok := gtx.Event(e.exportFilter()...)
+		if !ok {
+			break
+		}
+		switch ev := ev.(type) {
+		case key.EditEvent:
+			t.tippe(ev.Text)
+		case key.Event:
+			if ev.State != key.Press {
+				continue
+			}
+			switch t.taste(ev.Name, ev.Modifiers) {
+			case efSchliessen:
+				e.exportTafelSchliessen(gtx)
+				return
+			case efExportieren:
+				e.exportTafelExportieren(gtx)
+				if !t.offen {
+					return
+				}
+			}
+		}
+	}
+	e.exportTafelArbeit() // eine geänderte Wahl kodiert sofort
+}
+
+// zeichneExportTafel zeichnet die offene Tafel über dem Editor.
+func (e *editor) zeichneExportTafel(gtx layout.Context) {
+	t := &e.ex
+	if !t.offen {
+		return
+	}
+	mx := gtx.Constraints.Max
+	ganz := image.Rectangle{Max: mx}
+	paint.FillShape(gtx.Ops, farbeTafelDunkel, clip.Rect(ganz).Op())
+	ha := clip.Rect(ganz).Push(gtx.Ops)
+	event.Op(gtx.Ops, t)
+	ha.Pop()
+
+	dp := gtx.Dp
+	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
+	groesse := image.Pt(max(dp(360), min(dp(dtBreiteDp), mx.X-dp(32))), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
+	ecke := ganz.Size().Sub(groesse).Div(2)
+	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
+	W, H := groesse.X, groesse.Y
+	off := op.Offset(ecke).Push(gtx.Ops)
+	rand := clip.Rect(image.Rectangle{Max: groesse}).Push(gtx.Ops)
+	fenster := func(r image.Rectangle) image.Rectangle { return r.Add(ecke) }
+	ring := func(r image.Rectangle) {
+		paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: clip.Rect(r.Inset(-dp(3))).Path(), Width: float32(dp(2))}.Op())
+	}
+	paint.FillShape(gtx.Ops, farbeLeisteVoll, clip.Rect(image.Rectangle{Max: groesse}).Op())
+	paint.FillShape(gtx.Ops, farbeFenster, clip.Rect(image.Rect(0, kopf, W, H-fuss)).Op())
+	linie := func(r image.Rectangle) { paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(r).Op()) }
+	linie(image.Rect(0, kopf-dp(1), W, kopf))
+	linie(image.Rect(0, H-fuss, W, H-fuss+dp(1)))
+	paint.FillShape(gtx.Ops, farbeLinie, clip.Stroke{Path: clip.Rect(image.Rectangle{Max: groesse}).Path(), Width: float32(dp(1))}.Op())
+
+	ti := e.tafelText(gtx, i18n.T("Export"), unit.Sp(17), farbeText, W-dp(80), 1, true)
+	ti.setze(gtx, image.Pt(dp(20), (kopf-ti.groesse.Y)/2))
+	kr := image.Rect(W-dp(16)-dp(32), (kopf-dp(32))/2, W-dp(16), (kopf-dp(32))/2+dp(32))
+	if t.kreuz.Hovered() {
+		paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(kr).Op())
+	}
+	zeichneKreuz(gtx, kr, dp(12), farbeText)
+	tafelKnopf(gtx, &t.kreuz, kr)
+
+	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
+	x0, y0 := dp(20), kopf+dp(20)
+	kasten := min(dp(dtSeiteDp), W/2-dp(30), H-fuss-y0-dp(20))
+	e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
+
+	rx := x0 + kasten + dp(24)
+	feldX := rx + dp(96)
+	feldB := max(dp(80), W-feldX-dp(20))
+	y := y0
+	wahl := func(z int, titel, wert string, pfeile bool, fehler bool) {
+		tt := e.tafelText(gtx, titel, unit.Sp(14), farbeText, feldX-rx-dp(8), 1, false)
+		tt.setze(gtx, image.Pt(rx, y+(zeile-tt.groesse.Y)/2))
+		r := image.Rect(feldX, y, feldX+feldB, y+zeile)
+		g := farbeGrund
+		if t.knopf[z].Hovered() {
+			g = farbeLinie
+		}
+		paint.FillShape(gtx.Ops, g, clip.Rect(r).Op())
+		rc := farbeLinie
+		if fehler {
+			rc = farbeRot
+		}
+		paint.FillShape(gtx.Ops, rc, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(dp(1))}.Op())
+		s := e.tafelText(gtx, wert, unit.Sp(14), farbeText, r.Dx()-dp(36), 1, false)
+		s.setze(gtx, image.Pt(r.Min.X+dp(10), y+(zeile-s.groesse.Y)/2))
+		if pfeile {
+			p := e.tafelText(gtx, "‹ ›", unit.Sp(14), farbeNebentext, dp(30), 1, false)
+			p.setze(gtx, image.Pt(r.Max.X-dp(8)-p.groesse.X, y+(zeile-p.groesse.Y)/2))
+		}
+		if t.ziel == z {
+			ring(r)
+			if z == ezQualitaet && !t.qNeu {
+				cx := r.Min.X + dp(10) + s.groesse.X + dp(1)
+				paint.FillShape(gtx.Ops, farbeText, clip.Rect(image.Rect(cx, y+dp(6), cx+dp(1), y+zeile-dp(6))).Op())
+			}
+		}
+		tafelKnopf(gtx, &t.knopf[z], r)
+		t.rahmen[z] = fenster(r)
+		y += zeile + abst
+	}
+	wahl(ezFormat, i18n.T("Format"), formatName(t.v.format), true, false)
+	t.rahmen[ezQualitaet] = image.Rectangle{}
+	if t.v.format == export.JPG {
+		wahl(ezQualitaet, i18n.T("Quality"), t.qText, true, !t.qGueltig())
+	}
+	angabe := func(s string, c color.NRGBA) {
+		a := e.tafelText(gtx, s, unit.Sp(12), c, W-rx-dp(20), 3, false)
+		a.setze(gtx, image.Pt(rx, y))
+		y += a.groesse.Y + dp(8)
+	}
+	if t.d != nil {
+		a := t.d.AusgabeGroesse()
+		angabe(fmt.Sprintf(i18n.T("Size %d × %d px"), a.X, a.Y), farbeNebentext)
+	}
+	switch {
+	case t.kodiert == nil:
+		angabe(i18n.T("File size: …"), farbeNebentext)
+	case t.kodiert.err != nil:
+		angabe(fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.kodiert.err, "")), farbeRot)
+	default:
+		angabe(fmt.Sprintf(i18n.T("File size: %s"), groesseText(t.kodiert.bytes)), farbeText)
+	}
+	if t.v.format == export.JPG && !t.qGueltig() {
+		angabe(i18n.T("Quality: 1 to 100."), farbeRot)
+	}
+	angabe(i18n.T("The file dialog that follows chooses the name and folder."), farbeNebentext)
+	ic.Pop()
+
+	fy := H - fuss
+	okR := image.Rect(W-dp(20)-dp(110), fy+(fuss-dp(32))/2, W-dp(20), fy+(fuss-dp(32))/2+dp(32))
+	abR := image.Rect(okR.Min.X-dp(12)-dp(100), okR.Min.Y, okR.Min.X-dp(12), okR.Max.Y)
+	okAn := t.bereit()
+	for _, kk := range []struct {
+		z    int
+		r    image.Rectangle
+		text string
+	}{{ezAbbrechen, abR, i18n.T("Cancel")}, {ezExportieren, okR, i18n.T("Export…")}} {
+		c := &t.knopf[kk.z]
+		g, tc := farbeLinie, farbeText
+		if kk.z == ezExportieren {
+			g, tc = farbeAuswahl, farbeWeiss
+			if !okAn {
+				g, tc = farbeLinie, farbeNebentext
+			}
+		}
+		if c.Hovered() && (kk.z != ezExportieren || okAn) {
+			g = farbeGrund
+			if kk.z == ezExportieren {
+				tc = farbeGruenText
+			}
+		}
+		paint.FillShape(gtx.Ops, g, clip.Rect(kk.r).Op())
+		s := e.tafelText(gtx, kk.text, unit.Sp(14), tc, kk.r.Dx(), 1, false)
+		s.setze(gtx, kk.r.Min.Add(kk.r.Size().Sub(s.groesse).Div(2)))
+		if t.ziel == kk.z {
+			ring(kk.r)
+		}
+		tafelKnopf(gtx, c, kk.r)
+		t.rahmen[kk.z] = fenster(kk.r)
+	}
+	var zustand string
+	zc := farbeNebentext
+	switch {
+	case t.vorlage == nil:
+		zustand = i18n.T("Preparing preview…")
+	case t.vorlage.err != nil:
+		zustand, zc = fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.vorlage.err, "")), farbeRot
+	}
+	if zustand != "" {
+		s := e.tafelText(gtx, zustand, unit.Sp(12), zc, abR.Min.X-dp(32), 2, false)
+		s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
+	}
+	rand.Pop()
+	off.Pop()
+}
+
+// zeichneExportBild zeichnet das Bild eingepasst auf Schachbrett in r (bei JPEG das kodierte, sobald es da ist).
+func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) {
+	t := &e.ex
+	paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
+	if t.vorlage == nil || t.vorlage.klein == nil {
+		return
+	}
+	k := t.vorlage.klein
+	if t.v.format == export.JPG && t.kodiert != nil && t.kodiert.klein != nil {
+		k = t.kodiert.klein
+	}
+	kg := k.Bounds().Size()
+	f := min(float64(r.Dx())/float64(kg.X), float64(r.Dy())/float64(kg.Y))
+	w, h := max(1, int(float64(kg.X)*f+0.5)), max(1, int(float64(kg.Y)*f+0.5))
+	bmin := image.Pt(r.Min.X+(r.Dx()-w)/2, r.Min.Y+(r.Dy()-h)/2)
+	b := image.Rectangle{Min: bmin, Max: bmin.Add(image.Pt(w, h))}
+	// Schachbrett unter Durchsichtigem (8 dp)
+	q := max(2, gtx.Dp(8))
+	for y := b.Min.Y; y < b.Max.Y; y += q {
+		for x := b.Min.X; x < b.Max.X; x += q {
+			c := color.NRGBA{R: 0xd0, G: 0xd0, B: 0xd0, A: 0xff}
+			if ((x-b.Min.X)/q+(y-b.Min.Y)/q)%2 == 1 {
+				c = color.NRGBA{R: 0xf4, G: 0xf4, B: 0xf4, A: 0xff}
+			}
+			paint.FillShape(gtx.Ops, c, clip.Rect(image.Rect(x, y, min(x+q, b.Max.X), min(y+q, b.Max.Y))).Op())
+		}
+	}
+	cl := clip.Rect(b).Push(gtx.Ops)
+	sx, sy := float32(w)/float32(kg.X), float32(h)/float32(kg.Y)
+	a := op.Affine(f32.Affine2D{}.Scale(f32.Point{}, f32.Pt(sx, sy)).Offset(f32.Pt(float32(b.Min.X), float32(b.Min.Y)))).Push(gtx.Ops)
+	bo := paint.NewImageOp(k)
+	bo.Filter = paint.FilterLinear
+	bo.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+	a.Pop()
+	cl.Pop()
+}

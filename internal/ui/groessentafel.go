@@ -444,4 +444,4 @@ func leinwandName(c color.NRGBA) string {
 }
 
 // tafelOffen meldet, ob eine modale Tafel offen ist: die Einstellungen, die Größentafel oder die Drucktafel.
-func (e *editor) tafelOffen() bool { return e.einst.offen || e.gt.offen || e.dt.offen }
+func (e *editor) tafelOffen() bool { return e.einst.offen || e.gt.offen || e.dt.offen || e.ex.offen }

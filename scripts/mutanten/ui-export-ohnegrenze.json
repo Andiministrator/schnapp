@@ -52,8 +52,8 @@
     "name": "X8 Editor mit --ignore-limit schreibt das SVG trotzdem mit Grenze (QS-2)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\tschreibeDok = export.SchreibeOhneGrenze\n",
-    "neu": "\t\tschreibeDok = export.Schreibe\n"
+    "alt": "\topt := export.Optionen{OhneGrenze: e.ohneGrenze}\n",
+    "neu": "\topt := export.Optionen{}\n"
   },
   {
     "name": "X9 --export --ignore-limit hebt die Grenze der Lupenpixel nicht auf (QS-2)",
@@ -66,7 +66,7 @@
     "name": "X10 SchreibeOhneGrenze prüft die Lupenpixel doch (QS-2)",
     "datei": "internal/export/export.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif ohneGrenze {\n\t\t\treturn fileformat.ExportiereSVGOhneGrenze(w, d)\n\t\t}\n",
+    "alt": "\t\tif opt.OhneGrenze {\n\t\t\treturn fileformat.ExportiereSVGOhneGrenze(w, d)\n\t\t}\n",
     "neu": ""
   },
   {

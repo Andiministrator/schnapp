@@ -459,6 +459,7 @@ type editor struct {
 	einst tafel
 	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
 	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
+	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
 
 	// Doppelklick erkennen (ADR-0021: Text bearbeiten): Zeit und Ort des letzten Drucks der linken Taste.
 	bildStand    uint64         // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
@@ -1409,7 +1410,11 @@ func (e *editor) exportStarten() {
 	if e.exportAntwort == nil {
 		e.exportAntwort = make(chan exportErgebnis, 1)
 	}
-	name := strings.TrimSuffix(e.titel, filepath.Ext(e.titel)) + export.PNG.Endung()
+	format := export.PNG // die Wahl der Exporttafel, sonst PNG (ADR-0025 Nachtrag 5 Punkt 3)
+	if e.ex.gesetzt {
+		format = e.ex.v.format
+	}
+	name := strings.TrimSuffix(e.titel, filepath.Ext(e.titel)) + format.Endung()
 	anfrage := portal.Anfrage{
 		Titel:     i18n.T("Export"),
 		Dateiname: name,
@@ -1419,7 +1424,7 @@ func (e *editor) exportStarten() {
 			dialogFilter(i18n.T("SVG image"), export.SVG),
 			dialogFilter(i18n.T("PDF document"), export.PDF), // ADR-0056
 		},
-		Aktuell: 0,
+		Aktuell: int(format),
 	}
 	ctx, ch, wecker := e.exportCtx, e.exportAntwort, e.wecker
 	go func() {
@@ -1516,9 +1521,12 @@ func (e *editor) exportFertig(r exportErgebnis) {
 			ueberBudget = true
 		}
 	}
-	schreibeDok := export.Schreibe
-	if e.ohneGrenze {
-		schreibeDok = export.SchreibeOhneGrenze
+	opt := export.Optionen{OhneGrenze: e.ohneGrenze}
+	if e.ex.gesetzt {
+		opt.Qualitaet = e.ex.v.qualitaet // gewählte JPEG-Qualität (ADR-0025 Nachtrag 5 Punkt 3)
+	}
+	schreibeDok := func(d *document.Dokument, f export.Format, w io.Writer) error {
+		return export.SchreibeMit(d, f, w, opt)
 	}
 	schreibe := export.SchreibeAtomar
 	if angehaengt {
@@ -1705,8 +1713,9 @@ func (e *editor) frame(gtx layout.Context) {
 	e.ocrAbholen()       // Suche und Texterkennung (ADR-0035), nach dem Kopieren
 	// Vor allen anderen: Klicks und Tasten der offenen Einstellungstafel (ADR-0034).
 	e.einstellungenAuswerten(gtx)
-	e.groessenAuswerten(gtx)   // ebenso die Größentafel (ADR-0059 Nachtrag 6)
-	e.druckTafelAuswerten(gtx) // und die Drucktafel (ADR-0057 Nachtrag 2)
+	e.groessenAuswerten(gtx)    // ebenso die Größentafel (ADR-0059 Nachtrag 6)
+	e.druckTafelAuswerten(gtx)  // und die Drucktafel (ADR-0057 Nachtrag 2)
+	e.exportTafelAuswerten(gtx) // und die Exporttafel (ADR-0025 Nachtrag 5)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
 	e.feldTasten(gtx)             // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
@@ -1762,6 +1771,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.zeichneEinstellungen(gtx)
 	e.zeichneGroessen(gtx)
 	e.zeichneDruckTafel(gtx)
+	e.zeichneExportTafel(gtx)
 	e.zeichneMenue(gtx)     // über allem, unter dem Titel des offenen Menüs
 	e.zeichneFeldWache(gtx) // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }

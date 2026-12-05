@@ -237,7 +237,7 @@ msgstr ""
 msgid "Cannot read the annotation list %s: %s"
 msgstr ""
 
-#: cmd/schnapp/countdown.go internal/ui/druckvorschau.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/groessentafel.go
+#: cmd/schnapp/countdown.go internal/ui/druckvorschau.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/groessentafel.go
 msgid "Cancel"
 msgstr ""
 
@@ -1121,7 +1121,7 @@ msgstr ""
 msgid "The limit of %d annotations is reached. Delete some to add more."
 msgstr ""
 
-#: internal/ui/bereich.go internal/ui/drucken.go
+#: internal/ui/bereich.go internal/ui/drucken.go internal/ui/exportvorschau.go
 msgid "Finish the current action first."
 msgstr ""
 
@@ -1488,7 +1488,7 @@ msgctxt "callout shape"
 msgid "Rectangle"
 msgstr ""
 
-#: internal/ui/drehung.go internal/ui/groessentafel.go internal/ui/groessentafel_logik.go
+#: internal/ui/drehung.go internal/ui/exportvorschau_logik.go internal/ui/groessentafel.go internal/ui/groessentafel_logik.go
 msgctxt "decimal separator"
 msgid "."
 msgstr ""
@@ -1541,7 +1541,7 @@ msgstr ""
 msgid "Printing is still being prepared. Please wait a moment."
 msgstr ""
 
-#: internal/ui/drucken.go internal/ui/export_mehrere.go
+#: internal/ui/drucken.go internal/ui/export_mehrere.go internal/ui/exportvorschau.go
 msgid "Another file dialog is open. Close it first."
 msgstr ""
 
@@ -1641,7 +1641,7 @@ msgstr ""
 msgid "Print…"
 msgstr ""
 
-#: internal/ui/druckvorschau.go
+#: internal/ui/druckvorschau.go internal/ui/exportvorschau.go
 msgid "Preparing preview…"
 msgstr ""
 
@@ -1766,7 +1766,7 @@ msgstr ""
 msgid "Copying was not finished when the window closed; the clipboard may be empty."
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/exportvorschau.go
 msgid "Export"
 msgstr ""
 
@@ -1790,7 +1790,7 @@ msgstr ""
 msgid "No file dialog available (desktop portal missing)."
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/export_mehrere.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/exportvorschau.go
 msgid "Could not export: %v"
 msgstr ""
 
@@ -1802,7 +1802,7 @@ msgstr ""
 msgid "Could not export: finish the current action first."
 msgstr ""
 
-#: internal/ui/editor.go
+#: internal/ui/editor.go internal/ui/exportvorschau.go
 msgid "Could not export: the image has too many or too large annotations. Remove some first."
 msgstr ""
 
@@ -2190,7 +2190,7 @@ msgstr ""
 msgid "not in the archive – stays"
 msgstr ""
 
-#: internal/ui/einstellungen_archiv.go internal/ui/kontext.go internal/ui/oberflaeche.go
+#: internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/kontext.go internal/ui/oberflaeche.go
 msgid "Export…"
 msgstr ""
 
@@ -2501,7 +2501,7 @@ msgid_plural "Export %d captures to folder"
 msgstr[0] ""
 msgstr[1] ""
 
-#: internal/ui/export_mehrere.go
+#: internal/ui/export_mehrere.go internal/ui/exportvorschau.go
 msgid "Format"
 msgstr ""
 
@@ -2579,6 +2579,30 @@ msgstr ""
 
 #: internal/ui/exportfehler.go
 msgid "The file dialog returned no file."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Quality"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Size %d × %d px"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "File size: …"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "File size: %s"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Quality: 1 to 100."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "The file dialog that follows chooses the name and folder."
 msgstr ""
 
 #: internal/ui/farbfelder.go

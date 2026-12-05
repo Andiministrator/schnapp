@@ -1,0 +1,253 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+// Logik der Exporttafel (ADR-0025 Nachtrag 5) ohne Zeichnen: Format, Qualität, Fokus und Tasten, Kodieren im
+// Hintergrund mit Zähler (die jüngste Wahl gewinnt). Zeichnen und Ereignisse in exportvorschau.go.
+
+import (
+	"bytes"
+	"image"
+	"image/jpeg"
+	"strconv"
+	"strings"
+
+	"gioui.org/io/key"
+	"gioui.org/widget"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+)
+
+// Ziele der Exporttafel (Tab-Folge); die Qualität zählt nur bei JPEG.
+const (
+	ezFormat = iota
+	ezQualitaet
+	ezAbbrechen
+	ezExportieren
+	ezAnzahl
+)
+
+// exportVorgabe ist die Wahl der Tafel; das Fenster merkt sie (Punkt 4).
+type exportVorgabe struct {
+	format    export.Format
+	qualitaet int // JPEG 1 bis 100
+}
+
+// exportKodiert ist das Ergebnis eines Kodierens im Hintergrund.
+type exportKodiert struct {
+	gen   int
+	bytes int         // Dateigröße
+	klein image.Image // so, wie es in die Datei geht (JPEG wieder gelesen), verkleinert; nil: das gerenderte zeigen
+	err   error
+}
+
+// exportTafel ist der Zustand der Tafel „Export“.
+type exportTafel struct {
+	offen   bool
+	v       exportVorgabe
+	gesetzt bool
+	ziel    int
+	qText   string
+	qNeu    bool
+	knopf   [ezAnzahl]widget.Clickable
+	kreuz   widget.Clickable
+
+	d        *document.Dokument
+	vorlage  *druckVorschau // gerendertes Bild (wie beim Drucken), nil bis fertig
+	warten   chan druckVorschau
+	gen      int            // Zähler der Wahl; jedes Kodieren trägt den Stand, zu dem es gehört
+	kodiert  *exportKodiert // passend zu gen, sonst nil
+	laeuft   bool           // ein Kodieren läuft
+	ergebnis chan exportKodiert
+	rahmen   [ezAnzahl]image.Rectangle
+}
+
+// oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.
+func (t *exportTafel) oeffne(d *document.Dokument) {
+	if !t.gesetzt {
+		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet}
+		t.gesetzt = true
+	}
+	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
+	t.gen++
+	t.qText, t.qNeu = strconv.Itoa(t.v.qualitaet), true
+}
+
+// ziele sind die Ziele der Tab-Folge.
+func (t *exportTafel) ziele() []int {
+	if t.v.format == export.JPG {
+		return []int{ezFormat, ezQualitaet, ezAbbrechen, ezExportieren}
+	}
+	return []int{ezFormat, ezAbbrechen, ezExportieren}
+}
+
+// bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
+func (t *exportTafel) bereit() bool {
+	return t.vorlage != nil && t.vorlage.err == nil && (t.v.format != export.JPG || t.qGueltig())
+}
+
+func (t *exportTafel) qGueltig() bool {
+	n, err := strconv.Atoi(t.qText)
+	return err == nil && n >= 1 && n <= 100
+}
+
+// geaendert zählt die Wahl weiter: ein laufendes oder fertiges Kodieren gilt nicht mehr.
+func (t *exportTafel) geaendert() {
+	t.gen++
+	t.kodiert = nil
+}
+
+// wechsleFormat schaltet das Format um d weiter (reihum).
+func (t *exportTafel) wechsleFormat(d int) {
+	n := len(export.Formate)
+	t.v.format = export.Formate[((int(t.v.format)+d)%n+n)%n]
+	t.geaendert()
+}
+
+// setzeQualitaet übernimmt den Text der Qualität, wenn er gilt.
+func (t *exportTafel) setzeQualitaet(s string) {
+	t.qText = s
+	if t.qGueltig() {
+		n, _ := strconv.Atoi(s)
+		if n != t.v.qualitaet {
+			t.v.qualitaet = n
+			t.geaendert()
+		}
+	}
+}
+
+func (t *exportTafel) fokusAuf(z int) {
+	if t.ziel == ezQualitaet && z != ezQualitaet {
+		t.qText = strconv.Itoa(t.v.qualitaet)
+	}
+	t.ziel, t.qNeu = z, true
+}
+
+// tippe nimmt Ziffern in die Qualität; der erste Tastendruck ersetzt den Wert.
+func (t *exportTafel) tippe(s string) {
+	if t.ziel != ezQualitaet {
+		return
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return
+		}
+	}
+	alt := t.qText
+	if t.qNeu {
+		alt, t.qNeu = "", false
+	}
+	if len(alt)+len(s) > 3 {
+		return
+	}
+	t.setzeQualitaet(alt + s)
+}
+
+// exportFolge sagt, was eine Taste über die Tafel hinaus auslöst.
+type exportFolge int
+
+const (
+	efNichts exportFolge = iota
+	efSchliessen
+	efExportieren
+)
+
+// taste verarbeitet eine gedrückte Taste.
+func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
+	schritt := func(d int) {
+		if m.Contain(key.ModShift) {
+			d *= 10
+		}
+		t.setzeQualitaet(strconv.Itoa(min(100, max(1, t.v.qualitaet+d))))
+		t.qNeu = true
+	}
+	switch n {
+	case key.NameEscape:
+		return efSchliessen
+	case key.NameReturn, key.NameEnter:
+		if t.ziel == ezAbbrechen {
+			return efSchliessen
+		}
+		return efExportieren
+	case key.NameTab:
+		zs := t.ziele()
+		i := 0
+		for j, z := range zs {
+			if z == t.ziel {
+				i = j
+			}
+		}
+		d := 1
+		if m.Contain(key.ModShift) {
+			d = -1
+		}
+		t.fokusAuf(zs[((i+d)%len(zs)+len(zs))%len(zs)])
+	case key.NameSpace:
+		switch t.ziel {
+		case ezFormat:
+			t.wechsleFormat(1)
+		case ezAbbrechen:
+			return efSchliessen
+		case ezExportieren:
+			return efExportieren
+		}
+	case key.NameLeftArrow, key.NameRightArrow, key.NameUpArrow, key.NameDownArrow:
+		d := 1
+		if n == key.NameLeftArrow || n == key.NameDownArrow {
+			d = -1
+		}
+		switch t.ziel {
+		case ezFormat:
+			if n == key.NameUpArrow || n == key.NameDownArrow {
+				d = -d // hoch = voriges Format
+			}
+			t.wechsleFormat(d)
+		case ezQualitaet:
+			schritt(d)
+		}
+	case key.NameDeleteBackward:
+		if t.ziel == ezQualitaet {
+			s := t.qText
+			if t.qNeu {
+				s, t.qNeu = "", false
+			} else if s != "" {
+				s = s[:len(s)-1]
+			}
+			t.setzeQualitaet(s)
+		}
+	}
+	return efNichts
+}
+
+// exportKodierer kodiert in den Speicher; Naht für Tests.
+var exportKodierer = export.Kodiere
+
+// kodiereVorschau kodiert das gerenderte Bild b (bzw. d bei SVG) im Format f und liefert Größe und das Bild so, wie
+// es in die Datei geht: bei JPEG wieder gelesen und verkleinert, sonst nil (die Tafel zeigt das gerenderte).
+func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorgabe, ohneGrenze bool) exportKodiert {
+	var buf bytes.Buffer
+	if err := exportKodierer(d, b, v.format, &buf, export.Optionen{Qualitaet: v.qualitaet, OhneGrenze: ohneGrenze}); err != nil {
+		return exportKodiert{gen: gen, err: err}
+	}
+	r := exportKodiert{gen: gen, bytes: buf.Len()}
+	if v.format == export.JPG {
+		if j, err := jpeg.Decode(&buf); err == nil {
+			r.klein = verkleinert(j)
+		}
+	}
+	return r
+}
+
+// groesseText setzt eine Dateigröße in B, KB oder MB (1000er, eine Nachkommastelle ab 10 KB nicht).
+func groesseText(n int) string {
+	switch {
+	case n < 1000:
+		return strconv.Itoa(n) + " B"
+	case n < 1000*1000:
+		return strconv.Itoa((n+500)/1000) + " KB"
+	}
+	m := strconv.FormatFloat(float64(n)/1e6, 'f', 1, 64)
+	return strings.Replace(m, ".", i18n.TK("decimal separator", "."), 1) + " MB"
+}

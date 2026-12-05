@@ -128,3 +128,24 @@ fremd; `zenity`/`kdialog` wären Laufzeit-Fremdprogramme (ADR-0011).
 
 Das Paket `internal/portal` kennt seit Karte #326 auch `FileChooser.OpenFile` (`Dialog.Oeffnen`, gemeinsamer Ablauf
 `Dialog.dialog`); Bedienung und Entscheidung stehen in ADR-0026 Nachtrag 11.
+
+## Nachtrag 5 (05.12.2026, Karte #454): Export mit Vorschau
+Andi: Beim Export soll vor dem Dateidialog eine Vorschau stehen — das Ergebnis so, wie es in die Datei geht. Der
+Web-Vergleich (Original und komprimiertes Bild nebeneinander) wird ein eigener Menüpunkt (Karte #455) und baut auf
+denselben Teilen auf.
+
+1. **Tafel „Export“:** Strg+Umschalt+E bzw. Datei → „Export…“ öffnet eine modale Tafel wie „Print“ (ADR-0057
+   Nachtrag 2). Links das Bild, wie es in die Datei geht (Ausgabeskala und Bildeffekte eingerechnet; bei JPEG das
+   wieder gelesene JPEG, also mit seinen Artefakten, Durchsichtiges auf Weiß; SVG und PDF zeigen das gerenderte Bild),
+   auf Schachbrett, eingepasst. Rechts **Format** (PNG, JPEG, SVG, PDF; reihum), bei JPEG **Quality** 1 bis 100
+   (Voreinstellung 90 wie bisher, Punkt 4), darunter Größe in Pixeln und die **Dateigröße** (kodiert im Hintergrund;
+   bis dahin „…“). Knöpfe „Cancel“ und „Export…“.
+2. **Kodieren im Hintergrund:** Beim Öffnen wird der Abzug einmal gerendert; jede Änderung von Format oder Qualität
+   kodiert das Bild neu in einer Goroutine, höchstens eine zugleich, die jüngste Wahl gewinnt (Zähler). Kodiert wird in
+   den Speicher mit denselben Funktionen wie beim Schreiben.
+3. **Danach der Dialog:** „Export…“ schließt die Tafel und öffnet den Dateidialog wie bisher, aber mit dem gewählten
+   Format als aktuellem Filter und der passenden Endung im Namen. Geschrieben wird wie bisher nach der Endung der
+   gewählten Datei (Punkt 3); die gewählte JPEG-Qualität gilt für JPEG. Wählt der Dialog ein anderes Format, gilt dieses.
+4. **Gemerkt** wird die Wahl (Format, Qualität) nur im Fenster. `--export` und MCP bleiben bei Qualität 90.
+5. **Sperren** wie bisher (Punkt 1 und Hinweise): nicht während Zug, Laden, Speichern oder eines anderen Dateidialogs;
+   die Tafel ist modal.

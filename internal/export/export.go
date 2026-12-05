@@ -11,6 +11,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"os"
 	"path/filepath"
@@ -145,20 +146,46 @@ func SchreibeOhneGrenze(d *document.Dokument, f Format, w io.Writer) (fehler err
 	return schreibe(d, f, w, true)
 }
 
+// Optionen eines Exports aus dem Editor (ADR-0025 Nachtrag 5): Qualität des JPEG (0: JPGQualitaet) und ohne die
+// Grenze der Lupenpixel im SVG (--ignore-limit).
+type Optionen struct {
+	Qualitaet  int
+	OhneGrenze bool
+}
+
+// SchreibeMit ist Schreibe mit Optionen.
+func SchreibeMit(d *document.Dokument, f Format, w io.Writer, opt Optionen) (fehler error) {
+	defer errprefix.Defer("export", &fehler)
+	return Kodiere(d, nil, f, w, opt)
+}
+
 func schreibe(d *document.Dokument, f Format, w io.Writer, ohneGrenze bool) error {
+	return Kodiere(d, nil, f, w, Optionen{OhneGrenze: ohneGrenze})
+}
+
+// Kodiere schreibt d im Format f nach w; b ist das schon gerenderte Bild (render.Bild von d) oder nil. SVG kommt
+// immer aus dem Dokument. Für die Vorschau des Exports, die einmal rendert und mehrfach kodiert.
+func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Optionen) error {
 	if f == SVG {
-		if ohneGrenze {
+		if opt.OhneGrenze {
 			return fileformat.ExportiereSVGOhneGrenze(w, d)
 		}
 		return fileformat.ExportiereSVG(w, d)
 	}
-	b, err := render.Bild(d)
-	if err != nil {
-		return err
+	if b == nil {
+		r, err := render.Bild(d)
+		if err != nil {
+			return err
+		}
+		b = r
+	}
+	q := opt.Qualitaet
+	if q == 0 {
+		q = JPGQualitaet
 	}
 	switch f {
 	case JPG:
-		return fileformat.ExportiereJPG(w, b, JPGQualitaet)
+		return fileformat.ExportiereJPG(w, b, q)
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).

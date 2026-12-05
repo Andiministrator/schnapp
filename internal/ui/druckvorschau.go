@@ -81,14 +81,19 @@ func vorschauRendern(d *document.Dokument) druckVorschau {
 	if err != nil {
 		return druckVorschau{err: err}
 	}
+	return druckVorschau{bild: b, klein: verkleinert(b)}
+}
+
+// verkleinert bringt b für eine Vorschau auf höchstens dtKleinMaxPx an der längsten Seite (kleinere bleiben).
+func verkleinert(b image.Image) image.Image {
 	g := b.Bounds().Size()
 	f := min(1, float64(dtKleinMaxPx)/float64(max(g.X, g.Y, 1)))
 	if f >= 1 {
-		return druckVorschau{bild: b, klein: b}
+		return b
 	}
 	k := image.NewNRGBA(image.Rect(0, 0, max(1, int(float64(g.X)*f+0.5)), max(1, int(float64(g.Y)*f+0.5))))
 	xdraw.ApproxBiLinear.Scale(k, k.Bounds(), b, b.Bounds(), xdraw.Src, nil)
-	return druckVorschau{bild: b, klein: k}
+	return k
 }
 
 // druckTafelAbholen nimmt das gerenderte Bild an (Ereignisschleife).

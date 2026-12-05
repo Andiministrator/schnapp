@@ -3402,3 +3402,21 @@ msgstr "Der folgende Druckdialog wählt den Drucker und kann Papier und Ausricht
 
 msgid "Preparing preview…"
 msgstr "Vorschau wird vorbereitet …"
+
+msgid "Quality"
+msgstr "Qualität"
+
+msgid "Size %d × %d px"
+msgstr "Größe %d × %d px"
+
+msgid "File size: …"
+msgstr "Dateigröße: …"
+
+msgid "File size: %s"
+msgstr "Dateigröße: %s"
+
+msgid "Quality: 1 to 100."
+msgstr "Qualität: 1 bis 100."
+
+msgid "The file dialog that follows chooses the name and folder."
+msgstr "Der folgende Dateidialog wählt Name und Ordner."

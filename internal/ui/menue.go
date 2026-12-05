@@ -375,9 +375,9 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 			}
 		}
 	case aktExport:
-		return func(layout.Context) {
+		return func(gtx layout.Context) {
 			if e.s.KopierenErlaubt() {
-				e.exportStarten()
+				e.exportTafelOeffnen(gtx) // erst die Vorschau (ADR-0025 Nachtrag 5)
 			}
 		}
 	case aktSpeichern:
