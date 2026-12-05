@@ -367,8 +367,8 @@ Teil c (Karte #325) steht in `internal/canvas/bereich.go`, `internal/canvas/bere
       Bildhülle bei blur/pixelate enden nach wenigen Millisekunden.
     - **Ausschnitt über einer Naht (F-1460, Grenze):** `ZielPlatz` sucht ein Ziel, das keine Naht kreuzt. Gibt es keins
       (die Quelle ist größer als jedes nahtfreie Stück der Ansicht), liegt ein verborgener Streifen im Ziel; der
-      Ausschnitt ist dann in der Ansicht schmaler bzw. niedriger als die Quelle und zeigt sie gestaucht, wie jede Lupe,
-      deren Ziel über einer Naht liegt (ADR-0033 Nachtrag 5 Punkt 3). Gezeigt wird nie mehr als die Quelle. Verschieben
+      Ausschnitt ist dann in der Ansicht schmaler bzw. niedriger als die Quelle: der Teil der Quelle, dessen Ziel im Streifen
+      liegt, fehlt (Maßstab bleibt 1), wie bei jeder Lupe, deren Ziel über einer Naht liegt (ADR-0033 Nachtrag 5 Punkt 4). Gezeigt wird nie mehr als die Quelle. Verschieben
       an eine nahtfreie Stelle stellt Faktor 1 her.
     - **Strg+D gehalten (F-1461; abgelöst durch Punkt 18):** Nach einem Ausschnitt sperrt der Editor Doppeln, bis D losgelassen wird oder eine
       Sekunde lang kein Strg+D kommt (`doppelnSperre`, jede gesperrte Wiederholung verlängert sie; länger als die

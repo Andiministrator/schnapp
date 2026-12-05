@@ -21,7 +21,7 @@ zugleich, dazu genaue Ecken (nicht geglättet) und einen Griff je Ecke.
    (`color.NRGBA`, Alpha 0 = keine) und `Ecken *[]Punkt` (Original; wie bei Freihand nie durchgeschrieben, sondern neu
    gesetzt, `Gleich` vergleicht dem Wert nach, Lagen auf 1/100 px gerundet). Immer geschlossen. Mindestens 3, höchstens
    `MaxVieleckEcken` = 1024 Ecken, alle endlich und im Größenrahmen des Dokuments; der Rahmen der Ecken muss in der
-   Ansicht mindestens `MinObjekt` messen. Selbstüberschneidungen sind erlaubt, die Füllung gilt nach der
+   Ansicht mindestens `MinObjekt` messen (nur beim Schließen im Werkzeug und nur, wenn beide Richtungen kleiner sind, Nachtrag 1 Punkt 7). Selbstüberschneidungen sind erlaubt, die Füllung gilt nach der
    **Windungszahl** (nonzero) wie Lasso, Renderer und Gio. Die Gesamtzahl der Ecken je Datei zählt zur Grenze der
    Freihand-Punkte (`MaxFreihandGesamt`, `Dokument.FreihandPlatz`), damit es eine Grenze für Punktlisten gibt.
 2. **Eine Rechnung für alle** (`internal/document/vieleck.go`): Umriss, Treffer (mit Füllung im Inneren nach der
@@ -59,7 +59,7 @@ zugleich, dazu genaue Ecken (nicht geglättet) und einen Griff je Ecke.
    nur mit einem Vieleck geschrieben (`versionVieleck`), sonst wie bisher; in jeder älteren Version ist ein Vieleck ein unbekannter Objekttyp und die Datei beschädigt. Beispiel `testdata/format/polygon`, Spezifikation
    §8.13.
 7. **Bedienung ohne Fenster:** `--annotate`/MCP Typ `polygon` mit `points` (3 bis 1024 Punkte, Koordinaten in der
-   Ansicht), `color`, `fill`, `width`, `line_style`, `shadow`. Die Punkte werden übernommen wie gegeben.
+   Ansicht), `color`, `fill`, `width`, `line_style`, `shadow`. Die Punkte werden übernommen wie gegeben, gerundet auf Hundertstel (Nachtrag 1 Punkt 13; Mindestform Nachtrag 2 Punkt 5).
 
 ## Erwogene Alternativen
 - **Freihand erweitern** (geschlossen, mit Füllung und Strich): spart den Formatwechsel, aber Freihand ist geglättet,
@@ -80,7 +80,7 @@ zugleich, dazu genaue Ecken (nicht geglättet) und einen Griff je Ecke.
 
 ## Nachtrag 1 (04.12.2026, umgesetzt): Festlegungen bei der Umsetzung
 
-Was die Entscheidung offen ließ, ist so entschieden (Claude Opus 5.5, Karte #437):
+Was die Entscheidung offen ließ, ist so entschieden; Punkt 7 ändert Punkt 1 (Mindestgröße), Punkt 13 ändert Punkt 7 (Runden) (Claude Opus 5.5, Karte #437):
 
 1. **Ort der Rechnung.** `internal/document/vieleck.go` trägt schon die Vielecke der Bereiche in Form (Windungszahl,
    Zeilen); das Objekt steht in `internal/document/vieleckobjekt.go` und teilt sich mit ihnen `VieleckEnthaelt` und

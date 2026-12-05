@@ -268,3 +268,9 @@ Nachgetragen in Sprint 13 (F-723); die Einzelheiten stehen in den genannten ADRs
 - **Testdateien** heißen nach ihrem Gegenstand, jede eigene Quelldatei trägt den SPDX-Kopf; ein Test hält beides
   (F-725).
 
+
+## E-28: Vieleck — Rechtsklick während des Aufbaus — OFFEN (vorläufig: schließt die Form)
+- **Frage:** Soll ein Rechtsklick, während ein Vieleck Ecke für Ecke entsteht, die Form schließen (wie er eine Texteingabe bestätigt) oder sie stehen lassen und nur das Kontextmenü öffnen?
+- **Impact:** gering — eine Zeile in `internal/canvas/vieleck.go`; die Form ist mit Strg+Z rückgängig zu machen.
+- **Tendenz:** schließen (gebaut so, ADR-0065 Nachtrag 1 Punkt 6), gleiches Verhalten wie Texteingabe und offener Zuschnitt.
+- **Vor:** Sprint-Abschluss 14 (Andi gefragt am 05.12.2026).
