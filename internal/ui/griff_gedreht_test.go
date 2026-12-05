@@ -63,8 +63,10 @@ func TestGriffQuadrateGedrehtGezeichnet(t *testing.T) {
 	o, _ := e.s.D.Objekt(id)
 	aus := headlessBild(t, image.Pt(248, 248), func(gtx layout.Context) { e.zeichneAuswahl(gtx) })
 	weiss := func(x, y float64) bool {
+		// Toleranz 2 je Kanal: llvmpipe (CI-Runner ohne GPU) mischt eine Stufe anders als eine GPU (F-1489).
 		c := aus.RGBAAt(int(math.Round(x)), int(math.Round(y)))
-		return c.R == farbeText.R && c.G == farbeText.G && c.B == farbeText.B && c.A == 255
+		nah := func(a, b uint8) bool { return a+2 >= b && b+2 >= a }
+		return nah(c.R, farbeText.R) && nah(c.G, farbeText.G) && nah(c.B, farbeText.B) && c.A == 255
 	}
 	geprueft := 0
 	for _, gr := range canvas.Griffe(o) {
