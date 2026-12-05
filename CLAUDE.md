@@ -108,7 +108,7 @@ Herkunft: Anforderungen und Entscheidungen des Maintainers vom 18.11.2026, über
 
 ## Architektur
 
-Produktcode (Stand 25.11.2026, v0.7.0, Sprint 13 abgeschlossen): `capture`, `document`, `fileformat`, `library`, `settings`, `selection`,
+Produktcode (Stand 05.12.2026, v0.8.0, Sprint 14 abgeschlossen): `capture`, `document`, `fileformat`, `library`, `settings`, `selection`,
 `canvas`, `render` stehen mit Tests, dazu Overlay und Editor in `ui` (Tests für Sperre, Menü, Schließen und Tastenfilter ohne Fenster über `input.Router`; Zeichnen selbst ungetestet, Logik liegt in `selection`/`canvas`);
 Schnapp nimmt auf, legt in der Bibliothek ab und öffnet den Editor (Auswählen, Verschieben, Griffe, Zoom, Rückgängig,
 Speichern, Zeichenwerkzeuge Pfeil/Kasten/Text/Schritt-Nummer mit Farbwahl, ADR-0021; Schwärzen/Verpixeln ADR-0022;
