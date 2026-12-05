@@ -2585,6 +2585,10 @@ msgstr ""
 msgid "The file dialog returned no file."
 msgstr ""
 
+#: internal/ui/exportgif.go
+msgid "All"
+msgstr ""
+
 #: internal/ui/exportvorschau.go
 msgid "Quality"
 msgstr ""
@@ -2623,6 +2627,10 @@ msgstr ""
 
 #: internal/ui/exportvorschau.go
 msgid "Colors: 2 to 256."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "PNG with a palette: partly transparent pixels become fully transparent or opaque."
 msgstr ""
 
 #: internal/ui/exportvorschau.go

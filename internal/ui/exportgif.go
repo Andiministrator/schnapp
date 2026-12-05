@@ -15,12 +15,14 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/palette"
 )
 
 // gifVorgabe ist die Wahl für GIF; das Fenster merkt sie wie die Qualität des JPEG.
 type gifVorgabe struct {
-	farben    int // 2 bis 256
+	farben    int  // 2 bis 256
+	pngAn     bool // PNG mit Palette (ADR-0068 Punkt 1); aus: PNG mit allen Farben
 	dithering bool
 	fest, weg []color.NRGBA // festgehaltene bzw. gestrichene Farben (deckend), je höchstens palette.MaxListe
 }
@@ -115,7 +117,7 @@ func (t *exportTafel) halteFarbe(c color.NRGBA) {
 
 // pipette hält die Farbe am Punkt p (Fensterpixel) fest, wenn p im Bild der Vorschau liegt; Rückgabe: ob ja.
 func (t *exportTafel) pipette(p image.Point) bool {
-	if t.v.format != export.GIF || t.vorlage == nil || t.vorlage.bild == nil || !p.In(t.bildR) || t.bildR.Empty() {
+	if !t.mitPalette() || t.vorlage == nil || t.vorlage.bild == nil || !p.In(t.bildR) || t.bildR.Empty() {
 		return false
 	}
 	b := t.vorlage.bild
@@ -143,7 +145,28 @@ func (t *exportTafel) setzeFarben(s string) {
 	}
 }
 
-// gifTaste verarbeitet die Tasten der GIF-Ziele; Rückgabe: ob sie eine war.
+// mitPalette meldet, ob das gewählte Format eine Palette hat (GIF immer, PNG nach Wahl).
+func (t *exportTafel) mitPalette() bool {
+	return t.v.format == export.GIF || (t.v.format == export.PNG && t.v.gif.pngAn)
+}
+
+// farbenText ist der Text des Felds „Colors“: bei PNG ohne Palette „All“.
+func (t *exportTafel) farbenText() string {
+	if t.v.format == export.PNG && !t.v.gif.pngAn && t.fNeu {
+		return i18n.T("All")
+	}
+	return t.fText
+}
+
+// pngPalette schaltet bei PNG die Palette an oder aus.
+func (t *exportTafel) pngPalette(an bool) {
+	if t.v.gif.pngAn != an {
+		t.v.gif.pngAn = an
+		t.geaendert()
+	}
+}
+
+// gifTaste verarbeitet die Tasten der GIF-Ziele (auch PNG mit Palette); Rückgabe: ob sie eine war.
 func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 	switch t.ziel {
 	case ezFarben:
@@ -156,7 +179,19 @@ func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 			if m.Contain(key.ModShift) {
 				d *= 10
 			}
-			t.setzeFarben(strconv.Itoa(min(palette.MaxFarben, max(palette.MinFarben, t.v.gif.farben+d))))
+			png := t.v.format == export.PNG
+			switch {
+			case png && !t.v.gif.pngAn: // „All“: nach unten beginnt die Palette mit 256
+				if d < 0 {
+					t.setzeFarben(strconv.Itoa(palette.MaxFarben))
+					t.pngPalette(true)
+				}
+			case png && d > 0 && t.v.gif.farben+d > palette.MaxFarben: // über 256 hinaus: „All“
+				t.setzeFarben(strconv.Itoa(palette.MaxFarben))
+				t.pngPalette(false)
+			default:
+				t.setzeFarben(strconv.Itoa(min(palette.MaxFarben, max(palette.MinFarben, t.v.gif.farben+d))))
+			}
 			t.fNeu = true
 			return true
 		case key.NameDeleteBackward:
@@ -209,4 +244,7 @@ func (t *exportTafel) tippeFarben(s string) {
 		return
 	}
 	t.setzeFarben(alt + s)
+	if t.v.format == export.PNG {
+		t.pngPalette(true)
+	}
 }

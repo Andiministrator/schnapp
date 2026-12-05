@@ -124,5 +124,40 @@
     "paket": "./internal/export",
     "alt": "\tcase \".gif\":\n\t\treturn GIF, true",
     "neu": ""
+  },
+  {
+    "name": "GF19 PNG-Palette nicht in die Datei",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\to.PNGPalette = &w\n",
+    "neu": "\t\to.PNGPalette, _ = nil, w\n"
+  },
+  {
+    "name": "GF20 PNG ohne Reduktion",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tif opt.PNGPalette != nil {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "GF21 ↓ schaltet die Palette nicht an",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\tt.setzeFarben(strconv.Itoa(palette.MaxFarben))\n\t\t\t\t\tt.pngPalette(true)",
+    "neu": "\t\t\t\t\tt.setzeFarben(strconv.Itoa(palette.MaxFarben))"
+  },
+  {
+    "name": "GF22 ↑ über 256 bleibt bei der Palette",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tt.pngPalette(false)\n",
+    "neu": ""
+  },
+  {
+    "name": "GF23 Vorschau ohne Palette",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\topt.PNGPalette = &w\n",
+    "neu": "\t\topt.PNGPalette, _ = nil, w\n"
   }
 ]

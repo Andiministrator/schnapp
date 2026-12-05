@@ -1,0 +1,36 @@
+# ADR-0068: Exportformate fürs Web — PNG mit Palette, WebP, AVIF
+
+## Status
+Akzeptiert (Claude Opus 5.5, 05.12.2026, Karte #456 in Sprint 15; Wunsch von Andi am 05.12.2026, Recherche in
+`knowledge/sources-visited.md`; „arbeite selbstständig und ziehe auch selbstständig karten usw.“). Ergänzt ADR-0025
+(Export), ADR-0067 (GIF, Palette) und ADR-0011 (Fremdpakete).
+
+## Kontext
+Bildschirmfotos landen oft im Web (Doku, Tickets, Chats). Kleinere Dateien bringen dort mehr als bei PNG/JPEG:
+- **PNG mit Palette** (PNG-8, Farbtyp 3 mit `tRNS`) ist für Flächen und Schrift oft halb so groß wie PNG mit 32 Bit
+  und überall lesbar. `image/png` schreibt ein `*image.Paletted` schon so; die Palette rechnet seit ADR-0067
+  `internal/palette`.
+- **WebP** wird von rund 96 % der Browser gelesen. Verlustfreies WebP (VP8L) gibt es in reinem Go von mehreren
+  Gemeinschaftsprojekten (u. a. HugoSmits86/nativewebp, deepteams/webp, lEx0/gowebp), verlustbehaftetes (VP8) nur
+  bei deepteams/webp; Reife, Lizenz und Tests sind ungeprüft.
+- **AVIF** (rund 93–95 %) gibt es ohne cgo nur als WASM (gen2brain/avif: libavif und aom unter wazero), wie
+  schnapp-ocr tesseract einbindet (ADR-0035 Nachtrag 1); ein Kodierer in reinem Go ist unfertig.
+- **JPEG XL** lesen bisher nur wenige Browser.
+
+## Entscheidung
+1. **PNG mit Palette jetzt:** In der Exporttafel bekommt PNG die Zeile „Colors“ mit „All“ (Voreinstellung, 32 Bit wie
+   bisher) oder 2 bis 256; mit einer Zahl gelten Dithering und die Farbfelder wie beim GIF (ADR-0067 Punkt 4) — eine
+   Wahl für beide Formate. Geschrieben wird ein `*image.Paletted` über `image/png` (`export.Optionen.PNGPalette`).
+   Durchsichtig wie beim GIF: unter 50 % Deckung durchsichtig, sonst deckend. `--export`, `--output`, MCP und Export
+   mehrerer bleiben bei PNG mit allen Farben (kein Schalter auf der Kommandozeile).
+2. **WebP als eigene Karte:** verlustfrei und verlustbehaftet über ein Paket in reinem Go, nachdem eins geprüft ist:
+   Lizenz verträglich mit GPL-3.0-or-later, gepflegt, eigene Tests, Ausgabe von `golang.org/x/image/webp` und `dwebp`
+   gelesen, Fuzz-Lauf ohne Absturz, Laufzeit für 4K unter dem Zeitversprechen. Besteht keins, ein eigener
+   VP8L-Kodierer (nur verlustfrei). Formatfilter `.webp` hinter GIF.
+3. **AVIF als eigene Karte, später:** über WASM wie schnapp-ocr (eigenes Programm oder Modul, damit das Wurzelmodul
+   keine Laufzeit von mehreren MiB trägt); erst nach WebP.
+4. **JPEG XL** wird beobachtet, nicht umgesetzt.
+
+## Folgen
+- Kein neues Fremdpaket mit dieser Karte; die Prüfung für WebP steht in ihrer Karte.
+- PNG mit Palette verliert Halbdurchsichtiges (wie GIF); die Tafel nennt es in der Angabe.

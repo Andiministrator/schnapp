@@ -222,7 +222,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
 	breite := vorschauTafelBreite(gtx, mx.X)
 	inhaltH := dp(dtSeiteDp) + dp(40)
-	if t.v.format == export.GIF { // drei Wahlfelder, die Farbfelder und die Angaben in der rechten Spalte (ADR-0067)
+	if t.mitPalette() { // drei Wahlfelder, die Farbfelder und die Angaben in der rechten Spalte (ADR-0067)
 		_, rx0, _, _ := vorschauSpalten(gtx, breite, dp(dtSeiteDp))
 		inhaltH = max(inhaltH, dp(20)+3*(zeile+abst)+e.gifFelderHoehe(gtx, breite-rx0-dp(20))+dp(150))
 	}
@@ -259,7 +259,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, min(dp(dtSeiteDp), H-fuss-y0-dp(20)))
 	b := e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
 	t.bildR = image.Rectangle{}
-	if t.v.format == export.GIF && !b.Empty() {
+	if t.mitPalette() && !b.Empty() {
 		t.bildR = fenster(b)
 		e.bildZiel(gtx, b)
 	}
@@ -303,8 +303,13 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	}
 	t.rahmen[ezFarben], t.rahmen[ezDither], t.rahmen[ezPalette] = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	t.felderR = t.felderR[:0]
-	if t.v.format == export.GIF {
-		wahl(ezFarben, i18n.T("Colors"), t.fText, true, !t.fGueltig())
+	if t.v.format == export.PNG {
+		wahl(ezFarben, i18n.T("Colors"), t.farbenText(), true, t.v.gif.pngAn && !t.fGueltig())
+	}
+	if t.mitPalette() {
+		if t.v.format == export.GIF {
+			wahl(ezFarben, i18n.T("Colors"), t.fText, true, !t.fGueltig())
+		}
 		an := i18n.T("Off")
 		if t.v.gif.dithering {
 			an = i18n.T("On")
@@ -337,9 +342,12 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	if t.v.format == export.JPG && !t.qGueltig() {
 		angabe(i18n.T("Quality: 1 to 100."), farbeRot)
 	}
-	if t.v.format == export.GIF {
+	if t.mitPalette() {
 		if !t.fGueltig() {
 			angabe(i18n.T("Colors: 2 to 256."), farbeRot)
+		}
+		if t.v.format == export.PNG {
+			angabe(i18n.T("PNG with a palette: partly transparent pixels become fully transparent or opaque."), farbeNebentext)
 		}
 		angabe(i18n.T("Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."), farbeNebentext)
 	}
@@ -403,7 +411,7 @@ func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) image.
 		return image.Rectangle{}
 	}
 	k := t.vorlage.klein
-	if (t.v.format == export.JPG || t.v.format == export.GIF) && t.kodiert != nil && t.kodiert.klein != nil {
+	if t.kodiert != nil && t.kodiert.klein != nil { // JPEG, GIF und PNG mit Palette: das kodierte Bild
 		k = t.kodiert.klein
 	}
 	kg := k.Bounds().Size()
@@ -427,7 +435,7 @@ func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) image.
 	a := op.Affine(f32.Affine2D{}.Scale(f32.Point{}, f32.Pt(sx, sy)).Offset(f32.Pt(float32(b.Min.X), float32(b.Min.Y)))).Push(gtx.Ops)
 	bo := paint.NewImageOp(k)
 	bo.Filter = paint.FilterLinear
-	if t.v.format == export.GIF { // jedes Pixel in einer Farbe der Palette, auch vergrößert
+	if t.mitPalette() { // jedes Pixel in einer Farbe der Palette, auch vergrößert
 		bo.Filter = paint.FilterNearest
 	}
 	bo.Add(gtx.Ops)

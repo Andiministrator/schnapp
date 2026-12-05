@@ -11,6 +11,7 @@ import (
 	"image/color"
 	"image/gif"
 	"image/jpeg"
+	"image/png"
 	"strconv"
 	"strings"
 
@@ -67,6 +68,10 @@ func (a *exportAuftrag) optionen(ohneGrenze bool) export.Optionen {
 	}
 	if a != nil && a.v.format == export.GIF {
 		o.GIF = a.v.gif.wahl()
+	}
+	if a != nil && a.v.format == export.PNG && a.v.gif.pngAn {
+		w := a.v.gif.wahl()
+		o.PNGPalette = &w
 	}
 	return o
 }
@@ -129,7 +134,10 @@ func (t *exportTafel) ziele() []int {
 	switch t.v.format {
 	case export.JPG:
 		return []int{ezFormat, ezQualitaet, ezAbbrechen, ezExportieren}
-	case export.GIF:
+	case export.GIF, export.PNG:
+		if !t.mitPalette() {
+			return []int{ezFormat, ezFarben, ezAbbrechen, ezExportieren}
+		}
 		if len(t.gifFelder()) > 0 {
 			return []int{ezFormat, ezFarben, ezDither, ezPalette, ezAbbrechen, ezExportieren}
 		}
@@ -141,7 +149,7 @@ func (t *exportTafel) ziele() []int {
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
 func (t *exportTafel) bereit() bool {
 	return t.vorlage != nil && t.vorlage.err == nil && (t.v.format != export.JPG || t.qGueltig()) &&
-		(t.v.format != export.GIF || t.fGueltig())
+		(!t.mitPalette() || t.fGueltig())
 }
 
 func (t *exportTafel) qGueltig() bool {
@@ -298,6 +306,11 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 	if v.format == export.GIF {
 		opt.GIF = v.gif.wahl()
 	}
+	mitPalette := v.format == export.PNG && v.gif.pngAn
+	if mitPalette {
+		w := v.gif.wahl()
+		opt.PNGPalette = &w
+	}
 	if err := exportKodierer(d, b, v.format, &buf, opt); err != nil {
 		return exportKodiert{gen: gen, err: err}
 	}
@@ -306,6 +319,16 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 	case export.JPG:
 		if j, err := jpeg.Decode(&buf); err == nil {
 			r.klein = verkleinert(j)
+		}
+	case export.PNG:
+		if !mitPalette {
+			break
+		}
+		if g, err := png.Decode(&buf); err == nil {
+			r.klein = verkleinertScharf(g)
+			if p, ok := g.(*image.Paletted); ok {
+				r.palette = p.Palette
+			}
 		}
 	case export.GIF:
 		if g, err := gif.Decode(&buf); err == nil {

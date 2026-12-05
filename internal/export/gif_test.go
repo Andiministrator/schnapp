@@ -7,6 +7,7 @@ import (
 	"image"
 	"image/color"
 	"image/gif"
+	"image/png"
 	"testing"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -57,5 +58,39 @@ func TestKodiereGIF(t *testing.T) {
 	var buf bytes.Buffer
 	if err := Kodiere(d, nil, GIF, &buf, Optionen{}); err != nil || buf.Len() == 0 {
 		t.Errorf("ohne Bild: %v", err)
+	}
+}
+
+// ADR-0068 Punkt 1: PNG mit Palette schreibt ein PNG mit Farbtyp 3 und höchstens so vielen Farben; ohne bleibt es
+// bei allen.
+func TestKodierePNGPalette(t *testing.T) {
+	b := image.NewNRGBA(image.Rect(0, 0, 64, 4))
+	for x := range 64 {
+		for y := range 4 {
+			b.SetNRGBA(x, y, color.NRGBA{R: uint8(x * 4), G: 30, B: 90, A: 255})
+		}
+	}
+	d, err := document.Neu(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var mit, ohne bytes.Buffer
+	if err := Kodiere(d, b, PNG, &mit, Optionen{PNGPalette: &palette.Wahl{Farben: 4}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Kodiere(d, b, PNG, &ohne, Optionen{}); err != nil {
+		t.Fatal(err)
+	}
+	g, err := png.Decode(bytes.NewReader(mit.Bytes()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p, ok := g.(*image.Paletted); !ok || len(p.Palette) > 4 {
+		t.Errorf("mit Palette: %T", g)
+	}
+	if g, _ := png.Decode(bytes.NewReader(ohne.Bytes())); g == nil {
+		t.Fatal("ohne")
+	} else if _, ok := g.(*image.Paletted); ok {
+		t.Error("ohne Palette paletted")
 	}
 }

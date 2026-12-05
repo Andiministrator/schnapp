@@ -162,6 +162,7 @@ type Optionen struct {
 	Qualitaet  int
 	OhneGrenze bool
 	GIF        palette.Wahl
+	PNGPalette *palette.Wahl // PNG mit Palette (ADR-0068 Punkt 1); nil: alle Farben
 }
 
 // SchreibeMit ist Schreibe mit Optionen.
@@ -204,6 +205,13 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).
 		// Mit Ausgabeskala wächst die Auflösung mit, die Seite bleibt so groß wie bei 100 % (ADR-0059 Nachtrag 3 Punkt 3).
 		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*d.AusgabeFaktor()))
+	}
+	if opt.PNGPalette != nil {
+		wahl := *opt.PNGPalette
+		if wahl.Farben == 0 {
+			wahl.Farben = palette.MaxFarben
+		}
+		b = palette.Reduziere(b, palette.Berechne(b, wahl), wahl.Dithering, saveprogress.Puls)
 	}
 	return fileformat.ExportierePNG(w, b)
 }

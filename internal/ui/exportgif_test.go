@@ -256,3 +256,47 @@ func TestExporttafelGIFGezeichnet(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0068 Punkt 1: PNG zeigt „Colors“ mit „All“; ↓ schaltet die Palette mit 256 Farben an, Tippen setzt die Zahl,
+// ↑ über 256 schaltet zurück auf alle Farben. Mit Palette ist die Vorschau das wieder gelesene PNG mit höchstens so
+// vielen Farben, und die Tab-Folge führt über Dithering und Farbfelder.
+func TestExporttafelPNGPalette(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	ex := &l.e.ex
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	if ex.v.format != export.PNG || ex.mitPalette() || ex.farbenText() != "All" || ex.rahmen[ezFarben].Empty() {
+		t.Fatalf("Start: %v, Text %q", ex.v, ex.farbenText())
+	}
+	if ex.rahmen[ezDither] != (image.Rectangle{}) || len(ex.ziele()) != 4 {
+		t.Errorf("ohne Palette: Dithering %v, Ziele %v", ex.rahmen[ezDither], ex.ziele())
+	}
+	ex.fokusAuf(ezFarben)
+	l.taste(key.NameDownArrow, 0)
+	if !ex.v.gif.pngAn || ex.v.gif.farben != 256 {
+		t.Fatalf("↓: %+v", ex.v.gif)
+	}
+	l.tippe("2")
+	warteGIF(t, l)
+	if ex.kodiert.palette == nil || len(ex.kodiert.palette) > 2 || ex.kodiert.klein == nil {
+		t.Errorf("PNG mit Palette: %d Farben", len(ex.kodiert.palette))
+	}
+	if len(ex.ziele()) != 6 {
+		t.Errorf("Ziele %v", ex.ziele())
+	}
+	// Optionen des Auftrags tragen die Palette.
+	a := &exportAuftrag{v: ex.v}
+	if o := a.optionen(false); o.PNGPalette == nil || o.PNGPalette.Farben != 2 {
+		t.Errorf("Optionen %+v", o)
+	}
+	ex.setzeFarben("256")
+	ex.fNeu = true
+	l.taste(key.NameUpArrow, 0)
+	if ex.v.gif.pngAn || ex.farbenText() != "All" {
+		t.Errorf("↑ über 256: %+v %q", ex.v.gif, ex.farbenText())
+	}
+	if o := (&exportAuftrag{v: ex.v}).optionen(false); o.PNGPalette != nil {
+		t.Error("alle Farben mit Palette")
+	}
+	l.taste(key.NameEscape, 0)
+}
