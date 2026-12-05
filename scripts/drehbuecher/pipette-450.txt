@@ -1,0 +1,34 @@
+# Sichtprobe ADR-0054 Nachtrag 2 (Karte #450): Klick auf die Pipette wählt vom ganzen Bildschirm, Umschalt+Klick
+# genau aus dem Bild.
+# Aufruf: scripts/probe.sh --sprache de --ende 20 --drehbuch scripts/drehbuecher/pipette-450.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1200 --hoehe 800
+# Der Farbwähler ist zu Beginn zugeklappt (ADR-0031 Nachtrag 17): Klick auf die Zeile Rand (1090,367) klappt ihn auf,
+# die Pipette steht dann rechts über der Farbfläche (1171,444 bei 1200×800, Werkzeug Kasten).
+# Erwartet:
+#  01 Zeiger über der Pipette: Fußzeile „Farbe irgendwo auf dem Bildschirm aufnehmen (Strg+Umschalt+P). Umschalt+Klick:
+#     genau der Bildpunkt aus dem Bild.“
+#  02 Klick auf die Pipette: KWins Farbwahl läuft (Pipette hervorgehoben), Schnapp wartet.
+#  03 Klick auf die grüne Fläche: Fußzeile „Farbe #RRGGBB übernommen.“ (das angezeigte Grün), Rand grün.
+#  04 Umschalt+Klick auf die Pipette: Pipette im Bild, Fußzeile „Ins Bild klicken, um die Farbe aufzunehmen …“.
+#  05 Klick auf die blaue Fläche: Rand genau das Blau des Bilds, Pipette aus.
+warte 800
+taste R
+warte 300
+klick 1090 367
+warte 400
+bewege 1171 444
+warte 400
+foto 01-hinweis
+klick 1171 444
+warte 800
+foto 02-farbwahl-laeuft
+klick 500 300
+warte 800
+foto 03-farbe-vom-bildschirm
+taste-halten Umschalt
+klick 1171 444
+taste-loslassen Umschalt
+warte 400
+foto 04-pipette-im-bild
+klick 750 300
+warte 600
+foto 05-farbe-aus-dem-bild

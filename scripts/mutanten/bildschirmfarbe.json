@@ -105,11 +105,11 @@
     "neu": "\tif z := &e.bfarbe; z.abbruch != nil {\n\t\t_ = z"
   },
   {
-    "name": "BF17 Umschalt+Klick ist Pipette",
+    "name": "BF17 Umschalt wird übersehen (ADR-0054 Nachtrag 2)",
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif k.Modifiers.Contain(key.ModShift) {",
-    "neu": "\t\tif _ = k; false {"
+    "alt": "\t\te.pipetteKlick(k.Modifiers.Contain(key.ModShift))",
+    "neu": "\t\te.pipetteKlick(false)"
   },
   {
     "name": "BF18 Menüeintrag während der Wahl an",
@@ -278,5 +278,47 @@
     "paket": "./internal/capture",
     "alt": "\t\tif ctx.Err() != nil { // Frist",
     "neu": "\t\tif ctx.Err() == context.Canceled { // Frist"
+  },
+  {
+    "name": "BF50 Klick ist wieder die Pipette im Bild",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif umschalt || e.s.PipetteLaeuft() || e.bfarbe.ohne {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "BF51 Klick bei laufender Pipette fragt KWin",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif umschalt || e.s.PipetteLaeuft() || e.bfarbe.ohne {",
+    "neu": "\tif umschalt || e.bfarbe.ohne {"
+  },
+  {
+    "name": "BF52 ohne Farbwähler nicht gemerkt",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tz.ohne = true\n",
+    "neu": "\n"
+  },
+  {
+    "name": "BF53 Rückfall startet keine Pipette",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif !e.s.PipetteLaeuft() {\n\t\t\t\te.s.SchaltePipette()\n\t\t\t}\n\t\t\te.meldeNebenbei(i18n.T(\"KWin offers no screen",
+    "neu": "\t\t\te.meldeNebenbei(i18n.T(\"KWin offers no screen"
+  },
+  {
+    "name": "BF54 Rückfall auch für Menü und Kürzel",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase ausPipette && errors.Is(r.err, capture.ErrKeinFarbwaehler):",
+    "neu": "\t\tcase errors.Is(r.err, capture.ErrKeinFarbwaehler):"
+  },
+  {
+    "name": "BF55 Herkunft nicht gemerkt",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.bfarbe.laeuft {\n\t\te.bfarbe.ausPipette = true\n\t}",
+    "neu": "\t_ = e.bfarbe.laeuft"
   }
 ]

@@ -3,10 +3,13 @@
 package ui
 
 import (
+	"context"
 	"errors"
+	"image/color"
 	"os"
 	"testing"
 
+	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/fonts"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
@@ -26,6 +29,9 @@ func TestMain(m *testing.M) {
 	// Die Einstellungstafel liest und schreibt den Reiter Agents am Ort des MCP-Servers im Heim der Benutzerdatenbank
 	// (ADR-0034 Nachtrag 1): nie das echte Heim. Tests, die ein Heim brauchen, setzen es selbst (eigeneEinstellungen).
 	settings.BenutzerHeim = func() (string, error) { return "", errors.New("tests: no home directory") }
+	// Ein Klick auf die Pipette ruft KWins Farbwahl (ADR-0054 Nachtrag 2): nie den echten Sitzungsbus. Tests, die sie
+	// brauchen, setzen eine eigene Attrappe (mitBildschirmFarbe).
+	farbeVomBildschirm = func(context.Context) (color.NRGBA, error) { return color.NRGBA{}, capture.ErrKeinFarbwaehler }
 	code := m.Run()
 	os.RemoveAll(ordner)
 	os.Exit(code)

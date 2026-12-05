@@ -7,6 +7,7 @@ package ui
 // nimmt eine vierte zuletzt benutzte Farbe.
 
 import (
+	"gioui.org/io/key"
 	"image"
 	"image/color"
 	"testing"
@@ -58,9 +59,9 @@ func TestPipetteUeberDerFlaeche(t *testing.T) {
 			t.Errorf("Farbfeld %v überdeckt die Pipette %v", r, pip)
 		}
 	}
-	l.klick(mittenPunkt(pip))
+	l.klickMit(mittenPunkt(pip), key.ModShift) // Pipette im Bild (ADR-0054 Nachtrag 2)
 	if !l.e.s.PipetteLaeuft() {
-		t.Error("Klick auf die Pipette startet sie nicht")
+		t.Error("Umschalt+Klick auf die Pipette startet sie nicht")
 	}
 }
 

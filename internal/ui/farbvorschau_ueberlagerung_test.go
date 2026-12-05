@@ -42,7 +42,8 @@ func (l *menueLauf) bildFenster(p image.Point) image.Point {
 // pipetteScharf klickt die Pipette des Farbwählers in der Überlagerung (Lage um den Rollversatz der Leiste).
 func (l *menueLauf) pipetteScharf() {
 	l.t.Helper()
-	l.klick(mittenPunkt(l.e.seite.fw.pipRahmen.Sub(image.Pt(0, l.e.seite.roll.rollen))))
+	// Umschalt+Klick: die Pipette im Bild (ADR-0054 Nachtrag 2)
+	l.klickMit(mittenPunkt(l.e.seite.fw.pipRahmen.Sub(image.Pt(0, l.e.seite.roll.rollen))), key.ModShift)
 	l.setle()
 	if !l.e.s.PipetteLaeuft() {
 		l.t.Fatalf("Vorbedingung: Pipette läuft nicht (Rahmen %v, Rollen %d)", l.e.seite.fw.pipRahmen, l.e.seite.roll.rollen)

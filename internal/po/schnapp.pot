@@ -1448,6 +1448,10 @@ msgid "Picked color %s."
 msgstr ""
 
 #: internal/ui/bildschirmfarbe.go
+msgid "KWin offers no screen color picker here; click in the image to pick a color."
+msgstr ""
+
+#: internal/ui/bildschirmfarbe.go
 msgid "Picking a color took too long. If KWin still shows its crosshair, press Esc there."
 msgstr ""
 
@@ -2745,7 +2749,11 @@ msgid "Hex"
 msgstr ""
 
 #: internal/ui/farbwaehler.go
-msgid "Pick a color from the image. Shift+click: from anywhere on the screen"
+msgid "Pick a color anywhere on the screen"
+msgstr ""
+
+#: internal/ui/farbwaehler.go
+msgid "Shift+click: the exact pixel from the image."
 msgstr ""
 
 #: internal/ui/fehlergruende.go
@@ -2933,6 +2941,14 @@ msgid "Transparent"
 msgstr ""
 
 #: internal/ui/groessentafel_logik.go
+msgid "Applies to saving, export, copying and printing; the canvas keeps its size."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "Margins in pixels of the image; 0 removes the margin on that side."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
 msgid "Allowed: %d to %d %% (%d to %d px wide)."
 msgstr ""
 
@@ -2941,15 +2957,7 @@ msgid "Limited to %d × %d px, the largest image Schnapp writes."
 msgstr ""
 
 #: internal/ui/groessentafel_logik.go
-msgid "Applies to saving, export, copying and printing; the canvas keeps its size."
-msgstr ""
-
-#: internal/ui/groessentafel_logik.go
 msgid "The image would become too large."
-msgstr ""
-
-#: internal/ui/groessentafel_logik.go
-msgid "Margins in pixels of the image; 0 removes the margin on that side."
 msgstr ""
 
 #: internal/ui/hilfe.go

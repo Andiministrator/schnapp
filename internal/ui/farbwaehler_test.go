@@ -200,11 +200,13 @@ func TestDeckkraftEingabeUndTab(t *testing.T) {
 	}
 }
 
-// TestPipetteKnopf: Der Knopf schaltet die Pipette, die Fußzeile sagt es, ein Klick ins Bild nimmt die Farbe auf.
+// TestPipetteKnopf: Umschalt+Klick schaltet die Pipette im Bild, die Fußzeile sagt es, ein Klick ins Bild nimmt die
+// Farbe auf. Enter mit Fokus fragt KWin; ohne dessen Farbwähler (Attrappe aus TestMain) beginnt die Pipette im Bild
+// (ADR-0054 Nachtrag 2).
 func TestPipetteKnopf(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	fw := &l.e.seite.fw
-	l.klick(mittenPunkt(fw.pipRahmen))
+	l.klickMit(mittenPunkt(fw.pipRahmen), key.ModShift)
 	if !l.e.s.PipetteLaeuft() || l.e.hinweis() != "Click in the image to pick its color. Esc cancels." {
 		t.Fatalf("Pipette %v, Hinweis %q", l.e.s.PipetteLaeuft(), l.e.hinweis())
 	}
@@ -214,8 +216,12 @@ func TestPipetteKnopf(t *testing.T) {
 	}
 	l.fokusiere(&fw.pipette)
 	l.taste(key.NameReturn, 0)
+	if !l.e.bfarbe.laeuft {
+		t.Fatal("Enter auf der Pipette fragt KWin nicht")
+	}
+	l.bildschirmFarbeWarte(t)
 	if !l.e.s.PipetteLaeuft() {
-		t.Fatal("Enter auf der Pipette schaltet sie nicht ein")
+		t.Fatal("ohne KWin-Farbwähler keine Pipette im Bild")
 	}
 	// Das Testbild ist 40×30 und durchsichtig; durchsichtige Bildpunkte nimmt die Pipette nicht (A-9).
 	l.e.s.D.OriginalBild().SetNRGBA(20, 15, color.NRGBA{A: 255})

@@ -85,7 +85,7 @@ func TestSitzungsQAHexDannPipette(t *testing.T) {
 	l.tippe("00ff00ff")
 	l.e.s.D.OriginalBild().SetNRGBA(20, 15, color.NRGBA{A: 255}) // durchsichtige Bildpunkte nimmt die Pipette nicht (A-9)
 	l.e.bildNeu()
-	l.klick(mittenPunkt(fw.pipRahmen))
+	l.klickMit(mittenPunkt(fw.pipRahmen), key.ModShift) // Pipette im Bild (ADR-0054 Nachtrag 2)
 	if !l.e.s.PipetteLaeuft() {
 		t.Fatal("Pipette nicht an")
 	}

@@ -5,7 +5,8 @@
 #     virtuellen KWin ggf. ohne Text), Schnapp wartet.
 #  02 Klick auf eine farbige Fläche des Bilds (KWin nimmt den Bildschirmpunkt): Fußzeile „Farbe #RRGGBB übernommen.“,
 #     Feld Farbe in der rechten Leiste und das erste Feld der zuletzt benutzten Farben zeigen sie.
-#  03 Umschalt+Klick auf die Pipette (rechts in der Farbzeile), dann Esc: keine Meldung, Farbe unverändert.
+#  03 Klick auf die Pipette (seit ADR-0054 Nachtrag 2 Farbwahl über KWin; Wähler erst aufklappen, Zeile Rand), dann
+#     Esc: keine Meldung, Farbe unverändert.
 #  04 Menü Bearbeiten: „Farbe vom Bildschirm  Strg+Umschalt+P“ unter „Farben tauschen“.
 warte 800
 taste R
@@ -16,9 +17,9 @@ foto 01-farbwahl-laeuft
 klick 360 310
 warte 800
 foto 02-farbe-uebernommen
-taste-halten Umschalt
-klick 1172 413
-taste-loslassen Umschalt
+klick 1090 367
+warte 400
+klick 1171 444
 warte 800
 taste Escape
 warte 600

@@ -13,9 +13,9 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 )
 
-// Farbe vom Bildschirm (ADR-0054): Menü Bearbeiten → „Pick color from screen“ (Strg+Umschalt+P) oder Umschalt+Klick
-// auf die Pipette. KWin zeigt sein Fadenkreuz, der Aufruf läuft in einer Goroutine, die Antwort holt das nächste Bild
-// ab (bildschirmFarbeAbholen).
+// Farbe vom Bildschirm (ADR-0054): Menü Bearbeiten → „Pick color from screen“ (Strg+Umschalt+P) oder ein Klick auf
+// die Pipette (seit Nachtrag 2; Umschalt+Klick nimmt das genaue Pixel aus dem Bild). KWin zeigt sein Fadenkreuz, der
+// Aufruf läuft in einer Goroutine, die Antwort holt das nächste Bild ab (bildschirmFarbeAbholen).
 
 // farbeVomBildschirm ist capture.FarbeVomBildschirm; Tests ersetzen es.
 var farbeVomBildschirm = capture.FarbeVomBildschirm
@@ -30,6 +30,23 @@ type bildschirmFarbeZustand struct {
 	antwort chan bildschirmFarbeErgebnis
 	abbruch context.CancelFunc
 	sitzung *canvas.Sitzung // Sitzung beim Start: Nach einem Wechsel der Aufnahme gilt die Antwort nicht (F-1135)
+	// ausPipette: gestartet über einen Klick auf die Pipette; fehlt KWins Farbwähler, beginnt dann die Pipette im Bild
+	// (ADR-0054 Nachtrag 2 Punkt 3). ohne: KWin hat hier keinen Farbwähler, weitere Klicks gehen gleich ins Bild.
+	ausPipette, ohne bool
+}
+
+// pipetteKlick ist ein Klick auf die Pipette (ADR-0054 Nachtrag 2): mit Umschalt die Pipette im Bild, ohne die Farbwahl
+// über den ganzen Bildschirm. Läuft die Pipette im Bild, beendet der Klick sie; fehlt KWins Farbwähler (gemerkt), geht
+// er gleich ins Bild.
+func (e *editor) pipetteKlick(umschalt bool) {
+	if umschalt || e.s.PipetteLaeuft() || e.bfarbe.ohne {
+		e.s.SchaltePipette()
+		return
+	}
+	e.bildschirmFarbeStarten()
+	if e.bfarbe.laeuft {
+		e.bfarbe.ausPipette = true
+	}
 }
 
 // bildschirmFarbeStarten beginnt die Farbwahl über KWin. Ein zweiter Start während einer laufenden tut nichts; ruht
@@ -48,7 +65,7 @@ func (e *editor) bildschirmFarbeStarten() {
 		z.antwort = make(chan bildschirmFarbeErgebnis, 1)
 	}
 	ctx, abbruch := context.WithCancel(context.Background())
-	z.laeuft, z.abbruch, z.sitzung = true, abbruch, e.s
+	z.laeuft, z.abbruch, z.sitzung, z.ausPipette = true, abbruch, e.s, false
 	ch, wecker := z.antwort, e.wecker
 	go func() {
 		c, err := farbeVomBildschirm(ctx)
@@ -69,8 +86,8 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 			z.abbruch()
 			z.abbruch = nil
 		}
-		start := z.sitzung
-		z.sitzung = nil
+		start, ausPipette := z.sitzung, z.ausPipette
+		z.sitzung, z.ausPipette = nil, false
 		switch {
 		case e.s != start:
 			// Inzwischen ist eine andere Aufnahme offen: Die Farbe war für die alte gedacht (F-1135).
@@ -82,6 +99,13 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 			}
 			e.meldeNebenbei(fmt.Sprintf(i18n.T("Picked color %s."), canvas.HexText(r.farbe)), false)
 		case errors.Is(r.err, capture.ErrAbgebrochen), errors.Is(r.err, context.Canceled):
+		case ausPipette && errors.Is(r.err, capture.ErrKeinFarbwaehler):
+			// Ohne KWins Farbwähler nimmt der Klick auf die Pipette die Farbe im Bild (ADR-0054 Nachtrag 2 Punkt 3).
+			z.ohne = true
+			if !e.s.PipetteLaeuft() {
+				e.s.SchaltePipette()
+			}
+			e.meldeNebenbei(i18n.T("KWin offers no screen color picker here; click in the image to pick a color."), false)
 		default:
 			diagnoseEditor("Farbe vom Bildschirm: %v", r.err)
 			e.meldeNebenbei(bildschirmFarbeFehlerText(r.err), true)

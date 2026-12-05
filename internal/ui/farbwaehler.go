@@ -405,11 +405,8 @@ func (e *editor) farbeAuswerten(gtx layout.Context) {
 		if !e.seiteAn() {
 			continue
 		}
-		if k.Modifiers.Contain(key.ModShift) { // Umschalt+Klick: Farbe vom Bildschirm (ADR-0054 Punkt 2)
-			e.bildschirmFarbeStarten()
-			continue
-		}
-		e.s.SchaltePipette()
+		// Klick: Farbe vom ganzen Bildschirm, Umschalt+Klick: genau aus dem Bild (ADR-0054 Nachtrag 2).
+		e.pipetteKlick(k.Modifiers.Contain(key.ModShift))
 	}
 	for _, r := range []struct {
 		tag *image.Rectangle
@@ -756,10 +753,11 @@ func (e *editor) zeichnePipettenZeile(gtx layout.Context, x, y, breite, q int) i
 	return y + q + gtx.Dp(10)
 }
 
-// pipettenHinweis ist der Hinweis an der Pipette: Klick nimmt aus dem Bild, Umschalt+Klick vom ganzen Bildschirm.
+// pipettenHinweis ist der Hinweis an der Pipette: Klick nimmt vom ganzen Bildschirm (mit Kürzel), Umschalt+Klick
+// genau aus dem Bild (ADR-0054 Nachtrag 2).
 func pipettenHinweis() string {
-	return i18n.T("Pick a color from the image. Shift+click: from anywhere on the screen") + " (" +
-		kuerzelText(aktBildschirmFarbe) + ")"
+	return i18n.T("Pick a color anywhere on the screen") + " (" + kuerzelText(aktBildschirmFarbe) + "). " +
+		i18n.T("Shift+click: the exact pixel from the image.")
 }
 
 // farbzielNameFuer ist der Name des Felds f beim Werkzeug w, wenn art (ADR-0031 Nachtrag 17 Punkt 2, vorher ADR-0021

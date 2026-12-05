@@ -2489,8 +2489,14 @@ msgid_plural "Edit keywords of %d captures"
 msgstr[0] "Schlagworte von %d Aufnahme bearbeiten"
 msgstr[1] "Schlagworte von %d Aufnahmen bearbeiten"
 
-msgid "Pick a color from the image. Shift+click: from anywhere on the screen"
-msgstr "Farbe aus dem Bild aufnehmen. Umschalt+Klick: von irgendwo auf dem Bildschirm"
+msgid "Pick a color anywhere on the screen"
+msgstr "Farbe irgendwo auf dem Bildschirm aufnehmen"
+
+msgid "Shift+click: the exact pixel from the image."
+msgstr "Umschalt+Klick: genau der Bildpunkt aus dem Bild."
+
+msgid "KWin offers no screen color picker here; click in the image to pick a color."
+msgstr "KWin bietet hier keine Farbwahl auf dem Bildschirm an; zum Aufnehmen ins Bild klicken."
 
 msgid "A color pick is already in progress. Finish it with a click or cancel it with Esc, then try again."
 msgstr "Eine Farbwahl läuft schon. Mit einem Klick abschließen oder mit Esc abbrechen, dann noch einmal versuchen."

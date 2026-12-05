@@ -63,3 +63,22 @@ liefern. Wege:
    Attrappe von `/ColorPicker` getestet (abstrakter Socket, weil der Pfad im Laufordner der Mutationsprobe zu lang wird).
 6. **Tests (F-1133, F-1136):** Die Antwort wird im Test über `nachEreignis` abgeholt wie im Programm; Wecken,
    Schließen, Texteingabe, Speichern und die Fehlernamen sind getestet, Mutanten BF20–BF34.
+
+## Nachtrag 2 (05.12.2026): Klick auf die Pipette wählt vom ganzen Bildschirm (Karte #450)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Andi 05.12.2026 auf der Karte: „Die Tastenkombination … merkt man sich
+nicht“, „arbeite selbstständig und ziehe auch selbstständig karten usw.“). Ersetzt Punkt 2 Satz 2.
+
+1. **Rollen getauscht:** Ein Klick auf die Pipette (auch Leertaste oder Enter mit Fokus) startet die Farbwahl über
+   KWin für den ganzen Bildschirm, alle Monitore, auch über Schnapps eigenem Fenster. **Umschalt+Klick** nimmt die
+   Farbe genau aus dem Bild (`SchaltePipette`, wie bisher der gewöhnliche Klick). Läuft die Pipette im Bild schon,
+   beendet ein Klick sie (wie bisher). Menü Bearbeiten → „Pick color from screen“ und Strg+Umschalt+P bleiben.
+2. **Genauigkeit:** Über dem eigenen Bild liefert KWin die angezeigte Farbe, nicht das Pixel des Originals (Zoom,
+   Glättung beim Verkleinern, abgedunkelte Teile). Wer den genauen Bildpunkt braucht, nimmt Umschalt+Klick; der
+   Hinweis an der Pipette sagt es.
+3. **Ohne KWin-Farbwähler** (`ErrKeinFarbwaehler`, etwa ohne OpenGL-Compositing): Kam der Start von einem Klick auf
+   die Pipette, startet statt der Fehlermeldung die Pipette im Bild, die Fußzeile sagt einmal, dass KWin hier keinen
+   Farbwähler anbietet; das Fenster merkt es sich (`bildschirmFarbeZustand.ohne`), weitere Klicks gehen gleich ins
+   Bild. Menü und Kürzel melden den Fehler weiter wie bisher.
+4. **Prüfung:** Tests in `internal/ui/bildschirmfarbe_test.go` (Naht `farbeVomBildschirm`), Mutanten in
+   `scripts/mutanten/bildschirmfarbe.json` (BF50 ff.).

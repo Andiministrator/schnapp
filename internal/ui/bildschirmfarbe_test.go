@@ -96,25 +96,61 @@ func TestBildschirmFarbeUebernimmt(t *testing.T) {
 	}
 }
 
-func TestBildschirmFarbeUmschaltKlickAufPipette(t *testing.T) {
+// ADR-0054 Nachtrag 2: Ein Klick auf die Pipette wählt vom ganzen Bildschirm, Umschalt+Klick genau aus dem Bild; ein
+// Klick bei laufender Pipette im Bild beendet sie.
+func TestPipetteKlickWaehltVomBildschirm(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 1000))
 	_, tor := mitBildschirmFarbe(t, func() (color.NRGBA, error) { return color.NRGBA{}, capture.ErrAbgebrochen })
 	p := mittenPunkt(l.e.seite.fw.pipRahmen)
-	l.klickMit(p, key.ModShift)
-	if !l.e.bfarbe.laeuft || l.e.s.PipetteLaeuft() {
-		t.Fatalf("Umschalt+Klick: läuft %v, Pipette im Bild %v", l.e.bfarbe.laeuft, l.e.s.PipetteLaeuft())
+	l.klick(p)
+	if !l.e.bfarbe.laeuft || l.e.s.PipetteLaeuft() || !l.e.bfarbe.ausPipette {
+		t.Fatalf("Klick: läuft %v, Pipette im Bild %v, aus Pipette %v", l.e.bfarbe.laeuft, l.e.s.PipetteLaeuft(),
+			l.e.bfarbe.ausPipette)
 	}
 	vorher := l.e.meldung
 	farbe := l.e.s.Farbe(l.e.s.AktivesFeld())
 	tor <- struct{}{}
 	l.bildschirmFarbeWarte(t)
-	if l.e.meldung != vorher || l.e.s.Farbe(l.e.s.AktivesFeld()) != farbe {
-		t.Errorf("Abbruch ändert etwas: %+v", l.e.meldung)
+	if l.e.meldung != vorher || l.e.s.Farbe(l.e.s.AktivesFeld()) != farbe || l.e.s.PipetteLaeuft() {
+		t.Errorf("Abbruch ändert etwas: %+v, Pipette %v", l.e.meldung, l.e.s.PipetteLaeuft())
 	}
-	// Ein Klick ohne Umschalt ist weiter die Pipette im Bild.
-	l.klick(p)
+	// Umschalt+Klick ist die Pipette im Bild, ein weiterer Klick beendet sie, ohne KWin zu fragen.
+	l.klickMit(p, key.ModShift)
 	if !l.e.s.PipetteLaeuft() || l.e.bfarbe.laeuft {
-		t.Errorf("Klick: Pipette im Bild %v, Farbwahl %v", l.e.s.PipetteLaeuft(), l.e.bfarbe.laeuft)
+		t.Fatalf("Umschalt+Klick: Pipette im Bild %v, Farbwahl %v", l.e.s.PipetteLaeuft(), l.e.bfarbe.laeuft)
+	}
+	l.klick(p)
+	if l.e.s.PipetteLaeuft() || l.e.bfarbe.laeuft {
+		t.Errorf("Klick bei laufender Pipette: Pipette %v, Farbwahl %v", l.e.s.PipetteLaeuft(), l.e.bfarbe.laeuft)
+	}
+}
+
+// Ohne KWins Farbwähler startet ein Klick auf die Pipette die Pipette im Bild, sagt es einmal und merkt es sich;
+// Menü und Kürzel melden den Fehler weiter (ADR-0054 Nachtrag 2 Punkt 3).
+func TestPipetteOhneKWinFarbwahl(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 1000))
+	aufrufe, tor := mitBildschirmFarbe(t, func() (color.NRGBA, error) { return color.NRGBA{}, capture.ErrKeinFarbwaehler })
+	p := mittenPunkt(l.e.seite.fw.pipRahmen)
+	l.klick(p)
+	tor <- struct{}{}
+	l.bildschirmFarbeWarte(t)
+	if !l.e.s.PipetteLaeuft() || !l.e.bfarbe.ohne || l.e.meldung.Fehler || l.e.meldung.Text == "" {
+		t.Fatalf("Rückfall: Pipette %v, ohne %v, Meldung %+v", l.e.s.PipetteLaeuft(), l.e.bfarbe.ohne, l.e.meldung)
+	}
+	l.taste(key.NameEscape, 0)
+	l.e.s.BeendePipette()
+	l.klick(p)
+	if !l.e.s.PipetteLaeuft() || l.e.bfarbe.laeuft || aufrufe.Load() != 1 {
+		t.Errorf("zweiter Klick: Pipette %v, Farbwahl %v, Aufrufe %d", l.e.s.PipetteLaeuft(), l.e.bfarbe.laeuft,
+			aufrufe.Load())
+	}
+	l.e.s.BeendePipette()
+	// Das Kürzel fragt KWin weiter und meldet den Fehler.
+	l.taste("P", key.ModShortcut|key.ModShift)
+	tor <- struct{}{}
+	l.bildschirmFarbeWarte(t)
+	if !l.e.meldung.Fehler || l.e.s.PipetteLaeuft() {
+		t.Errorf("Kürzel ohne Farbwähler: Meldung %+v, Pipette %v", l.e.meldung, l.e.s.PipetteLaeuft())
 	}
 }
 
