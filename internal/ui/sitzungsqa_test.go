@@ -35,7 +35,7 @@ func TestZerstoertSpeichertVorDemDruck(t *testing.T) {
 	druckSenden = func(context.Context, string, int, uint32) error { <-tor; return nil }
 	druckFrist = 50 * time.Millisecond
 	t.Cleanup(func() { fehlerAusgabe, druckVorbereiten, druckSenden, druckFrist = altAus, altV, altS, altF })
-	l.e.druckStarten()
+	druckUeberTafel(t, l)
 	frist := time.Now().Add(5 * time.Second)
 	for l.e.druckDialogOffen() {
 		if time.Now().After(frist) {

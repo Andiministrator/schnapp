@@ -135,8 +135,8 @@ func TestDruckenGesperrt(t *testing.T) {
 	if grund := l.e.druckGrau(); !strings.Contains(grund, "file dialog") {
 		t.Errorf("Grund %q", grund)
 	}
-	l.e.druckStarten()
-	if l.e.druck.laeuft || len(a.titel) != 0 {
+	l.taste("P", key.ModShortcut)
+	if l.e.dt.offen || l.e.druck.laeuft || len(a.titel) != 0 {
 		t.Error("trotz offenem Dialog gestartet")
 	}
 	l.e.exportOffen = false
@@ -220,7 +220,7 @@ func TestDruckDialogSperrtDateidialoge(t *testing.T) {
 		druckVorbereiten, druckSenden = altV, altS
 		exportDialog, unterDialog, oeffnenDialog, mehrExportDialog = altE, altU, altO, altM
 	})
-	l.e.druckStarten()
+	druckUeberTafel(t, l)
 	if !l.e.druckDialogOffen() || !strings.Contains(l.e.druckGrau(), "print dialog is open") {
 		t.Fatalf("Dialog offen %v, Grund %q", l.e.druckDialogOffen(), l.e.druckGrau())
 	}
@@ -263,7 +263,7 @@ func TestDruckAbwarten(t *testing.T) {
 	}
 	druckSenden = func(context.Context, string, int, uint32) error { <-tor; gesendet <- struct{}{}; return nil }
 	t.Cleanup(func() { druckVorbereiten, druckSenden = altV, altS })
-	l.e.druckStarten()
+	druckUeberTafel(t, l)
 	frist := time.Now().Add(5 * time.Second)
 	for l.e.druckDialogOffen() { // mit Frist: ein Mutant, der die Phase nie beendet, scheitert statt zu hängen
 		if time.Now().After(frist) {
@@ -303,7 +303,7 @@ func TestDruckAbwarten(t *testing.T) {
 		<-block
 		return portal.Druckwahl{}, portal.ErrAbgebrochen
 	}
-	l.e.druckStarten()
+	druckUeberTafel(t, l)
 	start := time.Now()
 	l.e.druckAbwarten(5 * time.Second)
 	if time.Since(start) > time.Second {
@@ -337,32 +337,29 @@ func TestDruckenRandfaelle(t *testing.T) {
 		t.Errorf("Titel %v", a.titel)
 	}
 	erst := a.gesendet
-	// Abzug: eine Änderung während des offenen Dialogs gehört nicht in den Druck.
+	// Abzug: eine Änderung, während die Tafel noch rendert, gehört nicht in den Druck (das Rendern läuft in einer
+	// Goroutine auf dem Abzug von Strg+P, nicht auf dem lebenden Dokument).
 	tor := make(chan struct{})
-	altV := druckVorbereiten
-	druckVorbereiten = func(ctx context.Context, titel string, v portal.Druckvorgabe) (portal.Druckwahl, error) {
-		<-tor
-		return altV(ctx, titel, v)
-	}
+	altR := druckRender
+	druckRender = func(d *document.Dokument) (*image.NRGBA, error) { <-tor; return altR(d) }
 	l.taste("P", key.ModShortcut)
-	tafelDrucken(t, l)
 	gr := l.e.s.D.Groesse()
-	id, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X), float64(gr.Y))),
-		Fuellung: color.NRGBA{R: 255, A: 255}})
-	if err != nil {
+	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X), float64(gr.Y))),
+		Fuellung: color.NRGBA{R: 255, A: 255}}); err != nil {
 		t.Fatal(err)
 	}
 	close(tor)
+	tafelDrucken(t, l)
 	ende := time.Now().Add(5 * time.Second)
 	for l.e.druck.laeuft && time.Now().Before(ende) {
 		l.bild()
 		time.Sleep(time.Millisecond)
 	}
-	druckVorbereiten = altV
+	druckRender = altR
 	if !bytes.Equal(a.gesendet, erst) {
 		t.Error("Druck trägt eine Änderung nach Strg+P (kein Abzug)")
 	}
-	_ = id
+	altV := druckVorbereiten
 	// Kontext: Schließen des Fensters beendet den offenen Dialog.
 	ctx, abbruch := context.WithCancel(context.Background())
 	l.e.exportCtx = ctx
@@ -372,7 +369,7 @@ func TestDruckenRandfaelle(t *testing.T) {
 		beendet <- c.Err()
 		return portal.Druckwahl{}, c.Err()
 	}
-	l.e.druckStarten()
+	druckUeberTafel(t, l)
 	abbruch()
 	select {
 	case err := <-beendet:
@@ -480,6 +477,20 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	}
 	if len(a.quer) != 2 || a.quer[1] {
 		t.Errorf("hochkant: quer %v", a.quer)
+	}
+}
+
+// druckUeberTafel löst Strg+P aus und druckt aus der Tafel (Enter), ohne auf das Ergebnis zu warten — der einzige Weg
+// zum Druckdialog (F-1531). Öffnet die Tafel nicht, scheitert der Test.
+func druckUeberTafel(t *testing.T, l *menueLauf) {
+	t.Helper()
+	l.taste("P", key.ModShortcut)
+	if !l.e.dt.offen {
+		t.Fatalf("Drucktafel öffnet nicht: %q", l.e.druckGrau())
+	}
+	tafelDrucken(t, l)
+	if !l.e.druck.laeuft {
+		t.Fatal("Enter in der Tafel startet keinen Druck")
 	}
 }
 

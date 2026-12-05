@@ -270,6 +270,7 @@ func (e *editor) zeichneDruckTafel(gtx layout.Context) {
 	}
 	zeichneKreuz(gtx, kr, dp(12), farbeText)
 	tafelKnopf(gtx, &t.kreuz, kr)
+	t.kreuzR = fenster(kr)
 
 	// Inhalt: links die Seite, rechts die Wahl
 	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)

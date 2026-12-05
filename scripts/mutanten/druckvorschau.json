@@ -4,7 +4,7 @@
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
     "alt": "\t\t\t\te.druckTafelOeffnen(gtx) // erst die Vorschau",
-    "neu": "\t\t\t\te.druckStarten() // erst die Vorschau"
+    "neu": "\t\t\t\tif d, err := e.s.D.Abzug(); err == nil { e.druckLos(d, nil, e.dt.v) } // erst die Vorschau"
   },
   {
     "name": "DT2 nach dem Dialog noch einmal gerendert",
@@ -124,5 +124,40 @@
     "paket": "./internal/ui",
     "alt": "\tcase druckHoch:\n\t\treturn false\n\tcase druckQuer:",
     "neu": "\tcase druckQuer:"
+  },
+  {
+    "name": "DT19 ✕ schließt nicht",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.kreuz.Clicked(gtx) || t.knopf[dzAbbrechen].Clicked(gtx) {",
+    "neu": "\tif t.knopf[dzAbbrechen].Clicked(gtx) {"
+  },
+  {
+    "name": "DT20 Cancel schließt nicht",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.kreuz.Clicked(gtx) || t.knopf[dzAbbrechen].Clicked(gtx) {",
+    "neu": "\tif t.kreuz.Clicked(gtx) {"
+  },
+  {
+    "name": "DT21 Renderfehler gilt als bereit",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "return t.vorlage != nil && t.vorlage.err == nil && t.randGueltig()",
+    "neu": "return t.vorlage != nil && t.randGueltig()"
+  },
+  {
+    "name": "DT22 Klick aufs Wahlfeld schaltet nicht",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif t.ziel == z || z != dzRand {\n\t\t\t\tt.wechsle(z, 1)",
+    "neu": "\t\t\tif false {\n\t\t\t\tt.wechsle(z, 1)"
+  },
+  {
+    "name": "DT23 Rand des Dialogs übergangen",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\trand := mmZuPt(w.RandMM)\n",
+    "neu": "\trand := 0.0\n"
   }
 ]

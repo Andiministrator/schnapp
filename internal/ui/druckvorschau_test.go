@@ -4,10 +4,14 @@ package ui
 
 import (
 	"bytes"
+	"errors"
+	"fmt"
 	"image"
 	"image/png"
+	"math"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -230,3 +234,133 @@ func TestDrucktafelGezeichnet(t *testing.T) {
 		}
 	}
 }
+
+// F-1531: Eine Vorschau, die erst nach dem Schließen der Tafel fertig wird, bleibt ungelesen; die Tafel bleibt zu und
+// startet keinen Dialog.
+func TestDrucktafelSpaeteVorschauVerworfen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	tor := make(chan struct{})
+	alt := druckRender
+	druckRender = func(d *document.Dokument) (*image.NRGBA, error) { <-tor; return alt(d) }
+	t.Cleanup(func() { druckRender = alt })
+	l.taste("P", key.ModShortcut)
+	if !l.e.dt.offen || l.e.dt.vorlage != nil || l.e.dt.bereit() {
+		t.Fatalf("vor dem Rendern: offen %v, bereit %v", l.e.dt.offen, l.e.dt.bereit())
+	}
+	l.taste(key.NameReturn, 0) // ohne Bild druckt Enter nicht
+	if len(a.titel) != 0 || l.e.druck.laeuft || !l.e.dt.offen {
+		t.Fatalf("Enter ohne Bild: Dialoge %d, offen %v", len(a.titel), l.e.dt.offen)
+	}
+	l.taste(key.NameEscape, 0)
+	close(tor)
+	ende := time.Now().Add(2 * time.Second)
+	for time.Now().Before(ende) {
+		l.bild()
+		time.Sleep(5 * time.Millisecond)
+	}
+	if l.e.dt.offen || l.e.dt.vorlage != nil || len(a.titel) != 0 || l.e.druck.laeuft {
+		t.Errorf("späte Vorschau: offen %v, Vorlage %v, Dialoge %d", l.e.dt.offen, l.e.dt.vorlage != nil, len(a.titel))
+	}
+}
+
+// F-1531: Scheitert das Rendern, sagt die Tafel es und druckt weder per Enter noch per Klick.
+func TestDrucktafelRenderfehler(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
+	mitDruckAttrappe(t, a)
+	alt := druckRender
+	druckRender = func(*document.Dokument) (*image.NRGBA, error) { return nil, errors.New("render: kaputt") }
+	t.Cleanup(func() { druckRender = alt })
+	l.taste("P", key.ModShortcut)
+	warteVorschau(t, l)
+	if l.e.dt.vorlage.err == nil || l.e.dt.bereit() {
+		t.Fatalf("Fehler nicht angekommen: %+v", l.e.dt.vorlage)
+	}
+	l.taste(key.NameReturn, 0)
+	l.klick(mittenPunkt(l.e.dt.rahmen[dzDrucken]))
+	if len(a.titel) != 0 || l.e.druck.laeuft || !l.e.dt.offen {
+		t.Errorf("trotz Renderfehler gedruckt: Dialoge %d, offen %v", len(a.titel), l.e.dt.offen)
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// F-1531: Klicks auf die Wahlfelder schalten weiter (das Randfeld erst beim zweiten Klick nicht, es nimmt nur den
+// Fokus), ein Klick neben die Tafel tut nichts, „Cancel“ und ✕ schließen ohne Dialog.
+func TestDrucktafelKlicks(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	a := &druckAttrappe{}
+	mitDruckAttrappe(t, a)
+	l.e.dt.gesetzt, l.e.dt.v = true, druckVorgabe{papier: papierA4, randMM: 10}
+	l.taste("P", key.ModShortcut)
+	warteVorschau(t, l)
+	t0 := l.e.dt
+	l.klick(mittenPunkt(t0.rahmen[dzPapier]))
+	l.klick(mittenPunkt(t0.rahmen[dzAusrichtung]))
+	l.klick(mittenPunkt(t0.rahmen[dzGroesse]))
+	if v := l.e.dt.v; v.papier != 1 || v.ausrichtung != druckHoch || !v.fuellen {
+		t.Errorf("nach den Klicks %+v", v)
+	}
+	l.klick(mittenPunkt(t0.rahmen[dzRand]))
+	if l.e.dt.ziel != dzRand || l.e.dt.v.randMM != 10 {
+		t.Errorf("Randfeld: Ziel %d, Rand %d", l.e.dt.ziel, l.e.dt.v.randMM)
+	}
+	l.klick(image.Pt(5, 5)) // neben der Tafel
+	if !l.e.dt.offen || l.e.dt.v.papier != 1 {
+		t.Error("Klick neben der Tafel wirkt")
+	}
+	l.klick(mittenPunkt(t0.rahmen[dzAbbrechen]))
+	if l.e.dt.offen || len(a.titel) != 0 {
+		t.Fatalf("Cancel: offen %v, Dialoge %d", l.e.dt.offen, len(a.titel))
+	}
+	l.taste("P", key.ModShortcut)
+	warteVorschau(t, l)
+	if l.e.dt.v.papier != 1 { // die Wahl bleibt
+		t.Errorf("Wahl vergessen: %+v", l.e.dt.v)
+	}
+	l.klick(mittenPunkt(l.e.dt.kreuzR))
+	if l.e.dt.offen || len(a.titel) != 0 {
+		t.Errorf("✕: offen %v, Dialoge %d", l.e.dt.offen, len(a.titel))
+	}
+}
+
+// F-1531: Der Rand ist der größere aus Dialog und Tafel, und das Bild liegt im PDF innerhalb dieses Rands („Fit to
+// page“ füllt die Breite zwischen den Rändern).
+func TestDrucktafelRandBildlage(t *testing.T) {
+	for _, f := range []struct {
+		name            string
+		dialogMM, tafel int
+		soll            float64
+	}{{"Tafel größer", 5, 20, 20}, {"Dialog größer", 25, 8, 25}} {
+		t.Run(f.name, func(t *testing.T) {
+			l := neuerMenueLauf(t, image.Pt(1200, 800))
+			a := &druckAttrappe{wahl: portal.Druckwahl{BreiteMM: 210, HoeheMM: 297, RandMM: float64(f.dialogMM), Token: 1}}
+			mitDruckAttrappe(t, a)
+			l.e.dt.gesetzt, l.e.dt.v = true, druckVorgabe{papier: papierA4, ausrichtung: druckHoch, fuellen: true, randMM: f.tafel}
+			druckeUndWarte(t, l)
+			if len(a.vorgaben) != 1 {
+				t.Fatalf("Dialoge %d", len(a.vorgaben))
+			}
+			gr := l.e.s.D.AusgabeGroesse()
+			s := druckSeiteMit(a.wahl, l.e.dt.v, gr, druckFaktor(l.e.s.D))
+			if d := s.Rand - mmZuPt(f.soll); d > 1e-9 || d < -1e-9 {
+				t.Fatalf("Rand %v pt, Soll %v mm", s.Rand, f.soll)
+			}
+			_, _, x, y, w, h := s.Platz(gr.X, gr.Y)
+			if x < s.Rand-1e-6 || y < s.Rand-1e-6 || x+w > s.Breite-s.Rand+1e-6 || y+h > s.Hoehe-s.Rand+1e-6 {
+				t.Errorf("Bild %v,%v %v×%v außerhalb des Rands %v", x, y, w, h, s.Rand)
+			}
+			if d := w - (s.Breite - 2*s.Rand); (d > 1e-6 || d < -1e-6) && h < s.Hoehe-2*s.Rand-1e-6 {
+				t.Errorf("Fit to page füllt nicht: %v×%v", w, h)
+			}
+			lage := fmt.Sprintf("q %s 0 0 %s %s %s cm", pdfZahl(w), pdfZahl(h), pdfZahl(x), pdfZahl(y))
+			if !bytes.Contains(a.gesendet, []byte(lage)) {
+				t.Errorf("Bildlage %q fehlt in %q", lage, a.gesendet[:min(len(a.gesendet), 400)])
+			}
+		})
+	}
+}
+
+// pdfZahl schreibt eine Zahl wie der PDF-Schreiber (vier Nachkommastellen, ohne Nullen am Ende).
+func pdfZahl(v float64) string { return strconv.FormatFloat(math.Round(v*1e4)/1e4, 'f', -1, 64) }

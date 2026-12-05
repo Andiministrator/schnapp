@@ -183,14 +183,14 @@
   },
   {
     "name": "DR27 Budget nicht geprüft (Kritik K-4)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau.go",
     "paket": "./internal/ui",
     "alt": "\tif err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {",
     "neu": "\tif err := pruefeBudget(e.s.D); false && err != nil && !e.ohneGrenze {"
   },
   {
     "name": "DR28 lebendes Dokument statt Abzug (Kritik K-4)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau.go",
     "paket": "./internal/ui",
     "alt": "\td, err := e.s.D.Abzug()\n",
     "neu": "\td, err := e.s.D, error(nil)\n"

@@ -179,6 +179,7 @@ type druckTafel struct {
 	vorlage *druckVorschau     // fertig gerendert, sonst nil
 	warten  chan druckVorschau
 	rahmen  [dzAnzahl]image.Rectangle // Fensterpixel beim letzten Zeichnen (Tests)
+	kreuzR  image.Rectangle           // ✕ im Kopf, Fensterpixel (Tests)
 	tafelR  image.Rectangle
 }
 

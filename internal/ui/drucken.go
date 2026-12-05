@@ -82,33 +82,8 @@ func (e *editor) druckGrau() string {
 	return ""
 }
 
-// druckStarten prüft, nimmt einen Abzug des Dokuments und startet Dialog und Druck in einer Goroutine (ADR-0057 Punkt 2),
-// ohne Tafel, mit der Wahl des Fensters; die Tafel (druckTafelOeffnen) kommt mit Strg+P und dem Menü.
-func (e *editor) druckStarten() {
-	if grund := e.druckGrau(); grund != "" {
-		e.meldeNebenbei(grund, false)
-		return
-	}
-	e.s.TextBestaetigen() // per Menü; per Taste kommt Strg+P in der Texteingabe nicht an (wie Strg+Umschalt+E)
-	if err := pruefeBudget(e.s.D); err != nil && !e.ohneGrenze {
-		diagnoseEditor("Drucken: %v", err)
-		e.meldeNebenbei(i18n.T("Could not print: the image has too many or too large annotations. Remove some first."), true)
-		return
-	}
-	d, err := e.s.D.Abzug()
-	if err != nil {
-		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not print: %v"), exportFehlerText(err, "")), true)
-		return
-	}
-	if !e.dt.gesetzt { // Voreinstellung der Wahl wie beim ersten Öffnen der Tafel, ohne den Abzug dort zu lassen
-		e.dt.oeffne(d, os.Getenv)
-		e.dt.schliesseOhneFokus()
-	}
-	e.druckLos(d, nil, e.dt.v)
-}
-
-// druckLos startet Dialog und Druck des Abzugs d in einer Goroutine; bild ist das schon gerenderte Bild (aus der Tafel)
-// oder nil.
+// druckLos startet Dialog und Druck des Abzugs d in einer Goroutine; bild ist das schon gerenderte Bild der Drucktafel
+// (druckTafelDrucken, der einzige Weg; F-1531) oder nil (nur Tests von druckeDokument).
 func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe) {
 	if e.druck.antwort == nil {
 		e.druck.antwort = make(chan error, 1)
