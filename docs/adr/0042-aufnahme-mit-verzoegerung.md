@@ -131,4 +131,20 @@ Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Be
 6. **Sitz ohne Zeiger (A-8):** `wl_seat.capabilities` wird gelesen, `get_pointer` nur mit Zeiger. Abbruch per Touch
    gibt es nicht (Grenze); Strg+C im Terminal bleibt, Esc gibt es bewusst nicht (Nachtrag 3 Punkt 3).
 7. **Offen (Karte):** Zeigerform über der Plakette (der Client setzt keine), Lage der Plakette bei Bereichen kleiner
-   als sie (sie deckt dann den ganzen Bereich, ein Klick dort bricht ab), Sichtprobe auf hellem Grund mit Pixelvergleich.
+   als sie (sie deckt dann den ganzen Bereich, ein Klick dort bricht ab), Sichtprobe auf hellem Grund mit Pixelvergleich. Erledigt mit Nachtrag 5.
+
+## Nachtrag 5 (05.12.2026, Karte #476, F-1519, F-1520)
+1. **Zeigerform:** Bietet der Compositor `wp_cursor_shape_manager_v1` (KWin ab 6.0), legt die Anzeige am Zeiger ein
+   Formgerät an und setzt beim Betreten der Plakette mit dem Serial des Betretens die Hand (`pointer`), denn ein Klick
+   bricht ab. Ohne den Manager bleibt die Form des Compositors (ein eigenes Zeigerbild hieße ein Zeigerthema laden —
+   der Aufwand lohnt nicht). Der Rahmen hat keine Eingaberegion, der Zeiger betritt ihn nie.
+2. **Lage bei kleinen Bereichen:** Ist der Bereich in einer Richtung kleiner als die Plakette plus 16 dp Luft je
+   Seite, steht sie 16 dp außerhalb des Rahmens — darunter, sonst darüber, rechts, links, jeweils an die Mitte des
+   Bereichs ausgerichtet und an den Ausgang geklemmt (`Lage`, `neben`). Passt sie nirgends, bleibt sie in der Mitte.
+   So verdeckt sie den Bereich nicht, und ein Klick in den Bereich bricht nicht ab.
+3. **Sichtprobe auf hellem Grund:** `scripts/drehbuecher/countdown-449.sh` Lauf 5 stellt eine hellgrüne Fläche hinter
+   den Bereich und vergleicht die Aufnahme mit Countdown bytegleich mit der ohne (`--output`); die schwarze Aufnahme
+   ohne Fläche muss sich unterscheiden. Der Weg ohne `wp_viewporter` bleibt nur im Nachbau geprüft (der virtuelle KWin
+   bietet ihn an; Grenze).
+4. **Nachgeholtes Bild im reduzierten Modus** ist mit einem verspäteten Freigeben im Nachbau getestet
+   (`TestReduziertHoltAusgelassenesBildNach`, Mutant CP20).

@@ -212,5 +212,47 @@
     "paket": "./internal/countdown",
     "alt": "\t\t\tif gezeichnet {\n\t\t\t\tletzter = s",
     "neu": "\t\t\tif gezeichnet || true {\n\t\t\t\tletzter = s"
+  },
+  {
+    "name": "CP21 keine Zeigerform über der Plakette",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\tif a.zeigerForm != 0 && surf == a.plakette.surface {",
+    "neu": "\t\t\tif false {"
+  },
+  {
+    "name": "CP22 Formgerät ohne Manager",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif formen != 0 {\n\t\t\ta.zeigerForm = v.NeueID()",
+    "neu": "\t\tif true {\n\t\t\ta.zeigerForm = v.NeueID()"
+  },
+  {
+    "name": "CP23 Serial des Betretens übergangen",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": ".U32(serial).U32(formZeiger)",
+    "neu": ".U32(serial*0).U32(formZeiger)"
+  },
+  {
+    "name": "CP24 Plakette verdeckt kleine Bereiche",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif !lb.Empty() && (lb.Dx() < PlaketteDp+2*NebenDp",
+    "neu": "\t\tif false && !lb.Empty() && (lb.Dx() < PlaketteDp+2*NebenDp"
+  },
+  {
+    "name": "CP25 Platz neben dem Bereich ohne Ausgangsgrenze",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif q.In(voll) && !q.Overlaps(r) {",
+    "neu": "\t\tif !q.Overlaps(r) {"
+  },
+  {
+    "name": "CP26 nur in der Höhe klein zählt nicht",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "lb.Dx() < PlaketteDp+2*NebenDp || lb.Dy() < PlaketteDp+2*NebenDp",
+    "neu": "lb.Dx() < PlaketteDp+2*NebenDp"
   }
 ]

@@ -37,6 +37,9 @@ type nachbau struct {
 	frames     map[uint32][]uint32
 	zeiger     uint32
 	konfig     map[uint32]bool
+	formGeraet uint32      // wp_cursor_shape_device_v1, den der Client angelegt hat
+	formZeiger uint32      // wl_pointer, für den er ihn anlegte
+	formen     [][2]uint32 // set_shape: Serial, Form
 }
 
 type ausgangDef struct {
@@ -102,7 +105,7 @@ func (n *nachbau) lauf() {
 			n.s.Sende(cb, wlwire.EvCallbackDone, msg().U32(0))
 		case e.Obj == wlwire.IDDisplay && e.Op == wlwire.OpDisplayGetRegistry:
 			registry = l.U32()
-			for i, g := range []string{"wl_compositor", "wl_shm", "wl_seat", "zwlr_layer_shell_v1", "zxdg_output_manager_v1", "wp_viewporter"} {
+			for i, g := range []string{"wl_compositor", "wl_shm", "wl_seat", "zwlr_layer_shell_v1", "zxdg_output_manager_v1", "wp_viewporter", "wp_cursor_shape_manager_v1"} {
 				if g != n.ohne {
 					n.s.Sende(registry, wlwire.EvRegistryGlobal, msg().U32(uint32(i+1)).Str(g).U32(4))
 				}
@@ -182,6 +185,11 @@ func (n *nachbau) lauf() {
 			n.puffer[id] = [2]uint32{b, h}
 		case art == "wl_seat" && e.Op == opSeatGetPointer:
 			n.zeiger = l.U32()
+		case art == "wp_cursor_shape_manager_v1" && e.Op == opFormManagerGetPointer:
+			n.formGeraet, n.formZeiger = l.U32(), l.U32()
+			n.gebunden[n.formGeraet] = "wp_cursor_shape_device_v1"
+		case art == "wp_cursor_shape_device_v1" && e.Op == opFormGeraetSetShape:
+			n.formen = append(n.formen, [2]uint32{l.U32(), l.U32()})
 		}
 		n.mu.Unlock()
 	}
@@ -337,14 +345,14 @@ func TestZeigeFehler(t *testing.T) {
 func TestLage(t *testing.T) {
 	aus := image.Pt(1920, 1080)
 	l := Lage(image.Rect(0, 0, 100, 80), 1, aus)
-	if l.Plakette != image.Rect(0, 0, 144, 144) {
+	if l.Plakette != image.Rect(0, 98, 144, 242) { // kleiner Bereich: darunter, an den Rand geklemmt (F-1520)
 		t.Errorf("Plakette in der Ecke %v", l.Plakette)
 	}
 	if l.Rahmen != image.Rect(0, 0, 102, 82) {
 		t.Errorf("Rahmen am Rand %v", l.Rahmen)
 	}
 	l = Lage(image.Rect(1880, 1000, 1920, 1080), 1, aus)
-	if l.Plakette != image.Rect(1776, 936, 1920, 1080) {
+	if l.Plakette != image.Rect(1776, 838, 1920, 982) { // unten kein Platz: darüber
 		t.Errorf("Plakette unten rechts %v", l.Plakette)
 	}
 	l = Lage(image.Rect(0, 0, 1920, 1080), 1, aus)
@@ -533,4 +541,118 @@ func plaketteVon(n *nachbau) uint32 {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	return n.layerZu[pl]
+}
+
+// F-1520: Ist der Bereich kleiner als die Plakette mit Luft, steht sie außerhalb des Rahmens (darunter, darüber, rechts,
+// links) und berührt den Bereich nicht; ein großer Bereich behält sie in der Mitte, ein ganz enger Ausgang auch.
+func TestLageNebenKleinemBereich(t *testing.T) {
+	aus := image.Pt(1920, 1080)
+	for _, f := range []struct {
+		name    string
+		bereich image.Rectangle
+		soll    image.Rectangle
+	}{
+		{"darunter", image.Rect(900, 400, 1000, 480), image.Rect(878, 498, 1022, 642)},
+		{"darüber", image.Rect(900, 1000, 1000, 1070), image.Rect(878, 838, 1022, 982)},
+		{"rechts (hoch und schmal)", image.Rect(100, 0, 160, 1080), image.Rect(178, 468, 322, 612)},
+		{"links", image.Rect(1800, 0, 1900, 1080), image.Rect(1638, 468, 1782, 612)},
+		{"flach, aber breit", image.Rect(0, 500, 1920, 560), image.Rect(888, 578, 1032, 722)},
+		{"groß genug: Mitte", image.Rect(800, 300, 1000, 500), image.Rect(828, 328, 972, 472)},
+	} {
+		l := Lage(f.bereich, 1, aus)
+		if l.Plakette != f.soll {
+			t.Errorf("%s: %v, Soll %v", f.name, l.Plakette, f.soll)
+		}
+		if f.name != "groß genug: Mitte" && l.Plakette.Overlaps(f.bereich.Inset(-RahmenDp)) {
+			t.Errorf("%s: Plakette %v verdeckt den Bereich", f.name, l.Plakette)
+		}
+	}
+	// Kein Platz außen (Ausgang kaum größer als der Bereich): Mitte, an den Ausgang geklemmt.
+	if l := Lage(image.Rect(10, 10, 110, 90), 1, image.Pt(200, 160)); l.Plakette != image.Rect(0, 0, 144, 144) {
+		t.Errorf("ohne Platz %v", l.Plakette)
+	}
+	if l := Lage(image.Rect(90, 70, 190, 150), 1, image.Pt(200, 160)); l.Plakette != image.Rect(56, 16, 200, 160) {
+		t.Errorf("ohne Platz unten rechts %v", l.Plakette)
+	}
+}
+
+// F-1520: Betritt der Zeiger die Plakette, setzt der Client mit dem Serial des Betretens die Hand
+// (wp_cursor_shape_device_v1.set_shape, pointer); ohne wp_cursor_shape_manager_v1 legt er kein Gerät an.
+func TestZeigerFormUeberPlakette(t *testing.T) {
+	n := starte(t, "")
+	a, err := Zeige(Ziel{Monitor: "DP-1", Bereich: image.Rect(1000, 500, 1500, 900)}, 2, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps := plaketteVon(n)
+	n.mu.Lock()
+	z, geraet, fuer := n.zeiger, n.formGeraet, n.formZeiger
+	n.s.Sende(z, evPointerEnter, new(wlwire.Nachricht).U32(77).U32(ps).U32(0).U32(0))
+	n.mu.Unlock()
+	if geraet == 0 || fuer != z {
+		t.Fatalf("Formgerät %d für Zeiger %d (Soll %d)", geraet, fuer, z)
+	}
+	ende := time.Now().Add(2 * time.Second)
+	for {
+		a.abholen(20 * time.Millisecond)
+		n.mu.Lock()
+		formen := append([][2]uint32(nil), n.formen...)
+		n.mu.Unlock()
+		if len(formen) > 0 {
+			if formen[0] != [2]uint32{77, formZeiger} {
+				t.Errorf("set_shape %v, Soll Serial 77, Hand", formen[0])
+			}
+			break
+		}
+		if time.Now().After(ende) {
+			t.Fatal("kein set_shape nach dem Betreten der Plakette")
+		}
+	}
+	a.Close()
+
+	n = starte(t, "wp_cursor_shape_manager_v1")
+	b, err := Zeige(Ziel{Monitor: "DP-1"}, 1, Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer b.Close()
+	n.mu.Lock()
+	ohne := n.formGeraet
+	n.mu.Unlock()
+	if ohne != 0 || b.zeigerForm != 0 {
+		t.Errorf("Formgerät ohne Manager: %d", ohne)
+	}
+}
+
+// F-1519 (Mutant CP20): Ist im reduzierten Modus kein Puffer frei, wenn die Zahl wechselt, wird das Bild nachgeholt,
+// sobald der Compositor einen Puffer freigibt — die Plakette zeigt nicht die alte Zahl weiter.
+func TestReduziertHoltAusgelassenesBildNach(t *testing.T) {
+	n := starte(t, "") // gibt Puffer nicht von selbst frei
+	a, err := Zeige(Ziel{Monitor: "HDMI-1"}, 3, Optionen{Reduziert: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	ps := plaketteVon(n)
+	n.mu.Lock()
+	erster := n.angehaengt[ps][0] // Zahl 3 (Puffer 0); Zahl 2 kommt in Puffer 1, Zahl 1 findet keinen freien
+	n.mu.Unlock()
+	go func() {
+		time.Sleep(2300 * time.Millisecond)
+		n.mu.Lock()
+		n.s.Sende(erster, evBufferRelease, nil)
+		n.mu.Unlock()
+	}()
+	a.Laufe(3)
+	n.mu.Lock()
+	gross := 0
+	for _, p := range n.angehaengt[ps] {
+		if n.puffer[p] != [2]uint32{1, 1} {
+			gross++
+		}
+	}
+	n.mu.Unlock()
+	if gross != 3 {
+		t.Errorf("%d Bilder der Plakette, Soll 3 (3, 2 und die nachgeholte 1)", gross)
+	}
 }

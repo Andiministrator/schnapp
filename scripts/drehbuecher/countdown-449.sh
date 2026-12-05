@@ -8,6 +8,8 @@
 # abgelegte Aufnahme zeigt sie nicht. Lauf 2: Klick auf die Plakette bricht ab
 # (Exit 3, nichts abgelegt). Lauf 3: --screen=NAME --delay=2, Plakette in der Mitte, ohne Rahmen. Lauf 4: --region --delay=2.
 # Danach die Aufnahmen ansehen: ganz schwarz (der virtuelle Bildschirm ist leer), keine Spur der Anzeige.
+# Lauf 5 (F-1519): heller Grund — die Fernbedienung stellt eine hellgrüne Fläche hinter den Bereich; die Aufnahme mit
+# Countdown muss bytegleich zu der ohne sein (--output schreibt ein reines PNG) und sich von der schwarzen unterscheiden.
 set -u
 wurzel="$PWD"
 [ -x "$wurzel/scripts/probe.sh" ] || { echo "probe.sh: nicht in der Wurzel des Repos ($wurzel)"; exit 1; }
@@ -36,6 +38,7 @@ printf '{"monitor":"%s","size":{"X":1600,"Y":1000},"scale":1,"area":{"Min":{"X":
 printf 'warte 1000\nfoto countdown-a\nwarte 600\nfoto countdown-b\n' > "$fotos/fotos.txt"
 printf 'warte 1200\nfoto vor-klick\nklick 700 500\n' > "$fotos/klick.txt"
 printf 'warte 900\nfoto monitor\n' > "$fotos/monitor.txt"
+printf 'warte 900\nfoto region\n' > "$fotos/region.txt"
 
 echo "== Lauf 1: --repeat --delay=3"
 vorher="$(aufnahmen | wc -l)"
@@ -73,15 +76,43 @@ neu="$(head -1 "$probe/stdout-3.txt")"
 echo "== Lauf 4: --region --delay=2 (das Probe-Overlay wählt den ganzen ersten Monitor)"
 SCHNAPP_DEBUG=1 "$probe/schnapp" --region --delay=2 --no-editor > "$probe/stdout-4.txt" 2> "$probe/stderr-4.txt" &
 pid=$!
-FOTOS="$fotos" "$probe/fernbedienung" "$fotos/monitor.txt" 2>&1
+FOTOS="$fotos" "$probe/fernbedienung" "$fotos/region.txt" 2>&1
 wait "$pid"
 pruefe "Lauf 4 Exit" "$?" 0
 neu="$(head -1 "$probe/stdout-4.txt")"
 [ -f "$neu" ] && cp -- "$neu" "$fotos/aufnahme-4.png"
 
+echo "== Lauf 5: heller Grund, Pixelvergleich (F-1519)"
+# Lauf 4 hat den gemerkten Bereich auf den ganzen Monitor gesetzt: wieder 400,300 bis 1000,700, ganz im hellen Grund.
+printf '{"monitor":"%s","size":{"X":1600,"Y":1000},"scale":1,"area":{"Min":{"X":400,"Y":300},"Max":{"X":1000,"Y":700}}}\n' \
+	"$monitor" > "$XDG_STATE_HOME/schnapp/last-area.json"
+# Das Foto macht eine zweite Fernbedienung (die erste hält nur die Fläche).
+printf 'empfaenger 300 200 1000 600\nwarte 9000\n' > "$fotos/hell.txt"
+printf 'warte 1200\nfoto hell-countdown\n' > "$fotos/hell-foto.txt"
+"$probe/schnapp" --repeat "--output=$fotos/hell-schwarz.png" > /dev/null 2> "$probe/stderr-5a.txt"
+pruefe "Lauf 5 schwarz Exit" "$?" 0
+FOTOS="$fotos" "$probe/fernbedienung" "$fotos/hell.txt" > "$fotos/hell-fernbedienung.txt" 2>&1 &
+fb=$!
+sleep 1.5
+"$probe/schnapp" --repeat "--output=$fotos/hell-ohne.png" > /dev/null 2> "$probe/stderr-5b.txt"
+pruefe "Lauf 5 ohne Countdown Exit" "$?" 0
+SCHNAPP_DEBUG=1 "$probe/schnapp" --repeat --delay=3 "--output=$fotos/hell-mit.png" > /dev/null 2> "$probe/stderr-5c.txt" &
+pid=$!
+FOTOS="$fotos" "$probe/fernbedienung" "$fotos/hell-foto.txt" 2>&1
+wait "$pid"
+pruefe "Lauf 5 mit Countdown Exit" "$?" 0
+wait "$fb"
+grep -E 'Countdown|countdown' "$probe/stderr-5c.txt"
+if cmp -s "$fotos/hell-ohne.png" "$fotos/hell-schwarz.png"; then
+	echo "FEHL Lauf 5: heller Grund fehlt (Aufnahme gleich der schwarzen)"; fehler=1
+else echo "OK   Lauf 5 heller Grund sichtbar"; fi
+if cmp -s "$fotos/hell-ohne.png" "$fotos/hell-mit.png"; then echo "OK   Lauf 5 keine Spur des Countdowns (bytegleich)"; else
+	echo "FEHL Lauf 5: Aufnahme mit Countdown weicht ab"; fehler=1
+fi
+
 echo "-- Fotos: $fotos"
 ls "$fotos"
-if [ "$fehler" = 0 ]; then echo "BESTANDEN (Fotos ansehen: Rahmen und Plakette in countdown-a/b, nicht in aufnahme-1/3)"; else
+if [ "$fehler" = 0 ]; then echo "BESTANDEN (Fotos ansehen: Rahmen und Plakette in countdown-a/b und hell-countdown, nicht in aufnahme-1/3)"; else
 	echo "probe.sh: DURCHGEFALLEN"
 	exit 1
 fi

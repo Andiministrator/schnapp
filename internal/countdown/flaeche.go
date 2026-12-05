@@ -48,6 +48,9 @@ const (
 	opLayerSurfaceSetTastatur = 4
 	opLayerSurfaceAck         = 6
 	opXdgManagerGetXdgOutput  = 1
+	opFormManagerGetPointer   = 1 // wp_cursor_shape_manager_v1.get_pointer
+	opFormGeraetSetShape      = 1 // wp_cursor_shape_device_v1.set_shape
+	formZeiger                = 4 // wp_cursor_shape_device_v1.shape: pointer (Hand: die Plakette ist ein Knopf)
 
 	evOutputMode            = 1
 	evOutputName            = 4
@@ -120,6 +123,7 @@ type Anzeige struct {
 	seite            int // Seite der Plakette in physischen Pixeln
 	puffer           [2]puffer
 	zeiger           uint32 // wl_pointer
+	zeigerForm       uint32 // wp_cursor_shape_device_v1 am Zeiger; 0: der Compositor bietet keine Zeigerformen
 	ueber            uint32 // Fläche unter dem Zeiger
 	klick            bool
 	weg              bool      // Verbindung verloren und geschlossen: nur noch warten
@@ -249,6 +253,12 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 	if err != nil {
 		return err
 	}
+	var formen uint32 // wp_cursor_shape_manager_v1 (F-1520): ohne ihn bleibt die Form des Compositors
+	if g := erstes("wp_cursor_shape_manager_v1"); g != nil {
+		if formen, err = bind(g, 1); err != nil {
+			return err
+		}
+	}
 	if g := erstes("wp_viewporter"); g != nil {
 		if a.viewporter, err = bind(g, 1); err != nil {
 			return err
@@ -350,6 +360,12 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		if err := v.Sende(seat, opSeatGetPointer, new(wlwire.Nachricht).U32(a.zeiger)); err != nil {
 			return err
 		}
+		if formen != 0 {
+			a.zeigerForm = v.NeueID()
+			if err := v.Sende(formen, opFormManagerGetPointer, new(wlwire.Nachricht).U32(a.zeigerForm).U32(a.zeiger)); err != nil {
+				return err
+			}
+		}
 	}
 	// Konfigurieren abwarten und bestätigen.
 	offen := map[uint32]bool{a.plakette.layer: true}
@@ -431,7 +447,9 @@ type Lagen struct {
 
 // Lage rechnet den Bereich (physische Pixel) mit der Skala in logische Pixel des Ausgangs der Größe ausgang um: Die
 // Plakette steht in der Mitte des Bereichs (ohne Bereich in der Mitte des Ausgangs), an den Ausgang geklemmt; der
-// Rahmen liegt RahmenDp außen um den Bereich, an den Kanten des Ausgangs innen.
+// Rahmen liegt RahmenDp außen um den Bereich, an den Kanten des Ausgangs innen. Ist der Bereich in einer Richtung
+// kleiner als die Plakette mit NebenDp Luft je Seite, steht sie NebenDp außerhalb des Rahmens (darunter, sonst
+// darüber, rechts, links), damit sie den Bereich nicht verdeckt (F-1520); passt sie nirgends, bleibt sie in der Mitte.
 func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
 	voll := image.Rectangle{Max: ausgang}
 	mitte := image.Pt(ausgang.X/2, ausgang.Y/2)
@@ -446,6 +464,12 @@ func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
 			if lb != voll {
 				l.Rahmen = lb.Inset(-RahmenDp).Intersect(voll)
 				l.Linie = l.Rahmen.Sub(l.Rahmen.Min)
+			}
+		}
+		if !lb.Empty() && (lb.Dx() < PlaketteDp+2*NebenDp || lb.Dy() < PlaketteDp+2*NebenDp) {
+			if p, ok := neben(lb.Inset(-RahmenDp), mitte, voll); ok {
+				l.Plakette = p
+				return l
 			}
 		}
 	}
@@ -464,6 +488,30 @@ func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
 	}
 	l.Plakette = p
 	return l
+}
+
+// NebenDp ist der Abstand der Plakette vom Rahmen, wenn sie neben einem kleinen Bereich steht (F-1520).
+const NebenDp = 16
+
+// neben sucht der Plakette einen Platz außerhalb des Rahmens r (darunter, darüber, rechts, links), an mitte
+// ausgerichtet und an den Ausgang voll geklemmt, ohne r zu berühren.
+func neben(r image.Rectangle, mitte image.Point, voll image.Rectangle) (image.Rectangle, bool) {
+	h := PlaketteDp / 2
+	klemme := func(a, lo, hi int) int { return max(lo, min(a, hi)) }
+	x := klemme(mitte.X-h, voll.Min.X, voll.Max.X-PlaketteDp)
+	y := klemme(mitte.Y-h, voll.Min.Y, voll.Max.Y-PlaketteDp)
+	for _, p := range []image.Point{
+		{x, r.Max.Y + NebenDp},              // darunter
+		{x, r.Min.Y - NebenDp - PlaketteDp}, // darüber
+		{r.Max.X + NebenDp, y},              // rechts
+		{r.Min.X - NebenDp - PlaketteDp, y}, // links
+	} {
+		q := image.Rectangle{Min: p, Max: p.Add(image.Pt(PlaketteDp, PlaketteDp))}
+		if q.In(voll) && !q.Overlaps(r) {
+			return q, true
+		}
+	}
+	return image.Rectangle{}, false
 }
 
 // neueFlaeche legt eine Layer-Fläche an r (logisch) auf dem Ausgang an; ohne klickbar bekommt sie eine leere
@@ -643,9 +691,15 @@ func (a *Anzeige) ereignis(e wlwire.Ereignis) error {
 	case e.Obj == a.zeiger && a.zeiger != 0:
 		switch e.Op {
 		case evPointerEnter:
-			_, surf := l.U32(), l.U32()
-			if l.Err == nil {
-				a.ueber = surf
+			serial, surf := l.U32(), l.U32()
+			if l.Err != nil {
+				return nil
+			}
+			a.ueber = surf
+			// Ohne eigene Form zeigte der Zeiger über der Plakette, was zuletzt galt (F-1520): über der Plakette die
+			// Hand, denn ein Klick bricht ab. Der Rahmen hat keine Eingaberegion, der Zeiger betritt ihn nie.
+			if a.zeigerForm != 0 && surf == a.plakette.surface {
+				return a.v.Sende(a.zeigerForm, opFormGeraetSetShape, new(wlwire.Nachricht).U32(serial).U32(formZeiger))
 			}
 		case evPointerLeave:
 			_, surf := l.U32(), l.U32()
