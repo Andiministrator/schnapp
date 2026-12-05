@@ -60,10 +60,12 @@ func (a *exportAuftrag) optionen(ohneGrenze bool) export.Optionen {
 	return o
 }
 
-// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (Wechsel der Aufnahme); ein laufendes Rendern oder Kodieren
-// endet ungelesen.
+// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (auch beim Wechsel der Aufnahme). Ein laufendes Rendern
+// gehört dem Fenster (editor.vl); ein laufendes Kodieren bleibt gemerkt (laeuft, ergebnis), damit höchstens eins
+// zugleich läuft — seine Antwort trägt eine alte Nummer (gen) und fällt weg (ADR-0057 Nachtrag 4).
 func (t *exportTafel) schliesseOhneFokus() {
-	t.offen, t.d, t.vorlage, t.warten, t.kodiert, t.ergebnis, t.laeuft = false, nil, nil, nil, nil, nil, false
+	t.fokusAuf(ezExportieren)
+	t.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil
 }
 
 // exportTafel ist der Zustand der Tafel „Export“.
@@ -79,12 +81,13 @@ type exportTafel struct {
 
 	d        *document.Dokument
 	vorlage  *druckVorschau // gerendertes Bild (wie beim Drucken), nil bis fertig
-	warten   chan druckVorschau
+	vv       tafelVorschau  // wartet auf das Rendern des Fensters (editor.vl)
 	gen      int            // Zähler der Wahl; jedes Kodieren trägt den Stand, zu dem es gehört
 	kodiert  *exportKodiert // passend zu gen, sonst nil
 	laeuft   bool           // ein Kodieren läuft
 	ergebnis chan exportKodiert
 	rahmen   [ezAnzahl]image.Rectangle
+	tafelR   image.Rectangle // Fensterpixel beim letzten Zeichnen (Tests)
 }
 
 // oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.

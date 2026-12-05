@@ -48,39 +48,25 @@ func (e *editor) exportTafelOeffnen(gtx layout.Context) {
 		e.meldeNebenbei(i18n.T("Could not export: the image has too many or too large annotations. Remove some first."), true)
 		return
 	}
-	d, err := e.s.D.Abzug()
+	d, vv, err := e.vorschauFuer()
 	if err != nil {
 		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(err, "")), true)
 		return
 	}
 	t := &e.ex
 	t.oeffne(d)
-	ch := make(chan druckVorschau, 1)
-	t.warten, t.ergebnis, t.laeuft = ch, nil, false
-	wecker := e.wecker
-	go func() {
-		ch <- vorschauRendern(d)
-		if wecker != nil {
-			wecker.Anfordern()
-		}
-	}()
+	t.vv = vv
 	e.hilfeOffen = false
 	gtx.Execute(key.FocusCmd{Tag: t})
 }
 
+// exportKodieren kodiert für die Vorschau (kodiereVorschau); Naht für Tests.
+var exportKodieren = kodiereVorschau
+
 // exportTafelArbeit holt Bild und Kodierung ab und startet das nächste Kodieren, wenn die Wahl sich geändert hat.
 func (e *editor) exportTafelArbeit() {
+	e.vorschauWeiter()
 	t := &e.ex
-	if t.warten != nil {
-		select {
-		case v := <-t.warten:
-			t.warten = nil
-			if t.offen {
-				t.vorlage = &v
-			}
-		default:
-		}
-	}
 	if t.ergebnis != nil {
 		select {
 		case k := <-t.ergebnis:
@@ -103,21 +89,16 @@ func (e *editor) exportTafelArbeit() {
 	t.laeuft = true
 	gen, d, b, v, og, ch, wecker := t.gen, t.d, t.vorlage.bild, t.v, e.ohneGrenze, t.ergebnis, e.wecker
 	go func() {
-		ch <- kodiereVorschau(gen, d, b, v, og)
+		ch <- exportKodieren(gen, d, b, v, og)
 		if wecker != nil {
 			wecker.Anfordern()
 		}
 	}()
 }
 
-// exportTafelSchliessen schließt die Tafel; ein laufendes Kodieren endet ungelesen (sein Kanal ist gepuffert).
+// exportTafelSchliessen schließt die Tafel; ein laufendes Rendern oder Kodieren läuft zu Ende und fällt weg.
 func (e *editor) exportTafelSchliessen(gtx layout.Context) {
-	t := &e.ex
-	t.fokusAuf(ezExportieren)
-	t.offen, t.d, t.vorlage, t.warten, t.kodiert = false, nil, nil, nil, nil
-	if t.laeuft { // die Antwort des alten Kodierens gehört nicht mehr hierher
-		t.ergebnis, t.laeuft = nil, false
-	}
+	e.ex.schliesseOhneFokus()
 	gtx.Execute(key.FocusCmd{Tag: e})
 }
 
@@ -223,7 +204,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 
 	dp := gtx.Dp
 	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
-	groesse := image.Pt(max(dp(360), min(dp(dtBreiteDp), mx.X-dp(32))), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
+	groesse := image.Pt(vorschauTafelBreite(gtx, mx.X), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
 	ecke := ganz.Size().Sub(groesse).Div(2)
 	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
 	W, H := groesse.X, groesse.Y
@@ -248,15 +229,13 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	}
 	zeichneKreuz(gtx, kr, dp(12), farbeText)
 	tafelKnopf(gtx, &t.kreuz, kr)
+	t.tafelR = fenster(image.Rectangle{Max: groesse})
 
 	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
 	x0, y0 := dp(20), kopf+dp(20)
-	kasten := min(dp(dtSeiteDp), W/2-dp(30), H-fuss-y0-dp(20))
+	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, H-fuss-y0-dp(20))
 	e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
 
-	rx := x0 + kasten + dp(24)
-	feldX := rx + dp(96)
-	feldB := max(dp(80), W-feldX-dp(20))
 	y := y0
 	wahl := func(z int, titel, wert string, pfeile bool, fehler bool) {
 		tt := e.tafelText(gtx, titel, unit.Sp(14), farbeText, feldX-rx-dp(8), 1, false)

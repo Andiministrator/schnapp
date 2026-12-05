@@ -1,0 +1,65 @@
+[
+  {
+    "name": "VR1 kein Anhängen an das laufende Rendern",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.vl.ch != nil && e.vl.stand == s {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "VR2 zweites Rendern trotz laufendem",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.vl.ch == nil {\n\t\tv = tafelVorschau",
+    "neu": "\tif true {\n\t\tv = tafelVorschau"
+  },
+  {
+    "name": "VR3 Ergebnis an jede offene Tafel",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tif t.offen && t.v.nr == e.vl.nr {",
+    "neu": "\t\t\t\tif t.offen {"
+  },
+  {
+    "name": "VR4 wartender Abzug startet nie",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif t.offen && t.v.neu && t.d != nil {",
+    "neu": "\t\tif false && t.offen && t.v.neu && t.d != nil {"
+  },
+  {
+    "name": "VR5 Stand beim Anhängen übergangen",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.vl.ch != nil && e.vl.stand == s {",
+    "neu": "\tif e.vl.ch != nil && e.vl.stand.dok == s.dok {"
+  },
+  {
+    "name": "VR6 Schließen verwirft das laufende Kodieren",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil",
+    "neu": "\tt.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil\n\tt.ergebnis, t.laeuft = nil, false"
+  },
+  {
+    "name": "VR7 Tafel breiter als das Fenster",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn min(fenster, max(gtx.Dp(360)",
+    "neu": "\treturn max(fenster, max(gtx.Dp(360)"
+  },
+  {
+    "name": "VR8 Wahlfeld ohne Mindestbreite",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tplatz := W - 2*rand - luecke - dp(120)",
+    "neu": "\tplatz := W"
+  },
+  {
+    "name": "VR9 Ergebnis wird nie abgeholt",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase v := <-e.vl.ch:\n\t\t\te.vl.ch, e.vl.d = nil, nil",
+    "neu": "\t\tcase v := <-e.vl.ch:\n\t\t\te.vl.d = nil"
+  }
+]

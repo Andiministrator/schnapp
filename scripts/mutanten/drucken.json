@@ -190,7 +190,7 @@
   },
   {
     "name": "DR28 lebendes Dokument statt Abzug (Kritik K-4)",
-    "datei": "internal/ui/druckvorschau.go",
+    "datei": "internal/ui/vorschaurender.go",
     "paket": "./internal/ui",
     "alt": "\td, err := e.s.D.Abzug()\n",
     "neu": "\td, err := e.s.D, error(nil)\n"

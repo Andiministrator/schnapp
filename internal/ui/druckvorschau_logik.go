@@ -155,10 +155,10 @@ type druckVorschau struct {
 	err         error
 }
 
-// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (Wechsel der Aufnahme); ein laufendes Rendern endet
-// ungelesen. Die Wahl bleibt.
+// schliesseOhneFokus schließt die Tafel ohne Fokusbefehl (auch beim Wechsel der Aufnahme); ein laufendes Rendern
+// gehört dem Fenster und fällt ungelesen weg. Die Wahl bleibt.
 func (t *druckTafel) schliesseOhneFokus() {
-	t.offen, t.d, t.vorlage, t.warten = false, nil, nil, nil
+	t.offen, t.d, t.vorlage, t.vv = false, nil, nil, tafelVorschau{}
 	t.fokusAuf(dzDrucken)
 }
 
@@ -173,11 +173,11 @@ type druckTafel struct {
 	knopf    [dzAnzahl]widget.Clickable
 	kreuz    widget.Clickable
 
-	d       *document.Dokument // Abzug beim Öffnen
-	gr      image.Point        // Größe des gedruckten Bilds (Effektgröße, für Automatic)
-	faktor  float64            // druckFaktor
-	vorlage *druckVorschau     // fertig gerendert, sonst nil
-	warten  chan druckVorschau
+	d       *document.Dokument        // Abzug beim Öffnen
+	gr      image.Point               // Größe des gedruckten Bilds (Effektgröße, für Automatic)
+	faktor  float64                   // druckFaktor
+	vorlage *druckVorschau            // fertig gerendert, sonst nil
+	vv      tafelVorschau             // wartet auf das Rendern des Fensters (editor.vl)
 	rahmen  [dzAnzahl]image.Rectangle // Fensterpixel beim letzten Zeichnen (Tests)
 	kreuzR  image.Rectangle           // ✕ im Kopf, Fensterpixel (Tests)
 	tafelR  image.Rectangle

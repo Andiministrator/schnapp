@@ -129,4 +129,18 @@ Andi nach der Echtprobe: Der Druckdialog von KDE zeigt keine Vorschau. Schnapp z
 4. **Papier-Voreinstellung (B-6, löst die Reihenfolge in Nachtrag 2 Punkt 1 ab):** LC_ALL, dann LC_PAPER, dann LANG
    (POSIX); Letter in US, CA, MX, PH, CL, CO, VE, PR, CR, GT, PA, SV, DO, NI.
 5. **Offen (Karte):** `druckStarten` ist nur noch der Weg der Tests (B-7); höchstens ein Vorschau-Rendern zugleich und
-   die Tafel unter 400 dp Breite (B-9).
+   die Tafel unter 400 dp Breite (B-9). Erledigt mit Nachtrag 4.
+
+## Nachtrag 4 (05.12.2026, Karten #477 und #478, F-1531, F-1533)
+1. **Ein Weg zum Druckdialog (F-1531):** `druckStarten` ist gestrichen; Strg+P und Menü öffnen immer die Tafel, die
+   Tests drucken über sie (`druckUeberTafel`).
+2. **Ein Vorschau-Rendern zugleich (F-1533, gilt für Druck- und Exporttafel):** Das Rendern gehört dem Fenster
+   (`editor.vl`, `internal/ui/vorschaurender.go`), nicht der Tafel. Öffnet eine Tafel, während eins läuft, hängt sie
+   sich an, wenn es dasselbe Dokument im selben Verlaufsstand (`Dokument.Stand`) ist, und nimmt dessen Abzug (kein
+   zweiter); sonst nimmt sie ihren Abzug sofort, gerendert wird er erst, wenn das laufende endet („Preparing preview…“
+   bleibt so lange stehen). Ein Ergebnis, auf das keine offene Tafel wartet, fällt weg. Ein laufendes Rendern lässt
+   sich nicht abbrechen (`render.Bild` kennt keinen Kontext); die Wartezeit ist höchstens die eines Renderns.
+3. **Ein Kodieren zugleich:** Das Kodieren der Exporttafel bleibt beim Schließen gemerkt; ein neues beginnt erst nach
+   seinem Ende, sein Ergebnis trägt eine alte Nummer (`gen`) und fällt weg.
+4. **Schmale Fenster:** Die Tafel ist nie breiter als das Fenster (`vorschauTafelBreite`). Das Wahlfeld bekommt
+   mindestens 120 dp; dafür schrumpfen erst der Kasten der Vorschau, dann die Beschriftung (`vorschauSpalten`).

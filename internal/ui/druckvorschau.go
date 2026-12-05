@@ -55,22 +55,14 @@ func (e *editor) druckTafelOeffnen(gtx layout.Context) {
 		e.meldeNebenbei(i18n.T("Could not print: the image has too many or too large annotations. Remove some first."), true)
 		return
 	}
-	d, err := e.s.D.Abzug()
+	d, vv, err := e.vorschauFuer()
 	if err != nil {
 		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not print: %v"), exportFehlerText(err, "")), true)
 		return
 	}
 	t := &e.dt
 	t.oeffne(d, os.Getenv)
-	ch := make(chan druckVorschau, 1)
-	t.warten = ch
-	wecker := e.wecker
-	go func() {
-		ch <- vorschauRendern(d)
-		if wecker != nil {
-			wecker.Anfordern()
-		}
-	}()
+	t.vv = vv
 	e.hilfeOffen = false
 	gtx.Execute(key.FocusCmd{Tag: t})
 }
@@ -96,31 +88,10 @@ func verkleinert(b image.Image) image.Image {
 	return k
 }
 
-// druckTafelAbholen nimmt das gerenderte Bild an (Ereignisschleife).
-func (e *editor) druckTafelAbholen() {
-	t := &e.dt
-	if t.warten == nil {
-		return
-	}
-	select {
-	case v := <-t.warten:
-		t.warten = nil
-		if !t.offen {
-			return
-		}
-		t.vorlage = &v
-		if v.err != nil {
-			diagnoseEditor("Druckvorschau: %v", v.err)
-		}
-	default:
-	}
-}
-
-// druckTafelSchliessen schließt die Tafel; der Fokus geht an die Leinwand. Ein noch laufendes Rendern wird verworfen.
+// druckTafelSchliessen schließt die Tafel; der Fokus geht an die Leinwand. Ein noch laufendes Rendern läuft zu Ende
+// und fällt weg, wenn keine Tafel darauf wartet (vorschauWeiter).
 func (e *editor) druckTafelSchliessen(gtx layout.Context) {
-	t := &e.dt
-	t.fokusAuf(dzDrucken)
-	t.offen, t.d, t.vorlage, t.warten = false, nil, nil, nil
+	e.dt.schliesseOhneFokus()
 	gtx.Execute(key.FocusCmd{Tag: e})
 }
 
@@ -147,7 +118,7 @@ func (e *editor) druckFilter() []event.Filter {
 
 // druckTafelAuswerten verarbeitet Klicks und Tasten der offenen Tafel; läuft im Bild vor allen anderen.
 func (e *editor) druckTafelAuswerten(gtx layout.Context) {
-	e.druckTafelAbholen()
+	e.vorschauWeiter()
 	t := &e.dt
 	if !t.offen {
 		return
@@ -243,7 +214,7 @@ func (e *editor) zeichneDruckTafel(gtx layout.Context) {
 
 	dp := gtx.Dp
 	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
-	groesse := image.Pt(max(dp(360), min(dp(dtBreiteDp), mx.X-dp(32))), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
+	groesse := image.Pt(vorschauTafelBreite(gtx, mx.X), min(kopf+dp(dtSeiteDp)+dp(40)+fuss, max(dp(240), mx.Y-dp(16))))
 	ecke := ganz.Size().Sub(groesse).Div(2)
 	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
 	W, H := groesse.X, groesse.Y
@@ -275,13 +246,10 @@ func (e *editor) zeichneDruckTafel(gtx layout.Context) {
 	// Inhalt: links die Seite, rechts die Wahl
 	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
 	x0, y0 := dp(20), kopf+dp(20)
-	kasten := min(dp(dtSeiteDp), W/2-dp(30), H-fuss-y0-dp(20))
+	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, H-fuss-y0-dp(20))
 	seite := t.seite()
 	e.zeichneDruckSeite(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten), seite)
 
-	rx := x0 + kasten + dp(24)
-	feldX := rx + dp(96)
-	feldB := max(dp(80), W-feldX-dp(20))
 	y := y0
 	wahl := func(z int, titel, wert string) {
 		tt := e.tafelText(gtx, titel, unit.Sp(14), farbeText, feldX-rx-dp(8), 1, false)
@@ -387,6 +355,27 @@ func (e *editor) zeichneDruckTafel(gtx layout.Context) {
 	}
 	rand.Pop()
 	off.Pop()
+}
+
+// vorschauTafelBreite ist die Breite der Druck- und Exporttafel im Fenster der Breite fenster: 720 dp, im schmalen
+// Fenster 32 dp weniger als das Fenster, mindestens 360 dp, nie breiter als das Fenster (F-1533).
+func vorschauTafelBreite(gtx layout.Context, fenster int) int {
+	return min(fenster, max(gtx.Dp(360), min(gtx.Dp(dtBreiteDp), fenster-gtx.Dp(32))))
+}
+
+// vorschauSpalten teilt die Breite W einer Vorschautafel (ADR-0057 Nachtrag 4, F-1533): links der Kasten der Vorschau
+// (höchstens hoehe hoch), rechts Beschriftung ab rx und Wahlfeld ab feldX mit der Breite feldB. Das Wahlfeld bekommt
+// mindestens 120 dp; dafür schrumpfen erst der Kasten, dann die Beschriftung. Alles bleibt 20 dp vor dem rechten Rand.
+func vorschauSpalten(gtx layout.Context, W, hoehe int) (kasten, rx, feldX, feldB int) {
+	dp := gtx.Dp
+	rand, luecke, beschr := dp(20), dp(24), dp(96)
+	platz := W - 2*rand - luecke - dp(120) // für Kasten und Beschriftung
+	beschr = max(0, min(beschr, platz-dp(48)))
+	kasten = max(0, min(dp(dtSeiteDp), W/2-dp(30), hoehe, platz-beschr))
+	rx = rand + kasten + luecke
+	feldX = rx + beschr
+	feldB = max(0, W-rand-feldX)
+	return kasten, rx, feldX, feldB
 }
 
 // zeichneDruckSeite zeichnet die Seite in den Kasten r (Tafelkoordinaten): weißes Papier, Rand gestrichelt in

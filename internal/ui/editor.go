@@ -460,6 +460,7 @@ type editor struct {
 	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
 	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
 	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
+	vl    vorschauLauf  // ein Vorschau-Rendern zugleich für beide Tafeln (ADR-0057 Nachtrag 4)
 	// exAuftrag ist der Stand der Exporttafel bis zur Antwort des Dateidialogs (Sitzungs-Kritik B-2); nil: wie bisher.
 	exAuftrag *exportAuftrag
 
