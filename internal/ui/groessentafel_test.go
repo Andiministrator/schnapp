@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"testing"
@@ -372,5 +373,35 @@ func TestFeldBildZiehenOeffnetNichts(t *testing.T) {
 	gt := groessenTafel{art: gtBild, bild: canvas.Bildgroesse{Grund: image.Pt(30000, 100), Skala: document.SkalaProzent(400)}}
 	if s, fehler := gt.fussText(l.e.s); s == "" || fehler {
 		t.Errorf("begrenzt: %q %v", s, fehler)
+	}
+}
+
+// Kritik #450/#458 B-1: Ohne freie Seite (Zuschnitt ganz im Bild) öffnet „Margin…“ nicht, die Fußzeile sagt warum.
+func TestRandtafelOhneFreieSeite(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.SetzeZuschnitt(image.Rect(5, 5, 30, 25)); err != nil {
+		t.Fatal(err)
+	}
+	l.e.groessenOeffnen(l.gtx(), gtRand)
+	l.setle()
+	if l.e.gt.offen || l.e.meldung.Text == "" {
+		t.Errorf("offen %v, Meldung %q", l.e.gt.offen, l.e.meldung.Text)
+	}
+}
+
+// Kritik B-2: Ein verlegter Rand bei gleicher Größe meldet die Größe, nicht die Farbe.
+func TestRandtafelVerlegtMeldetGroesse(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	c := l.e.s.D.Leinwand()
+	if !l.e.s.SetzeRand([canvas.Seiten]int{0, 0, 0, 10}, c) {
+		t.Fatal("Vorbedingung")
+	}
+	l.e.fuehreAus(l.gtx(), aktRandDialog, true)
+	l.setle()
+	l.e.gt.rand = [canvas.Seiten]int{0, 10, 0, 0}
+	l.e.groessenAnwenden(l.gtx())
+	g := l.e.s.D.Groesse()
+	if l.e.meldung.Text != fmt.Sprintf("Canvas size %d × %d px", g.X, g.Y) {
+		t.Errorf("Meldung %q", l.e.meldung.Text)
 	}
 }

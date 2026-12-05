@@ -82,3 +82,12 @@ nicht“, „arbeite selbstständig und ziehe auch selbstständig karten usw.“
    Bild. Menü und Kürzel melden den Fehler weiter wie bisher.
 4. **Prüfung:** Tests in `internal/ui/bildschirmfarbe_test.go` (Naht `farbeVomBildschirm`), Mutanten in
    `scripts/mutanten/bildschirmfarbe.json` (BF50 ff.).
+
+## Nachtrag 3 (05.12.2026): Kritik 61dcdf48 (Fable; F-1510)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **„Kein Farbwähler“ nicht für immer** (F-1510): Gelingt eine Farbwahl über KWin später (Menü, Kürzel), hebt das die
+   gemerkte Lage `ohne` auf; `ErrKeinFarbwaehler` kann auch vorübergehend sein (KWin startet neu).
+2. **Rückfall bei ruhender Sitzung:** Lässt sich die Pipette im Bild nicht scharf schalten (Speichern, Laden), sagt die
+   Fußzeile „Please wait…“ statt „click in the image“.

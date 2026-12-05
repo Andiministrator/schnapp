@@ -41,6 +41,12 @@ func (e *editor) groessenOeffnen(gtx layout.Context, a gtArt) {
 		e.bildNeu()
 		e.meldeAnsicht()
 	}
+	// Nach dem Übernehmen gilt die Vorbedingung neu: Ein Zuschnitt ganz im Bild lässt keine Seite für einen Rand
+	// (Kritik #450/#458 B-1).
+	if a == gtRand && !e.s.KannRandSetzen() || a == gtBild && !e.s.KannSkalieren() {
+		e.meldeNebenbei(i18n.T("Every side is cropped; “Whole image” brings the edges back for a margin."), false)
+		return
+	}
 	if a == gtBild {
 		e.gt.oeffneBild(e.s)
 	} else {
@@ -69,7 +75,7 @@ func (e *editor) groessenAnwenden(gtx layout.Context) {
 		e.meldeNebenbei(i18n.T("Please wait a moment, then try again."), false)
 		return
 	}
-	art, groesseVor := t.art, e.s.D.Groesse()
+	art, zuschnittVor := t.art, e.s.D.Zuschnitt()
 	geaendert := t.anwenden(e.s)
 	e.groessenSchliessen(gtx)
 	if !geaendert {
@@ -80,7 +86,8 @@ func (e *editor) groessenAnwenden(gtx layout.Context) {
 		return
 	}
 	e.bildNeu()
-	if g := e.s.D.Groesse(); g != groesseVor {
+	if e.s.D.Zuschnitt() != zuschnittVor { // Rand geändert, auch bei gleicher Größe (Kritik B-2)
+		g := e.s.D.Groesse()
 		e.melde(fmt.Sprintf(i18n.T("Canvas size %d × %d px"), g.X, g.Y), false)
 	} else {
 		e.melde(leinwandMeldung(e.s.D.Leinwand()), false) // nur die Farbe (Kritik B-6)

@@ -13,9 +13,15 @@ import (
 // mitNaehten ersetzt Suche, Start und Datenordner; programme sind die vorhandenen Programme, gestartet sammelt die
 // Aufrufe.
 func mitNaehten(t *testing.T, programme []string, ordner []string, startFehler error) *[][]string {
+	return mitNaehtenEnde(t, programme, ordner, startFehler, nil)
+}
+
+// mitNaehtenEnde: ende ist das Ergebnis des Wartens auf ein gestartetes Programm (nil: endet gut).
+func mitNaehtenEnde(t *testing.T, programme []string, ordner []string, startFehler, ende error) *[][]string {
 	t.Helper()
-	altS, altA, altD := suche, starte, datenOrdner
-	t.Cleanup(func() { suche, starte, datenOrdner = altS, altA, altD })
+	altS, altA, altD, altH := suche, starte, datenOrdner, imHintergrund
+	t.Cleanup(func() { suche, starte, datenOrdner, imHintergrund = altS, altA, altD, altH })
+	imHintergrund = func(f func()) { f() }
 	gestartet := new([][]string)
 	suche = func(n string) (string, error) {
 		if slices.Contains(programme, n) {
@@ -23,9 +29,12 @@ func mitNaehten(t *testing.T, programme []string, ordner []string, startFehler e
 		}
 		return "", errors.New("fehlt")
 	}
-	starte = func(p string, a ...string) error {
+	starte = func(p string, a ...string) (func() error, error) {
 		*gestartet = append(*gestartet, append([]string{p}, a...))
-		return startFehler
+		if startFehler != nil {
+			return nil, startFehler
+		}
+		return func() error { return ende }, nil
 	}
 	datenOrdner = func() []string { return ordner }
 	return gestartet
@@ -110,5 +119,41 @@ func TestXdgDatenOrdner(t *testing.T) {
 	t.Setenv("XDG_DATA_DIRS", "")
 	if o := xdgDatenOrdner(); !slices.Equal(o[1:], []string{"/usr/local/share", "/usr/share"}) {
 		t.Errorf("Voreinstellung %v", o)
+	}
+}
+
+// Kritik #458 B-5: Endet canberra-gtk-play mit Fehler (Ereignis fehlt im Thema), spielt die Datei.
+func TestSpieleCanberraScheitertSpieltDatei(t *testing.T) {
+	o := themaMit(t, "freedesktop", "camera-shutter.oga")
+	g := mitNaehtenEnde(t, []string{"canberra-gtk-play", "pw-play"}, []string{o}, nil, errors.New("exit 1"))
+	if p, err := Spiele(); err != nil || p != "/bin/canberra-gtk-play" {
+		t.Fatalf("%q %v", p, err)
+	}
+	if len(*g) != 2 || (*g)[1][0] != "/bin/pw-play" {
+		t.Errorf("Aufrufe %v", *g)
+	}
+}
+
+// WAYLAND_SOCKET erbt das Kind nicht.
+func TestOhneWaylandSocket(t *testing.T) {
+	if e := ohneWaylandSocket([]string{"A=1", "WAYLAND_SOCKET=3", "WAYLAND_DISPLAY=wayland-0"}); !slices.Equal(e,
+		[]string{"A=1", "WAYLAND_DISPLAY=wayland-0"}) {
+		t.Errorf("%v", e)
+	}
+}
+
+// Ein Ordnername mit Musterzeichen stört die Suche nicht (Kritik #458 B-6).
+func TestDateiOrdnerMitMusterzeichen(t *testing.T) {
+	o := filepath.Join(t.TempDir(), "a[1]")
+	p := filepath.Join(o, "sounds", "eigen", "stereo", "camera-shutter.oga")
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mitNaehten(t, nil, []string{o}, nil)
+	if d := Datei(); d != p {
+		t.Errorf("%q", d)
 	}
 }

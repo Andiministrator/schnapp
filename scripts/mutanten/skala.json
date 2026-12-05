@@ -479,8 +479,8 @@
     "name": "SK79 offener Rahmen nicht übernommen (Kritik B-1)",
     "datei": "internal/ui/groessentafel.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.s.RahmenUebernehmen() {\n\t\te.bildNeu()\n\t\te.meldeAnsicht()\n\t}\n\tif a == gtBild {",
-    "neu": "\tif a == gtBild {"
+    "alt": "\tif e.s.RahmenUebernehmen() {\n\t\te.bildNeu()\n\t\te.meldeAnsicht()\n\t}\n",
+    "neu": ""
   },
   {
     "name": "SK80 Tafel überlebt den Wechsel (Kritik B-2)",
@@ -516,5 +516,19 @@
     "paket": "./internal/document",
     "alt": "\tcase m <= 0:\n\t\treturn Skala{m: -1}\n",
     "neu": ""
+  },
+  {
+    "name": "SK85 Rand-Tafel ohne freie Seite öffnet (F-1504)",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a == gtRand && !e.s.KannRandSetzen() || a == gtBild && !e.s.KannSkalieren() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "SK86 Meldung nach Größe statt Zuschnitt (F-1505)",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.D.Zuschnitt() != zuschnittVor {",
+    "neu": "\tif e.s.D.Groesse() != (zuschnittVor.Size()) {"
   }
 ]

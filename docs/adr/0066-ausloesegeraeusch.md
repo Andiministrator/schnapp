@@ -39,4 +39,17 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
 - Im virtuellen KWin gibt es ohnehin keinen eigenen Ton: Der Weg ist per Test (Naht `sound.starte`) geprüft, das Hören bleibt der
   Echtprobe bei Andi.
 - Umsetzung: `internal/sound`, `internal/settings` (`Klang`), `cmd/schnapp` (`Auftrag.Klang`, `anschluesse.klang`),
-  Tafelzeile in `internal/ui/einstellungen_logik.go`, docs/settings.md.
+  Tafelzeile in `internal/ui/einstellungen_logik.go`, README (Einstellungen).
+
+## Nachtrag 1 (05.12.2026): Kritik 43953f64 (Fable; F-1506 bis F-1509)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Kein Zombie** (F-1506): Das Kind wird in einer Goroutine abgeholt (`Wait`), Arbeitsverzeichnis `/`, wie beim
+   Start einer neuen Aufnahme (`internal/ui/neueaufnahme.go`).
+2. **Rückfall nach dem Start** (F-1507): Endet `canberra-gtk-play` mit Fehler (Ereignis fehlt im Thema, keine
+   Ausgabe), spielt die Datei des Themas mit `pw-play` bzw. `paplay`. Endet Schnapp vorher (`--no-editor`), bleibt es
+   dann still (Grenze). Das Kind erbt `WAYLAND_SOCKET` nicht.
+3. **Doppelter Schutz bei `--output`** (F-1508): auch `anschluesse.speichere` spielt bei `--output` nie.
+4. **Suche** (F-1509): Themenordner über `os.ReadDir` statt `filepath.Glob` (Musterzeichen im Pfad). Nutzer-Doku steht
+   in der README; Punkt „docs/settings.md“ unter Folgen ist berichtigt.

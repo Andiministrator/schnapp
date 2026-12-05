@@ -2889,6 +2889,10 @@ msgid "Freehand"
 msgstr ""
 
 #: internal/ui/groessentafel.go
+msgid "Every side is cropped; “Whole image” brings the edges back for a margin."
+msgstr ""
+
+#: internal/ui/groessentafel.go
 msgid "Canvas size %d × %d px"
 msgstr ""
 

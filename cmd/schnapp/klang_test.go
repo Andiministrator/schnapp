@@ -43,7 +43,7 @@ func TestAufnahmeSpieltKlang(t *testing.T) {
 	an := anschluesse{klang: func(io.Writer) { n++ }}
 	var aus, fehler bytes.Buffer
 	b := image.NewNRGBA(image.Rect(0, 0, 4, 4))
-	an.speichere(b, b.Rect, Auftrag{Ausgabe: filepath.Join(t.TempDir(), "a.png")}, &aus, &fehler)
+	an.speichere(b, b.Rect, Auftrag{Ausgabe: filepath.Join(t.TempDir(), "a.png"), Klang: true}, &aus, &fehler)
 	if n != 0 {
 		t.Errorf("--output: %d mal gespielt", n)
 	}

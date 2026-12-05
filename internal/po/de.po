@@ -3357,3 +3357,6 @@ msgstr "Bei jeder Aufnahme abspielen"
 
 msgid "The camera shutter of the desktop's sound theme; not for --output or agents."
 msgstr "Der Kameraverschluss aus dem Klangthema des Desktops; nicht bei --output und für Agenten."
+
+msgid "Every side is cropped; “Whole image” brings the edges back for a margin."
+msgstr "Jede Seite ist zugeschnitten; „Ganzes Bild“ holt die Kanten für einen Rand zurück."

@@ -24,36 +24,70 @@ var ErrKeinWeg = errors.New("sound: no sound player or sound file")
 
 // Nähte für Tests.
 var (
-	suche  = exec.LookPath
-	starte = func(prog string, args ...string) error {
+	suche = exec.LookPath
+	// starte startet prog abgelöst und liefert eine Funktion, die auf sein Ende wartet (in einer Goroutine gerufen:
+	// so bleibt kein Zombie, Kritik #458 B-3).
+	starte = func(prog string, args ...string) (func() error, error) {
 		c := exec.Command(prog, args...)
-		c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // abgelöst: läuft zu Ende, auch wenn Schnapp endet
+		c.Dir = "/" // hält kein Arbeitsverzeichnis fest
+		c.Env = ohneWaylandSocket(os.Environ())
+		c.SysProcAttr = &syscall.SysProcAttr{Setsid: true} // eigene Sitzung: läuft zu Ende, auch wenn Schnapp endet
 		if err := c.Start(); err != nil {
-			return err
+			return nil, err
 		}
-		return c.Process.Release()
+		return c.Wait, nil
 	}
 	datenOrdner = xdgDatenOrdner
 	gibt        = func(pfad string) bool {
 		fi, err := os.Stat(pfad)
 		return err == nil && fi.Mode().IsRegular()
 	}
+	// imHintergrund führt f nebenläufig aus; Tests machen es synchron.
+	imHintergrund = func(f func()) { go f() }
 )
 
+// ohneWaylandSocket streicht WAYLAND_SOCKET: Ein geerbter Deskriptor gehört Schnapp, nicht dem Kind (canberra-gtk-play
+// ist ein GTK-Programm, Kritik #458 B-5).
+func ohneWaylandSocket(env []string) []string {
+	r := make([]string, 0, len(env))
+	for _, e := range env {
+		if !strings.HasPrefix(e, "WAYLAND_SOCKET=") {
+			r = append(r, e)
+		}
+	}
+	return r
+}
+
 // Spiele startet das Auslösegeräusch und kehrt sofort zurück. Zurück kommt das gestartete Programm (für das
-// Protokoll) oder ErrKeinWeg.
+// Protokoll) oder ErrKeinWeg. Scheitert canberra-gtk-play nach dem Start (Ereignis fehlt im Thema, kein Ton), spielt
+// im Hintergrund die Datei des Themas; endet Schnapp vorher (--no-editor), bleibt es dann still.
 func Spiele() (string, error) {
 	if p, err := suche("canberra-gtk-play"); err == nil {
-		if starte(p, "-i", Ereignis, "-d", "Schnapp") == nil {
+		if warte, err := starte(p, "-i", Ereignis, "-d", "Schnapp"); err == nil {
+			imHintergrund(func() {
+				if warte() != nil {
+					_, _ = spieleDatei()
+				}
+			})
 			return p, nil
 		}
 	}
+	return spieleDatei()
+}
+
+// spieleDatei spielt die Datei des Themas mit pw-play, sonst paplay.
+func spieleDatei() (string, error) {
 	datei := Datei()
 	if datei == "" {
 		return "", ErrKeinWeg
 	}
 	for _, name := range []string{"pw-play", "paplay"} {
-		if p, err := suche(name); err == nil && starte(p, datei) == nil {
+		p, err := suche(name)
+		if err != nil {
+			continue
+		}
+		if warte, err := starte(p, datei); err == nil {
+			imHintergrund(func() { _ = warte() })
 			return p + " " + datei, nil
 		}
 	}
@@ -70,9 +104,10 @@ func Datei() string {
 		}
 	}
 	for _, o := range ordner {
-		themen, _ := filepath.Glob(filepath.Join(o, "sounds", "*"))
+		// ReadDir statt Glob: [, ? und * im Ordnernamen sind kein Muster (Kritik #458 B-6); Reihenfolge alphabetisch.
+		themen, _ := os.ReadDir(filepath.Join(o, "sounds"))
 		for _, t := range themen {
-			if d := imThema(t); d != "" {
+			if d := imThema(filepath.Join(o, "sounds", t.Name())); d != "" {
 				return d
 			}
 		}

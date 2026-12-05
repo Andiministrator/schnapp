@@ -38,8 +38,8 @@
     "name": "KL6 Einstellung übergangen",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif t.Klang && an.klang != nil {",
-    "neu": "\tif an.klang != nil {"
+    "alt": "\tif t.Klang && t.Ausgabe == \"\" && an.klang != nil {",
+    "neu": "\tif t.Ausgabe == \"\" && an.klang != nil {"
   },
   {
     "name": "KL7 Voreinstellung aus",
@@ -61,5 +61,26 @@
     "paket": "./internal/ui",
     "alt": "\t\tw.Klang = !w.Klang",
     "neu": ""
+  },
+  {
+    "name": "KL10 kein Rückfall nach gescheitertem canberra (F-1507)",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "\t\t\t\tif warte() != nil {\n\t\t\t\t\t_, _ = spieleDatei()\n\t\t\t\t}",
+    "neu": "\t\t\t\t_ = warte()"
+  },
+  {
+    "name": "KL11 WAYLAND_SOCKET vererbt (F-1507)",
+    "datei": "internal/sound/sound.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tif !strings.HasPrefix(e, \"WAYLAND_SOCKET=\") {",
+    "neu": "\t\tif true {"
+  },
+  {
+    "name": "KL12 --output nur über plane geschützt (F-1508)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif t.Klang && t.Ausgabe == \"\" && an.klang != nil {",
+    "neu": "\tif t.Klang && an.klang != nil {"
   }
 ]

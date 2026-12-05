@@ -304,8 +304,8 @@
     "name": "BF53 Rückfall startet keine Pipette",
     "datei": "internal/ui/bildschirmfarbe.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif !e.s.PipetteLaeuft() {\n\t\t\t\te.s.SchaltePipette()\n\t\t\t}\n\t\t\te.meldeNebenbei(i18n.T(\"KWin offers no screen",
-    "neu": "\t\t\te.meldeNebenbei(i18n.T(\"KWin offers no screen"
+    "alt": "\t\t\tif !e.s.PipetteLaeuft() && !e.s.SchaltePipette() {",
+    "neu": "\t\t\tif !e.s.PipetteLaeuft() && false {"
   },
   {
     "name": "BF54 Rückfall auch für Menü und Kürzel",
@@ -320,5 +320,12 @@
     "paket": "./internal/ui",
     "alt": "\tif e.bfarbe.laeuft {\n\t\te.bfarbe.ausPipette = true\n\t}",
     "neu": "\t_ = e.bfarbe.laeuft"
+  },
+  {
+    "name": "BF57 ohne bleibt nach gelungener Farbwahl (F-1510)",
+    "datei": "internal/ui/bildschirmfarbe.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tz.ohne = false //",
+    "neu": "\t\t\t_ = z.ohne //"
   }
 ]

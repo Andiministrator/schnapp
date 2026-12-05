@@ -157,6 +157,20 @@ func TestPipetteOhneKWinFarbwahl(t *testing.T) {
 	if !l.e.meldung.Fehler || l.e.s.PipetteLaeuft() {
 		t.Errorf("Kürzel ohne Farbwähler: Meldung %+v, Pipette %v", l.e.meldung, l.e.s.PipetteLaeuft())
 	}
+	// Gelingt die Farbwahl später, gilt der Klick wieder dem Bildschirm (Kritik #450/#458 B-7).
+	gelingt := true
+	_, tor2 := mitBildschirmFarbe(t, func() (color.NRGBA, error) {
+		if gelingt {
+			return color.NRGBA{R: 9, A: 255}, nil
+		}
+		return color.NRGBA{}, nil
+	})
+	l.taste("P", key.ModShortcut|key.ModShift)
+	tor2 <- struct{}{}
+	l.bildschirmFarbeWarte(t)
+	if l.e.bfarbe.ohne {
+		t.Error("„ohne“ bleibt nach gelungener Farbwahl stehen")
+	}
 }
 
 func TestBildschirmFarbeFehler(t *testing.T) {

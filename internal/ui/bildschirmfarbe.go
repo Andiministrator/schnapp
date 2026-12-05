@@ -93,6 +93,7 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 			// Inzwischen ist eine andere Aufnahme offen: Die Farbe war für die alte gedacht (F-1135).
 			diagnoseEditor("Farbe vom Bildschirm: Antwort nach Wechsel der Aufnahme verworfen")
 		case r.err == nil:
+			z.ohne = false // KWins Farbwähler geht wieder (Kritik B-7)
 			if !e.s.UebernimmFarbe(r.farbe) {
 				e.meldeNebenbei(i18n.T("The color was not applied: editing is paused right now."), true)
 				return true
@@ -102,8 +103,9 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 		case ausPipette && errors.Is(r.err, capture.ErrKeinFarbwaehler):
 			// Ohne KWins Farbwähler nimmt der Klick auf die Pipette die Farbe im Bild (ADR-0054 Nachtrag 2 Punkt 3).
 			z.ohne = true
-			if !e.s.PipetteLaeuft() {
-				e.s.SchaltePipette()
+			if !e.s.PipetteLaeuft() && !e.s.SchaltePipette() { // Bearbeiten ruht gerade (Kritik B-8)
+				e.meldeNebenbei(i18n.T("Please wait a moment, then try again."), false)
+				return true
 			}
 			e.meldeNebenbei(i18n.T("KWin offers no screen color picker here; click in the image to pick a color."), false)
 		default:

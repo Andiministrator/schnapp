@@ -299,3 +299,13 @@ usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 
    Farbe statt „Canvas size“. Die Rechnungen heißen im Code `canvas.Bildgroesse` und `canvas.RandStand` (Punkt 8 von
    Nachtrag 6 nannte Arbeitsnamen).
 5. **64 Bit** (F-1503, akzeptiert): Die Skala-Rechnung braucht ein 64-Bit-`int`; Schnapp baut nur für amd64/arm64.
+
+## Nachtrag 8 (05.12.2026): Kritik 258309ad (Fable; F-1504, F-1505)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Vorbedingung nach dem Übernehmen** (F-1504): Übernimmt `groessenOeffnen` einen offenen Rahmen und bleibt danach
+   keine Seite für einen Rand (bzw. kein Skalieren möglich), öffnet die Tafel nicht; die Fußzeile sagt, dass
+   „Ganzes Bild“ die Kanten zurückholt.
+2. **Meldung nach dem Rand** (F-1505): „Canvas size …“ steht, sobald sich der Zuschnitt geändert hat, auch bei gleicher
+   Größe (Rand verlegt); nur bei unverändertem Zuschnitt nennt die Fußzeile die Farbe.

@@ -306,7 +306,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	// Die Messung endet mit dem Ablegen; die Editor-Sitzung misst eine eigene Zeile (sonst stand die ganze
 	// Bearbeitungszeit unter „Speichern“, Echtlauf #86).
 	start := time.Now()
-	if t.Klang && an.klang != nil { // Auslösegeräusch, sobald Bild und Bereich feststehen (ADR-0066 Punkt 2)
+	if t.Klang && t.Ausgabe == "" && an.klang != nil { // Auslösegeräusch, sobald Bild und Bereich feststehen (ADR-0066 Punkt 2)
 		an.klang(fehler)
 	}
 	d, err := document.Neu(b.SubImage(bereich))
