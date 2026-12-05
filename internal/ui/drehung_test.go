@@ -14,6 +14,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/i18n"
 )
 
 // drehLauf: Menülauf mit einem gewählten Kasten in der Bildmitte (ADR-0062 Punkt 5).
@@ -165,5 +166,39 @@ func TestDrehgriffImFenster(t *testing.T) {
 	l.setle()
 	if w := l.winkel(k); w != 90 {
 		t.Errorf("nach rechts gezogen: %v°", w)
+	}
+}
+
+// ADR-0062 Nachträge 11 und 12 (Kritik #446 K-3, K-5): Ein gewählter Pfeil zeigt im Werkzeug Auswählen die Zeile
+// „Rotation“ mit „0 °“; „Reset rotation“ ist grau und erklärt, dass er keinen Winkel trägt. Mit dem Werkzeug Pfeil
+// fehlt die Zeile (sie verschöbe nach jedem Strich die Leiste).
+func TestDrehfeldPfeil(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	k, err := l.e.s.D.Hinzufuegen(document.GeraderPfeil(document.Pt(20, 20), document.Pt(120, 60),
+		document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 4}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	l.e.s.WaehleEbene(k)
+	l.setle()
+	if s := l.e.drehFeldWert(); s != "0 °" {
+		t.Errorf("Feld %q, Soll „0 °“", s)
+	}
+	if i := l.e.s.Seitenleiste(); !i.Drehung || !i.DrehungAn {
+		t.Errorf("Zeile Rotation gezeigt %v, bedienbar %v", i.Drehung, i.DrehungAn)
+	}
+	for _, en := range l.e.menueEintraegeVon(menueEbene) {
+		if en.akt == aktDrehungZuruecksetzen && (en.an || !strings.Contains(en.erklaerung, "no stored angle")) {
+			t.Errorf("Reset rotation: an %v, Erklärung %q", en.an, en.erklaerung)
+		}
+	}
+	// wie nach dem Zeichnen: Werkzeug Pfeil aktiv, der Strich gewählt (SetzeWerkzeug höbe die Auswahl auf)
+	l.e.s.Werkzeug = canvas.WerkzeugPfeil
+	if i := l.e.s.Seitenleiste(); i.Drehung {
+		t.Error("Zeile Rotation mit dem Werkzeug Pfeil")
+	}
+	if _, _, ok := l.e.s.Drehgriff(); ok {
+		t.Error("Drehgriff mit dem Werkzeug Pfeil")
 	}
 }

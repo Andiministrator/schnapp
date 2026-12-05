@@ -35,8 +35,7 @@ func TestDreheUm(t *testing.T) {
 	}
 	p := Pfeil{A: Pt(0, 0), B: Pt(100, 0), K: Pt(50, 40), Strich: Strich{Breite: 2}}
 	gp, ok := DreheUm(p, 90)
-	c := p.Grenzen()
-	dr := NeueDrehung(90, Pt((c.Min.X+c.Max.X)/2, (c.Min.Y+c.Max.Y)/2))
+	dr := NeueDrehung(90, Pt(50, 0)) // um die Mitte von A und B (PunktMitte, ADR-0062 Nachtrag 12)
 	if v := gp.(Pfeil); !ok || !nah(v.A, dr.Gedreht(p.A)) || !nah(v.B, dr.Gedreht(p.B)) || !nah(v.K, dr.Gedreht(p.K)) {
 		t.Errorf("Pfeil: %+v", gp)
 	}

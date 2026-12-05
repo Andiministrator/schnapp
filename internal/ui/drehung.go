@@ -118,8 +118,8 @@ func (e *editor) drehFeldPfeil(hoch, umschalt bool) {
 	}
 }
 
-// zeichneDrehleiste zeichnet die Zeile „Rotation [−20 °] ↺ ↻ 0°“ bei y und liefert das neue y. Bei mehreren gewählten
-// oder gesperrter Ebene ist sie grau (Teil b, ADR-0062 Nachtrag 4).
+// zeichneDrehleiste zeichnet die Zeile „Rotation [−20 °] ↺ ↻ 0°“ bei y und liefert das neue y. Ist Drehen nicht
+// möglich (gesperrt, Zug), ist sie grau (ADR-0062 Nachträge 4, 6, 11).
 func (e *editor) zeichneDrehleiste(gtx layout.Context, x, y, breite, spalte int, an bool) int {
 	k := &e.drehL
 	hoch, kb, abstand := gtx.Dp(26), gtx.Dp(30), gtx.Dp(4)

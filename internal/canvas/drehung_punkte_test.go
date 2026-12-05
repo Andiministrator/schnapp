@@ -46,17 +46,21 @@ func TestDrehgriffEinzelnesPunktObjekt(t *testing.T) {
 			if z := s.Zeiger(&g); z != ZeigerDrehen {
 				t.Errorf("Zeiger über dem Drehgriff: %d", z)
 			}
+			pm, _ := document.PunktMitte(o) // gedreht wird um die feste Mitte (ADR-0062 Nachtrag 12)
 			vor := s.D.Stand()
 			s.Druecken(g, TastePrimaer)
-			s.Ziehen(f(m.X, m.Y).Plus(document.Pt(60, 0))) // rechts der Mitte: 90°
+			// Der Griff steht über der Rahmenmitte m; der Winkel zählt um pm: Ziel so, dass genau 90° überstrichen sind.
+			start := winkelUm(g, f(pm.X, pm.Y)) * math.Pi / 180
+			ziel := f(pm.X, pm.Y).Plus(document.Pt(math.Cos(start+math.Pi/2), math.Sin(start+math.Pi/2)).Mal(80))
+			s.Ziehen(ziel)
 			if !feldDreht(s.FussFelder(nil), 90) {
 				t.Errorf("Fußzeile im Zug: %+v", s.FussFelder(nil))
 			}
 			if _, ok := s.RahmenMehrerer(); !ok {
 				t.Error("im Zug kein gedrehter Rahmen")
 			}
-			s.Loslassen(f(m.X, m.Y).Plus(document.Pt(60, 0)))
-			want, _ := document.DreheUmPunkt(o, 90, m)
+			s.Loslassen(ziel)
+			want, _ := document.DreheUmPunkt(o, 90, pm)
 			if n := objektVon(t, s, k); !document.Gleich(n, want) {
 				t.Errorf("nach dem Zug:\n%+v\nSoll\n%+v", n, want)
 			}

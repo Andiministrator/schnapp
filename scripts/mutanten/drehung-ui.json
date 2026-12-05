@@ -143,15 +143,15 @@
     "name": "DD2 Biegepunkt des Pfeils dreht nicht",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
-    "neu": "\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
+    "alt": "\t\tm, _ := PunktMitte(o)\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
+    "neu": "\t\tm, _ := PunktMitte(o)\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
   },
   {
     "name": "DD3 Freihand gedreht nicht auf Hundertstel",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
-    "neu": "mitteVon(o.Grenzen()))\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
+    "alt": "\t\tm, _ := PunktMitte(o)\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
+    "neu": "\t\tm, _ := PunktMitte(o)\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
   },
   {
     "name": "DE1 Editor zeichnet gedrehte Objekte ungedreht",
@@ -478,15 +478,15 @@
     "name": "DM2 Biegepunkt dreht nicht um die gemeinsame Mitte",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
-    "neu": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
+    "alt": "\t\treturn verschobenMitWinkel(neu, d), true\n\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)",
+    "neu": "\t\treturn verschobenMitWinkel(neu, d), true\n\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), v.K"
   },
   {
     "name": "DM3 Freihand um die gemeinsame Mitte nicht auf Hundertstel",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/document",
-    "alt": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
-    "neu": "\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
+    "alt": "\t\treturn verschobenMitWinkel(neu, d), true\n\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\treturn v.MitPunkten(dr.Vieleck(v.Punkte())), true",
+    "neu": "\t\treturn verschobenMitWinkel(neu, d), true\n\tcase DrehtUeberPunkte:\n\t\tdr := NeueDrehung(delta, m)\n\t\tswitch v := o.(type) {\n\t\tcase Pfeil:\n\t\t\tv.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)\n\t\t\treturn v, true\n\t\tcase Freihand:\n\t\t\tpts := dr.Vieleck(v.Punkte())\n\t\t\tv.Zug = &pts\n\t\t\treturn v, true"
   },
   {
     "name": "DM4 Lage wandert in Gegenrichtung",
@@ -798,8 +798,8 @@
     "name": "DP5 Zeile Rotation am Punkt-Objekt verborgen (Karte #446)",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "func (s *Sitzung) DrehungZeigen() bool { return len(s.drehObjekte()) > 0 }",
-    "neu": "func (s *Sitzung) DrehungZeigen() bool { return len(s.drehTraeger()) > 0 }"
+    "alt": "return len(s.drehTraeger()) > 0 || s.Werkzeug == WerkzeugAuswahl && len(s.drehObjekte()) > 0",
+    "neu": "return len(s.drehTraeger()) > 0"
   },
   {
     "name": "DP6 Punkt-Objekt einzeln auch gesperrt (Karte #446)",
@@ -807,5 +807,54 @@
     "paket": "./internal/canvas",
     "alt": "return ok && o.Ebenenwerte().Bearbeitbar() && document.DrehartVon(o) == document.DrehtUeberPunkte",
     "neu": "return ok && document.DrehartVon(o) == document.DrehtUeberPunkte"
+  },
+  {
+    "name": "DP7 Punkt-Objekt dreht um die Rahmenmitte statt PunktMitte (Kritik #446 K-1)",
+    "datei": "internal/document/drehung.go",
+    "paket": "./internal/document",
+    "alt": "\t\tm, _ := PunktMitte(o)\n\t\tdr := NeueDrehung(delta, m)",
+    "neu": "\t\tdr := NeueDrehung(delta, mitteVon(o.Grenzen()))"
+  },
+  {
+    "name": "DP8 Drehgriff am Punkt-Objekt um die Rahmenmitte (Kritik #446 K-1)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif pm, ok := document.PunktMitte(os[0]); ok {\n\t\t\tm = pm",
+    "neu": "\t\tif pm, ok := document.PunktMitte(os[0]); false && ok {\n\t\t\tm = pm"
+  },
+  {
+    "name": "DP9 Drehgriff am Punkt-Objekt auch mit Zeichenwerkzeug (Kritik #446 K-2)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if s.AnzahlGewaehlt() != 1 || s.Werkzeug != WerkzeugAuswahl {",
+    "neu": "if s.AnzahlGewaehlt() != 1 {"
+  },
+  {
+    "name": "DP10 Zeile Rotation auch mit Zeichenwerkzeug (Kritik #446 K-4)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "return len(s.drehTraeger()) > 0 || s.Werkzeug == WerkzeugAuswahl && len(s.drehObjekte()) > 0",
+    "neu": "return len(s.drehTraeger()) > 0 || len(s.drehObjekte()) > 0"
+  },
+  {
+    "name": "DP11 Feld am Pfeil zeigt „–“ (Kritik #446 K-5)",
+    "datei": "internal/ui/drehung.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase !ok && e.s.DrehungZeigen():\n\t\treturn drehText(0) + \" °\"\n",
+    "neu": "\tcase !ok && false:\n\t\treturn drehText(0) + \" °\"\n"
+  },
+  {
+    "name": "DP12 eingetipptes 0 dreht (Kritik #446 K-5)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\tif w = document.NormDrehung(w); w == 0 {\n\t\t\treturn true\n\t\t}",
+    "neu": "\t\tif w = document.NormDrehung(w); w == 0 {\n\t\t\tw = 90\n\t\t}"
+  },
+  {
+    "name": "DP13 Reset-Erklärung ohne Hinweis auf fehlenden Winkel (Kritik #446 K-3)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif _, _, mitWinkel := s.DrehungWert(); !mitWinkel {",
+    "neu": "\t\t\tif _, _, mitWinkel := s.DrehungWert(); false && !mitWinkel {"
   }
 ]

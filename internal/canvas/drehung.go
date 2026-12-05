@@ -268,15 +268,20 @@ func (s *Sitzung) KannDrehungSetzen() bool {
 	return s.DrehenGrund() == DrehGrundKeiner && len(s.drehObjekte()) > 0
 }
 
-// DrehungZeigen meldet, ob die Leiste die Zeile „Rotation“ zeigt: ein gewähltes Objekt, das dreht (mit Winkel oder
-// über seine Punkte, ADR-0062 Nachtrag 11).
-func (s *Sitzung) DrehungZeigen() bool { return len(s.drehObjekte()) > 0 }
+// DrehungZeigen meldet, ob die Leiste die Zeile „Rotation“ zeigt: ein gewähltes Objekt mit Winkel, oder im Werkzeug
+// Auswählen eins, das über seine Punkte dreht (ADR-0062 Nachträge 11 und 12). Mit einem Zeichenwerkzeug bleibt ein eben
+// gezeichneter Strich gewählt; die Zeile verschöbe dann die Leiste darunter bei jedem Strich (Kritik #446 K-4).
+func (s *Sitzung) DrehungZeigen() bool {
+	return len(s.drehTraeger()) > 0 || s.Werkzeug == WerkzeugAuswahl && len(s.drehObjekte()) > 0
+}
 
 // punktObjektEinzeln meldet, ob genau ein Objekt gewählt ist, das über seine Punkte dreht (Pfeil, Linie, Textmarker,
 // Freihand, Vieleck): Es hat keinen gespeicherten Winkel und dreht am Drehgriff wie mehrere gewählte um die Mitte
 // seines Rahmens (drehMehrZug, ADR-0062 Nachtrag 11, Karte #446).
 func (s *Sitzung) punktObjektEinzeln() bool {
-	if s.AnzahlGewaehlt() != 1 {
+	// Nur im Werkzeug Auswählen (Kritik #446 K-2): Nach dem Zeichnen bleibt ein Strich gewählt; mit aktivem Werkzeug
+	// finge sein Drehgriff den Druck für den nächsten Strich ab (Freihand, Handschrift, i-Punkt).
+	if s.AnzahlGewaehlt() != 1 || s.Werkzeug != WerkzeugAuswahl {
 		return false
 	}
 	o, ok := s.D.Objekt(s.Auswahl)
@@ -310,6 +315,10 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 	}
 	return s.Drehe(delta)
 }
+
+// SetzeDrehung (Fortsetzung der Beschreibung): Ohne Objekt mit Winkel (nur Pfeil, Linie, Textmarker, Freihand,
+// Vieleck) dreht ein eingetippter Winkel um so viel, um PunktMitte bzw. bei mehreren um die gemeinsame Mitte; das
+// Feld zeigt danach wieder „0 °“ (ADR-0062 Nachtrag 11).
 
 // setzeDrehungMehrere setzt jedes gewählte Objekt mit Winkel auf w um seine eigene Mitte (SetzeDrehung bei mehreren).
 func (s *Sitzung) setzeDrehungMehrere(w float64) bool {
@@ -533,6 +542,13 @@ func (s *Sitzung) beginneDrehenMehrere(p document.Punkt) bool {
 		return false
 	}
 	r, m := drehRahmenMehrerer(os)
+	if len(os) == 1 {
+		// Ein einzelnes Punkt-Objekt dreht um seine feste Mitte wie im Feld und im Menü (document.PunktMitte, Kritik
+		// #446 K-1); der Rahmen dreht im Zug um dieselbe Mitte mit.
+		if pm, ok := document.PunktMitte(os[0]); ok {
+			m = pm
+		}
+	}
 	s.drehMehr = &drehMehrZug{start: os, mitte: m, rahmen: r}
 	s.zug, s.startObj = zugDrehen, nil
 	s.drehStart = winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(m)))

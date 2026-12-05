@@ -442,3 +442,27 @@ zusammen mit anderen.
 3. **Kein Formatwechsel:** Es drehen weiter die Punkte (Nachtrag 4).
 4. **Prüfung:** `internal/canvas/drehung_punkte_test.go` (alle fünf Arten am Drehgriff, Feld am Pfeil, gesperrt),
    angepasst `TestDrehgriffNurWoErGilt`, `TestDreheMenue`; Mutanten DP1–DP6 in `scripts/mutanten/drehung-ui.json`.
+
+## Nachtrag 12 (05.12.2026): Nach der Kritik an Nachtrag 11 (Kritik Fable, Karte #446)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Feste Drehmitte (K-1):** Punkt-Objekte drehen einzeln um `document.PunktMitte` statt um die Mitte ihrer Grenzen:
+   Pfeil, Linie, Textmarker um die Mitte von A und B (der Biegepunkt dreht mit), Freihand und Vieleck um den
+   Schwerpunkt ihrer Punkte bzw. Ecken. Diese Mitte bleibt beim Drehen an ihrem Ort; die Mitte der Grenzen wanderte
+   mit Biegung, Gehrung und Form, sodass +45° und −45° das Objekt versetzt stehen ließen und 45 Schritte zu 1° etwas
+   anderes ergaben als ein Schritt zu 45°. Gilt für Menü, Kürzel, Feld, Knöpfe und den Drehgriff (der Rahmen dreht im
+   Zug um dieselbe Mitte). Das Vieleck drehte vorher um die Mitte der Hülle seiner Ecken (ADR-0065 Nachtrag 1); auch
+   sie wanderte. Mehrere gewählte drehen weiter um die Mitte ihres gemeinsamen Rahmens (Nachtrag 6); dort bleibt die
+   Grenze, dass hin und zurück nicht genau zurückführt, wenn die Hülle sich ändert.
+2. **Drehgriff und Zeile nur im Werkzeug Auswählen (K-2, K-4):** Nach dem Zeichnen bleibt ein Strich gewählt; mit
+   aktivem Werkzeug fing sein Drehgriff den Druck für den nächsten Strich ab, und die Zeile „Rotation“ verschob nach
+   jedem Strich die Leiste darunter. Beides gilt bei Punkt-Objekten deshalb nur im Werkzeug Auswählen. Objekte mit
+   Winkel behalten Drehgriff und Zeile in jedem Werkzeug mit Griffen (wie bisher).
+3. **Texte (K-3):** „Reset rotation“ erklärt an Punkt-Objekten grau „This object has no stored angle; undo turns it
+   back.“ Das Feld dreht dort relativ; ein Hinweis am Feld fehlt noch (die Leiste hat keine Hinweise an Feldern).
+   Einen gespeicherten Winkel für Punkt-Objekte gibt es nicht (wäre ein Formatwechsel).
+4. **Prüfung:** `internal/canvas/drehung_kritik446_test.go` (Testvorschlag der Kritik: hin und zurück, Schritte gleich Sprung,
+   Freihand zeichnet weiter, zwei Pfeile, Esc), `TestDrehfeldPfeil` (ui), angepasst `TestDreheUm`,
+   `TestVieleckDrehenUeberPunkte`, `TestDrehgriffEinzelnesPunktObjekt`; Mutanten DP7–DP13, DD2/DD3/DM2/DM3/DP5 und VE28
+   nachgezogen.

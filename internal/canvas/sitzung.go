@@ -190,7 +190,7 @@ type Sitzung struct {
 	// Winkel des Zeigers um die Mitte beim Druck und der Winkel des Objekts im laufenden Zug (Fußzeile).
 	drehAbstand, drehStart, drehWinkel float64
 	// drehMehr ist der Zug am Drehgriff mehrerer gewählter (ADR-0062 Nachtrag 6): Stand beim Druck, gemeinsame Mitte
-	// und Rahmen; gilt nur, solange zug == zugDrehen (bei einem einzelnen Objekt nil).
+	// und Rahmen; gilt nur, solange zug == zugDrehen (bei einem einzelnen Objekt mit Winkel nil, bei einem einzelnen Punkt-Objekt gesetzt, ADR-0062 Nachtrag 11).
 	drehMehr *drehMehrZug
 	// ber ist der Bereich des Werkzeugs Bereich, berForm die Form neuer Bereiche (bereich.go, ADR-0063 Punkt 2).
 	ber     bereichZustand

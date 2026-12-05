@@ -171,3 +171,9 @@ Kritik Claude Fable 5.2 (`tmp/s14/bericht-kritik-437.md`): kein P0/P1, kein [S].
 3. **VE48 ist nicht gleichwertig** (Verify V-3): Ohne den Gehrungsrand im Ebenenrahmen schneidet die Deckkraft-Ebene an gefalteten kurzen Seiten mit breitem Strich gedeckte Pixel ab. Test `TestVieleckEbeneSchneidetNicht` (`internal/render/vieleck_ebene_test.go`), VE48 wieder scharf. Tests der Wege `internal/canvas/vieleck_aufbau_wege_test.go`, Mutanten VE58–VE61.
 
 4. **E-28 entschieden (Andi, 05.12.2026):** Der Rechtsklick im Aufbau schließt die Form, wie gebaut („schließen ist ok, so lassen“).
+
+## Nachtrag 4 (05.12.2026): Drehmitte (ADR-0062 Nachtrag 12)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Das Vieleck dreht um den Schwerpunkt seiner Ecken (`document.PunktMitte`), nicht
+mehr um die Mitte ihrer Hülle (Nachtrag 1): Die Hülle wanderte beim Drehen, sodass hin und zurück das Vieleck versetzt
+stehen ließ. Einzeln dreht es am Drehgriff im Werkzeug Auswählen (ADR-0062 Nachträge 11 und 12).

@@ -205,9 +205,11 @@ func TestVieleckDrehenUeberPunkte(t *testing.T) {
 		t.Fatal("Drehen abgelehnt")
 	}
 	e := vieleckEcken(t, s)
-	soll := []document.Punkt{document.Pt(100, 20), document.Pt(100, 60), document.Pt(60, 60)}
+	// um den Schwerpunkt der Ecken (document.PunktMitte, ADR-0062 Nachtrag 12; vorher die Mitte ihrer Hülle)
+	dr := document.NeueDrehung(90, document.Pt(260.0/3, 100.0/3))
+	soll := []document.Punkt{dr.Gedreht(document.Pt(60, 20)), dr.Gedreht(document.Pt(100, 20)), dr.Gedreht(document.Pt(100, 60))}
 	for i := range soll {
-		if !nah(e[i], soll[i]) {
+		if !nahe(e[i], soll[i], 0.006) { // Ecken auf 1/100 px
 			t.Errorf("gedreht %v, Soll %v", e, soll)
 			break
 		}

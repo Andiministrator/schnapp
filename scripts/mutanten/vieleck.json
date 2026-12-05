@@ -191,11 +191,11 @@
     "neu": "\t\treturn v.Enthaelt(p) || v.AmStrich(p, tol)"
   },
   {
-    "name": "VE28 Drehen um die schiefen Grenzen",
+    "name": "VE28 Vieleck dreht um die schiefen Grenzen statt um den Schwerpunkt der Ecken (ADR-0062 Nachtrag 12)",
     "datei": "internal/document/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "\t\t\tum := NeueDrehung(delta, mitteVon(VieleckHuelle(v.Punkte())))",
-    "neu": "\t\t\tum := NeueDrehung(delta, mitteVon(v.Grenzen()))"
+    "alt": "\tcase Vieleck:\n\t\treturn schwer(v.Punkte()), true",
+    "neu": "\tcase Vieleck:\n\t\treturn mitteVon(v.Grenzen()), true"
   },
   {
     "name": "VE29 Vieleck dreht nicht",

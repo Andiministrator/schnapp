@@ -3098,6 +3098,9 @@ msgstr "Die Ebene ist gesperrt oder ausgeblendet."
 msgid "The object is not rotated."
 msgstr "Das Objekt ist nicht gedreht."
 
+msgid "This object has no stored angle; undo turns it back."
+msgstr "Dieses Objekt trägt keinen Winkel; Rückgängig dreht es zurück."
+
 msgid "↑/↓: ±1°, Shift: ±15°. Enter applies."
 msgstr "↑/↓: ±1°, Umschalt: ±15°. Enter übernimmt."
 

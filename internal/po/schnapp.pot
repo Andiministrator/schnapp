@@ -3519,6 +3519,10 @@ msgid "The object is not rotated."
 msgstr ""
 
 #: internal/ui/oberflaeche.go
+msgid "This object has no stored angle; undo turns it back."
+msgstr ""
+
+#: internal/ui/oberflaeche.go
 msgid "Select layer above"
 msgstr ""
 

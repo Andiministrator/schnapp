@@ -215,10 +215,34 @@ func DrehMitte(o Objekt) (Punkt, bool) {
 	return Punkt{}, false
 }
 
+// PunktMitte ist die Mitte, um die ein Objekt dreht, das über seine Punkte dreht (ADR-0062 Nachtrag 12, Kritik #446
+// K-1): beim Pfeil (auch Linie, Textmarker) die Mitte von A und B, bei Freihand und Vieleck der Schwerpunkt der Punkte
+// bzw. Ecken. Sie bleibt beim Drehen an ihrem Ort (anders als die Mitte der Grenzen, die mit Biegung, Gehrung und
+// Form wandert): Hin- und Zurückdrehen bringt das Objekt an seinen Ort, 45 Schritte zu 1° sind ein Schritt zu 45°.
+// false für andere Objekte.
+func PunktMitte(o Objekt) (Punkt, bool) {
+	schwer := func(ps []Punkt) Punkt {
+		var s Punkt
+		for _, p := range ps {
+			s = s.Plus(p)
+		}
+		return s.Mal(1 / float64(max(1, len(ps))))
+	}
+	switch v := o.(type) {
+	case Pfeil:
+		return Pt((v.A.X+v.B.X)/2, (v.A.Y+v.B.Y)/2), true
+	case Freihand:
+		return schwer(v.Punkte()), true
+	case Vieleck:
+		return schwer(v.Punkte()), true
+	}
+	return Punkt{}, false
+}
+
 // DreheUm liefert o um delta Grad im Uhrzeigersinn gedreht (ADR-0062 Punkte 1 und 5): Objekte mit Winkel bekommen den
 // Winkel w+delta (normiert, NormDrehung) um ihre Mitte, die Spitze einer Sprechblase wandert um dieselbe Mitte mit
 // (neuer Zeiger); um den tatsächlich gespeicherten Unterschied, damit Körper und Spitze gleich weit drehen. Pfeil,
-// Linie, Textmarker und Freihand drehen ihre Punkte (beim Pfeil auch den Biegepunkt) um die Mitte ihrer Grenzen,
+// Linie, Textmarker, Freihand und Vieleck drehen ihre Punkte (beim Pfeil auch den Biegepunkt) um PunktMitte,
 // Freihand auf 1/100 px gerundet (MitPunkten). false für Objekte, die nicht drehen (Lupe, Spotlight), und bei delta 0.
 func DreheUm(o Objekt, delta float64) (Objekt, bool) {
 	if delta == 0 || math.IsNaN(delta) || math.IsInf(delta, 0) {
@@ -239,16 +263,16 @@ func DreheUm(o Objekt, delta float64) (Objekt, bool) {
 		}
 		return neu, true
 	case DrehtUeberPunkte:
-		dr := NeueDrehung(delta, mitteVon(o.Grenzen()))
+		m, _ := PunktMitte(o)
+		dr := NeueDrehung(delta, m)
 		switch v := o.(type) {
 		case Pfeil:
 			v.A, v.B, v.K = dr.Gedreht(v.A), dr.Gedreht(v.B), dr.Gedreht(v.K)
 			return v, true
 		case Freihand:
 			return v.MitPunkten(dr.Vieleck(v.Punkte())), true
-		case Vieleck: // ADR-0065 Punkt 4: um die Mitte der Ecken, die Gehrung macht die Grenzen schief (Nachtrag 1)
-			um := NeueDrehung(delta, mitteVon(VieleckHuelle(v.Punkte())))
-			return v.MitEcken(um.Vieleck(v.Punkte())), true
+		case Vieleck:
+			return v.MitEcken(dr.Vieleck(v.Punkte())), true
 		}
 	}
 	return o, false

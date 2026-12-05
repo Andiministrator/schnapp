@@ -193,6 +193,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		zuruecksetzenGrau := drehGrau
 		if drehAn && !s.KannDrehungZuruecksetzen() {
 			zuruecksetzenGrau = i18n.T("The object is not rotated.")
+			if _, _, mitWinkel := s.DrehungWert(); !mitWinkel {
+				// Pfeil, Linie, Freihand, Vieleck drehen ihre Punkte und tragen keinen Winkel (Kritik #446 K-3).
+				zuruecksetzenGrau = i18n.T("This object has no stored angle; undo turns it back.")
+			}
 		}
 		return []menueEintrag{
 			e.bereichOder(menueEintrag{akt: aktDoppeln, text: i18n.T("Duplicate"), an: an}), // Strg+D: Ausschnitt mit Bereich (Teil c)
@@ -204,7 +208,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktGruppierungAufheben, text: i18n.T("Ungroup"), an: s.KannGruppierungAufheben()},
 			{akt: aktEbeneVor, text: i18n.T("Bring forward"), an: s.KannEbeneSchritt(1), gruppe: true},
 			{akt: aktEbeneZurueck, text: i18n.T("Send backward"), an: s.KannEbeneSchritt(-1)},
-			// Drehen (ADR-0062 Punkt 5; Teil b: nur ein einzeln gewähltes Objekt, sonst grau mit Erklärung)
+			// Drehen (ADR-0062 Punkt 5; einzeln und mehrere, Nachtrag 6; grau mit Erklärung)
 			{akt: aktDrehenRechts, text: i18n.T("Rotate 90° right"), an: drehAn, erklaerung: drehGrau, gruppe: true},
 			{akt: aktDrehenLinks, text: i18n.T("Rotate 90° left"), an: drehAn, erklaerung: drehGrau},
 			{akt: aktDrehungZuruecksetzen, text: i18n.T("Reset rotation"), an: s.KannDrehungZuruecksetzen(),
