@@ -63,13 +63,6 @@
     "neu": ""
   },
   {
-    "name": "KL10 kein Rückfall nach gescheitertem canberra (F-1507)",
-    "datei": "internal/sound/sound.go",
-    "paket": "./internal/sound",
-    "alt": "\t\t\t\tif warte() != nil {\n\t\t\t\t\t_, _ = spieleDatei()\n\t\t\t\t}",
-    "neu": "\t\t\t\t_ = warte()"
-  },
-  {
     "name": "KL11 WAYLAND_SOCKET vererbt (F-1507)",
     "datei": "internal/sound/sound.go",
     "paket": "./internal/sound",

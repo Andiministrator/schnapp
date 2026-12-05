@@ -43,7 +43,11 @@ func (e *editor) groessenOeffnen(gtx layout.Context, a gtArt) {
 	}
 	// Nach dem Übernehmen gilt die Vorbedingung neu: Ein Zuschnitt ganz im Bild lässt keine Seite für einen Rand
 	// (Kritik #450/#458 B-1).
-	if a == gtRand && !e.s.KannRandSetzen() || a == gtBild && !e.s.KannSkalieren() {
+	if !e.s.KannSkalieren() { // Zug oder Sperre (Speichern, Laden): später noch einmal (Sitzungs-Kritik B-2)
+		e.meldeNebenbei(i18n.T("Please wait a moment, then try again."), false)
+		return
+	}
+	if a == gtRand && !e.s.KannRandSetzen() {
 		e.meldeNebenbei(i18n.T("Every side is cropped; “Whole image” brings the edges back for a margin."), false)
 		return
 	}

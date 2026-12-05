@@ -66,9 +66,11 @@ func (e *editor) bildschirmFarbeStarten() {
 	}
 	ctx, abbruch := context.WithCancel(context.Background())
 	z.laeuft, z.abbruch, z.sitzung, z.ausPipette = true, abbruch, e.s, false
-	ch, wecker := z.antwort, e.wecker
+	// Die Naht vor dem Start lesen: Die Goroutine kann einen Test überleben, dessen Nachfolger sie umsetzt (Race in
+	// der CI seit 61dcdf48, F-1515).
+	ch, wecker, waehle := z.antwort, e.wecker, farbeVomBildschirm
 	go func() {
-		c, err := farbeVomBildschirm(ctx)
+		c, err := waehle(ctx)
 		ch <- bildschirmFarbeErgebnis{farbe: c, err: err}
 		if wecker != nil {
 			wecker.Anfordern() // erst nach dem Ablegen der Antwort (F-231)

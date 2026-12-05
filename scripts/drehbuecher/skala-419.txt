@@ -1,5 +1,7 @@
 # Sichtprobe ADR-0059 Nachtrag 3 (Karte #419): Bildgröße ändern — Menü Bild, Meldung und Feld Bild der Fußzeile,
 # Rückgängig.
+# ÜBERHOLT durch ADR-0059 Nachtrag 6: „Bild verkleinern/vergrößern“ gibt es nicht mehr; Sichtprobe der Bildgröße
+# jetzt scripts/drehbuecher/groessentafel-444.txt. Dieses Drehbuch bleibt nur als Verlauf liegen.
 # Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/skala-419.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
 # Erwartet:
 #  01 Menü Bild offen: „Bild verkleinern“ und „Bild vergrößern“ an, „Originalgröße“ grau; darunter die Gruppe der

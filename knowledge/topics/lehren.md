@@ -2336,3 +2336,10 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint-Abschluss 14 (CI zwei Tage r
 - **Probe-Build und Ton:** Der virtuelle KWin läuft in der echten Sitzung; was dort Ton erzeugt, hört der Mensch. Das
   Auslösegeräusch ist im Probe-Build abgeschaltet (`klang_probe.go`). Ebenso gehört jeder Weg, der den echten
   Sitzungsbus fragt (KWin-Farbwahl), in Tests hinter eine Attrappe in `TestMain`.
+- **Rote CI-Läufe kosten Andi je Push eine Mail.** Vor jedem Push: Trockenlauf der Mutanten über alle Gruppen, `TestVorlage`,
+  und bei neuen Goroutinen `go test -race` des Pakets (die CI fährt `-race` über `internal/...`). Der Race-Schritt
+  meldet keine Annotation; die Ursache zeigt die Schrittliste des Jobs (`/actions/jobs/<id>` → `steps`).
+- **Testnähte nie aus einer Goroutine lesen:** Die Goroutine kann den Test überleben, der Nachfolger setzt die Naht
+  um → Race. Naht vor `go func()` in eine lokale Variable (F-1515).
+- **Rückfall nach einem Fehlerende kann eine Nutzerwahl übergehen:** `canberra-gtk-play` endet auch mit Fehler, wenn
+  Ereignisklänge abgeschaltet sind; ein Rückfall auf `pw-play` hätte das ignoriert (F-1511).

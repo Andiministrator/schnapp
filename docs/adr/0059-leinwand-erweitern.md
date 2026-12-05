@@ -172,7 +172,8 @@ Setzt Punkt 8 um und legt die dort offenen Einzelheiten fest.
    100, 150, 200, 300, 400 %; ein Wert aus einer Datei zwischen zwei Stufen springt auf die nächste in der Richtung)
    und „Original size“ (zurück auf 100 %, grau bei 100 %); grau am Ende der Stufen und während Zug oder Speichern.
    Die Fußzeile meldet nach jeder Änderung Prozent und Ausgabegröße; das Feld Bildgröße zeigt bei einer anderen Skala
-   „Ansicht → Ausgabe“. 33 und 67 % sind für Aufnahmen mit Skalierung 300 % bzw. 150 % (logische Größe).
+   „Ansicht → Ausgabe“. 33 und 67 % sind für Aufnahmen mit Skalierung 300 % bzw. 150 % (logische Größe). *Überholt
+   durch Nachtrag 6 Punkte 5 und 6: Dialog „Image size…“, die Stufen und „Scale down/up“ entfallen.*
 6. **Format (FormatVersion 7, `versionSkala`):** Attribut `s:skala` an `s:ansicht`, ganze Zahl in Prozent, nur
    geschrieben, wenn es nicht 100 ist; dann `s:format="7"`. Fehlt es, ist es keine ganze Zahl, liegt es außerhalb
    10 bis 400 oder steht es in einer Datei unter Version 7, gilt 100 (Darstellung, kein Schaden, wie `s:kante`). Die
@@ -280,8 +281,8 @@ usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 
    färbt die Felder rot und sperrt „Apply“. Übernehmen setzt Zuschnitt und Farbe in **einem** Rückgängig-Schritt
    (`document.SetzeRand`); die Meldung zu Beschriftungen im Rand (Nachtrag 5) gilt auch hier. Ein Anker-Raster wie in
    GIMP entfällt: Vier Felder sagen dasselbe genauer.
-8. **Umsetzung:** Logik ohne Gio in `internal/canvas/groesse_dialog.go` (Entwürfe `BildgroesseEntwurf`,
-   `RandEntwurf`), Felder und Tasten in `internal/ui/groessentafel_logik.go`, Zeichnen in
+8. **Umsetzung:** Logik ohne Gio in `internal/canvas/groesse_dialog.go` (`Bildgroesse`,
+   `RandStand`), Felder und Tasten in `internal/ui/groessentafel_logik.go`, Zeichnen in
    `internal/ui/groessentafel.go`; die Tafel hält wie die Einstellungen den Fokus selbst und läuft vor `tasten`.
 
 ## Nachtrag 7 (05.12.2026): Kritik 447dfab0 (Fable; F-1496 bis F-1503)
@@ -297,7 +298,7 @@ usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 
 4. **Kleinere Punkte** (F-1499 bis F-1501): ↑/↓ am Prozentfeld runden aus den Millionsteln; null und negative Skalen
    sind ungültig statt 100 %; ein zu großer Rand färbt die Seitenfelder rot; nur eine geänderte Farbe meldet die
    Farbe statt „Canvas size“. Die Rechnungen heißen im Code `canvas.Bildgroesse` und `canvas.RandStand` (Punkt 8 von
-   Nachtrag 6 nannte Arbeitsnamen).
+   Nachtrag 6 ist berichtigt).
 5. **64 Bit** (F-1503, akzeptiert): Die Skala-Rechnung braucht ein 64-Bit-`int`; Schnapp baut nur für amd64/arm64.
 
 ## Nachtrag 8 (05.12.2026): Kritik 258309ad (Fable; F-1504, F-1505)
@@ -309,3 +310,10 @@ usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 
    „Ganzes Bild“ die Kanten zurückholt.
 2. **Meldung nach dem Rand** (F-1505): „Canvas size …“ steht, sobald sich der Zuschnitt geändert hat, auch bei gleicher
    Größe (Rand verlegt); nur bei unverändertem Zuschnitt nennt die Fußzeile die Farbe.
+
+## Nachtrag 9 (05.12.2026): Sitzungs-Kritik (Fable; F-1513)
+
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Vorbedingung nach Ursache** (F-1513): Kann die Tafel wegen Zug oder Sperre nicht öffnen, sagt die Fußzeile
+   „Please wait…“; der Satz zu weggeschnittenen Kanten gilt nur für „Margin…“ ohne freie Seite.

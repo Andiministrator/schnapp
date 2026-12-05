@@ -114,9 +114,10 @@ it, and a right-click offers *Replace with current color*, *Move left*, *Move ri
 saved right away. *Advanced* below the palette, when unfolded, offers colours that stand out against the image under
 the selection (a contrasting colour, white, black) and the colours from the image. The sidebar also takes any colour: drag in the colour
 area and the hue and opacity sliders, type a hex code (`#RRGGBB`; `#RRGGBBAA` also sets the opacity) or an opacity in percent, reuse one of
-the last eight colours (the grid next to the colour area), or pick a colour from the image with the eyedropper (the button above the colour area, at the right; it reads the screenshot, not the
-annotations). To pick a colour from anywhere on the screen, even outside Schnapp, **Shift**-click the eyedropper or choose Edit →
-*Pick color from screen* (**Ctrl+Shift+P**): KWin shows a crosshair, a click takes the colour, **Esc** cancels. Every annotation has only the colours it can use, named by one rule: *Outline* is the border, *Fill* the area
+the last eight colours (the grid next to the colour area), or pick a colour with the eyedropper (the button above the colour area, at the right). A click on it picks from
+anywhere on the screen, even outside Schnapp, as does Edit → *Pick color from screen* (**Ctrl+Shift+P**): KWin shows a
+crosshair, a click takes the colour, **Esc** cancels. **Shift**-click takes the exact pixel from the image instead (it
+reads the screenshot, not the annotations); without KWin's colour picker a click picks from the image. Every annotation has only the colours it can use, named by one rule: *Outline* is the border, *Fill* the area
 inside (for an arrow, the highlighter, freehand and a step number the object itself), *Text* the letters, *Symbol* the
 sign of a stamp, plus *Shadow*. The colour section of the sidebar starts with a small preview in the shape of the tool
 and one row per colour: a checkbox (off means no colour, on brings back the colour it had; the letters and other colours

@@ -53,3 +53,13 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
 3. **Doppelter Schutz bei `--output`** (F-1508): auch `anschluesse.speichere` spielt bei `--output` nie.
 4. **Suche** (F-1509): Themenordner über `os.ReadDir` statt `filepath.Glob` (Musterzeichen im Pfad). Nutzer-Doku steht
    in der README; Punkt „docs/settings.md“ unter Folgen ist berichtigt.
+
+## Nachtrag 2 (05.12.2026): Sitzungs-Kritik (Fable; F-1511, F-1512)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Ersetzt Nachtrag 1 Punkt 2 Satz 1.
+
+1. **canberra entscheidet allein** (F-1511): Startet `canberra-gtk-play`, gibt es keinen Rückfall auf die Datei, auch
+   wenn es mit Fehler endet — dieses Ende heißt auch „Ereignisklänge abgeschaltet“, und diese Wahl gilt. Die Datei
+   mit `pw-play`/`paplay` spielt nur, wenn canberra fehlt oder nicht startet. Grenze: Kennt das Thema
+   `camera-shutter` nicht und erbt nicht von `freedesktop`, bleibt es still.
+2. **Test des echten Startwegs** (F-1512): `TestStarteEcht` startet `true` über die echte Naht.

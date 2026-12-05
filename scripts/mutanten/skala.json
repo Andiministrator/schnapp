@@ -521,7 +521,7 @@
     "name": "SK85 Rand-Tafel ohne freie Seite öffnet (F-1504)",
     "datei": "internal/ui/groessentafel.go",
     "paket": "./internal/ui",
-    "alt": "\tif a == gtRand && !e.s.KannRandSetzen() || a == gtBild && !e.s.KannSkalieren() {",
+    "alt": "\tif a == gtRand && !e.s.KannRandSetzen() {",
     "neu": "\tif false {"
   },
   {

@@ -59,16 +59,13 @@ func ohneWaylandSocket(env []string) []string {
 }
 
 // Spiele startet das Auslösegeräusch und kehrt sofort zurück. Zurück kommt das gestartete Programm (für das
-// Protokoll) oder ErrKeinWeg. Scheitert canberra-gtk-play nach dem Start (Ereignis fehlt im Thema, kein Ton), spielt
-// im Hintergrund die Datei des Themas; endet Schnapp vorher (--no-editor), bleibt es dann still.
+// Protokoll) oder ErrKeinWeg. Startet canberra-gtk-play, entscheidet es allein: Sein Fehlerende heißt auch
+// „Ereignisklänge abgeschaltet“, ein Rückfall auf die Datei überginge diese Wahl (Sitzungs-Kritik B-1, ADR-0066
+// Nachtrag 2). Die Datei mit pw-play/paplay gilt nur, wenn canberra fehlt oder nicht startet.
 func Spiele() (string, error) {
 	if p, err := suche("canberra-gtk-play"); err == nil {
 		if warte, err := starte(p, "-i", Ereignis, "-d", "Schnapp"); err == nil {
-			imHintergrund(func() {
-				if warte() != nil {
-					_, _ = spieleDatei()
-				}
-			})
+			imHintergrund(func() { _ = warte() }) // abholen: kein Zombie
 			return p, nil
 		}
 	}

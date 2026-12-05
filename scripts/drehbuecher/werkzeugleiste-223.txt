@@ -17,7 +17,8 @@
 #  06 Taste I, gezogen: eine Linie ohne Spitze, gewählt; Knopf Linie/Pfeil zeigt die Linie; Leiste rechts „Selection:
 #     Line“ mit Pfeil-Stil „Ende: Keine“ (eine Spitze macht sie zum Pfeil, Nachtrag 20 Punkt 3), Schnellstile der Linie.
 #  07 Rechtsklick auf Zuschneiden: „Crop C“, „Cut out X“, Strich, „Image size …“, „Add margin“.
-#  08 „Image size …“: Liste „Scale down“, „Scale up“, „Original size“ (grau) rechts am Knopf.
+#  08 „Image size …“: Liste „Original size“ (grau), gängige Größen (Breiten grau bei kleinem Bild, 50%), „Image size…“
+#     rechts am Knopf (ADR-0059 Nachtrag 6 Punkt 6).
 #  09 «/»: Leiste ausgeklappt, Überschriften mit ▾, Werkzeuge mit Symbol, Name, Kürzel; Linie grün.
 #  10 Überschrift Lupe zugeklappt (▸), rechts daneben die Lupe mit M; die Gruppen darunter rücken hoch.
 #  11 «/» wieder: neun Knöpfe; F1-Übersicht passt ins Fenster (Zeile „Arrow / line A / I“).

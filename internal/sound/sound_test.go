@@ -5,6 +5,7 @@ package sound
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
@@ -122,15 +123,29 @@ func TestXdgDatenOrdner(t *testing.T) {
 	}
 }
 
-// Kritik #458 B-5: Endet canberra-gtk-play mit Fehler (Ereignis fehlt im Thema), spielt die Datei.
-func TestSpieleCanberraScheitertSpieltDatei(t *testing.T) {
+// Endet canberra-gtk-play mit Fehler (etwa: Ereignisklänge abgeschaltet), bleibt es dabei: kein Rückfall auf die
+// Datei (Sitzungs-Kritik B-1, ADR-0066 Nachtrag 2).
+func TestSpieleCanberraEntscheidetAllein(t *testing.T) {
 	o := themaMit(t, "freedesktop", "camera-shutter.oga")
 	g := mitNaehtenEnde(t, []string{"canberra-gtk-play", "pw-play"}, []string{o}, nil, errors.New("exit 1"))
-	if p, err := Spiele(); err != nil || p != "/bin/canberra-gtk-play" {
-		t.Fatalf("%q %v", p, err)
+	if p, err := Spiele(); err != nil || p != "/bin/canberra-gtk-play" || len(*g) != 1 {
+		t.Fatalf("%q %v %v", p, err, *g)
 	}
-	if len(*g) != 2 || (*g)[1][0] != "/bin/pw-play" {
-		t.Errorf("Aufrufe %v", *g)
+}
+
+// Der echte Startweg mit einem harmlosen Programm: startet abgelöst, wartet ohne Fehler (Sitzungs-Kritik B-4).
+func TestStarteEcht(t *testing.T) {
+	p, err := exec.LookPath("true")
+	if err != nil {
+		t.Skip("true fehlt")
+	}
+	t.Setenv("WAYLAND_SOCKET", "3")
+	warte, err := starte(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := warte(); err != nil {
+		t.Errorf("Warten: %v", err)
 	}
 }
 
