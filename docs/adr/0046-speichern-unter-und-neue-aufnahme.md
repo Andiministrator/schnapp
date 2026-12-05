@@ -154,3 +154,21 @@ Animation im Weg aus. Der neue Prozess braucht ohnehin Start und Aufnahme aller 
 7. **Verify (F-1340):** „Vollbild“ in Punkt 5 meint das von Schnapp selbst gesetzte (heute nur im Probe-Build,
    `probeAutoWahl`). Ein Vollbild durch KWin meldet Gio nicht (`gio_onToplevelConfigure` wertet die Zustände nicht aus);
    dort minimiert Schnapp wie gewohnt.
+
+## Nachtrag 4 (05.12.2026): Pause nach dem Minimieren (Karte #448)
+
+**Status:** Akzeptiert (Claude Opus 5.5). Echtprobe Andi, 05.12.2026: Nach Strg+N stand das Editorfenster halb
+durchsichtig in der Aufnahme. Die Messung aus Nachtrag 3 (144 ms) lief ohne Minimier-Animation; mit Animation
+(Plasma „Squash“ oder „Magic Lamp“, je rund 250 ms bei normaler Geschwindigkeit) ist das Fenster dann noch zu sehen.
+
+1. **Feste Pause im Kind:** Ein Prozess, der mit `--internal-new-capture` startet, wartet vor der Verbindung zu KWin
+   `minimierPause` = 600 ms (`anschluesse.nachMinimieren`, gesetzt in `main` aus `neueAufnahmeArgs`). Mit Verzögerung
+   (`--delay`, „New capture in N s“, `[capture] delay`) entfällt sie, der Countdown deckt die Zeit. Der globale
+   Kurzbefehl und jede andere Aufnahme warten nicht.
+2. **Keine Rückmeldung möglich:** Wayland meldet einem Programm nicht, wann der Compositor ein minimiertes Fenster
+   fertig ausgeblendet hat; `xdg_toplevel` kennt den Zustand „minimiert“ nicht. Die Animationsdauer aus der
+   KDE-Einstellung zu lesen bliebe KDE-gebunden und deckte andere Effekte nicht; die feste Pause ist der einfache Weg.
+   Wer langsame Animationen eingestellt hat, nimmt „New capture in 3 s“.
+3. **Prüfung:** `TestNeueAufnahmeWartetNachMinimieren`, `TestNeueAufnahmeArgs`, Mutanten NA15–NA17 in
+   `scripts/mutanten/speichern-unter.json`. Die Verdrahtung in `main` ist ohne Prozessstart nicht getestet; Echtprobe
+   mit Andi (Strg+N bei eingeschalteter Minimier-Animation).

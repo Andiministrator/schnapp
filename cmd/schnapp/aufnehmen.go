@@ -56,6 +56,9 @@ type anschluesse struct {
 	// warte wartet vor der Aufnahme sek Sekunden mit sichtbarem Countdown (ADR-0042); nil = nicht warten. true heißt
 	// abgebrochen (Knopf „Cancel“ am Hinweis, ADR-0042 Nachtrag 2).
 	warte func(sek int, fehler io.Writer) bool
+	// nachMinimieren wartet vor einer Aufnahme ohne Verzögerung, bis KWin das minimierte Editorfenster ausgeblendet
+	// hat (Strg+N, ADR-0046 Nachtrag 4, Karte #448); nil = nicht warten. Mit Verzögerung deckt der Countdown die Zeit.
+	nachMinimieren func()
 }
 
 func echteAnschluesse() anschluesse {
@@ -166,6 +169,9 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if an.warte(t.Verzoegerung, fehler) {
 			return exitAbgebrochen, nil // wie Esc im Overlay: nichts abgelegt, kein Editor
 		}
+	}
+	if t.Verzoegerung == 0 && an.nachMinimieren != nil {
+		an.nachMinimieren()
 	}
 	q, err := an.quelle()
 	if err != nil {

@@ -17,8 +17,8 @@
     "name": "VM3 Kind verwirft --delay",
     "datei": "cmd/schnapp/main.go",
     "paket": "./cmd/schnapp",
-    "alt": "\treturn args[1:]\n}",
-    "neu": "\treturn nil\n}"
+    "alt": "\treturn args[1:], true\n}",
+    "neu": "\treturn nil, true\n}"
   },
   {
     "name": "VM4 Kind nimmt jedes zweite Argument",

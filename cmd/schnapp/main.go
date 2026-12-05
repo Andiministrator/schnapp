@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -43,7 +44,7 @@ const (
 )
 
 func main() {
-	args := neueAufnahmeArgs(os.Args[1:], wlclip.SchliesseGeerbteAb)
+	args, ausEditor := neueAufnahmeArgs(os.Args[1:], wlclip.SchliesseGeerbteAb)
 	if code, ok := halter(args, os.Stderr, wlclip.HelferLauf); ok { // Bild oder Text (ADR-0024 Nachtrag 9)
 		os.Exit(code)
 	}
@@ -61,7 +62,11 @@ func main() {
 		case len(args) == 1 && args[0] == bestaetigenArgument:
 			return laufeBestaetigung(os.Stdin, os.Stderr)
 		}
-		return laufe(args, os.Stdout, os.Stderr, ui.MonitoreMitSkala, settings.Lade, echteAnschluesse().Ausfuehren)
+		an := echteAnschluesse()
+		if ausEditor {
+			an.nachMinimieren = func() { time.Sleep(minimierPause) }
+		}
+		return laufe(args, os.Stdout, os.Stderr, ui.MonitoreMitSkala, settings.Lade, an.Ausfuehren)
 	})
 }
 
@@ -69,17 +74,23 @@ func main() {
 // vor allem anderen die vom Editor ohne CLOEXEC geerbten Deskriptoren ab 3 (wie der Halter, F-189) und nimmt dann auf
 // wie ohne Argumente; folgt genau ein --delay=…, nimmt er damit auf (ADR-0042 Nachtrag 2, geprüft wie jede
 // Befehlszeile). Jede andere Liste bleibt, wie sie ist.
-func neueAufnahmeArgs(args []string, schliesse func(ab int) []int) []string {
+func neueAufnahmeArgs(args []string, schliesse func(ab int) []int) (rest []string, ausEditor bool) {
 	if len(args) == 0 || args[0] != ui.NeueAufnahmeArgument ||
 		len(args) > 2 || len(args) == 2 && !strings.HasPrefix(args[1], "--delay=") {
-		return args
+		return args, false
 	}
 	zu := schliesse(3)
 	if os.Getenv("SCHNAPP_DEBUG") != "" {
 		fmt.Fprintf(os.Stderr, "[schnapp] Neue Aufnahme: %d geerbte Deskriptoren ohne CLOEXEC geschlossen: %v\n", len(zu), zu)
 	}
-	return args[1:]
+	return args[1:], true
 }
+
+// minimierPause: So lange wartet eine Aufnahme aus Strg+N ohne Verzögerung, bevor sie KWin um die Bilder bittet. Das
+// Editorfenster hat sich davor minimiert; mit Animation (Plasma: „Squash“, „Magic Lamp“, je rund 250 ms bei normaler
+// Geschwindigkeit) stand es sonst halb durchsichtig in der Aufnahme (Echtprobe Andi 05.12., Karte #448). Eine
+// Rückmeldung „ausgeblendet“ gibt es unter Wayland nicht (ADR-0046 Nachtrag 4).
+const minimierPause = 600 * time.Millisecond
 
 // starteSprache setzt die Sprache der Oberfläche: aus [general] language, sonst aus der Umgebung (ADR-0014 Nachtrag
 // 2). Die Warnungen über die Einstellungsdatei gibt erst laufe aus (übersetzt, nur bei Aufnahmen); hier zählt nur die
