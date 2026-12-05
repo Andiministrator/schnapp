@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"os"
 	"strings"
 	"sync/atomic"
@@ -17,7 +18,6 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/pdf"
 	"github.com/Andiministrator/schnapp/internal/portal"
-	"github.com/Andiministrator/schnapp/internal/render"
 )
 
 // Drucken über das Druck-Portal (ADR-0057): Datei → „Print…“, Strg+P. Der Dialog des Desktops wählt Drucker und Seite,
@@ -47,13 +47,13 @@ func (e *editor) druckDialogOffen() bool {
 }
 
 // druckVorbereiten zeigt den Druckdialog (portal.Dialog.DruckVorbereiten); Naht für Tests.
-var druckVorbereiten = func(ctx context.Context, titel string, quer bool) (portal.Druckwahl, error) {
+var druckVorbereiten = func(ctx context.Context, titel string, v portal.Druckvorgabe) (portal.Druckwahl, error) {
 	d, err := portal.Neu()
 	if err != nil {
 		return portal.Druckwahl{}, err
 	}
 	defer d.Close()
-	return d.DruckVorbereiten(ctx, titel, quer)
+	return d.DruckVorbereitenMit(ctx, titel, v)
 }
 
 // druckSenden sendet die Datei hinter fd an den Druck (portal.Dialog.Drucke); Naht für Tests.
@@ -82,7 +82,8 @@ func (e *editor) druckGrau() string {
 	return ""
 }
 
-// druckStarten prüft, nimmt einen Abzug des Dokuments und startet Dialog und Druck in einer Goroutine (ADR-0057 Punkt 2).
+// druckStarten prüft, nimmt einen Abzug des Dokuments und startet Dialog und Druck in einer Goroutine (ADR-0057 Punkt 2),
+// ohne Tafel, mit der Wahl des Fensters; die Tafel (druckTafelOeffnen) kommt mit Strg+P und dem Menü.
 func (e *editor) druckStarten() {
 	if grund := e.druckGrau(); grund != "" {
 		e.meldeNebenbei(grund, false)
@@ -99,6 +100,16 @@ func (e *editor) druckStarten() {
 		e.meldeNebenbei(fmt.Sprintf(i18n.T("Could not print: %v"), exportFehlerText(err, "")), true)
 		return
 	}
+	if !e.dt.gesetzt {
+		e.dt.oeffne(d, os.Getenv)
+		e.dt.offen = false
+	}
+	e.druckLos(d, nil, e.dt.v)
+}
+
+// druckLos startet Dialog und Druck des Abzugs d in einer Goroutine; bild ist das schon gerenderte Bild (aus der Tafel)
+// oder nil.
+func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe) {
 	if e.druck.antwort == nil {
 		e.druck.antwort = make(chan error, 1)
 	}
@@ -111,7 +122,7 @@ func (e *editor) druckStarten() {
 	}
 	ctx, ch, wecker := e.exportCtx, e.druck.antwort, e.wecker
 	go func() {
-		err := druckeDokument(ctx, d, titel, dialog)
+		err := druckeDokument(ctx, d, titel, dialog, v, bild)
 		close(fertig)
 		ch <- err
 		if wecker != nil {
@@ -120,18 +131,19 @@ func (e *editor) druckStarten() {
 	}()
 }
 
-// druckeDokument zeigt den Dialog, rendert nach der Wahl das PDF in eine anonyme Speicherdatei und sendet es. Läuft in
-// einer Goroutine, ohne Zustand des Editors.
-func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool) error {
+// druckeDokument zeigt den Dialog mit der Vorbelegung v, rendert nach der Wahl das PDF (aus bild, sonst neu gerendert)
+// in eine anonyme Speicherdatei und sendet es. Läuft in einer Goroutine, ohne Zustand des Editors.
+func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool, v druckVorgabe, bild image.Image) error {
 	gr := d.EffektGroesse() // Ausrichtung nach dem gedruckten Bild, mit Rahmen und Schatten (K-7, ADR-0060)
-	wahl, err := druckVorbereiten(ctx, titel, gr.X > gr.Y)
+	wahl, err := druckVorbereiten(ctx, titel, v.portal(gr))
 	dialog.Store(false)
 	if err != nil {
 		return err
 	}
-	bild, err := render.Bild(d)
-	if err != nil {
-		return err
+	if bild == nil {
+		if bild, err = druckRender(d); err != nil {
+			return err
+		}
 	}
 	fd, err := unix.MemfdCreate("schnapp-druck", unix.MFD_CLOEXEC)
 	if err != nil {
@@ -139,7 +151,7 @@ func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dia
 	}
 	f := os.NewFile(uintptr(fd), "schnapp-druck")
 	defer f.Close()
-	seite := druckSeite(wahl, gr.X > gr.Y, druckFaktor(d))
+	seite := druckSeiteMit(wahl, v, bild.Bounds().Size(), druckFaktor(d))
 	if err := pdf.SchreibeBild(f, bild, seite); err != nil {
 		return fmt.Errorf("%w: %v", errDruckSeite, err)
 	}
@@ -156,24 +168,9 @@ var errDruckSeite = errors.New("ui: Druckseite")
 // mmZuPt rechnet Millimeter in Punkt.
 func mmZuPt(mm float64) float64 { return mm * 72 / 25.4 }
 
-// druckSeite macht aus der Wahl im Dialog die Seite (ADR-0057 Punkt 3, Nachtrag 1): Papier in pt; quer gewählt und
-// hochkant gemeldet (KDE meldet die Papiergröße ungedreht): getauscht — breit definiertes Papier (Ledger) bleibt, wie
-// es gemeldet ist (Kritik 3245c15 K-5); größter Rand; Bild höchstens bei 96 dpi mal faktor. Ohne brauchbares Papier: A4
-// nach dem Bild, Rand 10 mm. Längen über pdf.MaxSeite werden vor der Prüfung des Rands begrenzt (K-8).
-func druckSeite(w portal.Druckwahl, bildQuer bool, faktor float64) pdf.Seite {
-	b, h, quer, rand := mmZuPt(w.BreiteMM), mmZuPt(w.HoeheMM), w.Quer, mmZuPt(w.RandMM)
-	if b <= 0 || h <= 0 {
-		b, h, quer, rand = pdf.A4.Breite, pdf.A4.Hoehe, bildQuer, mmZuPt(10)
-	}
-	if quer && b < h {
-		b, h = h, b
-	}
-	b, h = min(b, pdf.MaxSeite), min(h, pdf.MaxSeite)
-	if 2*rand >= min(b, h) { // ein Rand ohne Fläche (unsinnige Angabe) gilt nicht
-		rand = 0
-	}
-	return pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: 96 * faktor}
-}
+// Zur Seite aus der Wahl im Dialog (ADR-0057 Punkt 3, Nachträge 1 und 2) siehe druckSeiteMit: Papier in pt; quer gewählt
+// und hochkant gemeldet (KDE meldet die Papiergröße ungedreht): getauscht — breit definiertes Papier (Ledger) bleibt,
+// wie es gemeldet ist (Kritik 3245c15 K-5); Längen über pdf.MaxSeite werden vor der Prüfung des Rands begrenzt (K-8).
 
 // druckAbholen nimmt das Ergebnis an (Ereignisschleife). Rückgabe: ob eins kam.
 func (e *editor) druckAbholen() bool {

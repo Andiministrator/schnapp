@@ -1,0 +1,128 @@
+[
+  {
+    "name": "DT1 Strg+P druckt ohne Tafel",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.druckTafelOeffnen(gtx) // erst die Vorschau",
+    "neu": "\t\t\t\te.druckStarten() // erst die Vorschau"
+  },
+  {
+    "name": "DT2 nach dem Dialog noch einmal gerendert",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif bild == nil {\n\t\tif bild, err = druckRender(d)",
+    "neu": "\tif true {\n\t\tif bild, err = druckRender(d)"
+  },
+  {
+    "name": "DT3 Wahl nicht an den Dialog",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "druckVorbereiten(ctx, titel, v.portal(gr))",
+    "neu": "druckVorbereiten(ctx, titel, portal.Druckvorgabe{Quer: gr.X > gr.Y})"
+  },
+  {
+    "name": "DT4 Rand der Tafel übergangen",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\trand := max(mmZuPt(w.RandMM), mmZuPt(float64(v.randMM)))",
+    "neu": "\trand := mmZuPt(w.RandMM)"
+  },
+  {
+    "name": "DT5 Fit to page wirkt nicht",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif v.fuellen && bild.X > 0 && bild.Y > 0 {",
+    "neu": "\tif false && bild.X > 0 && bild.Y > 0 {"
+  },
+  {
+    "name": "DT6 Papier der Tafel vor der Antwort",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif b <= 0 || h <= 0 {\n\t\tp := druckPapiere[v.papier]",
+    "neu": "\tif true {\n\t\tp := druckPapiere[v.papier]"
+  },
+  {
+    "name": "DT7 Kanada ohne Letter",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "land == \"US\" || land == \"CA\"",
+    "neu": "land == \"US\""
+  },
+  {
+    "name": "DT8 ungültiger Rand druckt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "t.vorlage.err == nil && t.randGueltig()",
+    "neu": "t.vorlage.err == nil"
+  },
+  {
+    "name": "DT9 Randgrenze fehlt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "n >= 0 && n <= druckRandMax",
+    "neu": "n >= 0 && n <= 99"
+  },
+  {
+    "name": "DT10 Esc druckt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase key.NameEscape:\n\t\treturn dfSchliessen",
+    "neu": "\tcase key.NameEscape:\n\t\treturn dfDrucken"
+  },
+  {
+    "name": "DT11 Wahl nicht gemerkt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !t.gesetzt {\n\t\tt.v = druckVorgabe{",
+    "neu": "\tif true {\n\t\tt.v = druckVorgabe{"
+  },
+  {
+    "name": "DT12 Drucktafel zählt nicht als Tafel",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "e.einst.offen || e.gt.offen || e.dt.offen",
+    "neu": "e.einst.offen || e.gt.offen"
+  },
+  {
+    "name": "DT13 Tafel trotz Sperre",
+    "datei": "internal/ui/druckvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "func (e *editor) druckTafelOeffnen(gtx layout.Context) {\n\tif grund := e.druckGrau(); grund != \"\" {",
+    "neu": "func (e *editor) druckTafelOeffnen(gtx layout.Context) {\n\tif grund := e.druckGrau(); false && grund != \"\" {"
+  },
+  {
+    "name": "DT14 Papier schaltet nicht",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.v.papier = reihum(t.v.papier, len(druckPapiere))",
+    "neu": "\t\t_ = reihum"
+  },
+  {
+    "name": "DT15 Umschalt ohne Zehnerschritt",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif m.Contain(key.ModShift) {\n\t\t\t\td = 10\n\t\t\t}",
+    "neu": "\t\t\tif m.Contain(key.ModShift) {\n\t\t\t\td = 1\n\t\t\t}"
+  },
+  {
+    "name": "DT16 Papier nicht im Portal",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\tif p := v.Papier; p.Name != \"\"",
+    "neu": "\tif p := v.Papier; false && p.Name != \"\""
+  },
+  {
+    "name": "DT17 Rand nicht im Portal",
+    "datei": "internal/portal/druck.go",
+    "paket": "./internal/portal",
+    "alt": "\tif v.RandMM > 0 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "DT18 Ausrichtung Portrait wirkt nicht",
+    "datei": "internal/ui/druckvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase druckHoch:\n\t\treturn false\n\tcase druckQuer:",
+    "neu": "\tcase druckQuer:"
+  }
+]

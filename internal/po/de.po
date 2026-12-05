@@ -3363,3 +3363,42 @@ msgstr "Der Kameraverschluss aus dem Klangthema des Desktops; nicht bei --output
 
 msgid "Every side is cropped; “Whole image” brings the edges back for a margin."
 msgstr "Jede Seite ist zugeschnitten; „Ganzes Bild“ holt die Kanten für einen Rand zurück."
+
+msgid "Print"
+msgstr "Drucken"
+
+msgid "Paper"
+msgstr "Papier"
+
+msgid "Orientation"
+msgstr "Ausrichtung"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Portrait"
+msgstr "Hochformat"
+
+msgid "Landscape"
+msgstr "Querformat"
+
+msgid "Automatic (%s)"
+msgstr "Automatisch (%s)"
+
+msgid "Fit to page"
+msgstr "Seite füllen"
+
+msgid "Shrink to fit"
+msgstr "Verkleinern, wenn nötig"
+
+msgid "Image on paper: %s × %s mm"
+msgstr "Bild auf dem Papier: %s × %s mm"
+
+msgid "Margin: 0 to %d mm."
+msgstr "Rand: 0 bis %d mm."
+
+msgid "The print dialog that follows chooses the printer and can still change paper and orientation."
+msgstr "Der folgende Druckdialog wählt den Drucker und kann Papier und Ausrichtung noch ändern."
+
+msgid "Preparing preview…"
+msgstr "Vorschau wird vorbereitet …"

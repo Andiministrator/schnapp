@@ -36,16 +36,50 @@ type Druckwahl struct {
 	Token             uint32
 }
 
+// Papier ist ein Papierformat für die Vorbelegung des Druckdialogs (ADR-0057 Nachtrag 2 Punkt 3): Name nach PWG wie
+// GTK ihn führt (iso_a4, na_letter), PPD-Name, Maße hochkant in mm.
+type Papier struct {
+	Name, PPD         string
+	BreiteMM, HoeheMM float64
+}
+
+// Druckvorgabe belegt den Druckdialog vor: Ausrichtung, wahlweise Papier (Name leer: keins) und Rand in mm (0: keiner).
+type Druckvorgabe struct {
+	Quer   bool
+	Papier Papier
+	RandMM float64
+}
+
 // DruckVorbereiten zeigt den Druckdialog (PreparePrint) für titel; quer belegt die Ausrichtung vor. Abbruch:
 // ErrAbgebrochen.
-func (d *Dialog) DruckVorbereiten(ctx context.Context, titel string, quer bool) (w Druckwahl, fehler error) {
+func (d *Dialog) DruckVorbereiten(ctx context.Context, titel string, quer bool) (Druckwahl, error) {
+	return d.DruckVorbereitenMit(ctx, titel, Druckvorgabe{Quer: quer})
+}
+
+// DruckVorbereitenMit zeigt den Druckdialog mit der Vorbelegung v: orientation in den Einstellungen und der Seite,
+// mit Papier dazu paper-format sowie PPDName, Name, Width, Height und die vier Ränder in der Seite. Ob der Dialog sie
+// übernimmt, entscheidet der Desktop.
+func (d *Dialog) DruckVorbereitenMit(ctx context.Context, titel string, v Druckvorgabe) (w Druckwahl, fehler error) {
 	defer errprefix.Defer("portal", &fehler)
 	ausrichtung := "portrait"
-	if quer {
+	if v.Quer {
 		ausrichtung = "landscape"
 	}
 	einstellungen := map[string]dbus.Variant{"orientation": dbus.MakeVariant(ausrichtung)}
 	seite := map[string]dbus.Variant{"Orientation": dbus.MakeVariant(ausrichtung)}
+	if p := v.Papier; p.Name != "" && p.BreiteMM > 0 && p.HoeheMM > 0 {
+		einstellungen["paper-format"] = dbus.MakeVariant(p.Name)
+		seite["Name"] = dbus.MakeVariant(p.Name)
+		seite["PPDName"] = dbus.MakeVariant(p.PPD)
+		seite["DisplayName"] = dbus.MakeVariant(p.PPD)
+		seite["Width"] = dbus.MakeVariant(p.BreiteMM)
+		seite["Height"] = dbus.MakeVariant(p.HoeheMM)
+	}
+	if v.RandMM > 0 {
+		for _, k := range []string{"MarginTop", "MarginBottom", "MarginLeft", "MarginRight"} {
+			seite[k] = dbus.MakeVariant(v.RandMM)
+		}
+	}
 	r, err := d.anfrage(ctx, func(token string) (dbus.ObjectPath, error) {
 		opt := map[string]dbus.Variant{
 			"handle_token":                  dbus.MakeVariant(token),

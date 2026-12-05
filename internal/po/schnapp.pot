@@ -237,7 +237,7 @@ msgstr ""
 msgid "Cannot read the annotation list %s: %s"
 msgstr ""
 
-#: cmd/schnapp/countdown.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/groessentafel.go
+#: cmd/schnapp/countdown.go internal/ui/druckvorschau.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/groessentafel.go
 msgid "Cancel"
 msgstr ""
 
@@ -1545,11 +1545,11 @@ msgstr ""
 msgid "Another file dialog is open. Close it first."
 msgstr ""
 
-#: internal/ui/drucken.go
+#: internal/ui/drucken.go internal/ui/druckvorschau.go
 msgid "Could not print: the image has too many or too large annotations. Remove some first."
 msgstr ""
 
-#: internal/ui/drucken.go
+#: internal/ui/drucken.go internal/ui/druckvorschau.go
 msgid "Could not print: %v"
 msgstr ""
 
@@ -1579,6 +1579,70 @@ msgstr ""
 
 #: internal/ui/drucken.go
 msgid "Printing was not finished when the window closed; the print job may be lost."
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Portrait"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Landscape"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Automatic"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Fit to page"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Shrink to fit"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Print"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Paper"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Automatic (%s)"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Orientation"
+msgstr ""
+
+#: internal/ui/druckvorschau.go internal/ui/schriftwahl.go internal/ui/stempel.go
+msgid "Size"
+msgstr ""
+
+#: internal/ui/druckvorschau.go internal/ui/groessentafel.go
+msgid "Margin"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Image on paper: %s × %s mm"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Margin: 0 to %d mm."
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "The print dialog that follows chooses the printer and can still change paper and orientation."
+msgstr ""
+
+#: internal/ui/druckvorschau.go internal/ui/oberflaeche.go
+msgid "Print…"
+msgstr ""
+
+#: internal/ui/druckvorschau.go
+msgid "Preparing preview…"
 msgstr ""
 
 #: internal/ui/ebenen.go
@@ -2905,10 +2969,6 @@ msgid "Image size"
 msgstr ""
 
 #: internal/ui/groessentafel.go
-msgid "Margin"
-msgstr ""
-
-#: internal/ui/groessentafel.go
 msgid "Width"
 msgstr ""
 
@@ -3573,10 +3633,6 @@ msgid "Save As…"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
-msgid "Print…"
-msgstr ""
-
-#: internal/ui/oberflaeche.go
 msgid "Settings…"
 msgstr ""
 
@@ -4007,10 +4063,6 @@ msgstr ""
 
 #: internal/ui/schriftwahl.go
 msgid "%s (missing)"
-msgstr ""
-
-#: internal/ui/schriftwahl.go internal/ui/stempel.go
-msgid "Size"
 msgstr ""
 
 #: internal/ui/schriftwahl.go

@@ -29,7 +29,9 @@ func TestZerstoertSpeichertVorDemDruck(t *testing.T) {
 	fehlerAusgabe = &aus
 	tor := make(chan struct{})
 	altV, altS, altF := druckVorbereiten, druckSenden, druckFrist
-	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) { return portal.Druckwahl{Token: 1}, nil }
+	druckVorbereiten = func(context.Context, string, portal.Druckvorgabe) (portal.Druckwahl, error) {
+		return portal.Druckwahl{Token: 1}, nil
+	}
 	druckSenden = func(context.Context, string, int, uint32) error { <-tor; return nil }
 	druckFrist = 50 * time.Millisecond
 	t.Cleanup(func() { fehlerAusgabe, druckVorbereiten, druckSenden, druckFrist = altAus, altV, altS, altF })

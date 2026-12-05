@@ -88,3 +88,32 @@ skalierte Bild bei 96 dpi mal Faktor mal wirksamer Skala (`druckFaktor`), die gr
 
 Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
 Nachtrag 1.
+
+## Nachtrag 2 (05.12.2026, Karte #445): eigene Vorschau vor dem Druckdialog
+Andi nach der Echtprobe: Der Druckdialog von KDE zeigt keine Vorschau. Schnapp zeigt deshalb vor dem Dialog eine eigene
+(löst „Eigene Vorschau vor dem Dialog: später“ unter Erwogene Alternativen ab).
+
+1. **Tafel „Print“:** Strg+P bzw. Datei → „Print…“ öffnet eine modale Tafel wie „Image size…“ (ADR-0059 Nachtrag 6:
+   abgedunkelt, Zeigerziel über dem ganzen Fenster, die Tafel hält den Tastaturfokus). Links die Seite: weißes Papier
+   im richtigen Seitenverhältnis, der Rand als gestrichelte Linie in grau-400, darin das Bild, so wie es gedruckt
+   wird. Rechts die Wahl:
+   - **Paper:** A4, A5, A3, Letter, Legal. Voreinstellung Letter, wenn das Land der Sprache (`LC_PAPER`, sonst
+     `LC_ALL`, sonst `LANG`) US oder CA ist, sonst A4.
+   - **Orientation:** Automatic (quer, wenn das gedruckte Bild breiter als hoch ist; bisheriges Verhalten), Portrait,
+     Landscape.
+   - **Size:** „Shrink to fit“ (Voreinstellung, bisheriges Verhalten: eingepasst, nie größer als 96 dpi mal Faktor,
+     Punkt 3) oder „Fit to page“ (füllt die bedruckbare Fläche, auch größer).
+   - **Margin:** Millimeter, 0 bis 50, Voreinstellung 10.
+   Darunter Bildgröße auf dem Papier in mm und der Satz „The print dialog that follows chooses the printer and can
+   still change paper and orientation.“ Knöpfe „Cancel“ und „Print…“ (Hauptaktion). Enter druckt, Esc schließt,
+   Tab wandert; Paper/Orientation/Size schalten mit Pfeil links/rechts bzw. Leertaste reihum.
+2. **Ein Abzug, einmal gerendert:** Beim Öffnen prüft die Tafel das Budget, nimmt den Abzug und rendert das Bild
+   (`render.Bild`) in einer Goroutine; bis dahin steht „Preparing preview…“ und „Print…“ ist grau. Gedruckt wird genau
+   dieses Bild (kein zweites Rendern). Weil die Tafel modal ist, ändert sich das Dokument dazwischen nicht.
+3. **Wahl als Vorbelegung:** „Print…“ schließt die Tafel und ruft PreparePrint wie bisher, aber mit der gewählten
+   Ausrichtung (`orientation`) und dem Papier in `page_setup` (`PPDName`/`Name`, `Width`/`Height` in mm, die vier
+   Ränder) — ob KDE das übernimmt, klärt die Echtprobe. Für die Seite gilt danach: Papier und Ausrichtung aus der
+   Antwort des Dialogs (wie bisher), sonst die der Tafel; Rand = größerer aus Tafel und Dialog; Size aus der Tafel.
+4. **Gemerkt** wird die Wahl nur im Fenster (bis zum Schließen), nicht in den Einstellungen.
+5. **Sperren** wie bisher (Punkt 1, Nachtrag 1): Die Tafel öffnet nicht, solange Speichern, Laden, ein Zug, ein Druck
+   oder ein Dateidialog läuft; während sie offen ist, sperrt sie wie die übrigen Tafeln.

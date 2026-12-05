@@ -369,9 +369,9 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktNeuAusZwischenablage:
 		return func(layout.Context) { e.neuAusZwischenablage() }
 	case aktDrucken:
-		return func(layout.Context) {
+		return func(gtx layout.Context) {
 			if e.s.KopierenErlaubt() { // wie Export: per Taste nicht in der Texteingabe (per Menü hat fuehreAus sie bestätigt)
-				e.druckStarten()
+				e.druckTafelOeffnen(gtx) // erst die Vorschau (ADR-0057 Nachtrag 2)
 			}
 		}
 	case aktExport:

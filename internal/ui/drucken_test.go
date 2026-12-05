@@ -30,6 +30,7 @@ import (
 type druckAttrappe struct {
 	titel       []string
 	quer        []bool
+	vorgaben    []portal.Druckvorgabe
 	wahl        portal.Druckwahl
 	errVor      error
 	errSenden   error
@@ -41,8 +42,8 @@ type druckAttrappe struct {
 func mitDruckAttrappe(t *testing.T, a *druckAttrappe) {
 	t.Helper()
 	altV, altS := druckVorbereiten, druckSenden
-	druckVorbereiten = func(_ context.Context, titel string, quer bool) (portal.Druckwahl, error) {
-		a.titel, a.quer = append(a.titel, titel), append(a.quer, quer)
+	druckVorbereiten = func(_ context.Context, titel string, v portal.Druckvorgabe) (portal.Druckwahl, error) {
+		a.titel, a.quer, a.vorgaben = append(a.titel, titel), append(a.quer, v.Quer), append(a.vorgaben, v)
 		return a.wahl, a.errVor
 	}
 	druckSenden = func(_ context.Context, _ string, fd int, token uint32) error {
@@ -63,10 +64,12 @@ func mitDruckAttrappe(t *testing.T, a *druckAttrappe) {
 	t.Cleanup(func() { druckVorbereiten, druckSenden = altV, altS })
 }
 
-// druckeUndWarte löst Strg+P aus und wartet auf das Ergebnis.
+// druckeUndWarte löst Strg+P aus, wartet auf die Vorschau der Drucktafel, druckt mit Enter und wartet auf das
+// Ergebnis (ADR-0057 Nachtrag 2). Öffnet die Tafel nicht (Budget, Sperre), endet es gleich.
 func druckeUndWarte(t *testing.T, l *menueLauf) {
 	t.Helper()
 	l.taste("P", key.ModShortcut)
+	tafelDrucken(t, l)
 	ende := time.Now().Add(5 * time.Second)
 	for l.e.druck.laeuft {
 		if time.Now().After(ende) {
@@ -157,7 +160,7 @@ func TestDruckSeite(t *testing.T) {
 		{"A4 hoch", portal.Druckwahl{BreiteMM: 210, HoeheMM: 297, RandMM: 25.4}, true, pdf.Seite{Breite: mmZuPt(210), Hoehe: mmZuPt(297), Rand: 72, DPI: 96}},
 		{"quer, hochkant gemeldet", portal.Druckwahl{BreiteMM: 210, HoeheMM: 297, Quer: true}, false, pdf.Seite{Breite: mmZuPt(297), Hoehe: mmZuPt(210), DPI: 96}},
 		{"quer, schon quer gemeldet", portal.Druckwahl{BreiteMM: 297, HoeheMM: 210, Quer: true}, false, pdf.Seite{Breite: mmZuPt(297), Hoehe: mmZuPt(210), DPI: 96}},
-		{"ohne Papier, Bild quer", portal.Druckwahl{}, true, pdf.Seite{Breite: pdf.A4.Hoehe, Hoehe: pdf.A4.Breite, Rand: mmZuPt(10), DPI: 96}},
+		{"ohne Papier, Bild quer", portal.Druckwahl{}, true, pdf.Seite{Breite: mmZuPt(297), Hoehe: mmZuPt(210), Rand: mmZuPt(10), DPI: 96}},
 		{"Rand ohne Fläche", portal.Druckwahl{BreiteMM: 100, HoeheMM: 100, RandMM: 60}, false, pdf.Seite{Breite: mmZuPt(100), Hoehe: mmZuPt(100), DPI: 96}},
 	} {
 		got := druckSeite(f.w, f.bildQuer, 1)
@@ -201,7 +204,7 @@ func TestDruckDialogSperrtDateidialoge(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	tor := make(chan struct{})
 	altV, altS := druckVorbereiten, druckSenden
-	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) {
+	druckVorbereiten = func(context.Context, string, portal.Druckvorgabe) (portal.Druckwahl, error) {
 		<-tor
 		return portal.Druckwahl{}, portal.ErrAbgebrochen
 	}
@@ -255,7 +258,9 @@ func TestDruckAbwarten(t *testing.T) {
 	tor := make(chan struct{})
 	gesendet := make(chan struct{}, 1)
 	altV, altS := druckVorbereiten, druckSenden
-	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) { return portal.Druckwahl{Token: 1}, nil }
+	druckVorbereiten = func(context.Context, string, portal.Druckvorgabe) (portal.Druckwahl, error) {
+		return portal.Druckwahl{Token: 1}, nil
+	}
 	druckSenden = func(context.Context, string, int, uint32) error { <-tor; gesendet <- struct{}{}; return nil }
 	t.Cleanup(func() { druckVorbereiten, druckSenden = altV, altS })
 	l.e.druckStarten()
@@ -294,7 +299,7 @@ func TestDruckAbwarten(t *testing.T) {
 	}
 	// Offener Dialog: kein Warten.
 	block := make(chan struct{})
-	druckVorbereiten = func(context.Context, string, bool) (portal.Druckwahl, error) {
+	druckVorbereiten = func(context.Context, string, portal.Druckvorgabe) (portal.Druckwahl, error) {
 		<-block
 		return portal.Druckwahl{}, portal.ErrAbgebrochen
 	}
@@ -335,11 +340,12 @@ func TestDruckenRandfaelle(t *testing.T) {
 	// Abzug: eine Änderung während des offenen Dialogs gehört nicht in den Druck.
 	tor := make(chan struct{})
 	altV := druckVorbereiten
-	druckVorbereiten = func(ctx context.Context, titel string, quer bool) (portal.Druckwahl, error) {
+	druckVorbereiten = func(ctx context.Context, titel string, v portal.Druckvorgabe) (portal.Druckwahl, error) {
 		<-tor
-		return altV(ctx, titel, quer)
+		return altV(ctx, titel, v)
 	}
 	l.taste("P", key.ModShortcut)
+	tafelDrucken(t, l)
 	gr := l.e.s.D.Groesse()
 	id, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X), float64(gr.Y))),
 		Fuellung: color.NRGBA{R: 255, A: 255}})
@@ -361,7 +367,7 @@ func TestDruckenRandfaelle(t *testing.T) {
 	ctx, abbruch := context.WithCancel(context.Background())
 	l.e.exportCtx = ctx
 	beendet := make(chan error, 1)
-	druckVorbereiten = func(c context.Context, _ string, _ bool) (portal.Druckwahl, error) {
+	druckVorbereiten = func(c context.Context, _ string, _ portal.Druckvorgabe) (portal.Druckwahl, error) {
 		<-c.Done()
 		beendet <- c.Err()
 		return portal.Druckwahl{}, c.Err()
@@ -402,7 +408,7 @@ func TestDruckSeiteGrenzen(t *testing.T) {
 	}
 	a := &druckAttrappe{wahl: portal.Druckwahl{BreiteMM: 5000, HoeheMM: 5000, Token: 1}}
 	mitDruckAttrappe(t, a)
-	if err := druckeDokument(context.Background(), d, "x", new(atomic.Bool)); err != nil {
+	if err := druckeDokument(context.Background(), d, "x", new(atomic.Bool), druckVorgabe{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Contains(a.gesendet, []byte("q 1440 0 0 95.625 ")) { // 3840 px bei 192 dpi
@@ -451,7 +457,7 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
 	mitDruckAttrappe(t, a)
 	var dialog atomic.Bool
-	if err := druckeDokument(context.Background(), d, "t", &dialog); err != nil {
+	if err := druckeDokument(context.Background(), d, "t", &dialog, druckVorgabe{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(a.quer) != 1 || !a.quer[0] {
@@ -469,10 +475,27 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	if g := h.EffektGroesse(); g.X >= g.Y {
 		t.Fatalf("Effektgröße %v nicht hochkant", g)
 	}
-	if err := druckeDokument(context.Background(), h, "t", &dialog); err != nil {
+	if err := druckeDokument(context.Background(), h, "t", &dialog, druckVorgabe{}, nil); err != nil {
 		t.Fatal(err)
 	}
 	if len(a.quer) != 2 || a.quer[1] {
 		t.Errorf("hochkant: quer %v", a.quer)
 	}
+}
+
+// tafelDrucken wartet, bis die offene Drucktafel ihr Bild hat, und drückt Enter (Drucken). Ohne offene Tafel nichts.
+func tafelDrucken(t *testing.T, l *menueLauf) {
+	t.Helper()
+	if !l.e.dt.offen {
+		return
+	}
+	ende := time.Now().Add(10 * time.Second)
+	for l.e.dt.vorlage == nil {
+		if time.Now().After(ende) {
+			t.Fatal("Vorschau der Drucktafel kommt nicht")
+		}
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	l.taste(key.NameReturn, 0)
 }

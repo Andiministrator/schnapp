@@ -107,3 +107,28 @@ func TestDruckwahlUnterstrich(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0057 Nachtrag 2 Punkt 3: Die Vorbelegung trägt Papier und Rand in Einstellungen und Seite; ohne Papier nur die
+// Ausrichtung wie bisher.
+func TestDruckVorbereitenMitVorgabe(t *testing.T) {
+	a := &attrappe{name: ":1.7", antwort: &Antwort{Code: 0, Ergebnisse: map[string]dbus.Variant{"token": dbus.MakeVariant(uint32(3))}}}
+	d := &Dialog{t: a, token: func() string { return "t1" }}
+	v := Druckvorgabe{Quer: true, Papier: Papier{Name: "na_letter", PPD: "Letter", BreiteMM: 215.9, HoeheMM: 279.4}, RandMM: 12}
+	if _, err := d.DruckVorbereitenMit(context.Background(), "x", v); err != nil {
+		t.Fatal(err)
+	}
+	ein, seite := a.druckArgs[0][1].(map[string]dbus.Variant), a.druckArgs[0][2].(map[string]dbus.Variant)
+	if ein["paper-format"].Value() != "na_letter" || ein["orientation"].Value() != "landscape" {
+		t.Errorf("Einstellungen %v", ein)
+	}
+	if seite["PPDName"].Value() != "Letter" || seite["Width"].Value() != 215.9 || seite["Height"].Value() != 279.4 ||
+		seite["MarginLeft"].Value() != 12.0 || seite["Orientation"].Value() != "landscape" {
+		t.Errorf("Seite %v", seite)
+	}
+	if _, err := d.DruckVorbereitenMit(context.Background(), "x", Druckvorgabe{}); err != nil {
+		t.Fatal(err)
+	}
+	if ein, seite := a.druckArgs[1][1].(map[string]dbus.Variant), a.druckArgs[1][2].(map[string]dbus.Variant); len(ein) != 1 || len(seite) != 1 {
+		t.Errorf("ohne Papier: %v %v", ein, seite)
+	}
+}

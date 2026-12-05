@@ -458,6 +458,7 @@ type editor struct {
 	// einst: Einstellungstafel (Menü Datei → „Settings…“, Strg+,; ADR-0034, einstellungen.go).
 	einst tafel
 	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
+	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
 
 	// Doppelklick erkennen (ADR-0021: Text bearbeiten): Zeit und Ort des letzten Drucks der linken Taste.
 	bildStand    uint64         // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
@@ -1704,7 +1705,8 @@ func (e *editor) frame(gtx layout.Context) {
 	e.ocrAbholen()       // Suche und Texterkennung (ADR-0035), nach dem Kopieren
 	// Vor allen anderen: Klicks und Tasten der offenen Einstellungstafel (ADR-0034).
 	e.einstellungenAuswerten(gtx)
-	e.groessenAuswerten(gtx) // ebenso die Größentafel (ADR-0059 Nachtrag 6)
+	e.groessenAuswerten(gtx)   // ebenso die Größentafel (ADR-0059 Nachtrag 6)
+	e.druckTafelAuswerten(gtx) // und die Drucktafel (ADR-0057 Nachtrag 2)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
 	e.feldTasten(gtx)             // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
@@ -1759,6 +1761,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.zeichneHilfe(gtx)
 	e.zeichneEinstellungen(gtx)
 	e.zeichneGroessen(gtx)
+	e.zeichneDruckTafel(gtx)
 	e.zeichneMenue(gtx)     // über allem, unter dem Titel des offenen Menüs
 	e.zeichneFeldWache(gtx) // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }
