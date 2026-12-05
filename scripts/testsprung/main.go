@@ -44,9 +44,10 @@ type sprung struct {
 type ergebnis struct {
 	bestanden, gescheitert int
 	sprünge                []sprung
-	fehlerAusgabe          []string // Ausgabe gescheiterter Tests und Pakete, in Reihenfolge
-	ungenutzt              []string // erlaubte Sprünge, die nicht vorkamen
-	ohneEnde               []string // gestartete Pakete ohne pass/fail/skip: der Lauf wurde abgeschnitten
+	fehlerAusgabe          []string     // Ausgabe gescheiterter Tests und Pakete, in Reihenfolge
+	fehlschlaege           []fehlschlag // gescheiterte Tests mit ihrer Ausgabe, für die Annotationen der CI
+	ungenutzt              []string     // erlaubte Sprünge, die nicht vorkamen
+	ohneEnde               []string     // gestartete Pakete ohne pass/fail/skip: der Lauf wurde abgeschnitten
 	ereignisse             int
 }
 
@@ -135,6 +136,7 @@ func werte(r io.Reader, erlaubt map[schluessel]bool) (ergebnis, error) {
 		case "fail":
 			if e.Test != "" {
 				erg.gescheitert++
+				erg.fehlschlaege = append(erg.fehlschlaege, fehlschlag{paket: e.Package, test: e.Test, text: strings.Join(ausgabe[k], "")})
 			}
 			erg.fehlerAusgabe = append(erg.fehlerAusgabe, ausgabe[k]...)
 			delete(ausgabe, k)
@@ -204,6 +206,50 @@ func bericht(w io.Writer, erg ergebnis) bool {
 	return ok
 }
 
+// fehlschlag ist ein gescheiterter Test mit seiner Ausgabe.
+type fehlschlag struct {
+	paket, test, text string
+}
+
+// annotationGrenze begrenzt den Text einer Annotation (GitHub kürzt lange Meldungen ohnehin).
+const annotationGrenze = 2000
+
+// annotationen schreibt je gescheitertem Test, unerlaubtem Sprung und abgeschnittenem Paket eine Fehler-Annotation
+// für GitHub Actions (`::error title=…::…`). Annotationen sind über die öffentliche API ohne Anmeldung lesbar, das
+// Protokoll des Jobs nicht (F-1489): So lässt sich ein Fehlschlag, der nur im Runner auftritt, von außen lesen.
+func annotationen(w io.Writer, erg ergebnis) {
+	melde := func(titel, text string) {
+		if len(text) > annotationGrenze {
+			text = text[:annotationGrenze] + " …"
+		}
+		fmt.Fprintf(w, "::error title=%s::%s\n", annotationWert(titel), annotationWert(text))
+	}
+	for _, f := range erg.fehlschlaege {
+		melde("FAIL "+f.test, f.paket+"\n"+f.text)
+	}
+	for _, sp := range erg.sprünge {
+		if !sp.erlaubt {
+			melde("SKIP unerlaubt "+sp.test, sp.paket+": "+sp.grund)
+		}
+	}
+	for _, p := range erg.ohneEnde {
+		melde("Paket ohne Ende", p)
+	}
+	if erg.gescheitert == 0 && len(erg.fehlerAusgabe) > 0 {
+		melde("Ausgabe außerhalb der Tests", strings.Join(erg.fehlerAusgabe, ""))
+	}
+}
+
+// annotationWert maskiert %, CR, LF und (im Titel) Doppelpunkt und Komma, wie GitHub Actions es für Workflow-Befehle
+// verlangt.
+func annotationWert(s string) string {
+	s = strings.ReplaceAll(s, "%", "%25")
+	s = strings.ReplaceAll(s, "\r", "%0D")
+	s = strings.ReplaceAll(s, "\n", "%0A")
+	s = strings.ReplaceAll(s, ":", "%3A")
+	return strings.ReplaceAll(s, ",", "%2C")
+}
+
 func main() {
 	pfad := flag.String("erlaubt", "", "Datei mit den erlaubten Sprüngen")
 	flag.Parse()
@@ -225,6 +271,9 @@ func main() {
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "testsprung:", err)
 		os.Exit(2)
+	}
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		annotationen(os.Stdout, erg)
 	}
 	if !bericht(os.Stdout, erg) {
 		os.Exit(1)

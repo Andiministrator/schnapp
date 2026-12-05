@@ -117,3 +117,29 @@ func TestAbgeschnittenerLaufScheitert(t *testing.T) {
 		t.Errorf("vollständiger Lauf gilt als Fehler:\n%s", text)
 	}
 }
+
+// F-1489: In GitHub Actions meldet testsprung jeden Fehlschlag als Annotation, mit Paket und Ausgabe in einer Zeile.
+func TestAnnotationenFuerFehlschlag(t *testing.T) {
+	erg, err := werte(strings.NewReader(`{"Action":"start","Package":"x/a"}
+{"Action":"run","Package":"x/a","Test":"TestRot"}
+{"Action":"output","Package":"x/a","Test":"TestRot","Output":"    a_test.go:3: 50% falsch, a: b\n"}
+{"Action":"fail","Package":"x/a","Test":"TestRot"}
+{"Action":"skip","Package":"x/a","Test":"TestWeg"}
+{"Action":"fail","Package":"x/a"}
+`), map[schluessel]bool{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b strings.Builder
+	annotationen(&b, erg)
+	zeilen := strings.Split(strings.TrimSuffix(b.String(), "\n"), "\n")
+	if len(zeilen) != 2 {
+		t.Fatalf("%d Annotationen, erwartet 2:\n%s", len(zeilen), b.String())
+	}
+	if want := "::error title=FAIL TestRot::x/a%0A    a_test.go%3A3%3A 50%25 falsch%2C a%3A b%0A"; zeilen[0] != want {
+		t.Errorf("Annotation\n%q\nerwartet\n%q", zeilen[0], want)
+	}
+	if !strings.HasPrefix(zeilen[1], "::error title=SKIP unerlaubt TestWeg::x/a%3A ") {
+		t.Errorf("Sprung-Annotation %q", zeilen[1])
+	}
+}
