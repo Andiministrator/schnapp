@@ -10,3 +10,4 @@ github.com/Andiministrator/schnapp/internal/render TestEffektMessung # Messung v
 github.com/Andiministrator/schnapp/internal/render TestDeckkraftMessung # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1473, F-1475)
 github.com/Andiministrator/schnapp/internal/document TestVieleckAufwandMessung # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1449)
 github.com/Andiministrator/schnapp/internal/portal TestUebergabeEcht # Probe von Hand gegen das Dokumenten-Portal der Sitzung, SCHNAPP_PORTAL_ECHT=Datei (ADR-0061 Nachtrag 5)
+github.com/Andiministrator/schnapp/internal/countdown TestPlaketteBilder # Sichtprobe von Hand, SCHNAPP_BILD_ORDNER (Karte #449)
