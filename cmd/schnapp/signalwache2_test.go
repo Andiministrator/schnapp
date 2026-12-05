@@ -102,7 +102,7 @@ func TestExportSignalNachSchreiben(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Mit Ausgabeskala: Auch hier nennt die Zeile die Dateigröße und die Skala (ADR-0059 Nachtrag 4, F-1237).
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
 	var a bytes.Buffer

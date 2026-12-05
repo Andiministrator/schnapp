@@ -457,6 +457,7 @@ type editor struct {
 	hilfeRoll rollZustand
 	// einst: Einstellungstafel (Menü Datei → „Settings…“, Strg+,; ADR-0034, einstellungen.go).
 	einst tafel
+	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
 
 	// Doppelklick erkennen (ADR-0021: Text bearbeiten): Zeit und Ort des letzten Drucks der linken Taste.
 	bildStand    uint64         // canvas.Sitzung.BildAenderung beim letzten bildNeu (Schwärzen ändert die Pixel)
@@ -1703,6 +1704,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.ocrAbholen()       // Suche und Texterkennung (ADR-0035), nach dem Kopieren
 	// Vor allen anderen: Klicks und Tasten der offenen Einstellungstafel (ADR-0034).
 	e.einstellungenAuswerten(gtx)
+	e.groessenAuswerten(gtx) // ebenso die Größentafel (ADR-0059 Nachtrag 6)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
 	e.feldTasten(gtx)             // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
@@ -1756,6 +1758,7 @@ func (e *editor) frame(gtx layout.Context) {
 	}
 	e.zeichneHilfe(gtx)
 	e.zeichneEinstellungen(gtx)
+	e.zeichneGroessen(gtx)
 	e.zeichneMenue(gtx)     // über allem, unter dem Titel des offenen Menüs
 	e.zeichneFeldWache(gtx) // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }
@@ -3093,7 +3096,7 @@ func (e *editor) fensterFokus(an bool) {
 // leertasteGilt meldet, ob die gehaltene Leertaste die Ansicht verschieben darf: Fokus auf der Leinwand, keine
 // Texteingabe, kein offenes Menü, keine Tafel und keine volle Ansicht der Bibliothek darüber (ADR-0039 Nachtrag 1).
 func (e *editor) leertasteGilt(gtx layout.Context) bool {
-	return gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen
+	return gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen
 }
 
 // leertastenZiele sind die Knöpfe, an denen die Leertaste wie Enter ein Menü oder eine Liste mit Fokus auf dem ersten
@@ -3112,7 +3115,7 @@ func (e *editor) leertastenZiele() []event.Tag {
 func (e *editor) tasten(gtx layout.Context) {
 	defer e.meldeAnsicht() // Enter oder Werkzeugwechsel kann einen offenen Rahmen übernommen haben (ADR-0023 Nachtrag 23)
 	e.menue.gewechselt = false
-	if e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {
+	if e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen {
 		// Ohne Fokus auf der Leinwand kämen weder Leertaste+Ziehen noch Kürzel an, bis man ins Bild klickt (F-907).
 		e.fokusHolen = false
 		gtx.Execute(key.FocusCmd{Tag: e})
@@ -3166,8 +3169,8 @@ func (e *editor) tasten(gtx layout.Context) {
 			}
 			continue
 		}
-		if e.einst.offen && !e.menue.offen {
-			continue // Einstellungstafel: ihre Tasten holt einstellungenAuswerten vorher ab, die übrigen wirken nicht (ADR-0034)
+		if e.tafelOffen() && !e.menue.offen {
+			continue // Einstellungs- bzw. Größentafel: ihre Tasten holt einstellungenAuswerten vorher ab, die übrigen wirken nicht (ADR-0034)
 		}
 		if e.bibl.offen && !e.menue.offen && !e.s.SpeichernLaeuft() {
 			// Volle Ansicht der Bibliothek (ADR-0036 Punkt 4): Ihre Tasten holt bibliothekAuswerten vorher ab. Von den
@@ -3437,10 +3440,10 @@ func (e *editor) knoepfeAuswerten(gtx layout.Context) {
 	// Speichern, wirken die folgenden nicht mehr (F-280; canvas sperrt zusätzlich).
 	// Hinter der Übersicht F1 und der Einstellungstafel wirkt kein Knopf, auch nicht per Leertaste, die Gio am Knopf mit
 	// Fokus selbst bedient (F-1321, F-257).
-	an := func() bool { return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen }
+	an := func() bool { return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() }
 	e.werkzeugleisteAuswerten(gtx, an) // Gruppen, Varianten, ausgeklappte Zeilen (ADR-0031 Nachtrag 19)
 	// Vorschau der Farbe bei eingeklappter Leiste (ADR-0031 Nachtrag 17 Punkt 8): zeigt den Abschnitt Farbe.
-	if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {
+	if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.tafelOffen() {
 		e.farbKnopfGeklickt(gtx)
 	}
 }

@@ -150,36 +150,36 @@
     "name": "MU22 leertasteGilt ohne Menü (K5)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen"
+    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen"
   },
   {
     "name": "MU23 leertasteGilt ohne Übersicht (K6)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.einst.offen && !e.bibl.offen"
+    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.tafelOffen() && !e.bibl.offen"
   },
   {
     "name": "MU24 leertasteGilt ohne Tafel (K7)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
+    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
     "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.bibl.offen"
   },
   {
     "name": "MU25 leertasteGilt ohne Bibliothek (K7)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen"
+    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen()"
   },
   {
     "name": "MU26 leertasteGilt ohne Texteingabe (K8)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "\treturn gtx.Focused(e) && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen"
+    "alt": "\treturn gtx.Focused(e) && !e.s.TextLaeuft() && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "\treturn gtx.Focused(e) && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen"
   },
   {
     "name": "MU27 Fensterfokus lässt nicht los (K9)",
@@ -269,22 +269,22 @@
     "name": "MU39 Fokus holen hinter dem Menü (N2)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {",
-    "neu": "\tif e.fokusHolen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {"
+    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen {",
+    "neu": "\tif e.fokusHolen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen {"
   },
   {
     "name": "MU40 Fokus holen hinter der Tafel (N3)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {",
+    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen {",
     "neu": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.bibl.offen {"
   },
   {
     "name": "MU41 Fokus holen hinter der Bibliothek (N4)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen {",
-    "neu": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.einst.offen {"
+    "alt": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen {",
+    "neu": "\tif e.fokusHolen && !e.menue.offen && !e.hilfeOffen && !e.tafelOffen() {"
   },
   {
     "name": "MU42 Leinwand nimmt der Leiste den Fokus (F-912)",

@@ -58,7 +58,7 @@ type angabenSetzen struct {
 	altSt, neuSt []Streifen
 	altK, neuK   Kante
 	altL, neuL   color.NRGBA
-	altS, neuS   int
+	altS, neuS   Skala
 	altE, neuE   Bildeffekte
 }
 
@@ -85,7 +85,7 @@ func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 // Nachtrag 6, die Leinwandfarbe seit ADR-0059 Punkt 6, die Skala seit ADR-0059 Nachtrag 3, die Effekte seit ADR-0060).
 // Die Objekte bekommen neue Kennungen; es gelten dieselben Grenzen wie bei Hinzufuegen, SetzeZuschnitt, SetzeStreifen,
 // SetzeKante, SetzeSkala und SetzeBildeffekte.
-func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala int,
+func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala Skala,
 	e Bildeffekte) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
@@ -128,7 +128,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		altSt: append([]Streifen(nil), d.streifen...), neuSt: st,
 		altK: d.kante, neuK: k,
 		altL: d.leinwand, neuL: leinwandNorm(l),
-		altS: d.skala, neuS: skalaNorm(skala),
+		altS: d.skala, neuS: skala,
 		altE: d.effekte, neuE: e.norm(),
 	})
 	return nil

@@ -12,6 +12,7 @@ import (
 	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
 
@@ -187,16 +188,15 @@ func TestZuschneidenVariantenMitHandlungen(t *testing.T) {
 	if !l.e.menue.offen || l.e.menue.welches != listeBildgroesse {
 		t.Fatalf("Image size …: offen %v, Liste %d", l.e.menue.offen, l.e.menue.welches)
 	}
-	var akt []aktion
-	for _, en := range l.e.menueEintraege() {
-		akt = append(akt, en.akt)
+	// ADR-0059 Nachtrag 6 Punkt 6: Original, die gängigen Größen, der Dialog.
+	en = l.e.menueEintraege()
+	if len(en) != 2+len(canvas.GaengigeGroessen) || en[0].akt != aktOriginalgroesse ||
+		en[len(en)-1].akt != aktBildgroesse {
+		t.Errorf("Bildgröße %+v", en)
 	}
-	if !slices.Equal(akt, []aktion{aktKleiner, aktGroesser, aktOriginalgroesse}) {
-		t.Errorf("Bildgröße %v", akt)
-	}
-	l.listenKlick(t, func(en menueEintrag) bool { return en.akt == aktKleiner })
-	if l.e.s.D.Skala() >= 100 {
-		t.Errorf("Skala nach „Scale down“: %d", l.e.s.D.Skala())
+	l.listenKlick(t, func(en menueEintrag) bool { return en.text == "50%" })
+	if l.e.s.D.Skala() != document.SkalaProzent(50) {
+		t.Errorf("Skala nach „50%%“: %v", l.e.s.D.Skala())
 	}
 }
 

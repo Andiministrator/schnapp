@@ -27,9 +27,10 @@ import (
 // Nachtrag 3), 8 nur mit Bildeffekten (ADR-0060), 10 nur mit einem Rand an einem Objekt (ADR-0021 Nachtrag 31,
 // versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go), 12
 // nur mit einer Freihand-Fläche (ADR-0063 Nachtrag 4, versionFlaeche in flaeche.go), 13 nur mit einem
-// Vieleck (ADR-0065 Punkt 6, versionVieleck in vieleck.go);
+// Vieleck (ADR-0065 Punkt 6, versionVieleck in vieleck.go), 14 nur mit einer Ausgabeskala mit Nachkommastellen (ADR-0059
+// Nachtrag 6, versionSkalaGenau);
 // die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 13
+const FormatVersion = 14
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -60,6 +61,8 @@ const (
 	versionSkala       = 7
 	versionEffekte     = 8
 	versionUmbruch     = 9
+	// versionSkalaGenau ist die erste, in der s:skala Nachkommastellen tragen darf (ADR-0059 Nachtrag 6 Punkt 3).
+	versionSkalaGenau = 14
 )
 
 // dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand oder
@@ -70,8 +73,11 @@ func dokumentVersion(d *document.Dokument) int {
 	if d.HatRand() || d.Leinwand().A > 0 { // die Farbe gehört zum Inhalt, auch ohne Rand (F-1223)
 		v = max(v, versionLeinwand)
 	}
-	if d.Skala() != 100 {
+	if sk := d.Skala(); !sk.Eins() {
 		v = max(v, versionSkala)
+		if _, ganz := sk.Ganz(); !ganz { // Nachkommastellen: Version 14 (ADR-0059 Nachtrag 6 Punkt 3)
+			v = max(v, versionSkalaGenau)
+		}
 	}
 	if !d.BildeffekteOhneZug().Leer() { // ein laufender Zug zählt nicht (ADR-0060 Nachtrag 7 Punkt 4)
 		v = max(v, versionEffekte)
@@ -798,8 +804,8 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	if l := d.Leinwand(); l.A > 0 {     // auch ohne Rand: ein späterer Rand bekommt sie (ADR-0059 Nachtrag 1, F-1223)
 		s.attr("s:leinwand", fmt.Sprintf("#%02x%02x%02x%02x", l.R, l.G, l.B, l.A))
 	}
-	if p := d.Skala(); p != 100 { // Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 6)
-		s.attr("s:skala", strconv.Itoa(p))
+	if p := d.Skala(); !p.Eins() { // Ausgabeskala (ADR-0059 Nachtrag 3 Punkt 6, Nachtrag 6 Punkt 3)
+		s.attr("s:skala", p.Text())
 	}
 	s.bildeffekte(d.BildeffekteOhneZug()) // ADR-0060 Punkt 8; ein laufender Zug zählt nicht (Nachtrag 7 Punkt 4)
 	s.WriteString(`>`)
@@ -831,7 +837,7 @@ type inhalt struct {
 	streifen      []document.Streifen
 	kante         document.Kante       // s:kante; fehlt es oder ist es unbekannt, KanteZacken (ADR-0023 Nachtrag 6)
 	leinwand      color.NRGBA          // s:leinwand ab Version 6; fehlt es oder ist es ungültig, durchsichtig (ADR-0059)
-	skala         int                  // s:skala ab Version 7; fehlt es oder ist es ungültig, 0 = 100 % (ADR-0059 Nachtrag 3)
+	skala         document.Skala       // s:skala ab Version 7; fehlt es oder ist es ungültig, 100 % (ADR-0059 Nachtrag 3)
 	effekte       document.Bildeffekte // s:rahmen, s:ecken, s:bildschatten ab Version 8; ungültig: nicht gesetzt (ADR-0060)
 	objekte       []document.Objekt
 	meta          Metadaten
@@ -1278,8 +1284,9 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 					in.leinwand, _ = farbeAusText(l.a["leinwand"])
 				}
 				// Ausgabeskala ist ebenso Darstellung (ADR-0059 Nachtrag 3 Punkt 6): fehlt sie, ist sie ungültig oder
-				// steht sie in einer älteren Version, gilt 100 %.
-				if p, ok := parseGanz(l.a["skala"]); ok && version >= versionSkala && document.SkalaGueltig(p) {
+				// steht sie in einer älteren Version, gilt 100 %. Nachkommastellen erst ab Version 14 (Nachtrag 6 Punkt 3).
+				if p, ok := document.SkalaAusText(l.a["skala"], version < versionSkalaGenau); ok &&
+					version >= versionSkala && p.Gueltig() {
 					in.skala = p
 				}
 				// Bildeffekte sind ebenso Darstellung (ADR-0060 Punkt 8).

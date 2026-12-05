@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 13**
+**Format version: 14**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -145,7 +145,7 @@ Root element `svg`:
 
 | Attribute | Value | Required |
 |---|---|---|
-| `s:format` | format version, a decimal integer; this document describes `1` to `13` (version `13` only adds the object type `vieleck`, 8.13; version `12` only adds the attribute `s:flaeche` of the freehand stroke, 8.9; version `11` only adds the attribute `s:drehung` of box, text, step number and stamp, 8.12; version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
+| `s:format` | format version, a decimal integer; this document describes `1` to `14` (version `14` only allows decimals in `s:skala`, 7.5; version `13` only adds the object type `vieleck`, 8.13; version `12` only adds the attribute `s:flaeche` of the freehand stroke, 8.9; version `11` only adds the attribute `s:drehung` of box, text, step number and stamp, 8.12; version `10` only adds the attribute `s:rand` of arrow, freehand stroke, text and step number, 8.11; version `9` only gives `s:umbruch` of the text its effect, 8.3; version `8` only adds the attributes `s:rahmen`, `s:ecken` and `s:bildschatten` of `s:ansicht`, 7.6; version `7` only adds the attribute `s:skala` of `s:ansicht`, 7.5; version `6` only allows a crop beyond the original, 7.1, and adds the attribute `s:leinwand` of `s:ansicht`; version `5` only adds the attribute `s:aussen` of the box, 8.2; version `4` only adds the object type `stempel`, 8.10; version `3` only adds the object type `freihand`, 8.9; version `2` only adds the object type `lupe`, 8.7, the attribute `s:spitze` of the text, 8.3, the attributes `s:ende`/`s:anfang` of the arrow, 8.1, the attribute `s:strichart` of arrow, box and magnifier, 8.8, the layer attributes `s:schatten`, `s:gruppe` and `s:mischung`, 8.5, and the attribute `s:form` of box, magnifier and text, 8.2, 8.7 and 8.3; writers use the lowest version that carries the content, section 12) | MUST |
 | `width`, `height` | size of the original in pixels, plain decimal integers without unit | MUST |
 | `viewBox` | `0 0 <width> <height>` | writer MUST, reader ignores |
 | `xmlns`, `xmlns:s` | the namespaces above | writer MUST |
@@ -203,7 +203,7 @@ The *view* is what the visible image shows. It is derived from the original in t
 | `s:zuschnitt` | rectangle `x0 y0 x1 y1` of the original that stays visible. The whole image is `0 0 <width> <height>`. From format version 6 it may reach beyond the original (a *margin*, 7.4). |
 | `s:kante` | style of the edge drawn at every squeeze seam (7.2): `tear` (torn paper), `wave` or `zigzag`. Writers SHOULD emit it; files without it remain valid version-1 files, and readers treat a missing value as `zigzag`. |
 | `s:leinwand` | OPTIONAL, format version 6 and later: colour (5.2) of the margin (7.4). Missing, invalid or in a file below version 6: transparent. Writers emit it if the colour is not fully transparent, also without a margin (a later margin takes it) |
-| `s:skala` | OPTIONAL, format version 7 and later: output scale in percent (7.5), an integer from `min_scale` to `max_scale`. Missing, not an integer, out of range or in a file below version 7: `100`. Writers emit it only if it is not `100` |
+| `s:skala` | OPTIONAL, format version 7 and later: output scale in percent (7.5), from `min_scale` to `max_scale`: an integer, from format version 14 on also a decimal number with a point and 1 to 4 digits after it (`62.5`, `66.65`), no sign, no exponent. Missing, malformed, out of range, a decimal in a file below version 14 or any value below version 7: `100`. Writers emit it only if it is not `100`, without trailing zeros |
 | `s:rahmen` | OPTIONAL, format version 8 and later: image border (7.6), `WIDTH COLOUR` — an integer from 1 to `max_border` and a colour (5.2). Missing, invalid or in a file below version 8: no border |
 | `s:ecken` | OPTIONAL, format version 8 and later: corner radius of the image outline (7.6), an integer from 1 to `max_corner_radius`. Missing, invalid or in a file below version 8: square corners |
 | `s:bildschatten` | OPTIONAL, format version 8 and later: drop shadow of the image (7.6), `ANGLE LENGTH SOFTNESS COLOUR` as `s:schatten` (8.5). Missing, invalid or in a file below version 8: no shadow |
@@ -269,15 +269,18 @@ one row of the original visible (a view of margin only is invalid). Example: `te
 ### 7.5 Output scale (format version 7)
 
 `s:skala` sets the size of every picture of the document given to the outside (visible image, exports, clipboard,
-print) as a percentage of the view, without changing the view or any coordinate: output width = `floor((view width x
-s:skala + 50) / 100)` (halves round up), output height likewise, each at least 1. With image effects (7.6) the
+print) as a percentage of the view, without changing the view or any coordinate. With `m` = `s:skala` x 10000 (an
+integer, the scale in millionths): output width = `floor((view width x m + 500000) / 1000000)` (halves round up; for
+an integer percentage the same as `floor((view width x s:skala + 50) / 100)`), output height likewise, each at least 1.
+Decimals (format version 14) let a writer hit an exact pixel width (informative: Schnapp stores the value with the
+fewest decimals that gives the width asked for, 62.5 for 40 of 64 pixels). With image effects (7.6) the
 effect size takes the place of the view size, and the limits below also apply at `100`.
 If that exceeds `max_side` or `max_pixels`, the output is
 reduced to the largest size within the limits with the same aspect ratio (the attribute stays as stored). The scale is
 presentation: an invalid value is not damage. The resampling filter is not part of the format (informative: Schnapp
 repeats pixels for integer enlargement and uses Catmull-Rom otherwise). An SVG export keeps the `viewBox` in view
 pixels (with image effects shifted and enlarged to the effect rectangle, 7.6) and sets `width`/`height` to the output
-size. Example: `testdata/format/scale`.
+size. Examples: `testdata/format/scale`, `testdata/format/scale-exact` (decimals).
 
 ### 7.6 Image effects (format version 8)
 
@@ -839,7 +842,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 13 | highest value of `s:format` read and written by this version (`13` only with a `vieleck`, 8.13; `12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 14 | highest value of `s:format` read and written by this version (`14` only with an `s:skala` with decimals, 7.5; `13` only with a `vieleck`, 8.13; `12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -907,7 +910,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="13"` if and only if the document contains a
+7. Write the lowest format version that carries the content: `s:format="14"` if and only if `s:skala` has decimals
+   (7.5); otherwise `s:format="13"` if and only if the document contains a
    `vieleck` (8.13); otherwise `s:format="12"` if and only if a `freihand` carries
    `s:flaeche="true"` (8.9); otherwise `s:format="11"` if and only if an object carries
    `s:drehung` other than `0` (8.12); otherwise `s:format="10"` if and only if an object carries
@@ -972,6 +976,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
+| `scale-exact` | format version 14: output scale 62.5 % (`s:skala` with a decimal, 7.5) for an output 40 pixels wide, the visible image is 40 x 30 pixels; one box |
 | `border` | format version 10: a curved arrow with a white outline of automatic width, a dashed line with a translucent black outline 3 pixels wide, a text label with a yellow outline and a step number with a dark outline (`s:rand`, 8.11) |
 | `polygon` | format version 13: a red polygon with a translucent blue fill and a sharp corner that is bevelled, and a dotted outline without fill (`vieleck`, 8.13) |
 | `freehand-area` | format version 12: a white closed area drawn as a lasso cover (`s:flaeche="true"`, 8.9) over a blue freehand stroke |

@@ -12,38 +12,38 @@ import (
 // ein Fehler; Abzug trägt die Skala mit.
 func TestSetzeSkala(t *testing.T) {
 	d := neu(t, 40, 30)
-	if d.Skala() != 100 || d.AusgabeGroesse() != image.Pt(40, 30) {
+	if d.Skala() != SkalaProzent(100) || d.AusgabeGroesse() != image.Pt(40, 30) {
 		t.Fatalf("Nullwert %d %v", d.Skala(), d.AusgabeGroesse())
 	}
 	for _, p := range []int{9, 401, -50} {
-		if err := d.SetzeSkala(p); err == nil {
+		if err := d.SetzeSkala(SkalaProzent(p)); err == nil {
 			t.Errorf("Skala %d angenommen", p)
 		}
 	}
 	if d.KannRueckgaengig() {
 		t.Fatal("abgelehnte Skala ist ein Schritt")
 	}
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
-	if d.Skala() != 50 || d.AusgabeGroesse() != image.Pt(20, 15) {
+	if d.Skala() != SkalaProzent(50) || d.AusgabeGroesse() != image.Pt(20, 15) {
 		t.Errorf("50 %%: %d %v", d.Skala(), d.AusgabeGroesse())
 	}
 	stand := d.Stand()
-	if err := d.SetzeSkala(50); err != nil || d.Stand() != stand {
+	if err := d.SetzeSkala(SkalaProzent(50)); err != nil || d.Stand() != stand {
 		t.Errorf("gleiche Skala ist ein Schritt: %v", err)
 	}
 	a, err := d.Abzug()
-	if err != nil || a.Skala() != 50 {
+	if err != nil || a.Skala() != SkalaProzent(50) {
 		t.Errorf("Abzug %v %v", a, err)
 	}
-	if err := d.Rueckgaengig(); err != nil || d.Skala() != 100 {
+	if err := d.Rueckgaengig(); err != nil || d.Skala() != SkalaProzent(100) {
 		t.Errorf("Rückgängig: %d %v", d.Skala(), err)
 	}
-	if err := d.Wiederholen(); err != nil || d.Skala() != 50 {
+	if err := d.Wiederholen(); err != nil || d.Skala() != SkalaProzent(50) {
 		t.Errorf("Wiederholen: %d %v", d.Skala(), err)
 	}
-	if err := d.SetzeSkala(100); err != nil || d.skala != 0 {
+	if err := d.SetzeSkala(SkalaProzent(100)); err != nil || !d.skala.Eins() {
 		t.Errorf("100 %% nicht als Nullwert: %d %v", d.skala, err)
 	}
 	// Während eines Zugs nicht.
@@ -53,7 +53,7 @@ func TestSetzeSkala(t *testing.T) {
 	if err := d.BeginneZug(d.Objekte()[0].Kennung()); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(25); !errors.Is(err, ErrZugLaeuft) {
+	if err := d.SetzeSkala(SkalaProzent(25)); !errors.Is(err, ErrZugLaeuft) {
 		t.Errorf("im Zug: %v", err)
 	}
 }
@@ -77,13 +77,13 @@ func TestAusgabeGroesseVon(t *testing.T) {
 		{image.Pt(50, 50), 29, image.Pt(15, 15)}, // 14,5: Halbe aufwärts, ganzzahlig (F-1233)
 		{image.Pt(150, 2), 33, image.Pt(50, 1)},  // 49,5 → 50; 0,66 → 1
 	} {
-		if got := AusgabeGroesseVon(f.g, f.p); got != f.soll {
+		if got := AusgabeGroesseVon(f.g, SkalaProzent(f.p)); got != f.soll {
 			t.Errorf("%v · %d %% = %v, erwartet %v", f.g, f.p, got, f.soll)
 		}
 	}
 	// Über MaxPixel: auf die Grenze, Seitenverhältnis bleibt (ungefähr).
 	g := image.Pt(16000, 9000)
-	a := AusgabeGroesseVon(g, 400)
+	a := AusgabeGroesseVon(g, SkalaProzent(400))
 	if a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y > MaxPixel {
 		t.Errorf("über den Grenzen: %v", a)
 	}
@@ -98,14 +98,14 @@ func TestAusgabeGroesseVon(t *testing.T) {
 		g image.Point
 		p int
 	}{{image.Pt(24879, 10577), 101}, {image.Pt(8471, 31063), 101}} {
-		if a := AusgabeGroesseVon(f.g, f.p); a.X*a.Y > MaxPixel || a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y < MaxPixel*99/100 {
+		if a := AusgabeGroesseVon(f.g, SkalaProzent(f.p)); a.X*a.Y > MaxPixel || a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y < MaxPixel*99/100 {
 			t.Errorf("%v · %d %%: %v (Fläche %d)", f.g, f.p, a, a.X*a.Y)
 		}
 	}
 	// Alle Skalen und viele Größen: nie über den Grenzen, mindestens 1 Pixel.
 	for p := MinSkala; p <= MaxSkala; p += 7 {
 		for _, g := range []image.Point{{1, 1}, {7, 3}, {1920, 1080}, {MaxSeite, 1}, {MaxSeite, MaxPixel / MaxSeite}} {
-			a := AusgabeGroesseVon(g, p)
+			a := AusgabeGroesseVon(g, SkalaProzent(p))
 			if a.X < 1 || a.Y < 1 || a.X > MaxSeite || a.Y > MaxSeite || a.X*a.Y > MaxPixel {
 				t.Errorf("%v · %d %%: %v", g, p, a)
 			}
@@ -119,7 +119,7 @@ func TestAusgabeFaktor(t *testing.T) {
 	if d.AusgabeFaktor() != 1 {
 		t.Errorf("100 %%: %v", d.AusgabeFaktor())
 	}
-	if err := d.SetzeSkala(25); err != nil {
+	if err := d.SetzeSkala(SkalaProzent(25)); err != nil {
 		t.Fatal(err)
 	}
 	if d.AusgabeFaktor() != 0.25 {
@@ -130,13 +130,13 @@ func TestAusgabeFaktor(t *testing.T) {
 // SetzeAngaben setzt die Skala, prüft sie und nimmt sie mit Rückgängig zurück (Rettungskopie).
 func TestSetzeAngabenSkala(t *testing.T) {
 	d := neu(t, 40, 30)
-	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 500, Bildeffekte{}); err == nil {
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), SkalaProzent(500), Bildeffekte{}); err == nil {
 		t.Error("Skala 500 angenommen")
 	}
-	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), 67, Bildeffekte{}); err != nil || d.Skala() != 67 {
+	if err := d.SetzeAngaben(nil, d.Zuschnitt(), nil, d.Kante(), d.Leinwand(), SkalaProzent(67), Bildeffekte{}); err != nil || d.Skala() != SkalaProzent(67) {
 		t.Fatalf("Skala %d, %v", d.Skala(), err)
 	}
-	if err := d.Rueckgaengig(); err != nil || d.Skala() != 100 {
+	if err := d.Rueckgaengig(); err != nil || d.Skala() != SkalaProzent(100) {
 		t.Errorf("Rückgängig: %d %v", d.Skala(), err)
 	}
 }

@@ -19,7 +19,7 @@ type Angaben struct {
 	Streifen  []document.Streifen
 	Kante     document.Kante       // fehlt s:kante (ältere Rettungskopie), KanteZacken wie beim Laden einer Arbeitsdatei
 	Leinwand  color.NRGBA          // Farbe des Rands (ADR-0059); fehlt s:leinwand, durchsichtig
-	Skala     int                  // Ausgabeskala in Prozent (ADR-0059 Nachtrag 3); fehlt s:skala, 0 = 100 %
+	Skala     document.Skala       // Ausgabeskala (ADR-0059 Nachtrag 3 und 6); fehlt s:skala, 100 %
 	Effekte   document.Bildeffekte // Bildeffekte (ADR-0060); fehlen die Attribute, keine
 	Objekte   []document.Objekt
 }

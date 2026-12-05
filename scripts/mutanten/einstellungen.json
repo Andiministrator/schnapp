@@ -3,8 +3,8 @@
     "name": "S1 Tasten wirken hinter der Tafel (ADR-0034 Punkt 4)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif e.einst.offen && !e.menue.offen {\n\t\t\tcontinue",
-    "neu": "\t\tif false && e.einst.offen && !e.menue.offen {\n\t\t\tcontinue"
+    "alt": "\t\tif e.tafelOffen() && !e.menue.offen {\n\t\t\tcontinue",
+    "neu": "\t\tif false && e.tafelOffen() && !e.menue.offen {\n\t\t\tcontinue"
   },
   {
     "name": "S2 Tab bewegt den Fokus nicht",

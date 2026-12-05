@@ -27,7 +27,7 @@ func TestSetzeAngabenEinSchritt(t *testing.T) {
 	}
 	z := image.Rect(2, 3, 45, 38)
 	st := []Streifen{{Von: 10, Bis: 15}}
-	if err := d.SetzeAngaben(neu, z, st, KanteWelle, color.NRGBA{}, 0, Bildeffekte{}); err != nil {
+	if err := d.SetzeAngaben(neu, z, st, KanteWelle, color.NRGBA{}, Skala{}, Bildeffekte{}); err != nil {
 		t.Fatal(err)
 	}
 	o := d.Objekte()
@@ -54,25 +54,27 @@ func TestSetzeAngabenGrenzen(t *testing.T) {
 	ganz := image.Rect(0, 0, 50, 40)
 	faelle := map[string]func() error{
 		"Zuschnitt außerhalb": func() error {
-			return d.SetzeAngaben(nil, image.Rect(60, 0, 70, 40), nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{})
+			return d.SetzeAngaben(nil, image.Rect(60, 0, 70, 40), nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{})
 		},
 		"Streifen ungültig": func() error {
-			return d.SetzeAngaben(nil, ganz, []Streifen{{Von: 30, Bis: 10}}, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{})
+			return d.SetzeAngaben(nil, ganz, []Streifen{{Von: 30, Bis: 10}}, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{})
 		},
 		"Objekt ungültig": func() error {
-			return d.SetzeAngaben([]Objekt{Text{Ort: Pt(math.NaN(), 1), Inhalt: "a", Schriftgrad: 10}}, ganz, nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{})
+			return d.SetzeAngaben([]Objekt{Text{Ort: Pt(math.NaN(), 1), Inhalt: "a", Schriftgrad: 10}}, ganz, nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{})
 		},
 		"nil": func() error {
-			return d.SetzeAngaben([]Objekt{nil}, ganz, nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{})
+			return d.SetzeAngaben([]Objekt{nil}, ganz, nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{})
 		},
-		"Kante unbekannt": func() error { return d.SetzeAngaben(nil, ganz, nil, Kante(7), color.NRGBA{}, 0, Bildeffekte{}) },
+		"Kante unbekannt": func() error {
+			return d.SetzeAngaben(nil, ganz, nil, Kante(7), color.NRGBA{}, Skala{}, Bildeffekte{})
+		},
 		"zu viele": func() error {
 			// Gültige Objekte, sonst griffe schon die Prüfung auf nil (F-385, D3).
 			viele := make([]Objekt, MaxObjekte+1)
 			for i := range viele {
 				viele[i] = Text{Ort: Pt(2, 20), Inhalt: "z", Schriftgrad: 10}
 			}
-			return d.SetzeAngaben(viele, ganz, nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{})
+			return d.SetzeAngaben(viele, ganz, nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{})
 		},
 	}
 	for name, f := range faelle {
@@ -86,7 +88,7 @@ func TestSetzeAngabenGrenzen(t *testing.T) {
 	if _, err := d.BeginneNeuenZug(Text{Ort: Pt(2, 20), Inhalt: "z", Schriftgrad: 10}); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeAngaben(nil, ganz, nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{}); !errors.Is(err, ErrZugLaeuft) {
+	if err := d.SetzeAngaben(nil, ganz, nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{}); !errors.Is(err, ErrZugLaeuft) {
 		t.Errorf("während eines Zugs: %v", err)
 	}
 }

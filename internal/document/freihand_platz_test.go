@@ -93,10 +93,10 @@ func TestFreihandGesamtgrenzeBeimHinzufuegen(t *testing.T) {
 
 	// SetzeAngaben (Rettungskopie) und PruefeInhalt prüfen die Summe.
 	os := slices.Repeat([]Objekt{vollerStrich(MaxFreihandPunkte)}, MaxFreihandGesamt/MaxFreihandPunkte)
-	if err := d.SetzeAngaben(os, image.Rect(0, 0, 200, 100), nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{}); err != nil {
+	if err := d.SetzeAngaben(os, image.Rect(0, 0, 200, 100), nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{}); err != nil {
 		t.Errorf("SetzeAngaben genau an der Grenze: %v", err)
 	}
-	if err := d.SetzeAngaben(append(os, vollerStrich(2)), image.Rect(0, 0, 200, 100), nil, KanteAbriss, color.NRGBA{}, 0, Bildeffekte{}); !voll(err) {
+	if err := d.SetzeAngaben(append(os, vollerStrich(2)), image.Rect(0, 0, 200, 100), nil, KanteAbriss, color.NRGBA{}, Skala{}, Bildeffekte{}); !voll(err) {
 		t.Errorf("SetzeAngaben über der Grenze: %v", err)
 	}
 	if _, err := PruefeInhalt(image.Pt(200, 100), image.Rect(0, 0, 200, 100), nil, append(os, vollerStrich(2))); !voll(err) {

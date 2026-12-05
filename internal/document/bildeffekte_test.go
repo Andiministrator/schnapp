@@ -121,20 +121,20 @@ func TestEffektRahmen(t *testing.T) {
 	if d.AusgabeGroesse() != d.EffektGroesse() || d.AusgabeFaktor() != 1 {
 		t.Errorf("Ausgabe %v, Faktor %v", d.AusgabeGroesse(), d.AusgabeFaktor())
 	}
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
-	if a := d.AusgabeGroesse(); a != AusgabeGroesseVon(d.EffektGroesse(), 50) {
+	if a := d.AusgabeGroesse(); a != AusgabeGroesseVon(d.EffektGroesse(), SkalaProzent(50)) {
 		t.Errorf("mit Skala %v", a)
 	}
 }
 
 // ADR-0060 Punkt 4: Die Grenzen gelten auch bei 100 %, wenn Effekte die Ansicht darüber heben.
 func TestAusgabeGroesseBegrenztBeiHundert(t *testing.T) {
-	if a := AusgabeGroesseVon(image.Pt(MaxSeite+10, 100), 100); a.X > MaxSeite {
+	if a := AusgabeGroesseVon(image.Pt(MaxSeite+10, 100), SkalaProzent(100)); a.X > MaxSeite {
 		t.Errorf("über MaxSeite: %v", a)
 	}
-	if a := AusgabeGroesseVon(image.Pt(200, 100), 100); a != image.Pt(200, 100) {
+	if a := AusgabeGroesseVon(image.Pt(200, 100), SkalaProzent(100)); a != image.Pt(200, 100) {
 		t.Errorf("unverändert erwartet: %v", a)
 	}
 }
@@ -196,7 +196,7 @@ func TestBildeffekteAbzugUndAngaben(t *testing.T) {
 		t.Fatalf("Abzug %+v, %v", a.Bildeffekte(), err)
 	}
 	e := effektDok(t)
-	if err := e.SetzeAngaben(nil, e.Zuschnitt(), nil, e.Kante(), color.NRGBA{}, 0, testEffekte); err != nil {
+	if err := e.SetzeAngaben(nil, e.Zuschnitt(), nil, e.Kante(), color.NRGBA{}, Skala{}, testEffekte); err != nil {
 		t.Fatal(err)
 	}
 	if e.Bildeffekte() != testEffekte {
@@ -205,7 +205,7 @@ func TestBildeffekteAbzugUndAngaben(t *testing.T) {
 	if err := e.Rueckgaengig(); err != nil || !e.Bildeffekte().Leer() {
 		t.Errorf("Rückgängig %+v, %v", e.Bildeffekte(), err)
 	}
-	if err := e.SetzeAngaben(nil, e.Zuschnitt(), nil, e.Kante(), color.NRGBA{}, 0, Bildeffekte{Ecken: -1}); err == nil {
+	if err := e.SetzeAngaben(nil, e.Zuschnitt(), nil, e.Kante(), color.NRGBA{}, Skala{}, Bildeffekte{Ecken: -1}); err == nil {
 		t.Error("ungültige Effekte angenommen")
 	}
 }

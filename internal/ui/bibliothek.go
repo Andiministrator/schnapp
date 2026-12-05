@@ -861,7 +861,7 @@ func (e *editor) bibliothekAuswerten(gtx layout.Context) {
 		e.bibliothekSchliessen(&gtx)
 		return
 	}
-	if e.einst.offen || e.hilfeOffen || e.menue.offen {
+	if e.tafelOffen() || e.hilfeOffen || e.menue.offen {
 		// Tafel, Hilfe oder Menü darüber bedienen ihre Tasten selbst (einstellungenAuswerten, tasten). Das Fokusziel der
 		// Ansicht bleibt angemeldet, damit der Fokus nach dem Schließen hierher zurückkann.
 		for {

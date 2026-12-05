@@ -3,43 +3,43 @@
     "name": "SK1 Skala Nullwert 0",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "\tif d.skala == 0 {\n\t\treturn 100\n\t}\n\treturn d.skala",
-    "neu": "\treturn d.skala"
+    "alt": "\tif s.m == 0 {\n\t\treturn skalaEins\n\t}\n\treturn s.m",
+    "neu": "\treturn s.m"
   },
   {
     "name": "SK2 keine obere Grenze",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "p >= MinSkala && p <= MaxSkala",
-    "neu": "p >= MinSkala"
+    "alt": "return m >= MinSkala*skalaProzent && m <= MaxSkala*skalaProzent",
+    "neu": "return m >= MinSkala*skalaProzent"
   },
   {
     "name": "SK3 100 nicht Nullwert",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "\tif p == 100 {\n\t\treturn 0\n\t}\n\treturn p",
-    "neu": "\treturn p"
+    "alt": "\tif m == skalaEins {\n\t\treturn Skala{}\n\t}\n\treturn Skala{m: m}",
+    "neu": "\treturn Skala{m: m}"
   },
   {
     "name": "SK4 gleiche Skala ist ein Schritt",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "\tif p == d.skala {\n\t\treturn nil\n\t}\n",
+    "alt": "\tif s == d.skala {\n\t\treturn nil\n\t}\n",
     "neu": ""
   },
   {
     "name": "SK5 SetzeSkala ohne Prüfung",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "\tif err := pruefeSkala(p); err != nil {\n\t\treturn err\n\t}\n\tp = skalaNorm(p)",
-    "neu": "\tp = skalaNorm(p)"
+    "alt": "\tif err := pruefeSkala(s); err != nil {\n\t\treturn err\n\t}\n\tif s == d.skala {",
+    "neu": "\tif s == d.skala {"
   },
   {
     "name": "SK6 Ausgabe ohne Mindestpixel",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "x, y = max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
-    "neu": "x, y = (g.X*p+50)/100, (g.Y*p+50)/100"
+    "alt": "func skaliereAchse(g, m int) int { return max(1, (g*m+skalaEins/2)/skalaEins) }",
+    "neu": "func skaliereAchse(g, m int) int { return (g*m + skalaEins/2) / skalaEins }"
   },
   {
     "name": "SK7 keine Begrenzung",
@@ -80,29 +80,29 @@
     "name": "SK12 s:skala nicht geschrieben",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "if p := d.Skala(); p != 100 {",
-    "neu": "if p := d.Skala(); false && p != 100 {"
+    "alt": "if p := d.Skala(); !p.Eins() {",
+    "neu": "if p := d.Skala(); false && !p.Eins() {"
   },
   {
     "name": "SK13 Version ohne Skala",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "\tif d.Skala() != 100 {\n\t\tv = max(v, versionSkala)",
-    "neu": "\tif false {\n\t\tv = max(v, versionSkala)"
+    "alt": "\tif sk := d.Skala(); !sk.Eins() {\n\t\tv = max(v, versionSkala)",
+    "neu": "\tif sk := d.Skala(); false && !sk.Eins() {\n\t\tv = max(v, versionSkala)"
   },
   {
     "name": "SK14 Lesen ohne Versionsprüfung",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "ok && version >= versionSkala && document.SkalaGueltig(p)",
-    "neu": "ok && document.SkalaGueltig(p)"
+    "alt": "ok &&\n\t\t\t\t\tversion >= versionSkala && p.Gueltig() {",
+    "neu": "ok &&\n\t\t\t\t\tp.Gueltig() {"
   },
   {
     "name": "SK15 Lesen ohne Bereichsprüfung",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/fileformat",
-    "alt": "ok && version >= versionSkala && document.SkalaGueltig(p)",
-    "neu": "ok && version >= versionSkala"
+    "alt": "ok &&\n\t\t\t\t\tversion >= versionSkala && p.Gueltig() {",
+    "neu": "ok &&\n\t\t\t\t\tversion >= versionSkala {"
   },
   {
     "name": "SK16 Laden setzt die Skala nicht",
@@ -175,25 +175,11 @@
     "neu": "return skalierGewicht * f"
   },
   {
-    "name": "SK26 größer bleibt stehen",
+    "name": "SK28 gleiche Skala setzbar",
     "datei": "internal/canvas/skala.go",
     "paket": "./internal/canvas",
-    "alt": "if s > p {",
-    "neu": "if s >= p {"
-  },
-  {
-    "name": "SK27 kleiner bleibt stehen",
-    "datei": "internal/canvas/skala.go",
-    "paket": "./internal/canvas",
-    "alt": "if SkalaStufen[i] < p {",
-    "neu": "if SkalaStufen[i] <= p {"
-  },
-  {
-    "name": "SK28 Original immer an",
-    "datei": "internal/canvas/skala.go",
-    "paket": "./internal/canvas",
-    "alt": "return s.D.Skala() != 100\n",
-    "neu": "return true\n"
+    "alt": "return s.zug == keinZug && !s.gesperrt() && sk.Gueltig() && sk != s.D.Skala()",
+    "neu": "return s.zug == keinZug && !s.gesperrt() && sk.Gueltig()"
   },
   {
     "name": "SK29 Skaliere ungesichert vergessen",
@@ -208,13 +194,6 @@
     "paket": "./internal/canvas",
     "alt": "\tif a := s.D.AusgabeGroesse(); a != s.D.Groesse() {",
     "neu": "\tif a := s.D.AusgabeGroesse(); true {"
-  },
-  {
-    "name": "SK31 Original verkleinert",
-    "datei": "internal/ui/menue.go",
-    "paket": "./internal/ui",
-    "alt": "aktOriginalgroesse: 0}",
-    "neu": "aktOriginalgroesse: -1}"
   },
   {
     "name": "SK32 Feldtext ohne Ausgabe",
@@ -245,18 +224,18 @@
     "neu": "))"
   },
   {
-    "name": "SK36 Meldung fehlt",
+    "name": "SK36 Meldung fehlt (Original size)",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif e.s.Skaliere(dir) {\n\t\t\t\te.melde(skalaMeldung(e.s.Ausgabe()), false)\n\t\t\t}",
-    "neu": "\t\t\te.s.Skaliere(dir)"
+    "alt": "\t\t\tif e.s.SetzeSkala(document.Skala{}) {\n\t\t\t\te.melde(skalaMeldung(e.s.Ausgabe()), false)\n\t\t\t}",
+    "neu": "\t\t\te.s.SetzeSkala(document.Skala{})"
   },
   {
     "name": "SK37 KannSkalieren ohne Sperre",
     "datei": "internal/canvas/skala.go",
     "paket": "./internal/canvas",
-    "alt": "\tif s.zug != keinZug || s.gesperrt() {\n\t\treturn false\n\t}\n\tif dir == 0 {",
-    "neu": "\tif dir == 0 {"
+    "alt": "func (s *Sitzung) KannSkalieren() bool { return s.zug == keinZug && !s.gesperrt() }",
+    "neu": "func (s *Sitzung) KannSkalieren() bool { return true }"
   },
   {
     "name": "SK38 Rückgängig nimmt die Skala nicht zurück",
@@ -276,8 +255,8 @@
     "name": "SK40 Halbe abwärts (F-1233)",
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
-    "alt": "x, y = max(1, (g.X*p+50)/100), max(1, (g.Y*p+50)/100)",
-    "neu": "x, y = max(1, (g.X*p+49)/100), max(1, (g.Y*p+49)/100)"
+    "alt": "func skaliereAchse(g, m int) int { return max(1, (g*m+skalaEins/2)/skalaEins) }",
+    "neu": "func skaliereAchse(g, m int) int { return max(1, (g*m+skalaEins/2-1)/skalaEins) }"
   },
   {
     "name": "SK42 Rettung ohne Skala",
@@ -311,8 +290,8 @@
     "name": "SK46 scale fehlt (F-1231)",
     "datei": "cmd/schnapp/agenten.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif p := d.Skala(); p != 100 {\n\t\treturn p\n\t}\n\treturn 0",
-    "neu": "\treturn 0"
+    "alt": "\tif p.Eins() {\n\t\treturn 0\n\t}\n\tv, _ := strconv.ParseFloat(p.Text(), 64)",
+    "neu": "\tv := 0.0\n\t_ = strconv.ParseFloat\n\t_ = p"
   },
   {
     "name": "SK47 Kern beim Verkleinern nicht verbreitert (F-1232)",
@@ -362,5 +341,138 @@
     "paket": "./cmd/schnapp",
     "alt": "(width and height as library_read and annotate report them, not the",
     "neu": "(width and height as export reports them, not the"
+  },
+  {
+    "name": "SK60 SkalaFuer ohne andere Achse",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "if kk >= k0 && kk <= k1 && skaliereAchse(a, kk*schritt) == soll {",
+    "neu": "if kk >= k0 && kk <= k1 {"
+  },
+  {
+    "name": "SK61 SkalaFuer feinste Stufe zuerst",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "for schritt := skalaProzent; schritt >= 1; schritt /= 10 {",
+    "neu": "for schritt := 1; schritt <= skalaProzent; schritt *= 10 {"
+  },
+  {
+    "name": "SK62 Text ohne Nachkommastellen",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "\tif r := m % skalaProzent; r != 0 {",
+    "neu": "\tif r := m % skalaProzent; false && r != 0 {"
+  },
+  {
+    "name": "SK63 Lesen nimmt Dezimal unter Version 14",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "document.SkalaAusText(l.a[\"skala\"], version < versionSkalaGenau)",
+    "neu": "document.SkalaAusText(l.a[\"skala\"], false)"
+  },
+  {
+    "name": "SK64 Version 14 fehlt",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tif _, ganz := sk.Ganz(); !ganz {",
+    "neu": "\t\tif _, ganz := sk.Ganz(); false && !ganz {"
+  },
+  {
+    "name": "SK65 SkalaAusText fünf Stellen",
+    "datei": "internal/document/skala.go",
+    "paket": "./internal/document",
+    "alt": "len(nach) > SkalaStellen ||",
+    "neu": "len(nach) > SkalaStellen+1 ||"
+  },
+  {
+    "name": "SK66 Bildgroesse nimmt ungültige Skala",
+    "datei": "internal/canvas/groesse_dialog.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !ok || !sk.Gueltig() {\n\t\treturn false\n\t}",
+    "neu": "\tif !ok {\n\t\treturn false\n\t}"
+  },
+  {
+    "name": "SK67 Regler ohne Rundung",
+    "datei": "internal/canvas/groesse_dialog.go",
+    "paket": "./internal/canvas",
+    "alt": "\tb.Skala = document.SkalaProzent(min(document.MaxSkala, max(document.MinSkala, p)))",
+    "neu": "\tb.Skala = document.SkalaProzent(min(document.MaxSkala, max(document.MinSkala, p)) + 1)"
+  },
+  {
+    "name": "SK68 Rand ohne Prüfung",
+    "datei": "internal/canvas/groesse_dialog.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif !s.KannRandSetzen() || !s.RandMoeglich(r) {",
+    "neu": "\tif !s.KannRandSetzen() {"
+  },
+  {
+    "name": "SK69 Rand weggeschnittene Seite überschrieben",
+    "datei": "internal/canvas/groesse_dialog.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif jetzt.Frei[SeiteLinks] {\n\t\tz.Min.X = o.Min.X - r[SeiteLinks]",
+    "neu": "\tif true {\n\t\tz.Min.X = o.Min.X - r[SeiteLinks]"
+  },
+  {
+    "name": "SK70 Rand zwei Schritte",
+    "datei": "internal/document/leinwand.go",
+    "paket": "./internal/document",
+    "alt": "\td.fuehreAus(randSetzen{ansichtAendern{d.zuschnitt, z, d.streifen, d.streifen}, d.leinwand, c})",
+    "neu": "\td.fuehreAus(ansichtAendern{d.zuschnitt, z, d.streifen, d.streifen})\n\td.fuehreAus(leinwandAendern{d.leinwand, c})"
+  },
+  {
+    "name": "SK71 Rand meldet Verborgenes nicht",
+    "datei": "internal/canvas/groesse_dialog.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif ansicht {\n\t\ts.ansichtGeaendert(verborgen)\n\t} else {",
+    "neu": "\tif ansicht {\n\t\ts.bildAenderung++\n\t\t_ = verborgen\n\t} else {"
+  },
+  {
+    "name": "SK72 rotes Feld beim Verlassen zurückgesetzt",
+    "datei": "internal/ui/groessentafel_logik.go",
+    "paket": "./internal/ui",
+    "alt": "f >= 0 && z != t.ziel && !t.felder[f].fehler {",
+    "neu": "f >= 0 && z != t.ziel {"
+  },
+  {
+    "name": "SK73 Kette wirkt nicht",
+    "datei": "internal/ui/groessentafel_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !t.kette {\n\t\tt.rand[i] = n\n\t\treturn\n\t}",
+    "neu": "\tif true {\n\t\tt.rand[i] = n\n\t\treturn\n\t}"
+  },
+  {
+    "name": "SK74 Enter trotz Fehler",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !t.okAn(e.s) {\n\t\treturn\n\t}\n\tart := t.art",
+    "neu": "\tart := t.art"
+  },
+  {
+    "name": "SK75 Tasten hinter der Größentafel",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "func (e *editor) tafelOffen() bool { return e.einst.offen || e.gt.offen }",
+    "neu": "func (e *editor) tafelOffen() bool { return e.einst.offen }"
+  },
+  {
+    "name": "SK76 Feld Bild öffnet nichts",
+    "datei": "internal/ui/ziehen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.menueOeffne(listeGroessen, false)",
+    "neu": "\t\t\t\t_ = listeGroessen"
+  },
+  {
+    "name": "SK77 Vorschlag außerhalb der Grenzen an",
+    "datei": "internal/ui/werkzeuggruppen.go",
+    "paket": "./internal/ui",
+    "alt": "en = append(en, menueEintrag{text: text, an: an && ok,",
+    "neu": "en = append(en, menueEintrag{text: text, an: an,"
+  },
+  {
+    "name": "SK78 Prozentfeld ohne Komma",
+    "datei": "internal/ui/groessentafel_logik.go",
+    "paket": "./internal/ui",
+    "alt": "case (r == '.' || r == ',') && f == gfProzent",
+    "neu": "case r == '.' && f == gfProzent"
   }
 ]

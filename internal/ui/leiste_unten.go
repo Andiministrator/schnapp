@@ -289,7 +289,7 @@ func (e *editor) leisteSichtbar(gtx layout.Context) bool {
 // leisteAn meldet, ob Klicks und Tasten der Leiste wirken (wie die rechte Leiste: nicht während des Speicherns und
 // unter der Hilfe; dazu nicht, solange ein Wechsel lädt).
 func (e *editor) leisteAn() bool {
-	return e.seiteAn() && !e.wechsel.laedt && !e.einst.offen && !e.bibl.arbeitLaeuft // F-676
+	return e.seiteAn() && !e.wechsel.laedt && !e.tafelOffen() && !e.bibl.arbeitLaeuft // F-676
 }
 
 // schalteLeiste schaltet die Leiste ein oder aus und merkt es in settings.ini (ADR-0036 Punkt 2). Im Probe-Lauf eines

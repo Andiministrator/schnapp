@@ -22,6 +22,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/icons"
 )
@@ -69,6 +70,7 @@ const (
 	listePalettenMenue                      // Menü „⋯“ bzw. Rechtsklick an einem Farbfeld der Palette
 	listeVarianten                          // Varianten eines Gruppenknopfs der Werkzeugleiste (ADR-0031 Nachtrag 19), rechts am Knopf
 	listeBildgroesse                        // „Image size …“ aus den Varianten des Zuschneidens (Nachtrag 19 Punkt 2)
+	listeGroessen                           // gängige Größen am Feld Bild der Fußzeile (ADR-0059 Nachtrag 6 Punkt 6)
 )
 
 // istListe meldet, ob i eine Aufklappliste der Fußzeile ist (kein Menü der Zeile).
@@ -169,11 +171,11 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktKantenform, text: kantenMeldung(s.D.Kante()), an: s.KannKanteWechseln(), gruppe: true},
 			// Leinwand erweitern (ADR-0059 Punkt 3)
 			{akt: aktRandErweitern, text: i18n.T("Add margin"), an: s.KannRandErweitern(), gruppe: true},
+			{akt: aktRandDialog, text: i18n.T("Margin…"), an: s.KannRandSetzen()}, // ADR-0059 Nachtrag 6 Punkt 7
 			{akt: aktLeinwand, text: leinwandMeldung(s.D.Leinwand()), an: s.KannLeinwandWechseln()},
-			// Bildgröße ändern (ADR-0059 Nachtrag 3 Punkt 5)
-			{akt: aktKleiner, text: i18n.T("Scale down"), an: s.KannSkalieren(-1), gruppe: true},
-			{akt: aktGroesser, text: i18n.T("Scale up"), an: s.KannSkalieren(1)},
-			{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: s.KannSkalieren(0)},
+			// Bildgröße ändern (ADR-0059 Nachtrag 3 Punkt 5, Nachtrag 6 Punkt 5)
+			{akt: aktBildgroesse, text: i18n.T("Image size…"), an: s.KannSkalieren(), gruppe: true},
+			{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: s.KannSkalaSetzen(document.Skala{})},
 			// Bildeffekte (ADR-0060 Punkt 10)
 			{akt: aktBildRahmen, text: i18n.T("Border"), an: s.KannBildeffekt(), aktiv: s.BildeffektAn(canvas.EffektRahmen),
 				gruppe: true},
@@ -254,7 +256,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return e.palettenMenue()
 	case listeVarianten:
 		return e.variantenListe()
-	case listeBildgroesse:
+	case listeBildgroesse, listeGroessen:
 		return e.bildgroesseListe()
 	}
 	return nil
@@ -798,7 +800,7 @@ func (e *editor) fussSchalterText(gtx layout.Context) string {
 // der Bibliothek) — Kritik #319 K-1, K-2.
 // !e.bibl.offen ist doppelte Sicherung: In der vollen Ansicht ist der Menüeintrag ohnehin grau.
 func (e *editor) schalterBedienbar(en menueEintrag) bool {
-	return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen
+	return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen
 }
 
 // fussLinks ist der Text der linken Seite der Fußzeile: Meldung bzw. Hinweis des Werkzeugs, die Erklärung eines grauen
@@ -1054,6 +1056,9 @@ func (e *editor) listenAnker(i int) image.Rectangle {
 			return image.Rectangle{}
 		}
 		return e.strichart.rahm.Sub(image.Pt(0, e.seite.roll.rollen))
+	}
+	if i == listeGroessen { // gängige Größen: am Feld Bild der Fußzeile (ADR-0059 Nachtrag 6 Punkt 6)
+		return e.fussFeldRahmen[canvas.FeldBild]
 	}
 	if i == listeEinstellung { // Auswahl der Einstellungstafel: am Feld (ADR-0034)
 		if z := e.einst.listeZeile; z >= 0 && z < len(tafelZeilen) {

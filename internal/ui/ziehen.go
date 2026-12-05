@@ -317,7 +317,7 @@ func (e *editor) meldeZiehenGesperrt() {
 // ziehenGesperrt gilt für jeden Auslöser eines Ziehens (Kritik #340 K-7): nicht während eines Zugs, des Ladens oder
 // Speicherns, der Einstellungstafel, einer Arbeit der Bibliothek und der Ruhe nach dem Löschen.
 func (e *editor) ziehenGesperrt() bool {
-	return e.s.Zieht() || e.s.Ruht() || e.s.SpeichernLaeuft() || e.wechsel.laedt || e.einst.offen ||
+	return e.s.Zieht() || e.s.Ruht() || e.s.SpeichernLaeuft() || e.wechsel.laedt || e.tafelOffen() ||
 		e.bibl.arbeitLaeuft || e.loeschRuht()
 }
 
@@ -822,7 +822,8 @@ func ziehPfade(rel string, markiert bool, markierung func() []string) []string {
 }
 
 // bildGriff ist das Feld „Bild“ der Fußzeile als Griff: Ziehen über die Schwelle gibt das offene Bild an ein anderes
-// Programm (ADR-0061 Punkt 2, Teil c). Auf der Leinwand gehört Ziehen den Werkzeugen.
+// Programm (ADR-0061 Punkt 2, Teil c), ein Klick darunter öffnet die gängigen Größen (ADR-0059 Nachtrag 6 Punkt 6).
+// Auf der Leinwand gehört Ziehen den Werkzeugen.
 type bildGriff struct {
 	rahmen image.Rectangle // zuletzt gezeichnet, Fensterpixel
 	ueber  bool            // Zeiger darüber (Hervorhebung)
@@ -856,7 +857,13 @@ func (e *editor) griffAuswerten(gtx layout.Context) {
 				g.druck = ziehDruck{}
 				e.ziehenBild()
 			}
-		case pointer.Release, pointer.Cancel:
+		case pointer.Release:
+			// Loslassen unter der Schwelle ist ein Klick: die gängigen Größen (ADR-0059 Nachtrag 6 Punkt 6).
+			if g.druck.an && !e.s.SpeichernLaeuft() && !e.bibl.offen && !e.tafelOffen() {
+				e.menueOeffne(listeGroessen, false)
+			}
+			g.druck = ziehDruck{}
+		case pointer.Cancel:
 			g.druck = ziehDruck{}
 		}
 	}

@@ -26,6 +26,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
@@ -398,7 +399,7 @@ func (e *editor) werkzeugleisteAuswerten(gtx layout.Context, an func() bool) {
 			e.schalteGruppe(g)
 		}
 	}
-	if l.umschalter.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {
+	if l.umschalter.Clicked(gtx) && !e.hilfeOffen && !e.tafelOffen() {
 		e.schalteWerkzeugnamen()
 	}
 	for {
@@ -444,7 +445,7 @@ func (e *editor) langerGruppenDruck(gtx layout.Context, g int, an func() bool) {
 // Leiste als Überlagerung, schließt ein Klick daneben nur sie, auch auf einem Gruppenknopf; ein Rechtsklick dort öffnet
 // dann auch aus einer offenen Liste keine Varianten (ADR-0031 Nachtrag 22 Punkt 4, F-1447).
 func (e *editor) gruppenKnopfBei(q image.Point) (int, bool) {
-	if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen || e.seiteUeber {
+	if e.bibl.offen || e.tafelOffen() || e.hilfeOffen || e.wl.namen || e.seiteUeber {
 		return 0, false
 	}
 	for g, r := range e.wl.knopfRahmen {
@@ -503,15 +504,37 @@ func (e *editor) variantenListe() []menueEintrag {
 	return en
 }
 
-// bildgroesseListe ist die Liste hinter „Image size …“: was das Menü Bild für die Ausgabeskala bietet (ADR-0059
-// Nachtrag 3 Punkt 5).
+// bildgroesseListe ist die Liste hinter „Image size …“ der Werkzeuggruppe und am Feld Bild der Fußzeile: „Original
+// size“, die gängigen Größen und der Dialog (ADR-0059 Nachtrag 6 Punkt 6). Grau ist, was außerhalb 10 bis 400 % läge;
+// aktiv, was zur jetzigen Ausgabe passt.
 func (e *editor) bildgroesseListe() []menueEintrag {
 	s := e.s
-	return []menueEintrag{
-		{akt: aktKleiner, text: i18n.T("Scale down"), an: s.KannSkalieren(-1)},
-		{akt: aktGroesser, text: i18n.T("Scale up"), an: s.KannSkalieren(1)},
-		{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: s.KannSkalieren(0)},
+	an := s.KannSkalieren()
+	jetzt := s.D.Skala()
+	en := []menueEintrag{{akt: aktOriginalgroesse, text: i18n.T("Original size"), an: an && !jetzt.Eins(),
+		aktiv: jetzt.Eins()}}
+	for i, v := range canvas.GaengigeGroessen {
+		sk, ok := s.SkalaVon(v)
+		text := fmt.Sprintf(i18n.T("%d px wide"), v.Breite)
+		if v.Breite == 0 {
+			text = fmt.Sprintf(i18n.TK("status bar", "%d%%"), v.Prozent)
+		}
+		en = append(en, menueEintrag{text: text, an: an && ok, aktiv: ok && sk == jetzt, gruppe: i == 0,
+			erklaerung: groessenGrau(ok), tu: func(layout.Context) {
+				if s.SetzeSkala(sk) {
+					e.melde(skalaMeldung(s.Ausgabe()), false)
+				}
+			}})
 	}
+	return append(en, menueEintrag{akt: aktBildgroesse, text: i18n.T("Image size…"), an: an, gruppe: true})
+}
+
+// groessenGrau erklärt einen grauen Vorschlag: außerhalb 10 bis 400 %.
+func groessenGrau(ok bool) string {
+	if ok {
+		return ""
+	}
+	return fmt.Sprintf(i18n.T("Outside %d to %d %% of this image."), document.MinSkala, document.MaxSkala)
 }
 
 // werkzeugMenue sind die Einträge des Menüs „Werkzeuge“: die Gruppen mit Trennstrichen (Nachtrag 19 Punkt 5).

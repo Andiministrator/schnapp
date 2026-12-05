@@ -171,14 +171,14 @@
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
     "name": "FK25 Werkzeugknopf wirkt hinter der Übersicht (F-1321)",
-    "alt": "return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen }",
+    "alt": "return !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() }",
     "neu": "return !e.s.SpeichernLaeuft() }"
   },
   {
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
     "name": "FK26 Vorschau wirkt hinter der Übersicht (F-1321)",
-    "alt": "if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {",
+    "alt": "if k.farbe.Clicked(gtx) && !e.hilfeOffen && !e.tafelOffen() {",
     "neu": "if k.farbe.Clicked(gtx) {"
   },
   {

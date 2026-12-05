@@ -32,7 +32,7 @@ func effektTestDok(t *testing.T, skala int) *document.Dokument {
 	if err := d.SetzeBildeffekte(e); err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(skala); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(skala)); err != nil {
 		t.Fatal(err)
 	}
 	return d
@@ -63,7 +63,7 @@ func TestExportJSONMitBildeffekten(t *testing.T) {
 	}
 	g := pngGroesse(t, ziel)
 	if g != d.EffektGroesse() || g == d.Groesse() || e.Width != g.X || e.Height != g.Y || e.Scale != 0 {
-		t.Errorf("Datei %v, gemeldet %dx%d scale %d", g, e.Width, e.Height, e.Scale)
+		t.Errorf("Datei %v, gemeldet %dx%d scale %v", g, e.Width, e.Height, e.Scale)
 	}
 	if e.Offset == nil || *e.Offset != [2]int{4, 4} || e.EffectSize == nil || *e.EffectSize != [2]int{g.X, g.Y} {
 		t.Errorf("offset %v, effect_size %v in %s", e.Offset, e.EffectSize, aus)

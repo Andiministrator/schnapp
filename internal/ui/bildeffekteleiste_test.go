@@ -185,7 +185,7 @@ func TestEffektLeisteBudget(t *testing.T) {
 		t.Fatal("nach dem Wechsel ohne Budgetprüfung der Bildeffekte")
 	}
 	l.setle()
-	l.e.s.EffektePassen = func(image.Point, int, document.Bildeffekte, document.Bildeffekte) bool { return false }
+	l.e.s.EffektePassen = func(image.Point, document.Skala, document.Bildeffekte, document.Bildeffekte) bool { return false }
 	l.klick(mitte(hakenRahmen(&l.e.seite, canvas.FeldRahmen)))
 	l.setle()
 	if l.e.s.D.Bildeffekte().Rahmen != 0 || !strings.Contains(l.e.meldung.Text, "too large") || !l.e.meldung.Fehler {

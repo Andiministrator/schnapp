@@ -227,15 +227,15 @@
     "name": "FS8 Schalter hinter der Übersicht F1",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "return en.an && !e.s.SpeichernLaeuft() && !e.einst.offen && !e.bibl.offen"
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "return en.an && !e.s.SpeichernLaeuft() && !e.tafelOffen() && !e.bibl.offen"
   },
   {
     "name": "FS9 Schalter während des Speicherns",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
-    "neu": "return en.an && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen"
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
+    "neu": "return en.an && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen"
   },
   {
     "name": "FS10 Fokus vor Zeiger",
@@ -290,7 +290,7 @@
     "name": "FS18 Schalter hinter der Einstellungstafel",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.einst.offen && !e.bibl.offen",
+    "alt": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.tafelOffen() && !e.bibl.offen",
     "neu": "return en.an && !e.s.SpeichernLaeuft() && !e.hilfeOffen && !e.bibl.offen"
   }
 ]

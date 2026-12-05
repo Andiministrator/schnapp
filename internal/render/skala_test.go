@@ -37,7 +37,7 @@ func TestBildMitSkala(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, p := range []int{10, 25, 33, 50, 67, 75, 100, 150, 200, 300, 400} {
-		if err := d.SetzeSkala(p); err != nil {
+		if err := d.SetzeSkala(document.SkalaProzent(p)); err != nil {
 			t.Fatal(err)
 		}
 		b, err := Bild(d)
@@ -128,7 +128,7 @@ func TestSkalierenGleicheGroesse(t *testing.T) {
 func BenchmarkSkalieren(b *testing.B) {
 	q := skalaTestbild(3840, 2160)
 	for _, p := range []int{25, 50, 67, 150, 200, 400} {
-		g := document.AusgabeGroesseVon(q.Bounds().Size(), p)
+		g := document.AusgabeGroesseVon(q.Bounds().Size(), document.SkalaProzent(p))
 		b.Run(fmt.Sprintf("%d", p), func(b *testing.B) {
 			for b.Loop() {
 				skalieren(q, g)
@@ -155,7 +155,7 @@ func TestSkalierKostenImAufwand(t *testing.T) {
 		{200, wiederholGewicht * (5000 + 20000)},
 		{100, 0},
 	} {
-		if err := d.SetzeSkala(f.p); err != nil {
+		if err := d.SetzeSkala(document.SkalaProzent(f.p)); err != nil {
 			t.Fatal(err)
 		}
 		if got := Aufwand(d) - ohne; got != f.soll {
@@ -172,7 +172,7 @@ func TestSkalierKostenImAufwand(t *testing.T) {
 func BenchmarkSkalierenEinKern(b *testing.B) {
 	q := skalaTestbild(3840, 2160)
 	for _, p := range []int{25, 50, 67, 150} {
-		g := document.AusgabeGroesseVon(q.Bounds().Size(), p)
+		g := document.AusgabeGroesseVon(q.Bounds().Size(), document.SkalaProzent(p))
 		b.Run(fmt.Sprintf("%d", p), func(b *testing.B) {
 			for b.Loop() {
 				skalierenCR(q, g, 1)
@@ -200,7 +200,7 @@ func TestSkalierenBaenderBitgleich(t *testing.T) {
 // 71 MiB das Ergebnis.
 func TestSkalierenSpeicher(t *testing.T) {
 	q := skalaTestbild(3840, 2160)
-	g := document.AusgabeGroesseVon(q.Bounds().Size(), 150)
+	g := document.AusgabeGroesseVon(q.Bounds().Size(), document.SkalaProzent(150))
 	runtime.GC()
 	var vor, nach runtime.MemStats
 	runtime.ReadMemStats(&vor)

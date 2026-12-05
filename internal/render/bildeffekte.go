@@ -33,10 +33,10 @@ func effektKostenVon(g image.Point, e document.Bildeffekte) float64 {
 	return kosten
 }
 
-// EffektePassen meldet, ob die Effekte e um eine Ansicht der Größe g mit der Ausgabeskala skala (Prozent) allein im
+// EffektePassen meldet, ob die Effekte e um eine Ansicht der Größe g mit der Ausgabeskala skala allein im
 // Budget bleiben: Kosten der Effekte und des Skalierens, nur gerechnet, ohne Trockenlauf (ADR-0060 Nachtrag 7 Punkt 5).
 // Die Leiste nimmt größere Effekte nicht an; was erst mit den Objekten darüber kommt, meldet Pruefe.
-func EffektePassen(g image.Point, skala int, e document.Bildeffekte) bool {
+func EffektePassen(g image.Point, skala document.Skala, e document.Bildeffekte) bool {
 	return effektKostenMitSkala(g, skala, e) <= grenzen.gesamt
 }
 
@@ -47,7 +47,7 @@ func EffektePassen(g image.Point, skala int, e document.Bildeffekte) bool {
 // Ändern sich nur Farben oder die Richtung des Schlagschattens, gilt der Wechsel immer: Die Kosten hängen über den
 // Rahmen des Schattens schwach von der Richtung ab (am kleinsten bei 45°, 135° …), über dem Budget ließe sich der
 // Schatten sonst nicht drehen (ADR-0060 Nachtrag 9 Punkt 1).
-func EffekteAnnehmbar(g image.Point, skala int, alt, neu document.Bildeffekte) bool {
+func EffekteAnnehmbar(g image.Point, skala document.Skala, alt, neu document.Bildeffekte) bool {
 	if nurRichtungOderFarbe(alt, neu) {
 		return true
 	}
@@ -63,7 +63,7 @@ func nurRichtungOderFarbe(alt, neu document.Bildeffekte) bool {
 }
 
 // effektKostenMitSkala sind die Kosten der Effekte e samt Skalieren auf die Ausgabegröße.
-func effektKostenMitSkala(g image.Point, skala int, e document.Bildeffekte) float64 {
+func effektKostenMitSkala(g image.Point, skala document.Skala, e document.Bildeffekte) float64 {
 	eg := document.EffektRahmenVon(g, e).Size()
 	return effektKostenVon(g, e) + skalierKostenVon(eg, document.AusgabeGroesseVon(eg, skala))
 }

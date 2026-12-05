@@ -15,22 +15,22 @@ func TestEffektePassen(t *testing.T) {
 	g := image.Pt(400, 300)
 	e := document.Bildeffekte{Rahmen: 20, RahmenFarbe: document.StandardRahmenFarbe, Ecken: 30,
 		Schatten: document.StandardBildschatten(1)}
-	if !EffektePassen(g, 100, e) || !EffektePassen(g, 100, document.Bildeffekte{}) {
+	if !EffektePassen(g, document.SkalaProzent(100), e) || !EffektePassen(g, document.SkalaProzent(100), document.Bildeffekte{}) {
 		t.Fatal("kleine Effekte passen nicht")
 	}
 	eg := document.EffektRahmenVon(g, e).Size()
-	kosten := effektKostenVon(g, e) + skalierKostenVon(eg, document.AusgabeGroesseVon(eg, 150))
+	kosten := effektKostenVon(g, e) + skalierKostenVon(eg, document.AusgabeGroesseVon(eg, document.SkalaProzent(150)))
 	alt := grenzen
 	defer func() { grenzen = alt }()
 	grenzen.gesamt = kosten
-	if !EffektePassen(g, 150, e) {
+	if !EffektePassen(g, document.SkalaProzent(150), e) {
 		t.Error("genau an der Grenze abgelehnt")
 	}
 	grenzen.gesamt = kosten - 1
-	if EffektePassen(g, 150, e) {
+	if EffektePassen(g, document.SkalaProzent(150), e) {
 		t.Error("über der Grenze angenommen")
 	}
-	if !EffektePassen(g, 100, e) {
+	if !EffektePassen(g, document.SkalaProzent(100), e) {
 		t.Error("ohne Skalieren abgelehnt") // 100 %: kein Skalieren, also billiger
 	}
 	// Dieselbe Rechnung wie im Kostenmodell des Dokuments.
@@ -55,10 +55,10 @@ func TestEffekteAnnehmbar(t *testing.T) {
 	alt := grenzen
 	defer func() { grenzen = alt }()
 	grenzen.gesamt = 1
-	if !EffekteAnnehmbar(g, 100, gross, klein) || !EffekteAnnehmbar(g, 100, gross, gross) {
+	if !EffekteAnnehmbar(g, document.SkalaProzent(100), gross, klein) || !EffekteAnnehmbar(g, document.SkalaProzent(100), gross, gross) {
 		t.Error("Verkleinern über dem Budget abgelehnt")
 	}
-	if EffekteAnnehmbar(g, 100, klein, gross) {
+	if EffekteAnnehmbar(g, document.SkalaProzent(100), klein, gross) {
 		t.Error("Vergrößern über dem Budget angenommen")
 	}
 	// Verify V-2 (Nachtrag 9 Punkt 1): Drehen und Umfärben gehen über dem Budget in jede Richtung, Einschalten nicht.
@@ -69,20 +69,20 @@ func TestEffekteAnnehmbar(t *testing.T) {
 		a.Winkel, b.Winkel = w, w+15
 		b.Farbe.R = 200
 		ea, eb := document.Bildeffekte{Schatten: a}, document.Bildeffekte{Schatten: b}
-		if !EffekteAnnehmbar(g, 100, ea, eb) || !EffekteAnnehmbar(g, 100, eb, ea) {
+		if !EffekteAnnehmbar(g, document.SkalaProzent(100), ea, eb) || !EffekteAnnehmbar(g, document.SkalaProzent(100), eb, ea) {
 			t.Errorf("Drehen %v° ↔ %v° über dem Budget abgelehnt", w, w+15)
 		}
 	}
 	lang := document.Bildeffekte{Schatten: sch}
 	lang.Schatten.Laenge, lang.Schatten.Winkel = 60, 10
-	if EffekteAnnehmbar(g, 100, document.Bildeffekte{Schatten: sch}, lang) {
+	if EffekteAnnehmbar(g, document.SkalaProzent(100), document.Bildeffekte{Schatten: sch}, lang) {
 		t.Error("längerer Schatten mit Drehung über dem Budget angenommen")
 	}
-	if EffekteAnnehmbar(g, 100, document.Bildeffekte{}, document.Bildeffekte{Schatten: sch}) {
+	if EffekteAnnehmbar(g, document.SkalaProzent(100), document.Bildeffekte{}, document.Bildeffekte{Schatten: sch}) {
 		t.Error("Einschalten des Schattens über dem Budget angenommen")
 	}
 	grenzen = alt
-	if !EffekteAnnehmbar(g, 100, klein, gross) {
+	if !EffekteAnnehmbar(g, document.SkalaProzent(100), klein, gross) {
 		t.Error("unter dem Budget abgelehnt")
 	}
 }

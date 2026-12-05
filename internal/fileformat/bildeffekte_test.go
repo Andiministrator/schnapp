@@ -143,7 +143,7 @@ func TestExportSVGBildeffekteGerastert(t *testing.T) {
 	for i, e := range faelle {
 		for _, skala := range []int{100, 200} {
 			d := effektDok(t, e)
-			if err := d.SetzeSkala(skala); err != nil {
+			if err := d.SetzeSkala(document.SkalaProzent(skala)); err != nil {
 				t.Fatal(err)
 			}
 			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(-5, -5), document.Pt(12, 10)),

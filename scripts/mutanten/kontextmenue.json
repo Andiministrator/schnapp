@@ -52,8 +52,8 @@
     "name": "KM8 Esc gibt den Fokus an einen Menütitel",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "if zuKnopf && m.welches != listeKontext {",
-    "neu": "if zuKnopf {"
+    "alt": "if zuKnopf && m.welches != listeKontext && m.welches != listeGroessen {",
+    "neu": "if zuKnopf && m.welches != listeGroessen {"
   },
   {
     "name": "KM9 Umschalt+F10 wirkungslos",

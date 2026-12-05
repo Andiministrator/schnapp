@@ -270,7 +270,7 @@
     "name": "Z39 Tafel sperrt nicht (Kritik #340)",
     "datei": "internal/ui/ziehen.go",
     "paket": "./internal/ui",
-    "alt": "e.wechsel.laedt || e.einst.offen ||",
+    "alt": "e.wechsel.laedt || e.tafelOffen() ||",
     "neu": "e.wechsel.laedt ||"
   },
   {

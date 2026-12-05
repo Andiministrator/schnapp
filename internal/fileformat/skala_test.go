@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"strings"
 	"testing"
+
+	"github.com/Andiministrator/schnapp/internal/document"
 )
 
 // skalaBeispiel ist das Beispiel „scale“ (Ausgabeskala 50 %, Version 7) als Datei und SVG.
@@ -29,7 +31,7 @@ func TestSkalaLesen(t *testing.T) {
 		t.Fatalf("Beispiel: %s", svg)
 	}
 	g, err := LeseArbeitsdatei(bytes.NewReader(png))
-	if err != nil || g.Dokument.Skala() != 50 {
+	if err != nil || g.Dokument.Skala() != document.SkalaProzent(50) {
 		t.Fatalf("Skala %v, %v", g, err)
 	}
 	if g.Dokument.KannRueckgaengig() {
@@ -54,15 +56,15 @@ func TestSkalaLesen(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 			continue
 		}
-		if g.Dokument.Skala() != 100 {
-			t.Errorf("%s: Skala %d, erwartet 100", name, g.Dokument.Skala())
+		if g.Dokument.Skala() != document.SkalaProzent(100) {
+			t.Errorf("%s: Skala %v, erwartet 100", name, g.Dokument.Skala())
 		}
 	}
 	// Grenzen selbst gelten.
 	for _, p := range []string{"10", "400"} {
 		v := strings.Replace(svg, `s:skala="50"`, `s:skala="`+p+`"`, 1)
 		g, err := LeseArbeitsdatei(bytes.NewReader(pngMitSVG(t, png, v)))
-		if err != nil || g.Dokument.Skala() == 100 {
+		if err != nil || g.Dokument.Skala() == document.SkalaProzent(100) {
 			t.Errorf("Skala %s: %v", p, err)
 		}
 	}
@@ -75,7 +77,7 @@ func TestSkalaVersion(t *testing.T) {
 	if v := dokumentVersion(d); v != 1 {
 		t.Fatalf("ohne Skala Version %d", v)
 	}
-	if err := d.SetzeSkala(75); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(75)); err != nil {
 		t.Fatal(err)
 	}
 	if v := dokumentVersion(d); v != versionSkala {
@@ -84,7 +86,7 @@ func TestSkalaVersion(t *testing.T) {
 	if s := string(svgArbeitsdatei(d, Metadaten{})); !strings.Contains(s, `s:skala="75"`) {
 		t.Errorf("s:skala fehlt: %s", s)
 	}
-	if err := d.SetzeSkala(100); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(100)); err != nil {
 		t.Fatal(err)
 	}
 	if v, s := dokumentVersion(d), string(svgArbeitsdatei(d, Metadaten{})); v != 1 || strings.Contains(s, "s:skala") {
@@ -95,26 +97,26 @@ func TestSkalaVersion(t *testing.T) {
 // Die Rettungskopie (Angaben) trägt die Skala mit.
 func TestSkalaInAngaben(t *testing.T) {
 	d := beispielDok(t, 64, 48)
-	if err := d.SetzeSkala(33); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(33)); err != nil {
 		t.Fatal(err)
 	}
 	a, err := LeseAngaben(bytes.NewReader(AngabenSVG(d)))
-	if err != nil || a.Skala != 33 {
+	if err != nil || a.Skala != document.SkalaProzent(33) {
 		t.Fatalf("Angaben %+v, %v", a, err)
 	}
 	e := beispielDok(t, 64, 48)
 	if err := e.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
 		t.Fatal(err)
 	}
-	if e.Skala() != 33 {
-		t.Errorf("nach SetzeAngaben %d", e.Skala())
+	if e.Skala() != document.SkalaProzent(33) {
+		t.Errorf("nach SetzeAngaben %v", e.Skala())
 	}
 }
 
 // Der SVG-Export setzt nur width/height auf die Ausgabegröße, die viewBox bleibt (Punkt 3).
 func TestSkalaSVGExport(t *testing.T) {
 	d := beispielDok(t, 64, 48)
-	if err := d.SetzeSkala(150); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(150)); err != nil {
 		t.Fatal(err)
 	}
 	var b bytes.Buffer
@@ -123,5 +125,66 @@ func TestSkalaSVGExport(t *testing.T) {
 	}
 	if !strings.Contains(b.String(), `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="72" viewBox="0 0 64 48"`) {
 		t.Errorf("Kopf: %.300s", b.String())
+	}
+}
+
+// ADR-0059 Nachtrag 6 Punkt 3: Nachkommastellen gelten erst ab Version 14 (Beispiel scale-exact); darunter, fehlerhaft
+// oder außerhalb der Grenzen gilt 100 %, ohne Schaden. Geschrieben wird Version 14 nur mit Nachkommastellen.
+func TestSkalaGenauLesen(t *testing.T) {
+	var png []byte
+	for _, b := range beispiele() {
+		if b.name == "scale-exact" {
+			_, png = beispielDatei(t, b)
+		}
+	}
+	if png == nil {
+		t.Fatal("Beispiel scale-exact fehlt")
+	}
+	svg := string(entpackeSVG(t, png))
+	if !strings.Contains(svg, `s:format="14"`) || !strings.Contains(svg, `s:skala="62.5"`) {
+		t.Fatalf("Beispiel: %s", svg)
+	}
+	g, err := LeseArbeitsdatei(bytes.NewReader(png))
+	if err != nil || g.Dokument.Skala() != document.SkalaMillionstel(625_000) || g.Dokument.AusgabeGroesse().X != 40 {
+		t.Fatalf("Skala %v, %v", g, err)
+	}
+	for name, ersetze := range map[string][2]string{
+		"Version 13":        {`s:format="14"`, `s:format="13"`},
+		"fünf Stellen":      {`s:skala="62.5"`, `s:skala="62.50001"`},
+		"Komma":             {`s:skala="62.5"`, `s:skala="62,5"`},
+		"Punkt ohne Ziffer": {`s:skala="62.5"`, `s:skala="62."`},
+		"Exponent":          {`s:skala="62.5"`, `s:skala="6.25e1"`},
+		"zu klein":          {`s:skala="62.5"`, `s:skala="9.9999"`},
+		"zu groß":           {`s:skala="62.5"`, `s:skala="400.0001"`},
+	} {
+		v := strings.Replace(svg, ersetze[0], ersetze[1], 1)
+		g, err := LeseArbeitsdatei(bytes.NewReader(pngMitSVG(t, png, v)))
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		if !g.Dokument.Skala().Eins() {
+			t.Errorf("%s: Skala %v, erwartet 100", name, g.Dokument.Skala())
+		}
+	}
+	for _, p := range []string{"10.0001", "399.9999", "62.50"} {
+		v := strings.Replace(svg, `s:skala="62.5"`, `s:skala="`+p+`"`, 1)
+		g, err := LeseArbeitsdatei(bytes.NewReader(pngMitSVG(t, png, v)))
+		if err != nil || g.Dokument.Skala().Eins() {
+			t.Errorf("Skala %s: %v", p, err)
+		}
+	}
+	d := beispielDok(t, 64, 48)
+	if err := d.SetzeSkala(document.SkalaMillionstel(666_700)); err != nil {
+		t.Fatal(err)
+	}
+	if v := dokumentVersion(d); v != versionSkalaGenau {
+		t.Errorf("mit Nachkommastellen Version %d", v)
+	}
+	if err := d.SetzeSkala(document.SkalaProzent(67)); err != nil {
+		t.Fatal(err)
+	}
+	if v := dokumentVersion(d); v != versionSkala {
+		t.Errorf("ganze Prozent Version %d", v)
 	}
 }

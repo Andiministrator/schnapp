@@ -102,8 +102,8 @@ func leinwandMeldung(c color.NRGBA) string {
 
 // skalaMeldung ist die Meldung der Fußzeile nach einer Änderung der Ausgabeskala: Prozent und Ausgabegröße
 // (ADR-0059 Nachtrag 3 Punkt 5).
-func skalaMeldung(p int, a image.Point) string {
-	return fmt.Sprintf(i18n.T("Image size %d %% (%d × %d px)"), p, a.X, a.Y)
+func skalaMeldung(p document.Skala, a image.Point) string {
+	return fmt.Sprintf(i18n.T("Image size %s %% (%d × %d px)"), skalaText(p), a.X, a.Y)
 }
 
 // bildeffektMeldung ist die Meldung der Fußzeile nach dem Schalten eines Bildeffekts (ADR-0060 Punkt 10).
@@ -289,7 +289,7 @@ func (e *editor) menueKnopf(c *widget.Clickable) bool {
 			return true
 		}
 	}
-	return m.welches != listeKontext && c == e.listenKnopf(m.welches)
+	return m.welches != listeKontext && m.welches != listeGroessen && c == e.listenKnopf(m.welches)
 }
 
 // menueSchliesse schließt die Liste und gibt den Fokus zurück: per Esc an den Menütitel, nach einer Handlung oder
@@ -314,7 +314,8 @@ func (e *editor) menueSchliesse(gtx layout.Context, zuKnopf bool) {
 			return
 		}
 	}
-	if zuKnopf && m.welches != listeKontext { // das Kontextmenü hat keinen Knopf: Fokus an die Leinwand (ADR-0038)
+	// Das Kontextmenü und die Liste am Feld Bild der Fußzeile haben keinen Knopf: Fokus an die Leinwand (ADR-0038).
+	if zuKnopf && m.welches != listeKontext && m.welches != listeGroessen {
 		gtx.Execute(key.FocusCmd{Tag: e.listenKnopf(m.welches)})
 	} else {
 		gtx.Execute(key.FocusCmd{Tag: e})
@@ -434,12 +435,16 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 				e.melde(leinwandMeldung(c), false)
 			}
 		}
-	case aktKleiner, aktGroesser, aktOriginalgroesse:
-		// Ausgabeskala eine Stufe kleiner, größer oder zurück auf 100 %, ein Rückgängig-Schritt (ADR-0059 Nachtrag 3
-		// Punkt 5); die Leinwand zeigt weiter die Ansicht, die Fußzeile nennt Skala und Ausgabegröße.
-		dir := map[aktion]int{aktKleiner: -1, aktGroesser: 1, aktOriginalgroesse: 0}[a]
+	case aktBildgroesse:
+		// Dialog der Bildgröße (ADR-0059 Nachtrag 6 Punkt 5): Pixel, Prozent, Regler.
+		return func(gtx layout.Context) { e.groessenOeffnen(gtx, gtBild) }
+	case aktRandDialog:
+		// Dialog des Rands je Seite und der Leinwandfarbe (ADR-0059 Nachtrag 6 Punkt 7).
+		return func(gtx layout.Context) { e.groessenOeffnen(gtx, gtRand) }
+	case aktOriginalgroesse:
+		// Ausgabeskala zurück auf 100 %, ein Rückgängig-Schritt; die Fußzeile nennt Skala und Ausgabegröße.
 		return func(layout.Context) {
-			if e.s.Skaliere(dir) {
+			if e.s.SetzeSkala(document.Skala{}) {
 				e.melde(skalaMeldung(e.s.Ausgabe()), false)
 			}
 		}
@@ -728,6 +733,8 @@ func (e *editor) listenKnopf(i int) *widget.Clickable {
 		return &e.seite.ff.mehr
 	case listeVarianten, listeBildgroesse:
 		return e.gruppenKnopf(e.wl.variante)
+	case listeGroessen:
+		return nil // nie gefragt (menueSchliesse, menueKnopf): das Feld Bild ist ein Griff ohne Knopf
 	}
 	return &e.menue.titel[i]
 }

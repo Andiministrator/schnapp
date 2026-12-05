@@ -13,6 +13,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"unicode/utf8"
 
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -28,8 +29,8 @@ type ergebnis struct {
 	Height int    `json:"height"`
 	// Scale ist die Ausgabeskala des Dokuments in Prozent, nur wenn sie nicht 100 ist (ADR-0059 Nachtrag 4): Dann sind
 	// width/height eines gelieferten Bilds die Ansicht (Koordinaten für annotate), eine exportierte Datei aber kleiner
-	// oder größer.
-	Scale int `json:"scale,omitempty"`
+	// oder größer. Seit ADR-0059 Nachtrag 6 mit bis zu vier Nachkommastellen (66.65).
+	Scale float64 `json:"scale,omitempty"`
 	// Offset ist die Lage der Ansicht in einer exportierten Datei mit Bildeffekten, in Ansichtspixeln (ADR-0060
 	// Punkt 6), EffectSize die Größe des Bilds mit Effekten vor der Skala. Beide stehen, sobald Rahmen oder Schatten
 	// das Bild größer machen als die Ansicht, auch bei Versatz (0, 0) (V-1). Ein Punkt der Datei ist je Achse
@@ -51,12 +52,15 @@ func exportErgebnis(pfad string, d *document.Dokument) ergebnis {
 	return e
 }
 
-// skalaFeld ist die Skala von d für das Feld scale: 0 (weggelassen) bei 100 %.
-func skalaFeld(d *document.Dokument) int {
-	if p := d.Skala(); p != 100 {
-		return p
+// skalaFeld ist die Skala von d für das Feld scale in Prozent: 0 (weggelassen) bei 100 %, sonst mit höchstens vier
+// Nachkommastellen (ADR-0059 Nachtrag 6 Punkt 4).
+func skalaFeld(d *document.Dokument) float64 {
+	p := d.Skala()
+	if p.Eins() {
+		return 0
 	}
-	return 0
+	v, _ := strconv.ParseFloat(p.Text(), 64) // Text hat genau die gespeicherten Stellen, ohne Rundungsrest
+	return v
 }
 
 // gibJSONAus schreibt v als eine Zeile JSON nach aus. Scheitert das Schreiben, ist das ein Fehler: Ein Skript mit

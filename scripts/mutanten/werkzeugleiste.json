@@ -301,7 +301,7 @@
     "name": "WL43 Umschalter hinter Tafel",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "l.umschalter.Clicked(gtx) && !e.hilfeOffen && !e.einst.offen {",
+    "alt": "l.umschalter.Clicked(gtx) && !e.hilfeOffen && !e.tafelOffen() {",
     "neu": "l.umschalter.Clicked(gtx) {"
   },
   {
@@ -357,8 +357,8 @@
     "name": "WL51 Bildgröße-Einträge immer an",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "an: s.KannSkalieren(-1)}",
-    "neu": "an: true}"
+    "alt": "en := []menueEintrag{{akt: aktOriginalgroesse, text: i18n.T(\"Original size\"), an: an && !jetzt.Eins(),",
+    "neu": "en := []menueEintrag{{akt: aktOriginalgroesse, text: i18n.T(\"Original size\"), an: true,"
   },
   {
     "name": "WL52 Fokus rollt nicht mit",
@@ -420,7 +420,7 @@
     "name": "WL60 Gruppenknopf auch hinter Ansicht und Tafel",
     "datei": "internal/ui/werkzeuggruppen.go",
     "paket": "./internal/ui",
-    "alt": "if e.bibl.offen || e.einst.offen || e.hilfeOffen || e.wl.namen || e.seiteUeber {",
+    "alt": "if e.bibl.offen || e.tafelOffen() || e.hilfeOffen || e.wl.namen || e.seiteUeber {",
     "neu": "if e.wl.namen || e.seiteUeber {"
   },
   {

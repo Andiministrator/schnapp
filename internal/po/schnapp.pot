@@ -233,7 +233,7 @@ msgstr ""
 msgid "Cannot read the annotation list %s: %s"
 msgstr ""
 
-#: cmd/schnapp/countdown.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go
+#: cmd/schnapp/countdown.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/groessentafel.go
 msgid "Cancel"
 msgstr ""
 
@@ -642,11 +642,11 @@ msgstr ""
 msgid "Green"
 msgstr ""
 
-#: internal/canvas/schnellstile.go
+#: internal/canvas/schnellstile.go internal/ui/groessentafel.go
 msgid "Black"
 msgstr ""
 
-#: internal/canvas/schnellstile.go
+#: internal/canvas/schnellstile.go internal/ui/groessentafel.go
 msgid "White"
 msgstr ""
 
@@ -1480,7 +1480,7 @@ msgctxt "callout shape"
 msgid "Rectangle"
 msgstr ""
 
-#: internal/ui/drehung.go
+#: internal/ui/drehung.go internal/ui/groessentafel.go internal/ui/groessentafel_logik.go
 msgctxt "decimal separator"
 msgid "."
 msgstr ""
@@ -1593,7 +1593,7 @@ msgstr ""
 msgid "Layer hidden. It stays in the working file; redact to remove content for good."
 msgstr ""
 
-#: internal/ui/ebenen.go internal/ui/farbwaehler.go internal/ui/oberflaeche.go
+#: internal/ui/ebenen.go internal/ui/farbwaehler.go internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
 msgctxt "status bar"
 msgid "%d%%"
 msgstr ""
@@ -2864,6 +2864,94 @@ msgstr ""
 msgid "Freehand"
 msgstr ""
 
+#: internal/ui/groessentafel.go
+msgid "Canvas size %d × %d px"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Image size"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Margin"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Width"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Height"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Percent"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Canvas %d × %d px · output %d × %d px"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Top"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Right"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Bottom"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Left"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Cropped — no margin on this side"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Same on all sides"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Canvas color"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "New canvas size %d × %d px"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Apply"
+msgstr ""
+
+#: internal/ui/groessentafel.go
+msgid "Transparent"
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "Allowed: %d to %d %% (%d to %d px wide)."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "Limited to %d × %d px, the largest image Schnapp writes."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "Applies to saving, export, copying and printing; the canvas keeps its size."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "The image would become too large."
+msgstr ""
+
+#: internal/ui/groessentafel_logik.go
+msgid "Margins in pixels of the image; 0 removes the margin on that side."
+msgstr ""
+
 #: internal/ui/hilfe.go
 msgid "Other keys"
 msgstr ""
@@ -3361,7 +3449,7 @@ msgid "Canvas: custom color"
 msgstr ""
 
 #: internal/ui/menue.go
-msgid "Image size %d %% (%d × %d px)"
+msgid "Image size %s %% (%d × %d px)"
 msgstr ""
 
 #: internal/ui/menue.go
@@ -3500,12 +3588,12 @@ msgstr ""
 msgid "Add margin"
 msgstr ""
 
-#: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
-msgid "Scale down"
+#: internal/ui/oberflaeche.go
+msgid "Margin…"
 msgstr ""
 
 #: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
-msgid "Scale up"
+msgid "Image size…"
 msgstr ""
 
 #: internal/ui/oberflaeche.go internal/ui/werkzeuggruppen.go
@@ -4205,6 +4293,14 @@ msgstr ""
 
 #: internal/ui/werkzeuggruppen.go
 msgid "Image size …"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "%d px wide"
+msgstr ""
+
+#: internal/ui/werkzeuggruppen.go
+msgid "Outside %d to %d %% of this image."
 msgstr ""
 
 #: internal/ui/werkzeuggruppen.go

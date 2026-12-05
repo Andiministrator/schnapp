@@ -2697,17 +2697,11 @@ msgstr "Schlagschatten an"
 msgid "Drop shadow off"
 msgstr "Schlagschatten aus"
 
-msgid "Scale down"
-msgstr "Bild verkleinern"
-
-msgid "Scale up"
-msgstr "Bild vergrößern"
-
 msgid "Original size"
 msgstr "Originalgröße"
 
-msgid "Image size %d %% (%d × %d px)"
-msgstr "Bildgröße %d %% (%d × %d px)"
+msgid "Image size %s %% (%d × %d px)"
+msgstr "Bildgröße %s %% (%d × %d px)"
 
 msgctxt "status bar"
 msgid "%s → %d × %d"
@@ -3265,3 +3259,82 @@ msgstr "Klicks setzen die Ecken eines Vielecks. Umschalt: 45°-Schritte."
 
 msgid "Click to add corners. Double-click, Enter or a click on the first corner closes the shape. Backspace: remove the last corner, Esc: discard."
 msgstr "Klicks setzen weitere Ecken. Doppelklick, Enter oder ein Klick auf die erste Ecke schließt die Form. Rücktaste: letzte Ecke weg, Esc: verwerfen."
+
+# internal/ui/groessentafel.go, groessentafel_logik.go, werkzeuggruppen.go: Dialoge Bildgröße und Rand (ADR-0059 Nachtrag 6)
+msgid "Image size…"
+msgstr "Bildgröße…"
+
+msgid "Margin…"
+msgstr "Rand…"
+
+msgid "Image size"
+msgstr "Bildgröße"
+
+msgid "Margin"
+msgstr "Rand"
+
+msgid "%d px wide"
+msgstr "%d px breit"
+
+msgid "Outside %d to %d %% of this image."
+msgstr "Außerhalb von %d bis %d %% dieses Bilds."
+
+msgid "Width"
+msgstr "Breite"
+
+msgid "Height"
+msgstr "Höhe"
+
+msgid "Percent"
+msgstr "Prozent"
+
+msgid "Canvas %d × %d px · output %d × %d px"
+msgstr "Leinwand %d × %d px · Ausgabe %d × %d px"
+
+msgid "Allowed: %d to %d %% (%d to %d px wide)."
+msgstr "Erlaubt: %d bis %d %% (%d bis %d px breit)."
+
+msgid "Limited to %d × %d px, the largest image Schnapp writes."
+msgstr "Begrenzt auf %d × %d px, das größte Bild, das Schnapp schreibt."
+
+msgid "Applies to saving, export, copying and printing; the canvas keeps its size."
+msgstr "Gilt für Speichern, Export, Kopieren und Drucken; die Leinwand behält ihre Größe."
+
+msgid "Top"
+msgstr "Oben"
+
+msgid "Right"
+msgstr "Rechts"
+
+msgid "Bottom"
+msgstr "Unten"
+
+msgid "Left"
+msgstr "Links"
+
+msgid "Cropped — no margin on this side"
+msgstr "Zugeschnitten — auf dieser Seite kein Rand"
+
+msgid "Same on all sides"
+msgstr "Alle Seiten gleich"
+
+msgid "Canvas color"
+msgstr "Leinwandfarbe"
+
+msgid "Transparent"
+msgstr "Durchsichtig"
+
+msgid "New canvas size %d × %d px"
+msgstr "Neue Leinwandgröße %d × %d px"
+
+msgid "The image would become too large."
+msgstr "Das Bild würde zu groß."
+
+msgid "Margins in pixels of the image; 0 removes the margin on that side."
+msgstr "Rand in Pixeln des Bilds; 0 nimmt den Rand auf dieser Seite weg."
+
+msgid "Canvas size %d × %d px"
+msgstr "Leinwandgröße %d × %d px"
+
+msgid "Apply"
+msgstr "Übernehmen"

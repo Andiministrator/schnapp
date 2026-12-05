@@ -335,7 +335,15 @@ func beispiele() []beispiel {
 		{"scale", func(t *testing.T) *document.Dokument { // Ausgabeskala 50 %, Formatversion 7 (ADR-0059 Nachtrag 3)
 			d := beispielDok(t, 64, 48)
 			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(8, 6), document.Pt(40, 30)), Strich: beispielRot})
-			if err := d.SetzeSkala(50); err != nil {
+			if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
+				t.Fatal(err)
+			}
+			return d
+		}, Metadaten{}, false},
+		{"scale-exact", func(t *testing.T) *document.Dokument { // Skala 62,5 %, Formatversion 14 (ADR-0059 Nachtrag 6)
+			d := beispielDok(t, 64, 48)
+			fuege(t, d, document.Kasten{Bereich: document.R(document.Pt(8, 6), document.Pt(40, 30)), Strich: beispielRot})
+			if err := d.SetzeSkala(document.SkalaMillionstel(625_000)); err != nil { // 40 × 30 px
 				t.Fatal(err)
 			}
 			return d

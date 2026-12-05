@@ -2,61 +2,61 @@
 
 package canvas
 
-import "image"
+import (
+	"image"
 
-// Bildgröße ändern (ADR-0059 Nachtrag 3 Punkt 5): Menü Bild → „Scale down“, „Scale up“ und „Original size“ setzen die
-// Ausgabeskala des Dokuments, je ein Rückgängig-Schritt. Der Editor zeigt weiter die Ansicht; die Leinwand ändert sich
-// nicht, nur die Fußzeile nennt die Ausgabegröße.
+	"github.com/Andiministrator/schnapp/internal/document"
+)
 
-// SkalaStufen sind die Stufen von „Scale down“/„Scale up“ in Prozent, aufsteigend. 33 und 67 % geben Aufnahmen mit
-// Skalierung 300 % bzw. 150 % ihre logische Größe.
-var SkalaStufen = []int{25, 33, 50, 67, 75, 100, 150, 200, 300, 400}
+// Bildgröße ändern (ADR-0059 Nachtrag 3 Punkt 5, Nachtrag 6): Der Dialog „Image size…“, die Liste der gängigen Größen
+// und „Original size“ setzen die Ausgabeskala des Dokuments, je ein Rückgängig-Schritt. Der Editor zeigt weiter die
+// Ansicht; die Leinwand ändert sich nicht, nur die Fußzeile nennt die Ausgabegröße.
 
-// NaechsteSkala ist die Stufe nach p in Richtung dir (+1 größer, -1 kleiner); ein Wert zwischen zwei Stufen (aus einer
-// Datei) springt auf die nächste in dieser Richtung. ok = false am Ende der Stufen.
-func NaechsteSkala(p, dir int) (int, bool) {
-	if dir > 0 {
-		for _, s := range SkalaStufen {
-			if s > p {
-				return s, true
-			}
-		}
-		return p, false
-	}
-	for i := len(SkalaStufen) - 1; i >= 0; i-- {
-		if SkalaStufen[i] < p {
-			return SkalaStufen[i], true
-		}
-	}
-	return p, false
+// Groessenvorschlag ist ein Eintrag der Liste gängiger Größen (ADR-0059 Nachtrag 6 Punkt 6): eine Breite in Pixeln
+// oder ganze Prozent (Breite 0).
+type Groessenvorschlag struct {
+	Breite  int
+	Prozent int
 }
 
-// KannSkalieren meldet, ob Skaliere(dir) etwas ändern würde (Menüeintrag an oder grau): eine Stufe in der Richtung,
-// kein Zug, kein Speichern. dir = 0 ist „Original size“: an, solange die Skala nicht 100 % ist.
-func (s *Sitzung) KannSkalieren(dir int) bool {
-	if s.zug != keinZug || s.gesperrt() {
-		return false
+// GaengigeGroessen sind die Vorschläge nach „Original size“: übliche Breiten für Anleitungen und Web, dazu 50 %
+// (Aufnahmen mit Skalierung 200 % auf ihre logische Größe).
+var GaengigeGroessen = []Groessenvorschlag{{Breite: 1920}, {Breite: 1280}, {Breite: 1024}, {Breite: 800}, {Prozent: 50}}
+
+// SkalaVon ist die Skala, die der Vorschlag v auf dem Dokument ergibt (für eine Breite SkalaFuerBreite); ok = false,
+// wenn es keine gültige gibt (außerhalb 10 bis 400 %).
+func (s *Sitzung) SkalaVon(v Groessenvorschlag) (document.Skala, bool) {
+	if v.Breite > 0 {
+		return s.SkalaFuerBreite(v.Breite)
 	}
-	if dir == 0 {
-		return s.D.Skala() != 100
-	}
-	_, ok := NaechsteSkala(s.D.Skala(), dir)
-	return ok
+	sk := document.SkalaProzent(v.Prozent)
+	return sk, sk.Gueltig()
 }
 
-// Skaliere setzt die Ausgabeskala eine Stufe größer (dir > 0), kleiner (dir < 0) oder zurück auf 100 % (dir = 0) als
-// einen Rückgängig-Schritt. Zurück kommt, ob sich etwas geändert hat.
-func (s *Sitzung) Skaliere(dir int) bool {
+// SkalaFuerBreite ist die Skala, mit der die Ausgabe genau w Pixel breit wird (document.SkalaFuer an der Größe mit
+// Bildeffekten); ok = false außerhalb der Grenzen.
+func (s *Sitzung) SkalaFuerBreite(w int) (document.Skala, bool) {
+	sk, ok := document.SkalaFuer(s.D.EffektGroesse(), w, false)
+	return sk, ok && sk.Gueltig()
+}
+
+// KannSkalaSetzen meldet, ob SetzeSkala(sk) etwas ändern würde: gültig, anders als jetzt, kein Zug, kein Speichern.
+func (s *Sitzung) KannSkalaSetzen(sk document.Skala) bool {
+	return s.zug == keinZug && !s.gesperrt() && sk.Gueltig() && sk != s.D.Skala()
+}
+
+// KannSkalieren meldet, ob überhaupt eine Skala gesetzt werden kann (Menüeintrag „Image size…“, Liste): kein Zug,
+// kein Speichern.
+func (s *Sitzung) KannSkalieren() bool { return s.zug == keinZug && !s.gesperrt() }
+
+// SetzeSkala setzt die Ausgabeskala als einen Rückgängig-Schritt. Zurück kommt, ob sich etwas geändert hat.
+func (s *Sitzung) SetzeSkala(sk document.Skala) bool {
 	s.RahmenUebernehmen() // ein offener Rahmen wird übernommen, nicht still verloren (ADR-0023 Nachtrag 24, Kritik K-3)
-	if !s.KannSkalieren(dir) {
+	if !s.KannSkalaSetzen(sk) {
 		return false
-	}
-	p := 100
-	if dir != 0 {
-		p, _ = NaechsteSkala(s.D.Skala(), dir)
 	}
 	vor := s.D.Stand()
-	if s.D.SetzeSkala(p) != nil {
+	if s.D.SetzeSkala(sk) != nil {
 		return false
 	}
 	s.merkeAenderung(vor)
@@ -64,4 +64,4 @@ func (s *Sitzung) Skaliere(dir int) bool {
 }
 
 // Ausgabe liefert Skala und Ausgabegröße des Dokuments (Meldung der Fußzeile).
-func (s *Sitzung) Ausgabe() (int, image.Point) { return s.D.Skala(), s.D.AusgabeGroesse() }
+func (s *Sitzung) Ausgabe() (document.Skala, image.Point) { return s.D.Skala(), s.D.AusgabeGroesse() }

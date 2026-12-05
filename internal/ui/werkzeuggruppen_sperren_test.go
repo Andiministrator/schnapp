@@ -80,7 +80,7 @@ func TestWerkzeugleisteWaehrendDesSpeicherns(t *testing.T) {
 	if en := l.e.variantenListe(); !en[3].an {
 		t.Fatalf("Kontrolle: „Add margin“ grau ohne Speichern")
 	}
-	if en := l.e.bildgroesseListe(); !en[0].an || !en[1].an {
+	if en := l.e.bildgroesseListe(); !en[len(en)-1].an || !en[len(en)-2].an { // „50%“ und „Image size…“
 		t.Fatalf("Kontrolle: Bildgröße %+v", en)
 	}
 	l.taste("S", key.ModShortcut)

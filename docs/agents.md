@@ -72,7 +72,7 @@ depend on the language of the system.
 
 for a capture (with or without `--output`) and for `--export`. `path` is absolute; `width` and `height` are the size of
 the image in pixels — for `--export` the size of the written file, which follows the output scale of the screenshot
-(*Image → Scale down/up* in the editor); the line then also carries `"scale"`, the output scale in percent (not the
+(*Image → Image size…* in the editor); the line then also carries `"scale"`, the output scale in percent, possibly with up to four decimals such as `66.67` (not the
 monitor factor of `--list-screens`). If the screenshot has image effects (*Image → Border* or *Drop shadow*), the
 written file is larger than the view and the line carries `"offset":[x,y]`: where the view starts in the file, in
 pixels at 100 %, and `"effect_size":[w,h]`, the size of the picture with effects at 100 %.
@@ -130,7 +130,7 @@ stays unchanged and the result becomes a new screenshot in the library. `LIST` i
 Coordinates are pixels of the visible image. If the screenshot has a margin (*Image → Add margin* in the editor),
 the margin is part of the visible image: annotations may lie in it, but `redact`, `pixelate` and `blur` only change
 pixels of the screenshot — an area entirely in the margin is refused (“the area lies only in the margin”).
-If the screenshot has an output scale (*Image → Scale down/up*), coordinates stay in pixels of the full view: the
+If the screenshot has an output scale (*Image → Image size…*), coordinates stay in pixels of the full view: the
 `width` and `height` that `library_read`, `library_search` and `--annotate` report. `library_read`, `--annotate`,
 `export` and `--export --json` then also report `scale` (the percentage). Exported, copied or printed pictures — and
 the working file itself when opened as a plain picture — have the scaled size. `scale` is the stored percentage;

@@ -70,7 +70,7 @@ func TestSchreibeMitSkala(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
 	var p bytes.Buffer

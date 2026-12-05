@@ -19,7 +19,7 @@ func TestRundlaufSkala(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(33); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(33)); err != nil {
 		t.Fatal(err)
 	}
 	kp, err := Erzeuge(d, k, time.Date(2026, 11, 30, 10, 0, 0, 0, time.UTC))
@@ -40,7 +40,7 @@ func TestRundlaufSkala(t *testing.T) {
 	if err := Anwenden(neu, gelesen, nil); err != nil {
 		t.Fatal(err)
 	}
-	if neu.Skala() != 33 {
+	if neu.Skala() != document.SkalaProzent(33) {
 		t.Errorf("nach Anwenden Skala %d", neu.Skala())
 	}
 }

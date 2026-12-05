@@ -9,6 +9,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
+	"github.com/Andiministrator/schnapp/internal/document"
 )
 
 // Tastenweg der Varianten und Fensterhöhe der ausgeklappten Leiste (ADR-0031 Nachtrag 22 Punkte 7 und 8, F-1455 bis
@@ -66,9 +67,16 @@ func TestBildgroessePerTaste(t *testing.T) {
 		t.Errorf("Esc: offen %v, Fokus am Knopf %v", l.e.menue.offen, l.fokus(k))
 	}
 	oeffne()
-	l.taste(key.NameReturn, 0) // „Scale down“
-	if l.e.menue.offen || l.e.s.D.Skala() >= 100 {
-		t.Errorf("Enter auf „Scale down“: offen %v, Skala %d", l.e.menue.offen, l.e.s.D.Skala())
+	// Pfeil hinab bis „50%“ (ADR-0059 Nachtrag 6 Punkt 6; Breiten sind bei diesem kleinen Bild grau mit Erklärung).
+	for range len(l.e.menueEintraege()) {
+		if l.e.menueEintraege()[l.e.menue.cursor].text == "50%" {
+			break
+		}
+		l.taste(key.NameDownArrow, 0)
+	}
+	l.taste(key.NameReturn, 0)
+	if l.e.menue.offen || l.e.s.D.Skala() != document.SkalaProzent(50) {
+		t.Errorf("Enter auf „50%%“: offen %v, Skala %v", l.e.menue.offen, l.e.s.D.Skala())
 	}
 }
 

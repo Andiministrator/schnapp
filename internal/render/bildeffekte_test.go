@@ -147,7 +147,7 @@ func TestAnsichtOhneEffekte(t *testing.T) {
 // Reihenfolge (ADR-0060 Punkt 4): erst Effekte, dann Skala — der Rahmen wächst mit.
 func TestBildEffekteVorSkala(t *testing.T) {
 	d := effektDok(t, document.Bildeffekte{Rahmen: 5, RahmenFarbe: effektRot})
-	if err := d.SetzeSkala(200); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(200)); err != nil {
 		t.Fatal(err)
 	}
 	b := bildVon(t, d)
@@ -218,7 +218,7 @@ func TestEffektKostenSollwerte(t *testing.T) {
 		t.Errorf("Effekte kosten %v, soll %v", got, soll)
 	}
 	// Mit 50 %: Skalieren von 75×46 auf 38×23 (Catmull-Rom).
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
 	a := d.AusgabeGroesse()

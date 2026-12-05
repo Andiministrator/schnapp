@@ -1,0 +1,96 @@
+# Sichtprobe ADR-0059 Nachtrag 6 (Karten #444, #475): Dialoge „Rand…“ und „Bildgröße…“, gängige Größen am Feld Bild.
+# Aufruf: scripts/probe.sh --sprache de --ende 30 --drehbuch scripts/drehbuecher/groessentafel-444.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1600 --hoehe 1000
+# Menü über Klicks (Titel „Bild“ bei 268,15, „Bildgröße…“ bei 297,271): Mit Rand ist „Ganzes Bild“ an, Pos1 träfe es.
+# Feld Bild der Fußzeile: rechtes Ende fest vor „ungesichert“, Klick bei 1330,985.
+# Erwartet:
+#  01 Menü Bild offen: „Rand hinzufügen“, „Rand…“ an, „Leinwand: durchsichtig“ grau; „Bildgröße…“ an, „Originalgröße“
+#     grau.
+#  02 Tafel „Rand“ mittig über dem abgedunkelten Editor: Oben, Rechts, Unten, Links mit 0 px, Fokus (orange) auf Oben,
+#     „Alle Seiten gleich“ an, Leinwandfarbe: drei Felder (durchsichtig gewählt), „Neue Leinwandgröße 1200 × 800 px“.
+#  03 Nach „40“: alle vier Felder 40, „Neue Leinwandgröße 1280 × 880 px“, Einfügemarke hinter „40“ im Feld Oben.
+#  04 Kette aus, Feld Rechts 0: Rechts 0, die anderen 40, neue Größe 1240 × 880.
+#  05 Weiß gewählt (grüner Rahmen um das weiße Feld, Name „Weiß“). Unter den Feldern der erklärende Satz.
+#  06 Übernommen: weißer Rand oben, unten, links (40 px), rechts keiner; Fußzeile „Leinwandgröße 1240 × 880 px“.
+#  07 Tafel „Bildgröße“: Breite 1240, Höhe 880, Prozent 100, Regler mit Marke bei 100 %, Fokus auf Breite,
+#     Angabe „Leinwand 1240 × 880 px · Ausgabe 1240 × 880 px“.
+#  08 Nach „620“: Höhe 440, Prozent 50, Regler links der Mitte.
+#  09 Prozent „62,5“: Breite 775, Höhe 550.
+#  10 Breite „99999“: Feld rot, „Übernehmen“ grau, Fuß rot „Erlaubt: 10 bis 400 % (124 bis 4960 px breit).“; Höhe
+#     und Prozent zeigen den letzten gültigen Stand (999 px breit).
+#  11 Nach Esc und neuem Öffnen, Enter mit 62,5 %: Fußzeile „Bildgröße 62,5 % (775 × 550 px)“, Feld Bild
+#     „Bild 1240 × 880 → 775 × 550 ▾“.
+#  12 Klick auf das Feld Bild: Liste über dem Feld mit „Originalgröße“, „1920 px breit“ … „50%“, „Bildgröße…“;
+#     „1920 px breit“ an (155 %), keiner aktiv.
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste F10
+taste Rechts
+taste Rechts
+taste Rechts
+warte 300
+foto 01-menue-bild
+taste Pos1
+taste Runter
+taste Enter
+warte 400
+foto 02-rand-tafel
+schreibe 40
+warte 300
+foto 03-rand-40
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Leertaste
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Umschalt+Tab
+schreibe 0
+warte 300
+foto 04-rand-rechts-0
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Leertaste
+warte 300
+foto 05-weiss
+taste Enter
+warte 600
+foto 06-rand-uebernommen
+klick 268 15
+warte 300
+klick 297 271
+warte 400
+foto 07-bildgroesse
+schreibe 620
+warte 300
+foto 08-breite-620
+taste Tab
+taste Tab
+schreibe 62,5
+warte 300
+foto 09-prozent-62-5
+taste Umschalt+Tab
+taste Umschalt+Tab
+schreibe 99999
+warte 300
+foto 10-zu-breit
+taste Escape
+warte 300
+klick 268 15
+warte 300
+klick 297 271
+warte 300
+taste Tab
+taste Tab
+schreibe 62,5
+taste Enter
+warte 500
+foto 11-uebernommen
+klick 1330 985
+warte 400
+foto 12-liste-feld-bild
+taste Escape

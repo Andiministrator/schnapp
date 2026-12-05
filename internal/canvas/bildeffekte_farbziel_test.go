@@ -74,7 +74,7 @@ func TestEffekteUeberBudgetVerkleinern(t *testing.T) {
 	}
 	r := s.D.Bildeffekte().Rahmen
 	// Wie render.EffekteAnnehmbar mit Kosten = Breite und Grenze 10.
-	s.EffektePassen = func(_ image.Point, _ int, alt, neu document.Bildeffekte) bool {
+	s.EffektePassen = func(_ image.Point, _ document.Skala, alt, neu document.Bildeffekte) bool {
 		return neu.Rahmen <= 10 || neu.Rahmen <= alt.Rahmen
 	}
 	if s.EffektStufe(EffektWertRahmen, 1) || !s.EffektStufe(EffektWertRahmen, -1) {

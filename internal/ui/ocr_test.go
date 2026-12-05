@@ -681,7 +681,7 @@ func TestOCRBildOhneSkala(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(25); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(25)); err != nil {
 		t.Fatal(err)
 	}
 	b, err := ocrBild(d, image.Rect(40, 30, 80, 60))

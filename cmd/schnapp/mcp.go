@@ -559,7 +559,7 @@ func maskiere(s string, max int) string {
 // ergebnisMitBild baut die Antwort einer Aufnahme oder eines Lesens: structuredContent, dasselbe als Text und mit
 // [agents] image = yes das sichtbare Bild als PNG (höchstens maxBildBytes). sichtbar ist in Ansichtspixeln, damit
 // die Koordinaten für annotate zum Bild passen; skala ist die Ausgabeskala für das Feld scale (ADR-0059 Nachtrag 4).
-func ergebnisMitBild(pfad string, sichtbar image.Image, skala int, mitBild bool) mcp.Ergebnis {
+func ergebnisMitBild(pfad string, sichtbar image.Image, skala float64, mitBild bool) mcp.Ergebnis {
 	g := sichtbar.Bounds().Size()
 	e := ergebnis{Path: pfad, Width: g.X, Height: g.Y, Scale: skala}
 	text, _ := json.Marshal(e)

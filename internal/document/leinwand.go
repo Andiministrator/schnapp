@@ -149,3 +149,41 @@ func (d *Dokument) MitRand(s int) (image.Rectangle, bool) {
 	}
 	return n, d.pruefeAnsicht(n, d.streifen) == nil // dieselben Grenzen wie SetzeZuschnitt
 }
+
+// PruefeZuschnitt prüft einen Zuschnitt mit den jetzigen Streifen gegen dieselben Grenzen wie SetzeZuschnitt, ohne ihn
+// zu setzen (Dialog „Margin…“, ADR-0059 Nachtrag 6 Punkt 7).
+func (d *Dokument) PruefeZuschnitt(z image.Rectangle) error {
+	return d.pruefeAnsicht(z.Canon(), d.streifen)
+}
+
+type randSetzen struct {
+	ansicht    ansichtAendern
+	altL, neuL color.NRGBA
+}
+
+func (b randSetzen) ausfuehren(d *Dokument) {
+	b.ansicht.ausfuehren(d)
+	d.leinwand = b.neuL
+}
+
+func (b randSetzen) zuruecknehmen(d *Dokument) {
+	b.ansicht.zuruecknehmen(d)
+	d.leinwand = b.altL
+}
+
+// SetzeRand setzt Zuschnitt und Leinwandfarbe in einem Rückgängig-Schritt (Dialog „Margin…“, ADR-0059 Nachtrag 6
+// Punkt 7); dieselben Grenzen wie SetzeZuschnitt. Ändert sich nichts, ist es kein Schritt.
+func (d *Dokument) SetzeRand(z image.Rectangle, c color.NRGBA) error {
+	if d.zug != nil {
+		return ErrZugLaeuft
+	}
+	z, c = z.Canon(), leinwandNorm(c)
+	if err := d.pruefeAnsicht(z, d.streifen); err != nil {
+		return err
+	}
+	if z == d.zuschnitt && c == d.leinwand {
+		return nil
+	}
+	d.fuehreAus(randSetzen{ansichtAendern{d.zuschnitt, z, d.streifen, d.streifen}, d.leinwand, c})
+	return nil
+}

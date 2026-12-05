@@ -35,7 +35,7 @@ func TestBereichSchwaerzenErneuertLeinwand(t *testing.T) {
 // Pixel sonst verschoben (render.Bild).
 func TestBereichKopieOhneEffekteUndSkala(t *testing.T) {
 	e := editorMitBereich(t, canvas.Bereich{Rahmen: document.R(document.Pt(10, 10), document.Pt(20, 20))})
-	if err := e.s.D.SetzeSkala(200); err != nil {
+	if err := e.s.D.SetzeSkala(document.SkalaProzent(200)); err != nil {
 		t.Fatal(err)
 	}
 	if err := e.s.D.SetzeBildeffekte(document.Bildeffekte{Rahmen: 4,

@@ -33,7 +33,7 @@ type FussFeld struct {
 	Gestaucht   bool        // FeldBild
 	Ausgabe     image.Point // FeldBild: Ausgabegröße, wenn sie von der Ansicht abweicht (ADR-0059 Nachtrag 3), sonst 0
 	Ungesichert bool        // FeldStand
-	Klickbar    bool        // Zoom: klappt eine Liste auf
+	Klickbar    bool        // Zoom, Bild: klappt eine Liste auf
 	Schalter    bool        // Ansichtsschalter (Symbolknopf)
 	An          bool        // Schalter: eingeschaltet (für die Oberfläche maßgeblich ist der Menüeintrag, editor.fussFelder)
 	// Dreht: FeldAuswahl während des Ziehens am Drehgriff; Drehung ist dann der Winkel in Grad (ADR-0062 Punkt 5).
@@ -64,7 +64,9 @@ func (s *Sitzung) ZeigerOrt(a document.Punkt) (image.Point, bool) {
 // hat: Auswahl ohne gewähltes Objekt, Zeiger außerhalb. Farbe und Schriftgrad stehen im Farbpaar und in der rechten
 // Leiste, nicht hier (ADR-0031 Nachtrag 14).
 func (s *Sitzung) FussFelder(zeiger *document.Punkt) []FussFeld {
-	f := []FussFeld{{Art: FeldBild, Groesse: s.D.Groesse(), Gestaucht: s.KannZurueckholen(), Ausgabe: s.ausgabeFeld()}}
+	// Feld Bild: Klick öffnet die gängigen Größen, Ziehen gibt das Bild weiter (ADR-0059 Nachtrag 6 Punkt 6).
+	f := []FussFeld{{Art: FeldBild, Groesse: s.D.Groesse(), Gestaucht: s.KannZurueckholen(), Ausgabe: s.ausgabeFeld(),
+		Klickbar: true}}
 	if zeiger != nil {
 		if ort, ok := s.ZeigerOrt(*zeiger); ok {
 			f = append(f, FussFeld{Art: FeldZeiger, Ort: ort})

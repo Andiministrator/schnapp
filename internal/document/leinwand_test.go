@@ -271,7 +271,7 @@ func TestLeinwandAbzugUndAngaben(t *testing.T) {
 	}
 	e := neu(t, 40, 30)
 	schwarz := color.NRGBA{A: 255}
-	if err := e.SetzeAngaben(nil, image.Rect(-2, 0, 40, 30), nil, KanteWelle, schwarz, 0, Bildeffekte{}); err != nil {
+	if err := e.SetzeAngaben(nil, image.Rect(-2, 0, 40, 30), nil, KanteWelle, schwarz, Skala{}, Bildeffekte{}); err != nil {
 		t.Fatal(err)
 	}
 	if e.Leinwand() != schwarz || e.Zuschnitt() != image.Rect(-2, 0, 40, 30) {

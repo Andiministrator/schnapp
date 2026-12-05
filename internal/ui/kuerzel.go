@@ -104,9 +104,9 @@ const (
 	// reihum; beide ohne Kürzel.
 	aktRandErweitern
 	aktLeinwand
-	// Menü Bild (ADR-0059 Nachtrag 3 Punkt 5): Ausgabeskala eine Stufe kleiner, größer, zurück auf 100 %; ohne Kürzel.
-	aktKleiner
-	aktGroesser
+	// Menü Bild (ADR-0059 Nachtrag 6): Dialoge „Image size…“ und „Margin…“, Ausgabeskala zurück auf 100 %; ohne Kürzel.
+	aktBildgroesse
+	aktRandDialog
 	aktOriginalgroesse
 	// Menü Bild (ADR-0060 Punkt 10): Bildeffekte Rahmen, abgerundete Ecken, Schlagschatten als Schalter; ohne Kürzel.
 	aktBildRahmen

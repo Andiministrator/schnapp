@@ -115,7 +115,7 @@ func TestBestaetigendeWegeGenauEinmal(t *testing.T) {
 		"SignalAnfrage":     func(s *Sitzung) { s.SignalAnfrage() },
 		"WaehleAlle":        func(s *Sitzung) { s.WaehleAlle() },
 		"Enter":             func(s *Sitzung) { s.Enter(false) },
-		"Skaliere":          func(s *Sitzung) { s.Skaliere(-1) },
+		"SetzeSkala":        func(s *Sitzung) { s.SetzeSkala(document.SkalaProzent(50)) },
 		"WechsleLeinwand":   func(s *Sitzung) { s.WechsleLeinwand() },
 		"Einfuegen": func(s *Sitzung) {
 			q, _ := document.Neu(image.NewNRGBA(image.Rect(0, 0, 50, 50)))

@@ -27,13 +27,13 @@ var eingabe io.Reader = os.Stdin
 
 // beschriftet ist das Ergebnis von --annotate mit --json (ADR-0030 Nachtrag 10 Punkt 4).
 type beschriftet struct {
-	Path        string `json:"path"`
-	Width       int    `json:"width"`
-	Height      int    `json:"height"`
-	Scale       int    `json:"scale,omitempty"` // Ausgabeskala, nur wenn nicht 100 % (ADR-0059 Nachtrag 4)
-	Annotations int    `json:"annotations"`
-	Redactions  int    `json:"redactions"`
-	Warning     bool   `json:"warning"`
+	Path        string  `json:"path"`
+	Width       int     `json:"width"`
+	Height      int     `json:"height"`
+	Scale       float64 `json:"scale,omitempty"` // Ausgabeskala, nur wenn nicht 100 % (ADR-0059 Nachtrag 4 und 6)
+	Annotations int     `json:"annotations"`
+	Redactions  int     `json:"redactions"`
+	Warning     bool    `json:"warning"`
 }
 
 // beschrifte legt die Liste a.Spez auf a.Datei und speichert wie der Editor (ADR-0030 Nachtrag 10). kante ist

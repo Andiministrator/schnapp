@@ -233,3 +233,53 @@ die Ansicht) und ist auch bei 100 % auf `MaxSeite`/`MaxPixel` begrenzt.
    verborgenen, deren Gestalt das Original nicht berührt (`verborgenZahlen`, `RandVerborgenNeu`). Sie nennt Rückgängig und
    „Rand hinzufügen (bei Bedarf mehrmals)“, weil ein Schritt einen breiteren Rand nicht zurückholt. Tests
    `ganzesbild_rand_faelle_test.go`, Mutanten LW71–LW73.
+
+## Nachtrag 6 (05.12.2026): Bildgröße und Rand per Dialog (Karten #444 und #475)
+
+**Status:** Akzeptiert (Claude Opus 5.5; Andi 05.12.2026: „arbeite selbstständig und ziehe auch selbstständig karten
+usw.“; Wünsche Andis vom 05.12. auf den Karten). Erweitert Nachtrag 3 Punkte 1, 5 und 6 und Punkt 3 von Teil 1.
+
+1. **Anlass:** Andi will die Bildgröße in Pixeln eingeben, zusätzlich in Prozent und per Regler, und gängige Größen
+   über einen Klick auf das Feld Bild der Fußzeile wählen (#444). Beim Rand will er die Breite je Seite in Pixeln wählen
+   statt fest ein Zehntel rundum (#475, Folge von F-1483).
+2. **Feinere Skala:** Ganze Prozent treffen eine Pixelbreite nicht (2880 px auf 1920 px sind 66,67 %; 67 % gibt
+   1930 px). Die Ausgabeskala wird deshalb in **Millionsteln** geführt (`document.Skala`, Struktur mit Nullwert 100 %,
+   `SkalaProzent`, `SkalaMillionstel`, `Millionstel()`, `Prozent()`, `Text()`); Grenzen bleiben 10 bis 400 %. Die
+   Ausgabegröße rechnet ganzzahlig `(g·m + 500 000) / 1 000 000` (für ganze Prozent dieselbe Zahl wie bisher, §7.5).
+   Eine Zielbreite w (bzw. -höhe) wird zur Skala mit den wenigsten Nachkommastellen in Prozent, die genau w ergibt
+   und bei der die andere Achse dem Seitenverhältnis folgt (gerundet w · andere / Länge); davon die nächste an w/Länge
+   (`document.SkalaFuer`; 2880 → 1920 sind 66,67 %, 1366 → 1920 sind 140,55 %, weil 140,56 % die Höhe auf 1080 statt
+   1079 höbe). Die Menge der passenden Millionstel ist mindestens 1 000 000 / Länge ≥ 30 breit, es gibt also immer
+   eine. Eine Skala gilt für beide Achsen (Seitenverhältnis bleibt).
+3. **Format (FormatVersion 14, `versionSkalaGenau`):** `s:skala` ist eine Dezimalzahl in Prozent mit höchstens vier
+   Nachkommastellen, Punkt als Trenner, ohne Exponent („66.67“, „62.5“). Ganze Prozent schreiben wie bisher Version 7; erst ein
+   Wert mit Nachkommastellen hebt auf Version 14, damit ein älteres Schnapp die Datei als neuer meldet, statt die Skala
+   still auf 100 % zu setzen. Ein Leser unter Version 14 nimmt nur ganze Zahlen (sonst 100 %, wie bisher). Rettungskopie
+   und `Abzug` tragen die genaue Skala.
+4. **Agenten:** Das Feld `scale` (Nachtrag 4) ist eine Zahl in Prozent und darf Nachkommastellen tragen (`66.67`);
+   ganze Prozent stehen weiter ohne. docs/agents.md sagt es.
+5. **Dialog „Image size…“** (Menü Bild, ersetzt „Scale down“/„Scale up“; „Original size“ bleibt als Schnellweg):
+   modale Tafel wie die Einstellungen (ADR-0034), aber klein. Felder Breite und Höhe in Pixeln (Ausgabegröße, also mit
+   Bildeffekten), Prozent (höchstens zwei Nachkommastellen getippt) und ein Regler 10 bis 400 % (logarithmisch, auf
+   ganze Prozent). Eine Änderung in einem Feld rechnet die anderen nach. ↑/↓ ändern ein Feld um 1 (Umschalt 10), Tab
+   wandert, Enter übernimmt, Esc verwirft. Ein Wert außerhalb der Grenzen färbt das Feld rot und sperrt „Apply“ mit
+   einem Satz im Fuß; begrenzen `MaxSeite`/`MaxPixel` die Ausgabe (Punkt 1 von Nachtrag 3), sagt der Fuß die wirkliche
+   Größe. Übernehmen ist ein Rückgängig-Schritt (`canvas.Sitzung.SetzeSkala`), gleiche Skala keiner.
+6. **Gängige Größen:** Ein Klick auf das Feld Bild der Fußzeile (Druck und Loslassen unter der Ziehschwelle; darüber
+   bleibt es der Griff zum Ziehen nach außen, ADR-0061 Nachtrag 2) öffnet eine Liste: „Original size“, 1920, 1280,
+   1024 und 800 px breit, 50 %, „Image size…“. Einträge außerhalb 10 bis 400 % sind grau; aktiv ist der, der zur
+   jetzigen Ausgabe passt. Dieselbe Liste steht hinter „Image size …“ der Werkzeuggruppe Zuschneiden (statt der Stufen).
+   Die Stufen `SkalaStufen`, „Scale down“ und „Scale up“ entfallen. Per Tastatur ist die Liste über das Menü Bild bzw.
+   die Werkzeuggruppe erreichbar, nicht über das Feld der Fußzeile (es bleibt ein Griff ohne Fokus).
+7. **Dialog „Margin…“** (Menü Bild unter „Add margin“, das als Schnellweg bleibt): vier Felder Oben, Rechts, Unten,
+   Links in Pixeln (Ansichtspixel = Pixel des Originals), jeweils die **ganze** Breite des Rands dieser Seite (vorbelegt
+   mit dem jetzigen Rand, 0 nimmt ihn weg); ein Kettenschalter (an, wenn alle gleich vorbelegt sind) setzt bei jeder
+   Eingabe alle vier gleich. Eine weggeschnittene Seite (Zuschnitt im Original) hat kein Feld („Cropped“): Ein Rand
+   zeigt nie verborgenen Inhalt (Punkt 3). Darunter die Leinwandfarbe als Wahl durchsichtig, weiß, schwarz (und die
+   Farbe aus einer Datei, wenn sie keine davon ist) und die neue Größe der Ansicht. Was die Grenzen (Punkt 1) überschritte,
+   färbt die Felder rot und sperrt „Apply“. Übernehmen setzt Zuschnitt und Farbe in **einem** Rückgängig-Schritt
+   (`document.SetzeRand`); die Meldung zu Beschriftungen im Rand (Nachtrag 5) gilt auch hier. Ein Anker-Raster wie in
+   GIMP entfällt: Vier Felder sagen dasselbe genauer.
+8. **Umsetzung:** Logik ohne Gio in `internal/canvas/groesse_dialog.go` (Entwürfe `BildgroesseEntwurf`,
+   `RandEntwurf`), Felder und Tasten in `internal/ui/groessentafel_logik.go`, Zeichnen in
+   `internal/ui/groessentafel.go`; die Tafel hält wie die Einstellungen den Fokus selbst und läuft vor `tasten`.

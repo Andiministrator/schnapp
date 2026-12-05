@@ -26,7 +26,7 @@ func skalaArbeitsdatei(t *testing.T, pfad string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
 	sichtbar, err := render.Bild(d)
@@ -69,7 +69,7 @@ func TestExportJSONMitSkala(t *testing.T) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	if g := pngGroesse(t, ziel); g != image.Pt(100, 50) || e.Width != g.X || e.Height != g.Y || e.Scale != 50 {
-		t.Errorf("Datei %v, gemeldet %dx%d scale %d", g, e.Width, e.Height, e.Scale)
+		t.Errorf("Datei %v, gemeldet %dx%d scale %v", g, e.Width, e.Height, e.Scale)
 	}
 }
 
@@ -81,7 +81,7 @@ func TestMcpSkala(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := d.SetzeSkala(50); err != nil {
+	if err := d.SetzeSkala(document.SkalaProzent(50)); err != nil {
 		t.Fatal(err)
 	}
 	sichtbar, _ := render.Bild(d)

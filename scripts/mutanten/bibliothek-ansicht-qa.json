@@ -19,8 +19,8 @@
     "name": "AQ3 Leiste bedienbar während der Arbeit",
     "datei": "internal/ui/leiste_unten.go",
     "paket": "./internal/ui",
-    "alt": "&& !e.einst.offen && !e.bibl.arbeitLaeuft // F-676",
-    "neu": "&& !e.einst.offen // F-676",
+    "alt": "&& !e.tafelOffen() && !e.bibl.arbeitLaeuft // F-676",
+    "neu": "&& !e.tafelOffen() // F-676",
     "timeout": "4m"
   },
   {
