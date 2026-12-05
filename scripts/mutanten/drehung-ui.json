@@ -819,8 +819,8 @@
     "name": "DP8 Drehgriff am Punkt-Objekt um die Rahmenmitte (Kritik #446 K-1)",
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
-    "alt": "\t\tif pm, ok := document.PunktMitte(os[0]); ok {\n\t\t\tm = pm",
-    "neu": "\t\tif pm, ok := document.PunktMitte(os[0]); false && ok {\n\t\t\tm = pm"
+    "alt": "\t\tif pm, ok := document.PunktMitte(os[0]); ok {\n\t\t\treturn pm",
+    "neu": "\t\tif pm, ok := document.PunktMitte(os[0]); false && ok {\n\t\t\treturn pm"
   },
   {
     "name": "DP9 Drehgriff am Punkt-Objekt auch mit Zeichenwerkzeug (Kritik #446 K-2)",

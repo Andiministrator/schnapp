@@ -242,7 +242,8 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 	schluesselZeile := map[string]int{}
 	abschnittEnde := map[string]int{}
 	weg := map[int]bool{} // frühere Zeilen eines später wiederholten Schlüssels
-	var koepfe []int      // Kopfzeilen bekannter Abschnitte
+	zeilenJe := map[string][]int{}
+	var koepfe []int // Kopfzeilen bekannter Abschnitte
 	kopfName := map[int]string{}
 	abschnitt, bekannt, imAbschnitt := "", false, false
 	for i, z := range zeilen {
@@ -273,11 +274,29 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 		if !ok || s == "" || !imAbschnitt || !bekannt {
 			continue
 		}
-		if frueher, ok := schluesselZeile[abschnitt+"\x00"+s]; ok {
-			weg[frueher] = true
-		}
+		zeilenJe[abschnitt+"\x00"+s] = append(zeilenJe[abschnitt+"\x00"+s], i)
 		schluesselZeile[abschnitt+"\x00"+s] = i
 		abschnittEnde[abschnitt] = i
+	}
+	// Frühere Zeilen eines wiederholten Schlüssels fallen nur weg, wenn die letzte wirkt: Der Leser nimmt die letzte
+	// GÜLTIGE Zeile (F-93). Ist die letzte ungültig, wirkt eine frühere, und sie zu löschen änderte still eine
+	// Einstellung (Verify S14 V-1: „cleanup = false“ vor „cleanup = no“, „image = no“ vor „image = nein“). Wird der
+	// Schlüssel eben neu gesetzt, ist die letzte Zeile danach gültig (pruefeAenderung).
+	neuGesetzt := map[string]bool{}
+	for _, a := range aenderungen {
+		neuGesetzt[a.Abschnitt+"\x00"+a.Schluessel] = true
+	}
+	for k, idx := range zeilenJe {
+		if len(idx) < 2 {
+			continue
+		}
+		letzte := idx[len(idx)-1]
+		if !neuGesetzt[k] && !zeileGueltig(strings.SplitN(k, "\x00", 2)[0], zeilen[letzte]) {
+			continue
+		}
+		for _, j := range idx[:len(idx)-1] {
+			weg[j] = true
+		}
 	}
 	// Leere Doppel-Abschnitte: Kopf eines bekannten Abschnitts, dessen Rumpf bis zur nächsten Kopfzeile nur noch aus
 	// Leerzeilen und weggefallenen Zeilen besteht, und dessen Name später noch einmal kommt. Kopf und Leerzeilen fallen
@@ -378,4 +397,11 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 		}
 	}
 	return b.String()
+}
+
+// zeileGueltig meldet, ob die Schlüsselzeile z im Abschnitt abschnitt so, wie sie steht, ohne Warnung gelesen wird
+// (bekannter Schlüssel, gültiger Wert): Dann ist sie die wirksame, wenn sie die letzte ihres Schlüssels ist.
+func zeileGueltig(abschnitt, z string) bool {
+	_, warnungen := Parse("", "["+abschnitt+"]\n"+strings.TrimSpace(z)+"\n")
+	return len(warnungen) == 0
 }

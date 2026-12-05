@@ -177,3 +177,9 @@ F-629, F-630. Ändert Punkte 3, 5 und 6.
    noch einmal kommt (Kopf und Leerzeilen; Zeile 0 bleibt wegen der BOM, ein Kommentar hält den Abschnitt). Punkt 5
    („alle übrigen Zeilen bleiben Byte für Byte“) gilt sonst weiter.
 3. **Prüfung:** `TestSetzeZeilen` (zwei Fälle), `internal/settings/altlast_test.go` (Testvorschlag der Kritik).
+4. **Nach dem Verify (Fable, V-1 bis V-3, F-1478):** Frühere Zeilen fallen nur weg, wenn die letzte Zeile des Schlüssels
+   gültig ist oder der Schlüssel eben neu gesetzt wird (`zeileGueltig`): Der Leser nimmt die letzte *gültige* Zeile
+   (F-93); vor einer ungültigen letzten wirkt die frühere, und sie zu löschen hätte still Einstellungen geändert
+   (`cleanup = false` vor `cleanup = no`, `[agents] image = no` vor `image = nein`). Grenze: Ein leerer Doppel-Abschnitt
+   in Zeile 0 bleibt stehen (BOM), harmlos. Tests `schreiben_heilung_test.go` (auch ein Zufallstest über 200 000 Dateien),
+   Mutanten HE1–HE5 in `scripts/mutanten/einstellungen.json`.

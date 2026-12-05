@@ -2,8 +2,9 @@
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/mehrfachstil-377.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler steht erst nach einem Klick auf die Zeile „Farbe“
 # (1480, 419; beim Pfeil allein „Füllung“ 475), Palette-Farben bei y 790 (drei gewählt) bzw. 817 (Pfeil allein); Kästchen
-# „Schatten“ bei (1416, 481) bzw. (1416, 504) (nachgezogen 05.12.2026 auf die Zeile „Rotation“, ADR-0062 Nachträge 6
-# und 11); der Wähler bleibt beim Wechsel der Auswahl offen, vor 07 schließt ein Klick
+# „Schatten“ bei (1416, 481) bzw. (1416, 504) (nachgezogen 05.12.2026: seit dem 03.12. kamen die Zeile „Rotation“,
+# ADR-0062 Nachträge 6 und 11, und das Kästchen „More options“ für mehrere dazu; die Leiste rollt bei 1600 × 1000,
+# die Lagen hängen also auch vom Rollstand ab — vor dem Nachziehen fahren und messen); der Wähler bleibt beim Wechsel der Auswahl offen, vor 07 schließt ein Klick
 # auf die Zeile „Farbe“ ihn, damit die Ebenenliste Platz hat.
 # Bei 1600 × 1000, Skala 1, deutsche Oberfläche. Feste Koordinaten der rechten Leiste: drei gewählt (Pfeil, Kasten,
 # Nummer) bzw. der Pfeil allein (zweite Spalte).
@@ -12,6 +13,7 @@
 #     Schatten, Farbe mit Füllung (der Kasten hat eine); Fußzeile „3 Objekte gewählt …“.
 #  02 nach „+“ an der Strichstärke: Pfeil und Kasten dicker, die Nummer unverändert.
 #  03 nach Klick auf die Zeile „Farbe“ und dem blauen Palettenfeld: alle drei blau.
+#  03b Pfeil allein gewählt (Klick auf den Schaft): Leiste mit Zeile „Rotation“ [0 °], Abschnitt Farbe mit „Füllung“.
 #  04 Pfeil allein dicker, rot und mit Schatten, dann Strg+A: Strichstärke „Gemischt“, das Farbfeld der Zeile „Farbe“ (und die
 #     Vorschau links) diagonal geteilt blau/rot, Kästchen „Schatten“ grün mit Strich (Zwischenstand).
 #  05 Klick aufs Kästchen: alle drei mit Schatten, Kästchen mit Haken.

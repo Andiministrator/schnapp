@@ -3,7 +3,7 @@
 # Bei 1600 × 1000, Skala 1, gewählter Text: Feld „Schrift“ x 1404–1584, y 216–242; Größe − 1404–1434, + 1497–1527 (y 250–276);
 # Stil F K U S ab x 1404 je 30 (y 284–310); Ausrichtung links, Mitte, rechts ab x 1404 je 30 (y 318–344); alle um 143 tiefer
 # als vor den Schnellstilen (ADR-0037, zwei Reihen Kacheln).
-# Erwartet: 01 zweizeiliger Text in Go; 02 fett, unterstrichen, Zeilen mittig, größer (24 px); 03 offene Schriftliste
+# Erwartet: 01 zweizeiliger Text in Go; 02 fett, unterstrichen, Zeilen mittig, größer (28 px, zwei Stufen); 03 offene Schriftliste
 # mit Go grün; 04 nach Tippen von „go m“ steht Go Mono grün; 05 Text in Go Mono, Liste zu; 06 Liste nach „c0“ auf einer
 # Systemschrift (C059, wenn vorhanden), 07 Text in ihr.
 warte 800
@@ -17,6 +17,10 @@ schreibe Zweite
 taste Enter
 warte 400
 foto 01-go
+# Seit Karte #371 steht die Ausrichtung hinter „More options“ (Kästchen bei y 401, unter „Spitze“ und „Rotation“):
+# einschalten (nachgezogen 05.12.2026; U S stehen seit #447 immer da).
+klick 1325 401
+warte 300
 klick 1416 297
 warte 150
 klick 1476 297

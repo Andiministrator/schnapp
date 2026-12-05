@@ -6,8 +6,8 @@
 # Erwartet:
 #  01 Werkzeug Pfeil: Strichstärke, Regler, „Arrow style“ nur mit „End“, darunter „[ ] More options“, dann Farbe.
 #  02 Kästchen an: „Line style“ unter dem Regler, „Start“ über „End“, Kästchen angehakt und weiter unten.
-#  03 Werkzeug Text: Schrift, Größe, Stil nur F K, „Spitze“, „[ ] More options“; keine Ausrichtung.
-#  04 Kästchen an: Stil F K U S, Ausrichtung, Kästchen angehakt.
+#  03 Werkzeug Text: Schrift, Größe, Stil F K U S (seit Karte #447 immer), „Spitze“, „[ ] More options“; keine Ausrichtung.
+#  04 Kästchen an: zusätzlich die Ausrichtung, Kästchen angehakt.
 #  05 zurück zum Pfeil: die seltenen Zeilen bleiben (je Werkzeug gemerkt).
 warte 1500
 taste Escape

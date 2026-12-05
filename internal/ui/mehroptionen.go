@@ -12,8 +12,8 @@ import (
 )
 
 // mehrLeiste ist das Kästchen „More options“ am Ende des Werkzeug-Abschnitts der rechten Leiste (ADR-0031 Nachtrag 18,
-// Karte #371): Es blendet die seltenen Einstellungen des Werkzeugs ein (Strichart, Spitze am Anfang, Unterstrichen,
-// Durchgestrichen, Ausrichtung, feste Breite, Form der Lupe). Der Zustand gehört dem Werkzeug und steht in tools.ini.
+// Karte #371): Es blendet die seltenen Einstellungen des Werkzeugs ein (Strichart, Spitze am Anfang, Ausrichtung,
+// feste Breite, Form der Lupe; Unterstrichen/Durchgestrichen seit Karte #447 immer). Der Zustand gehört dem Werkzeug und steht in tools.ini.
 type mehrLeiste struct {
 	knopf  widget.Clickable
 	rahmen image.Rectangle // Lage beim letzten Zeichnen (Inhaltskoordinaten der Leiste), leer: nicht gezeigt

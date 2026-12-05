@@ -77,4 +77,8 @@ func TestMitPause(t *testing.T) {
 	if len(geschlafen) != 1 || geschlafen[0] != minimierPause {
 		t.Errorf("geschlafen %v, Soll [%v]", geschlafen, minimierPause)
 	}
+	// Verify S14 V-9: die Pause selbst muss die Animation decken (rund 250 ms, ADR-0046 Nachtrag 4)
+	if minimierPause < 500*time.Millisecond || minimierPause > time.Second {
+		t.Errorf("minimierPause %v außerhalb 0,5 bis 1 s", minimierPause)
+	}
 }

@@ -462,7 +462,13 @@ zusammen mit anderen.
 3. **Texte (K-3):** „Reset rotation“ erklärt an Punkt-Objekten grau „This object has no stored angle; undo turns it
    back.“ Das Feld dreht dort relativ; ein Hinweis am Feld fehlt noch (die Leiste hat keine Hinweise an Feldern).
    Einen gespeicherten Winkel für Punkt-Objekte gibt es nicht (wäre ein Formatwechsel).
-4. **Prüfung:** `internal/canvas/drehung_kritik446_test.go` (Testvorschlag der Kritik: hin und zurück, Schritte gleich Sprung,
+4. **Prüfung:** `internal/canvas/drehung_punktmitte_test.go` (Testvorschlag der Kritik: hin und zurück, Schritte gleich Sprung,
    Freihand zeichnet weiter, zwei Pfeile, Esc), `TestDrehfeldPfeil` (ui), angepasst `TestDreheUm`,
    `TestVieleckDrehenUeberPunkte`, `TestDrehgriffEinzelnesPunktObjekt`; Mutanten DP7–DP13, DD2/DD3/DM2/DM3/DP5 und VE28
    nachgezogen.
+5. **Nach dem Verify (Fable):** Ist unter mehreren gewählten nur ein Objekt drehbar (neben Lupe oder Spotlight), drehen
+   Menü, Kürzel, Feld und Drehgriff es gleich um `PunktMitte` (`drehMitteFuer`, V-4). Freihand dreht um den Schwerpunkt
+   ihrer Linie nach Bogenlänge, nicht der Punkte (V-5: Punkte stehen dicht in Kurven). Grenze (V-6): Freihand und
+   Vieleck runden je Schritt auf 1/100 px; eine Umdrehung in 1°-Schritten verformt um höchstens rund 0,16 px, erst
+   tausende Schritte sichtbar. Offen (V-7, F-1479): Der Drehgriff von Nummer und Stempel fängt im eigenen Werkzeug den
+   Klick für das nächste Objekt ab — Entscheidung Andi. Tests `drehung_punktobjekt_lagen_test.go`.

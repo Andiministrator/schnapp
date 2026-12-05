@@ -135,7 +135,7 @@ new text is white on red, the other tools red without fill.
 Redaction always stays opaque. For text, the sidebar picks the font (the built-in Go and Go Mono or a font
 installed in the usual font folders with a regular, bold or italic face), the size, bold, italic, underline, strike-through and the alignment of the lines; a file
 that names a font missing on another computer shows the text in Go there and keeps the name. Settings you rarely need
-— line style, the arrow's start, underline, strike-through, alignment, *Fixed width* and the magnifier's shape — appear
+— line style, the arrow's start, alignment, *Fixed width* and the magnifier's shape — appear
 once you tick *More options* at the end of the tool's settings; each tool remembers the box. On large screenshots (4K and up) lines, text and step numbers start thicker and larger. A drawing tool stays active; **Esc** steps back: text input → drag → selection →
 select tool. Drag an annotation or its handles to move, resize or bend it; it always stays partly inside the image. While you drag (also when drawing a new arrow, box or number), edges and centres snap to the edges and centres of other annotations and of the image, shown as thin orange guide lines; hold **Alt** to switch snapping off for that drag, or turn it off for good with *View → Snap to objects*. When you zoom in so far that the image no longer fits the window, a small **navigator** appears at the bottom right of the canvas: the whole image in miniature with an orange frame for the visible part. Click it to jump there, drag to move the view, or turn the mouse wheel over it to zoom; *View → Navigator* hides it.
 **Several annotations at once:** with the select tool, **Shift+click** adds an annotation to the selection or takes it

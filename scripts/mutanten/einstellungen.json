@@ -257,5 +257,40 @@
     "paket": "./cmd/schnapp",
     "alt": "const MaxEigeneSchnellstile = settings.MaxEigeneStile\n",
     "neu": "const MaxEigeneSchnellstile = settings.MaxEigeneStile\n\nvar _ = settings.Schreibe\n"
+  },
+  {
+    "name": "HE1 Heilung löscht auch vor ungültiger letzter Zeile (Verify S14 V-1)",
+    "datei": "internal/settings/schreiben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tif !neuGesetzt[k] && !zeileGueltig(",
+    "neu": "\t\tif false && !neuGesetzt[k] && !zeileGueltig("
+  },
+  {
+    "name": "HE2 frühere Zeilen bleiben stehen (ADR-0034 Nachtrag 3)",
+    "datei": "internal/settings/schreiben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tfor _, j := range idx[:len(idx)-1] {\n\t\t\tweg[j] = true",
+    "neu": "\t\tfor _, j := range idx[:len(idx)-1] {\n\t\t\t_ = j"
+  },
+  {
+    "name": "HE3 auch der letzte gleichnamige Abschnitt fällt weg (ADR-0034 Nachtrag 3)",
+    "datei": "internal/settings/schreiben.go",
+    "paket": "./internal/settings",
+    "alt": "if h == 0 || letzterKopf[kopfName[h]] == h {",
+    "neu": "if h == 0 {"
+  },
+  {
+    "name": "HE4 Abschnitt mit Inhalt fällt weg (ADR-0034 Nachtrag 3)",
+    "datei": "internal/settings/schreiben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tif t != \"\" && !weg[j] {",
+    "neu": "\t\t\tif false && t != \"\" && !weg[j] {"
+  },
+  {
+    "name": "HE5 neu gesetzter Schlüssel heilt nicht (ADR-0034 Nachtrag 3)",
+    "datei": "internal/settings/schreiben.go",
+    "paket": "./internal/settings",
+    "alt": "\t\tneuGesetzt[a.Abschnitt+\"\\x00\"+a.Schluessel] = true",
+    "neu": "\t\t_ = a"
   }
 ]

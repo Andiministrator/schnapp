@@ -47,7 +47,7 @@ func TestKritik446SchritteGleichSprung(t *testing.T) {
 	}
 	pa, pb := objektVon(t, a, ka).(document.Vieleck).Punkte(), objektVon(t, b, kb).(document.Vieleck).Punkte()
 	for i := range pa {
-		if !nahe(pa[i], pb[i], 0.5) {
+		if !nahe(pa[i], pb[i], 0.1) { // Rundung auf 1/100 px je Schritt (Verify S14 V-6)
 			t.Errorf("Ecke %d: einmal 45° %v, 45 × 1° %v", i, pa[i], pb[i])
 		}
 	}

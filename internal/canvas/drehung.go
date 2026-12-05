@@ -142,6 +142,19 @@ func drehRahmenMehrerer(os []document.Objekt) (document.Rechteck, document.Punkt
 	return r, document.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
 }
 
+// drehMitteFuer ist die Mitte, um die die drehenden Objekte os gemeinsam drehen: die Mitte ihres gemeinsamen Rahmens;
+// ist es nur eins, das über seine Punkte dreht (auch unter mehreren gewählten neben Lupe oder Spotlight, Verify S14
+// V-4), seine feste Mitte document.PunktMitte (Kritik #446 K-1) — für Menü, Kürzel, Feld und Drehgriff gleich.
+func drehMitteFuer(os []document.Objekt) document.Punkt {
+	if len(os) == 1 {
+		if pm, ok := document.PunktMitte(os[0]); ok {
+			return pm
+		}
+	}
+	_, m := drehRahmenMehrerer(os)
+	return m
+}
+
 // gedrehtUm dreht jedes Objekt aus os um delta Grad um m (document.DreheUmPunkt; die Spitze einer Sprechblase im
 // sichtbaren Bild gehalten) und meldet false, wenn eines dabei das sichtbare Bild verließe (F-1384).
 func (s *Sitzung) gedrehtUm(os []document.Objekt, delta float64, m document.Punkt) ([]document.Objekt, bool) {
@@ -167,7 +180,7 @@ func (s *Sitzung) dreheMehrere(delta float64) bool {
 	if len(os) == 0 {
 		return false
 	}
-	_, m := drehRahmenMehrerer(os)
+	m := drehMitteFuer(os)
 	neu, ok := s.gedrehtUm(os, delta, m)
 	if !ok {
 		s.abgelehnt = AblehnungSichtbar
@@ -276,8 +289,8 @@ func (s *Sitzung) DrehungZeigen() bool {
 }
 
 // punktObjektEinzeln meldet, ob genau ein Objekt gewählt ist, das über seine Punkte dreht (Pfeil, Linie, Textmarker,
-// Freihand, Vieleck): Es hat keinen gespeicherten Winkel und dreht am Drehgriff wie mehrere gewählte um die Mitte
-// seines Rahmens (drehMehrZug, ADR-0062 Nachtrag 11, Karte #446).
+// Freihand, Vieleck): Es hat keinen gespeicherten Winkel und dreht am Drehgriff über den Zug mehrerer (drehMehrZug) um
+// seine feste Mitte document.PunktMitte (ADR-0062 Nachträge 11 und 12, Karte #446).
 func (s *Sitzung) punktObjektEinzeln() bool {
 	// Nur im Werkzeug Auswählen (Kritik #446 K-2): Nach dem Zeichnen bleibt ein Strich gewählt; mit aktivem Werkzeug
 	// finge sein Drehgriff den Druck für den nächsten Strich ab (Freihand, Handschrift, i-Punkt).
@@ -299,7 +312,7 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 	}
 	if len(s.drehTraeger()) == 0 {
 		// Nur Objekte ohne gespeicherten Winkel (Punkte drehen): Das Feld zeigt 0 °, ein eingetippter Winkel dreht um
-		// so viel, einzeln um die Mitte des Rahmens, mehrere gemeinsam (ADR-0062 Nachtrag 11).
+		// so viel, einzeln um document.PunktMitte, mehrere gemeinsam (ADR-0062 Nachträge 11 und 12).
 		if w = document.NormDrehung(w); w == 0 {
 			return true
 		}
@@ -315,10 +328,6 @@ func (s *Sitzung) SetzeDrehung(w float64) bool {
 	}
 	return s.Drehe(delta)
 }
-
-// SetzeDrehung (Fortsetzung der Beschreibung): Ohne Objekt mit Winkel (nur Pfeil, Linie, Textmarker, Freihand,
-// Vieleck) dreht ein eingetippter Winkel um so viel, um PunktMitte bzw. bei mehreren um die gemeinsame Mitte; das
-// Feld zeigt danach wieder „0 °“ (ADR-0062 Nachtrag 11).
 
 // setzeDrehungMehrere setzt jedes gewählte Objekt mit Winkel auf w um seine eigene Mitte (SetzeDrehung bei mehreren).
 func (s *Sitzung) setzeDrehungMehrere(w float64) bool {
@@ -541,14 +550,8 @@ func (s *Sitzung) beginneDrehenMehrere(p document.Punkt) bool {
 	if len(os) == 0 || s.D.BeginneZugMehrere(ids) != nil {
 		return false
 	}
-	r, m := drehRahmenMehrerer(os)
-	if len(os) == 1 {
-		// Ein einzelnes Punkt-Objekt dreht um seine feste Mitte wie im Feld und im Menü (document.PunktMitte, Kritik
-		// #446 K-1); der Rahmen dreht im Zug um dieselbe Mitte mit.
-		if pm, ok := document.PunktMitte(os[0]); ok {
-			m = pm
-		}
-	}
+	r, _ := drehRahmenMehrerer(os)
+	m := drehMitteFuer(os) // der Rahmen dreht im Zug um dieselbe Mitte mit
 	s.drehMehr = &drehMehrZug{start: os, mitte: m, rahmen: r}
 	s.zug, s.startObj = zugDrehen, nil
 	s.drehStart = winkelUm(p, s.Abb.ZuFenster(s.D.ZuAnsicht(m)))

@@ -216,8 +216,8 @@ func DrehMitte(o Objekt) (Punkt, bool) {
 }
 
 // PunktMitte ist die Mitte, um die ein Objekt dreht, das über seine Punkte dreht (ADR-0062 Nachtrag 12, Kritik #446
-// K-1): beim Pfeil (auch Linie, Textmarker) die Mitte von A und B, bei Freihand und Vieleck der Schwerpunkt der Punkte
-// bzw. Ecken. Sie bleibt beim Drehen an ihrem Ort (anders als die Mitte der Grenzen, die mit Biegung, Gehrung und
+// K-1): beim Pfeil (auch Linie, Textmarker) die Mitte von A und B, bei Freihand der Schwerpunkt der Linie (nach
+// Bogenlänge), beim Vieleck der Schwerpunkt der Ecken. Sie bleibt beim Drehen an ihrem Ort (anders als die Mitte der Grenzen, die mit Biegung, Gehrung und
 // Form wandert): Hin- und Zurückdrehen bringt das Objekt an seinen Ort, 45 Schritte zu 1° sind ein Schritt zu 45°.
 // false für andere Objekte.
 func PunktMitte(o Objekt) (Punkt, bool) {
@@ -232,7 +232,21 @@ func PunktMitte(o Objekt) (Punkt, bool) {
 	case Pfeil:
 		return Pt((v.A.X+v.B.X)/2, (v.A.Y+v.B.Y)/2), true
 	case Freihand:
-		return schwer(v.Punkte()), true
+		// nach Bogenlänge gewichtet (Verify S14 V-5): Die Punkte stehen nach Vereinfachen und Glätten dicht in Kurven
+		// und dünn auf Geraden; ihr bloßes Mittel läge bei einem Knäuel mit langem Auslauf im Knäuel. Die Mitte der
+		// Linie liegt in der sichtbaren Mitte und dreht ebenso starr mit.
+		ps := v.Punkte()
+		var summe Punkt
+		var laenge float64
+		for i := 1; i < len(ps); i++ {
+			l := ps[i].Minus(ps[i-1]).Laenge()
+			summe = summe.Plus(ps[i].Plus(ps[i-1]).Mal(l / 2))
+			laenge += l
+		}
+		if laenge == 0 {
+			return schwer(ps), true
+		}
+		return summe.Mal(1 / laenge), true
 	case Vieleck:
 		return schwer(v.Punkte()), true
 	}
