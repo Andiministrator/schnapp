@@ -2318,3 +2318,21 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sprint-Abschluss 14 (CI zwei Tage r
 - **Doppeln und Einfügen sind auch Verschiebungen.** Die Regel `MinSichtbar` hielten Verschieben, Griffe, Drehen,
   Setter, Ausrichten — Doppeln und das Weiterrücken beim Einfügen nicht (F-1482). Wer eine neue Handlung baut, die Lagen
   ändert, prüft sie gegen `sichtbarIn`; die Liste der Wege steht in `internal/canvas/sichtbar.go`.
+
+## Größentafel, Pipette, Auslösegeräusch (05.12.2026 abends, Sprint 15, Karten #444, #475, #450, #458, F-1496 bis F-1503)
+
+- **Vorlage `schnapp.pot` nach jeder Textänderung neu erzeugen, nicht nur nach neuen Texten.** Die Vorlage trägt die
+  Reihenfolge der Texte je Datei; ein verschobener Erklärsatz (gleicher Text, andere Stelle) machte 447dfab0 in der CI
+  rot, lokal lief `TestVorlage` vorher grün. Vor jedem Commit mit geänderten Oberflächentexten:
+  `go test ./internal/i18n -run TestVorlage -update` und danach `go test ./internal/i18n`.
+- **Typwechsel statt Bedeutungswechsel:** Die Skala in Millionsteln bekam eine Struktur (`document.Skala`) statt einer
+  anderen Einheit im selben `int`. So fiel jeder Vergleich `!= 100` beim Bauen auf; mit einem benannten `int` hätte er
+  still weiter übersetzt. Tests ließen sich danach mit `gofmt -r` umschreiben (Wildcard-Muster, `0` gesondert, weil der
+  Nullwert 100 % bedeutet).
+- **Eine modale Tafel rechnet mit dem Stand beim Öffnen**: Alles, was ein Setter erst beim Anwenden übernimmt (offener
+  Zuschnittrahmen), gehört vor das Öffnen; und ein Wechsel der Aufnahme muss sie schließen (Kritik B-1, B-2).
+- **Suchfenster an den Grenzen schneiden:** „wenigste Nachkommastellen“ wich an der unteren Grenze auf 9,99 % aus,
+  weil 10 % die andere Achse verfehlte. Fenster vorher auf den erlaubten Bereich begrenzen (F-1498).
+- **Probe-Build und Ton:** Der virtuelle KWin läuft in der echten Sitzung; was dort Ton erzeugt, hört der Mensch. Das
+  Auslösegeräusch ist im Probe-Build abgeschaltet (`klang_probe.go`). Ebenso gehört jeder Weg, der den echten
+  Sitzungsbus fragt (KWin-Farbwahl), in Tests hinter eine Attrappe in `TestMain`.
