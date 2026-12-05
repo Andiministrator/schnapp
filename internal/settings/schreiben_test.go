@@ -58,6 +58,10 @@ func TestSetzeZeilen(t *testing.T) {
 			"",
 			[]Aenderung{{"capture", "screen", "all"}},
 			"[capture]\nscreen = all\n"},
+		{"[toolbar] wird ersetzt, nicht neu angehängt (Karte #451)",
+			"[toolbar]\nnames = yes\n",
+			[]Aenderung{{"toolbar", "names", "no"}, {"toolbar", "open-text", "no"}},
+			"[toolbar]\nnames = no\nopen-text = no\n"},
 	}
 	for _, f := range fall {
 		if got := setzeZeilen(f.ein, f.a); got != f.aus {
@@ -318,5 +322,20 @@ func TestAgentenPfad(t *testing.T) {
 	BenutzerHeim = func() (string, error) { return "", errors.New("unbekannt") }
 	if _, err := AgentenPfad(); !errors.Is(err, ErrKeinHeim) {
 		t.Errorf("ohne Heim: %v", err)
+	}
+}
+
+// TestSchreiberKenntJedenAbschnittDesLesers: Jeder Schlüssel aus Werte wird bei einer zweiten Änderung in seiner Zeile
+// ersetzt; die Datei wächst nicht um einen weiteren gleichnamigen Abschnitt (Karte #451: [toolbar] stand viermal da).
+func TestSchreiberKenntJedenAbschnittDesLesers(t *testing.T) {
+	for _, w := range Werte(Voreinstellungen()) {
+		eins := setzeZeilen("", []Aenderung{{w.Abschnitt, w.Schluessel, "x"}})
+		zwei := setzeZeilen(eins, []Aenderung{{w.Abschnitt, w.Schluessel, "y"}})
+		if n := strings.Count(zwei, "["+w.Abschnitt+"]"); n != 1 {
+			t.Errorf("%s.%s: Abschnitt %d-mal nach zwei Änderungen:\n%s", w.Abschnitt, w.Schluessel, n, zwei)
+		}
+		if strings.Contains(zwei, " = x") {
+			t.Errorf("%s.%s: alte Zeile blieb stehen:\n%s", w.Abschnitt, w.Schluessel, zwei)
+		}
 	}
 }

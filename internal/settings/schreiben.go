@@ -254,7 +254,7 @@ func setzeZeilen(inhalt string, aenderungen []Aenderung) string {
 				continue
 			}
 			abschnitt = strings.TrimSpace(z[1 : len(z)-1])
-			bekannt = abschnitt == "general" || abschnitt == "capture" || abschnitt == "library" || abschnitt == "agents"
+			bekannt = bekannterAbschnitt(abschnitt)
 			if bekannt {
 				abschnittEnde[abschnitt] = i
 			}

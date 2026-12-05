@@ -266,6 +266,17 @@ func LadeDatei(pfad string) (Einstellungen, []string) {
 	return Parse(pfad, string(daten))
 }
 
+// bekannterAbschnitt sagt, ob Parse die Schlüssel eines Abschnitts liest. setzeZeilen fragt dieselbe Funktion: Kannte
+// der Schreiber einen Abschnitt nicht, den der Leser kennt, hängte er bei jeder Änderung einen neuen gleichnamigen
+// Abschnitt an, statt die Zeile zu ersetzen (so geschehen mit [toolbar], Karte #451).
+func bekannterAbschnitt(abschnitt string) bool {
+	switch abschnitt {
+	case "general", "capture", "library", "agents", "toolbar":
+		return true
+	}
+	return false
+}
+
 // Parse wertet den Inhalt einer Einstellungsdatei aus; name erscheint in den Warnungen.
 func Parse(name, inhalt string) (Einstellungen, []string) {
 	e := Voreinstellungen()
@@ -298,8 +309,7 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			}
 			abschnitt = strings.TrimSpace(zeile[1 : len(zeile)-1])
 			imAbschnitt = true
-			bekannt = abschnitt == "general" || abschnitt == "capture" || abschnitt == "library" || abschnitt == "agents" ||
-				abschnitt == "toolbar"
+			bekannt = bekannterAbschnitt(abschnitt)
 			if !bekannt {
 				melde(nr, i18n.T("Unknown section [%s]; its keys are ignored."), maske(kuerze(abschnitt)))
 			}

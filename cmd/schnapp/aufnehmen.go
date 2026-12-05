@@ -174,6 +174,8 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	defer q.Close()
 	ctx := context.Background()
 	opt := capture.Optionen{Mauszeiger: t.Mauszeiger} // [capture] cursor, --cursor (ADR-0043)
+	// Karte #451: Bei der Echtprobe ist sonst nicht zu sehen, ob die Wahl bei KWin ankam (include-cursor).
+	diagnose(fehler, "Mauszeiger mit aufnehmen (include-cursor): %v", opt.Mauszeiger)
 
 	switch {
 	case t.Modus == ModusFenster:
