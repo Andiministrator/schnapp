@@ -295,6 +295,7 @@ func (s *Sitzung) HebeZuschnittAuf() bool {
 	if s.zug != keinZug || s.gesperrt() {
 		return false
 	}
+	s.VieleckUebernehmen() // eine Form im Aufbau wird erst ein Schritt (ADR-0065 Nachtrag 2 Punkt 1, Verify V-1)
 	ganz, st, ok := s.ganzesBild()
 	if !ok {
 		return false

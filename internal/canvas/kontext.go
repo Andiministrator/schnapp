@@ -52,6 +52,7 @@ func (s *Sitzung) kontextVorbereiten() bool {
 		return false
 	}
 	s.textBestaetigen()
+	s.VieleckUebernehmen() // Rechtsklick schließt die Form wie Umschalt+F10 (ADR-0065 Nachtrag 1 Punkt 6, Verify V-2)
 	s.pipette = false
 	s.BeendeTextBereich()
 	s.abgelehnt = AblehnungKeine

@@ -24,8 +24,8 @@
     "name": "KM4 Texteingabe nicht bestätigt",
     "datei": "internal/canvas/kontext.go",
     "paket": "./internal/canvas",
-    "alt": "\ts.textBestaetigen()\n\ts.pipette = false",
-    "neu": "\ts.pipette = false"
+    "alt": "\ts.textBestaetigen()\n\ts.VieleckUebernehmen()",
+    "neu": "\ts.VieleckUebernehmen()"
   },
   {
     "name": "KM5 gesperrt geöffnet",

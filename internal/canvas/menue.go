@@ -40,6 +40,7 @@ func (s *Sitzung) HoleGestauchtesZurueck() bool {
 	if !s.KannZurueckholen() {
 		return false
 	}
+	s.VieleckUebernehmen() // ADR-0065 Nachtrag 2 Punkt 1 (Verify V-1)
 	_, sonst := s.sichtbareStreifen()
 	vor, verborgen := s.D.Stand(), s.vorAnsicht()
 	if err := s.D.SetzeStreifen(sonst); err != nil {
@@ -67,6 +68,7 @@ func (s *Sitzung) WechsleKante() (document.Kante, bool) {
 	if !s.KannKanteWechseln() {
 		return s.D.Kante(), false
 	}
+	s.VieleckUebernehmen() // ADR-0065 Nachtrag 2 Punkt 1 (Verify V-1)
 	vor := s.D.Stand()
 	if s.D.SetzeKante(s.D.Kante().Naechste()) != nil {
 		return s.D.Kante(), false

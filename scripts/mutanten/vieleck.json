@@ -340,9 +340,7 @@
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
     "alt": "\t\trand += document.VieleckGehrungsGrenze * v.Strich.Breite / 2\n",
-    "neu": "",
-    "aequivalent": true,
-    "grund": "Die Grenzen tragen Strich und Gehrung genau (VieleckGehrung) und werden wie jedes Rechteck in die Ansicht abgebildet; ein Teil hinter einer Naht wird um die Breite des Streifens nach innen verschoben und bleibt darin. Der zusätzliche Rand ist ein Obermaß wie bei Freihand (Kritik #437 H1; kein Fall gefunden, der ihn braucht)."
+    "neu": ""
   },
   {
     "name": "VE49 Reichweite ohne Kantenglättung",
@@ -410,5 +408,33 @@
     "paket": "./cmd/schnapp",
     "alt": "\"points\":{\"minItems\":3,\"maxItems\":1024}",
     "neu": "\"points\":{\"minItems\":3,\"maxItems\":4096}"
+  },
+  {
+    "name": "VE58 Ganzes Bild übernimmt die Form nicht",
+    "datei": "internal/canvas/zuschnitt.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.VieleckUebernehmen() // eine Form im Aufbau wird erst ein Schritt (ADR-0065 Nachtrag 2 Punkt 1, Verify V-1)\n",
+    "neu": ""
+  },
+  {
+    "name": "VE59 Zurückholen übernimmt die Form nicht",
+    "datei": "internal/canvas/menue.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn false\n\t}\n\ts.VieleckUebernehmen() // ADR-0065 Nachtrag 2 Punkt 1 (Verify V-1)\n\t_, sonst :=",
+    "neu": "\t\treturn false\n\t}\n\t_, sonst :="
+  },
+  {
+    "name": "VE60 Kantenform übernimmt die Form nicht",
+    "datei": "internal/canvas/menue.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\treturn s.D.Kante(), false\n\t}\n\ts.VieleckUebernehmen() // ADR-0065 Nachtrag 2 Punkt 1 (Verify V-1)\n",
+    "neu": "\t\treturn s.D.Kante(), false\n\t}\n"
+  },
+  {
+    "name": "VE61 Kontextmenü übernimmt die Form nicht",
+    "datei": "internal/canvas/kontext.go",
+    "paket": "./internal/canvas",
+    "alt": "\ts.VieleckUebernehmen() // Rechtsklick schließt die Form wie Umschalt+F10 (ADR-0065 Nachtrag 1 Punkt 6, Verify V-2)\n",
+    "neu": ""
   }
 ]
