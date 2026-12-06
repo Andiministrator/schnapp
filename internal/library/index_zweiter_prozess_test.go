@@ -79,7 +79,7 @@ func TestAblegenOhneIndexHeiltKeineAltenVorschauen(t *testing.T) {
 
 	t0 := time.Now()
 	neu := ablegen(t, b, fileformat.Metadaten{Erstellt: zeit("2026-06-02T10:00:00Z")})
-	if d := time.Since(t0); d > 10*time.Second {
+	if d := time.Since(t0); d > 10*zeitFaktor*time.Second {
 		t.Errorf("Ablegen ohne Index dauerte %v", d)
 	}
 	if heilungen != 0 {

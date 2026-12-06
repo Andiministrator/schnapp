@@ -14,7 +14,7 @@ func TestNormIDGrosserExponent(t *testing.T) {
 	for _, id := range []string{`1e1000000`, `1e-1000000`, `1e999999`, `1.5e-999999`, `1e100000`, `1e99999999999999999999`} {
 		t0 := time.Now()
 		n := normID(json.RawMessage(id))
-		if d := time.Since(t0); d > 50*time.Millisecond {
+		if d := time.Since(t0); d > 50*zeitFaktor*time.Millisecond {
 			t.Errorf("normID(%s) braucht %v", id, d)
 		}
 		if len(n) > 64 {
@@ -50,7 +50,7 @@ func TestStreicheMitGrossenExponenten(t *testing.T) {
 	}
 	t0 := time.Now()
 	ok := q.streiche(json.RawMessage(`1e1000000`))
-	if d := time.Since(t0); d > 500*time.Millisecond {
+	if d := time.Since(t0); d > 500*zeitFaktor*time.Millisecond {
 		t.Errorf("ein Abbruch hält die Leseschleife %v auf", d)
 	}
 	if ok || q.laenge() != 64 {

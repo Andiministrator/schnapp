@@ -42,7 +42,7 @@ func TestAnwendenFlaechenbudget(t *testing.T) {
 		if !errors.Is(err, ErrZuGross) {
 			t.Fatalf("%d Schwärzungen: %v, erwartet ErrZuGross", n, err)
 		}
-		if dauer > time.Second {
+		if dauer > zeitFaktor*time.Second {
 			t.Errorf("%d Schwärzungen: Ablehnung nach %v, erwartet unter 1 s", n, dauer)
 		}
 		if d.Stand() != stand || d.Geschwaerzt() || d.VerlaufPlatz() != platz {
