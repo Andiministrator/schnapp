@@ -50,9 +50,9 @@ if cmp -s "$fotos/a-ohne-countdown.png" "$fotos/c-ohne-zeiger.png"; then
 else
 	echo "Zeiger sichtbar (a weicht von c ab)"
 	if cmp -s "$fotos/a-ohne-countdown.png" "$fotos/b-mit-countdown.png"; then
-		echo "WIDERLEGT: b gleich a, der Zeiger des Programms darunter"
+		echo "OK: b gleich a (der Zeiger des Programms darunter), die Befürchtung F-1537 trifft nicht zu"
 	else
-		echo "BESTÄTIGT: b weicht von a ab, Bereich um 300,200 ansehen"
+		echo "BEFUND: b weicht von a ab (F-1537 bestätigt, die Probe fällt durch), Bereich um 300,200 ansehen"
 		fehler=1
 	fi
 fi
@@ -60,4 +60,4 @@ kill -TERM "$fb" 2> /dev/null
 wait "$fb" 2> /dev/null
 echo "-- Fotos: $fotos"
 ls "$fotos"
-[ "$fehler" = 0 ] && echo "BESTANDEN" || { echo "probe.sh: DURCHGEFALLEN (oder nicht entscheidbar, siehe oben)"; exit 1; }
+[ "$fehler" = 0 ] && echo "BESTANDEN (F-1537 nicht bestätigt)" || { echo "probe.sh: DURCHGEFALLEN (oder nicht entscheidbar, siehe oben)"; exit 1; }
