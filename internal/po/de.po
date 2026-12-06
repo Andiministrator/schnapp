@@ -3477,3 +3477,6 @@ msgstr "WebP verlustfrei"
 
 msgid "Lossless: every pixel stays as it is."
 msgstr "Verlustfrei: Jedes Pixel bleibt, wie es ist."
+
+msgid "The image is too large for WebP (at most %d pixels per side). Make it smaller or choose another format."
+msgstr "Das Bild ist zu groß für WebP (höchstens %d Pixel je Seite). Bild verkleinern oder ein anderes Format wählen."

@@ -1539,7 +1539,13 @@ func (e *editor) exportFertig(r exportErgebnis) {
 	schreibeDok := func(d *document.Dokument, f export.Format, w io.Writer) error {
 		return export.SchreibeMit(d, f, w, auftrag.optionen(f, e.ohneGrenze))
 	}
-	if auftrag != nil {
+	// [S]-Pfad (Sitzungs-Kritik A-1, 06.12.2026): Während der Dateidialog offen ist, bleibt das Fenster bedienbar. Wurde
+	// seitdem geschwärzt, trägt der Abzug der Tafel das Ungeschwärzte: dann frisch aus dem jetzigen Stand rendern, mit
+	// der Wahl der Tafel.
+	if auftrag != nil && (auftrag.d == nil || auftrag.d.SchwaerzStand() != e.s.D.SchwaerzStand()) {
+		auftrag = &exportAuftrag{v: auftrag.v}
+	}
+	if auftrag != nil && auftrag.d != nil {
 		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {
 			var b image.Image = auftrag.bild
 			if f == export.SVG {

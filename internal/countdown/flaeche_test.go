@@ -491,7 +491,7 @@ func TestLaufeMitFreigabeOhneViewporter(t *testing.T) {
 	n.mu.Lock()
 	bilder := len(n.angehaengt[ps])
 	n.mu.Unlock()
-	if bilder < 20 {
+	if bilder < mindestBilder {
 		t.Errorf("nur %d Bilder in 2 s", bilder)
 	}
 	if g := n.zuletzt(ps); g != [2]uint32{1, 1} {

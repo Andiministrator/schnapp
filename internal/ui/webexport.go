@@ -97,9 +97,9 @@ func (e *editor) webTafelArbeit() {
 			t.origCh = make(chan webOriginal, 1)
 		}
 		t.origLauf = true
-		nr, d, b, ch := t.nr, t.d, t.vorlage.bild, t.origCh
+		nr, d, b, ch, groesse := t.nr, t.d, t.vorlage.bild, t.origCh, webOriginalGroesse // Naht vor go lesen (A-9)
 		go func() {
-			n, err := webOriginalGroesse(d, b, og)
+			n, err := groesse(d, b, og)
 			ch <- webOriginal{nr: nr, bytes: n, err: err}
 			if wecker != nil {
 				wecker.Anfordern()
@@ -113,9 +113,9 @@ func (e *editor) webTafelArbeit() {
 		t.ergebnis = make(chan webKodiert, 1)
 	}
 	t.laeuft = true
-	gen, d, b, v, ch := t.gen, t.d, t.vorlage.bild, t.v, t.ergebnis
+	gen, d, b, v, ch, kodiere := t.gen, t.d, t.vorlage.bild, t.v, t.ergebnis, webKodierer
 	go func() {
-		ch <- webKodierer(gen, d, b, v, og)
+		ch <- kodiere(gen, d, b, v, og)
 		if wecker != nil {
 			wecker.Anfordern()
 		}
@@ -132,6 +132,10 @@ func (e *editor) webTafelSchliessen(gtx layout.Context) {
 func (e *editor) webTafelExportieren(gtx layout.Context) {
 	t := &e.web
 	if !t.bereit() {
+		return
+	}
+	if e.dateidialogOffen() || e.s.Zieht() || e.wechsel.laedt { // sonst schlösse die Tafel ohne Dialog (Kritik A-5)
+		e.meldeNebenbei(i18n.T("Finish the current action first."), false)
 		return
 	}
 	ev := t.v.exportVorgabe()
@@ -221,6 +225,7 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 	for {
 		ev, ok := gtx.Event(e.webFilter()...)
 		if !ok {
+			e.webTafelArbeit() // eine geänderte Wahl kodiert im selben Bild (Kritik A-2)
 			return
 		}
 		switch ev := ev.(type) {

@@ -254,5 +254,12 @@
     "paket": "./internal/countdown",
     "alt": "lb.Dx() < PlaketteDp+2*NebenDp || lb.Dy() < PlaketteDp+2*NebenDp",
     "neu": "lb.Dx() < PlaketteDp+2*NebenDp"
+  },
+  {
+    "name": "CS11 Verbirg lässt die Hand stehen (F-1537)",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "if a.zeigerForm != 0 && a.ueber != 0 && a.ueber == a.plakette.surface {\n\t\tif err := a.v.Sende(a.zeigerForm, opFormGeraetSetShape",
+    "neu": "if false {\n\t\tif err := a.v.Sende(a.zeigerForm, opFormGeraetSetShape"
   }
 ]

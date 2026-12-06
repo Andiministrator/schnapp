@@ -256,7 +256,9 @@ func (t *webTafel) schliesseOhneFokus() {
 }
 
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert).
-func (t *webTafel) bereit() bool { return t.vorlage != nil && t.vorlage.err == nil }
+func (t *webTafel) bereit() bool {
+	return t.vorlage != nil && t.vorlage.err == nil && (!t.v.format.mitRegler() || t.wGueltig())
+}
 
 // veraltet meldet, ob das gezeigte Ergebnis nicht zur jetzigen Wahl gehört.
 func (t *webTafel) veraltet() bool { return t.letztes == nil || t.letztes.gen != t.gen }
@@ -357,6 +359,9 @@ func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) ex
 	case key.NameReturn, key.NameEnter:
 		if t.ziel == wzAbbrechen {
 			return efSchliessen
+		}
+		if !t.bereit() {
+			return efNichts // ungültiger Wert: nicht den letzten gültigen schreiben (Kritik A-4)
 		}
 		return efExportieren
 	case key.NameTab:
@@ -478,8 +483,10 @@ func (t *webTafel) setzeZoom(z float64, halb, bild image.Point) {
 	if t.ans.einpassen {
 		t.ans.mitte = f32.Pt(float32(bild.X)/2, float32(bild.Y)/2)
 	}
+	// Untere Grenze: die kleinste Stufe, oder der Einpass-Zoom, wenn das Bild erst darunter passt (Kritik A-3).
+	unten := min(float64(canvas.ZoomStufen[0])/100, (webAnsicht{einpassen: true}).zoomFuer(halb, bild))
 	t.ans.einpassen, t.ans.zoom = false, min(float64(canvas.ZoomStufen[len(canvas.ZoomStufen)-1])/100,
-		max(float64(canvas.ZoomStufen[0])/100, z))
+		max(unten, z))
 	t.ans.mitte = t.ans.begrenzt(halb, bild)
 }
 

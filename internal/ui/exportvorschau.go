@@ -123,6 +123,10 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 	// Geschrieben wird genau das Bild der Tafel (Sitzungs-Kritik B-2) mit ihrer Wahl (B-5).
 	v := t.v
 	v.gif = v.gif.kopie()
+	if e.dateidialogOffen() || e.s.Zieht() || e.wechsel.laedt { // sonst schlösse die Tafel ohne Dialog (Kritik A-5)
+		e.meldeNebenbei(i18n.T("Finish the current action first."), false)
+		return
+	}
 	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v}
 	e.exportTafelSchliessen(gtx)
 	e.exportStarten()

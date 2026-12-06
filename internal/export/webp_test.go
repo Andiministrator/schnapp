@@ -4,6 +4,7 @@ package export
 
 import (
 	"bytes"
+	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -134,5 +135,17 @@ func TestWebPMitDwebp(t *testing.T) {
 		if err != nil || p.Bounds().Size() != image.Pt(97, 61) {
 			t.Fatalf("dwebp-Ausgabe, Qualität %d: %v %v", q, err, p)
 		}
+	}
+}
+
+// Sitzungs-Kritik B-3: über 16383 px je Seite ein eigener Fehler statt des rohen Texts des Kodierers.
+func TestWebPZuGross(t *testing.T) {
+	var b bytes.Buffer
+	err := Kodiere(nil, image.NewNRGBA(image.Rect(0, 0, MaxWebPSeite+1, 2)), WEBP, &b, Optionen{})
+	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
+		t.Errorf("Fehler %v, %d B", err, b.Len())
+	}
+	if err := Kodiere(nil, image.NewNRGBA(image.Rect(0, 0, 3, MaxWebPSeite)), WEBP, &b, Optionen{}); err != nil {
+		t.Errorf("an der Grenze: %v", err)
 	}
 }

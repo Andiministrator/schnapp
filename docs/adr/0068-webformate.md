@@ -58,3 +58,16 @@ Entscheidung:
 4. Grenze: Der Kodierer liest das Bild vormultipliziert. Ein halbdurchsichtiges Pixel kann deshalb auch verlustfrei in
    seiner Farbe um eine Stufe abweichen (vormultipliziert ist es gleich, sichtbar also nicht); deckende Pixel stimmen
    genau (`TestWebPVerlustfrei`).
+
+## Nachtrag 2 (06.12.2026, Sitzungs-Kritik B, F-1551, F-1555 bis F-1557)
+1. **Grenze:** WebP fasst höchstens 16383 Pixel je Seite. Darüber meldet der Export `export.ErrWebPZuGross` mit einem
+   übersetzten Text, statt des rohen Fehlers des Kodierers (F-1551).
+2. **Speicher (offen, F-1555):** verlustfrei rund 39 Byte je Pixel (8000² ≈ 2,5 GiB, 6 s), mit Qualität rund 10 Byte je
+   Pixel. Eine Pixelgrenze oder ein Budget ist noch zu entscheiden.
+3. **Berichtigung zu Nachtrag 1 Punkt 1:** Schnapp ruft `image.Decode` nicht selbst auf, aber Gio tut es für
+   Bitmap-Glyphen von Schriften; Overlay und Bestätigungsdialog laden Systemschriften. Die angemeldeten WebP-Leser
+   (deepteams/webp, golang.org/x/image/webp) sind darüber mit einer untergeschobenen Schrift erreichbar (F-1556, offen).
+4. **Berichtigung zur Art des Pakets:** deepteams/webp ist Go mit Assembler (SSE2/AVX2/NEON, 26 Dateien) und `unsafe` an
+   zwei Stellen, ohne cgo; der Race-Detektor sieht den Assembler nicht. Die Lizenzdatei enthält neben MIT die
+   BSD-3-Clause von libwebp (Tabelle in `THIRD-PARTY-LICENSES/README.md` nachgezogen).
+

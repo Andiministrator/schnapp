@@ -52,8 +52,8 @@
     "name": "EV8 Export schreibt den Stand des Fensters",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\tif auftrag != nil {\n\t\tschreibeDok = func(_ *document.Dokument",
-    "neu": "\tif false && auftrag != nil {\n\t\tschreibeDok = func(_ *document.Dokument"
+    "alt": "\tif auftrag != nil && auftrag.d != nil {\n\t\tschreibeDok = func(_ *document.Dokument",
+    "neu": "\tif false && auftrag != nil && auftrag.d != nil {\n\t\tschreibeDok = func(_ *document.Dokument"
   },
   {
     "name": "EV9 Exporttafel trotz Einfügen",

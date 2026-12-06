@@ -51,3 +51,19 @@ als eigenen Menüpunkt, damit die normale Exporttafel schlicht bleibt.
   2 × 256 MiB, wie Export und Drucken zusammen. Die Tafel gibt beim Schließen alles frei.
 - Die Exporttafel bleibt, wie sie ist; Kodieren und Optionen teilen sich beide über `export.Kodiere`.
 - Die Echtprobe mit dem Portal-Dialog gehört in die gebündelte Echtprobe am Sprintende.
+
+## Nachtrag 1 (06.12.2026, Sitzungs-Kritik A, F-1548 bis F-1557)
+1. **[S]-Pfad beim Export nach einer Tafel (F-1548):** Zwischen „Export…“ und der Antwort des Dateidialogs bleibt das
+   Fenster bedienbar. Hat sich der Schwärzstand seit dem Abzug der Tafel geändert, rendert `exportFertig` frisch aus dem
+   jetzigen Stand, mit der Wahl der Tafel; sonst bleibt es beim Bild der Tafel (geschrieben wird, was sie zeigte). Gilt
+   für Export- und Web-Tafel. Punkt 8 oben ist damit erst vollständig.
+2. Eine geänderte Wahl kodiert im selben Bild; die untere Zoomgrenze ist der
+   Einpass-Zoom, wenn das Bild erst unter 25 % passt; Enter mit ungültigem Wert exportiert nicht; „Export…“ schließt die
+   Tafel nur, wenn der Dialog auch kommt (sonst Meldung, Tafel bleibt) — auch in der Exporttafel (F-1549).
+3. Berichtigungen: Der Regler ist ein eigener Baustein der Tafel ohne − / + (Punkt 4); Pfeile ±1, Umschalt ±10 und das
+   Wertfeld ersetzen sie. Neben dem einen Kodieren der Wahl läuft je Öffnung einmal das Kodieren der Originalgröße
+   (PNG), nach Schließen und Wiederöffnen kann ein Altlauf noch zu Ende laufen (Punkt 5). Der Speicher in „Folgen“
+   rechnet den Puffer der Kodierung und einen Altlauf nicht mit; WebP verlustfrei braucht dazu rund 39 Byte je Pixel
+   (F-1555, offen).
+4. Offen: sehr niedrige Fenster (F-1553), Testlücken (F-1554).
+

@@ -117,5 +117,19 @@
     "paket": "./internal/ui",
     "alt": "\t\t\tdialogFilter(i18n.T(\"WebP image\"), export.WEBP),  // ADR-0068 Nachtrag 1\n",
     "neu": ""
+  },
+  {
+    "name": "WP18 Rücktaste auf Lossless löscht (Kritik B-5)",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "if t.ziel == ezQualitaet && t.v.format == export.WEBP && t.v.webp == 0 {\n\t\t\tbreak",
+    "neu": "if false {\n\t\t\tbreak"
+  },
+  {
+    "name": "WP19 keine Größengrenze (Kritik B-3)",
+    "datei": "internal/export/webp.go",
+    "paket": "./internal/export",
+    "alt": "g.X > MaxWebPSeite || g.Y > MaxWebPSeite",
+    "neu": "g.X < 0 && g.Y < 0"
   }
 ]

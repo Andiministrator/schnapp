@@ -138,5 +138,26 @@
     "paket": "./internal/ui",
     "alt": "\t\tif 2*s >= float64(b) {\n\t\t\treturn float32(b) / 2\n\t\t}\n\t\treturn float32(min(float64(b)-s, max(s, float64(c))))",
     "neu": "\t\t_ = s\n\t\treturn c"
+  },
+  {
+    "name": "WE21 Export nach Schwärzen schreibt den alten Abzug ([S], Kritik A-1)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "if auftrag != nil && (auftrag.d == nil || auftrag.d.SchwaerzStand() != e.s.D.SchwaerzStand()) {",
+    "neu": "if auftrag != nil && auftrag.d == nil {"
+  },
+  {
+    "name": "WE22 Kodieren erst im nächsten Bild (Kritik A-2)",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.webTafelArbeit() // eine geänderte Wahl kodiert im selben Bild (Kritik A-2)\n",
+    "neu": ""
+  },
+  {
+    "name": "WE23 Enter mit ungültigem Wert exportiert (Kritik A-4)",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif !t.bereit() {\n\t\t\treturn efNichts",
+    "neu": "\t\tif false {\n\t\t\treturn efNichts"
   }
 ]

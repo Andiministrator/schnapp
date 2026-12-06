@@ -343,6 +343,9 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 			schritt(d)
 		}
 	case key.NameDeleteBackward:
+		if t.ziel == ezQualitaet && t.v.format == export.WEBP && t.v.webp == 0 {
+			break // „Lossless“ hat nichts zu löschen (wie „All“ beim PNG, Kritik B-5)
+		}
 		if t.ziel == ezQualitaet {
 			s := t.qText
 			if t.qNeu {

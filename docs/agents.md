@@ -35,7 +35,7 @@ Rules:
 - `--export` to PNG or PDF keeps transparency: where a working file has a squeeze seam, the gap is transparent (alpha 0, with a soft shadow; in a PDF as a soft mask); JPEG fills it with white.
 - The format follows the file name: `.png`, `.jpg`/`.jpeg`, `.svg`, `.pdf` (one page with the rendered image, no
   metadata) or `.gif` (at most 256 colors from a median-cut palette, no dithering; pixels below 50 % opacity become
-  transparent) or `.webp` (lossless, transparency kept). Any other ending is rejected before capturing.
+  transparent) or `.webp` (lossless, transparency kept; at most 16383 pixels per side). Any other ending is rejected before capturing.
 - `--output` and `--export` replace an existing file. The image is first rendered completely in memory, then written to
   a temporary file `.schnapp-export-…` next to the target and renamed over it: the target never holds a half-written
   file, and on an error an existing target stays as it was. Two exceptions:
