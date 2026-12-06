@@ -71,3 +71,17 @@ Entscheidung:
    zwei Stellen, ohne cgo; der Race-Detektor sieht den Assembler nicht. Die Lizenzdatei enthält neben MIT die
    BSD-3-Clause von libwebp (Tabelle in `THIRD-PARTY-LICENSES/README.md` nachgezogen).
 
+
+## Nachtrag 3 (06.12.2026, Karte #484, F-1555, F-1556)
+1. **Speicher (F-1555):** gemessen mit `TestWebPSpeicher` (`SCHNAPP_MESSUNG=1`, Bildschirmfoto-ähnliches Bild):
+   verlustfrei rund 28 Byte je Pixel (2000² 114 MiB in 0,5 s, 4000² 429 MiB in 2,3 s, 8000² 1,7 GiB in 11 s), mit
+   Qualität 75 rund 6 Byte je Pixel (8000² 354 MiB in 1 s). Das liegt weit über dem Rendern selbst (4 Byte je Pixel).
+   Entscheidung: eine **Pixelgrenze** statt eines Budgets, damit der Kodierer höchstens rund 1 GiB belegt —
+   verlustfrei `export.MaxWebPPixelVerlustfrei` = 2^25 (33,5 Mpx, fasst 8K UHD 7680 × 4320), mit Qualität
+   `export.MaxWebPPixel` = 2^27 (134 Mpx). `export.WebPPasst` prüft beides samt 16383 je Seite, darüber meldet jeder
+   Exportweg `ErrWebPZuGross` vor dem Kodieren, ohne ein Byte zu schreiben; die Fußzeile nennt beide Grenzen. Die
+   Tafeln kodieren beim Durchblättern also höchstens bis zu dieser Größe.
+2. **Bildleser über Schriften (F-1556):** Overlay und Bestätigungsdialog setzen wie der Editor `text.NoSystemFonts()`;
+   sie zeigen nur eigene Texte und brauchen keine Systemschriften. Damit lädt keine Oberfläche Schnapps eine fremde
+   Schrift, und Gios `image.Decode` für Bitmap-Glyphen erreicht nur die eingebauten Go-Schriften (ohne Bitmaps).
+   `TestShaperOhneSystemschriften` hält jeden Text-Setzer in `internal/ui` dabei.

@@ -1,0 +1,137 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package export
+
+import (
+	"errors"
+	"image"
+	"image/color"
+	"io"
+	"os"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+)
+
+// webpMessbild ist ein Bildschirmfoto-ähnliches Bild: Flächen, Kanten, ein Verlauf und Rauschen (wie ein Foto-Ausschnitt).
+func webpMessbild(w, h int) *image.NRGBA {
+	b := image.NewNRGBA(image.Rect(0, 0, w, h))
+	z := uint32(12345)
+	for y := range h {
+		for x := range w {
+			var c color.NRGBA
+			switch {
+			case y < h/10:
+				c = color.NRGBA{0x1F, 0x29, 0x37, 0xFF}
+			case x < w/6:
+				c = color.NRGBA{0xFF, 0xFF, 0xFF, 0xFF}
+			case (x/40+y/40)%7 == 0:
+				c = color.NRGBA{0x25, 0x63, 0xEB, 0xFF}
+			case x > w*2/3 && y > h/2:
+				z = z*1664525 + 1013904223
+				c = color.NRGBA{uint8(x), uint8(y), uint8(z >> 24), 0xFF}
+			default:
+				c = color.NRGBA{0xF4, 0xF5, 0xF7, 0xFF}
+			}
+			b.SetNRGBA(x, y, c)
+		}
+	}
+	return b
+}
+
+// spitze misst den größten belegten Heap während f läuft (Abtastung alle 5 ms) abzüglich des Heaps davor.
+func spitze(f func()) uint64 {
+	runtime.GC()
+	var vor runtime.MemStats
+	runtime.ReadMemStats(&vor)
+	var max atomic.Uint64
+	stop := make(chan struct{})
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		var m runtime.MemStats
+		for {
+			runtime.ReadMemStats(&m)
+			if m.HeapInuse > max.Load() {
+				max.Store(m.HeapInuse)
+			}
+			select {
+			case <-stop:
+				return
+			case <-time.After(5 * time.Millisecond):
+			}
+		}
+	}()
+	f()
+	close(stop)
+	wg.Wait()
+	if max.Load() < vor.HeapInuse {
+		return 0
+	}
+	return max.Load() - vor.HeapInuse
+}
+
+// TestWebPSpeicher misst den Speicherbedarf des Kodierers je Pixel (F-1555, ADR-0068 Nachtrag 3). Von Hand:
+//
+//	SCHNAPP_MESSUNG=1 go test ./internal/export -run TestWebPSpeicher -v
+func TestWebPSpeicher(t *testing.T) {
+	if os.Getenv("SCHNAPP_MESSUNG") == "" {
+		t.Skip("Messung: SCHNAPP_MESSUNG=1 setzen")
+	}
+	for _, g := range []image.Point{{2000, 2000}, {4000, 4000}, {8000, 8000}} {
+		b := webpMessbild(g.X, g.Y)
+		px := float64(g.X * g.Y)
+		for _, q := range []int{0, 75} {
+			var err error
+			t0 := time.Now()
+			s := spitze(func() { err = kodiereWebPOhneGrenze(io.Discard, b, q) })
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Logf("%d×%d Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
+		}
+	}
+}
+
+// flaechenBild ist ein einfarbiges Bild beliebiger Größe ohne Pixelspeicher.
+type flaechenBild image.Rectangle
+
+func (f flaechenBild) ColorModel() color.Model { return color.NRGBAModel }
+func (f flaechenBild) Bounds() image.Rectangle { return image.Rectangle(f) }
+func (f flaechenBild) At(int, int) color.Color { return color.NRGBA{0x80, 0x80, 0x80, 0xFF} }
+
+// F-1555: verlustfrei höchstens MaxWebPPixelVerlustfrei, mit Qualität höchstens MaxWebPPixel — der Export lehnt vor
+// dem Kodieren ab, ohne ein Byte zu schreiben.
+func TestWebPPixelgrenze(t *testing.T) {
+	for _, f := range []struct {
+		g    image.Point
+		q    int
+		soll bool
+	}{
+		{image.Pt(7680, 4320), 0, true},
+		{image.Pt(8192, 4096), 0, true},
+		{image.Pt(8192, 4097), 0, false},
+		{image.Pt(8193, 4096), 75, true},
+		{image.Pt(16383, 8192), 75, true},
+		{image.Pt(16383, 8193), 75, false},
+		{image.Pt(16384, 2), 75, false},
+		{image.Pt(2, 16384), 0, false},
+	} {
+		if got := WebPPasst(f.g, f.q); got != f.soll {
+			t.Errorf("WebPPasst(%v, %d) = %v, erwartet %v", f.g, f.q, got, f.soll)
+		}
+	}
+	var b strings.Builder
+	err := Kodiere(nil, flaechenBild(image.Rect(0, 0, 8192, 4097)), WEBP, &b, Optionen{})
+	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
+		t.Errorf("verlustfrei über der Grenze: %v, %d Bytes", err, b.Len())
+	}
+	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 16383, 8193)), WEBP, &b, Optionen{WebPQualitaet: 75})
+	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
+		t.Errorf("mit Qualität über der Grenze: %v, %d Bytes", err, b.Len())
+	}
+}

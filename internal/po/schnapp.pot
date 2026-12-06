@@ -2574,7 +2574,7 @@ msgid "A file with this name already exists: %s"
 msgstr ""
 
 #: internal/ui/exportfehler.go
-msgid "The image is too large for WebP (at most %d pixels per side). Make it smaller or choose another format."
+msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels, lossless %d megapixels). Make it smaller or choose another format."
 msgstr ""
 
 #: internal/ui/exportfehler.go

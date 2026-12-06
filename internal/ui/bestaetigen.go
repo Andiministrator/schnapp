@@ -75,7 +75,7 @@ func Bestaetige(ctx context.Context, ziel, kunde string) (bool, error) {
 
 func bestaetigenThema() *material.Theme {
 	th := material.NewTheme()
-	th.Shaper = text.NewShaper(text.WithCollection(gofont.Collection()))
+	th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 	th.Palette.Bg = farbeGrund
 	th.Palette.Fg = farbeText
 	th.Palette.ContrastBg = farbeAuswahl

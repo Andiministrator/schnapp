@@ -13,3 +13,4 @@ github.com/Andiministrator/schnapp/internal/portal TestUebergabeEcht # Probe von
 github.com/Andiministrator/schnapp/internal/countdown TestPlaketteBilder # Sichtprobe von Hand, SCHNAPP_BILD_ORDNER (Karte #449)
 github.com/Andiministrator/schnapp/internal/render TestPruefeVieleAbrissNaehte # überspringt nur unter -race (275-MB-Bild, Zeitgrenze 0; Race-Schritt der CI, Sitzungs-Kritik B-1)
 github.com/Andiministrator/schnapp/internal/render TestNahtZahlGrenze # überspringt nur unter -race (69-MB-Bild, Zeitgrenze 0; Race-Schritt der CI, Sitzungs-Kritik B-1)
+github.com/Andiministrator/schnapp/internal/export TestWebPSpeicher # Messung von Hand, SCHNAPP_MESSUNG=1 (F-1555)

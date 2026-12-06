@@ -101,7 +101,7 @@ func Overlay(bilder []MonitorBild, m selection.Modus) (OverlayErgebnis, error) {
 		// Jedes Fenster läuft in einer eigenen Goroutine; text.Shaper ist nicht nebenläufig nutzbar, darum je
 		// Fenster ein eigenes Thema (sonst Absturz im Text-Setzer, erster echter Lauf 19.11.2026).
 		th := material.NewTheme()
-		th.Shaper = text.NewShaper(text.WithCollection(gofont.Collection()))
+		th.Shaper = text.NewShaper(text.NoSystemFonts(), text.WithCollection(gofont.Collection()))
 		g.fenster = append(g.fenster, &overlayFenster{
 			gruppe: g, index: i, ausgabe: b.Name, thema: th, modus: m,
 			w:      new(app.Window),
