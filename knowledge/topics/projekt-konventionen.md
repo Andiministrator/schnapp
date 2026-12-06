@@ -12,7 +12,7 @@ muss.
 
 ## Konventionen
 - **Sprache:** projektinterne Doku, Commits, Kommentare Deutsch (ADR-0002); Oberfläche Englisch als Ausgangssprache +
-  Deutsch (PO-Dateien), README/CONTRIBUTING englisch mit `*.de.md` (ADR-0014); deutsche Oberfläche ohne Anrede, sonst „du“ (E-13).
+  Deutsch (PO-Dateien), README/CONTRIBUTING und die Anleitung `docs/guide.md` englisch mit `*.de.md` (ADR-0014); deutsche Oberfläche ohne Anrede, sonst „du“ (E-13).
   Go-Bezeichner je Paket einheitlich deutsch oder englisch.
 - **Öffentliches Repo:** keine Kunden-/Firmenbezüge, keine lokalen Pfade, Mailadressen, Hausnetz-Angaben, echten Screenshots; Internes in `CLAUDE.local.md`.
 - **Technik:** Go + Gio mit Patch (ADR-0003 Nachtrag 2, `topics/gio-wayland.md`), nur Wayland, KDE zuerst (ADR-0007),

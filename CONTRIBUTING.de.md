@@ -40,7 +40,7 @@ Pull Request.
   folgen ebenfalls der Sprache: Der Kontext `date format` trägt ein Go-Zeitmuster, der Kontext `status bar` die
   Zoomangabe (etwa `100 %`). Die Sprache wählt man mit `[general] language = <sprache>` in `settings.ini`
   (Voreinstellung `auto`: aus der Umgebung).
-- Nutzer-Dokumente (README, CONTRIBUTING) gibt es auf Englisch und Deutsch — beide im selben Pull Request pflegen.
+- Nutzer-Dokumente (README, die Anleitung `docs/guide.de.md`, CONTRIBUTING) gibt es auf Englisch und Deutsch — beide im selben Pull Request pflegen.
 - Arbeitsdokumente (`docs/`, `knowledge/`), Commit-Nachrichten und Code-Kommentare sind deutsch. Englisch ist im Pull
   Request in Ordnung; der Maintainer passt es an.
 

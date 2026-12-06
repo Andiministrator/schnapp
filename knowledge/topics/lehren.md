@@ -1111,7 +1111,7 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
 - **Ein überlebender Mutant an einer Zwischenstufe kann echt äquivalent sein**: Eine sRGB-Zwischenebene kodiert beim
   Schreiben und dekodiert beim Lesen; das hebt sich auf, nur die Enden einer Kette ändern das Bild (F-621). Erst die
   Umrechnung zu Ende denken, dann Tests nachschärfen.
-- **Ein neues Kürzel oder ein neuer Menüeintrag ist erst fertig mit README en/de, Glossar, Vermerk im eingelösten
+- **Ein neues Kürzel oder ein neuer Menüeintrag ist erst fertig mit der Anleitung `docs/guide.md` und `docs/guide.de.md` (seit Karte #459; README en/de nur, wenn es die Übersicht dort berührt), Glossar, Vermerk im eingelösten
   Alt-ADR und den Zählern in CLAUDE.md** („Nachträge 2 bis N“, ADR-Spanne) — in der Sitzung vom 24.11. fehlte das für
   die Einstellungstafel und ADR-0018.
 - **Regeln in CLAUDE.md nennen fremde Skripte mit Herkunft**: `install.sh` gibt es im Projekt und im Framework; eine

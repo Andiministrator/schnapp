@@ -37,7 +37,7 @@ request.
   and translate every entry; the tests then check it like `de.po`. Dates and numbers follow the language too: the
   context `date format` holds a Go time layout, the context `status bar` the zoom figure (for example `100 %`).
   Users pick a language with `[general] language = <lang>` in `settings.ini` (default `auto`: from the environment).
-- User documents (README, CONTRIBUTING) exist in English and German — update both in the same pull request.
+- User documents (README, the user guide `docs/guide.md`, CONTRIBUTING) exist in English and German — update both in the same pull request.
 - Working documents (`docs/`, `knowledge/`), commit messages and code comments are in German. English is fine in your
   pull request; the maintainer will adapt it.
 

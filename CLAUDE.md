@@ -74,7 +74,7 @@ QA-Checks, Kritiker-Läufe und aufwendige Analysen werden als **Sub-Agents** aus
 
 Deutsch für projektinterne Doku, Kommentare, Commits und ADRs (ADR-0002). **Oberfläche und Nutzer-Doku zweisprachig**
 (ADR-0014): Oberflächentexte englisch als Ausgangssprache, Übersetzung Deutsch über PO-Dateien, Sprache vom System,
-sonst Englisch; `README.md`/`CONTRIBUTING.md` englisch, deutsche Fassung als `*.de.md`, beide im selben Commit pflegen. **Verzeichnisse und Go-Pakete sind englisch**
+sonst Englisch; `README.md`/`CONTRIBUTING.md` und die Anleitung `docs/guide.md` englisch, deutsche Fassung als `*.de.md`, beide im selben Commit pflegen (das README ist seit Karte #459 die Übersicht, Einzelheiten stehen in der Anleitung). **Verzeichnisse und Go-Pakete sind englisch**
 (ADR-0019; `zeichnen` → `draw` seit 20.11.2026, Nachtrag 1). Go-Bezeichner (Typen,
 Funktionen) dürfen deutsch oder englisch sein, innerhalb eines Pakets einheitlich; Fremd-APIs (Gio, KWin, D-Bus)
 behalten ihre Namen. Die Oberfläche ist von Anfang an übersetzbar anzulegen (Texte nicht im Code verstreuen), weil das
