@@ -85,3 +85,12 @@ Entscheidung:
    sie zeigen nur eigene Texte und brauchen keine Systemschriften. Damit lädt keine Oberfläche Schnapps eine fremde
    Schrift, und Gios `image.Decode` für Bitmap-Glyphen erreicht nur die eingebauten Go-Schriften (ohne Bitmaps).
    `TestShaperOhneSystemschriften` hält jeden Text-Setzer in `internal/ui` dabei.
+3. **Nach der Sitzungs-Kritik (F-1560, F-1561):** `export.Kodiere` prüft die Grenze schon vor dem Rendern, wenn kein
+   fertiges Bild übergeben wird (`--export`, `--output`, MCP `export`, Export mehrerer; `d.AusgabeGroesse()`, Naht
+   `renderBild`, Test `TestWebPGrenzeVorDemRendern`). Kommandozeile (`schreibFehler`, übersetzt) und MCP
+   (`mcpSchreibFehler`, englisch) nennen die drei Grenzen (`TestWebPGrenzeGemeldet`). Bei `--output` ist die Aufnahme
+   dann nicht abgelegt (wie bei jedem Schreibfehler mit `--output`).
+4. **Offen (F-1568):** Die Messung mit einem Rauschbild (`TestWebPSpeicher`, 2000²) ergab verlustfrei rund 100 Byte je
+   Pixel, mit Qualität rund 24. Die Grenze von Punkt 1 hält die 1 GiB also nur für bildschirmfotoartige Inhalte; für
+   fotoartige wären es an der Grenze über 3 GiB. Die Entscheidung (niedrigere Grenze, Grenze nach Inhalt oder Budget)
+   steht aus.

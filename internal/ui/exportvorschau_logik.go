@@ -83,7 +83,8 @@ func (a *exportAuftrag) optionen(f export.Format, ohneGrenze bool) export.Option
 	if a != nil && f == export.GIF {
 		o.GIF = a.v.gif.wahl()
 	}
-	if a != nil && f == export.PNG && a.v.gif.pngAn {
+	// Die gemerkte Palette nur, wenn die Tafel PNG oder GIF zeigte — wie Qualität und WebP gilt keine verdeckte Wahl (F-1565).
+	if a != nil && f == export.PNG && a.v.gif.pngAn && (a.v.format == export.PNG || a.v.format == export.GIF) {
 		w := a.v.gif.wahl()
 		o.PNGPalette = &w
 	}
@@ -96,6 +97,7 @@ func (a *exportAuftrag) optionen(f export.Format, ohneGrenze bool) export.Option
 func (t *exportTafel) schliesseOhneFokus() {
 	t.fokusAuf(ezExportieren)
 	t.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil
+	t.reglerZ = false // wie die Web-Tafel: ein Zug endet mit der Tafel
 }
 
 // exportTafel ist der Zustand der Tafel „Export“.

@@ -196,3 +196,7 @@ zur Wahl gibt, und eine Zahl von 1 bis 256 ist mit Pfeiltasten mühsam.
    `zeichneTafelRegler` (auch Web-Tafel). Die UI-Tests ersetzen den Exportdialog in `TestMain` durch eine Attrappe
    (F-1559). Tests `exporttafel_auswahl_test.go`, Mutanten EV14–EV28, WE24–WE28, Sichtprobe
    `scripts/drehbuecher/exporttafel-486.txt`.
+6. **Nach der Sitzungs-Kritik (F-1564 bis F-1566):** Wurde nach „Export…“ geschwärzt, verwirft `exportFertig` mit dem
+   alten Abzug auch die festgehaltenen und gestrichenen Farben ([S], wie F-1541); die gemerkte PNG-Palette gilt nur,
+   wenn die Tafel PNG oder GIF zeigte; `uebernimm` schließt auch eine offene Liste der Formate. Tests
+   `internal/ui/exportauftrag_test.go`, Mutanten EV29–EV31, WE29–WE32.

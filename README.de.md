@@ -81,7 +81,7 @@ cd schnapp
 ```
 
 `install.sh` baut Schnapp und installiert es für den aktuellen Benutzer (die Version kommt aus `git describe`; ohne
-erreichbaren Tag lautet sie `0.0.0-dev+<Hash>`):
+erreichbaren Tag lautet sie `0.0.0-dev+<Hash>`, mit geänderten Dateien `0.0.0-dev+<Hash>.dirty`):
 
 | Datei | Ort |
 |---|---|
@@ -95,6 +95,7 @@ nennt PNG und JPEG, so bieten Dateimanager Schnapp unter „Öffnen mit“ an; s
 (KDE Plasma 6.7 und älter binden die Aufnahme-Berechtigung daran). Spectacle nutzt ebenfalls **Druck**: Sind
 beide installiert, Spectacles Kürzel in den Systemeinstellungen (Kurzbefehle) abschalten. Scheitert der Bau von
 `schnapp-ocr` (etwa ohne Netz für seine Go-Module), wird Schnapp trotzdem installiert und das Skript warnt.
+Danach frischen die Desktop-Werkzeuge ihre Zwischenspeicher auf (Menüdatenbank; den Symbol-Zwischenspeicher nur, wenn es einen gibt).
 `./install.sh --uninstall` entfernt genau diese vier Dateien, `./install.sh --help` nennt die Optionen.
 
 Pakete (Flatpak, NixOS, deb, rpm, Arch) sind geplant.

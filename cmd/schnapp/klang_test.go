@@ -7,8 +7,10 @@ import (
 	"image"
 	"io"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/selection"
 	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/ui"
@@ -64,7 +66,7 @@ func TestBereichKlangImOverlay(t *testing.T) {
 		}
 	}
 	ov := l.an.overlay
-	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, beiErgebnis func()) (ui.OverlayErgebnis, error) {
+	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
 		imOverlay = true
 		defer func() { imOverlay = false }()
 		return ov(b, m, beiErgebnis)
@@ -80,5 +82,26 @@ func TestBereichKlangImOverlay(t *testing.T) {
 	l.fuehre(Auftrag{Modus: ModusBereich, Klang: true})
 	if n != 0 {
 		t.Errorf("Abbruch: %d mal gespielt", n)
+	}
+	// F-1563: eine verworfene Auswahl klickt nicht
+	l.overlayErr, l.overlayErg, n = nil, ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 99, 99)}, 0
+	if code, _, _ := l.fuehre(Auftrag{Modus: ModusBereich, Klang: true}); code != exitFehler || n != 0 {
+		t.Errorf("Auswahl außerhalb: Exit %d, %d mal gespielt", code, n)
+	}
+}
+
+// F-1562: Mit Countdown über dem gewählten Bereich spielt das Geräusch erst nach dem Countdown, genau einmal.
+func TestKlangNachDemCountdown(t *testing.T) {
+	i18n.Setze(nil)
+	z := neuerZielLauf(t)
+	z.overlayErg = ui.OverlayErgebnis{Monitor: 1, Bereich: image.Rect(1, 1, 4, 3)}
+	z.waehrend = func() { z.q.bilder["B"] = testbild(6, 4, 7) }
+	z.an.klang = func(io.Writer) { z.folge = append(z.folge, "klang") }
+	if code, _, f := z.fuehre(Auftrag{Modus: ModusBereich, Verzoegerung: 5, Klang: true}); code != exitOK {
+		t.Fatalf("Exit %d: %s", code, f)
+	}
+	got := strings.Join(z.folge, ",")
+	if strings.Count(got, "klang") != 1 || strings.Index(got, "klang") < strings.Index(got, "countdown") {
+		t.Errorf("Folge %q: Geräusch nicht genau einmal nach dem Countdown", got)
 	}
 }

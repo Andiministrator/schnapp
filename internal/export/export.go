@@ -46,6 +46,9 @@ const (
 // Formate in Reihenfolge der Filter.
 var Formate = []Format{PNG, JPG, SVG, PDF, GIF, WEBP}
 
+// renderBild rendert für Kodiere; Naht für Tests (F-1561: zählt, ob vor einer Ablehnung gerendert wurde).
+var renderBild = render.Bild
+
 // JPGQualitaet ist die feste Qualität beim JPG-Export (ADR-0025 Punkt 4).
 const JPGQualitaet = 90
 
@@ -196,8 +199,11 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 		}
 		return fileformat.ExportiereSVG(w, d)
 	}
+	if f == WEBP && b == nil && d != nil && !WebPPasst(d.AusgabeGroesse(), opt.WebPQualitaet) {
+		return ErrWebPZuGross // vor dem Rendern ablehnen, nicht erst nach Sekunden Arbeit (F-1561)
+	}
 	if b == nil {
-		r, err := render.Bild(d)
+		r, err := renderBild(d)
 		if err != nil {
 			return err
 		}

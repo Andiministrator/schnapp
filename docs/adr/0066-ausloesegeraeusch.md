@@ -76,3 +76,7 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    `speichere` danach nicht noch einmal. Mit Countdown (`nachWahl`) bleibt es beim Geräusch nach dem Countdown, zur
    eigentlichen Aufnahme. Monitor, Fenster und `--repeat` ohne Overlay spielen wie bisher in `speichere`.
 3. Test `TestBereichKlangImOverlay` (einmal, im Overlay, nicht bei Abbruch; zwei Gegenproben rot).
+4. **Nach der Sitzungs-Kritik (F-1562, F-1563):** Der Rückruf bekommt die Auswahl (`beiErgebnis func(OverlayErgebnis)`,
+   gerufen über `ui.rufeBeiErgebnis` nur ohne Fehler und Abbruch); `cmd/schnapp` spielt nur zu einer gültigen Auswahl
+   (`auswahlGueltig`, dieselbe Prüfung wie danach „The selection is outside the captured image.“). Tests
+   `TestRufeBeiErgebnis`, `TestKlangNachDemCountdown`, Erweiterung von `TestBereichKlangImOverlay`; Mutanten KL13–KL16.

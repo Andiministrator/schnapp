@@ -75,7 +75,7 @@ cd schnapp
 ```
 
 `install.sh` builds Schnapp and installs it for the current user (the version comes from `git describe`; without a
-reachable tag it reads `0.0.0-dev+<hash>`):
+reachable tag it reads `0.0.0-dev+<hash>`, with changed files `0.0.0-dev+<hash>.dirty`):
 
 | File | Location |
 |---|---|
@@ -89,6 +89,7 @@ PNG and JPEG, so file managers offer Schnapp under "Open with"; it carries the a
 Plasma 6.7 and older bind the screenshot permission to it). Spectacle uses **Print** as well: if both are
 installed, turn off Spectacle's shortcut in the system settings (Shortcuts). If building `schnapp-ocr` fails (for
 example without network access for its Go modules), Schnapp is installed anyway and the script warns.
+Desktop tools may update their caches as well (menu database; the icon cache only if one exists).
 `./install.sh --uninstall` removes exactly these four files, `./install.sh --help` lists the options.
 
 Packages (Flatpak, NixOS, deb, rpm, Arch) are planned.

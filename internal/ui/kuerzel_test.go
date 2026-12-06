@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"context"
 	"image"
 	"testing"
 
@@ -20,7 +21,8 @@ func testEditor(t *testing.T) *editor {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &editor{s: canvas.NeueSitzung(d)}
+	// Kontext für Dialoge wie im Fenster: ohne ihn endete ein Export ohne Attrappe in einer Panik ohne Testnamen (F-1559).
+	return &editor{s: canvas.NeueSitzung(d), exportCtx: context.Background()}
 }
 
 // E-21, ADR-0026 Punkt 6: Jede Taste des Editors hat einen Knopf, einen Menüeintrag oder eine begründete Ausnahme.

@@ -194,5 +194,33 @@
     "paket": "./internal/ui",
     "alt": "\t\tcase wzFormat:\n\t\t\treturn efListe\n\t\t}\n\t\tif !t.bereit() {",
     "neu": "\t\t}\n\t\tif !t.bereit() {"
+  },
+  {
+    "name": "WE29 Hälften übereinander ohne zweite Mindesthöhe (F-1553)",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "2*dp(webTitelDp) + dp(webLueckeDp) + 2*dp(webMinHalbeDp)",
+    "neu": "2*dp(webTitelDp) + dp(webLueckeDp) + dp(webMinHalbeDp)"
+  },
+  {
+    "name": "WE30 Bild↑/↓ rollen nicht",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif ev.Modifiers == 0 && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {\n\t\t\t\t// Bild↑/↓ rollen den Inhalt wie in der Exporttafel",
+    "neu": "\t\t\tif false && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {\n\t\t\t\t// Bild↑/↓ rollen den Inhalt wie in der Exporttafel"
+  },
+  {
+    "name": "WE31 Fokus rollt nicht ins Bild",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\trk.fokus = r // der Fokus rollt ins Bild (F-1553)\n",
+    "neu": "\n"
+  },
+  {
+    "name": "WE32 Schließen lässt die Liste offen",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "func (e *editor) webTafelSchliessen(gtx layout.Context) {\n\te.tafelWahlZu()\n",
+    "neu": "func (e *editor) webTafelSchliessen(gtx layout.Context) {\n"
   }
 ]

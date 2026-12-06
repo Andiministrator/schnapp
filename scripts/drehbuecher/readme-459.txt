@@ -6,7 +6,8 @@
 #  01 Editor mit Kasten um „Revenue“ (gewählt, Griffe), Nummern 1 und 2, Text „Best week so far“ mit gebogenem Pfeil auf W8,
 #     geschwärztem Schlüssel, Textmarker unter „Keys are shown once“ und einer Reißnaht quer durch die Balken (gestaucht);
 #     rechts Schnellstile, Farbe, sechs Ebenen.
-#  02 Tafel „Export for web“ mit JPEG, 03 Qualität 60, dann Format PNG mit Palette, 05 32 Farben (19 kB · 28 %).
+#  02 Tafel „Export for web“ mit JPEG, 03 Qualität 60, 04 Liste der Formate offen (seit #486), dann per ↓ ↓ Enter
+#     „PNG with palette“, 05 32 Farben (rund 23 kB · 21 %).
 warte 1000
 taste R
 ziehe 932 262 1238 382
@@ -49,9 +50,13 @@ foto 02-export
 klick 920 889
 warte 1500
 foto 03-q60
-klick 273 847
-warte 1500
-warte 1000
+klick 190 847
+warte 600
+foto 04-liste
+taste Runter
+taste Runter
+taste Enter
+warte 2500
 klick 259 889
 warte 3000
 foto 05-palette32

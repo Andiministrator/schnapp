@@ -289,7 +289,7 @@ func (e *editor) webReglerAuswerten(gtx layout.Context) {
 		breite := float64(max(1, t.regler.Dx()))
 		switch pe.Kind {
 		case pointer.Press:
-			if pe.Buttons != pointer.ButtonPrimary {
+			if pe.Buttons != pointer.ButtonPrimary || e.menue.offen { // wie die Exporttafel: hinter der Liste nichts
 				continue
 			}
 			t.fokusAuf(wzWert)

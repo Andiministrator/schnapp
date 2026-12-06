@@ -34,8 +34,13 @@ func TestShaperOhneSystemschriften(t *testing.T) {
 				t.Errorf("%s: %s lädt Systemschriften", d, m[0])
 			}
 		}
-		if strings.Contains(string(inhalt), "material.NewTheme()") && !aufruf.Match(inhalt) {
-			t.Errorf("%s: material.NewTheme ohne eigenen Text-Setzer", d)
+		// Jedes material.NewTheme legt einen faulen Text-Setzer mit Systemschriften an: je Thema ein eigener NewShaper
+		// (Kritik B-7); einen Setzer von Hand (text.Shaper{…}) gibt es nicht.
+		if th, sh := strings.Count(string(inhalt), "material.NewTheme()"), len(aufruf.FindAll(inhalt, -1)); th > sh {
+			t.Errorf("%s: %d-mal material.NewTheme, aber nur %d eigene Text-Setzer", d, th, sh)
+		}
+		if strings.Contains(string(inhalt), "text.Shaper{") {
+			t.Errorf("%s: Text-Setzer von Hand (text.Shaper{…}) lädt Systemschriften", d)
 		}
 	}
 	if n < 3 {

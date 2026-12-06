@@ -98,7 +98,7 @@ func Overlay(bilder []MonitorBild, m selection.Modus) (OverlayErgebnis, error) {
 // OverlayMit ist Overlay mit einem Rückruf beiErgebnis, der läuft, sobald eine Auswahl feststeht — vor dem Schließen
 // der Fenster, das bis zu fensterFrist dauern kann (Auslösegeräusch, ADR-0066 Nachtrag 3). Nicht bei Abbruch oder
 // Fehler; nil heißt ohne Rückruf.
-func OverlayMit(bilder []MonitorBild, m selection.Modus, beiErgebnis func()) (OverlayErgebnis, error) {
+func OverlayMit(bilder []MonitorBild, m selection.Modus, beiErgebnis func(OverlayErgebnis)) (OverlayErgebnis, error) {
 	if len(bilder) == 0 {
 		return OverlayErgebnis{}, errors.New("ui: keine Bilder")
 	}
@@ -125,9 +125,7 @@ func OverlayMit(bilder []MonitorBild, m selection.Modus, beiErgebnis func()) (Ov
 		}()
 	}
 	e := <-g.fertig
-	if e.err == nil && beiErgebnis != nil {
-		beiErgebnis()
-	}
+	rufeBeiErgebnis(e, beiErgebnis)
 	// Alle Fenster anstoßen; jedes schließt sich beim nächsten Frame selbst. Ein Invalidate verpufft, solange ein
 	// Fenster gerade einen Frame bearbeitet (F-79, F-99) — darum bis zum Schließen alle 50 ms erneut anstoßen. Kurz
 	// warten, damit das Overlay vor dem Speichern verschwindet, aber nie hängen bleiben.
@@ -512,5 +510,12 @@ func ecken(ops *op.Ops, r image.Rectangle, laenge, b int, c color.NRGBA) {
 		image.Rect(o.Max.X-l, o.Max.Y-b, o.Max.X, o.Max.Y), image.Rect(o.Max.X-b, o.Max.Y-l, o.Max.X, o.Max.Y),
 	} {
 		paint.FillShape(ops, c, clip.Rect(s).Op())
+	}
+}
+
+// rufeBeiErgebnis ruft f mit der Auswahl, wenn es eine gibt: nicht bei Abbruch (Esc) oder Fehler (F-1562).
+func rufeBeiErgebnis(e ergebnis, f func(OverlayErgebnis)) {
+	if e.err == nil && f != nil {
+		f(e.OverlayErgebnis)
 	}
 }

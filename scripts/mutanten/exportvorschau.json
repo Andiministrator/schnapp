@@ -194,5 +194,26 @@
     "paket": "./internal/ui",
     "alt": "\t\tn += regler\n",
     "neu": ""
+  },
+  {
+    "name": "EV29 feste Farben nach Schwärzen in der Palette (F-1564)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tv.gif.fest, v.gif.weg = nil, nil\n",
+    "neu": "\n"
+  },
+  {
+    "name": "EV30 verdeckte PNG-Palette (F-1565)",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "a.v.gif.pngAn && (a.v.format == export.PNG || a.v.format == export.GIF) {",
+    "neu": "a.v.gif.pngAn {"
+  },
+  {
+    "name": "EV31 uebernimm lässt die Liste offen (F-1566)",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "\te.tafelWahlZu()           // auch eine offene Liste der Formate (F-1566)\n",
+    "neu": "\n"
   }
 ]

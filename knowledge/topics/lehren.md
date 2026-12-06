@@ -2482,3 +2482,20 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
 - **Wächtertest per Quelltext für eine Konstruktionsregel** (F-1556): `TestShaperOhneSystemschriften` liest die
   Dateien von `internal/ui` und verlangt `text.NoSystemFonts()` an jedem `text.NewShaper` — billig, und ein neues
   Fenster vergisst es nicht still.
+
+## Sitzungs-Kritik zu #459 bis #486 (06.12.2026 abends, F-1559 bis F-1568)
+
+- **Ein Fix am [S]-Pfad räumt alles, was am alten Stand hängt** (F-1564): Nach Schwärzen rendert der Export frisch,
+  aber die gemerkten Palettenfarben stammten noch aus dem ungeschwärzten Bild. Wer den Abzug verwirft, prüft jede
+  Wahl, die aus seinen Pixeln abgeleitet ist (feste/gestrichene Farben, Pipette).
+- **Verdeckte Wahl wirkt nicht** (F-1565): Was die Tafel gerade nicht zeigt, darf beim Schreiben nicht greifen — für
+  Qualität und WebP galt das schon, für die PNG-Palette nicht. Neue Optionen gegen dieselbe Regel halten.
+- **Grenzen vor der teuren Arbeit prüfen, nicht im Kodierer** (F-1561): Eine Grenze im letzten Schritt stimmt
+  wörtlich und lässt trotzdem Sekunden rendern. Prüfen, wo die Größe zuerst bekannt ist; Test über eine Naht, die die
+  teure Arbeit zählt — eine Zeitgrenze trennte hier nicht (leeres Bild rendert schnell).
+- **Messung mit dem schlechtesten Inhalt** (F-1568): Bildschirmfoto 28 B/px, Rauschen 100 B/px. Eine Grenze nach
+  einem Motiv gilt nur für dieses Motiv.
+- **Ein Rückruf aus einer UI-Schleife braucht eine Funktion ohne Fenster** (F-1562): `rufeBeiErgebnis` macht die
+  Bedingung testbar; Attrappen, die die Bedingung selbst nachbauen, prüfen sie nicht.
+- **Änderungen an Konstruktoren prüfen die Mutanten-Muster** (MU21): eine Zeile mehr in `neuerEditor` brach ein
+  fremdes Muster; Trockenlauf aller Gruppen vor dem Commit (aus `scripts/mutanten`).

@@ -36,7 +36,7 @@ type Ausfuehrung func(t Auftrag, aus, fehler io.Writer) int
 type anschluesse struct {
 	quelle   func() (capture.Quelle, error)
 	monitore func() ([]ui.Monitor, error)
-	overlay  func([]ui.MonitorBild, selection.Modus, func()) (ui.OverlayErgebnis, error)
+	overlay  func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error)
 	// ablegen liefert den absoluten Pfad der Datei und ihren Stand unmittelbar nach dem Schreiben (F-110: Ändert sie
 	// sich danach, etwa durch ein Skript, das den Pfad von stdout liest, merkt es das Speichern im Editor).
 	ablegen     func(d *document.Dokument) (string, library.Stand, error)
@@ -356,9 +356,13 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	start = time.Now()
 	// Ohne Countdown spielt das Auslösegeräusch, sobald die Auswahl feststeht, nicht erst nach dem Schließen der
 	// Overlay-Fenster (bis zu 1 s, Rückmeldung Andi 06.12.2026; ADR-0066 Nachtrag 3).
-	var beiErgebnis func()
+	// Nur zu einer gültigen Auswahl (F-1563): eine verworfene klickt nicht.
+	var beiErgebnis func(ui.OverlayErgebnis)
 	if klingt(t, an) && !nachWahl {
-		beiErgebnis = func() {
+		beiErgebnis = func(e ui.OverlayErgebnis) {
+			if !auswahlGueltig(e, pixel) {
+				return
+			}
 			an.klang(fehler)
 			t.Klang = false // speichere spielt es nicht noch einmal
 		}
@@ -371,7 +375,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
-	if e.Monitor < 0 || e.Monitor >= len(pixel) || !e.Bereich.In(pixel[e.Monitor].Bounds()) || e.Bereich.Empty() {
+	if !auswahlGueltig(e, pixel) {
 		fmt.Fprintln(fehler, i18n.T("The selection is outside the captured image."))
 		return exitFehler, nil
 	}
@@ -535,4 +539,9 @@ func meldeFehler(fehler io.Writer, err error) int {
 // Spieler (ADR-0066).
 func klingt(t Auftrag, an anschluesse) bool {
 	return t.Klang && t.Ausgabe == "" && an.klang != nil
+}
+
+// auswahlGueltig meldet, ob das Ergebnis des Overlays einen Bereich in einem der aufgenommenen Monitorbilder nennt.
+func auswahlGueltig(e ui.OverlayErgebnis, pixel []*image.NRGBA) bool {
+	return e.Monitor >= 0 && e.Monitor < len(pixel) && e.Bereich.In(pixel[e.Monitor].Bounds()) && !e.Bereich.Empty()
 }

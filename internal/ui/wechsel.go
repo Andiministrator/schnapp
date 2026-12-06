@@ -332,6 +332,7 @@ func (e *editor) uebernimm(g Geoeffnet) {
 	}
 	e.seiteUeber = false      // eine neue Aufnahme beginnt ohne Überlagerung der Leiste (F-1320)
 	e.gt = groessenTafel{}    // die Größentafel rechnete mit der alten Aufnahme (ADR-0059 Nachtrag 7 Punkt 2, Kritik B-2)
+	e.tafelWahlZu()           // auch eine offene Liste der Formate (F-1566)
 	e.dt.schliesseOhneFokus() // ebenso Druck- und Exporttafel (Sitzungs-Kritik B-1)
 	e.ex.schliesseOhneFokus()
 	e.web.schliesseOhneFokus() // die Web-Tafel ebenso (ADR-0069 Punkt 1)

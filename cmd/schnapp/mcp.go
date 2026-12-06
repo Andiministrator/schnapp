@@ -501,6 +501,8 @@ func mcpSchreibFehler(err error) string {
 		return "the file already exists; Schnapp never replaces a file for an agent."
 	case errors.Is(err, fileformat.ErrLupenZuGross):
 		return "the magnifiers would embed too many pixels in an SVG; export as PNG or JPG instead."
+	case errors.Is(err, export.ErrWebPZuGross): // F-1560
+		return fmt.Sprintf("the image is too large for WebP (at most %d pixels per side and %d megapixels, lossless %d megapixels); export as PNG instead.", export.MaxWebPSeite, export.MaxWebPPixel/1000000, export.MaxWebPPixelVerlustfrei/1000000)
 	case errors.Is(err, fs.ErrPermission):
 		return "no permission to write there."
 	case errors.Is(err, fs.ErrNotExist):

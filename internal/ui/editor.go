@@ -1543,7 +1543,11 @@ func (e *editor) exportFertig(r exportErgebnis) {
 	// seitdem geschwärzt, trägt der Abzug der Tafel das Ungeschwärzte: dann frisch aus dem jetzigen Stand rendern, mit
 	// der Wahl der Tafel.
 	if auftrag != nil && (auftrag.d == nil || auftrag.d.SchwaerzStand() != e.s.D.SchwaerzStand()) {
-		auftrag = &exportAuftrag{v: auftrag.v}
+		// Festgehaltene und gestrichene Farben stammen aus dem ungeschwärzten Bild: Sie dürfen nicht in die Palette der
+		// Datei (F-1564, wie F-1541 beim erneuten Öffnen der Tafel).
+		v := auftrag.v
+		v.gif.fest, v.gif.weg = nil, nil
+		auftrag = &exportAuftrag{v: v}
 	}
 	if auftrag != nil && auftrag.d != nil {
 		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {

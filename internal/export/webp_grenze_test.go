@@ -14,6 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/Andiministrator/schnapp/internal/document"
 )
 
 // webpMessbild ist ein Bildschirmfoto-ähnliches Bild: Flächen, Kanten, ein Verlauf und Rauschen (wie ein Foto-Ausschnitt).
@@ -82,8 +84,19 @@ func TestWebPSpeicher(t *testing.T) {
 	if os.Getenv("SCHNAPP_MESSUNG") == "" {
 		t.Skip("Messung: SCHNAPP_MESSUNG=1 setzen")
 	}
-	for _, g := range []image.Point{{2000, 2000}, {4000, 4000}, {8000, 8000}} {
+	for _, g := range []image.Point{{2000, 2000}, {4000, 4000}, {8000, 8000}, {-2000, 2000}} {
+		rauschen := g.X < 0 // Kritik B-7: auch ein Bild aus Rauschen (fotoartig, schlechtester Fall der Kodierung)
+		g.X = max(g.X, -g.X)
 		b := webpMessbild(g.X, g.Y)
+		if rauschen {
+			z := uint32(7)
+			for i := range b.Pix {
+				z = z*1664525 + 1013904223
+				if i%4 != 3 {
+					b.Pix[i] = uint8(z >> 24)
+				}
+			}
+		}
 		px := float64(g.X * g.Y)
 		for _, q := range []int{0, 75} {
 			var err error
@@ -92,7 +105,7 @@ func TestWebPSpeicher(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			t.Logf("%d×%d Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
+			t.Logf("%d×%d (Rauschen %v) Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, rauschen, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
 		}
 	}
 }
@@ -133,5 +146,31 @@ func TestWebPPixelgrenze(t *testing.T) {
 	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 16383, 8193)), WEBP, &b, Optionen{WebPQualitaet: 75})
 	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
 		t.Errorf("mit Qualität über der Grenze: %v, %d Bytes", err, b.Len())
+	}
+}
+
+// F-1561: Kodiere lehnt ein Dokument, dessen Ausgabe über der WebP-Grenze liegt, vor dem Rendern ab (--export,
+// --output, MCP und Export mehrerer übergeben kein fertiges Bild).
+func TestWebPGrenzeVorDemRendern(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 1500, 1500)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeSkala(document.SkalaProzent(400)); err != nil {
+		t.Fatal(err)
+	}
+	if g := d.AusgabeGroesse(); WebPPasst(g, 0) {
+		t.Fatalf("Ausgabe %v passt, der Test prüft nichts", g)
+	}
+	alt, n := renderBild, 0
+	renderBild = func(d *document.Dokument) (*image.NRGBA, error) { n++; return alt(d) }
+	t.Cleanup(func() { renderBild = alt })
+	var b strings.Builder
+	err = Kodiere(d, nil, WEBP, &b, Optionen{})
+	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
+		t.Errorf("über der Grenze: %v, %d Bytes", err, b.Len())
+	}
+	if n != 0 {
+		t.Errorf("vor der Ablehnung %d-mal gerendert", n)
 	}
 }
