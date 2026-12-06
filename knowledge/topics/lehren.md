@@ -2423,3 +2423,25 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   runden (F-1542).
 - **Mutantenläufe hinterließen je Lauf rund 70 MB** (119 Ordner, 8 GB). Das Werkzeug räumt jetzt selbst ab, mit
   Präfix- und Verweisprüfung (`scripts/mutanten/raeumen.go`); Löschen per Programm statt 119 einzelner `rm`-Aufrufe.
+
+## Web-Export, WebP, Exporttafel rollt, Countdown-Zeiger (06.12.2026 vormittags, Sprint 15, Karten #455, #479, #482, #481)
+
+- **Halbfertige Arbeit verdirbt den Mutantenlauf.** Ein Nachlauf einzelner Mutanten (`-nur`) kopierte den Baum mit dem
+  halben WebP-Umbau (sechstes Format) und meldete „Ausgangslage rot“ für alle. Vor jedem Mutantenlauf ist der Baum
+  der Stand, den man prüfen will: angefangene Arbeit vorher nach `tmp/` legen oder erst nach dem Lauf beginnen.
+- **Tests, die Formate durch Tastendruck abzählen, brechen mit jedem neuen Format.** `gifTafelIn` drückte einmal ←
+  „PNG → GIF“; mit WebP dahinter landete es auf WebP. Schleife bis zum Zielformat mit Obergrenze statt fester Schritte;
+  Filterzahl gegen `len(export.Formate)` statt fester 5.
+- **Ein Kodierer liest NRGBA oft vormultipliziert.** deepteams/webp verlustfrei: deckende Pixel genau, halbdurchsichtige
+  ohne Vormultiplikation ±1 Stufe. Vergleiche für „verlustfrei“ vormultipliziert in 8 Bit und die Grenze ins ADR.
+- **Mutant „Option fehlt in der Vorschau“ überlebt, wenn der Test nur „Bild da“ prüft** (WP11): die Vorschau wurde
+  dann verlustfrei kodiert und trotzdem gelesen. Prüfen, dass die Option wirkt (Größe anders als ohne).
+- **Der virtuelle KWin zeichnet bei `--cursor` einen Zeiger ein** (#481, Sonnet-Agent): Zeigerformen lassen sich im
+  Drehbuch prüfen (`scripts/drehbuecher/countdown-zeiger-481.sh`). Eine Layer-Shell-Fläche, die per
+  `wp_cursor_shape_manager_v1` eine Form setzt, setzt sie vor dem Verschwinden zurück; KWin tut es nicht.
+- **Neue Taste in einer Tafel, aber F1 ist voll:** Eintrag mit `nichtInHilfe` im Menü plus `ausnahme` in der
+  Tastentabelle (Begründung F-705), statt die Übersicht ins Rollen zu bringen; ein Paar mit langen Kürzeln sprengt die
+  Tastenspalte.
+- **Ein neues Menü Datei kann im kleinsten Fenster rollen**: `TestMenueKleinstesFensterLetzterEintragErreichbar` prüft
+  seitdem sichtbare Zeilen und nach dem Rollen die letzte.
+
