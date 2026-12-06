@@ -55,3 +55,15 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
 | xkbcommon | libxkbcommon0 | (soname) | libxkbcommon |
 | tesseract + Englisch/Deutsch | tesseract-ocr, tesseract-ocr-eng/-deu | tesseract, tesseract-langpack-eng/-deu | tesseract, tesseract-data-eng/-deu |
 | Klang | sound-theme-freedesktop, pipewire-bin, gnome-session-canberra | sound-theme-freedesktop, pipewire-utils, libcanberra-gtk3 | sound-theme-freedesktop, pipewire, libcanberra |
+
+## Signatur der AppImage-Laufzeit und Release-Workflow (06.12.2026, ADR-0074)
+
+- type2-runtime veröffentlicht je Release `runtime-<arch>.sig` (gpg, abgetrennt) und `signing-pubkey.asc`, aber keine
+  Prüfsummen. Der Schlüssel liegt seit Commit `177b3204` (05.05.2024, „Sign builds with GnuPG“) unverändert im
+  Quellbaum; der Release-Anhang ist byte-gleich (SHA-256 `db8b615e…`). Prüfen mit `gpgv --keyring <dearmorter Bund>`.
+- gpg ist für Sitzungen auf Andis Rechner tabu: Prüfen im Runner von GitHub (CI-Job `appimage-laufzeit`), Ergebnis als
+  `::notice`-Annotation, die ohne Anmeldung lesbar ist.
+- Ein geladenes Programm lokal auszuführen (z. B. `actionlint` per `go install`) lehnt der Auto-Modus ab; Workflows
+  dann nur per YAML-Parser und `bash -n` der `run:`-Blöcke vorprüfen, den Rest zeigt der CI-Lauf.
+- `gh release create` läuft im Runner mit `GH_TOKEN: ${{ github.token }}` und `GH_REPO` ohne Checkout; `--verify-tag`
+  verhindert, dass gh einen Tag anlegt.

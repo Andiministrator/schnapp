@@ -1,0 +1,63 @@
+# ADR-0074: Release-Workflow auf GitHub bei einem v-Tag
+
+## Status
+Akzeptiert (Claude Opus 5.5, 06.12.2026, Karte #306 in Sprint 16). Grundlage ist Andis Entscheidung vom 06.12.2026
+(Kommentar an #306: „so bauen“). Ergänzt ADR-0006 (Versionierung), ADR-0010 (Repos und CI), ADR-0071 (deb, rpm, Arch)
+und ADR-0072 (AppImage; Punkt 6 verweist hierher).
+
+## Kontext
+Bis v0.9.0 hat Andi jede Release von Hand auf der GitHub-Seite angelegt, ohne Anhänge; den Text hat Claude unter
+`tmp/release/` geschrieben. Seit Sprint 16 gibt es Pakete (deb, rpm, Arch) und ein AppImage. Sie sollen an der Release
+hängen. Auf dem Rechner soll dafür weder ein Token liegen noch `gh` angemeldet sein (F-376).
+
+Dazu kommt F-1589: Die AppImage-Laufzeit (type2-runtime 20251108) ist per SHA-256 festgelegt, aber ihre Signatur wurde
+nie geprüft. Das Prüfen braucht gpg, und gpg ist für Sitzungen auf dem Rechner tabu. Im Runner von GitHub gilt das
+Tabu nicht: Dort liegen keine Schlüssel und keine Daten des Maintainers.
+
+## Entscheidung
+1. **Auslöser:** Ein gepushter Tag `v*` startet `.github/workflows/release.yml`. Der Workflow bricht ab, wenn
+   - der Tag nicht genau `vX.Y.Z` ist (ADR-0006, wie `packaging/version.sh`),
+   - der getaggte Commit nicht auf `main` liegt,
+   - die Notizdatei fehlt (Punkt 3).
+2. **Bauen** (Job `bauen`, nur `contents: read`):
+   - `packaging/bauen.sh` baut deb, rpm und Arch, `packaging/appimage/bauen.sh` baut das AppImage im Container wie lokal.
+   - Dazu kommt eine Datei `SHA256SUMS` über alle Anhänge.
+   - Ergebnisse gehen per Artefakt an den zweiten Job.
+   - Die Pins aller Aktionen sind Commit-SHAs, wie in `test.yml`.
+3. **Text:** Die Notizen stehen in `docs/releases/vX.Y.Z.md`, englisch. Claude schreibt sie vor dem Tag im
+   Freigabe-Commit, Andi liest sie. Die erste Zeile ist der Einleitungssatz, wie bei den Notizen bis v0.9.0.
+4. **Anlegen** (Job `veroeffentlichen`, nur dieser Job hat `contents: write`, über den `GITHUB_TOKEN` des Laufs):
+   - `gh release create` **im Runner** legt einen **Entwurf** mit Pre-release-Kennzeichen an, Titel „Schnapp X.Y.Z“, und
+     hängt die Dateien an. Mit `--verify-tag` legt `gh` keinen eigenen Tag an.
+   - Veröffentlichen klickt Andi auf der Release-Seite.
+   - Gibt es zum Tag schon eine Release, bricht der Job ab, statt sie zu überschreiben.
+5. **Signatur der Laufzeit (F-1589):** `packaging/appimage/laufzeit-signatur.sh` lädt Laufzeit, Signatur und
+   öffentlichen Schlüssel des AppImage-Projekts.
+   - **Laufzeit:** Prüfsumme wie in `bauen.sh`.
+   - **Schlüssel:** `signing-pubkey.asc`, festgelegt per SHA-256. Er stammt aus dem Repo `AppImage/type2-runtime`,
+     Commit `177b3204` vom 05.05.2024 („Sign builds with GnuPG“), und ist unverändert der Anhang der Release 20251108.
+   - **Prüfung:** `gpgv` mit einem Schlüsselbund nur aus diesem Schlüssel, in einem frischen `GNUPGHOME` unter
+     `$RUNNER_TEMP`.
+   - **Ort:** im Runner, im CI-Job `appimage-laufzeit` bei jedem Push und im Release-Workflow vor dem AppImage-Bau. Der
+     Fingerabdruck steht als `::notice`-Annotation im Lauf.
+   - **Lokal:** Das Skript bricht außerhalb von GitHub Actions ab, außer mit `SCHNAPP_GPG_LOKAL=1`. Das setzt nur Andi.
+   - Die Vertrauenswurzel bleibt das GitHub-Repo des Projekts. Die Prüfung belegt, dass die geladene Laufzeit vom
+     Inhaber des Schlüssels signiert ist, den das Projekt seit 2024 in seinem Quellbaum führt. Ein ausgetauschter
+     Release-Anhang allein fällt damit auf.
+6. **Nicht enthalten:**
+   - keine Signatur der eigenen Anhänge (dafür bräuchte es einen Schlüssel im Runner, das wäre ein eigenes ADR),
+   - keine zsync-Aktualisierungsangabe im AppImage,
+   - kein Flatpak-Bundle (Flathub-Einreichung macht Andi, #134),
+   - kein AUR-Upload.
+
+   Ein Probelauf mit Test-Tag braucht Andis Freigabe. Der erste echte Lauf ist der Tag v0.10.0.
+
+## Folgen
+- Andi legt keine Releases mehr von Hand an, er liest den Entwurf und veröffentlicht. Ein Token auf dem Rechner gibt es
+  dafür nicht, `gh` bleibt lokal abgemeldet.
+- Zur Freigabe-Checkliste (`docs/qa/sprint-abschluss.md`) kommt die Notizdatei. Nach dem Tag gehört der Lauf von
+  `release` zur Abfrage wie der von `test`.
+- F-1589 ist behoben, sobald der Job `appimage-laufzeit` grün ist. Wechselt das Projekt seinen Schlüssel, scheitert
+  der Job. Dann ist der neue Schlüssel gegen den Quellbaum des Projekts zu prüfen und neu festzulegen.
+- Läuft der Workflow mit einem Fehler ab, bleibt höchstens ein unvollständiger Entwurf liegen, nie eine
+  veröffentlichte Release. Andi löscht ihn auf der Seite. Danach den Lauf neu starten, den Tag nicht verschieben.

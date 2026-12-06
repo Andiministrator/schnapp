@@ -16,7 +16,7 @@ wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 AUSGABE="${AUSGABE:-$wurzel/tmp/appimage}"
 case "$AUSGABE" in /*) ;; *) echo "pruefen.sh: AUSGABE muss ein absoluter Pfad sein: $AUSGABE" >&2; exit 1 ;; esac
 command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
-LAUFZEIT_DATEI=runtime-20251108-x86_64
+. "$wurzel/packaging/appimage/laufzeit.sh"
 laufzeit="$AUSGABE/werkzeug/$LAUFZEIT_DATEI"
 [ -f "$laufzeit" ] || { echo "pruefen.sh: Laufzeit fehlt, erst bauen.sh: $laufzeit" >&2; exit 1; }
 bild="$(ls -t -- "$AUSGABE"/schnapp-*-x86_64.AppImage 2>/dev/null | head -n 1 || true)"

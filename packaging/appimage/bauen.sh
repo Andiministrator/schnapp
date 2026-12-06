@@ -17,9 +17,8 @@ set -euo pipefail
 
 GO_ARCHIV=go1.27.4.linux-amd64.tar.gz
 GO_SHA256=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
-LAUFZEIT_URL=https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
-LAUFZEIT_DATEI=runtime-20251108-x86_64
-LAUFZEIT_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
+# Laufzeit: Fassung, Prüfsumme und Signaturangaben in laufzeit.sh (gemeinsam mit pruefen.sh, laufzeit-signatur.sh).
+. "$(dirname "${BASH_SOURCE[0]}")/laufzeit.sh"
 # ubuntu:22.04, fest per Digest (06.12.2026); heben heißt Digest ändern und neu prüfen.
 BILD=ubuntu:22.04@sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb
 

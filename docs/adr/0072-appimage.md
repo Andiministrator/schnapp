@@ -30,7 +30,8 @@ System kommen (Grafiktreiber).
    (`/tmp/.mount_…/usr/bin/schnapp`); KWin bindet die Aufnahme-Berechtigung dort an den Programmpfad der installierten
    Desktop-Datei (`knowledge/topics/kwin-screenshot.md`). Unter Plasma ≥ 6.8 entfällt die Prüfung. Für ältere Plasma
    bleibt das Paket der Distribution oder `install.sh`; die Doku sagt es.
-6. **Veröffentlichen** (Release-Seite, Aktualisierung per zsync) gehört zu Karte #306.
+6. **Veröffentlichen** (Release-Seite, Aktualisierung per zsync) gehört zu Karte #306. **Nachtrag 06.12.2026:** geregelt
+   in ADR-0074 (Entwurf der Release bei einem v-Tag, Signaturprüfung der Laufzeit im Runner); zsync bleibt offen.
 
 ## Folgen
 - Ein AppImage für alle x86_64-Distributionen mit glibc ≥ 2.34 und Wayland-Desktop, rund 23 MB.

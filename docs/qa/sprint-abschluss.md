@@ -56,6 +56,13 @@ Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel
 (ADR-0071 Punkt 5). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
 nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` untereinander stimmig. Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
 `packaging/appimage/bauen.sh && packaging/appimage/pruefen.sh` (ADR-0072).
+Release (ADR-0074): Im Freigabe-Commit liegen die Notizen `docs/releases/vX.Y.Z.md` (englisch, erste Zeile ist der
+Einleitungssatz, Andi liest sie vor dem Tag), und die Abschnitte zu Paketen und AppImage in `README.md`/`README.de.md`
+verweisen auf die Release-Seite statt „noch nicht veröffentlicht“. Der CI-Job `appimage-laufzeit` ist grün (F-1589).
+Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
+SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
+auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
+Andi, dann den Lauf neu starten — den Tag nie verschieben.
 Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
 behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
 §Sprint-Release-Check.
