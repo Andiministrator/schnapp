@@ -164,3 +164,26 @@ GIF ist der fünfte Filter (ADR-0067), PNG kann eine Palette tragen (ADR-0068 Pu
 „Colors“, „Dithering“ und die Farbfelder. Das Format von Nachtrag 5 Punkt 1 läuft reihum über PNG, JPEG, SVG, PDF und
 GIF. Wählt der Dateidialog über die Endung ein anderes Format als die Tafel, gilt die Palette der Tafel für das
 geschriebene Format (GIF immer, PNG mit gesetztem „Colors“; `exportAuftrag.optionen(f, …)`, F-1544).
+
+## Nachtrag 8 (06.12.2026, Rückmeldung Andi aus der Echtprobe, Karte #486): Auswahllisten und Regler
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+Andi: „könnten die Dialoge wie Format, Farben usw. beim Exportieren nicht Select-Menüs sein? und die Qualität beim
+JPEG-Exportieren (vielleicht auch Farben bei GIF und andere) ein Slider?“ Die Felder mit „‹ ›“ zeigen nicht, was es
+zur Wahl gibt, und eine Zahl von 1 bis 256 ist mit Pfeiltasten mühsam.
+
+1. **Auswahlliste für „Format“** in Export- und Web-Tafel: Ein Klick auf das Feld (oder Leertaste/Enter mit Fokus
+   darauf, Alt+↓) klappt eine Liste aller Formate auf, über dieselbe Menü-Mechanik wie die Auswahllisten der
+   Einstellungstafel (eigene Liste der Menü-Mechanik mit Anker am Feld, Einträge mit `tu`, der aktuelle Eintrag
+   markiert, Esc schließt, der Fokus geht zurück an die Tafel). ←/→ und ↑/↓ wechseln das Format weiter reihum, ohne
+   die Liste. Das Feld zeigt statt „‹ ›“ ein Dreieck ▾ wie die übrigen Auswahlfelder.
+2. **Regler mit Wertfeld** wie in der Web-Tafel (ADR-0069) für JPEG-Qualität (1–100), WebP-Qualität (1–100) und die
+   Zahl der Farben bei GIF und PNG mit Palette (2–256): eine Zeile mit Titel, Wertfeld (Tippen, ←/→ ±1, Umschalt ±10
+   wie bisher) und darunter bzw. daneben ein Regler; Ziehen ändert den Wert laufend, kodiert wird wie bisher im
+   Hintergrund (die jüngste Wahl gewinnt).
+3. **Schalter als Kästchen** statt umschaltender Felder: „Dithering“ (an/aus), „Lossless“ bei WebP (an: kein
+   Qualitätsregler; aus: Regler 1–100, Voreinstellung 90) und „Reduce colors“ bei PNG (an: Farbregler und Palette;
+   aus: alle Farben). Leertaste schaltet ein Kästchen mit Fokus.
+4. Tab-Folge, Rollen der Tafel (F-1543, F-1553) und das Gedächtnis der Wahl im Fenster bleiben; Kommandozeile und MCP
+   ändern sich nicht. Die Mutanten der Tafeln (`exportvorschau.json`, `gif.json`, `webp.json`, `webexport.json`)
+   werden an die neue Bedienung angepasst, nicht gestrichen.
