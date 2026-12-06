@@ -175,7 +175,8 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 	if !t.offen {
 		return
 	}
-	for { // modal: Klicks und Rad auf die Fläche über dem Fenster abholen, ohne Wirkung
+	t.roll.radLesen(gtx) // Mausrad außerhalb der Hälften rollt den Inhalt, wenn er nicht passt (F-1553)
+	for {                // modal: Klicks und Rad auf die Fläche über dem Fenster abholen, ohne Wirkung
 		if _, ok := gtx.Event(pointer.Filter{Target: t, Kinds: pointer.Press | pointer.Scroll,
 			ScrollX: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20},
 			ScrollY: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20}}); !ok {
@@ -331,6 +332,19 @@ func (e *editor) webHalbeAuswerten(gtx layout.Context, i int, halb, bild image.P
 	}
 }
 
+// webMinHoehe ist die Tafelhöhe in Pixeln, ab der beide Hälften mindestens webMinHalbeDp hoch sind (F-1553): nebeneinander
+// (Tafelbreite W ab webNebenDp) Kopf, Fuß, Bedienung, eine Titelzeile und eine Hälfte; schmal übereinander zwei
+// Titelzeilen und zwei Hälften, die Bedienung mit eigener Dithering-Zeile. Ist das Fenster niedriger, nimmt die Tafel
+// die ganze Höhe, die Hälften schrumpfen, die Bedienung bleibt (Grenze in ADR-0069 Nachtrag 2).
+func webMinHoehe(gtx layout.Context, W int) int {
+	dp := gtx.Dp
+	h := dp(tafelKopfDp) + dp(tafelFussDp) + dp(webBedienDp) + 2*dp(12)
+	if W >= dp(webNebenDp) {
+		return h + dp(webTitelDp) + dp(webMinHalbeDp)
+	}
+	return h + dp(dtZeileDp) + dp(12) + 2*dp(webTitelDp) + dp(webLueckeDp) + 2*dp(webMinHalbeDp)
+}
+
 // webLagen teilt den Inhalt der Tafel (Breite W, Inhalt von y0 bis y1) in die zwei Hälften samt Titelzeilen und
 // die Bedienung darunter (Tafelkoordinaten).
 func webLagen(gtx layout.Context, W, y0, y1 int) (titel, halb [2]image.Rectangle, bedien image.Rectangle) {
@@ -378,7 +392,7 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 	kopf, fuss := dp(tafelKopfDp), dp(tafelFussDp)
 	rnd := dp(webRandDp)
 	groesse := image.Pt(min(mx.X, max(dp(360), mx.X-2*rnd)),
-		min(mx.Y, max(kopf+fuss+dp(webBedienDp)+dp(dtZeileDp)+dp(12)+2*dp(webTitelDp)+2*dp(webMinHalbeDp), mx.Y-2*rnd)))
+		min(mx.Y, max(webMinHoehe(gtx, min(mx.X, max(dp(360), mx.X-2*rnd))), mx.Y-2*rnd)))
 	ecke := ganz.Size().Sub(groesse).Div(2)
 	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
 	W, H := groesse.X, groesse.Y
@@ -386,7 +400,9 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 	rand := clip.Rect(image.Rectangle{Max: groesse}).Push(gtx.Ops)
 	fenster := func(r image.Rectangle) image.Rectangle { return r.Add(ecke) }
 	t.tafelR = fenster(image.Rectangle{Max: groesse})
+	rk := &t.roll
 	ring := func(r image.Rectangle) {
+		rk.fokus = r // der Fokus rollt ins Bild (F-1553)
 		paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: clip.Rect(r.Inset(-dp(3))).Path(), Width: float32(dp(2))}.Op())
 	}
 	paint.FillShape(gtx.Ops, farbeLeisteVoll, clip.Rect(image.Rectangle{Max: groesse}).Op())
@@ -406,9 +422,16 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 	zeichneKreuz(gtx, kr, dp(12), farbeText)
 	tafelKnopf(gtx, &t.kreuz, kr)
 
-	// Inhalt: zwei Hälften, darunter die Bedienung
-	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
-	titel, halbR, bedien := webLagen(gtx, W, kopf, H-fuss)
+	// Inhalt: zwei Hälften, darunter die Bedienung; ist das Fenster niedriger als die Anordnung braucht (webMinHoehe),
+	// rollt der Inhalt zwischen Kopf und Fuß, die Hälften behalten ihre Mindesthöhe (F-1553).
+	sicht := image.Rect(0, kopf, W, H-fuss)
+	ic := clip.Rect(sicht).Push(gtx.Ops)
+	rk.anmelden(sicht, gtx)
+	rk.rollen = rollBegrenze(rk.rollen, rk.rollMax)
+	inhaltEnde := kopf + max(sicht.Dy(), webMinHoehe(gtx, W)-kopf-fuss)
+	vers := op.Offset(image.Pt(0, -rk.rollen)).Push(gtx.Ops)
+	fensterR := func(r image.Rectangle) image.Rectangle { return fenster(r).Sub(image.Pt(0, rk.rollen)) }
+	titel, halbR, bedien := webLagen(gtx, W, kopf, inhaltEnde)
 	var bild image.Point
 	if t.vorlage != nil && t.vorlage.bild != nil {
 		bild = t.vorlage.bild.Bounds().Size()
@@ -416,7 +439,7 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 	halbG := halbR[0].Size()
 	quelle, ziel := t.ans.ausschnitt(halbG, bild)
 	for i := range 2 {
-		t.halb[i].r = fenster(halbR[i])
+		t.halb[i].r = fensterR(halbR[i])
 		var b image.Image
 		var text string
 		tc := farbeText
@@ -449,7 +472,10 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 		s.setze(gtx, image.Pt(titel[i].Min.X, titel[i].Min.Y+(titel[i].Dy()-s.groesse.Y)/2))
 		e.zeichneWebHalbe(gtx, i, halbR[i], b, quelle, ziel)
 	}
-	e.zeichneWebBedienung(gtx, bedien, W < dp(webNebenDp), fenster, ring, halbG, bild)
+	e.zeichneWebBedienung(gtx, bedien, W < dp(webNebenDp), fensterR, ring, halbG, bild)
+	vers.Pop()
+	rk.abschluss(gtx, inhaltEnde, dp(8))
+	rk.balken(gtx, sicht)
 	ic.Pop()
 
 	// Fuß: Abbrechen und Exportieren rechts, Zustand links

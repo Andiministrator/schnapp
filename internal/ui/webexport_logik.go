@@ -213,6 +213,7 @@ type webTafel struct {
 	merk    [2]webMerker
 	rahmen  [wzAnzahl]image.Rectangle
 	tafelR  image.Rectangle
+	roll    rollZustand // Rollen des Inhalts in niedrigen Fenstern (F-1553)
 
 	nr       int // Zähler der Öffnungen
 	genOffen int // gen beim Öffnen: ältere Ergebnisse fallen weg
@@ -240,6 +241,7 @@ func (t *webTafel) oeffne(d *document.Dokument) {
 	t.merk = [2]webMerker{}
 	t.halb = [2]webHalbe{}
 	t.reglerZ = false
+	t.roll = rollZustand{}
 	t.gen++
 	t.genOffen = t.gen
 }
@@ -251,6 +253,7 @@ func (t *webTafel) schliesseOhneFokus() {
 	t.merk = [2]webMerker{}
 	t.halb = [2]webHalbe{}
 	t.reglerZ = false
+	t.roll = rollZustand{}
 	t.ziel = wzExportieren
 	t.gen++
 }
