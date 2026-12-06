@@ -27,6 +27,7 @@ build() {
   # Go-Richtlinien von Arch: Flags der Distribution an cgo, PIE, kein Netz nach dem Laden der Module.
   export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
   export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+  export GOPATH="$srcdir/go" # Module nicht ins ~/go des Bauenden (Go-Richtlinie von Arch)
   # Gio nur mit Wayland, ohne Vulkan-Header (ADR-0015).
   go build -tags novulkan,nox11 -ldflags "-linkmode=external -X main.version=$pkgver" -o schnapp ./cmd/schnapp
   # schnapp-ocr ist ein eigenes Modul ohne cgo (ADR-0035 Nachtrag 1).

@@ -73,8 +73,8 @@
     "name": "FS11 Token über Verweis gelesen",
     "datei": "internal/portal/fernsteuerung.go",
     "paket": "./internal/portal",
-    "alt": "\tfi, err := os.Lstat(pfad)",
-    "neu": "\tfi, err := os.Stat(pfad)"
+    "alt": "os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK",
+    "neu": "os.O_RDONLY|syscall.O_NONBLOCK"
   },
   {
     "name": "FS12 Token-Datei ohne 0600",
@@ -108,7 +108,28 @@
     "name": "FS17 zu lange Token-Datei gelesen",
     "datei": "internal/portal/fernsteuerung.go",
     "paket": "./internal/portal",
-    "alt": "!fi.Mode().IsRegular() || fi.Size() > maxTokenLaenge {",
-    "neu": "!fi.Mode().IsRegular() {"
+    "alt": "\tif err != nil || len(b) > maxTokenLaenge {",
+    "neu": "\tif err != nil {"
+  },
+  {
+    "name": "FS18 mehr als Zeiger angenommen (Kritik B-4)",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif geraete&^geraetZeiger != 0 {\n\t\treturn nil, ErrZuVielFreigabe\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FS19 Fehler beim Rollen verschluckt (Kritik B-8)",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\treturn errprefix.Wrap(\"portal\", f.d.t.Sende(ctx, fernSchnittstelle, \"NotifyPointerAxisDiscrete\",\n\t\tf.sitzung, map[string]dbus.Variant{}, achseSenkrecht, int32(stufen)))",
+    "neu": "\t_ = f.d.t.Sende(ctx, fernSchnittstelle, \"NotifyPointerAxisDiscrete\",\n\t\tf.sitzung, map[string]dbus.Variant{}, achseSenkrecht, int32(stufen))\n\treturn nil"
+  },
+  {
+    "name": "FS20 Zeilenende gehört zum Token (Kritik B-8)",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tt := strings.TrimSpace(string(b))",
+    "neu": "\tt := string(b)"
   }
 ]

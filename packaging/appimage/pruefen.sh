@@ -14,10 +14,12 @@ set -euo pipefail
 
 wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 AUSGABE="${AUSGABE:-$wurzel/tmp/appimage}"
+case "$AUSGABE" in /*) ;; *) echo "pruefen.sh: AUSGABE muss ein absoluter Pfad sein: $AUSGABE" >&2; exit 1 ;; esac
+command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
 LAUFZEIT_DATEI=runtime-20251108-x86_64
 laufzeit="$AUSGABE/werkzeug/$LAUFZEIT_DATEI"
 [ -f "$laufzeit" ] || { echo "pruefen.sh: Laufzeit fehlt, erst bauen.sh: $laufzeit" >&2; exit 1; }
-bild="$(ls -t -- "$AUSGABE"/schnapp-*-x86_64.AppImage 2>/dev/null | head -n 1)"
+bild="$(ls -t -- "$AUSGABE"/schnapp-*-x86_64.AppImage 2>/dev/null | head -n 1 || true)"
 [ -n "$bild" ] || { echo "pruefen.sh: kein AppImage unter $AUSGABE" >&2; exit 1; }
 echo "Prüfe $bild"
 
@@ -40,6 +42,7 @@ if ldd /app/usr/bin/schnapp | grep -F 'not found'; then echo 'FEHLT: Bibliothek'
 desktop-file-validate /app/schnapp.desktop
 grep -qxF 'Exec=\"schnapp\" %f' /app/schnapp.desktop
 test -f /app/schnapp.svg
+test \"\$(readlink /app/.DirIcon)\" = schnapp.svg
 test -f /app/usr/share/licenses/schnapp/LICENSE
 echo APPIMAGE-OK"
 }
@@ -47,11 +50,11 @@ echo APPIMAGE-OK"
 pruefe ubuntu:22.04 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null
 apt-get install -y -qq --no-install-recommends squashfs-tools desktop-file-utils binutils libegl1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 >/dev/null
 unsquashfs -q -o "$VERSATZ" -d /glibc "/aus/$NAME" usr/bin/schnapp >/dev/null
-hoechste="$(objdump -T /glibc/usr/bin/schnapp | grep -o "GLIBC_[0-9.]*" | sort -t. -k2,2n -k3,3n | tail -n 1)"
+hoechste="$(objdump -T /glibc/usr/bin/schnapp | grep -o "GLIBC_[0-9.]*" | sed "s/^GLIBC_//" | sort -V | tail -n 1)"
 echo "höchste glibc-Fassung: $hoechste"
-case "$hoechste" in GLIBC_2.[0-9] | GLIBC_2.[0-2][0-9] | GLIBC_2.3[0-5] | GLIBC_2.3[0-5].*) ;; *) echo "zu neu: $hoechste" >&2; exit 1 ;; esac'
+[ "$(printf "%s\n2.35\n" "$hoechste" | sort -V | tail -n 1)" = 2.35 ] || { echo "zu neu: $hoechste" >&2; exit 1; }'
 pruefe debian:stable 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null
 apt-get install -y -qq --no-install-recommends squashfs-tools desktop-file-utils libegl1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 >/dev/null'
 pruefe fedora:latest 'dnf -y -q install squashfs-tools desktop-file-utils libglvnd-egl libwayland-client libwayland-cursor libwayland-egl libxkbcommon >/dev/null'
-pruefe archlinux:latest 'pacman -Sy --noconfirm squashfs-tools desktop-file-utils libglvnd wayland libxkbcommon >/dev/null 2>&1'
+pruefe archlinux:latest 'pacman -Syu --noconfirm squashfs-tools desktop-file-utils libglvnd wayland libxkbcommon >/dev/null 2>&1'
 echo "AppImage in Ordnung"

@@ -2527,3 +2527,26 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   gezielt gelesen; neue Funktionen ziehen dort ihren Eintrag nach, nicht in `CLAUDE.md`.
 - **Kein `cat` ohne Datei in Befehlsketten**: wartet auf die Eingabe, der Lauf hing bis zum Abbruch.
 
+
+## Pakete, Echtproben und Scroll-Grundlagen (06.12.2026 nachts, Sprint 16/17, Karten #463–#466, #488, #498, #500, #501, #505)
+
+- **„Verzögert“ heißt nicht zwingend „zu spät ausgelöst“** (#498, ADR-0066 Nachtrag 4): Der Ton wurde rechtzeitig
+  gestartet, aber PipeWire hatte alle Ausgaben auf `SUSPENDED`; das USB-Audio braucht zum Aufwachen eine Weile. Erst
+  messen (`pactl list sinks short`, Tonstrom per `pactl subscribe`), dann den Auslösezeitpunkt anfassen. Der Schnellschuss
+  „Ton schon beim Einfrieren“ war falsch verstanden (Andi: Ton beim Loslassen) und kostete einen Zwischen-Commit.
+- **Bei einer Produktfrage den Satz des Nutzers wörtlich nehmen und die Folge zurückfragen:** „zusammen mit dem
+  Aufnehmen“ meinte das Loslassen der Maustaste, nicht das technische Einfrieren. Die Rückfrage („auch bei Abbruch?“)
+  war richtig, aber sie fragte nach dem Abbruch statt nach dem Zeitpunkt.
+- **Kein Wrapper um ein Programm, dessen Pfad KWin prüft** (ADR-0070): Zusatzpfade per `-ldflags -X`.
+- **Auto-Modus lehnt ab:** ein aus dem Netz geladenes Programm ausführen (appimagetool) und ins Board eines anderen
+  Projekts schreiben. Nicht umgehen; einen Weg ohne das Programm suchen (AppImage = Laufzeit + SquashFS) bzw. den Text
+  Andi geben.
+- **Ein Test, der beim ersten Lauf grün ist, prüft vielleicht nichts** (#500): Die einfarbige Seitenleiste machte den
+  Bänder-Ausschluss untestbar; mit Verlauf fand der neue Fußzeilen-Test einen echten Fehler (bewegte Bänder über das
+  ganze Bild). Testdaten so bauen, dass genau die Eigenschaft zählt, die der Code behandelt.
+- **Ein überlebender Mutant kann toten Code zeigen** (FS16): godbus legt einen Objektpfad auch in einen String ab, der
+  Rückfallzweig wurde nie erreicht — Zweig streichen statt Mutant als äquivalent markieren.
+- **Sub-Agent-Prompts brauchen den Auflagen-Block auch für den Abruf-Agenten** (web-fetch): Der Hook
+  `agent-prompt-check.py` lehnt sonst ab; der Block steht in `~/.claude/commands/sprint-abschluss.md` Phase 2.
+- **Ein Sprint mit Karten von Andi und blockierten Karten kommt allein nicht weiter:** Andi wollte Sprint 17 anhalten
+  und Sprint 16 gemeinsam abschließen — früher fragen, statt in den nächsten Sprint auszuweichen.

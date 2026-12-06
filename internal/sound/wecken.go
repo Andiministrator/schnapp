@@ -34,24 +34,29 @@ var weckProgramme = []struct {
 	{"paplay", []string{"--raw", "--rate=48000", "--channels=2", "--format=s16le"}},
 }
 
-// starteMitEingabe startet prog mit einer Eingabe-Leitung; Naht für Tests. Anders als starte ohne eigene Sitzung: Endet
-// Schnapp, schließt sich die Leitung, und das Programm endet mit.
-var starteMitEingabe = func(prog string, args ...string) (io.WriteCloser, func() error, error) {
+// starteMitEingabe startet prog mit einer Eingabe-Leitung; Naht für Tests. Zurück kommen die Leitung, das Warten auf
+// das Ende und beende, das genau diesen gestarteten Prozess beendet (Kill über das beim Start erhaltene Handle, nie
+// über einen Namen). Anders als starte ohne eigene Sitzung: Endet Schnapp, schließt sich die Leitung.
+var starteMitEingabe = func(prog string, args ...string) (io.WriteCloser, func() error, func(), error) {
 	c := exec.Command(prog, args...)
 	c.Dir = "/"
 	c.Env = ohneWaylandSocket(os.Environ())
 	ein, err := c.StdinPipe()
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	if err := c.Start(); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	return ein, c.Wait, nil
+	return ein, c.Wait, func() { _ = c.Process.Kill() }, nil
 }
 
-// weckFrist ist die Zeitgrenze; Naht für Tests.
-var weckFrist = WeckDauer
+// weckFrist ist die Zeitgrenze, weckNachlauf die Frist, in der das Programm nach dem Schließen der Leitung enden muss,
+// bevor es beendet wird; Nähte für Tests.
+var (
+	weckFrist    = WeckDauer
+	weckNachlauf = 2 * time.Second
+)
 
 // Wecke startet den stillen Strom und gibt die Funktion zurück, die ihn beendet (mehrfach rufbar). Fehlt beides oder
 // startet nichts, ist Stopp wirkungslos — dann bleibt es beim alten Verhalten. Zurück kommt auch das gestartete
@@ -62,33 +67,47 @@ func Wecke() (stopp func(), programm string) {
 		if err != nil {
 			continue
 		}
-		ein, warte, err := starteMitEingabe(p, w.args...)
+		ein, warte, beende, err := starteMitEingabe(p, w.args...)
 		if err != nil {
 			continue
 		}
 		fertig := make(chan struct{})
 		var einmal sync.Once
 		stopp = func() { einmal.Do(func() { close(fertig) }) }
-		imHintergrund(func() { schreibeStille(ein, fertig, weckFrist); _ = warte() })
+		imHintergrund(func() { wecklauf(ein, warte, beende, fertig, weckFrist) })
 		return stopp, p
 	}
 	return func() {}, ""
 }
 
-// schreibeStille schreibt Nullen, bis fertig geschlossen wird, die Frist abläuft oder das Programm nicht mehr liest;
-// dann schließt es die Leitung (das Programm endet). Die Leitung bremst von selbst auf Abspieltempo.
-func schreibeStille(ein io.WriteCloser, fertig <-chan struct{}, frist time.Duration) {
-	defer ein.Close()
+// wecklauf schreibt Stille, bis Stopp, Frist oder ein Schreibfehler (Programm liest nicht mehr) kommt. Das Schließen
+// der Leitung geschieht von außen und löst auch ein blockiertes Schreiben, wenn das Programm hängt und nicht liest
+// (Kritik B-1). Endet das Programm danach nicht binnen weckNachlauf, wird es beendet: Auch dann bleibt nichts zurück.
+func wecklauf(ein io.WriteCloser, warte func() error, beende func(), fertig <-chan struct{}, frist time.Duration) {
+	geschrieben := make(chan struct{})
+	go func() { schreibeStille(ein); close(geschrieben) }()
+	select {
+	case <-fertig:
+	case <-time.After(frist):
+	case <-geschrieben:
+	}
+	_ = ein.Close()
+	<-geschrieben
+	ende := make(chan struct{})
+	go func() { _ = warte(); close(ende) }()
+	select {
+	case <-ende:
+	case <-time.After(weckNachlauf):
+		beende()
+		<-ende
+	}
+}
+
+// schreibeStille schreibt Nullen, bis das Schreiben scheitert (Leitung geschlossen oder Programm liest nicht mehr). Die
+// Leitung bremst von selbst auf Abspieltempo.
+func schreibeStille(ein io.Writer) {
 	stille := make([]byte, weckStueck)
-	ende := time.After(frist)
 	for {
-		select {
-		case <-fertig:
-			return
-		case <-ende:
-			return
-		default:
-		}
 		if _, err := ein.Write(stille); err != nil {
 			return
 		}

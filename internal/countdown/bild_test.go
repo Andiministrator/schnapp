@@ -129,7 +129,7 @@ func TestRahmenUndShm(t *testing.T) {
 	}
 }
 
-// ADR-0042 Nachtrag 5: außerhalb des Lochs die Abdunklung des Overlays (vormultipliziert), im Loch unberührt; ohne
+// ADR-0042 Nachtrag 6: außerhalb des Lochs die Abdunklung des Overlays (vormultipliziert), im Loch unberührt; ohne
 // Loch alles abgedunkelt.
 func TestAbdunkeln(t *testing.T) {
 	img := Rahmen(image.Pt(100, 60), image.Rect(10, 10, 90, 50), 2, 8)
@@ -150,5 +150,25 @@ func TestAbdunkeln(t *testing.T) {
 	Abdunkeln(voll, image.Rectangle{})
 	if voll.RGBAAt(2, 2) != soll {
 		t.Errorf("ohne Loch %v", voll.RGBAAt(2, 2))
+	}
+}
+
+// Kritik B-10: Das Bild der Rahmen-Fläche ist abgedunkelt außerhalb des Bands, durchsichtig im Bereich, das Band liegt
+// um den Bereich; bei Skala 2 in physischen Pixeln.
+func TestRahmenBildAbgedunkelt(t *testing.T) {
+	l := Lage(image.Rect(200, 100, 600, 400), 2, image.Pt(800, 500))
+	img := rahmenBild(l, func(x int) int { return x * 2 })
+	if img.Rect.Size() != image.Pt(1600, 1000) {
+		t.Fatalf("Größe %v", img.Rect.Size())
+	}
+	dunkel := color.RGBA{R: mult(0x16, 0x5D), G: mult(0x18, 0x5D), B: mult(0x1B, 0x5D), A: 0x5D}
+	if c := img.RGBAAt(0, 0); c != dunkel {
+		t.Errorf("außen %v, Soll %v", c, dunkel)
+	}
+	if c := img.RGBAAt(400, 250); c != (color.RGBA{}) {
+		t.Errorf("im Bereich %v, Soll durchsichtig", c)
+	}
+	if c := img.RGBAAt(197, 250); c != gruen500 { // Band links: (100-2)*2 = 196 bis 200
+		t.Errorf("Band %v, Soll gruen-500", c)
 	}
 }

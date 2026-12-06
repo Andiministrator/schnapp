@@ -13,6 +13,9 @@ set -euo pipefail
 
 wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 AUSGABE="${AUSGABE:-$wurzel/tmp/pakete}"
+case "$AUSGABE" in /*) ;; *) echo "pruefen.sh: AUSGABE muss ein absoluter Pfad sein: $AUSGABE" >&2; exit 1 ;; esac
+# Erwartete Version: die von version.sh (so baut bauen.sh); die Programme müssen genau sie nennen (Kritik A-10).
+VERSION="${VERSION:-$("$wurzel/packaging/version.sh")}"
 ziele=("$@")
 [ "${#ziele[@]}" -gt 0 ] || ziele=(debian ubuntu fedora arch)
 command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
@@ -21,8 +24,9 @@ command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefu
 gemeinsam='
 set -e
 if ldd /usr/bin/schnapp | grep -F "not found"; then echo "FEHLT: Bibliothek" >&2; exit 1; fi
-/usr/bin/schnapp --version
-/usr/bin/schnapp-ocr --version
+/usr/bin/schnapp --version | grep -qF "$VERSION" || { echo "FALSCHE VERSION: $(/usr/bin/schnapp --version)" >&2; exit 1; }
+/usr/bin/schnapp-ocr --version | grep -qF "$VERSION" || { echo "FALSCHE VERSION: $(/usr/bin/schnapp-ocr --version)" >&2; exit 1; }
+echo "Version $VERSION"
 grep -qxF "Exec=\"/usr/bin/schnapp\" %f" /usr/share/applications/schnapp.desktop
 grep -qxF "X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2" /usr/share/applications/schnapp.desktop
 test -f /usr/share/icons/hicolor/scalable/apps/schnapp.svg
@@ -36,7 +40,7 @@ echo PAKET-OK
 pruefe() {
 	local bild="$1" installieren="$2"
 	echo "== $bild"
-	docker run --rm -v "$AUSGABE:/pakete:ro" "$bild" sh -c "$installieren
+	docker run --rm -v "$AUSGABE:/pakete:ro" -e VERSION="$VERSION" "$bild" sh -c "$installieren
 $gemeinsam"
 }
 
@@ -51,9 +55,11 @@ dpkg -s schnapp | grep -E "^(Version|Depends|Recommends)"' ;;
 		fedora)
 			pruefe fedora:latest 'set -e; dnf -y -q install desktop-file-utils >/dev/null
 dnf -y -q install "$(ls -t /pakete/schnapp-*.x86_64.rpm | head -n 1)" >/dev/null
-rpm -q schnapp; rpm -q --requires schnapp | grep -v rpmlib' ;;
+rpm -q schnapp; rpm -q --requires schnapp | grep -v rpmlib
+# Kein Rechnername im Paket (Kernprinzip 3, Kritik A-1)
+test "$(rpm -q --qf "%{BUILDHOST}" schnapp)" = localhost || { echo "BUILDHOST: $(rpm -q --qf "%{BUILDHOST}" schnapp)" >&2; exit 1; }' ;;
 		arch)
-			pruefe archlinux:latest 'set -e; pacman -Sy --noconfirm desktop-file-utils tesseract tesseract-data-eng >/dev/null
+			pruefe archlinux:latest 'set -e; pacman -Syu --noconfirm desktop-file-utils tesseract tesseract-data-eng >/dev/null
 pacman -U --noconfirm "$(ls -t /pakete/schnapp-*-x86_64.pkg.tar.zst | head -n 1)" >/dev/null
 pacman -Qi schnapp | grep -E "^(Version|Depends On|Optional Deps)"
 pacman -Si tesseract tesseract-data-eng tesseract-data-deu sound-theme-freedesktop libcanberra >/dev/null' ;;

@@ -123,22 +123,22 @@
     "name": "KL19 Stopp beendet den Weckstrom nicht",
     "datei": "internal/sound/wecken.go",
     "paket": "./internal/sound",
-    "alt": "\t\tcase <-fertig:\n\t\t\treturn\n",
-    "neu": "\t\tcase <-fertig:\n"
+    "alt": "\tcase <-fertig:\n\tcase <-time.After(frist):",
+    "neu": "\tcase <-time.After(frist):"
   },
   {
     "name": "KL20 Weckstrom ohne Zeitgrenze",
     "datei": "internal/sound/wecken.go",
     "paket": "./internal/sound",
-    "alt": "\t\tcase <-ende:\n\t\t\treturn\n",
-    "neu": "\t\tcase <-ende:\n"
+    "alt": "\tcase <-time.After(frist):\n\tcase <-geschrieben:",
+    "neu": "\tcase <-geschrieben:"
   },
   {
     "name": "KL21 Leitung bleibt offen",
     "datei": "internal/sound/wecken.go",
     "paket": "./internal/sound",
-    "alt": "\tdefer ein.Close()\n",
-    "neu": ""
+    "alt": "\t_ = ein.Close()\n\t<-geschrieben\n",
+    "neu": "\t<-geschrieben\n"
   },
   {
     "name": "KL22 Schreibfehler übergangen",
@@ -167,5 +167,20 @@
     "paket": "./cmd/schnapp",
     "alt": "\tif klingt(t, an) && an.wecke != nil {\n\t\tdefer an.wecke(fehler)()\n\t}\n",
     "neu": "\tif klingt(t, an) && an.wecke != nil {\n\t\tan.wecke(fehler)()\n\t}\n"
+  },
+  {
+    "name": "KL26 hängendes Programm nach dem Nachlauf nicht beendet (Kritik B-1)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tbeende()\n",
+    "neu": ""
+  },
+  {
+    "name": "KL27 Probe-Bau weckt die Audioausgabe (Kritik B-7)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tif ohneKlang {\n\t\t\t\treturn func() {}\n\t\t\t}\n\t\t\tstopp, p := sound.Wecke()",
+    "neu": "\t\t\tstopp, p := sound.Wecke()",
+    "tags": "probe"
   }
 ]

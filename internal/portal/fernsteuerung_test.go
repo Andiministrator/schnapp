@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"strings"
+	"syscall"
 	"testing"
 
 	"github.com/godbus/dbus/v5"
@@ -74,7 +75,7 @@ func TestFernsteuerungStarten(t *testing.T) {
 
 // Ohne gespeichertes Token geht kein restore_token mit.
 func TestFernsteuerungOhneToken(t *testing.T) {
-	a := fernAttrappe(map[string]dbus.Variant{"devices": dbus.MakeVariant(uint32(3))})
+	a := fernAttrappe(map[string]dbus.Variant{"devices": dbus.MakeVariant(uint32(2))})
 	f, err := neuerDialog(a).FernsteuerungStarten(mitFrist(t), "")
 	if err != nil {
 		t.Fatal(err)
@@ -110,6 +111,12 @@ func TestFernsteuerungFehler(t *testing.T) {
 	a = fernAttrappe(map[string]dbus.Variant{})
 	if _, err := neuerDialog(a).FernsteuerungStarten(mitFrist(t), ""); !errors.Is(err, ErrKeinZeiger) {
 		t.Errorf("ohne devices: %v", err)
+	}
+
+	// Kritik B-4: Zeiger und Tastatur (3) wird abgelehnt und geschlossen, das Token nicht übernommen.
+	a = fernAttrappe(map[string]dbus.Variant{"devices": dbus.MakeVariant(uint32(3)), "restore_token": dbus.MakeVariant("breit")})
+	if f, err := neuerDialog(a).FernsteuerungStarten(mitFrist(t), ""); !errors.Is(err, ErrZuVielFreigabe) || f != nil || len(a.sitzungZu) != 1 {
+		t.Errorf("Zeiger und Tastatur: %v, %v, geschlossen %v", f, err, a.sitzungZu)
 	}
 
 	a = fernAttrappe(nil)
@@ -205,5 +212,50 @@ func TestFernToken(t *testing.T) {
 	t.Setenv("XDG_STATE_HOME", "relativ")
 	if p, err := FernTokenPfad(); err != nil || p != filepath.Join(heim, ".local", "state", "schnapp", "remote-desktop-token") {
 		t.Errorf("Rückfall %q, %v", p, err)
+	}
+}
+
+// Kritik B-8: Fehler beim Bewegen und Rollen kommen beim Aufrufer an (eine widerrufene Sitzung beendet die Aufnahme).
+func TestFernsteuerungSendeFehler(t *testing.T) {
+	a := fernAttrappe(map[string]dbus.Variant{"devices": dbus.MakeVariant(uint32(2))})
+	f, err := neuerDialog(a).FernsteuerungStarten(mitFrist(t), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	weg := errors.New("Sitzung widerrufen")
+	a.fernFehler = map[string]error{"NotifyPointerAxisDiscrete": weg, "NotifyPointerMotion": weg}
+	if err := f.Rolle(mitFrist(t), 1); !errors.Is(err, weg) || !strings.HasPrefix(err.Error(), "portal: ") {
+		t.Errorf("Rolle: %v", err)
+	}
+	if err := f.Bewege(mitFrist(t), 1, 1); !errors.Is(err, weg) {
+		t.Errorf("Bewege: %v", err)
+	}
+}
+
+// Kritik B-8: Ein leeres Token leert die Datei; ein Zeilenende am Schluss gehört nicht zum Token.
+func TestFernTokenLeerUndZeilenende(t *testing.T) {
+	pfad := filepath.Join(t.TempDir(), "schnapp", "remote-desktop-token")
+	if err := SchreibeFernToken(pfad, "abc"); err != nil {
+		t.Fatal(err)
+	}
+	if err := SchreibeFernToken(pfad, ""); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(pfad); len(b) != 0 || LiesFernToken(pfad) != "" {
+		t.Errorf("leeres Token: Datei %q", b)
+	}
+	if err := os.WriteFile(pfad, []byte("def-4\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := LiesFernToken(pfad); got != "def-4" {
+		t.Errorf("mit Zeilenende gelesen %q", got)
+	}
+	// Ein FIFO statt der Datei blockiert nicht und gilt als kein Token (O_NONBLOCK, reguläre Datei verlangt).
+	fifo := filepath.Join(t.TempDir(), "fifo")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got := LiesFernToken(fifo); got != "" {
+		t.Errorf("FIFO gelesen %q", got)
 	}
 }

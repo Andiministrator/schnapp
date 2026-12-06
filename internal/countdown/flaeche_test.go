@@ -229,7 +229,7 @@ func TestZeigeAufbau(t *testing.T) {
 	}
 	defer a.Close()
 	p := n.layer([2]uint32{PlaketteDp, PlaketteDp})
-	r := n.layer([2]uint32{2048, 1152}) // Rahmen-Fläche deckt den ganzen Ausgang (ADR-0042 Nachtrag 5)
+	r := n.layer([2]uint32{2048, 1152}) // Rahmen-Fläche deckt den ganzen Ausgang (ADR-0042 Nachtrag 6)
 	if p == 0 || r == 0 {
 		t.Fatalf("Flächen fehlen: %v", n.groesse)
 	}
@@ -411,7 +411,7 @@ func TestKlickAufRahmenZaehltNicht(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 5)
+	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 6)
 	n.mu.Lock()
 	rs, z := n.layerZu[r], n.zeiger
 	n.mu.Unlock()
@@ -457,7 +457,7 @@ func TestVerlorenSchliesstVerbindung(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 5)
+	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 6)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		n.mu.Lock()

@@ -26,4 +26,11 @@ func TestProbeKlangStill(t *testing.T) {
 	if !strings.Contains(b.String(), "im Probe-Build still") {
 		t.Errorf("Klang im Probe-Build nicht still: %q", b.String())
 	}
+	// Kritik B-7: auch kein Weckstrom (er liefe über die echte Audioausgabe). Ohne die Sperre stünde die Zeile
+	// „Audioausgabe wecken“ im Protokoll, auch bei leerem PATH.
+	b.Reset()
+	echteAnschluesse().wecke(&b)()
+	if strings.Contains(b.String(), "Audioausgabe wecken") {
+		t.Errorf("Probe-Build weckt die Audioausgabe: %q", b.String())
+	}
 }

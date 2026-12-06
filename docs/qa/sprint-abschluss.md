@@ -53,7 +53,8 @@ Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
 Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
 `…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`), dann `packaging/aur/pruefen.sh`
-(ADR-0071 Punkt 5); vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
+(ADR-0071 Punkt 5). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
+nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` untereinander stimmig. Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
 `packaging/appimage/bauen.sh && packaging/appimage/pruefen.sh` (ADR-0072).
 Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
 behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`

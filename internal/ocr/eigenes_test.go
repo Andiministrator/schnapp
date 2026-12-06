@@ -489,3 +489,21 @@ func TestSuchePaketTesseract(t *testing.T) {
 		t.Errorf("gleiches Programm %d-mal gefragt, erwartet 1", bytes.Count(b, []byte("x")))
 	}
 }
+
+// Kritik A-13: Endet der Kontext, während das tesseract im PATH hängt, wird das des Pakets nicht mehr gestartet
+// (exec.CommandContext startet nach dem Abbruch nichts; ein eigener Abbruch in der Schleife wäre gleichwertig).
+func TestSucheAbbruchZwischenTesseracten(t *testing.T) {
+	marke := filepath.Join(t.TempDir(), "gefragt")
+	haengt := skript(t, t.TempDir(), programmName, "exec sleep 30\n")
+	paket := skript(t, t.TempDir(), programmName, "echo x > '"+marke+"'\nprintf 'List (1):\\ndeu\\n'\n")
+	setzePaket(t, paket)
+	setzeSuche(t, map[string]string{programmName: haengt}, t.TempDir())
+	ctx, ende := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer ende()
+	if _, err := Suche(ctx); err == nil {
+		t.Error("Suche nach Abbruch ohne Fehler")
+	}
+	if _, err := os.Stat(marke); err == nil {
+		t.Error("das tesseract des Pakets wurde nach dem Abbruch noch gefragt")
+	}
+}

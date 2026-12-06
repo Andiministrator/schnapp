@@ -15,12 +15,14 @@ System kommen (Grafiktreiber).
 1. **Inhalt:** `schnapp`, `schnapp-ocr`, Desktop-Datei (`Exec="schnapp"`), Symbol und Lizenztexte; `AppRun` ist ein
    Verweis auf `usr/bin/schnapp`, damit `schnapp-ocr` neben dem laufenden Programm gefunden wird. Gebündelt wird
    **keine** Bibliothek: alle fünf kommen vom System (sonst passte gebündeltes libEGL nicht zum Treiber).
-2. **Bau in `ubuntu:22.04`** (glibc 2.35; gemessen höchste verlangte Fassung GLIBC_2.34) mit dem offiziellen Go
-   (Fassung und SHA-256 von go.dev fest im Skript), damit das AppImage auch auf älteren Systemen läuft.
-3. **Ohne appimagetool:** `mksquashfs` aus dem Ubuntu-Paket (`-root-owned -noappend -comp zstd -mkfs-time 0`, wie
-   appimagetool), davor die type2-Laufzeit `20251108` (github.com/AppImage/type2-runtime, SHA-256 beim ersten Laden
-   festgehalten; das Projekt veröffentlicht nur eine Signatur, keine Prüfsumme). Die geladene Laufzeit wird beim Bau
-   nicht ausgeführt. Ohne Aktualisierungsangabe und ohne Signatur des AppImage.
+2. **Bau in `ubuntu:22.04`**, fest per Digest (glibc 2.35; gemessen höchste verlangte Fassung GLIBC_2.34), mit dem
+   offiziellen Go (Fassung und SHA-256 von go.dev fest im Skript), damit das AppImage auch auf älteren Systemen läuft.
+   Jeder Lauf legt das AppDir frisch an; Dateien, die der Container anlegt, gehören auch nach einem Fehlschlag wieder
+   dem Aufrufer (Falle EXIT, Kritik A-2/A-3).
+3. **Ohne appimagetool:** `mksquashfs` aus dem Ubuntu-Paket (`-root-owned -noappend -comp zstd -mkfs-time 0
+   -all-time 0`, ohne Bauzeit), `.DirIcon` als Verweis auf das Symbol, davor die type2-Laufzeit `20251108` (github.com/AppImage/type2-runtime, SHA-256 beim ersten Laden
+   festgehalten; das Projekt veröffentlicht nur eine Signatur, keine Prüfsumme — die Signatur ist ungeprüft, offen als
+   Befund, Kritik A-9). Die geladene Laufzeit wird beim Bau nicht ausgeführt. Ohne Aktualisierungsangabe und ohne Signatur des AppImage.
 4. **Prüfung** (`packaging/appimage/pruefen.sh`): Anfang gleich der Laufzeit, dahinter ein SquashFS; in ubuntu:22.04,
    debian:stable, fedora:latest und archlinux:latest auspacken (`unsquashfs -o <Versatz>`), ldd, `--version` beider
    Programme, `desktop-file-validate`, glibc ≤ 2.35. Den Start über die Laufzeit (FUSE) und die Aufnahme prüft Andi.

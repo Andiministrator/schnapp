@@ -125,6 +125,7 @@ func Suche(ctx context.Context) (*Erkenner, error) {
 		if err == nil {
 			return e, nil
 		}
+		// Nach einem Abbruch startet frageMitFrist kein Programm mehr (Kritik A-13, geprüft): kein eigener Abbruch nötig.
 		errTesseract = err
 	}
 	var errEigenes error

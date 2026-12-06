@@ -28,7 +28,7 @@ type leitung struct {
 func (l *leitung) Write(b []byte) (int, error) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.nachBytes > 0 && l.n >= l.nachBytes {
+	if l.zu || l.nachBytes > 0 && l.n >= l.nachBytes {
 		return 0, io.ErrClosedPipe
 	}
 	if bytes.ContainsFunc(b, func(r rune) bool { return r != 0 }) {
@@ -54,8 +54,8 @@ func (l *leitung) Close() error {
 // wirklich nebenläufig; fertig meldet sein Ende.
 func mitWeckNaehten(t *testing.T, programme []string, startFehler map[string]error) (*[][]string, *leitung, chan struct{}) {
 	t.Helper()
-	altS, altE, altH, altF := suche, starteMitEingabe, imHintergrund, weckFrist
-	t.Cleanup(func() { suche, starteMitEingabe, imHintergrund, weckFrist = altS, altE, altH, altF })
+	altS, altE, altH, altF, altN := suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf
+	t.Cleanup(func() { suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf = altS, altE, altH, altF, altN })
 	gestartet := new([][]string)
 	l := &leitung{nurNullen: true, geschrieben: make(chan struct{}, 1)}
 	fertig := make(chan struct{})
@@ -65,14 +65,14 @@ func mitWeckNaehten(t *testing.T, programme []string, startFehler map[string]err
 		}
 		return "", errors.New("fehlt")
 	}
-	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, error) {
+	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, func(), error) {
 		*gestartet = append(*gestartet, append([]string{p}, a...))
 		for name, err := range startFehler {
 			if p == "/bin/"+name {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 		}
-		return l, func() error { return nil }, nil
+		return l, func() error { return nil }, func() {}, nil
 	}
 	imHintergrund = func(f func()) { go func() { f(); close(fertig) }() }
 	return gestartet, l, fertig
@@ -173,7 +173,7 @@ func TestWeckDauer(t *testing.T) {
 func TestStarteMitEingabeEcht(t *testing.T) {
 	ziel := filepath.Join(t.TempDir(), "gelesen")
 	t.Setenv("WAYLAND_SOCKET", "7")
-	ein, warte, err := starteMitEingabe("/bin/sh", "-c", `wc -c > "$1"; printf '%s' "${WAYLAND_SOCKET:-leer}" >> "$1"`, "sh", ziel)
+	ein, warte, _, err := starteMitEingabe("/bin/sh", "-c", `wc -c > "$1"; printf '%s' "${WAYLAND_SOCKET:-leer}" >> "$1"`, "sh", ziel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -192,5 +192,39 @@ func TestStarteMitEingabeEcht(t *testing.T) {
 	}
 	if got := strings.Join(strings.Fields(string(b)), " "); got != "1234 leer" {
 		t.Errorf("Kind sah %q", got)
+	}
+}
+
+// Kritik B-1: Eine echte Leitung, deren Programm hängt und nie liest — Stopp wie Frist beenden den Lauf trotzdem; das
+// Programm wird nach dem Nachlauf beendet (über das beim Start erhaltene Handle).
+func TestWeckeBlockierteLeitung(t *testing.T) {
+	for _, mitStopp := range []bool{true, false} {
+		_, _, fertig := mitWeckNaehten(t, []string{"pw-play"}, nil)
+		r, w, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { r.Close(); w.Close() })
+		beendet := make(chan struct{})
+		starteMitEingabe = func(string, ...string) (io.WriteCloser, func() error, func(), error) {
+			return w, func() error { <-beendet; return nil }, func() { close(beendet) }, nil
+		}
+		weckNachlauf = 50 * time.Millisecond
+		if mitStopp {
+			weckFrist = time.Hour
+		} else {
+			weckFrist = 200 * time.Millisecond
+		}
+		stopp, _ := Wecke()
+		time.Sleep(300 * time.Millisecond) // die Leitung läuft voll, das Schreiben blockiert
+		if mitStopp {
+			stopp()
+		}
+		warteAuf(t, fertig, "Ende bei voller Leitung")
+		select {
+		case <-beendet:
+		default:
+			t.Errorf("Stopp %v: das hängende Programm wurde nicht beendet", mitStopp)
+		}
 	}
 }

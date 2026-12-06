@@ -100,7 +100,7 @@ The repository is a Nix flake (x86_64-linux). It builds `schnapp` and `schnapp-o
 icon, and brings Tesseract with English and German built in:
 
 ```sh
-nix run github:Andiministrator/schnapp            # try it
+nix run github:Andiministrator/schnapp            # try it (on NixOS; elsewhere the graphics driver may not be found)
 nix profile install github:Andiministrator/schnapp
 ```
 
@@ -116,7 +116,7 @@ environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
 The shutter sound needs a sound player (`canberra-gtk-play`, `pw-play` or `paplay`) and a sound theme with
 `camera-shutter` (for example `sound-theme-freedesktop`) on the system; without them Schnapp stays silent.
 
-### Debian, Ubuntu, Fedora, openSUSE and Arch
+### Debian, Ubuntu, Fedora and Arch (openSUSE untested)
 
 Packages for these distributions are not published yet. You can build them yourself (needs Go, git and docker only for
 the checks): `packaging/bauen.sh` writes a `.deb`, an `.rpm` and an Arch package to `tmp/pakete/`, then install it

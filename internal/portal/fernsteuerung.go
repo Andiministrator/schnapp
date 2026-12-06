@@ -6,9 +6,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/godbus/dbus/v5"
 
@@ -29,8 +31,14 @@ const (
 	achseSenkrecht uint32 = 0
 )
 
-// ErrKeinZeiger: Das Portal hat die Sitzung gestartet, aber keine Steuerung des Zeigers gewährt.
-var ErrKeinZeiger = errors.New("the portal did not grant pointer control")
+// Fehler der Freigabe.
+var (
+	// ErrKeinZeiger: Das Portal hat die Sitzung gestartet, aber keine Steuerung des Zeigers gewährt.
+	ErrKeinZeiger = errors.New("the portal did not grant pointer control")
+	// ErrZuVielFreigabe: Die Sitzung gewährt mehr als den Zeiger (etwa auch die Tastatur, aus einem alten Token);
+	// Schnapp nimmt sie nicht an und speichert ihr Token nicht (ADR-0073 Punkt 2, Kritik B-4).
+	ErrZuVielFreigabe = errors.New("the portal granted more than pointer control")
+)
 
 // Fernsteuerung ist eine gestartete RemoteDesktop-Sitzung nur für den Zeiger.
 type Fernsteuerung struct {
@@ -105,6 +113,9 @@ func (d *Dialog) FernsteuerungStarten(ctx context.Context, token string) (f *Fer
 	if v, ok := r.Ergebnisse["devices"]; !ok || v.Store(&geraete) != nil || geraete&geraetZeiger == 0 {
 		return nil, ErrKeinZeiger
 	}
+	if geraete&^geraetZeiger != 0 {
+		return nil, ErrZuVielFreigabe
+	}
 	f = &Fernsteuerung{d: d, sitzung: sitzung}
 	if v, ok := r.Ergebnisse["restore_token"]; ok {
 		_ = v.Store(&f.Token)
@@ -148,13 +159,20 @@ func FernTokenPfad() (string, error) {
 
 // LiesFernToken liest das gespeicherte Token; fehlt die Datei, ist sie keine reguläre Datei oder zu lang, gilt kein
 // Token (das Portal fragt dann wieder).
+// Geöffnet wird ohne Verweisen zu folgen; Art und Länge prüft der offene Deskriptor (kein Tausch zwischen Prüfen und
+// Lesen, Kritik B-13).
 func LiesFernToken(pfad string) string {
-	fi, err := os.Lstat(pfad)
-	if err != nil || !fi.Mode().IsRegular() || fi.Size() > maxTokenLaenge {
+	f, err := os.OpenFile(pfad, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
 		return ""
 	}
-	b, err := os.ReadFile(pfad)
-	if err != nil {
+	defer f.Close()
+	fi, err := f.Stat()
+	if err != nil || !fi.Mode().IsRegular() {
+		return ""
+	}
+	b, err := io.ReadAll(io.LimitReader(f, maxTokenLaenge+1))
+	if err != nil || len(b) > maxTokenLaenge {
 		return ""
 	}
 	t := strings.TrimSpace(string(b))

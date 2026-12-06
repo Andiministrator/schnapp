@@ -149,7 +149,7 @@ Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Be
 4. **Nachgeholtes Bild im reduzierten Modus** ist mit einem verspäteten Freigeben im Nachbau getestet
    (`TestReduziertHoltAusgelassenesBildNach`, Mutant CP20).
 
-## Nachtrag 5 (06.12.2026, Karte #505; Echtprobe Andi zu #449/#476: „der Rest (außer dem Rahmeninhalt) könnte abgedunkelt bleiben“)
+## Nachtrag 6 (06.12.2026, Karte #505; Echtprobe Andi zu #449/#476: „der Rest (außer dem Rahmeninhalt) könnte abgedunkelt bleiben“)
 **Status:** Akzeptiert (Claude Opus 5.5).
 
 1. Bei einem Bereich (nicht beim ganzen Monitor) deckt die Rahmen-Fläche den ganzen Ausgang des Ziels und zeichnet

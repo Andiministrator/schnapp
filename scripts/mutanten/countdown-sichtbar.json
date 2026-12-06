@@ -122,8 +122,8 @@
     "name": "CP8 Rahmen ohne Abstand",
     "datei": "internal/countdown/flaeche.go",
     "paket": "./internal/countdown",
-    "alt": "l.Rahmen = lb.Inset(-RahmenDp).Intersect(voll)",
-    "neu": "l.Rahmen = lb.Intersect(voll)"
+    "alt": "l.Linie = lb.Inset(-RahmenDp).Intersect(voll)",
+    "neu": "l.Linie = lb.Intersect(voll)"
   },
   {
     "name": "CP9 falscher Ausgang",
@@ -261,5 +261,19 @@
     "paket": "./internal/countdown",
     "alt": "if a.zeigerForm != 0 && a.ueber != 0 && a.ueber == a.plakette.surface {\n\t\tif err := a.v.Sende(a.zeigerForm, opFormGeraetSetShape",
     "neu": "if false {\n\t\tif err := a.v.Sende(a.zeigerForm, opFormGeraetSetShape"
+  },
+  {
+    "name": "CS-N6-1 Abdunkeln fehlt im Rahmenbild (ADR-0042 Nachtrag 6, Kritik B-10)",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\timg := Rahmen(g, linie, max(1, phys(RahmenDp)), phys(EckeDp))\n\tAbdunkeln(img, linie)\n",
+    "neu": "\timg := Rahmen(g, linie, max(1, phys(RahmenDp)), phys(EckeDp))\n"
+  },
+  {
+    "name": "CS-N6-2 Rahmen-Fläche nur um den Bereich statt über den Ausgang (Nachtrag 6)",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\t\tl.Rahmen = voll\n",
+    "neu": "\t\t\t\tl.Rahmen = lb.Inset(-RahmenDp).Intersect(voll)\n"
   }
 ]

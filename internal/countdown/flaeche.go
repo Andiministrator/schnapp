@@ -469,7 +469,7 @@ func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
 			mitte = image.Pt((lb.Min.X+lb.Max.X)/2, (lb.Min.Y+lb.Max.Y)/2)
 			if lb != voll {
 				// Die Rahmen-Fläche deckt den ganzen Ausgang: außerhalb des Rahmens abgedunkelt wie im Overlay
-				// (ADR-0042 Nachtrag 5, Wunsch Andi 06.12.2026); Linie ist das Band um den Bereich.
+				// (ADR-0042 Nachtrag 6, Wunsch Andi 06.12.2026); Linie ist das Band um den Bereich.
 				l.Rahmen = voll
 				l.Linie = lb.Inset(-RahmenDp).Intersect(voll)
 			}
@@ -600,6 +600,16 @@ func (a *Anzeige) erzeugePuffer(pool, id uint32, offset, b, h int) error {
 }
 
 // zeichneRahmen zeichnet den Rahmen einmal in einen eigenen Pool.
+// rahmenBild zeichnet das Bild der Rahmen-Fläche in physischen Pixeln (phys rechnet logische Pixel um): Band um den
+// Bereich, außerhalb abgedunkelt (ADR-0042 Nachtrag 6). Reine Funktion, damit Tests das Abdunkeln sehen (Kritik B-10).
+func rahmenBild(l Lagen, phys func(int) int) *image.RGBA {
+	g := image.Pt(phys(l.Rahmen.Dx()), phys(l.Rahmen.Dy()))
+	linie := image.Rect(phys(l.Linie.Min.X), phys(l.Linie.Min.Y), phys(l.Linie.Max.X), phys(l.Linie.Max.Y))
+	img := Rahmen(g, linie, max(1, phys(RahmenDp)), phys(EckeDp))
+	Abdunkeln(img, linie)
+	return img
+}
+
 func (a *Anzeige) zeichneRahmen(l Lagen) error {
 	phys := func(x int) int {
 		if a.ganzzahlig > 0 {
@@ -607,10 +617,8 @@ func (a *Anzeige) zeichneRahmen(l Lagen) error {
 		}
 		return int(math.Round(float64(x) * a.faktor))
 	}
-	g := image.Pt(phys(l.Rahmen.Dx()), phys(l.Rahmen.Dy()))
-	linie := image.Rect(phys(l.Linie.Min.X), phys(l.Linie.Min.Y), phys(l.Linie.Max.X), phys(l.Linie.Max.Y))
-	img := Rahmen(g, linie, max(1, phys(RahmenDp)), phys(EckeDp))
-	Abdunkeln(img, linie)
+	img := rahmenBild(l, phys)
+	g := img.Rect.Size()
 	bytes := g.X * g.Y * 4
 	pool, speicher, err := a.pool(bytes + 4)
 	if err != nil {

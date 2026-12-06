@@ -52,10 +52,12 @@ contents:
 
 overrides:
   deb:
+    # Mindestfassungen: das Programm verlangt GLIBC_2.34 (bauen.sh prüft das) und wl_proxy_marshal_flags
+    # (libwayland >= 1.20), Kritik A-8.
     depends:
-      - libc6
+      - libc6 (>= 2.34)
       - libegl1
-      - libwayland-client0
+      - libwayland-client0 (>= 1.20)
       - libwayland-cursor0
       - libwayland-egl1
       - libxkbcommon0
@@ -69,6 +71,7 @@ overrides:
       - gnome-session-canberra
   rpm:
     depends:
+      - libc.so.6(GLIBC_2.34)(64bit)
       - libEGL.so.1()(64bit)
       - libwayland-client.so.0()(64bit)
       - libwayland-cursor.so.0()(64bit)
@@ -84,10 +87,10 @@ overrides:
       - libcanberra-gtk3
   archlinux:
     depends:
-      - glibc
+      - glibc>=2.34
       - libglvnd
       - libxkbcommon
-      - wayland
+      - wayland>=1.20
     # Arch kennt nur optdepends; nfpm schreibt recommends und suggests als optdepend.
     recommends:
       - "tesseract: faster text recognition"
@@ -98,6 +101,8 @@ overrides:
       - "libcanberra: play the shutter sound"
 
 rpm:
+  # Sonst setzt nfpm den Rechnernamen des Baurechners ein (Kernprinzip 3, Kritik A-1).
+  buildhost: localhost
   group: Applications/Multimedia
   summary: Screenshot and annotation tool for KDE Plasma (Wayland)
   compression: zstd

@@ -1,0 +1,109 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+// Package paketstand hält die Versionsangaben der Paketbeschreibungen stimmig (Kritik A-4 zur Sitzung 06.12.2026,
+// ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO. Nur ein Test.
+package paketstand
+
+import (
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+)
+
+const wurzel = "../.."
+
+func lies(t *testing.T, pfad string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(wurzel, pfad))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// einmal liefert die erste Gruppe des genau einmal passenden Musters.
+func einmal(t *testing.T, text, was string, muster *regexp.Regexp) string {
+	t.Helper()
+	m := muster.FindAllStringSubmatch(text, -1)
+	if len(m) != 1 {
+		t.Fatalf("%s: %d Treffer für %v, erwartet genau einen", was, len(m), muster)
+	}
+	return m[0][1]
+}
+
+var semver = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+
+// kleinerGleich vergleicht zwei X.Y.Z.
+func kleinerGleich(a, b string) bool {
+	pa, pb := strings.Split(a, "."), strings.Split(b, ".")
+	for i := 0; i < 3; i++ {
+		x, _ := strconv.Atoi(pa[i])
+		y, _ := strconv.Atoi(pb[i])
+		if x != y {
+			return x < y
+		}
+	}
+	return true
+}
+
+// srcinfo liest die Werte eines Schlüssels aus .SRCINFO (eingerückt „schlüssel = wert“).
+func srcinfo(text, schluessel string) []string {
+	var r []string
+	for _, z := range strings.Split(text, "\n") {
+		if k, v, ok := strings.Cut(strings.TrimSpace(z), " = "); ok && k == schluessel {
+			r = append(r, v)
+		}
+	}
+	return r
+}
+
+func TestPaketstand(t *testing.T) {
+	flake := lies(t, "flake.nix")
+	basis := einmal(t, flake, "flake.nix basis", regexp.MustCompile(`(?m)^\s*basis = "([^"]*)";`))
+	freigabe := einmal(t, flake, "flake.nix freigabe", regexp.MustCompile(`(?m)^\s*freigabe = (true|false);`))
+	if !semver.MatchString(basis) {
+		t.Fatalf("basis %q ist kein X.Y.Z", basis)
+	}
+
+	pkg := lies(t, "packaging/aur/PKGBUILD")
+	pkgver := einmal(t, pkg, "PKGBUILD pkgver", regexp.MustCompile(`(?m)^pkgver=(\S+)$`))
+	pkgrel := einmal(t, pkg, "PKGBUILD pkgrel", regexp.MustCompile(`(?m)^pkgrel=(\S+)$`))
+	summe := einmal(t, pkg, "PKGBUILD sha256sums", regexp.MustCompile(`(?m)^sha256sums=\('([0-9a-f]{64})'\)$`))
+	src := lies(t, "packaging/aur/.SRCINFO")
+	for k, soll := range map[string]string{"pkgver": pkgver, "pkgrel": pkgrel, "sha256sums": summe} {
+		if got := srcinfo(src, k); len(got) != 1 || got[0] != soll {
+			t.Errorf(".SRCINFO %s = %v, PKGBUILD sagt %q (makepkg --printsrcinfo > .SRCINFO)", k, got, soll)
+		}
+	}
+	// Das PKGBUILD baut einen veröffentlichten Tag; es kann nie weiter sein als die Basis des Flakes.
+	if !semver.MatchString(pkgver) || !kleinerGleich(pkgver, basis) {
+		t.Errorf("PKGBUILD pkgver %q nach flake.nix basis %q", pkgver, basis)
+	}
+
+	// Mit git: Auf einem v-Tag müssen basis gleich dem Tag und freigabe = true sein; sonst ist basis der letzte
+	// erreichbare Tag (oder freigabe = true als Release-Kandidat vor dem Tag mit basis darüber). Ohne git oder ohne
+	// Tags (flacher Klon der CI) entfällt dieser Teil.
+	tag, err := exec.Command("git", "-C", wurzel, "describe", "--tags", "--exact-match", "--match", "v[0-9]*", "HEAD").Output()
+	if err == nil {
+		v := strings.TrimPrefix(strings.TrimSpace(string(tag)), "v")
+		if basis != v || freigabe != "true" {
+			t.Errorf("HEAD trägt den Tag v%s, flake.nix sagt basis %q, freigabe %s (Release-Commit: basis = Tag, freigabe = true)", v, basis, freigabe)
+		}
+		return
+	}
+	letzter, err := exec.Command("git", "-C", wurzel, "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "HEAD").Output()
+	if err != nil {
+		return
+	}
+	l := strings.TrimPrefix(strings.TrimSpace(string(letzter)), "v")
+	switch {
+	case freigabe == "false" && basis != l:
+		t.Errorf("flake.nix basis %q, letzter Tag v%s (basis ist die letzte Freigabe)", basis, l)
+	case freigabe == "true" && (basis == l || !kleinerGleich(l, basis)):
+		t.Errorf("flake.nix freigabe = true nach dem Tag v%s mit basis %q (nach dem Tag freigabe = false)", l, basis)
+	}
+}

@@ -28,7 +28,10 @@ Antwort bringt ein neues. Unter KDE gab es Fehler mit der Persistenz (Bugs 48023
    `$XDG_STATE_HOME/schnapp/remote-desktop-token` (0600) und wird nach jedem `Start` ersetzt. Vor dem Rollen bewegt
    Schnapp den Zeiger relativ in die Mitte des Bereichs (vom Ende der Auswahl aus, logische Pixel), dann je Schritt
    `NotifyPointerAxisDiscrete` senkrecht. Nie Tastatur, nie Klicks; die Sitzung endet mit der Aufnahme (`Close`).
-   Einstellung `[capture] scroll-input = portal | manual` (Voreinstellung `portal`).
+   Einstellung `[capture] scroll-input = portal | manual` (Voreinstellung `portal`). Gewährt das Portal mehr als den
+   Zeiger (etwa aus einem alten Token auch die Tastatur), nimmt Schnapp die Sitzung nicht an (`ErrZuVielFreigabe`,
+   Kritik B-4). Weitere Schärfungen aus der Kritik (Mausbewegung während der Aufnahme, Hover durch den Zeiger in der
+   Mitte, verbrauchtes Token, Abbruch statt Bruch) stehen als F-1593 offen.
 3. **Rückfall Weg a (Nutzer rollt selbst):** verweigert der Nutzer den Dialog, fehlt das Portal oder steht
    `scroll-input = manual`, nimmt Schnapp den Bereich in kurzen Abständen auf (250 ms) und hängt neue Zeilen an, während
    der Nutzer rollt; Ende über die Plakette (Klick) oder nach 2 s ohne neue Zeilen.

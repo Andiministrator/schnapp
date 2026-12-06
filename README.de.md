@@ -106,7 +106,7 @@ Das Repository ist ein Nix-Flake (x86_64-linux). Es baut `schnapp` und `schnapp-
 Symbol und bringt Tesseract mit Englisch und Deutsch mit:
 
 ```sh
-nix run github:Andiministrator/schnapp            # ausprobieren
+nix run github:Andiministrator/schnapp            # ausprobieren (unter NixOS; anderswo findet es den Grafiktreiber womöglich nicht)
 nix profile install github:Andiministrator/schnapp
 ```
 
@@ -122,7 +122,7 @@ environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
 Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play` oder `paplay`) und ein Klangthema mit
 `camera-shutter` (etwa `sound-theme-freedesktop`) im System; fehlen sie, bleibt Schnapp still.
 
-### Debian, Ubuntu, Fedora, openSUSE und Arch
+### Debian, Ubuntu, Fedora und Arch (openSUSE ungeprüft)
 
 Pakete für diese Distributionen sind noch nicht veröffentlicht. Bauen lassen sie sich selbst (braucht Go, git und nur
 für die Prüfung docker): `packaging/bauen.sh` legt ein `.deb`, ein `.rpm` und ein Arch-Paket nach `tmp/pakete/`,

@@ -98,4 +98,12 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    der längste Countdown) oder wenn das Programm nicht mehr liest. Endet Schnapp, schließt sich die Leitung und das
    Programm endet mit. Ohne Programm bleibt es beim alten Verhalten. Nur mit `[capture] sound = yes`, nie im Probe-Bau.
 4. Tests `TestBereichKlangImOverlay`, `TestBereichWecktAudioVorDemOverlay` (Folge wecke → overlay → klang → stopp),
-   `TestKlangNachDemCountdown` (Stopp nach dem Geräusch), `internal/sound/wecken_test.go`; Mutanten KL18–KL25.
+   `TestKlangNachDemCountdown` (Stopp nach dem Geräusch), `internal/sound/wecken_test.go`; Mutanten KL18–KL27.
+5. **Nach der Sitzungs-Kritik (06.12.2026 nachts):** Liest das Programm nicht (hängt, kein Ausgabegerät), blockiert das
+   Schreiben; die Leitung wird deshalb von außen geschlossen (Stopp, Frist oder Schreibfehler), und endet das Programm
+   danach nicht binnen 2 s (`weckNachlauf`), beendet Schnapp genau diesen beim Start erhaltenen Prozess
+   (`TestWeckeBlockierteLeitung`, Kritik B-1). Der Probe-Bau weckt nicht (`TestProbeKlangStill`, B-7).
+   **Grenzen** (offen, F-1594): Startet `pw-play`, endet aber sofort (alte Fassung ohne `--raw`, kein PipeWire), wird
+   nicht auf `paplay` ausgewichen (B-5). Geweckt wird nur auf dem Weg mit Overlay; Monitor, Fenster und `--repeat`
+   wecken nicht, und die 90 s zählen ab dem Einfrieren — eine lange Auswahl plus 60-s-Countdown lässt die Ausgabe
+   wieder einschlafen (B-6).
