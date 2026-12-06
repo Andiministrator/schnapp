@@ -94,7 +94,29 @@ example without network access for its Go modules), Schnapp is installed anyway 
 Desktop tools may update their caches as well (menu database; the icon cache only if one exists).
 `./install.sh --uninstall` removes exactly these four files, `./install.sh --help` lists the options.
 
-Packages (Flatpak, NixOS, deb, rpm, Arch) are planned.
+### NixOS and Nix
+
+The repository is a Nix flake (x86_64-linux). It builds `schnapp` and `schnapp-ocr`, installs the desktop file and the
+icon, and brings Tesseract with English and German built in:
+
+```sh
+nix run github:Andiministrator/schnapp            # try it
+nix profile install github:Andiministrator/schnapp
+```
+
+In a NixOS configuration, pin a release tag or commit and let the flake follow your `nixpkgs`:
+
+```nix
+inputs.schnapp.url = "github:Andiministrator/schnapp/<tag>";
+inputs.schnapp.inputs.nixpkgs.follows = "nixpkgs";
+# …
+environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
+```
+
+The shutter sound needs a sound player (`canberra-gtk-play`, `pw-play` or `paplay`) and a sound theme with
+`camera-shutter` (for example `sound-theme-freedesktop`) on the system; without them Schnapp stays silent.
+
+Other packages (Flatpak, deb, rpm, Arch, AppImage) are planned.
 
 ## Getting started
 
@@ -161,7 +183,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: NixOS first, then Flatpak, deb, rpm, Arch and AppImage.
+- Packages: Flatpak, deb, rpm, Arch and AppImage (for NixOS there is the flake, see Install).
 - Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
   labwc), COSMIC.
 - A stamp collection with search and your own stamps.

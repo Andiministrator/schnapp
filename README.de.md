@@ -100,7 +100,29 @@ beide installiert, Spectacles Kürzel in den Systemeinstellungen (Kurzbefehle) a
 Danach frischen die Desktop-Werkzeuge ihre Zwischenspeicher auf (Menüdatenbank; den Symbol-Zwischenspeicher nur, wenn es einen gibt).
 `./install.sh --uninstall` entfernt genau diese vier Dateien, `./install.sh --help` nennt die Optionen.
 
-Pakete (Flatpak, NixOS, deb, rpm, Arch) sind geplant.
+### NixOS und Nix
+
+Das Repository ist ein Nix-Flake (x86_64-linux). Es baut `schnapp` und `schnapp-ocr`, installiert Desktop-Datei und
+Symbol und bringt Tesseract mit Englisch und Deutsch mit:
+
+```sh
+nix run github:Andiministrator/schnapp            # ausprobieren
+nix profile install github:Andiministrator/schnapp
+```
+
+In einer NixOS-Konfiguration einen Release-Tag oder Commit festlegen und dem eigenen `nixpkgs` folgen lassen:
+
+```nix
+inputs.schnapp.url = "github:Andiministrator/schnapp/<tag>";
+inputs.schnapp.inputs.nixpkgs.follows = "nixpkgs";
+# …
+environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
+```
+
+Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play` oder `paplay`) und ein Klangthema mit
+`camera-shutter` (etwa `sound-theme-freedesktop`) im System; fehlen sie, bleibt Schnapp still.
+
+Weitere Pakete (Flatpak, deb, rpm, Arch, AppImage) sind geplant.
 
 ## Erste Schritte
 
@@ -170,7 +192,7 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: zuerst NixOS, dann Flatpak, deb, rpm, Arch und AppImage.
+- Pakete: Flatpak, deb, rpm, Arch und AppImage (für NixOS gibt es den Flake, siehe Installation).
 - Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
   COSMIC.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.

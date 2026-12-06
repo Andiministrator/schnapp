@@ -48,6 +48,9 @@ Code-Änderung triagiert wurden (im Recap vermerken). Ein **zweiter** Durchlauf 
 Vor dem Tag-Vorschlag: `README.md`, `README.de.md` und `docs/architektur.md` (Zeile „Produktcode (Stand …)“, bis 06.12.2026 in `CLAUDE.md`) nennen die neue Version, und genau dieser Commit wird
 getaggt (v0.2.0 und v0.3.0 tragen im getaggten Baum noch die README der Vorversion). Prüfung:
 `git show vX.Y.Z:README.md | grep -c 'Version X.Y.Z'` → 1.
+Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-0070 Punkt 4); Prüfung
+`git show vX.Y.Z:flake.nix | grep -c -E 'basis = "X.Y.Z"|freigabe = true'` → 2. Im ersten Commit nach dem Tag
+`freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
 Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
 behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
 §Sprint-Release-Check.

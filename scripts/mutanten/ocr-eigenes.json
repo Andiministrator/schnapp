@@ -323,5 +323,40 @@
     "paket": ".",
     "alt": "\tos.Exit(lauf(os.Args[1:], os.Stdin, os.Stdout, os.Stderr))",
     "neu": "\tlauf(os.Args[1:], os.Stdin, os.Stdout, os.Stderr)"
+  },
+  {
+    "name": "PT1 das tesseract des Pakets wird nicht gefragt (ADR-0070)",
+    "datei": "internal/ocr/ocr.go",
+    "paket": "./internal/ocr",
+    "alt": "\tif paketTesseract != \"\" && !slices.Contains(kandidaten, paketTesseract) {\n\t\tkandidaten = append(kandidaten, paketTesseract)\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "PT2 Paket vor dem PATH (ADR-0070)",
+    "datei": "internal/ocr/ocr.go",
+    "paket": "./internal/ocr",
+    "alt": "\t\tkandidaten = append(kandidaten, paketTesseract)\n",
+    "neu": "\t\tkandidaten = append([]string{paketTesseract}, kandidaten...)\n"
+  },
+  {
+    "name": "PT3 gleiches Programm zweimal gefragt (ADR-0070)",
+    "datei": "internal/ocr/ocr.go",
+    "paket": "./internal/ocr",
+    "alt": "paketTesseract != \"\" && !slices.Contains(kandidaten, paketTesseract)",
+    "neu": "paketTesseract != \"\""
+  },
+  {
+    "name": "PT4 leeres paketTesseract wird gefragt (ADR-0070)",
+    "datei": "internal/ocr/ocr.go",
+    "paket": "./internal/ocr",
+    "alt": "paketTesseract != \"\" && !slices.Contains(kandidaten, paketTesseract)",
+    "neu": "!slices.Contains(kandidaten, paketTesseract)"
+  },
+  {
+    "name": "PT5 erster tesseract-Fehler bleibt statt des letzten (ADR-0070)",
+    "datei": "internal/ocr/ocr.go",
+    "paket": "./internal/ocr",
+    "alt": "\t\terrTesseract = err\n\t}\n\tvar errEigenes error\n",
+    "neu": "\t\tif errTesseract == nil {\n\t\t\terrTesseract = err\n\t\t}\n\t}\n\tvar errEigenes error\n"
   }
 ]

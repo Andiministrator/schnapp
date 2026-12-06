@@ -421,3 +421,71 @@ func TestFortschrittLeserZeilengrenze(t *testing.T) {
 		t.Errorf("Rest %d Byte", rest.Len())
 	}
 }
+
+// setzePaket setzt paketTesseract für die Dauer des Tests (Nix-Flake, ADR-0070).
+func setzePaket(t *testing.T, p string) {
+	t.Helper()
+	alt := paketTesseract
+	paketTesseract = p
+	t.Cleanup(func() { paketTesseract = alt })
+}
+
+// Das tesseract des Pakets kommt nach dem im PATH und vor schnapp-ocr; scheitert das im PATH, springt es ein; fehlt
+// es (leer), bleibt die Reihenfolge wie ohne Paket (ADR-0070).
+func TestSuchePaketTesseract(t *testing.T) {
+	ordner := t.TempDir()
+	paket := skript(t, t.TempDir(), programmName, "printf 'List (2):\\ndeu\\neng\\n'\n")
+	eigenes := eigenesSkript(t, ordner, filepath.Join(ordner, "protokoll"))
+
+	// Nur das Paket: es wird genommen, nicht schnapp-ocr.
+	setzePaket(t, paket)
+	setzeSuche(t, map[string]string{eigenesName: eigenes}, t.TempDir())
+	e, err := Suche(context.Background())
+	if err != nil || e.Eigenes() || e.programm != paket || !slices.Equal(e.sprachen, []string{"deu", "eng"}) {
+		t.Fatalf("nur Paket: %+v, %v", e, err)
+	}
+
+	// tesseract im PATH hat Vorrang vor dem Paket.
+	imPfad := skript(t, t.TempDir(), programmName, "printf 'List (1):\\nfra\\n'\n")
+	setzeSuche(t, map[string]string{programmName: imPfad, eigenesName: eigenes}, t.TempDir())
+	if e, err := Suche(context.Background()); err != nil || e.programm != imPfad {
+		t.Errorf("PATH vor Paket: %+v, %v", e, err)
+	}
+
+	// tesseract im PATH ohne Sprache: das Paket springt ein, nicht schnapp-ocr.
+	ohne := skript(t, t.TempDir(), programmName, "printf 'List (1):\\nosd\\n'\n")
+	setzeSuche(t, map[string]string{programmName: ohne, eigenesName: eigenes}, t.TempDir())
+	if e, err := Suche(context.Background()); err != nil || e.programm != paket {
+		t.Errorf("Rückfall aufs Paket: %+v, %v", e, err)
+	}
+
+	// Paket kaputt: schnapp-ocr springt ein; ohne schnapp-ocr kommt der Fehler des Pakets.
+	kaputt := skript(t, t.TempDir(), programmName, "echo kaputt >&2\nexit 1\n")
+	setzePaket(t, kaputt)
+	setzeSuche(t, map[string]string{eigenesName: eigenes}, t.TempDir())
+	if e, err := Suche(context.Background()); err != nil || !e.Eigenes() {
+		t.Errorf("Paket kaputt, schnapp-ocr da: %+v, %v", e, err)
+	}
+	setzeSuche(t, nil, t.TempDir())
+	if _, err := Suche(context.Background()); err == nil || errors.Is(err, ErrKeinProgramm) {
+		t.Errorf("Paket kaputt allein: Fehler des Pakets erwartet, %v", err)
+	}
+
+	// tesseract im PATH ohne Sprache, Paket kaputt: der Fehler des letzten (des Pakets) kommt, nicht ErrKeineSprache.
+	setzeSuche(t, map[string]string{programmName: ohne}, t.TempDir())
+	if _, err := Suche(context.Background()); err == nil || errors.Is(err, ErrKeineSprache) {
+		t.Errorf("PATH ohne Sprache, Paket kaputt: Fehler des Pakets erwartet, %v", err)
+	}
+
+	// Paket gleich dem im PATH: nur einmal gefragt (Protokoll zählt Aufrufe).
+	zaehler := filepath.Join(t.TempDir(), "zaehler")
+	doppelt := skript(t, t.TempDir(), programmName, "echo x >> '"+zaehler+"'\nprintf 'List (1):\\nosd\\n'\n")
+	setzePaket(t, doppelt)
+	setzeSuche(t, map[string]string{programmName: doppelt}, t.TempDir())
+	if _, err := Suche(context.Background()); !errors.Is(err, ErrKeineSprache) {
+		t.Errorf("gleiches Programm: %v", err)
+	}
+	if b, _ := os.ReadFile(zaehler); bytes.Count(b, []byte("x")) != 1 {
+		t.Errorf("gleiches Programm %d-mal gefragt, erwartet 1", bytes.Count(b, []byte("x")))
+	}
+}

@@ -178,3 +178,17 @@ jobs:
         with:
           go-version-file: go.mod
       - run: third_party/gio-patch.sh pruefen
+
+  # Nix-Flake (ADR-0070): baut schnapp und schnapp-ocr wie ein NixOS-Rechner und fährt die Rauchprobe (checks.rauch).
+  # Scheitert der Job mit „hash mismatch“, hat sich go.mod/go.sum geändert: den „got:“-Wert als vendorHash in
+  # flake.nix eintragen (eines der beiden Module). Im Container nixos/nix (fest per Digest), keine Fremd-Action.
+  nix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/src:ro" \
+            nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 \
+            sh -c 'echo "experimental-features = nix-command flakes" >> /etc/nix/nix.conf && nix flake check -L path:/src'

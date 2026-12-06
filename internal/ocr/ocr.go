@@ -82,8 +82,13 @@ func (e *Erkenner) Eigenes() bool { return e.eigenes }
 // suchePfad ist exec.LookPath, eigenerOrdner der Ordner des laufenden Programms, eigeneUID die Benutzernummer des
 // Prozesses und besitzer die Benutzernummer einer Datei; alle für Tests austauschbar (Eigentümer per Attrappe, F-647).
 var (
-	suchePfad     = exec.LookPath
-	eigenerOrdner = func() (string, error) {
+	// paketTesseract ist der absolute Pfad eines tesseract, das ein Paket mitliefert (Nix-Flake, ADR-0070); gesetzt
+	// beim Bau mit -ldflags "-X github.com/Andiministrator/schnapp/internal/ocr.paketTesseract=/…/bin/tesseract".
+	// Leer im Normalbau. Ein Wrapper um schnapp, der tesseract in den PATH legt, ginge nicht: KWin bis 6.7 vergleicht
+	// den Pfad des laufenden Programms mit Exec= der Desktop-Datei (knowledge/topics/kwin-screenshot.md).
+	paketTesseract string
+	suchePfad      = exec.LookPath
+	eigenerOrdner  = func() (string, error) {
 		p, err := os.Executable()
 		if err != nil {
 			return "", err
@@ -100,14 +105,22 @@ var (
 	}
 )
 
-// Suche findet erst tesseract im PATH, dann schnapp-ocr neben dem eigenen Programm, dann im PATH (ADR-0035 Nachtrag
-// 1), und fragt die Sprachen ab; jede Abfrage hat ihre eigene Frist (F-650). Geht tesseract nicht (keine Sprache,
-// Fehler oder Frist beim Abfragen), wird schnapp-ocr versucht; scheitert die Nachbardatei, die im PATH (F-647). Geht
-// keins, kommt der Fehler von tesseract, sonst der des letzten schnapp-ocr. Fehlen beide, kommt ErrKeinProgramm; hat
-// das Programm keine Sprache außer osd, ErrKeineSprache.
+// Suche findet erst tesseract im PATH, dann das tesseract des Pakets (paketTesseract, ADR-0070), dann schnapp-ocr
+// neben dem eigenen Programm, dann im PATH (ADR-0035 Nachtrag 1), und fragt die Sprachen ab; jede Abfrage hat ihre
+// eigene Frist (F-650). Geht tesseract nicht (keine Sprache, Fehler oder Frist beim Abfragen), wird das nächste
+// versucht; scheitert die Nachbardatei, die im PATH (F-647). Geht keins, kommt der Fehler des letzten tesseract,
+// sonst der des letzten schnapp-ocr. Fehlen alle, kommt ErrKeinProgramm; hat das Programm keine Sprache außer osd,
+// ErrKeineSprache.
 func Suche(ctx context.Context) (*Erkenner, error) {
 	var errTesseract error
+	var kandidaten []string
 	if p, err := suchePfad(programmName); err == nil {
+		kandidaten = append(kandidaten, p)
+	}
+	if paketTesseract != "" && !slices.Contains(kandidaten, paketTesseract) {
+		kandidaten = append(kandidaten, paketTesseract)
+	}
+	for _, p := range kandidaten {
 		e, err := frageMitFrist(ctx, p, false)
 		if err == nil {
 			return e, nil
