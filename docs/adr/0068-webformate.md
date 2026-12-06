@@ -34,3 +34,27 @@ Bildschirmfotos landen oft im Web (Doku, Tickets, Chats). Kleinere Dateien bring
 ## Folgen
 - Kein neues Fremdpaket mit dieser Karte; die Prüfung für WebP steht in ihrer Karte.
 - PNG mit Palette verliert Halbdurchsichtiges (wie GIF); die Tafel nennt es in der Angabe.
+
+## Nachtrag 1 (06.12.2026, Karte #479): WebP über deepteams/webp
+Geprüft nach Punkt 2 (Messung in `tmp/s15/479/`, nicht versioniert; Modulversionen über den Go-Modulproxy):
+- **deepteams/webp v1.2.9** (MIT, verträglich mit GPL-3.0-or-later; keine Abhängigkeiten, kein cgo im Paket — cgo nur
+  in Vergleichsprogrammen unter `testc/`, die nicht eingebunden werden; letzte Version 10.11.2026): eigene Tests aller
+  Pakete grün; je 45 s Fuzz von `FuzzEncodeLossless`, `FuzzEncodeLossy`, `FuzzRoundtrip` ohne Befund. Auf einem
+  synthetischen Bildschirmfoto (Flächen, Glyphen, Foto-Ausschnitt, halbdurchsichtige Fläche): verlustfrei 4K in
+  0,94 s, 67 % der PNG-Größe, von `golang.org/x/image/webp` gelesen ohne ein abweichendes Pixel; verlustbehaftet
+  Qualität 75 in 0,63 s, 27 % der PNG-Größe, ebenfalls lesbar. `dwebp` ist auf dem Rechner nicht installiert; der
+  Lesetest mit libwebp läuft in der CI (Paket `webp` der Distribution) oder entfällt mit Begründung im Test.
+- **HugoSmits86/nativewebp v1.3.0** (MIT, nur verlustfrei): 4K in 2,4 s, 75 % der PNG-Größe — langsamer und größer.
+- **lEx0/gowebp**: ohne Versionsstand (Pseudo-Version), nicht weiter geprüft.
+
+Entscheidung:
+1. WebP über `github.com/deepteams/webp` (ADR-0011: spürbarer Nutzen — kein eigener VP8/VP8L-Kodierer, beide
+   Arten). Das Paket meldet beim Laden einen WebP-Leser bei `image` an; Schnapp ruft `image.Decode` nirgends
+   generisch auf, die Anmeldung öffnet also keinen neuen Lesepfad.
+2. Format `export.WEBP` als sechster Filter (Index 5, `.webp`, `image/webp`); Kommandozeile, MCP und Export mehrerer
+   schreiben **verlustfrei** (wie PNG ohne Schalter). In der Exporttafel die Zeile „Quality“ mit „Lossless“
+   (Voreinstellung) oder 1 bis 100, wie „Colors“ beim PNG; Halbdurchsichtiges bleibt erhalten (Alpha verlustfrei).
+3. In der Web-Tafel (ADR-0069) zwei Formate: „WebP“ (Qualität 1–100) und „WebP lossless“ (ohne Regler).
+4. Grenze: Der Kodierer liest das Bild vormultipliziert. Ein halbdurchsichtiges Pixel kann deshalb auch verlustfrei in
+   seiner Farbe um eine Stufe abweichen (vormultipliziert ist es gleich, sichtbar also nicht); deckende Pixel stimmen
+   genau (`TestWebPVerlustfrei`).

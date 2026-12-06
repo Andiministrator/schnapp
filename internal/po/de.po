@@ -717,20 +717,20 @@ msgstr "Die Option %s braucht einen Dateinamen nach einem Gleichheitszeichen: %s
 msgid "Option %s cannot be given more than once with different files."
 msgstr "Die Option %s darf nicht mehrfach mit verschiedenen Dateien angegeben werden."
 
-msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf or .gif."
-msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg, .svg, .pdf oder .gif enden."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf, .gif or .webp."
+msgstr "Unbekannter Dateityp für %s: Der Name muss auf .png, .jpg, .svg, .pdf, .gif oder .webp enden."
 
 msgid "Option --export needs the file to export: --export=TARGET FILE."
 msgstr "Die Option --export braucht die zu exportierende Datei: --export=ZIEL DATEI."
 
-msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif) instead of the library"
-msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg, .pdf, .gif) statt in die Bibliothek"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif, .webp) instead of the library"
+msgstr "Aufnahme nach DATEI schreiben (.png, .jpg, .svg, .pdf, .gif, .webp) statt in die Bibliothek"
 
 msgid "Print the result as one line of JSON"
 msgstr "Ergebnis als eine Zeile JSON ausgeben"
 
-msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif) without a window"
-msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg, .pdf, .gif)"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif, .webp) without a window"
+msgstr "DATEI ohne Fenster nach ZIEL exportieren (.png, .jpg, .svg, .pdf, .gif, .webp)"
 
 msgid "Could not write to standard output: %v"
 msgstr "Konnte nicht auf die Standardausgabe schreiben: %v"
@@ -3462,3 +3462,18 @@ msgstr "Original"
 
 msgid "Drag to move both halves, Ctrl+wheel zooms."
 msgstr "Ziehen verschiebt beide Hälften, Strg+Mausrad zoomt."
+
+msgid "WebP image"
+msgstr "WebP-Bild"
+
+msgid "Lossless"
+msgstr "Verlustfrei"
+
+msgid "WebP: Lossless keeps every pixel; a quality from 1 to 100 makes the file smaller."
+msgstr "WebP: Verlustfrei erhält jedes Pixel; eine Qualität von 1 bis 100 macht die Datei kleiner."
+
+msgid "WebP lossless"
+msgstr "WebP verlustfrei"
+
+msgid "Lossless: every pixel stays as it is."
+msgstr "Verlustfrei: Jedes Pixel bleibt, wie es ist."

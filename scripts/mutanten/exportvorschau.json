@@ -31,8 +31,8 @@
     "name": "EV5 ungültige Qualität exportiert",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "(t.v.format != export.JPG || t.qGueltig())",
-    "neu": "(t.v.format != export.JPG || true)"
+    "alt": "(!t.mitQualitaet() || t.qGueltig())",
+    "neu": "(!t.mitQualitaet() || true)"
   },
   {
     "name": "EV6 Tafel sperrt den Wechsel nicht",

@@ -84,7 +84,7 @@ msgid "Option %s cannot be given more than once with different files."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
-msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf or .gif."
+msgid "Unknown file type for %s: use a name ending in .png, .jpg, .svg, .pdf, .gif or .webp."
 msgstr ""
 
 #: cmd/schnapp/argumente.go
@@ -472,7 +472,7 @@ msgid "Include the mouse pointer or not (default: as set in the settings, off)"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif) instead of the library"
+msgid "Write the screenshot to FILE (.png, .jpg, .svg, .pdf, .gif, .webp) instead of the library"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -484,7 +484,7 @@ msgid "Open FILE in the editor"
 msgstr ""
 
 #: cmd/schnapp/main.go
-msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif) without a window"
+msgid "Export FILE to TARGET (.png, .jpg, .svg, .pdf, .gif, .webp) without a window"
 msgstr ""
 
 #: cmd/schnapp/main.go
@@ -1790,6 +1790,10 @@ msgstr ""
 msgid "GIF image"
 msgstr ""
 
+#: internal/ui/editor.go internal/ui/export_mehrere.go
+msgid "WebP image"
+msgstr ""
+
 #: internal/ui/editor.go internal/ui/einstellungen_archiv.go internal/ui/export_mehrere.go internal/ui/oeffnen.go internal/ui/speichernunter.go
 msgid "No file dialog available (desktop portal missing)."
 msgstr ""
@@ -2626,6 +2630,10 @@ msgid "Quality: 1 to 100."
 msgstr ""
 
 #: internal/ui/exportvorschau.go
+msgid "WebP: Lossless keeps every pixel; a quality from 1 to 100 makes the file smaller."
+msgstr ""
+
+#: internal/ui/exportvorschau.go
 msgid "Colors: 2 to 256."
 msgstr ""
 
@@ -2639,6 +2647,10 @@ msgstr ""
 
 #: internal/ui/exportvorschau.go
 msgid "The file dialog that follows chooses the name and folder."
+msgstr ""
+
+#: internal/ui/exportvorschau_logik.go
+msgid "Lossless"
 msgstr ""
 
 #: internal/ui/farbfelder.go
@@ -4347,8 +4359,16 @@ msgstr ""
 msgid "Drag to move both halves, Ctrl+wheel zooms."
 msgstr ""
 
+#: internal/ui/webexport.go
+msgid "Lossless: every pixel stays as it is."
+msgstr ""
+
 #: internal/ui/webexport_logik.go
 msgid "PNG with palette"
+msgstr ""
+
+#: internal/ui/webexport_logik.go
+msgid "WebP lossless"
 msgstr ""
 
 #: internal/ui/wechsel.go

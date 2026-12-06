@@ -33,7 +33,7 @@ jobs:
         # tesseract (deu, eng) und rsvg-convert für die Echt-Tests (TestErkenneEcht, TestSVGKastenOhneFlaecheWieRenderer):
         # ohne sie sprangen die Tests still, F-714; dbus-daemon für die Tests auf eigenem Bus (TestAboAufEigenemBus, F-1052; TestFarbwahlAufEigenemBus, F-1137)
         # poppler-utils (pdftoppm) und qpdf prüfen das eigene PDF mit fremden Lesern (ADR-0056 Punkt 6):
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf webp
       # Mit Tag probe, sonst fehlen Pakete, deren Dateien alle //go:build probe tragen (cmd/schnapp-fernbedienung, F-715)
       - name: gofmt
         run: test -z "$(gofmt -l $(go list -f '{{.Dir}}' ./...) $(GOFLAGS=-tags=novulkan,nox11,probe go list -f '{{.Dir}}' ./...))"

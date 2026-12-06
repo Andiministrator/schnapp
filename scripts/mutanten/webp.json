@@ -1,0 +1,121 @@
+[
+  {
+    "name": "WP1 WebP nicht in den Formaten",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "var Formate = []Format{PNG, JPG, SVG, PDF, GIF, WEBP}",
+    "neu": "var Formate = []Format{PNG, JPG, SVG, PDF, GIF}"
+  },
+  {
+    "name": "WP2 Endung .webp unbekannt",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tcase \".webp\":\n\t\treturn WEBP, true\n",
+    "neu": ""
+  },
+  {
+    "name": "WP3 immer verlustbehaftet",
+    "datei": "internal/export/webp.go",
+    "paket": "./internal/export",
+    "alt": "\tif qualitaet <= 0 {\n\t\to.Lossless = true\n\t} else {",
+    "neu": "\tif false {\n\t\to.Lossless = true\n\t} else {"
+  },
+  {
+    "name": "WP4 Qualität ohne Grenze",
+    "datei": "internal/export/webp.go",
+    "paket": "./internal/export",
+    "alt": "o.Quality = float32(min(100, qualitaet))",
+    "neu": "o.Quality = float32(qualitaet)"
+  },
+  {
+    "name": "WP5 WebP kodiert als PNG",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tcase WEBP:\n\t\treturn kodiereWebP(w, b, opt.WebPQualitaet)\n",
+    "neu": ""
+  },
+  {
+    "name": "WP6 Qualität auch ohne WebP der Tafel",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "if a != nil && a.v.format == export.WEBP && f == export.WEBP {",
+    "neu": "if a != nil && f == export.WEBP {"
+  },
+  {
+    "name": "WP7 ↓ von Lossless bleibt verlustfrei",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tcase w == 0 && d < 0:\n\t\t\t\tw = 100\n",
+    "neu": ""
+  },
+  {
+    "name": "WP8 über 100 nicht verlustfrei",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tcase w+d > 100:\n\t\t\t\tw = 0\n",
+    "neu": "\t\t\tcase w+d > 100:\n\t\t\t\tw = 100\n"
+  },
+  {
+    "name": "WP9 Lossless ungültig",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "if t.v.format == export.WEBP && t.v.webp == 0 && t.qText == i18n.T(\"Lossless\") {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WP10 Tippen setzt JPEG-Qualität",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.v.format == export.WEBP {\n\t\tziel = &t.v.webp\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "WP11 Vorschau ohne WebP-Qualität",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif v.format == export.WEBP {\n\t\topt.WebPQualitaet = v.webp\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "WP12 Vorschau zeigt nicht das gelesene WebP",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif w, err := webp.Decode(&buf); err == nil {\n\t\t\tr.klein = verkleinert(w)\n\t\t}\n",
+    "neu": "\t\t_ = webp.Decode\n"
+  },
+  {
+    "name": "WP13 Web-Tafel verlustfrei mit Qualität",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif v.format == webWebP {\n\t\tev.webp = v.webp",
+    "neu": "\tif v.format != webJPEG {\n\t\tev.webp = v.webp"
+  },
+  {
+    "name": "WP14 Web-Tafel liest WebP nicht",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase export.WEBP:\n\t\tr.bild, err = webp.Decode(&buf)\n",
+    "neu": "\tcase export.WEBP:\n\t\t_ = webp.Decode\n"
+  },
+  {
+    "name": "WP15 verlustfrei mit Regler",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "func (f webFormat) mitRegler() bool { return f != webWebPLos }",
+    "neu": "func (f webFormat) mitRegler() bool { return true }"
+  },
+  {
+    "name": "WP16 Export mehrerer ohne webp",
+    "datei": "internal/ui/export_mehrere.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase \"webp\":\n\t\treturn export.WEBP\n",
+    "neu": ""
+  },
+  {
+    "name": "WP17 Dialog ohne WebP-Filter",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tdialogFilter(i18n.T(\"WebP image\"), export.WEBP),  // ADR-0068 Nachtrag 1\n",
+    "neu": ""
+  }
+]

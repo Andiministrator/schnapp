@@ -38,12 +38,13 @@ const (
 	PNG Format = iota
 	JPG
 	SVG
-	PDF // eine Seite mit dem gerenderten Bild (ADR-0056); hinten, damit die Filterindizes der übrigen bleiben
-	GIF // höchstens 256 Farben, Palette nach ADR-0067; ebenfalls hinten
+	PDF  // eine Seite mit dem gerenderten Bild (ADR-0056); hinten, damit die Filterindizes der übrigen bleiben
+	GIF  // höchstens 256 Farben, Palette nach ADR-0067; ebenfalls hinten
+	WEBP // verlustfrei oder mit Qualität (ADR-0068 Nachtrag 1); hinten
 )
 
 // Formate in Reihenfolge der Filter.
-var Formate = []Format{PNG, JPG, SVG, PDF, GIF}
+var Formate = []Format{PNG, JPG, SVG, PDF, GIF, WEBP}
 
 // JPGQualitaet ist die feste Qualität beim JPG-Export (ADR-0025 Punkt 4).
 const JPGQualitaet = 90
@@ -59,6 +60,8 @@ func (f Format) Endung() string {
 		return ".pdf"
 	case GIF:
 		return ".gif"
+	case WEBP:
+		return ".webp"
 	}
 	return ".png"
 }
@@ -74,6 +77,8 @@ func (f Format) MIME() string {
 		return "application/pdf"
 	case GIF:
 		return "image/gif"
+	case WEBP:
+		return "image/webp"
 	}
 	return "image/png"
 }
@@ -89,7 +94,7 @@ func AusIndex(i int) Format {
 	return Formate[i]
 }
 
-// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, .pdf, .gif, ohne Beachtung der
+// AusEndung liefert das Format nach der Endung von pfad (.png, .jpg/.jpeg, .svg, .pdf, .gif, .webp, ohne Beachtung der
 // Groß-/Kleinschreibung) und ob die Endung bekannt ist (Kommandozeile, ADR-0030).
 func AusEndung(pfad string) (Format, bool) { return ausEndung(pfad) }
 
@@ -106,6 +111,8 @@ func ausEndung(pfad string) (Format, bool) {
 		return PDF, true
 	case ".gif":
 		return GIF, true
+	case ".webp":
+		return WEBP, true
 	}
 	return PNG, false
 }
@@ -163,6 +170,8 @@ type Optionen struct {
 	OhneGrenze bool
 	GIF        palette.Wahl
 	PNGPalette *palette.Wahl // PNG mit Palette (ADR-0068 Punkt 1); nil: alle Farben
+	// WebPQualitaet ist die Qualität des verlustbehafteten WebP (1 bis 100); 0: verlustfrei (ADR-0068 Nachtrag 1).
+	WebPQualitaet int
 	// PaletteAus bekommt die berechnete Palette von GIF bzw. PNG mit Palette (die Vorschau zeigt sie; das wieder
 	// gelesene GIF trägt Fülleinträge bis zur nächsten Zweierpotenz, F-1538); nil: nicht gebraucht.
 	PaletteAus *color.Palette
@@ -203,6 +212,8 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 		return fileformat.ExportiereJPG(w, b, q)
 	case GIF:
 		return kodiereGIF(w, b, opt.GIF, opt.PaletteAus)
+	case WEBP:
+		return kodiereWebP(w, b, opt.WebPQualitaet)
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).

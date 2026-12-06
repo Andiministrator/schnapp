@@ -38,7 +38,9 @@ func gifTafelIn(t *testing.T, fenster image.Point) *menueLauf {
 	l.taste("E", key.ModShortcut|key.ModShift)
 	warteExport(t, l)
 	l.e.ex.fokusAuf(ezFormat)
-	l.taste(key.NameLeftArrow, 0) // PNG → GIF (reihum rückwärts)
+	for i := 0; l.e.ex.v.format != export.GIF && i < len(export.Formate); i++ {
+		l.taste(key.NameLeftArrow, 0) // PNG → … → GIF (reihum rückwärts; seit WebP zwei Schritte)
+	}
 	if l.e.ex.v.format != export.GIF {
 		t.Fatalf("Format %v", l.e.ex.v.format)
 	}
@@ -205,7 +207,7 @@ func TestExporttafelGIFSchreibt(t *testing.T) {
 		l.bild()
 		time.Sleep(time.Millisecond)
 	}
-	if len(anfragen) != 1 || anfragen[0].Aktuell != 4 || len(anfragen[0].Filter) != 5 {
+	if len(anfragen) != 1 || anfragen[0].Aktuell != 4 || len(anfragen[0].Filter) != len(export.Formate) {
 		t.Fatalf("Dialog %+v", anfragen)
 	}
 	b, err := os.ReadFile(ziel + ".gif")

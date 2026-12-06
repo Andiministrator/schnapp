@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -436,5 +437,45 @@ func TestWebAltesErgebnisVerworfen(t *testing.T) {
 	}
 	frei <- struct{}{}
 	l.warteBis(t, "eigenes Ergebnis", func() bool { return w.letztes != nil })
+	l.taste(key.NameEscape, 0)
+}
+
+// ADR-0068 Nachtrag 1 Punkt 3: In der Web-Tafel „WebP“ mit Regler und „WebP lossless“ ohne; rechts das wieder
+// gelesene WebP in voller Auflösung.
+func TestWebTafelWebP(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(1200, 800), 120, 80)
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	w := &l.e.web
+	warteWeb(t, l)
+	w.fokusAuf(wzFormat)
+	for i := 0; w.v.format != webWebP && i < int(webFormatAnzahl); i++ {
+		l.taste(key.NameRightArrow, 0)
+	}
+	if w.v.format != webWebP || w.v.wert() != webpStandard || w.rahmen[wzDither] != (image.Rectangle{}) {
+		t.Fatalf("WebP: Format %v, Wert %d, Dithering %v", w.v.format, w.v.wert(), w.rahmen[wzDither])
+	}
+	warteWeb(t, l)
+	if w.letztes.err != nil || w.letztes.bild.Bounds().Size() != image.Pt(120, 80) || w.regler.Empty() {
+		t.Fatalf("WebP-Ergebnis %+v, Regler %v", w.letztes, w.regler)
+	}
+	q80 := w.letztes.bytes
+	w.fokusAuf(wzWert)
+	l.tippe("5")
+	warteWeb(t, l)
+	if w.v.webp != 5 || w.letztes.bytes >= q80 {
+		t.Errorf("Qualität 5: %d, Größe %d gegen %d", w.v.webp, w.letztes.bytes, q80)
+	}
+	if ev := w.v.exportVorgabe(); ev.format != export.WEBP || ev.webp != 5 {
+		t.Errorf("Vorgabe %+v", ev)
+	}
+	w.fokusAuf(wzFormat)
+	l.taste(key.NameRightArrow, 0) // → WebP verlustfrei
+	warteWeb(t, l)
+	if w.v.format != webWebPLos || !w.regler.Empty() || slices.Contains(w.ziele(), wzWert) {
+		t.Fatalf("verlustfrei: Format %v, Regler %v, Ziele %v", w.v.format, w.regler, w.ziele())
+	}
+	if ev := w.v.exportVorgabe(); ev.webp != 0 {
+		t.Errorf("verlustfrei mit Qualität %d", ev.webp)
+	}
 	l.taste(key.NameEscape, 0)
 }

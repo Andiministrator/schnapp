@@ -26,8 +26,9 @@ func TestExportDialogPDF(t *testing.T) {
 	t.Cleanup(func() { exportDialog = alt })
 	e.exportStarten()
 	a := <-anfragen
-	if len(a.Filter) != 5 || a.Filter[3].Globs[0] != "*.pdf" || a.Filter[3].MIMEs[0] != "application/pdf" ||
-		a.Filter[4].Globs[0] != "*.gif" { // GIF als fünfter (ADR-0067)
+	if len(a.Filter) != 6 || a.Filter[3].Globs[0] != "*.pdf" || a.Filter[3].MIMEs[0] != "application/pdf" ||
+		a.Filter[4].Globs[0] != "*.gif" || // GIF als fünfter (ADR-0067)
+		a.Filter[5].Globs[0] != "*.webp" || a.Filter[5].MIMEs[0] != "image/webp" { // WebP als sechster (ADR-0068 Nachtrag 1)
 		t.Fatalf("Filter %+v", a.Filter)
 	}
 	for !e.exportAbholen() {

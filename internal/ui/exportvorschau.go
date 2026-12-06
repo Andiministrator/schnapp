@@ -324,7 +324,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	}
 	wahl(ezFormat, i18n.T("Format"), formatName(t.v.format), true, false)
 	t.rahmen[ezQualitaet] = image.Rectangle{}
-	if t.v.format == export.JPG {
+	if t.mitQualitaet() {
 		wahl(ezQualitaet, i18n.T("Quality"), t.qText, true, !t.qGueltig())
 	}
 	t.rahmen[ezFarben], t.rahmen[ezDither], t.rahmen[ezPalette] = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
@@ -473,8 +473,11 @@ func (e *editor) exportAngaben() []exportAngabe {
 	default:
 		l = append(l, exportAngabe{fmt.Sprintf(i18n.T("File size: %s"), groesseText(t.kodiert.bytes)), farbeText})
 	}
-	if t.v.format == export.JPG && !t.qGueltig() {
+	if t.mitQualitaet() && !t.qGueltig() {
 		l = append(l, exportAngabe{i18n.T("Quality: 1 to 100."), farbeRot})
+	}
+	if t.v.format == export.WEBP && t.v.webp == 0 {
+		l = append(l, exportAngabe{i18n.T("WebP: Lossless keeps every pixel; a quality from 1 to 100 makes the file smaller."), farbeNebentext})
 	}
 	if t.mitPalette() {
 		if !t.fGueltig() {
@@ -495,7 +498,7 @@ func (e *editor) exportRechtsHoehe(gtx layout.Context, W, rx int) int {
 	dp := gtx.Dp
 	zeile, abst := dp(dtZeileDp), dp(dtAbstandDp)
 	n := 1 // Format
-	if t.v.format == export.JPG || t.v.format == export.PNG {
+	if t.mitQualitaet() || t.v.format == export.PNG {
 		n++ // Qualität bzw. Farben
 	}
 	if t.mitPalette() {

@@ -581,7 +581,7 @@ func (e *editor) zeichneWebBedienung(gtx layout.Context, r image.Rectangle, schm
 	if schmal {
 		dx, dy, rechts = r.Min.X+dp(4), y+zeile+dp(12), r.Max.X
 	}
-	if t.v.format != webJPEG {
+	if t.v.format.mitPalette() {
 		y := dy
 		if dx+dp(120) <= rechts {
 			kr := image.Rect(dx, y+(zeile-dp(18))/2, dx+dp(18), y+(zeile+dp(18))/2)
@@ -602,8 +602,14 @@ func (e *editor) zeichneWebBedienung(gtx layout.Context, r image.Rectangle, schm
 	if !schmal {
 		y = r.Min.Y + zeile + dp(12)
 	}
+	if !t.v.format.mitRegler() { // WebP verlustfrei: kein Regler, ein Hinweis
+		t.regler = image.Rectangle{}
+		h := e.tafelText(gtx, i18n.T("Lossless: every pixel stays as it is."), unit.Sp(13), farbeNebentext, r.Dx(), 1, false)
+		h.setze(gtx, image.Pt(r.Min.X, y+(zeile-h.groesse.Y)/2))
+		return
+	}
 	name := i18n.T("Quality")
-	if t.v.format != webJPEG {
+	if t.v.format.mitPalette() {
 		name = i18n.T("Colors")
 	}
 	x = beschr(name, r.Min.X, y, dp(80))

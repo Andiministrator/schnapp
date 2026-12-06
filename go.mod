@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	gioui.org v0.10.3
+	github.com/deepteams/webp v1.2.9
 	github.com/godbus/dbus/v5 v5.2.4
 	golang.org/x/image v0.48.0
 	golang.org/x/sys v0.50.0

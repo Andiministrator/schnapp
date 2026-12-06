@@ -17,6 +17,7 @@ import (
 
 	"gioui.org/io/key"
 	"gioui.org/widget"
+	"golang.org/x/image/webp"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
@@ -40,6 +41,7 @@ const (
 type exportVorgabe struct {
 	format    export.Format
 	qualitaet int // JPEG 1 bis 100
+	webp      int // WebP: 0 verlustfrei (Voreinstellung), sonst Qualität 1 bis 100 (ADR-0068 Nachtrag 1)
 	gif       gifVorgabe
 }
 
@@ -67,6 +69,9 @@ func (a *exportAuftrag) optionen(f export.Format, ohneGrenze bool) export.Option
 	o := export.Optionen{OhneGrenze: ohneGrenze}
 	if a != nil && a.v.format == export.JPG {
 		o.Qualitaet = a.v.qualitaet
+	}
+	if a != nil && a.v.format == export.WEBP && f == export.WEBP {
+		o.WebPQualitaet = a.v.webp // Qualität nur, wenn die Tafel WebP zeigte; sonst verlustfrei
 	}
 	if a != nil && f == export.GIF {
 		o.GIF = a.v.gif.wahl()
@@ -137,13 +142,29 @@ func (t *exportTafel) oeffne(d *document.Dokument) {
 	t.folge, t.durchsichtig = nil, false
 	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
 	t.gen++
-	t.qText, t.qNeu = strconv.Itoa(t.v.qualitaet), true
+	t.qText, t.qNeu = t.qTextFuer(), true
+}
+
+// mitQualitaet meldet, ob das Format die Zeile „Quality“ hat (JPEG, WebP).
+func (t *exportTafel) mitQualitaet() bool {
+	return t.v.format == export.JPG || t.v.format == export.WEBP
+}
+
+// qTextFuer ist der Text der Zeile „Quality“ zum Wert des Formats: bei WebP ohne Qualität „Lossless“.
+func (t *exportTafel) qTextFuer() string {
+	if t.v.format == export.WEBP {
+		if t.v.webp == 0 {
+			return i18n.T("Lossless")
+		}
+		return strconv.Itoa(t.v.webp)
+	}
+	return strconv.Itoa(t.v.qualitaet)
 }
 
 // ziele sind die Ziele der Tab-Folge.
 func (t *exportTafel) ziele() []int {
 	switch t.v.format {
-	case export.JPG:
+	case export.JPG, export.WEBP:
 		return []int{ezFormat, ezQualitaet, ezAbbrechen, ezExportieren}
 	case export.GIF, export.PNG:
 		if !t.mitPalette() {
@@ -159,11 +180,14 @@ func (t *exportTafel) ziele() []int {
 
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
 func (t *exportTafel) bereit() bool {
-	return t.vorlage != nil && t.vorlage.err == nil && (t.v.format != export.JPG || t.qGueltig()) &&
+	return t.vorlage != nil && t.vorlage.err == nil && (!t.mitQualitaet() || t.qGueltig()) &&
 		(!t.mitPalette() || t.fGueltig())
 }
 
 func (t *exportTafel) qGueltig() bool {
+	if t.v.format == export.WEBP && t.v.webp == 0 && t.qText == i18n.T("Lossless") {
+		return true
+	}
 	n, err := strconv.Atoi(t.qText)
 	return err == nil && n >= 1 && n <= 100
 }
@@ -178,24 +202,30 @@ func (t *exportTafel) geaendert() {
 func (t *exportTafel) wechsleFormat(d int) {
 	n := len(export.Formate)
 	t.v.format = export.Formate[((int(t.v.format)+d)%n+n)%n]
+	t.qText, t.qNeu = t.qTextFuer(), true
 	t.geaendert()
 }
 
 // setzeQualitaet übernimmt den Text der Qualität, wenn er gilt.
 func (t *exportTafel) setzeQualitaet(s string) {
 	t.qText = s
-	if t.qGueltig() {
-		n, _ := strconv.Atoi(s)
-		if n != t.v.qualitaet {
-			t.v.qualitaet = n
-			t.geaendert()
-		}
+	n, err := strconv.Atoi(s)
+	if err != nil || !t.qGueltig() {
+		return
+	}
+	ziel := &t.v.qualitaet
+	if t.v.format == export.WEBP {
+		ziel = &t.v.webp
+	}
+	if n != *ziel {
+		*ziel = n
+		t.geaendert()
 	}
 }
 
 func (t *exportTafel) fokusAuf(z int) {
 	if t.ziel == ezQualitaet && z != ezQualitaet {
-		t.qText = strconv.Itoa(t.v.qualitaet)
+		t.qText = t.qTextFuer()
 	}
 	if t.ziel == ezFarben && z != ezFarben {
 		t.fText = strconv.Itoa(t.v.gif.farben)
@@ -241,6 +271,26 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 	schritt := func(d int) {
 		if m.Contain(key.ModShift) {
 			d *= 10
+		}
+		if t.v.format == export.WEBP {
+			// „Lossless“ steht über 100: abwärts beginnt die Qualität bei 100, über 100 hinaus wieder verlustfrei
+			// (wie „All“ bei den Farben des PNG, ADR-0068 Nachtrag 1).
+			w := t.v.webp
+			switch {
+			case w == 0 && d < 0:
+				w = 100
+			case w == 0:
+			case w+d > 100:
+				w = 0
+			default:
+				w = max(1, w+d)
+			}
+			if w != t.v.webp {
+				t.v.webp = w
+				t.geaendert()
+			}
+			t.qText, t.qNeu = t.qTextFuer(), true
+			return
 		}
 		t.setzeQualitaet(strconv.Itoa(min(100, max(1, t.v.qualitaet+d))))
 		t.qNeu = true
@@ -314,6 +364,9 @@ var exportKodierer = export.Kodiere
 func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorgabe, ohneGrenze bool) exportKodiert {
 	var buf bytes.Buffer
 	opt := export.Optionen{Qualitaet: v.qualitaet, OhneGrenze: ohneGrenze}
+	if v.format == export.WEBP {
+		opt.WebPQualitaet = v.webp
+	}
 	if v.format == export.GIF {
 		opt.GIF = v.gif.wahl()
 	}
@@ -346,6 +399,13 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 			r.klein = verkleinertScharf(g)
 		}
 		r.palette = pal // berechnet, ohne die Fülleinträge des GIF (F-1538)
+	case export.WEBP:
+		if v.webp == 0 {
+			break // verlustfrei: das gerenderte Bild ist das der Datei
+		}
+		if w, err := webp.Decode(&buf); err == nil {
+			r.klein = verkleinert(w)
+		}
 	}
 	return r
 }

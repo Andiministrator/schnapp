@@ -116,3 +116,57 @@ func TestExporttafelQualitaetUndGroesse(t *testing.T) {
 		}
 	}
 }
+
+// ADR-0068 Nachtrag 1 Punkt 2: WebP in der Exporttafel — „Lossless“ als Voreinstellung, ↓ beginnt bei 100, über 100
+// wieder verlustfrei, Ziffern setzen die Qualität; sie gilt nur, wenn auch WebP geschrieben wird.
+func TestExporttafelWebP(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.taste("E", key.ModShortcut|key.ModShift)
+	ex := &l.e.ex
+	warteExport(t, l)
+	ex.fokusAuf(ezFormat)
+	for i := 0; ex.v.format != export.WEBP && i < len(export.Formate); i++ {
+		l.taste(key.NameRightArrow, 0)
+	}
+	if ex.v.format != export.WEBP || ex.qText != "Lossless" || !ex.qGueltig() || ex.rahmen[ezQualitaet].Empty() {
+		t.Fatalf("WebP: %v, Text %q, Zeile %v", ex.v.format, ex.qText, ex.rahmen[ezQualitaet])
+	}
+	warteExport(t, l)
+	if ex.kodiert.err != nil || ex.kodiert.bytes <= 0 || ex.kodiert.klein != nil {
+		t.Errorf("verlustfrei: %+v", ex.kodiert)
+	}
+	verlustfrei := ex.kodiert.bytes
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameDownArrow, 0)
+	if ex.v.webp != 100 || ex.qText != "100" {
+		t.Errorf("↓ von Lossless: %d %q", ex.v.webp, ex.qText)
+	}
+	l.taste(key.NameUpArrow, 0)
+	if ex.v.webp != 0 || ex.qText != "Lossless" {
+		t.Errorf("↑ über 100: %d %q", ex.v.webp, ex.qText)
+	}
+	l.tippe("5")
+	l.tippe("0")
+	if ex.v.webp != 50 || !ex.bereit() {
+		t.Fatalf("Tippen: %d, bereit %v", ex.v.webp, ex.bereit())
+	}
+	warteExport(t, l)
+	if ex.kodiert.err != nil || ex.kodiert.klein == nil || ex.kodiert.bytes == verlustfrei {
+		t.Errorf("mit Qualität 50: %+v, verlustfrei %d B", ex.kodiert, verlustfrei)
+	}
+	a := &exportAuftrag{v: ex.v}
+	if a.optionen(export.WEBP, false).WebPQualitaet != 50 || a.optionen(export.PNG, false).WebPQualitaet != 0 {
+		t.Error("Qualität des WebP gilt nicht nur für WebP")
+	}
+	if (&exportAuftrag{v: exportVorgabe{format: export.PNG, webp: 50}}).optionen(export.WEBP, false).WebPQualitaet != 0 {
+		t.Error("Tafel zeigte PNG, Dialog wählt WebP: nicht verlustfrei")
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// ADR-0068 Nachtrag 1 Punkt 2: Export mehrerer kennt „webp“ (verlustfrei).
+func TestFormatAusWebP(t *testing.T) {
+	if f := formatAus(map[string]string{formatAuswahl: "webp"}); f != export.WEBP || formatName(export.WEBP) != "WebP" {
+		t.Errorf("webp → %v, Name %q", f, formatName(export.WEBP))
+	}
+}

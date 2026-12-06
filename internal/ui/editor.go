@@ -1434,6 +1434,7 @@ func (e *editor) exportStartenMit(format export.Format) {
 			dialogFilter(i18n.T("SVG image"), export.SVG),
 			dialogFilter(i18n.T("PDF document"), export.PDF), // ADR-0056
 			dialogFilter(i18n.T("GIF image"), export.GIF),    // ADR-0067
+			dialogFilter(i18n.T("WebP image"), export.WEBP),  // ADR-0068 Nachtrag 1
 		},
 		Aktuell: int(format),
 	}

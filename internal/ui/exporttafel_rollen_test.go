@@ -85,7 +85,9 @@ func TestExporttafelRolltBeiPNGMitPalette(t *testing.T) {
 	l := gifTafelIn(t, image.Pt(700, 420))
 	ex := &l.e.ex
 	ex.fokusAuf(ezFormat)
-	l.taste(key.NameRightArrow, 0) // GIF → PNG
+	for i := 0; ex.v.format != export.PNG && i < len(export.Formate); i++ {
+		l.taste(key.NameRightArrow, 0) // GIF → WebP → PNG
+	}
 	if ex.v.format != export.PNG {
 		t.Fatalf("Format %v", ex.v.format)
 	}

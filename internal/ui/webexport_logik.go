@@ -20,6 +20,7 @@ import (
 	"gioui.org/op/paint"
 	"gioui.org/widget"
 	xdraw "golang.org/x/image/draw"
+	"golang.org/x/image/webp"
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -28,13 +29,16 @@ import (
 	"github.com/Andiministrator/schnapp/internal/palette"
 )
 
-// webFormat ist ein Format der Tafel (ADR-0069 Punkt 4); WebP kommt mit Karte #479 dazu.
+// webFormat ist ein Format der Tafel (ADR-0069 Punkt 4); WebP mit Qualität und verlustfrei seit Karte #479
+// (ADR-0068 Nachtrag 1 Punkt 3).
 type webFormat int
 
 const (
 	webJPEG webFormat = iota
 	webPNG8
 	webGIF
+	webWebP
+	webWebPLos // WebP verlustfrei: ohne Regler
 	webFormatAnzahl
 )
 
@@ -45,6 +49,10 @@ func (f webFormat) name() string {
 		return i18n.T("PNG with palette")
 	case webGIF:
 		return "GIF"
+	case webWebP:
+		return "WebP"
+	case webWebPLos:
+		return i18n.T("WebP lossless")
 	}
 	return "JPEG"
 }
@@ -56,6 +64,8 @@ func (f webFormat) export() export.Format {
 		return export.PNG
 	case webGIF:
 		return export.GIF
+	case webWebP, webWebPLos:
+		return export.WEBP
 	}
 	return export.JPG
 }
@@ -64,19 +74,37 @@ func (f webFormat) export() export.Format {
 type webVorgabe struct {
 	format    webFormat
 	qualitaet int // JPEG 1 bis 100
+	webp      int // WebP 1 bis 100
 	farben    int // PNG mit Palette und GIF: 2 bis 256
 	dithering bool
 }
 
 // webStandard ist die Wahl beim ersten Öffnen.
 func webStandard() webVorgabe {
-	return webVorgabe{format: webJPEG, qualitaet: export.JPGQualitaet, farben: palette.MaxFarben}
+	return webVorgabe{format: webJPEG, qualitaet: export.JPGQualitaet, webp: webpStandard, farben: palette.MaxFarben}
+}
+
+// webpStandard ist die Qualität des verlustbehafteten WebP beim ersten Öffnen.
+const webpStandard = 80
+
+// mitPalette meldet, ob das Format eine Palette hat (Farben und Dithering).
+func (f webFormat) mitPalette() bool { return f == webPNG8 || f == webGIF }
+
+// mitRegler meldet, ob das Format einen Regler hat (alle außer WebP verlustfrei).
+func (f webFormat) mitRegler() bool { return f != webWebPLos }
+
+// qualitaetsFormat meldet, ob der Regler eine Qualität ist (JPEG, WebP).
+func (f webFormat) qualitaetsFormat() bool {
+	return f == webJPEG || f == webWebP
 }
 
 // exportVorgabe übersetzt die Wahl in die der Exporttafel (gemeinsame Optionen über exportAuftrag.optionen).
 func (v webVorgabe) exportVorgabe() exportVorgabe {
 	ev := exportVorgabe{format: v.format.export(), qualitaet: v.qualitaet}
-	if v.format != webJPEG {
+	if v.format == webWebP {
+		ev.webp = v.webp // webWebPLos: 0, verlustfrei
+	}
+	if v.format.mitPalette() {
 		ev.gif = gifVorgabe{farben: v.farben, pngAn: v.format == webPNG8, dithering: v.dithering}
 	}
 	return ev
@@ -84,7 +112,7 @@ func (v webVorgabe) exportVorgabe() exportVorgabe {
 
 // bereich ist der Bereich des Reglers: Qualität bei JPEG, sonst Farben.
 func (v webVorgabe) bereich() (lo, hi int) {
-	if v.format == webJPEG {
+	if !v.format.mitPalette() {
 		return 1, 100
 	}
 	return 2, palette.MaxFarben
@@ -92,8 +120,11 @@ func (v webVorgabe) bereich() (lo, hi int) {
 
 // wert ist der Wert des Reglers.
 func (v webVorgabe) wert() int {
-	if v.format == webJPEG {
+	switch v.format {
+	case webJPEG:
 		return v.qualitaet
+	case webWebP, webWebPLos:
+		return v.webp
 	}
 	return v.farben
 }
@@ -102,9 +133,13 @@ func (v webVorgabe) wert() int {
 func (v webVorgabe) mitWert(n int) webVorgabe {
 	lo, hi := v.bereich()
 	n = min(hi, max(lo, n))
-	if v.format == webJPEG {
+	switch v.format {
+	case webJPEG:
 		v.qualitaet = n
-	} else {
+	case webWebP:
+		v.webp = n
+	case webWebPLos:
+	default:
 		v.farben = n
 	}
 	return v
@@ -242,7 +277,10 @@ func (t *webTafel) setzeV(v webVorgabe) {
 
 // ziele sind die Ziele der Tab-Folge.
 func (t *webTafel) ziele() []int {
-	if t.v.format == webJPEG {
+	switch {
+	case !t.v.format.mitRegler():
+		return []int{wzFormat, wzZoom, wzAbbrechen, wzExportieren}
+	case !t.v.format.mitPalette():
 		return []int{wzFormat, wzWert, wzZoom, wzAbbrechen, wzExportieren}
 	}
 	return []int{wzFormat, wzWert, wzDither, wzZoom, wzAbbrechen, wzExportieren}
@@ -579,6 +617,8 @@ func kodiereWeb(gen int, d *document.Dokument, b image.Image, v webVorgabe, ohne
 		r.bild, err = png.Decode(&buf)
 	case export.GIF:
 		r.bild, err = gif.Decode(&buf)
+	case export.WEBP:
+		r.bild, err = webp.Decode(&buf)
 	}
 	if err != nil {
 		r.err = err

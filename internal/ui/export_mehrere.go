@@ -112,7 +112,7 @@ func (e *editor) exportMehrereStarten(rels []string) {
 		Titel: fmt.Sprintf(i18n.N("Export %d capture to folder", "Export %d captures to folder", len(rels)), len(rels)),
 		Auswahl: []portal.Auswahl{{ID: formatAuswahl, Name: i18n.T("Format"), Vorgabe: "png", Werte: [][2]string{
 			{"png", i18n.T("PNG image")}, {"jpg", i18n.T("JPEG image")}, {"svg", i18n.T("SVG image")}, {"pdf", i18n.T("PDF document")},
-			{"gif", i18n.T("GIF image")}}}},
+			{"gif", i18n.T("GIF image")}, {"webp", i18n.T("WebP image")}}}},
 	}
 	ctx, ch, wecker := e.exportCtx, e.mexp.antwort, e.wecker
 	go func() {
@@ -136,6 +136,8 @@ func formatAus(auswahl map[string]string) export.Format {
 		return export.PDF
 	case "gif":
 		return export.GIF
+	case "webp":
+		return export.WEBP
 	}
 	return export.PNG
 }
@@ -347,6 +349,8 @@ func formatName(f export.Format) string {
 		return "PDF"
 	case export.GIF:
 		return "GIF"
+	case export.WEBP:
+		return "WebP"
 	}
 	return "PNG"
 }
