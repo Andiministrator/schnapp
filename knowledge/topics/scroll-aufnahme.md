@@ -1,0 +1,25 @@
+# Scroll-Aufnahme unter Wayland/KWin
+
+Stand 06.12.2026 (Karte #488, ADR-0073). Quellen: `knowledge/sources-visited.md` (Zeilen vom 06.12.2026).
+
+## Kernaussagen
+
+- **Kein Programm-API zum Rollen fremder Fenster unter Wayland.** Wege: Nutzer rollt selbst (wayscrollshot), Eingabe-
+  Emulation über das Desktop-Portal RemoteDesktop (mit Freigabedialog), KWin `org_kde_kwin_fake_input` (nur Probe,
+  braucht Freigabe in KWin), libei/EIS über `ConnectToEIS` (Portal Version 2; danach gehen die Notify*-Methoden nicht
+  mehr).
+- **RemoteDesktop-Portal, Version 2:** `SelectDevices` `types` 1 = Tastatur, 2 = Zeiger, 4 = Touchscreen (Voreinstellung
+  alle — immer ausdrücklich 2 setzen). Ohne ScreenCast-Quelle startbar. `NotifyPointerAxisDiscrete(session, opts, axis
+  u, steps i)`, Achse 0 senkrecht, 1 waagrecht. `NotifyPointerAxis(session, opts, dx, dy)`, Option `finish` beendet
+  eine Serie (wie Finger vom Touchpad). `NotifyPointerMotionAbsolute` braucht einen PipeWire-Stream → ohne ScreenCast
+  nur relativ (`NotifyPointerMotion`).
+- **Persistenz:** `persist_mode` (0 nie, 1 solange das Programm läuft, 2 bis zum Widerruf) und `restore_token` in den
+  Optionen von `SelectDevices`; das Token kommt in der Antwort von `Start`, gilt nur einmal, jede Antwort bringt ein
+  neues. Ein unbrauchbares Token wird still ignoriert (Dialog kommt wieder). KDE: Bug 480235 (über Neustart) behoben,
+  490988 (sporadisch) und 480432 (Haken „wiederherstellen“ abwählen wirkt nicht) offen; Bericht zu Plasma 6.7.2: Token
+  ohne UUID-Form nach Neustart abgelehnt (unbestätigt).
+- **wayscrollshot (MIT, Rust):** rollt nicht selbst; KDE über KWin-Screenshot; Ende nach 2 s ohne neue Zeilen oder per
+  Taste; Zusammensetzen „band“: acht schmale Bänder, fast unveränderte Bänder = feste Seitenleiste, oben/unten gleich
+  bleibende Zeilen = fester Kopf/Fuß; Grenzen: jeder Schritt braucht Überlappung, bewegte Inhalte erzeugen Brüche, nur
+  senkrecht.
+- **Spectacle und Flameshot** haben keine Scroll-Aufnahme (KDE-Bug 450719).
