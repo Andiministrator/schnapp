@@ -460,6 +460,7 @@ type editor struct {
 	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
 	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
 	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
+	web   webTafel      // Tafel „Export for web“ (ADR-0069)
 	vl    vorschauLauf  // ein Vorschau-Rendern zugleich für beide Tafeln (ADR-0057 Nachtrag 4)
 	// exAuftrag ist der Stand der Exporttafel bis zur Antwort des Dateidialogs (Sitzungs-Kritik B-2); nil: wie bisher.
 	exAuftrag *exportAuftrag
@@ -1401,6 +1402,16 @@ type exportErgebnis struct {
 // Antwort kommt erst nach der Wahl des Nutzers; sie weckt das Fenster, geschrieben wird in der Ereignisschleife
 // (exportAbholen), wie bei der Signalwache (F-77). Nur ein Dialog zugleich.
 func (e *editor) exportStarten() {
+	format := export.PNG // die Wahl der Exporttafel, sonst PNG (ADR-0025 Nachtrag 5 Punkt 3)
+	if e.ex.gesetzt {
+		format = e.ex.v.format
+	}
+	e.exportStartenMit(format)
+}
+
+// exportStartenMit öffnet den Dateidialog mit dem Filter des Formats format vorgewählt (auch die Web-Tafel,
+// ADR-0069 Punkt 7).
+func (e *editor) exportStartenMit(format export.Format) {
 	if e.dateidialogOffen() || e.s.Zieht() || e.wechsel.laedt { // während des Ladens einer anderen Aufnahme nicht (F-652)
 		return
 	}
@@ -1412,10 +1423,6 @@ func (e *editor) exportStarten() {
 	}
 	if e.exportAntwort == nil {
 		e.exportAntwort = make(chan exportErgebnis, 1)
-	}
-	format := export.PNG // die Wahl der Exporttafel, sonst PNG (ADR-0025 Nachtrag 5 Punkt 3)
-	if e.ex.gesetzt {
-		format = e.ex.v.format
 	}
 	name := strings.TrimSuffix(e.titel, filepath.Ext(e.titel)) + format.Endung()
 	anfrage := portal.Anfrage{
@@ -1728,6 +1735,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.groessenAuswerten(gtx)    // ebenso die Größentafel (ADR-0059 Nachtrag 6)
 	e.druckTafelAuswerten(gtx)  // und die Drucktafel (ADR-0057 Nachtrag 2)
 	e.exportTafelAuswerten(gtx) // und die Exporttafel (ADR-0025 Nachtrag 5)
+	e.webTafelAuswerten(gtx)    // und die Web-Tafel (ADR-0069)
 	// Ebenso die volle Ansicht der Bibliothek: ihre Tasten vor feldTasten und tasten (ADR-0036).
 	e.bibliothekAuswerten(gtx)
 	e.feldTasten(gtx)             // vor tasten: Enter, Esc und Rücktaste gehören dem fokussierten Eingabefeld (ADR-0031 Nachtrag 5)
@@ -1784,6 +1792,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.zeichneGroessen(gtx)
 	e.zeichneDruckTafel(gtx)
 	e.zeichneExportTafel(gtx)
+	e.zeichneWebTafel(gtx)
 	e.zeichneMenue(gtx)     // über allem, unter dem Titel des offenen Menüs
 	e.zeichneFeldWache(gtx) // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }

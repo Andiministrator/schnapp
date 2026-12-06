@@ -45,10 +45,11 @@ type vorschauTafel struct {
 }
 
 // vorschauTafeln sind die Tafeln, die gerenderte Bilder bekommen.
-func (e *editor) vorschauTafeln() [2]vorschauTafel {
-	return [2]vorschauTafel{
+func (e *editor) vorschauTafeln() [3]vorschauTafel {
+	return [3]vorschauTafel{
 		{e.dt.offen, e.dt.d, &e.dt.vorlage, &e.dt.vv},
 		{e.ex.offen, e.ex.d, &e.ex.vorlage, &e.ex.vv},
+		{e.web.offen, e.web.d, &e.web.vorlage, &e.web.vv}, // Web-Tafel (ADR-0069 Punkt 6)
 	}
 }
 

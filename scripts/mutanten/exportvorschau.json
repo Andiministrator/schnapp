@@ -38,14 +38,14 @@
     "name": "EV6 Tafel sperrt den Wechsel nicht",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\tcase e.dt.offen || e.ex.offen:\n\t\treturn false // hinter",
+    "alt": "\tcase e.dt.offen || e.ex.offen || e.web.offen:\n\t\treturn false // hinter",
     "neu": "\tcase false:\n\t\treturn false // hinter"
   },
   {
     "name": "EV7 Einfügen hinter der Tafel",
     "datei": "internal/ui/einfuegen.go",
     "paket": "./internal/ui",
-    "alt": "if !e.einf.laeuft || e.dt.offen || e.ex.offen {",
+    "alt": "if !e.einf.laeuft || e.dt.offen || e.ex.offen || e.web.offen {",
     "neu": "if !e.einf.laeuft {"
   },
   {

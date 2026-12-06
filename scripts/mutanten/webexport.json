@@ -1,0 +1,142 @@
+[
+  {
+    "name": "WE1 Menü öffnet die Exporttafel",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.webTafelOeffnen(gtx) // ADR-0069",
+    "neu": "\t\t\t\te.exportTafelOeffnen(gtx) // ADR-0069"
+  },
+  {
+    "name": "WE2 Ergebnis früherer Öffnung gilt",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "k.gen >= t.genOffen &&",
+    "neu": "true &&"
+  },
+  {
+    "name": "WE3 Kodieren nicht gedrosselt",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "if t.laeuft || !t.veraltet()",
+    "neu": "if !t.veraltet()"
+  },
+  {
+    "name": "WE4 überholtes Ergebnis nicht gezeigt",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "(t.letztes == nil || k.gen > t.letztes.gen)",
+    "neu": "k.gen == t.gen"
+  },
+  {
+    "name": "WE5 Verschieben von der gespeicherten Mitte",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "t.ans.mitte = t.ans.begrenzt(halb, bild).Sub(",
+    "neu": "t.ans.mitte = t.ans.mitte.Sub("
+  },
+  {
+    "name": "WE6 Dialog ohne Format der Tafel",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\te.exportStartenMit(ev.format)\n",
+    "neu": "\te.exportStarten()\n"
+  },
+  {
+    "name": "WE7 Wechsel hinter der Web-Tafel",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "case e.dt.offen || e.ex.offen || e.web.offen:",
+    "neu": "case e.dt.offen || e.ex.offen:"
+  },
+  {
+    "name": "WE8 Einfügen hinter der Web-Tafel",
+    "datei": "internal/ui/einfuegen.go",
+    "paket": "./internal/ui",
+    "alt": "|| e.ex.offen || e.web.offen {",
+    "neu": "|| e.ex.offen {"
+  },
+  {
+    "name": "WE9 uebernimm lässt die Web-Tafel",
+    "datei": "internal/ui/wechsel.go",
+    "paket": "./internal/ui",
+    "alt": "\te.web.schliesseOhneFokus() // die Web-Tafel ebenso (ADR-0069 Punkt 1)\n",
+    "neu": ""
+  },
+  {
+    "name": "WE10 Rendern kennt die Web-Tafel nicht",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t{e.web.offen, e.web.d, &e.web.vorlage, &e.web.vv}, // Web-Tafel (ADR-0069 Punkt 6)\n",
+    "neu": "\t\t{},\n"
+  },
+  {
+    "name": "WE11 tafelOffen ohne Web-Tafel",
+    "datei": "internal/ui/groessentafel.go",
+    "paket": "./internal/ui",
+    "alt": "|| e.ex.offen || e.web.offen\n",
+    "neu": "|| e.ex.offen\n"
+  },
+  {
+    "name": "WE12 Zoom zum Zeiger verschiebt",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.ans.mitte = f32.Pt(q.X-(p.X-float32(halb.X)/2)/float32(z2), q.Y-(p.Y-float32(halb.Y)/2)/float32(z2))\n",
+    "neu": "\t_, _ = q, z2\n"
+  },
+  {
+    "name": "WE13 Ausschnitt immer verkleinert",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "if ziel.X >= quelle.Dx() && ziel.Y >= quelle.Dy() {",
+    "neu": "if false {"
+  },
+  {
+    "name": "WE14 schmal ohne eigene Dithering-Zeile",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\tif schmal {\n\t\tdx, dy, rechts",
+    "neu": "\tif false {\n\t\tdx, dy, rechts"
+  },
+  {
+    "name": "WE15 Regler setzt nichts",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tx = min(1, max(0, x))\n\tt.setzeV(",
+    "neu": "\tx = 0\n\tt.setzeV("
+  },
+  {
+    "name": "WE16 Schließen gibt das Ergebnis nicht frei",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.offen, t.d, t.vorlage, t.vv, t.letztes, t.orig = false, nil, nil, tafelVorschau{}, nil, nil",
+    "neu": "\tt.offen, t.d, t.vorlage, t.vv, t.orig = false, nil, nil, tafelVorschau{}, nil"
+  },
+  {
+    "name": "WE17 PNG mit Palette ohne Palette",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "pngAn: v.format == webPNG8,",
+    "neu": "pngAn: false,"
+  },
+  {
+    "name": "WE18 Original ohne Größe",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\tt.orig = &o\n",
+    "neu": ""
+  },
+  {
+    "name": "WE19 Wert ohne Grenze",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tn = min(hi, max(lo, n))\n",
+    "neu": "\t_, _ = lo, hi\n"
+  },
+  {
+    "name": "WE20 Mitte nicht im Bild",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif 2*s >= float64(b) {\n\t\t\treturn float32(b) / 2\n\t\t}\n\t\treturn float32(min(float64(b)-s, max(s, float64(c))))",
+    "neu": "\t\t_ = s\n\t\treturn c"
+  }
+]

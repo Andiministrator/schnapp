@@ -20,7 +20,8 @@ const (
 	aktKeine aktion = iota
 	aktKopieren
 	aktExport
-	aktDrucken // Menü Datei: Drucken… (Strg+P, ADR-0057)
+	aktWebExport // Menü Datei: Fürs Web exportieren… (Strg+Alt+Umschalt+E, ADR-0069)
+	aktDrucken   // Menü Datei: Drucken… (Strg+P, ADR-0057)
 	aktSpeichern
 	aktRueckgaengig
 	aktWiederholen
@@ -190,6 +191,8 @@ func tastenTabelle() []taste {
 		// wie „Als neues Bild einfügen“ in GIMP (ADR-0045 Punkt 4)
 		{filter: key.Filter{Name: "V", Required: key.ModShortcut | key.ModShift}, akt: aktNeuAusZwischenablage},
 		{filter: key.Filter{Name: "E", Required: key.ModShortcut | key.ModShift}, akt: aktExport},
+		{filter: key.Filter{Name: "E", Required: key.ModShortcut | key.ModShift | key.ModAlt}, akt: aktWebExport,
+			ausnahme: "steht im Menü Datei, nicht in der Übersicht F1: eine Zeile mehr rollte sie im Startfenster (F-705, ADR-0069 Punkt 1)"},
 		{filter: key.Filter{Name: "P", Required: key.ModShortcut}, akt: aktDrucken},
 		strg("0", aktEinpassen),
 		strg("1", aktEins),

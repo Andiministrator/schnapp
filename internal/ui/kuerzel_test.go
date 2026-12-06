@@ -70,7 +70,7 @@ func TestJedeTasteAuchPerMaus(t *testing.T) {
 // Jeder Menüeintrag mit Kürzel zeigt es an; die Anzeige folgt der Tabelle.
 func TestMenueZeigtKuerzel(t *testing.T) {
 	e := testEditor(t)
-	soll := map[aktion]string{aktKopieren: "Ctrl+C", aktExport: "Ctrl+Shift+E", aktSpeichern: "Ctrl+S",
+	soll := map[aktion]string{aktKopieren: "Ctrl+C", aktExport: "Ctrl+Shift+E", aktWebExport: "Ctrl+Shift+Alt+E", aktSpeichern: "Ctrl+S",
 		aktRueckgaengig: "Ctrl+Z", aktWiederholen: "Ctrl+Shift+Z", aktTextBearbeiten: "Enter", aktLoeschen: "Del",
 		aktEinpassen: "Ctrl+0", aktEins: "Ctrl+1", aktSchliessen: "Ctrl+W", aktGanzesBild: "", aktZurueckholen: "", aktKantenform: "", aktTastenkuerzel: "F1", aktUeber: "",
 		aktSeitenleiste: "Ctrl+Shift+B", aktDoppeln: "Ctrl+D", aktUmbenennen: "F2", aktAusblenden: "Ctrl+H",

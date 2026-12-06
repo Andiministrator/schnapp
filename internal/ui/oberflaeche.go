@@ -129,6 +129,8 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktSpeichern, text: i18n.T("Save"), an: true, gruppe: true},
 			{akt: aktSpeichernUnter, text: i18n.T("Save As…"), an: !e.unter.laeuft && !e.dateidialogOffen()},
 			{akt: aktExport, text: i18n.T("Export…"), an: !e.dateidialogOffen(), gruppe: true},
+			// Die Übersicht F1 übergeht den Eintrag: eine Zeile mehr rollte sie im Startfenster (F-705); das Kürzel steht im Menü.
+			{akt: aktWebExport, text: i18n.T("Export for web…"), an: e.exportGrau() == "", erklaerung: e.exportGrau(), nichtInHilfe: true},
 			{akt: aktDrucken, text: i18n.T("Print…"), an: e.druckGrau() == "", erklaerung: e.druckGrau()},
 			{akt: aktBildKopieren, text: i18n.T("Copy image"), an: true},
 			{akt: aktEinstellungen, text: i18n.T("Settings…"), an: true, gruppe: true},

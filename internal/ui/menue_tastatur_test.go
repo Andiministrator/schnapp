@@ -393,11 +393,31 @@ func TestMenueKleinstesFensterLetzterEintragErreichbar(t *testing.T) {
 	l.titel().Click()
 	l.setle()
 	fenster := image.Rectangle{Max: l.fenst}
-	for i, en := range l.e.menueEintraege() {
-		r := l.e.menue.rahmen[i]
-		if !r.In(fenster) || r.Dy() < 20 {
-			t.Errorf("Eintrag %d (%s): %v nicht im Fenster %v oder zu niedrig", i, en.text, r, fenster)
+	// Seit „Export for web…“ (ADR-0069) passt das Menü Datei nicht mehr ganz in 480 × 320: Es rollt (ADR-0026
+	// Nachtrag 13). Weggerollte Zeilen haben keinen Rahmen, die angeschnittene am Rand ist kürzer; jede ganz sichtbare
+	// liegt im Fenster, und nach dem Rollen ans Ende ist auch die letzte ganz sichtbar.
+	pruefe := func(wann string) {
+		for i, en := range l.e.menueEintraege() {
+			r := l.e.menue.rahmen[i]
+			if l.e.menue.rollMax > 0 && (r.Empty() || r.Dy() < 20) {
+				continue
+			}
+			if !r.In(fenster) || r.Dy() < 20 {
+				t.Errorf("%s: Eintrag %d (%s): %v nicht im Fenster %v oder zu niedrig", wann, i, en.text, r, fenster)
+			}
 		}
+	}
+	pruefe("oben")
+	if m := &l.e.menue; m.rollMax > 0 {
+		m.rollen = m.rollMax
+		l.setle()
+		pruefe("unten")
+		en := l.e.menueEintraege()
+		if r := l.e.menue.rahmen[len(en)-1]; !r.In(fenster) || r.Dy() < 20 {
+			t.Errorf("letzter Eintrag nach dem Rollen: %v", r)
+		}
+		m.rollen = 0
+		l.setle()
 	}
 	// Der letzte Eintrag („Schließen“) braucht ein Fenster; geprüft wird der vorletzte („1:1“) per Klick.
 	i := l.index(aktEins)

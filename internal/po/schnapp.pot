@@ -237,7 +237,7 @@ msgstr ""
 msgid "Cannot read the annotation list %s: %s"
 msgstr ""
 
-#: cmd/schnapp/countdown.go internal/ui/druckvorschau.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/groessentafel.go
+#: cmd/schnapp/countdown.go internal/ui/druckvorschau.go internal/ui/einstellungen.go internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/groessentafel.go internal/ui/webexport.go
 msgid "Cancel"
 msgstr ""
 
@@ -1488,7 +1488,7 @@ msgctxt "callout shape"
 msgid "Rectangle"
 msgstr ""
 
-#: internal/ui/drehung.go internal/ui/exportvorschau_logik.go internal/ui/groessentafel.go internal/ui/groessentafel_logik.go
+#: internal/ui/drehung.go internal/ui/exportvorschau_logik.go internal/ui/groessentafel.go internal/ui/groessentafel_logik.go internal/ui/webexport_logik.go
 msgctxt "decimal separator"
 msgid "."
 msgstr ""
@@ -1641,7 +1641,7 @@ msgstr ""
 msgid "Print…"
 msgstr ""
 
-#: internal/ui/druckvorschau.go internal/ui/exportvorschau.go
+#: internal/ui/druckvorschau.go internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Preparing preview…"
 msgstr ""
 
@@ -1794,7 +1794,7 @@ msgstr ""
 msgid "No file dialog available (desktop portal missing)."
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/exportvorschau.go
+#: internal/ui/editor.go internal/ui/export_mehrere.go internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Could not export: %v"
 msgstr ""
 
@@ -1806,7 +1806,7 @@ msgstr ""
 msgid "Could not export: finish the current action first."
 msgstr ""
 
-#: internal/ui/editor.go internal/ui/exportvorschau.go
+#: internal/ui/editor.go internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Could not export: the image has too many or too large annotations. Remove some first."
 msgstr ""
 
@@ -2194,7 +2194,7 @@ msgstr ""
 msgid "not in the archive – stays"
 msgstr ""
 
-#: internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/kontext.go internal/ui/oberflaeche.go
+#: internal/ui/einstellungen_archiv.go internal/ui/exportvorschau.go internal/ui/kontext.go internal/ui/oberflaeche.go internal/ui/webexport.go
 msgid "Export…"
 msgstr ""
 
@@ -2505,7 +2505,7 @@ msgid_plural "Export %d captures to folder"
 msgstr[0] ""
 msgstr[1] ""
 
-#: internal/ui/export_mehrere.go internal/ui/exportvorschau.go
+#: internal/ui/export_mehrere.go internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Format"
 msgstr ""
 
@@ -2589,11 +2589,11 @@ msgstr ""
 msgid "All"
 msgstr ""
 
-#: internal/ui/exportvorschau.go
+#: internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Quality"
 msgstr ""
 
-#: internal/ui/exportvorschau.go
+#: internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Colors"
 msgstr ""
 
@@ -2605,7 +2605,7 @@ msgstr ""
 msgid "On"
 msgstr ""
 
-#: internal/ui/exportvorschau.go
+#: internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Dithering"
 msgstr ""
 
@@ -3344,7 +3344,7 @@ msgstr ""
 msgid "Copy text from image"
 msgstr ""
 
-#: internal/ui/kontext.go internal/ui/oberflaeche.go
+#: internal/ui/kontext.go internal/ui/oberflaeche.go internal/ui/webexport_logik.go
 msgid "Fit"
 msgstr ""
 
@@ -3690,6 +3690,10 @@ msgstr ""
 
 #: internal/ui/oberflaeche.go
 msgid "Save As…"
+msgstr ""
+
+#: internal/ui/oberflaeche.go
+msgid "Export for web…"
 msgstr ""
 
 #: internal/ui/oberflaeche.go
@@ -4329,6 +4333,22 @@ msgstr ""
 
 #: internal/ui/uebernahme.go
 msgid "This file is not in the library. It is added as a new capture as soon as you change it; the file itself stays unchanged."
+msgstr ""
+
+#: internal/ui/webexport.go
+msgid "Export for web"
+msgstr ""
+
+#: internal/ui/webexport.go
+msgid "Original"
+msgstr ""
+
+#: internal/ui/webexport.go
+msgid "Drag to move both halves, Ctrl+wheel zooms."
+msgstr ""
+
+#: internal/ui/webexport_logik.go
+msgid "PNG with palette"
 msgstr ""
 
 #: internal/ui/wechsel.go

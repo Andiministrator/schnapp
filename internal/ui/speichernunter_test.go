@@ -430,8 +430,8 @@ func TestMenueDateiReihenfolge(t *testing.T) {
 		akt = append(akt, en.akt)
 	}
 	soll := []aktion{aktOeffnen, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10,
-		aktMauszeiger,                                                                   // ADR-0043 Nachtrag 1
-		aktNeuAusZwischenablage, aktSpeichern, aktSpeichernUnter, aktExport, aktDrucken, // Drucken: ADR-0057
+		aktMauszeiger,                                                                                 // ADR-0043 Nachtrag 1
+		aktNeuAusZwischenablage, aktSpeichern, aktSpeichernUnter, aktExport, aktWebExport, aktDrucken, // Drucken: ADR-0057, fürs Web: ADR-0069
 		aktBildKopieren, aktEinstellungen, aktBibliothek, aktSchliessen}
 	if len(akt) != len(soll) {
 		t.Fatalf("Datei: %v", akt)
