@@ -51,6 +51,9 @@ getaggt (v0.2.0 und v0.3.0 tragen im getaggten Baum noch die README der Vorversi
 Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-0070 Punkt 4); Prüfung
 `git show vX.Y.Z:flake.nix | grep -c -E 'basis = "X.Y.Z"|freigabe = true'` → 2. Im ersten Commit nach dem Tag
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
+Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
+`…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`), dann `packaging/aur/pruefen.sh`
+(ADR-0071 Punkt 5); vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün).
 Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
 behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
 §Sprint-Release-Check.

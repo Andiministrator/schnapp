@@ -122,7 +122,14 @@ environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
 Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play` oder `paplay`) und ein Klangthema mit
 `camera-shutter` (etwa `sound-theme-freedesktop`) im System; fehlen sie, bleibt Schnapp still.
 
-Weitere Pakete (Flatpak, deb, rpm, Arch, AppImage) sind geplant.
+### Debian, Ubuntu, Fedora, openSUSE und Arch
+
+Pakete für diese Distributionen sind noch nicht veröffentlicht. Bauen lassen sie sich selbst (braucht Go, git und nur
+für die Prüfung docker): `packaging/bauen.sh` legt ein `.deb`, ein `.rpm` und ein Arch-Paket nach `tmp/pakete/`,
+installiert wird mit `apt install ./schnapp_….deb`, `dnf install ./schnapp-….rpm` oder
+`pacman -U schnapp-….pkg.tar.zst`. Unter Arch geht auch `makepkg -si` mit `packaging/aur/PKGBUILD`.
+
+Flatpak und AppImage sind geplant.
 
 ## Erste Schritte
 
@@ -192,7 +199,7 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Flatpak, deb, rpm, Arch und AppImage (für NixOS gibt es den Flake, siehe Installation).
+- Pakete: Flatpak und AppImage, veröffentlichte deb-, rpm- und Arch-Pakete (Flake für NixOS und Paketbau für deb, rpm und Arch gibt es schon, siehe Installation).
 - Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
   COSMIC.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.
@@ -215,6 +222,8 @@ go vet ./... && go test ./...
 | `draw/` | Go-Modul `github.com/Andiministrator/schnapp/draw`: SVG lesen, Rasterer mit Kantenglättung, Rechenhilfen (nur Standardbibliothek) | `cd draw && go vet ./... && go test ./...` |
 | `brand/` | Logo, Farben und Corporate Design ([`brand/corporate-design.md`](brand/corporate-design.md), mit PDF) | `cd brand/werkzeug && go run . paket` erzeugt die Logo-Dateien neu |
 | `third_party/gio/` | [Gio](https://gioui.org) mit unserem Patch (Vollbild auf gewähltem Monitor, gebrochene Skalierung, Mauszeiger bei gemischten Skalen, Bilder in der Zwischenablage, multiplizierendes Mischen), eingebunden per `replace` in `go.mod` | `third_party/gio-patch.sh pruefen`, siehe [`third_party/README.md`](third_party/README.md) |
+| `packaging/` | Paketbeschreibung für deb, rpm und Arch ([nfpm](https://nfpm.goreleaser.com)) und das AUR-`PKGBUILD` | `packaging/bauen.sh` baut die drei Pakete nach `tmp/pakete/`, `packaging/pruefen.sh` installiert und startet sie in Containern mit Debian, Ubuntu, Fedora und Arch (docker), `packaging/aur/pruefen.sh` baut das `PKGBUILD` mit `makepkg` |
+| `flake.nix` | Nix-Flake (siehe [NixOS und Nix](#nixos-und-nix)) | `nix flake check` |
 
 ## Hinweis zu KI
 

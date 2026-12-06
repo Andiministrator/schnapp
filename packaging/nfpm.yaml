@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Paketbeschreibung für deb, rpm und Arch (ADR-0071). Nicht direkt aufrufen: packaging/bauen.sh legt Programme,
+# Desktop-Datei, Symbol und Lizenztexte in sein Bauverzeichnis, ruft nfpm dort auf (src relativ dazu; nfpm ersetzt
+# in src keine Umgebungsvariablen) und setzt VERSION.
+# Abhängigkeiten: gelinkt sind libwayland-client, -cursor, -egl, libEGL und libxkbcommon (readelf -d);
+# Paketnamen in debian:stable, fedora:latest und archlinux:latest geprüft (packaging/pruefen.sh).
+name: schnapp
+arch: amd64
+platform: linux
+version: ${VERSION}
+# Die Version kommt fertig je Format aus bauen.sh (Arch erlaubt kein „+“, ADR-0071 Punkt 4).
+version_schema: none
+section: graphics
+priority: optional
+maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
+description: |-
+  Screenshot and annotation tool for KDE Plasma (Wayland).
+  Capture an area, a window or a screen, annotate with arrows, boxes, step
+  numbers and stamps, redact for good, and export as PNG, JPEG, SVG, PDF,
+  GIF or WebP.
+vendor: Schnapp
+homepage: https://github.com/Andiministrator/schnapp
+license: GPL-3.0-or-later
+
+contents:
+  - src: schnapp
+    dst: /usr/bin/schnapp
+    file_info: { mode: 0755 }
+  - src: schnapp-ocr
+    dst: /usr/bin/schnapp-ocr
+    file_info: { mode: 0755 }
+  - src: schnapp.desktop
+    dst: /usr/share/applications/schnapp.desktop
+    file_info: { mode: 0644 }
+  - src: schnapp.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/schnapp.svg
+    file_info: { mode: 0644 }
+  - src: LICENSE
+    dst: /usr/share/licenses/schnapp/LICENSE
+    file_info: { mode: 0644 }
+  - src: THIRD-PARTY-LICENSES/
+    dst: /usr/share/licenses/schnapp/THIRD-PARTY-LICENSES/
+    type: tree
+  - src: ocr-THIRD-PARTY-LICENSES/
+    dst: /usr/share/licenses/schnapp/schnapp-ocr/
+    type: tree
+  - src: LICENSE
+    dst: /usr/share/doc/schnapp/copyright
+    packager: deb
+    file_info: { mode: 0644 }
+
+overrides:
+  deb:
+    depends:
+      - libc6
+      - libegl1
+      - libwayland-client0
+      - libwayland-cursor0
+      - libwayland-egl1
+      - libxkbcommon0
+    recommends:
+      - tesseract-ocr
+      - tesseract-ocr-eng
+      - sound-theme-freedesktop
+    suggests:
+      - tesseract-ocr-deu
+      - pipewire-bin
+      - gnome-session-canberra
+  rpm:
+    depends:
+      - libEGL.so.1()(64bit)
+      - libwayland-client.so.0()(64bit)
+      - libwayland-cursor.so.0()(64bit)
+      - libwayland-egl.so.1()(64bit)
+      - libxkbcommon.so.0()(64bit)
+    recommends:
+      - tesseract
+      - tesseract-langpack-eng
+      - sound-theme-freedesktop
+    suggests:
+      - tesseract-langpack-deu
+      - pipewire-utils
+      - libcanberra-gtk3
+  archlinux:
+    depends:
+      - glibc
+      - libglvnd
+      - libxkbcommon
+      - wayland
+    # Arch kennt nur optdepends; nfpm schreibt recommends und suggests als optdepend.
+    recommends:
+      - "tesseract: faster text recognition"
+      - "tesseract-data-eng: English text recognition with tesseract"
+      - "sound-theme-freedesktop: shutter sound"
+    suggests:
+      - "tesseract-data-deu: German text recognition with tesseract"
+      - "libcanberra: play the shutter sound"
+
+rpm:
+  group: Applications/Multimedia
+  summary: Screenshot and annotation tool for KDE Plasma (Wayland)
+  compression: zstd
+
+deb:
+  compression: zstd

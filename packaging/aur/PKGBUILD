@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# PKGBUILD für das AUR (ADR-0071 Punkt 5): baut Schnapp aus dem Quell-Tarball eines Tags.
+# Hochladen ins AUR macht der Maintainer mit seinem Konto. Bei einem neuen Tag pkgver und sha256sums anpassen
+# (sha256sum des Tarballs von …/archive/refs/tags/v<pkgver>.tar.gz), pkgrel auf 1; Prüfung: packaging/aur/pruefen.sh.
+# Maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
+pkgname=schnapp
+pkgver=0.9.0
+pkgrel=1
+pkgdesc='Screenshot and annotation tool for KDE Plasma (Wayland)'
+arch=('x86_64')
+url='https://github.com/Andiministrator/schnapp'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libglvnd' 'libxkbcommon' 'wayland')
+makedepends=('go')
+optdepends=(
+  'tesseract: faster text recognition'
+  'tesseract-data-eng: English text recognition with tesseract'
+  'tesseract-data-deu: German text recognition with tesseract'
+  'sound-theme-freedesktop: shutter sound'
+  'libcanberra: play the shutter sound'
+)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('5922823fcfb68ee37f8af44c9f8a016c2a0d505c950f8e7a7ae316db7f1eeb63')
+
+build() {
+  cd "$pkgname-$pkgver"
+  # Go-Richtlinien von Arch: Flags der Distribution an cgo, PIE, kein Netz nach dem Laden der Module.
+  export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
+  export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
+  # Gio nur mit Wayland, ohne Vulkan-Header (ADR-0015).
+  go build -tags novulkan,nox11 -ldflags "-linkmode=external -X main.version=$pkgver" -o schnapp ./cmd/schnapp
+  # schnapp-ocr ist ein eigenes Modul ohne cgo (ADR-0035 Nachtrag 1).
+  (cd ocr && CGO_ENABLED=0 go build -ldflags "-X main.version=$pkgver" -o ../schnapp-ocr .)
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  ./schnapp --version | grep -qF "$pkgver"
+  ./schnapp-ocr --version | grep -qF "$pkgver"
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 schnapp "$pkgdir/usr/bin/schnapp"
+  install -Dm755 schnapp-ocr "$pkgdir/usr/bin/schnapp-ocr"
+  # Desktop-Datei wie install.sh: Kommentare vor [Desktop Entry] fallen weg, Exec auf /usr/bin/schnapp.
+  install -d "$pkgdir/usr/share/applications"
+  sed -n '/^\[Desktop Entry\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|/usr/bin/schnapp|g' \
+    > "$pkgdir/usr/share/applications/schnapp.desktop"
+  install -Dm644 brand/logo/svg/schnapp-symbol-dunkel.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/schnapp.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-LICENSES" THIRD-PARTY-LICENSES/*
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/schnapp-ocr" ocr/THIRD-PARTY-LICENSES/*
+}

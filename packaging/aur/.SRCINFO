@@ -1,0 +1,21 @@
+pkgbase = schnapp
+	pkgdesc = Screenshot and annotation tool for KDE Plasma (Wayland)
+	pkgver = 0.9.0
+	pkgrel = 1
+	url = https://github.com/Andiministrator/schnapp
+	arch = x86_64
+	license = GPL-3.0-or-later
+	makedepends = go
+	depends = glibc
+	depends = libglvnd
+	depends = libxkbcommon
+	depends = wayland
+	optdepends = tesseract: faster text recognition
+	optdepends = tesseract-data-eng: English text recognition with tesseract
+	optdepends = tesseract-data-deu: German text recognition with tesseract
+	optdepends = sound-theme-freedesktop: shutter sound
+	optdepends = libcanberra: play the shutter sound
+	source = schnapp-0.9.0.tar.gz::https://github.com/Andiministrator/schnapp/archive/refs/tags/v0.9.0.tar.gz
+	sha256sums = 5922823fcfb68ee37f8af44c9f8a016c2a0d505c950f8e7a7ae316db7f1eeb63
+
+pkgname = schnapp
