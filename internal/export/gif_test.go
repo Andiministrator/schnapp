@@ -12,6 +12,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/palette"
+	"github.com/Andiministrator/schnapp/internal/saveprogress"
 )
 
 // ADR-0067 Punkt 1: GIF ist der fünfte Filter, Endung .gif; Kodiere schreibt ein GIF mit höchstens der gewählten
@@ -92,5 +93,57 @@ func TestKodierePNGPalette(t *testing.T) {
 		t.Fatal("ohne")
 	} else if _, ok := g.(*image.Paletted); ok {
 		t.Error("ohne Palette paletted")
+	}
+}
+
+// F-1546 (B-10): PNG mit Palette trägt durchsichtige Pixel (unter 50 %) als durchsichtig (tRNS), deckende als
+// deckend.
+func TestKodierePNGPaletteDurchsichtig(t *testing.T) {
+	b := image.NewNRGBA(image.Rect(0, 0, 8, 2))
+	for x := range 8 {
+		b.SetNRGBA(x, 0, color.NRGBA{R: 200, A: 255})
+		b.SetNRGBA(x, 1, color.NRGBA{G: 200, A: uint8(x * 30)})
+	}
+	d, err := document.Neu(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := Kodiere(d, b, PNG, &buf, Optionen{PNGPalette: &palette.Wahl{Farben: 4}}); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(buf.Bytes(), []byte("tRNS")) {
+		t.Error("kein tRNS")
+	}
+	g, err := png.Decode(&buf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for x := range 8 {
+		_, _, _, a := g.At(x, 1).RGBA()
+		if soll := x*30 >= 128; (a == 0xffff) != soll || (a != 0 && a != 0xffff) {
+			t.Errorf("x=%d: Alpha %d", x, a)
+		}
+	}
+}
+
+// F-1545 (B-9): Das Kodieren von GIF und PNG mit Palette meldet keinen Fortschritt des Speicherns (die Vorschau der
+// Exporttafel kodiert im Hintergrund, wie F-1273).
+func TestKodierePaletteOhnePuls(t *testing.T) {
+	b := image.NewNRGBA(image.Rect(0, 0, 32, 32))
+	d, err := document.Neu(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	vorher := saveprogress.Pulse()
+	var buf bytes.Buffer
+	if err := Kodiere(d, b, GIF, &buf, Optionen{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := Kodiere(d, b, PNG, &buf, Optionen{PNGPalette: &palette.Wahl{}}); err != nil {
+		t.Fatal(err)
+	}
+	if saveprogress.Pulse() != vorher {
+		t.Error("Kodieren pulst")
 	}
 }

@@ -11,6 +11,8 @@ import (
 
 	"gioui.org/io/key"
 
+	"github.com/Andiministrator/schnapp/internal/export"
+
 	"github.com/Andiministrator/schnapp/internal/document"
 )
 
@@ -208,7 +210,7 @@ func TestVorschauTafelnSchmal(t *testing.T) {
 				t.Errorf("%d: Drucktafel Feld %d %v außerhalb %v", breite, z, r, l.e.dt.tafelR)
 			}
 		}
-		if r := l.e.dt.rahmen[dzPapier]; r.Dx() < 60 {
+		if r := l.e.dt.rahmen[dzPapier]; r.Dx() < 120 { // ADR-0057 Nachtrag 4 Punkt 4 (Skala 1: dp = px)
 			t.Errorf("%d: Wahlfeld nur %d px breit", breite, r.Dx())
 		}
 		l.taste(key.NameEscape, 0)
@@ -223,6 +225,46 @@ func TestVorschauTafelnSchmal(t *testing.T) {
 				t.Errorf("%d: Exporttafel Feld %d %v außerhalb %v", breite, z, r, l.e.ex.tafelR)
 			}
 		}
+		if r := l.e.ex.rahmen[ezFormat]; r.Dx() < 120 {
+			t.Errorf("%d: Wahlfeld der Exporttafel nur %d px breit", breite, r.Dx())
+		}
 		l.taste(key.NameEscape, 0)
+	}
+}
+
+// F-1536 (Kritik sk2-a A-4): Im kleinsten Fenster (480×320, app.MinSize) liegen die Wahlfelder beider Tafeln zwischen
+// Kopf und Fuß, für PNG, JPEG und GIF.
+func TestVorschauTafelnNiedrig(t *testing.T) {
+	for _, gr := range []image.Point{{480, 320}, {1200, 320}} {
+		l := neuerMenueLauf(t, gr)
+		mitDruckAttrappe(t, &druckAttrappe{})
+		l.taste("P", key.ModShortcut)
+		warteVorschau(t, l)
+		inhalt := l.e.dt.tafelR
+		inhalt.Min.Y += tafelKopfDp
+		inhalt.Max.Y -= tafelFussDp
+		for z := dzPapier; z <= dzRand; z++ {
+			if r := l.e.dt.rahmen[z]; !r.In(inhalt) {
+				t.Errorf("%v Drucktafel: Feld %d %v außerhalb %v", gr, z, r, inhalt)
+			}
+		}
+		l.taste(key.NameEscape, 0)
+		for _, f := range []export.Format{export.PNG, export.JPG, export.GIF} {
+			l.taste("E", key.ModShortcut|key.ModShift)
+			bilderBis(t, l, func() bool { return l.e.ex.vorlage != nil })
+			for l.e.ex.v.format != f {
+				l.e.ex.wechsleFormat(1)
+			}
+			l.setle()
+			inhalt := l.e.ex.tafelR
+			inhalt.Min.Y += tafelKopfDp
+			inhalt.Max.Y -= tafelFussDp
+			for _, z := range []int{ezFormat, ezQualitaet, ezFarben, ezDither} {
+				if r := l.e.ex.rahmen[z]; !r.Empty() && !r.In(inhalt) {
+					t.Errorf("%v Exporttafel %v: Feld %d %v außerhalb %v", gr, f, z, r, inhalt)
+				}
+			}
+			l.taste(key.NameEscape, 0)
+		}
 	}
 }

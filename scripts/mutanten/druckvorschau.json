@@ -4,21 +4,15 @@
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
     "alt": "\t\t\t\te.druckTafelOeffnen(gtx) // erst die Vorschau",
-    "neu": "\t\t\t\tif d, err := e.s.D.Abzug(); err == nil { e.druckLos(d, nil, e.dt.v) } // erst die Vorschau"
-  },
-  {
-    "name": "DT2 nach dem Dialog noch einmal gerendert",
-    "datei": "internal/ui/drucken.go",
-    "paket": "./internal/ui",
-    "alt": "\tif bild == nil {\n\t\tif bild, err = druckRender(d)",
-    "neu": "\tif true {\n\t\tif bild, err = druckRender(d)"
+    "neu": "\t\t\t\tif d, err := e.s.D.Abzug(); err == nil { if b, err := druckRender(d); err == nil { e.druckLos(d, b, e.dt.v) } } // erst die Vorschau",
+    "timeout": "180s"
   },
   {
     "name": "DT3 Wahl nicht an den Dialog",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "druckVorbereiten(ctx, titel, v.portal(gr))",
-    "neu": "druckVorbereiten(ctx, titel, portal.Druckvorgabe{Quer: gr.X > gr.Y})"
+    "alt": "druckVorbereiten(ctx, titel, v.portal(bild.Bounds().Size()))",
+    "neu": "druckVorbereiten(ctx, titel, portal.Druckvorgabe{Quer: bild.Bounds().Dx() > bild.Bounds().Dy()})"
   },
   {
     "name": "DT4 Rand der Tafel übergangen",

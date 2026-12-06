@@ -144,3 +144,6 @@ Andi nach der Echtprobe: Der Druckdialog von KDE zeigt keine Vorschau. Schnapp z
    seinem Ende, sein Ergebnis trägt eine alte Nummer (`gen`) und fällt weg.
 4. **Schmale Fenster:** Die Tafel ist nie breiter als das Fenster (`vorschauTafelBreite`). Das Wahlfeld bekommt
    mindestens 120 dp; dafür schrumpfen erst der Kasten der Vorschau, dann die Beschriftung (`vorschauSpalten`).
+5. **Nachtrag aus der Sitzungs-QA (06.12.2026, F-1534, F-1535):** `druckSeite` lebt nur noch im Testpaket,
+   `druckeDokument` bekommt immer das gerenderte Bild der Tafel. Nach dem Ende eines Renderns gibt das Fenster auch
+   den Stand (Dokument) frei, sonst hielte es nach einem Wechsel das verlassene Dokument samt Verlauf.

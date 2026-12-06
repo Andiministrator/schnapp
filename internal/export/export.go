@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/gif"
 	"io"
 	"os"
@@ -28,7 +29,6 @@ import (
 	"github.com/Andiministrator/schnapp/internal/palette"
 	"github.com/Andiministrator/schnapp/internal/pdf"
 	"github.com/Andiministrator/schnapp/internal/render"
-	"github.com/Andiministrator/schnapp/internal/saveprogress"
 )
 
 // Format ist ein Exportformat. Die Reihenfolge ist die der Filter im Dialog (ADR-0025 Punkt 2).
@@ -163,6 +163,9 @@ type Optionen struct {
 	OhneGrenze bool
 	GIF        palette.Wahl
 	PNGPalette *palette.Wahl // PNG mit Palette (ADR-0068 Punkt 1); nil: alle Farben
+	// PaletteAus bekommt die berechnete Palette von GIF bzw. PNG mit Palette (die Vorschau zeigt sie; das wieder
+	// gelesene GIF trägt Fülleinträge bis zur nächsten Zweierpotenz, F-1538); nil: nicht gebraucht.
+	PaletteAus *color.Palette
 }
 
 // SchreibeMit ist Schreibe mit Optionen.
@@ -199,7 +202,7 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 	case JPG:
 		return fileformat.ExportiereJPG(w, b, q)
 	case GIF:
-		return KodiereGIF(w, b, opt.GIF)
+		return kodiereGIF(w, b, opt.GIF, opt.PaletteAus)
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).
@@ -207,23 +210,28 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*d.AusgabeFaktor()))
 	}
 	if opt.PNGPalette != nil {
-		wahl := *opt.PNGPalette
-		if wahl.Farben == 0 {
-			wahl.Farben = palette.MaxFarben
-		}
-		b = palette.Reduziere(b, palette.Berechne(b, wahl), wahl.Dithering, saveprogress.Puls)
+		b = reduziere(b, *opt.PNGPalette, opt.PaletteAus)
 	}
 	return fileformat.ExportierePNG(w, b)
 }
 
-// KodiereGIF reduziert b nach w (ADR-0067: Palette, Zuordnung) und schreibt ein GIF ohne Metadaten. Farben 0 gilt
-// als 256.
-func KodiereGIF(w io.Writer, b image.Image, wahl palette.Wahl) error {
+// kodiereGIF reduziert b nach w (ADR-0067: Palette, Zuordnung) und schreibt ein GIF ohne Metadaten.
+func kodiereGIF(w io.Writer, b image.Image, wahl palette.Wahl, aus *color.Palette) error {
+	return gif.Encode(w, reduziere(b, wahl, aus), nil)
+}
+
+// reduziere rechnet die Palette (Farben 0 gilt als 256) und ordnet zu; aus bekommt die Palette. Ohne Fortschritt des
+// Speicherns: Die Vorschau der Exporttafel kodiert im Hintergrund und darf die Frist eines Speicherns nicht nähren
+// (F-1545, wie F-1273).
+func reduziere(b image.Image, wahl palette.Wahl, aus *color.Palette) *image.Paletted {
 	if wahl.Farben == 0 {
 		wahl.Farben = palette.MaxFarben
 	}
-	p := palette.Reduziere(b, palette.Berechne(b, wahl), wahl.Dithering, saveprogress.Puls)
-	return gif.Encode(w, p, nil)
+	pal := palette.Berechne(b, wahl)
+	if aus != nil {
+		*aus = pal
+	}
+	return palette.Reduziere(b, pal, wahl.Dithering, nil)
 }
 
 // SchreibeAtomar legt die Datei über eine temporäre Datei im Zielordner an und benennt sie um (ADR-0025 Punkt 5, Nachtrag

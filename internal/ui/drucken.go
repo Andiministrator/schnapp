@@ -82,8 +82,8 @@ func (e *editor) druckGrau() string {
 	return ""
 }
 
-// druckLos startet Dialog und Druck des Abzugs d in einer Goroutine; bild ist das schon gerenderte Bild der Drucktafel
-// (druckTafelDrucken, der einzige Weg; F-1531) oder nil (nur Tests von druckeDokument).
+// druckLos startet Dialog und Druck des Abzugs d in einer Goroutine; bild ist das gerenderte Bild der Drucktafel
+// (druckTafelDrucken, der einzige Weg; F-1531, F-1535).
 func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe) {
 	if e.druck.antwort == nil {
 		e.druck.antwort = make(chan error, 1)
@@ -106,22 +106,14 @@ func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe
 	}()
 }
 
-// druckeDokument zeigt den Dialog mit der Vorbelegung v, rendert nach der Wahl das PDF (aus bild, sonst neu gerendert)
-// in eine anonyme Speicherdatei und sendet es. Läuft in einer Goroutine, ohne Zustand des Editors.
+// druckeDokument zeigt den Dialog mit der Vorbelegung v, schreibt danach das gerenderte bild als PDF in eine anonyme
+// Speicherdatei und sendet es. Läuft in einer Goroutine, ohne Zustand des Editors.
 func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool, v druckVorgabe, bild image.Image) error {
-	gr := d.AusgabeGroesse() // Ausrichtung nach dem gedruckten Bild (Rahmen, Schatten, Skala; K-7, ADR-0060, Kritik B-3)
-	if bild != nil {
-		gr = bild.Bounds().Size()
-	}
-	wahl, err := druckVorbereiten(ctx, titel, v.portal(gr))
+	// Ausrichtung nach dem gedruckten Bild (Rahmen, Schatten, Skala; K-7, ADR-0060, Kritik B-3).
+	wahl, err := druckVorbereiten(ctx, titel, v.portal(bild.Bounds().Size()))
 	dialog.Store(false)
 	if err != nil {
 		return err
-	}
-	if bild == nil {
-		if bild, err = druckRender(d); err != nil {
-			return err
-		}
 	}
 	fd, err := unix.MemfdCreate("schnapp-druck", unix.MFD_CLOEXEC)
 	if err != nil {

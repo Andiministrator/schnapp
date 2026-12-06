@@ -428,10 +428,10 @@
   },
   {
     "name": "BE62 Drucken nach der Ansicht (K-7)",
-    "datei": "internal/ui/drucken.go",
+    "datei": "internal/ui/druckvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tgr := d.AusgabeGroesse()",
-    "neu": "\tgr := d.Groesse()"
+    "alt": "\t\treturn t.d.AusgabeGroesse()\n\t}\n\treturn image.Point{}",
+    "neu": "\t\treturn t.d.Groesse()\n\t}\n\treturn image.Point{}"
   },
   {
     "name": "BE63 export ohne effect_size (K-5)",

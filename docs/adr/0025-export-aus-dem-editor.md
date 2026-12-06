@@ -158,3 +158,9 @@ denselben Teilen auf.
    wählt erst der Dialog JPEG, gilt 90.
 3. **Sperren (B-1):** wie ADR-0057 Nachtrag 3 Punkt 1; die Tafel öffnet auch nicht während des Speicherns.
 4. **Dateigröße** in B, kB (Teilung durch 1000) und MB; das Schachbrett ist das der Leinwand (B-8).
+
+## Nachtrag 7 (06.12.2026, Sitzungs-QA, F-1547)
+GIF ist der fünfte Filter (ADR-0067), PNG kann eine Palette tragen (ADR-0068 Punkt 1); die Exporttafel zeigt dafür
+„Colors“, „Dithering“ und die Farbfelder. Das Format von Nachtrag 5 Punkt 1 läuft reihum über PNG, JPEG, SVG, PDF und
+GIF. Wählt der Dateidialog über die Endung ein anderes Format als die Tafel, gilt die Palette der Tafel für das
+geschriebene Format (GIF immer, PNG mit gesetztem „Colors“; `exportAuftrag.optionen(f, …)`, F-1544).

@@ -5,6 +5,7 @@ package palette
 import (
 	"image"
 	"image/color"
+	"math/rand/v2"
 	"testing"
 	"time"
 )
@@ -165,7 +166,7 @@ func TestReduziere(t *testing.T) {
 	}
 }
 
-// Zeit: ein 4K-Bild mit vielen Farben (Verlauf) in 256 Farben, mit und ohne Dithering, in Sekunden (ADR-0067 Folgen).
+// Zeit: ein 4K-Bild mit vielen Farben (Verlauf aus x, y und x^y; lauter verschiedene: TestReduziereZufallZeit) in 256 Farben, mit und ohne Dithering, in Sekunden (ADR-0067 Folgen).
 func TestReduziereZeit(t *testing.T) {
 	if testing.Short() {
 		t.Skip("lang")
@@ -184,6 +185,97 @@ func TestReduziereZeit(t *testing.T) {
 			t.Errorf("Dithering %v: %v", d, dauer)
 		} else {
 			t.Logf("Dithering %v: %v", d, dauer)
+		}
+	}
+}
+
+// F-1540: Die Zuordnung über Kandidaten je Zelle findet dieselbe Farbe wie die lineare Suche (Zufall über die ganze
+// Farbfläche, Paletten mit 2 bis 256 Farben).
+func TestZuordnungGleichLinear(t *testing.T) {
+	r := rand.New(rand.NewPCG(1, 2))
+	for _, n := range []int{2, 7, 64, 256} {
+		pal := color.Palette{}
+		for range n {
+			pal = append(pal, color.NRGBA{R: uint8(r.IntN(256)), G: uint8(r.IntN(256)), B: uint8(r.IntN(256)), A: 255})
+		}
+		z := neueZuordnung(pal)
+		for range 20000 {
+			c := rgb{uint8(r.IntN(256)), uint8(r.IntN(256)), uint8(r.IntN(256))}
+			best, bestD := 0, int32(1<<30)
+			for i, f := range z.farben {
+				if d := abstand(c, f); d < bestD {
+					best, bestD = i, d
+				}
+			}
+			if got := z.genau(c); abstand(c, z.alle[got]) != bestD {
+				t.Fatalf("%d Farben, %v: %v statt %v", n, c, z.alle[got], z.farben[best])
+			}
+		}
+	}
+}
+
+// F-1542: Mit Dithering bekommt eine Fläche, deren Farbe genau in der Palette steht, genau diese Farbe; alles
+// gestrichen mit durchsichtigen Pixeln lässt eine deckende Farbe übrig.
+func TestDitheringGenauUndEineDeckende(t *testing.T) {
+	schwarz, fast := color.NRGBA{A: 255}, color.NRGBA{R: 3, G: 3, B: 3, A: 255}
+	b := streifen([]color.NRGBA{schwarz, fast}, 64, 32)
+	r := Reduziere(b, color.Palette{schwarz, fast}, true, nil)
+	for y := range 32 {
+		for x := range 64 {
+			if soll := uint8(x * 2 / 64); r.ColorIndexAt(x, y) != soll {
+				t.Fatalf("(%d,%d): %d statt %d", x, y, r.ColorIndexAt(x, y), soll)
+			}
+		}
+	}
+	b.SetNRGBA(0, 0, color.NRGBA{})
+	p := Berechne(b, Wahl{Farben: 256, Weg: []color.NRGBA{schwarz, fast}})
+	if !hatDeckende(p) {
+		t.Errorf("nur durchsichtig: %v", p)
+	}
+	if r := Reduziere(b, p, false, nil); r.ColorIndexAt(5, 5) == r.ColorIndexAt(0, 0) {
+		t.Error("deckendes Pixel wurde durchsichtig")
+	}
+}
+
+// F-1540: ein 4K-Bild mit zufälligen Farben (lauter verschiedene) ohne Dithering in Sekunden.
+func TestReduziereZufallZeit(t *testing.T) {
+	if testing.Short() {
+		t.Skip("lang")
+	}
+	r := rand.New(rand.NewPCG(3, 4))
+	b := image.NewNRGBA(image.Rect(0, 0, 3840, 2160))
+	for i := 0; i < len(b.Pix); i += 4 {
+		b.Pix[i], b.Pix[i+1], b.Pix[i+2], b.Pix[i+3] = uint8(r.IntN(256)), uint8(r.IntN(256)), uint8(r.IntN(256)), 255
+	}
+	for _, d := range []bool{false, true} {
+		start := time.Now()
+		Reduziere(b, Berechne(b, Wahl{Farben: 256}), d, nil)
+		if dauer := time.Since(start); dauer > 15*time.Second {
+			t.Errorf("Dithering %v: %v", d, dauer)
+		} else {
+			t.Logf("Dithering %v: %v", d, dauer)
+		}
+	}
+}
+
+// F-1542 (GF28): Mit Dithering stimmt das Mittel einer grauen Fläche mit dem Grau überein; einseitig gerundete Fehler
+// machten es heller.
+func TestDitheringMittel(t *testing.T) {
+	pal := color.Palette{color.NRGBA{A: 255}, color.NRGBA{R: 255, G: 255, B: 255, A: 255}}
+	for _, g := range []uint8{30, 100, 200, 240} {
+		b := image.NewNRGBA(image.Rect(0, 0, 256, 256))
+		for i := 0; i < len(b.Pix); i += 4 {
+			b.Pix[i], b.Pix[i+1], b.Pix[i+2], b.Pix[i+3] = g, g, g, 255
+		}
+		r := Reduziere(b, pal, true, nil)
+		summe := 0
+		for _, i := range r.Pix {
+			summe += int(i) * 255
+		}
+		mittel := float64(summe) / float64(len(r.Pix))
+		t.Logf("Grau %d: Mittel %.3f", g, mittel)
+		if d := mittel - float64(g); d > 0.25 || d < -0.25 {
+			t.Errorf("Grau %d: Mittel %.3f", g, mittel)
 		}
 	}
 }

@@ -405,7 +405,7 @@ func TestDruckSeiteGrenzen(t *testing.T) {
 	}
 	a := &druckAttrappe{wahl: portal.Druckwahl{BreiteMM: 5000, HoeheMM: 5000, Token: 1}}
 	mitDruckAttrappe(t, a)
-	if err := druckeDokument(context.Background(), d, "x", new(atomic.Bool), druckVorgabe{}, nil); err != nil {
+	if err := druckeDokument(context.Background(), d, "x", new(atomic.Bool), druckVorgabe{}, gerendert(t, d)); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Contains(a.gesendet, []byte("q 1440 0 0 95.625 ")) { // 3840 px bei 192 dpi
@@ -454,7 +454,7 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	a := &druckAttrappe{wahl: portal.Druckwahl{Token: 1}}
 	mitDruckAttrappe(t, a)
 	var dialog atomic.Bool
-	if err := druckeDokument(context.Background(), d, "t", &dialog, druckVorgabe{}, nil); err != nil {
+	if err := druckeDokument(context.Background(), d, "t", &dialog, druckVorgabe{}, gerendert(t, d)); err != nil {
 		t.Fatal(err)
 	}
 	if len(a.quer) != 1 || !a.quer[0] {
@@ -472,7 +472,7 @@ func TestDruckAusrichtungMitBildeffekten(t *testing.T) {
 	if g := h.EffektGroesse(); g.X >= g.Y {
 		t.Fatalf("Effektgröße %v nicht hochkant", g)
 	}
-	if err := druckeDokument(context.Background(), h, "t", &dialog, druckVorgabe{}, nil); err != nil {
+	if err := druckeDokument(context.Background(), h, "t", &dialog, druckVorgabe{}, gerendert(t, h)); err != nil {
 		t.Fatal(err)
 	}
 	if len(a.quer) != 2 || a.quer[1] {
@@ -509,4 +509,28 @@ func tafelDrucken(t *testing.T, l *menueLauf) {
 		time.Sleep(time.Millisecond)
 	}
 	l.taste(key.NameReturn, 0)
+}
+
+// druckSeite ist die Seite ohne Wahl der Tafel (ADR-0057 Punkt 3), nur noch für die Tests der Seitenrechnung:
+// ohne Papier A4 nach dem Bild mit 10 mm Rand, sonst der Rand des Dialogs (F-1535: aus dem Produktivcode genommen).
+func druckSeite(w portal.Druckwahl, bildQuer bool, faktor float64) pdf.Seite {
+	v := druckVorgabe{papier: papierA4}
+	if w.BreiteMM <= 0 || w.HoeheMM <= 0 {
+		v.randMM = druckRandVorgabe
+	}
+	bild := image.Pt(1, 2)
+	if bildQuer {
+		bild = image.Pt(2, 1)
+	}
+	return druckSeiteMit(w, v, bild, faktor)
+}
+
+// gerendert ist das Bild, das die Drucktafel für d rendert (druckeDokument bekommt es immer fertig, F-1535).
+func gerendert(t *testing.T, d *document.Dokument) image.Image {
+	t.Helper()
+	b, err := druckRender(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
 }

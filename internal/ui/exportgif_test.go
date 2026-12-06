@@ -286,7 +286,7 @@ func TestExporttafelPNGPalette(t *testing.T) {
 	}
 	// Optionen des Auftrags tragen die Palette.
 	a := &exportAuftrag{v: ex.v}
-	if o := a.optionen(false); o.PNGPalette == nil || o.PNGPalette.Farben != 2 {
+	if o := a.optionen(export.PNG, false); o.PNGPalette == nil || o.PNGPalette.Farben != 2 {
 		t.Errorf("Optionen %+v", o)
 	}
 	ex.setzeFarben("256")
@@ -295,8 +295,137 @@ func TestExporttafelPNGPalette(t *testing.T) {
 	if ex.v.gif.pngAn || ex.farbenText() != "All" {
 		t.Errorf("↑ über 256: %+v %q", ex.v.gif, ex.farbenText())
 	}
-	if o := (&exportAuftrag{v: ex.v}).optionen(false); o.PNGPalette != nil {
+	if o := (&exportAuftrag{v: ex.v}).optionen(export.PNG, false); o.PNGPalette != nil {
 		t.Error("alle Farben mit Palette")
 	}
 	l.taste(key.NameEscape, 0)
+}
+
+// F-1538 (Kritik sk2-b B-1): Die Felder zeigen die berechnete Palette, nicht die bis zur Zweierpotenz aufgefüllte
+// Farbtabelle des GIF (bei 5 Farben keine 8 Felder mit schwarzen Fülleinträgen).
+func TestExporttafelGIFKrummeZahl(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	ex.fokusAuf(ezFarben)
+	l.tippe("5")
+	warteGIF(t, l)
+	if len(ex.palette) > 5 || len(ex.gifFelder()) > 5 {
+		t.Errorf("Palette %d, Felder %d bei 5 Farben", len(ex.palette), len(ex.gifFelder()))
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// F-1539 (B-2): Dreimal an derselben Stelle geklickt: fest → gestrichen → frei, für dieselbe Farbe.
+func TestExporttafelGIFKlickStelle(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	felder := ex.gifFelder()
+	i := len(felder) - 1
+	if i < 2 || felder[i].durch {
+		t.Fatalf("Felder %d", len(felder))
+	}
+	c := felder[i].farbe
+	p := mittenPunkt(ex.felderR[i])
+	for n, soll := range []feldZustand{feldFest, feldWeg, feldFrei} {
+		l.klick(p)
+		warteGIF(t, l)
+		j := slices.IndexFunc(ex.gifFelder(), func(f gifFeld) bool { return f.farbe == c })
+		if soll == feldFrei {
+			if len(ex.v.gif.fest) != 0 || len(ex.v.gif.weg) != 0 {
+				t.Errorf("Klick %d: fest %v, weg %v", n+1, ex.v.gif.fest, ex.v.gif.weg)
+			}
+			break
+		}
+		if j != i || ex.gifFelder()[i].zustand != soll {
+			t.Fatalf("Klick %d: Farbe an Platz %d (Soll %d), Zustand %v", n+1, j, i, ex.gifFelder()[min(i, len(ex.gifFelder())-1)].zustand)
+		}
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// F-1541 (B-4, [S]-Anteil): Festgehaltene Farben gelten nicht für die nächste Aufnahme und nicht nach einer neuen
+// Schwärzung.
+func TestExporttafelGIFListenJeAufnahme(t *testing.T) {
+	l := gifTafel(t)
+	ex := &l.e.ex
+	ex.halteFarbe(color.NRGBA{R: 18, G: 52, B: 86, A: 255})
+	l.taste(key.NameEscape, 0)
+	l.taste("E", key.ModShortcut|key.ModShift)
+	if len(ex.v.gif.fest) != 1 {
+		t.Fatalf("gleiche Aufnahme: fest %v", ex.v.gif.fest)
+	}
+	l.taste(key.NameEscape, 0)
+	if err := l.e.s.D.Schwaerzen(image.Rect(0, 0, 4, 4), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
+		t.Fatal(err)
+	}
+	l.taste("E", key.ModShortcut|key.ModShift)
+	if len(ex.v.gif.fest) != 0 {
+		t.Errorf("nach Schwärzen: fest %v", ex.v.gif.fest)
+	}
+	ex.halteFarbe(color.NRGBA{R: 18, G: 52, B: 86, A: 255})
+	l.taste(key.NameEscape, 0)
+	l.e.uebernimm(Geoeffnet{Titel: "neu.png", Dokument: freiTestDokument(t), Rettung: &leistenRettung{}})
+	l.setle()
+	l.taste("E", key.ModShortcut|key.ModShift)
+	if len(ex.v.gif.fest) != 0 {
+		t.Errorf("nach Wechsel: fest %v", ex.v.gif.fest)
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// F-1544 (B-7): Eine ungültige Zahl schaltet bei PNG die Palette nicht an; Rücktaste bei „All“ tut nichts; ein
+// zweiter Klick aufs Feld schaltet zwischen allen Farben und Palette; die Palette gilt auch, wenn der Dialog über die
+// Endung GIF wählt.
+func TestExporttafelPNGFarbenBedienung(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	ex := &l.e.ex
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	ex.fokusAuf(ezFarben)
+	l.taste(key.NameDeleteBackward, 0)
+	if ex.v.gif.pngAn || ex.farbenText() != "All" {
+		t.Errorf("Rücktaste bei All: %+v %q", ex.v.gif, ex.farbenText())
+	}
+	l.tippe("1")
+	if ex.v.gif.pngAn {
+		t.Error("1 schaltet die Palette an")
+	}
+	l.taste(key.NameTab, 0)
+	if ex.v.gif.pngAn {
+		t.Error("nach Tab mit ungültiger Zahl an")
+	}
+	l.klick(mittenPunkt(ex.rahmen[ezFarben])) // Fokus
+	l.klick(mittenPunkt(ex.rahmen[ezFarben])) // zweiter Klick: Palette an
+	if !ex.v.gif.pngAn {
+		t.Fatal("zweiter Klick schaltet nicht an")
+	}
+	ex.setzeFarben("3")
+	a := &exportAuftrag{v: ex.v}
+	if o := a.optionen(export.GIF, false); o.GIF.Farben != 3 {
+		t.Errorf("Dialog wählt GIF: %+v", o.GIF)
+	}
+	l.klick(mittenPunkt(ex.rahmen[ezFarben]))
+	if ex.v.gif.pngAn {
+		t.Error("dritter Klick schaltet nicht zurück auf alle Farben")
+	}
+	l.taste(key.NameEscape, 0)
+}
+
+// F-1544 (B-7): Per Tastatur springen ↑/↓ eine Reihe der Farbfelder, Pos1/Ende an die Enden.
+func TestGIFPaletteTastenReihen(t *testing.T) {
+	ex := &exportTafel{ziel: ezPalette, feldJe: 4}
+	ex.v.format = export.GIF
+	for i := range 10 {
+		ex.folge = append(ex.folge, color.NRGBA{R: uint8(i), A: 255})
+	}
+	for _, f := range []struct {
+		n    key.Name
+		soll int
+	}{{key.NameDownArrow, 4}, {key.NameDownArrow, 8}, {key.NameDownArrow, 9}, {key.NameUpArrow, 5}, {key.NameHome, 0},
+		{key.NameRightArrow, 1}, {key.NameEnd, 9}, {key.NameLeftArrow, 8}} {
+		ex.gifTaste(f.n, 0)
+		if ex.feldFokus != f.soll {
+			t.Fatalf("%v: Feld %d, Soll %d", f.n, ex.feldFokus, f.soll)
+		}
+	}
 }

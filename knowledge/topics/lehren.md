@@ -2404,3 +2404,22 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   darunter weiter; erst ein Bild mit Höhe 1 macht den Verlust sichtbar (GF6).
 - **Ein Foto der eigenen Fernbedienung zeigt ihre eigene Fläche nicht zuverlässig.** Für die Sichtprobe auf hellem
   Grund das Foto aus einer zweiten Fernbedienung nehmen; die Fläche hält die erste.
+
+## Sitzungs-QA zu #477/#478/#476/#457/#456 (06.12.2026 früh, Sprint 15, F-1534 bis F-1547)
+- **Ein Gedächtnis im Fenster braucht einen Schlüssel aus Dokument und Schwärzstand.** Festgehaltene Farben „merkt
+  das Fenster bis zum Schließen“ — und trugen so Farbwerte einer anderen Aufnahme oder eines inzwischen geschwärzten
+  Bereichs in die Palette der Datei (F-1541, [S]). Alles, was aus dem Bild stammt, gilt nur für dieses Dokument und
+  diesen Schwärzstand.
+- **Verlaufsstand allein unterscheidet keine Aufnahmen.** Zwei frisch geöffnete Dokumente haben beide Stand 1; der
+  Vergleich braucht den Dokumentzeiger, und der Test einen Wechsel mitten im Rendern (F-1534).
+- **Eine zurückgelesene Datei ist nicht die Rechnung.** `image/gif` füllt die Farbtabelle bis zur Zweierpotenz auf;
+  wer die Palette zeigen will, reicht die berechnete durch (F-1538). Tests nur mit Zweierpotenzen sehen das nicht.
+- **„Klick, noch einmal“ verlangt, dass das Ziel an seinem Platz bleibt.** Wird nach jedem Klick neu sortiert, trifft
+  der zweite Klick eine andere Farbe; der Test muss wieder auf dieselbe Stelle klicken, nicht die Farbe neu suchen
+  (F-1539).
+- **Ein Merker mit `clear` ist bei vielen verschiedenen Werten eine lineare Suche.** Fotos, Verläufe und Schatten haben
+  Millionen Farben; Kandidaten je Zelle halten die Zuordnung genau und schnell (26,5 s → 3,4 s, F-1540).
+- **Go rundet bei der Division negative Zahlen zur Null.** Fehlerverteilung mit `(v+8)/16` wird so einseitig; symmetrisch
+  runden (F-1542).
+- **Mutantenläufe hinterließen je Lauf rund 70 MB** (119 Ordner, 8 GB). Das Werkzeug räumt jetzt selbst ab, mit
+  Präfix- und Verweisprüfung (`scripts/mutanten/raeumen.go`); Löschen per Programm statt 119 einzelner `rm`-Aufrufe.

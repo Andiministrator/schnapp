@@ -61,15 +61,17 @@ type exportAuftrag struct {
 }
 
 // optionen sind die Optionen des Schreibens: Qualität nur, wenn die Tafel JPEG zeigte.
-func (a *exportAuftrag) optionen(ohneGrenze bool) export.Optionen {
+// f ist das Format, das tatsächlich geschrieben wird (der Dateidialog kann über die Endung ein anderes wählen als die
+// Tafel): GIF bekommt immer die Palette der Tafel, PNG sie, wenn dort „Colors“ gesetzt ist (F-1544, ADR-0068 Punkt 1).
+func (a *exportAuftrag) optionen(f export.Format, ohneGrenze bool) export.Optionen {
 	o := export.Optionen{OhneGrenze: ohneGrenze}
 	if a != nil && a.v.format == export.JPG {
 		o.Qualitaet = a.v.qualitaet
 	}
-	if a != nil && a.v.format == export.GIF {
+	if a != nil && f == export.GIF {
 		o.GIF = a.v.gif.wahl()
 	}
-	if a != nil && a.v.format == export.PNG && a.v.gif.pngAn {
+	if a != nil && f == export.PNG && a.v.gif.pngAn {
 		w := a.v.gif.wahl()
 		o.PNGPalette = &w
 	}
@@ -106,15 +108,19 @@ type exportTafel struct {
 	tafelR   image.Rectangle // Fensterpixel beim letzten Zeichnen (Tests)
 
 	// GIF (ADR-0067)
-	fText     string            // Zahl der Farben im Feld
-	fNeu      bool              // der erste Tastendruck ersetzt sie
-	palette   color.Palette     // jüngste Palette (bleibt stehen, bis die nächste kommt)
-	feldFokus int               // Farbfeld mit Tastaturfokus
-	bildR     image.Rectangle   // Bild der Vorschau, Fensterpixel
-	ecke      image.Point       // Lage der Tafel im Fenster beim letzten Zeichnen
-	felderR   []image.Rectangle // Fensterpixel der Farbfelder beim letzten Zeichnen
-	paletteZ  int               // Zeiger-Ziel der Palette (Tag)
-	bildZ     int               // Zeiger-Ziel der Vorschau (Tag)
+	fText        string            // Zahl der Farben im Feld
+	fNeu         bool              // der erste Tastendruck ersetzt sie
+	palette      color.Palette     // jüngste Palette (bleibt stehen, bis die nächste kommt)
+	folge        []color.NRGBA     // deckende Farben in der Reihenfolge der Felder (ordnePalette, F-1539)
+	durchsichtig bool              // die Palette hat eine durchsichtige Farbe (erstes Feld)
+	feldJe       int               // Farbfelder je Reihe beim letzten Zeichnen (↑/↓ springen eine Reihe)
+	listenFuer   listenStand       // Aufnahme und Schwärzstand, für die feste und gestrichene Farben gelten (F-1541)
+	feldFokus    int               // Farbfeld mit Tastaturfokus
+	bildR        image.Rectangle   // Bild der Vorschau, Fensterpixel
+	ecke         image.Point       // Lage der Tafel im Fenster beim letzten Zeichnen
+	felderR      []image.Rectangle // Fensterpixel der Farbfelder beim letzten Zeichnen
+	paletteZ     int               // Zeiger-Ziel der Palette (Tag)
+	bildZ        int               // Zeiger-Ziel der Vorschau (Tag)
 }
 
 // oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.
@@ -124,6 +130,7 @@ func (t *exportTafel) oeffne(d *document.Dokument) {
 		t.gesetzt = true
 	}
 	t.fText, t.fNeu, t.palette, t.feldFokus = strconv.Itoa(t.v.gif.farben), true, nil, 0
+	t.folge, t.durchsichtig = nil, false
 	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
 	t.gen++
 	t.qText, t.qNeu = strconv.Itoa(t.v.qualitaet), true
@@ -311,6 +318,8 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 		w := v.gif.wahl()
 		opt.PNGPalette = &w
 	}
+	var pal color.Palette
+	opt.PaletteAus = &pal
 	if err := exportKodierer(d, b, v.format, &buf, opt); err != nil {
 		return exportKodiert{gen: gen, err: err}
 	}
@@ -326,17 +335,13 @@ func kodiereVorschau(gen int, d *document.Dokument, b image.Image, v exportVorga
 		}
 		if g, err := png.Decode(&buf); err == nil {
 			r.klein = verkleinertScharf(g)
-			if p, ok := g.(*image.Paletted); ok {
-				r.palette = p.Palette
-			}
 		}
+		r.palette = pal
 	case export.GIF:
 		if g, err := gif.Decode(&buf); err == nil {
 			r.klein = verkleinertScharf(g)
-			if p, ok := g.(*image.Paletted); ok {
-				r.palette = p.Palette
-			}
 		}
+		r.palette = pal // berechnet, ohne die Fülleinträge des GIF (F-1538)
 	}
 	return r
 }

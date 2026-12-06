@@ -91,7 +91,8 @@ func (e *editor) vorschauWeiter() {
 	if e.vl.ch != nil {
 		select {
 		case v := <-e.vl.ch:
-			e.vl.ch, e.vl.d = nil, nil
+			// Auch den Stand freigeben: er hält das Dokument samt Verlauf, nach einem Wechsel das verlassene (F-1534).
+			e.vl.ch, e.vl.d, e.vl.stand = nil, nil, vorschauStand{}
 			for _, t := range e.vorschauTafeln() {
 				if t.offen && t.v.nr == e.vl.nr {
 					*t.vorlage, t.v.nr = &v, 0

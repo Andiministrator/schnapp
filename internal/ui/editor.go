@@ -1528,9 +1528,8 @@ func (e *editor) exportFertig(r exportErgebnis) {
 		}
 	}
 	// Mit Tafel: deren Abzug und Bild (Sitzungs-Kritik B-2), Qualität nur, wenn sie JPEG zeigte (B-5).
-	opt := auftrag.optionen(e.ohneGrenze)
 	schreibeDok := func(d *document.Dokument, f export.Format, w io.Writer) error {
-		return export.SchreibeMit(d, f, w, opt)
+		return export.SchreibeMit(d, f, w, auftrag.optionen(f, e.ohneGrenze))
 	}
 	if auftrag != nil {
 		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {
@@ -1538,7 +1537,7 @@ func (e *editor) exportFertig(r exportErgebnis) {
 			if f == export.SVG {
 				b = nil
 			}
-			return export.Kodiere(auftrag.d, b, f, w, opt)
+			return export.Kodiere(auftrag.d, b, f, w, auftrag.optionen(f, e.ohneGrenze))
 		}
 	}
 	schreibe := export.SchreibeAtomar

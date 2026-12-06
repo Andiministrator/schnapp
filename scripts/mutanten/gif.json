@@ -66,7 +66,7 @@
     "name": "GF10 GIF-Wahl nicht in die Datei",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tif a != nil && a.v.format == export.GIF {\n\t\to.GIF = a.v.gif.wahl()\n\t}",
+    "alt": "\tif a != nil && f == export.GIF {\n\t\to.GIF = a.v.gif.wahl()\n\t}",
     "neu": ""
   },
   {
@@ -159,5 +159,82 @@
     "paket": "./internal/ui",
     "alt": "\t\topt.PNGPalette = &w\n",
     "neu": "\t\topt.PNGPalette, _ = nil, w\n"
+  },
+  {
+    "name": "GF24 Palette nicht aus der Berechnung",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\topt.PaletteAus = &pal\n",
+    "neu": "\t_ = &pal\n"
+  },
+  {
+    "name": "GF25 Farbfelder ohne feste Plätze",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif drin[c] && !benutzt[c] {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "GF26 Listen gelten über Wechsel und Schwärzen",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.v.gif.fest, t.v.gif.weg, t.listenFuer = nil, nil, st",
+    "neu": "\t\tt.listenFuer = st"
+  },
+  {
+    "name": "GF27 zu wenige Kandidaten je Zelle",
+    "datei": "internal/palette/reduziere.go",
+    "paket": "./internal/palette",
+    "alt": "\t\tif nah[i] <= fern {",
+    "neu": "\t\tif nah[i]*2 <= fern {"
+  },
+  {
+    "name": "GF28 Fehler unsymmetrisch gerundet",
+    "datei": "internal/palette/reduziere.go",
+    "paket": "./internal/palette",
+    "alt": "\t\treturn -((-v + 8) / 16)",
+    "neu": "\t\treturn (v + 8) / 16"
+  },
+  {
+    "name": "GF29 nur durchsichtig bleibt übrig",
+    "datei": "internal/palette/palette.go",
+    "paket": "./internal/palette",
+    "alt": "\tif !hatDeckende(pal) {",
+    "neu": "\tif len(pal) == 0 {"
+  },
+  {
+    "name": "GF30 Optionen nach der Tafel statt nach der Datei",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif a != nil && f == export.GIF {",
+    "neu": "\tif a != nil && a.v.format == export.GIF {"
+  },
+  {
+    "name": "GF31 ungültige Zahl schaltet die Palette an",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.v.format == export.PNG && t.fGueltig() {",
+    "neu": "\tif t.v.format == export.PNG {"
+  },
+  {
+    "name": "GF32 Pfeil nach oben nur ein Feld",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "key.NameUpArrow: -max(1, t.feldJe)",
+    "neu": "key.NameUpArrow: -1"
+  },
+  {
+    "name": "GF33 zweiter Klick schaltet nicht",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tt.pngPalette(!t.v.gif.pngAn)\n",
+    "neu": ""
+  },
+  {
+    "name": "GF34 Rücktaste bei All leert",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif t.v.format == export.PNG && !t.v.gif.pngAn { // „All“ hat nichts zu löschen (F-1544)\n\t\t\t\treturn true\n\t\t\t}\n",
+    "neu": ""
   }
 ]

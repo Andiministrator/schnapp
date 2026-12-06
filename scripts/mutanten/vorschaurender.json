@@ -59,7 +59,21 @@
     "name": "VR9 Ergebnis wird nie abgeholt",
     "datei": "internal/ui/vorschaurender.go",
     "paket": "./internal/ui",
-    "alt": "\t\tcase v := <-e.vl.ch:\n\t\t\te.vl.ch, e.vl.d = nil, nil",
-    "neu": "\t\tcase v := <-e.vl.ch:\n\t\t\te.vl.d = nil"
+    "alt": "\t\tcase v := <-e.vl.ch:\n\t\t\t// Auch den Stand freigeben: er hält das Dokument samt Verlauf, nach einem Wechsel das verlassene (F-1534).\n\t\t\te.vl.ch, e.vl.d, e.vl.stand = nil, nil, vorschauStand{}",
+    "neu": "\t\tcase v := <-e.vl.ch:\n\t\t\te.vl.d, e.vl.stand = nil, vorschauStand{}"
+  },
+  {
+    "name": "VR10 Anhängen nur nach dem Stand, nicht nach dem Dokument",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.vl.ch != nil && e.vl.stand == s {",
+    "neu": "\tif e.vl.ch != nil && e.vl.stand.stand == s.stand {"
+  },
+  {
+    "name": "VR11 Stand nach dem Rendern nicht freigegeben",
+    "datei": "internal/ui/vorschaurender.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\te.vl.ch, e.vl.d, e.vl.stand = nil, nil, vorschauStand{}",
+    "neu": "\t\t\te.vl.ch, e.vl.d = nil, nil"
   }
 ]

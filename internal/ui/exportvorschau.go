@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"strconv"
 
 	"gioui.org/f32"
 	"gioui.org/io/event"
@@ -56,6 +57,11 @@ func (e *editor) exportTafelOeffnen(gtx layout.Context) {
 	t := &e.ex
 	t.oeffne(d)
 	t.vv = vv
+	// Festgehaltene und gestrichene Farben gelten für eine Aufnahme bis zur nächsten Schwärzung: Sonst trügen sie Farben
+	// einer anderen Aufnahme oder eines inzwischen geschwärzten Bereichs in die Palette der Datei (F-1541, [S]-Anteil).
+	if st := (listenStand{dok: e.s.D, schwaerz: e.s.D.SchwaerzStand()}); t.listenFuer != st {
+		t.v.gif.fest, t.v.gif.weg, t.listenFuer = nil, nil, st
+	}
 	e.hilfeOffen = false
 	gtx.Execute(key.FocusCmd{Tag: t})
 }
@@ -75,6 +81,7 @@ func (e *editor) exportTafelArbeit() {
 				t.kodiert = &k
 				if k.palette != nil {
 					t.palette = k.palette
+					t.ordnePalette(k.palette)
 				}
 				if k.err != nil {
 					diagnoseEditor("Exportvorschau: %v", k.err)
@@ -128,7 +135,8 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 func (e *editor) exportFilter() []event.Filter {
 	f := []event.Filter{key.FocusFilter{Target: &e.ex}}
 	for _, n := range []key.Name{key.NameEscape, key.NameReturn, key.NameEnter, key.NameSpace, key.NameTab,
-		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward} {
+		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward,
+		key.NameHome, key.NameEnd} {
 		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
 	}
 	return f
@@ -167,6 +175,10 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 		t.fokusAuf(ezQualitaet)
 	}
 	if t.knopf[ezFarben].Clicked(gtx) {
+		if t.ziel == ezFarben && t.v.format == export.PNG { // zweiter Klick bei PNG: alle Farben ↔ Palette (F-1544)
+			t.pngPalette(!t.v.gif.pngAn)
+			t.fText = strconv.Itoa(t.v.gif.farben)
+		}
 		t.fokusAuf(ezFarben)
 	}
 	if t.knopf[ezDither].Clicked(gtx) {
@@ -287,7 +299,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 		}
 		if t.ziel == z {
 			ring(r)
-			if z == ezQualitaet && !t.qNeu {
+			if (z == ezQualitaet && !t.qNeu) || (z == ezFarben && !t.fNeu) {
 				cx := r.Min.X + dp(10) + s.groesse.X + dp(1)
 				paint.FillShape(gtx.Ops, farbeText, clip.Rect(image.Rect(cx, y+dp(6), cx+dp(1), y+zeile-dp(6))).Op())
 			}

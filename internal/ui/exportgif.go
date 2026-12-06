@@ -14,10 +14,17 @@ import (
 
 	"gioui.org/io/key"
 
+	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/palette"
 )
+
+// listenStand ist die Aufnahme (Dokument des Fensters) und ihr Schwärzstand, für die feste und gestrichene Farben gelten.
+type listenStand struct {
+	dok      *document.Dokument
+	schwaerz uint64
+}
 
 // gifVorgabe ist die Wahl für GIF; das Fenster merkt sie wie die Qualität des JPEG.
 type gifVorgabe struct {
@@ -54,25 +61,71 @@ type gifFeld struct {
 	durch   bool // die durchsichtige Farbe: nicht wählbar
 }
 
-// gifFelder sind die Felder in Reihenfolge: Palette (durchsichtige zuerst, wie sie kommt), dann gestrichene.
+// gifFelder sind die Felder in der Reihenfolge der Plätze (t.folge): die durchsichtige Farbe zuerst, dann jede Farbe
+// an ihrem Platz. Festgehaltene und gestrichene Farben stehen immer da, auch wenn die Palette sie nicht (mehr) trägt.
 func (t *exportTafel) gifFelder() []gifFeld {
 	var f []gifFeld
-	for _, c := range t.palette {
-		n := color.NRGBAModel.Convert(c).(color.NRGBA)
-		if n.A == 0 {
-			f = append(f, gifFeld{farbe: n, durch: true})
-			continue
-		}
-		z := feldFrei
-		if slices.Contains(t.v.gif.fest, n) {
-			z = feldFest
-		}
-		f = append(f, gifFeld{farbe: n, zustand: z})
+	if t.durchsichtig {
+		f = append(f, gifFeld{durch: true})
 	}
-	for _, w := range t.v.gif.weg {
-		f = append(f, gifFeld{farbe: w, zustand: feldWeg})
+	for _, c := range t.folge {
+		z := feldFrei
+		switch {
+		case slices.Contains(t.v.gif.fest, c):
+			z = feldFest
+		case slices.Contains(t.v.gif.weg, c):
+			z = feldWeg
+		}
+		f = append(f, gifFeld{farbe: c, zustand: z})
 	}
 	return f
+}
+
+// ordnePalette übernimmt eine neue Palette in die Plätze der Felder (F-1539): Eine Farbe, die bleibt, behält ihren
+// Platz — vor allem die eben festgehaltene oder gestrichene, so trifft der nächste Klick an derselben Stelle dieselbe
+// Farbe. Neue Farben füllen frei gewordene Plätze, der Rest kommt hinten dazu.
+func (t *exportTafel) ordnePalette(p color.Palette) {
+	t.durchsichtig = false
+	var neu []color.NRGBA
+	drin := map[color.NRGBA]bool{}
+	nimm := func(c color.NRGBA) {
+		if !drin[c] {
+			drin[c] = true
+			neu = append(neu, c)
+		}
+	}
+	for _, c := range p {
+		n := color.NRGBAModel.Convert(c).(color.NRGBA)
+		if n.A == 0 {
+			t.durchsichtig = true
+			continue
+		}
+		nimm(n)
+	}
+	for _, c := range t.v.gif.fest {
+		nimm(c)
+	}
+	for _, c := range t.v.gif.weg {
+		nimm(c)
+	}
+	benutzt := map[color.NRGBA]bool{}
+	folge := make([]color.NRGBA, len(t.folge))
+	frei := make([]bool, len(t.folge))
+	for i, c := range t.folge {
+		if drin[c] && !benutzt[c] {
+			folge[i], benutzt[c] = c, true
+		} else {
+			frei[i] = true
+		}
+	}
+	rest := slices.DeleteFunc(neu, func(c color.NRGBA) bool { return benutzt[c] })
+	for i := range folge {
+		if frei[i] && len(rest) > 0 {
+			folge[i], frei[i], rest = rest[0], false, rest[1:]
+		}
+	}
+	// Frei gebliebene Plätze (Nullwert, durchsichtig, nie in drin) entfallen; die übrigen neuen Farben kommen hinten dazu.
+	t.folge = append(slices.DeleteFunc(folge, func(c color.NRGBA) bool { return !drin[c] }), rest...)
 }
 
 // schalteFeld schaltet das Feld i reihum: frei → fest → gestrichen → frei (ADR-0067 Punkt 4).
@@ -111,6 +164,9 @@ func (t *exportTafel) halteFarbe(c color.NRGBA) {
 	g.weg = slices.DeleteFunc(g.weg, func(x color.NRGBA) bool { return x == c })
 	if !slices.Contains(g.fest, c) && len(g.fest) < palette.MaxListe {
 		g.fest = append(g.fest, c)
+	}
+	if !slices.Contains(t.folge, c) {
+		t.folge = append(t.folge, c)
 	}
 	t.geaendert()
 }
@@ -195,6 +251,9 @@ func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 			t.fNeu = true
 			return true
 		case key.NameDeleteBackward:
+			if t.v.format == export.PNG && !t.v.gif.pngAn { // „All“ hat nichts zu löschen (F-1544)
+				return true
+			}
 			s := t.fText
 			if t.fNeu {
 				s, t.fNeu = "", false
@@ -214,11 +273,10 @@ func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 	case ezPalette:
 		f := t.gifFelder()
 		switch n {
-		case key.NameLeftArrow, key.NameUpArrow:
-			t.feldFokus = max(0, min(len(f)-1, t.feldFokus-1))
-			return true
-		case key.NameRightArrow, key.NameDownArrow:
-			t.feldFokus = max(0, min(len(f)-1, t.feldFokus+1))
+		case key.NameLeftArrow, key.NameRightArrow, key.NameUpArrow, key.NameDownArrow, key.NameHome, key.NameEnd:
+			d := map[key.Name]int{key.NameLeftArrow: -1, key.NameRightArrow: 1, key.NameUpArrow: -max(1, t.feldJe),
+				key.NameDownArrow: max(1, t.feldJe), key.NameHome: -len(f), key.NameEnd: len(f)}[n]
+			t.feldFokus = max(0, min(len(f)-1, t.feldFokus+d)) // ↑/↓ eine Reihe, Pos1/Ende an die Enden (F-1544)
 			return true
 		case key.NameSpace:
 			t.schalteFeld(t.feldFokus)
@@ -244,7 +302,7 @@ func (t *exportTafel) tippeFarben(s string) {
 		return
 	}
 	t.setzeFarben(alt + s)
-	if t.v.format == export.PNG {
+	if t.v.format == export.PNG && t.fGueltig() { // erst eine gültige Zahl schaltet die Palette an (F-1544)
 		t.pngPalette(true)
 	}
 }

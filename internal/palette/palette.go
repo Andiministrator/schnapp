@@ -101,7 +101,7 @@ func Berechne(b image.Image, w Wahl) color.Palette {
 		}
 		pal = append(pal, c.nrgba())
 	}
-	if len(pal) == 0 { // alles gestrichen: eine Farbe muss bleiben
+	if !hatDeckende(pal) { // alles gestrichen: eine deckende Farbe muss bleiben, sonst würde alles durchsichtig (F-1542)
 		pal = append(pal, color.NRGBA{A: 255})
 	}
 	return pal
@@ -184,7 +184,8 @@ func medianCut(proben []rgb, n int) []rgb {
 				continue
 			}
 			kanal, w := k.spanne()
-			// Gewicht: Spannweite mal Zahl der Pixel (große, bunte Kästen zuerst; die Zahl begrenzt gegen Überlauf).
+			// Gewicht: Spannweite mal Zahl der Pixel, die Zahl bei 2¹⁶ gekappt: Über dieser Größe entscheidet nur noch die
+			// Spannweite (große Kästen sind dann gleich wichtig, F-1546).
 			if g := w * min(len(k.p), 1<<16); w > 0 && g > bestWeite {
 				best, bestWeite, bestKanal = i, g, kanal
 			}
@@ -236,4 +237,14 @@ func vergleiche(a, b rgb) int {
 		}
 	}
 	return 0
+}
+
+// hatDeckende meldet, ob die Palette eine deckende Farbe hat.
+func hatDeckende(p color.Palette) bool {
+	for _, c := range p {
+		if _, _, _, a := c.RGBA(); a != 0 {
+			return true
+		}
+	}
+	return false
 }

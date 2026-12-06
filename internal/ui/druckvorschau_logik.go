@@ -123,20 +123,6 @@ func druckSeiteMit(w portal.Druckwahl, v druckVorgabe, bild image.Point, faktor 
 	return pdf.Seite{Breite: b, Hoehe: h, Rand: rand, DPI: dpi}
 }
 
-// druckSeite ist die Seite ohne Tafel (bisheriges Verhalten, ADR-0057 Punkt 3): ohne Papier A4 nach dem Bild mit
-// 10 mm Rand, sonst der Rand des Dialogs.
-func druckSeite(w portal.Druckwahl, bildQuer bool, faktor float64) pdf.Seite {
-	v := druckVorgabe{papier: papierA4}
-	if w.BreiteMM <= 0 || w.HoeheMM <= 0 {
-		v.randMM = druckRandVorgabe
-	}
-	bild := image.Pt(1, 2)
-	if bildQuer {
-		bild = image.Pt(2, 1)
-	}
-	return druckSeiteMit(w, v, bild, faktor)
-}
-
 // Ziele der Drucktafel (Tab-Folge).
 const (
 	dzPapier = iota
@@ -174,7 +160,6 @@ type druckTafel struct {
 	kreuz    widget.Clickable
 
 	d       *document.Dokument        // Abzug beim Öffnen
-	gr      image.Point               // Größe des gedruckten Bilds (Effektgröße, für Automatic)
 	faktor  float64                   // druckFaktor
 	vorlage *druckVorschau            // fertig gerendert, sonst nil
 	vv      tafelVorschau             // wartet auf das Rendern des Fensters (editor.vl)
@@ -190,7 +175,7 @@ func (t *druckTafel) oeffne(d *document.Dokument, getenv func(string) string) {
 		t.gesetzt = true
 	}
 	t.offen, t.ziel, t.d, t.vorlage = true, dzDrucken, d, nil
-	t.gr, t.faktor = d.AusgabeGroesse(), druckFaktor(d) // eine Größe für Automatic überall (Sitzungs-Kritik B-3)
+	t.faktor = druckFaktor(d) // Automatic richtet sich überall nach bildPx (Ausgabegröße, Sitzungs-Kritik B-3)
 	t.randText, t.randNeu = strconv.Itoa(t.v.randMM), true
 }
 
@@ -212,7 +197,7 @@ func (t *druckTafel) bildPx() image.Point {
 	if t.d != nil {
 		return t.d.AusgabeGroesse()
 	}
-	return t.gr
+	return image.Point{}
 }
 
 // seite ist die Seite, die die Tafel zeigt (ohne Antwort des Dialogs).

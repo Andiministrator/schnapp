@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"image/png"
 	"math"
 	"os"
@@ -364,3 +365,21 @@ func TestDrucktafelRandBildlage(t *testing.T) {
 
 // pdfZahl schreibt eine Zahl wie der PDF-Schreiber (vier Nachkommastellen, ohne Nullen am Ende).
 func pdfZahl(v float64) string { return strconv.FormatFloat(math.Round(v*1e4)/1e4, 'f', -1, 64) }
+
+// K-7 (ADR-0060), BE62: Vor dem Rendern richtet sich Automatic nach der Ausgabegröße mit Bildeffekten — eine hohe
+// Ansicht mit langem Schatten nach rechts gilt als quer.
+func TestDrucktafelAutomaticVorDemRendern(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 90, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeBildeffekte(document.Bildeffekte{Schatten: document.Schatten{An: true, Winkel: 180, Laenge: 30,
+		Farbe: color.NRGBA{A: 255}}}); err != nil {
+		t.Fatal(err)
+	}
+	var dt druckTafel
+	dt.oeffne(d, func(string) string { return "" })
+	if g := dt.bildPx(); g != d.AusgabeGroesse() || !dt.v.quer(g) {
+		t.Errorf("vor dem Rendern %v, quer %v", g, dt.v.quer(g))
+	}
+}

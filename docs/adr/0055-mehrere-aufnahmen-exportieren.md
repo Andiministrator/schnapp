@@ -77,3 +77,6 @@ der Ansicht) mit Schlagworten versehen. Offen aus Karte #373 ist Teil b: **expor
   `scripts/mutanten/export-mehrere.json` und OR1–OR3 in `oeffnen.json`.
 - Echtprobe mit dem KDE-Portal (Ordnerwahl, Auswahl „Format“) gehört auf die Liste der Echtproben am Sprintende (Karte
   #309); im virtuellen KWin gibt es kein Portal.
+
+## Nachtrag 1 (06.12.2026, Sitzungs-QA, F-1547)
+Die Auswahl „Format“ im Ordnerdialog kennt seit ADR-0067 auch „gif“ (256 Farben, Median-Cut, ohne Dithering).

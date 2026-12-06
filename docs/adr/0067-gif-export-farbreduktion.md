@@ -49,3 +49,26 @@ nächsten Farbe in `color.Palette.Index` ist linear; für ein 4K-Bild mit 256 Fa
   je Zeile.
 - Die Farbfelder sind auch per Tastatur erreichbar (Tab auf die Palette, Pfeile wählen, Leertaste schaltet).
 - Halbdurchsichtige Kanten (Schatten, Kantenglättung auf durchsichtigem Grund) werden hart; das ist die Grenze von GIF.
+
+## Nachtrag 1 (06.12.2026, Sitzungs-Kritik sk2-b, F-1538 bis F-1546)
+1. **Palette aus der Berechnung (F-1538):** Die Tafel zeigt die Palette, die `palette.Berechne` liefert
+   (`export.Optionen.PaletteAus`), nicht die Farbtabelle des wieder gelesenen GIF — `image/gif` füllt sie bis zur
+   nächsten Zweierpotenz mit Schwarz auf.
+2. **Feste Plätze (F-1539, präzisiert Punkt 4):** Jede Farbe behält ihren Platz unter den Feldern, solange sie in der
+   Palette, festgehalten oder gestrichen ist; neue Farben füllen frei gewordene Plätze (`ordnePalette`). So trifft
+   „Klick, noch einmal, ein drittes Mal“ an derselben Stelle dieselbe Farbe. Festgehaltene Farben stehen immer als Feld
+   da, auch wenn die Zahl der Farben sie nicht mehr fasst.
+3. **Festhalten und Streichen je Aufnahme (F-1541, ändert Punkt 4 „merkt das Fenster“):** Die Listen gelten für das
+   Dokument und seinen Schwärzstand, für die sie entstanden; der Wechsel der Aufnahme oder eine neue Schwärzung leert
+   sie beim nächsten Öffnen der Tafel (`listenStand`). Zahl der Farben und Dithering merkt das Fenster weiter. Sonst
+   trügen Farbwerte einer anderen Aufnahme oder eines inzwischen geschwärzten Bereichs in die Palette der Datei
+   (Kernprinzipien 2 und 3).
+4. **Zuordnung (F-1540, F-1542, ersetzt den Merker und die 6-Bit-Tabelle aus Punkt 2):** Je Zelle von 4×4×4 Farbstufen
+   werden einmal die Farben bestimmt, die für irgendeine Farbe der Zelle die nächste sein können; jede Farbe sucht nur
+   unter ihnen, genau, mit und ohne Dithering. Fehler werden symmetrisch gerundet. Bleibt nach dem Streichen keine
+   deckende Farbe, kommt Schwarz dazu (sonst würde alles durchsichtig). Gemessen: 32768×2100 mit zufälligen Farben
+   rund 3,4 s ohne und 4,5 s mit Dithering (vorher 26,5 s ohne), 4K rund 2,6 s.
+5. **Kein Fortschritt aus der Vorschau (F-1545):** Das Kodieren meldet keinen Fortschritt des Speicherns.
+6. **Tastatur (F-1544):** ↑/↓ springen eine Reihe der Farbfelder, Pos1/Ende an die Enden. Bei PNG schaltet ein zweiter
+   Klick auf „Colors“ zwischen allen Farben und der Palette; erst eine gültige Zahl schaltet die Palette an.
+7. **Offen (F-1543):** In niedrigen Fenstern fallen Farbfelder und Angaben aus der Tafel (sie rollt nicht).

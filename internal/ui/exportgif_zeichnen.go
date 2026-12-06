@@ -52,6 +52,7 @@ func (e *editor) zeichneGifFelder(gtx layout.Context, r image.Rectangle, ecke im
 	t.felderR = t.felderR[:0]
 	seite, schritt := gtx.Dp(gifFeldDp), gtx.Dp(gifFeldDp+gifFeldLuecke)
 	je := max(1, (r.Dx()+gtx.Dp(gifFeldLuecke))/schritt)
+	t.feldJe = je
 	for i, f := range felder {
 		p := r.Min.Add(image.Pt((i%je)*schritt, (i/je)*schritt))
 		q := image.Rectangle{Min: p, Max: p.Add(image.Pt(seite, seite))}

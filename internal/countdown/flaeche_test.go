@@ -5,6 +5,7 @@ package countdown
 import (
 	"errors"
 	"image"
+	"math"
 	"net"
 	"os"
 	"sync"
@@ -185,10 +186,10 @@ func (n *nachbau) lauf() {
 			n.puffer[id] = [2]uint32{b, h}
 		case art == "wl_seat" && e.Op == opSeatGetPointer:
 			n.zeiger = l.U32()
-		case art == "wp_cursor_shape_manager_v1" && e.Op == opFormManagerGetPointer:
+		case art == "wp_cursor_shape_manager_v1" && e.Op == 1: // get_pointer (Literal: prüft die Konstante, F-1536)
 			n.formGeraet, n.formZeiger = l.U32(), l.U32()
 			n.gebunden[n.formGeraet] = "wp_cursor_shape_device_v1"
-		case art == "wp_cursor_shape_device_v1" && e.Op == opFormGeraetSetShape:
+		case art == "wp_cursor_shape_device_v1" && e.Op == 1: // set_shape
 			n.formen = append(n.formen, [2]uint32{l.U32(), l.U32()})
 		}
 		n.mu.Unlock()
@@ -599,7 +600,7 @@ func TestZeigerFormUeberPlakette(t *testing.T) {
 		formen := append([][2]uint32(nil), n.formen...)
 		n.mu.Unlock()
 		if len(formen) > 0 {
-			if formen[0] != [2]uint32{77, formZeiger} {
+			if formen[0] != [2]uint32{77, 4} { // shape.pointer = 4 (cursor-shape-v1)
 				t.Errorf("set_shape %v, Soll Serial 77, Hand", formen[0])
 			}
 			break
@@ -654,5 +655,22 @@ func TestReduziertHoltAusgelassenesBildNach(t *testing.T) {
 	n.mu.Unlock()
 	if gross != 3 {
 		t.Errorf("%d Bilder der Plakette, Soll 3 (3, 2 und die nachgeholte 1)", gross)
+	}
+}
+
+// F-1536 (Kritik sk2-a A-6): Bei gebrochener Skala rechnet Lage in logischen Pixeln; die Plakette steht neben einem
+// kleinen Bereich und berührt ihn nicht.
+func TestLageNebenGebrocheneSkala(t *testing.T) {
+	for _, s := range []float64{1.25, 1.5} {
+		aus := image.Pt(int(1920/s), int(1080/s)) // 1920×1080 physisch
+		b := image.Rect(900, 400, 1000, 480)      // physisch
+		l := Lage(b, s, aus)
+		lb := image.Rect(int(900/s), int(400/s), int(math.Ceil(1000/s)), int(math.Ceil(480/s)))
+		if l.Plakette.Overlaps(lb.Inset(-RahmenDp)) || !l.Plakette.In(image.Rectangle{Max: aus}) {
+			t.Errorf("Skala %v: Plakette %v, Bereich %v", s, l.Plakette, lb)
+		}
+		if l.Plakette.Dx() != PlaketteDp || l.Plakette.Min.Y != lb.Max.Y+RahmenDp+NebenDp {
+			t.Errorf("Skala %v: Plakette %v nicht 16 dp unter dem Rahmen von %v", s, l.Plakette, lb)
+		}
 	}
 }
