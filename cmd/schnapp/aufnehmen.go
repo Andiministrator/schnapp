@@ -67,6 +67,8 @@ type anschluesse struct {
 	nachMinimieren func()
 	// klang spielt das Auslösegeräusch (ADR-0066); nil = still (Tests).
 	klang func(fehler io.Writer)
+	// wecke hält die Audioausgabe wach, bis die zurückgegebene Funktion läuft (ADR-0066 Nachtrag 4); nil: nie.
+	wecke func(fehler io.Writer) func()
 }
 
 // ohneKlang schaltet das Auslösegeräusch ab (Probe-Build, klang_probe.go).
@@ -82,6 +84,14 @@ func echteAnschluesse() anschluesse {
 			}
 			p, err := sound.Spiele() // kehrt sofort zurück, das Programm läuft abgelöst (ADR-0066 Punkt 3)
 			diagnose(fehler, "Auslösegeräusch: %q %v", p, err)
+		},
+		wecke: func(fehler io.Writer) func() {
+			if ohneKlang {
+				return func() {}
+			}
+			stopp, p := sound.Wecke() // stiller Strom bis stopp, höchstens sound.WeckDauer (ADR-0066 Nachtrag 4)
+			diagnose(fehler, "Audioausgabe wecken: %q", p)
+			return stopp
 		},
 		monitore: ui.Monitore,
 		overlay:  ui.OverlayMit,
@@ -354,14 +364,25 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	diagnose(fehler, "Aufnahme aller Monitore: %v", time.Since(start).Round(time.Millisecond))
 	start = time.Now()
-	// Ohne Countdown spielt das Auslösegeräusch beim Auslösen, also jetzt, da die Monitore eingefroren sind — vor dem
-	// Overlay, wie bei Spectacle und Kameras, auch wenn danach abgebrochen wird (ADR-0066 Nachtrag 4, Entscheidung Andi
-	// 06.12.2026; ersetzt Nachtrag 3 Punkt 2: dort klang es erst, als die Auswahl feststand, und kam hinter dem Editor).
-	if klingt(t, an) && !nachWahl {
-		an.klang(fehler)
-		t.Klang = false // speichere spielt es nicht noch einmal
+	// Die Audioausgabe schläft oft und braucht beim ersten Ton bis zu einer Sekunde: Schon jetzt wecken, damit das
+	// Geräusch beim Loslassen sofort klingt; der stille Strom endet mit dem Aufruf (ADR-0066 Nachtrag 4).
+	if klingt(t, an) && an.wecke != nil {
+		defer an.wecke(fehler)()
 	}
-	e, err := an.overlay(bilder, modus, nil)
+	// Ohne Countdown spielt das Auslösegeräusch, sobald die Auswahl feststeht (Maustaste losgelassen), nicht erst nach
+	// dem Schließen der Overlay-Fenster (ADR-0066 Nachtrag 3). Nur zu einer gültigen Auswahl (F-1563): eine verworfene
+	// klickt nicht. Mit Countdown klingt es zur eigentlichen Aufnahme danach.
+	var beiErgebnis func(ui.OverlayErgebnis)
+	if klingt(t, an) && !nachWahl {
+		beiErgebnis = func(e ui.OverlayErgebnis) {
+			if !auswahlGueltig(e, pixel) {
+				return
+			}
+			an.klang(fehler)
+			t.Klang = false // speichere spielt es nicht noch einmal
+		}
+	}
+	e, err := an.overlay(bilder, modus, beiErgebnis)
 	diagnose(fehler, "Overlay bis Ergebnis und Fenster zu: %v", time.Since(start).Round(time.Millisecond))
 	if errors.Is(err, ui.ErrAbgebrochen) {
 		return exitAbgebrochen, nil

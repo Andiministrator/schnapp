@@ -80,8 +80,15 @@
     "name": "KL13 Countdown nach der Wahl übergangen (F-1562)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif klingt(t, an) && !nachWahl {\n\t\tan.klang(fehler)",
-    "neu": "\tif klingt(t, an) {\n\t\tan.klang(fehler)"
+    "alt": "\tif klingt(t, an) && !nachWahl {\n\t\tbeiErgebnis = func",
+    "neu": "\tif klingt(t, an) {\n\t\tbeiErgebnis = func"
+  },
+  {
+    "name": "KL14 Geräusch zu verworfener Auswahl (F-1563)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tif !auswahlGueltig(e, pixel) {\n\t\t\t\treturn\n\t\t\t}\n\t\t\tan.klang(fehler)",
+    "neu": "\t\t\tan.klang(fehler)"
   },
   {
     "name": "KL15 Rückruf auch bei Esc (F-1562)",
@@ -94,8 +101,8 @@
     "name": "KL16 Geräusch doppelt (t.Klang bleibt)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tt.Klang = false // speichere spielt es nicht noch einmal\n",
-    "neu": ""
+    "alt": "\t\t\tt.Klang = false // speichere spielt es nicht noch einmal\n",
+    "neu": "\n"
   },
   {
     "name": "KL17 Probe-Build nicht still (F-1580)",
@@ -104,5 +111,61 @@
     "tags": "probe",
     "alt": "func init() { ohneKlang = true }",
     "neu": "func init() { ohneKlang = false }"
+  },
+  {
+    "name": "KL18 kein paplay-Rückfall beim Wecken",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\t{\"paplay\", []string{\"--raw\", \"--rate=48000\", \"--channels=2\", \"--format=s16le\"}},\n",
+    "neu": ""
+  },
+  {
+    "name": "KL19 Stopp beendet den Weckstrom nicht",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tcase <-fertig:\n\t\t\treturn\n",
+    "neu": "\t\tcase <-fertig:\n"
+  },
+  {
+    "name": "KL20 Weckstrom ohne Zeitgrenze",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tcase <-ende:\n\t\t\treturn\n",
+    "neu": "\t\tcase <-ende:\n"
+  },
+  {
+    "name": "KL21 Leitung bleibt offen",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\tdefer ein.Close()\n",
+    "neu": ""
+  },
+  {
+    "name": "KL22 Schreibfehler übergangen",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\t\tif _, err := ein.Write(stille); err != nil {\n\t\t\treturn\n\t\t}\n",
+    "neu": "\t\t_, _ = ein.Write(stille)\n"
+  },
+  {
+    "name": "KL23 Kind erbt WAYLAND_SOCKET",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\tc.Dir = \"/\"\n\tc.Env = ohneWaylandSocket(os.Environ())\n\tein, err := c.StdinPipe()",
+    "neu": "\tc.Dir = \"/\"\n\tc.Env = os.Environ()\n\tein, err := c.StdinPipe()"
+  },
+  {
+    "name": "KL24 Audioausgabe nicht geweckt",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif klingt(t, an) && an.wecke != nil {\n\t\tdefer an.wecke(fehler)()\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "KL25 Weckstrom endet vor dem Overlay",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif klingt(t, an) && an.wecke != nil {\n\t\tdefer an.wecke(fehler)()\n\t}\n",
+    "neu": "\tif klingt(t, an) && an.wecke != nil {\n\t\tan.wecke(fehler)()\n\t}\n"
   }
 ]

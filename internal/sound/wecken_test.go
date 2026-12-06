@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package sound
+
+import (
+	"bytes"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+// leitung ist eine Attrappe der Eingabe-Leitung: zählt Bytes, merkt Nullen und das Schließen.
+type leitung struct {
+	mu          sync.Mutex
+	n           int
+	nurNullen   bool
+	zu          bool
+	nachBytes   int // ab so vielen Bytes scheitert Write (Programm liest nicht mehr); 0 = nie
+	geschrieben chan struct{}
+}
+
+func (l *leitung) Write(b []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.nachBytes > 0 && l.n >= l.nachBytes {
+		return 0, io.ErrClosedPipe
+	}
+	if bytes.ContainsFunc(b, func(r rune) bool { return r != 0 }) {
+		l.nurNullen = false
+	}
+	l.n += len(b)
+	select {
+	case l.geschrieben <- struct{}{}:
+	default:
+	}
+	time.Sleep(time.Millisecond) // wie eine Leitung, die auf das Abspielen wartet
+	return len(b), nil
+}
+
+func (l *leitung) Close() error {
+	l.mu.Lock()
+	l.zu = true
+	l.mu.Unlock()
+	return nil
+}
+
+// mitWeckNaehten: programme sind vorhanden, startFehler je Name; gestartet sammelt Aufrufe. Der Hintergrund läuft
+// wirklich nebenläufig; fertig meldet sein Ende.
+func mitWeckNaehten(t *testing.T, programme []string, startFehler map[string]error) (*[][]string, *leitung, chan struct{}) {
+	t.Helper()
+	altS, altE, altH, altF := suche, starteMitEingabe, imHintergrund, weckFrist
+	t.Cleanup(func() { suche, starteMitEingabe, imHintergrund, weckFrist = altS, altE, altH, altF })
+	gestartet := new([][]string)
+	l := &leitung{nurNullen: true, geschrieben: make(chan struct{}, 1)}
+	fertig := make(chan struct{})
+	suche = func(n string) (string, error) {
+		if slices.Contains(programme, n) {
+			return "/bin/" + n, nil
+		}
+		return "", errors.New("fehlt")
+	}
+	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, error) {
+		*gestartet = append(*gestartet, append([]string{p}, a...))
+		for name, err := range startFehler {
+			if p == "/bin/"+name {
+				return nil, nil, err
+			}
+		}
+		return l, func() error { return nil }, nil
+	}
+	imHintergrund = func(f func()) { go func() { f(); close(fertig) }() }
+	return gestartet, l, fertig
+}
+
+func warteAuf(t *testing.T, c <-chan struct{}, was string) {
+	t.Helper()
+	select {
+	case <-c:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("%s kam nicht binnen 5 s", was)
+	}
+}
+
+// pw-play zuerst, mit Rohdaten von der Standardeingabe; es kommen nur Nullen an; Stopp schließt die Leitung, mehrfach
+// rufbar.
+func TestWeckePwPlay(t *testing.T) {
+	gestartet, l, fertig := mitWeckNaehten(t, []string{"pw-play", "paplay"}, nil)
+	stopp, p := Wecke()
+	if p != "/bin/pw-play" {
+		t.Errorf("Programm %q", p)
+	}
+	want := []string{"/bin/pw-play", "--raw", "--rate", "48000", "--channels", "2", "--format", "s16", "-"}
+	if len(*gestartet) != 1 || !slices.Equal((*gestartet)[0], want) {
+		t.Fatalf("gestartet %v", *gestartet)
+	}
+	warteAuf(t, l.geschrieben, "Stille")
+	stopp()
+	stopp()
+	warteAuf(t, fertig, "Ende nach Stopp")
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if !l.zu || l.n == 0 || !l.nurNullen {
+		t.Errorf("zu %v, Bytes %d, nur Nullen %v", l.zu, l.n, l.nurNullen)
+	}
+}
+
+// Ohne pw-play oder wenn es nicht startet: paplay mit seinen Angaben.
+func TestWeckePaplayRueckfall(t *testing.T) {
+	for _, fall := range []struct {
+		programme []string
+		fehler    map[string]error
+	}{
+		{[]string{"paplay"}, nil},
+		{[]string{"pw-play", "paplay"}, map[string]error{"pw-play": errors.New("startet nicht")}},
+	} {
+		gestartet, _, fertig := mitWeckNaehten(t, fall.programme, fall.fehler)
+		stopp, p := Wecke()
+		if p != "/bin/paplay" {
+			t.Errorf("%v: Programm %q", fall.programme, p)
+		}
+		letzter := (*gestartet)[len(*gestartet)-1]
+		if !slices.Equal(letzter, []string{"/bin/paplay", "--raw", "--rate=48000", "--channels=2", "--format=s16le"}) {
+			t.Errorf("paplay mit %v", letzter)
+		}
+		stopp()
+		warteAuf(t, fertig, "Ende nach Stopp")
+	}
+}
+
+// Ohne Programm: nichts gestartet, Stopp wirkungslos.
+func TestWeckeOhneProgramm(t *testing.T) {
+	gestartet, _, _ := mitWeckNaehten(t, nil, nil)
+	stopp, p := Wecke()
+	stopp()
+	if p != "" || len(*gestartet) != 0 {
+		t.Errorf("Programm %q, gestartet %v", p, *gestartet)
+	}
+}
+
+// Die harte Zeitgrenze beendet den Strom auch ohne Stopp; ein Programm, das nicht mehr liest, ebenso.
+func TestWeckeEndetVonSelbst(t *testing.T) {
+	_, l, fertig := mitWeckNaehten(t, []string{"pw-play"}, nil)
+	weckFrist = 30 * time.Millisecond
+	Wecke()
+	warteAuf(t, fertig, "Ende nach der Frist")
+	l.mu.Lock()
+	if !l.zu {
+		t.Error("Leitung nach der Frist offen")
+	}
+	l.mu.Unlock()
+
+	_, l, fertig = mitWeckNaehten(t, []string{"pw-play"}, nil)
+	weckFrist = time.Hour // nur das Lesen-Ende darf hier beenden
+	l.nachBytes = weckStueck * 2
+	Wecke()
+	warteAuf(t, fertig, "Ende, wenn das Programm nicht mehr liest")
+}
+
+// Die Obergrenze bleibt eine harte Grenze im Minutenbereich (Wächter-Regel: Ende ohne Eingriff).
+func TestWeckDauer(t *testing.T) {
+	if WeckDauer <= 60*time.Second || WeckDauer > 5*time.Minute {
+		t.Errorf("WeckDauer %v: muss den Countdown (bis 60 s) überdauern und begrenzt bleiben", WeckDauer)
+	}
+}
+
+// Die echte Naht: das Kind liest die Leitung, Schließen beendet es, und es erbt WAYLAND_SOCKET nicht.
+func TestStarteMitEingabeEcht(t *testing.T) {
+	ziel := filepath.Join(t.TempDir(), "gelesen")
+	t.Setenv("WAYLAND_SOCKET", "7")
+	ein, warte, err := starteMitEingabe("/bin/sh", "-c", `wc -c > "$1"; printf '%s' "${WAYLAND_SOCKET:-leer}" >> "$1"`, "sh", ziel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ein.Write(make([]byte, 1234)); err != nil {
+		t.Fatal(err)
+	}
+	if err := ein.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if err := warte(); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(ziel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(strings.Fields(string(b)), " "); got != "1234 leer" {
+		t.Errorf("Kind sah %q", got)
+	}
+}

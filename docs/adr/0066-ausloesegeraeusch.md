@@ -81,16 +81,21 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    (`auswahlGueltig`, dieselbe Prüfung wie danach „The selection is outside the captured image.“). Tests
    `TestRufeBeiErgebnis`, `TestKlangNachDemCountdown`, Erweiterung von `TestBereichKlangImOverlay`; Mutanten KL13–KL16.
 
-## Nachtrag 4 (06.12.2026, Echtprobe Andi: „zuerst kommt das Fenster, dann das Geräusch … das Geräusch müsste zusammen mit dem Aufnehmen kommen“; Entscheidung Andi: „so wie Spectacle und Kameras“)
-**Status:** Akzeptiert (Claude Opus 5.5). Ersetzt Nachtrag 3 Punkt 2 für den Bereich.
+## Nachtrag 4 (06.12.2026, Echtprobe Andi: „zuerst kommt das Fenster, dann das Geräusch“; „der Ton darf erst kommen, wenn ich den Bereich ausgewählt habe und es weiter geht — wenn ich die Maustaste loslasse, bei Timern am Ende des Zählens“)
+**Status:** Akzeptiert (Claude Opus 5.5).
 
-1. **Befund:** Mit `SCHNAPP_DEBUG=1` startete `canberra-gtk-play` noch vor dem Schließen des Overlays, gehört wurde
-   der Ton trotzdem erst nach dem Editor-Fenster. Die Datei (freedesktop `camera-shutter.oga`, das Thema „ocean“ hat
-   keine eigene) beginnt mit nur 65 ms Stille; die Verzögerung liegt beim Abspielen, der Auslösezeitpunkt war zu spät.
-2. **Entscheidung:** Beim Bereich (und `--screen` mit Wahl per Klick) klingt es beim Auslösen, also sobald alle
-   Monitore eingefroren sind und bevor das Overlay erscheint — auch wenn danach abgebrochen oder die Auswahl verworfen
-   wird (F-1563 entfällt damit als Regel). Mit Countdown bleibt es beim Ton nach dem Countdown, zur eigentlichen
-   Aufnahme. Monitor, Fenster und `--repeat` spielen wie bisher in `speichere`. `cmd/schnapp` übergibt dem Overlay
-   keinen Rückruf mehr; `ui.OverlayMit` behält ihn.
-3. Test `TestBereichKlangBeimAusloesen` (Folge „klang overlay“, einmal, auch bei Abbruch und verworfener Auswahl, ohne
-   Einstellung still). Mutanten: KL13 und KL16 angepasst, KL14 gestrichen (verworfene Auswahl klickt jetzt gewollt).
+1. **Befund:** Mit `SCHNAPP_DEBUG=1` startete `canberra-gtk-play` vor dem Schließen des Overlays; der Tonstrom stand
+   nach 49 ms (pw-play 6 ms, gemessen über `pactl subscribe`). Alle Audioausgaben standen aber auf `SUSPENDED`:
+   PipeWire legt sie schlafen, solange nichts spielt, und das USB-Audio der Voreinstellung wacht erst nach einer Weile
+   auf — der Ton kam deshalb hinter dem Editor-Fenster. Die Datei (freedesktop `camera-shutter.oga`) beginnt mit nur
+   65 ms Stille.
+2. **Zeitpunkt bleibt nach Nachtrag 3:** beim Loslassen der Maustaste (Auswahl steht fest), mit Countdown am Ende des
+   Zählens; eine verworfene Auswahl klickt nicht (F-1563). (Ein kurzer Versuch, den Ton schon beim Einfrieren zu
+   spielen, klang vor der Auswahl und ist verworfen.)
+3. **Neu: die Ausgabe wecken.** Sobald die Monitore eingefroren sind (vor dem Overlay), startet `sound.Wecke` einen
+   stillen Strom (Rohdaten 48 kHz Stereo s16 über die Standardeingabe von `pw-play`, sonst `paplay`); er endet, wenn
+   der Aufruf zurückkehrt (nach dem Geräusch, auch bei Abbruch), spätestens nach `sound.WeckDauer` (90 s, länger als
+   der längste Countdown) oder wenn das Programm nicht mehr liest. Endet Schnapp, schließt sich die Leitung und das
+   Programm endet mit. Ohne Programm bleibt es beim alten Verhalten. Nur mit `[capture] sound = yes`, nie im Probe-Bau.
+4. Tests `TestBereichKlangImOverlay`, `TestBereichWecktAudioVorDemOverlay` (Folge wecke → overlay → klang → stopp),
+   `TestKlangNachDemCountdown` (Stopp nach dem Geräusch), `internal/sound/wecken_test.go`; Mutanten KL18–KL25.
