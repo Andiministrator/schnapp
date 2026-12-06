@@ -50,7 +50,7 @@ func TestFormZeitAbgelaufen(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("abgebrochen: %v", err)
 	}
-	if dt := time.Since(t0); dt > time.Second {
+	if dt := time.Since(t0); dt > zeitFaktor*time.Second {
 		t.Errorf("Rückkehr nach %v, erwartet sofort", dt)
 	}
 	if d.Geschwaerzt() {

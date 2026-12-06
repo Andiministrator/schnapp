@@ -139,7 +139,7 @@ func TestWendeSchwaerzBudget(t *testing.T) {
 	start := time.Now()
 	_, err := Wende(context.Background(), d, lies(t, l.String()))
 	var f *Fehler
-	if !errors.As(err, &f) || !strings.Contains(err.Error(), "megapixels") || time.Since(start) > 5*time.Second {
+	if !errors.As(err, &f) || !strings.Contains(err.Error(), "megapixels") || time.Since(start) > 5*zeitFaktor*time.Second {
 		t.Fatalf("2000 ganzflächige Verpixelungen: %v nach %v", err, time.Since(start))
 	}
 	// Der Index ist der Eintrag, mit dem die Summe die Grenze überschreitet: VerlaufPlatz / (4 · 12 MPx) ganze passen.

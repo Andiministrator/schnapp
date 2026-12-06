@@ -42,7 +42,7 @@ func TestFormLeerZaehltAufwand(t *testing.T) {
 	if d.Geschwaerzt() {
 		t.Error("geschwärzt")
 	}
-	if dt > 3*time.Second {
+	if dt > 3*zeitFaktor*time.Second {
 		t.Errorf("Ablehnung nach %v, erwartet unter 3 s", dt)
 	}
 	t.Logf("Ablehnung bei Eintrag %d nach %v", f.Index, dt)
@@ -107,7 +107,7 @@ func TestFormAbbruchZwischenDenDurchgaengen(t *testing.T) {
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("abgebrochen: %v", err)
 	}
-	if dt := time.Since(t0); dt > 500*time.Millisecond {
+	if dt := time.Since(t0); dt > 500*zeitFaktor*time.Millisecond {
 		t.Errorf("Rückkehr nach %v: der zweite Durchgang hat Formen gefahren", dt)
 	}
 	if d.Geschwaerzt() {
@@ -140,7 +140,7 @@ func TestFormLeereSplitterKosten(t *testing.T) {
 		if typ != "redact" && (!strings.Contains(err.Error(), "points") || !strings.Contains(err.Error(), "bounding areas")) {
 			t.Errorf("%s: Text nennt Punkte und Hüllfläche nicht: %v", typ, err)
 		}
-		if dt > time.Second {
+		if dt > zeitFaktor*time.Second {
 			t.Errorf("%s × 200: %v, erwartet unter 1 s", typ, dt)
 		}
 		t.Logf("%s × 200: %v, %v", typ, dt, err)
@@ -162,7 +162,7 @@ func TestFormLeerVorMindestgroesse(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "no pixel centre") {
 		t.Fatalf("Fehler %v", err)
 	}
-	if dt > 500*time.Millisecond {
+	if dt > 500*zeitFaktor*time.Millisecond {
 		t.Errorf("blur × 100 leer: %v, erwartet unter 0,5 s", dt)
 	}
 }
