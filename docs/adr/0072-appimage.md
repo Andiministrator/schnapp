@@ -21,8 +21,8 @@ System kommen (Grafiktreiber).
    dem Aufrufer (Falle EXIT, Kritik A-2/A-3).
 3. **Ohne appimagetool:** `mksquashfs` aus dem Ubuntu-Paket (`-root-owned -noappend -comp zstd -mkfs-time 0
    -all-time 0`, ohne Bauzeit), `.DirIcon` als Verweis auf das Symbol, davor die type2-Laufzeit `20251108` (github.com/AppImage/type2-runtime, SHA-256 beim ersten Laden
-   festgehalten; das Projekt veröffentlicht nur eine Signatur, keine Prüfsumme — die Signatur ist ungeprüft, offen als
-   Befund, Kritik A-9). Die geladene Laufzeit wird beim Bau nicht ausgeführt. Ohne Aktualisierungsangabe und ohne Signatur des AppImage.
+   festgehalten; das Projekt veröffentlicht nur eine Signatur, keine Prüfsumme — die Signatur war ungeprüft, Kritik A-9;
+   seit 06.12.2026 prüft sie der Runner, ADR-0074 Punkt 5, F-1589 behoben). Die geladene Laufzeit wird beim Bau nicht ausgeführt. Ohne Aktualisierungsangabe und ohne Signatur des AppImage.
 4. **Prüfung** (`packaging/appimage/pruefen.sh`): Anfang gleich der Laufzeit, dahinter ein SquashFS; in ubuntu:22.04,
    debian:stable, fedora:latest und archlinux:latest auspacken (`unsquashfs -o <Versatz>`), ldd, `--version` beider
    Programme, `desktop-file-validate`, glibc ≤ 2.35. Den Start über die Laufzeit (FUSE) und die Aufnahme prüft Andi.

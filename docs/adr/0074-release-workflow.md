@@ -52,6 +52,10 @@ Tabu nicht: Dort liegen keine Schlüssel und keine Daten des Maintainers.
 
    Ein Probelauf mit Test-Tag braucht Andis Freigabe. Der erste echte Lauf ist der Tag v0.10.0.
 
+**Ergebnis 06.12.2026** (CI-Lauf zu bd15763a): Signatur gültig, Schlüssel
+`570C77ACEA40C0F1B758902CBF96CCA56490F695`. Eine zweite, unabhängige Quelle für diesen Fingerabdruck fand eine
+Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des Projekts.
+
 ## Folgen
 - Andi legt keine Releases mehr von Hand an, er liest den Entwurf und veröffentlicht. Ein Token auf dem Rechner gibt es
   dafür nicht, `gh` bleibt lokal abgemeldet.
