@@ -38,8 +38,8 @@
     "name": "KL6 Einstellung übergangen",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif t.Klang && t.Ausgabe == \"\" && an.klang != nil {",
-    "neu": "\tif t.Ausgabe == \"\" && an.klang != nil {"
+    "alt": "\treturn t.Klang && t.Ausgabe == \"\" && an.klang != nil\n",
+    "neu": "\treturn t.Ausgabe == \"\" && an.klang != nil\n"
   },
   {
     "name": "KL7 Voreinstellung aus",
@@ -73,7 +73,7 @@
     "name": "KL12 --output nur über plane geschützt (F-1508)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif t.Klang && t.Ausgabe == \"\" && an.klang != nil {",
-    "neu": "\tif t.Klang && an.klang != nil {"
+    "alt": "\treturn t.Klang && t.Ausgabe == \"\" && an.klang != nil\n",
+    "neu": "\treturn t.Klang && an.klang != nil\n"
   }
 ]

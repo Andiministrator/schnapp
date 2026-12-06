@@ -187,3 +187,12 @@ zur Wahl gibt, und eine Zahl von 1 bis 256 ist mit Pfeiltasten mühsam.
 4. Tab-Folge, Rollen der Tafel (F-1543, F-1553) und das Gedächtnis der Wahl im Fenster bleiben; Kommandozeile und MCP
    ändern sich nicht. Die Mutanten der Tafeln (`exportvorschau.json`, `gif.json`, `webp.json`, `webexport.json`)
    werden an die neue Bedienung angepasst, nicht gestrichen.
+5. **Umgesetzt (Karte #486):** Liste `listeTafelWahl` (`internal/ui/tafelwahl.go`, Einträge mit `tu`, Anker am
+   Formatfeld, Fokus beim Schließen zurück an die offene Tafel über `menueSchliesse`, auch in der Web-Tafel). Enter,
+   Leertaste und Alt+↓ am Formatfeld öffnen die Liste; Enter exportiert dort nicht mehr. Werte über 256 bzw. 100 werden
+   begrenzt; „alle Farben“ bzw. „verlustfrei“ gibt es nur über das Kästchen (`ezSchalter`; WebP merkt die zuletzt
+   gewählte Qualität in `webpVerlust`, Voreinstellung 90). Das Kästchen Dithering schaltet nur per Klick oder Leertaste.
+   Der Regler steht neben dem Wertfeld, unter 100 dp Platz darunter (`exportReglerUnten`), gezeichnet von
+   `zeichneTafelRegler` (auch Web-Tafel). Die UI-Tests ersetzen den Exportdialog in `TestMain` durch eine Attrappe
+   (F-1559). Tests `exporttafel_auswahl_test.go`, Mutanten EV14–EV28, WE24–WE28, Sichtprobe
+   `scripts/drehbuecher/exporttafel-486.txt`.
