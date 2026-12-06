@@ -387,7 +387,7 @@ func TestWebTafelSperren(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
 	w := &l.e.web
-	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
+	warteWebLang(t, l.menueLauf, "Rendern", func() bool { return w.vorlage != nil })
 	if !w.offen || l.e.wechselAnfrage(l.pfade[0]) {
 		t.Fatalf("Wechsel bei offener Web-Tafel angenommen (offen %v)", w.offen)
 	}
