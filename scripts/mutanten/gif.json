@@ -151,7 +151,7 @@
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tn = min(hi, max(lo, n))\n\tif t.reglerZiel() == ezFarben {",
-    "neu": "\tn = max(lo, n)\n\tif t.reglerZiel() == ezFarben {"
+    "neu": "\tn = min(hi+1000, max(lo, n))\n\tif t.reglerZiel() == ezFarben {"
   },
   {
     "name": "GF23 Vorschau ohne Palette",
