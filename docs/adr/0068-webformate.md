@@ -111,7 +111,7 @@ Entscheidung:
    Kodierer verlustfrei neben den Farben schreibt) und 1,4 GiB (Qualität 100). Seitdem gilt `export.MaxWebPPixel` =
    2^23 (8,4 Mpx, 4K UHD) für verlustfrei und mit Qualität; `export.MaxWebPPixelVerlustfrei` entfällt, `WebPPasst`
    übergeht die Qualität. Gemessen an 4096 × 2048 mit Rauschen in Farben bzw. Farben und Alpha bei Qualität 0, 1, 75,
-   100: höchstens 522 MiB (`TestWebPSpeicher`); der schlechteste gemessene Wert der Kritik (rund 100 Byte je Pixel)
+   100: in Einzelläufen 520 bis 560 MiB (`TestWebPSpeicher`); der schlechteste gemessene Wert der Kritik (rund 100 Byte je Pixel)
    ergäbe dort rund 840 MiB. Meldungen nennen nur noch Seite und Megapixel.
 2. **Tafeln:** Liegt das gerenderte Bild über der Grenze, bieten Export- und Web-Tafel „Export…“ für WebP nicht an
    (`webpZuGross` in `bereit`), statt erst nach dem Dateidialog zu scheitern.

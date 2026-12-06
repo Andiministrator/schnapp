@@ -179,6 +179,7 @@ func (e *editor) druckAbholen() bool {
 	select {
 	case err := <-e.druck.antwort: // nil-Kanal: default
 		e.druck.laeuft = false
+		e.druck.dok = nil // hält sonst nach einem Wechsel das verlassene Dokument samt Verlauf (Verify V-4, F-1585)
 		e.druckFertig(err)
 		return true
 	default:
@@ -196,7 +197,7 @@ func (e *editor) druckFertig(err error) {
 		e.meldeNebenbei(i18n.T("Sent to the printer."), false)
 	case errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):
 	case errors.Is(err, errDruckVeraltet):
-		e.meldeNebenbei(i18n.T("Not printed: the image was redacted or changed while the print dialog was open. Print again."), true)
+		e.meldeNebenbei(i18n.T("Not printed: while the print dialog was open, the image was redacted or another capture was opened. Print again."), true)
 	case errors.Is(err, portal.ErrKeinPortal):
 		e.meldeNebenbei(i18n.T("No print dialog available (desktop portal missing)."), true)
 	case errors.Is(err, portal.ErrDruckUnbestaetigt): // KDE meldet so auch einen gelungenen Druck (K-1)
@@ -223,14 +224,14 @@ func (e *editor) druckAbwarten(frist time.Duration) {
 	case <-e.druck.fertig:
 		err := <-e.druck.antwort
 		if errors.Is(err, errDruckVeraltet) {
-			fmt.Fprintln(fehlerAusgabe, i18n.T("Not printed: the image was redacted or changed while the print dialog was open. Print again."))
+			fmt.Fprintln(fehlerAusgabe, i18n.T("Not printed: while the print dialog was open, the image was redacted or another capture was opened. Print again."))
 		} else if err != nil && !errors.Is(err, portal.ErrAbgebrochen) && !errors.Is(err, portal.ErrDruckUnbestaetigt) {
 			fmt.Fprintf(fehlerAusgabe, i18n.T("Could not print: %v")+"\n", strings.TrimRight(exportFehlerText(err, ""), ".")) // übersetzt (Q-10)
 		}
 	case <-time.After(frist):
 		fmt.Fprintln(fehlerAusgabe, i18n.T("Printing was not finished when the window closed; the print job may be lost."))
 	}
-	e.druck.laeuft = false
+	e.druck.laeuft, e.druck.dok = false, nil
 }
 
 // druckFrist: so lange wartet das Zerstören auf einen bestätigten Druck.

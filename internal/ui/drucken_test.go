@@ -426,8 +426,8 @@ func TestDruckenTexteingabeUndGrau(t *testing.T) {
 		t.Fatal("keine Texteingabe")
 	}
 	l.taste("P", key.ModShortcut)
-	if l.e.druck.laeuft || len(a.titel) != 0 {
-		t.Error("Strg+P in der Texteingabe druckt")
+	if l.e.druck.laeuft || len(a.titel) != 0 || l.e.dt.offen { // seit #445 öffnet Strg+P erst die Tafel (DR35)
+		t.Error("Strg+P in der Texteingabe druckt oder öffnet die Drucktafel")
 	}
 	l.e.s.Esc()
 	l.e.wechsel.laedt = true

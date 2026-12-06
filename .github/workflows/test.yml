@@ -107,13 +107,14 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      # qemu-user statt qemu-user-static: das ließ sich im Runner nicht installieren (apt Exit 100, Verify V-2, F-1584)
       - name: qemu-user und dwebp
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user-static webp
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user webp
       - name: WebP-Tests auf arm64 und riscv64
         run: |
           set -o pipefail
           for a in arm64:aarch64 riscv64:riscv64; do
-            goarch=${a%%:*}; qemu=qemu-${a##*:}-static
+            goarch=${a%%:*}; qemu=qemu-${a##*:}
             CGO_ENABLED=0 GOARCH=$goarch go test -c -o "$RUNNER_TEMP/export-$goarch.test" ./internal/export
             (cd internal/export && "$qemu" "$RUNNER_TEMP/export-$goarch.test" -test.run 'WebP' -test.timeout 30m -test.v | tail -n 40)
           done

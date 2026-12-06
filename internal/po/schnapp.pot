@@ -1554,7 +1554,7 @@ msgid "Sent to the printer."
 msgstr ""
 
 #: internal/ui/drucken.go
-msgid "Not printed: the image was redacted or changed while the print dialog was open. Print again."
+msgid "Not printed: while the print dialog was open, the image was redacted or another capture was opened. Print again."
 msgstr ""
 
 #: internal/ui/drucken.go

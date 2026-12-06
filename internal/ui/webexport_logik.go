@@ -258,10 +258,15 @@ func (t *webTafel) schliesseOhneFokus() {
 	t.gen++
 }
 
-// bereit meldet, ob exportiert werden kann (das Bild ist gerendert).
+// kodierBereit meldet, ob die Tafel kodieren kann (das Bild ist gerendert, der Wert gültig). Auch über der WebP-Grenze:
+// Dann zeigt das Ergebnis die Meldung (Verify V-1 zum Abschluss Sprint 15, F-1583).
+func (t *webTafel) kodierBereit() bool {
+	return t.vorlage != nil && t.vorlage.err == nil && (!t.v.format.mitRegler() || t.wGueltig())
+}
+
+// bereit meldet, ob exportiert werden kann: kodierbar und nicht WebP über der Grenze (F-1573).
 func (t *webTafel) bereit() bool {
-	return t.vorlage != nil && t.vorlage.err == nil && (!t.v.format.mitRegler() || t.wGueltig()) &&
-		!webpZuGross(t.v.format.export(), t.vorlage.bild)
+	return t.kodierBereit() && !webpZuGross(t.v.format.export(), t.vorlage.bild)
 }
 
 // veraltet meldet, ob das gezeigte Ergebnis nicht zur jetzigen Wahl gehört.

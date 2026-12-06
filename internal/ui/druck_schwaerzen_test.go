@@ -82,6 +82,9 @@ func TestDruckOhneAenderungBeiOffenemDialog(t *testing.T) {
 	if a.anzahlSende != 1 {
 		t.Errorf("ohne Änderung nicht gedruckt: %d Sendungen, Meldung %+v", a.anzahlSende, l.e.meldung)
 	}
+	if l.e.druck.dok != nil {
+		t.Error("nach dem Druck hält der Zustand noch das Dokument (F-1585)")
+	}
 }
 
 // Ein anderes Dokument im Fenster (Wechsel der Aufnahme bei offenem Dialog) macht den Druck ebenso veraltet.
@@ -131,5 +134,27 @@ func TestDruckPruefenAmEndeDesBilds(t *testing.T) {
 	}
 	if !z.veraltet.Load() {
 		t.Error("Schwärzung im Bild, Druck nach dem Bild nicht als veraltet markiert")
+	}
+}
+
+// Verify V-8 und V-4 (F-1585): Endet ein veralteter Druck erst beim Schließen des Fensters, sagt die Fehlerausgabe,
+// dass nichts gedruckt wurde; danach hält der Zustand kein Dokument mehr.
+func TestDruckAbwartenVeraltet(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(400, 300))
+	var aus strings.Builder
+	alt := fehlerAusgabe
+	fehlerAusgabe = &aus
+	t.Cleanup(func() { fehlerAusgabe = alt })
+	z := &l.e.druck
+	fertig := make(chan struct{})
+	close(fertig)
+	z.laeuft, z.dialog, z.fertig, z.antwort, z.dok = true, new(atomic.Bool), fertig, make(chan error, 1), l.e.s.D
+	z.antwort <- errDruckVeraltet
+	l.e.druckAbwarten(time.Second)
+	if !strings.Contains(aus.String(), "Not printed") {
+		t.Errorf("Fehlerausgabe %q", aus.String())
+	}
+	if z.laeuft || z.dok != nil {
+		t.Errorf("nach dem Abwarten: laeuft %v, dok %v", z.laeuft, z.dok != nil)
 	}
 }

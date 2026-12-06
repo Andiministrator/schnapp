@@ -143,8 +143,8 @@
     "name": "WP21 Web-Tafel bereit trotz WebP über der Grenze (Kritik A-5)",
     "datei": "internal/ui/webexport_logik.go",
     "paket": "./internal/ui",
-    "alt": " &&\n\t\t!webpZuGross(t.v.format.export(), t.vorlage.bild)",
-    "neu": ""
+    "alt": "\treturn t.kodierBereit() && !webpZuGross(t.v.format.export(), t.vorlage.bild)",
+    "neu": "\treturn t.kodierBereit()"
   },
   {
     "name": "WP22 Pixelgrenze verdoppelt (Kritik A-2)",

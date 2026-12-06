@@ -3475,5 +3475,5 @@ msgstr "Verlustfrei: Jedes Pixel bleibt, wie es ist."
 msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels). Make it smaller or choose another format."
 msgstr "Das Bild ist zu groß für WebP (höchstens %d Pixel je Seite und %d Megapixel). Bild verkleinern oder ein anderes Format wählen."
 
-msgid "Not printed: the image was redacted or changed while the print dialog was open. Print again."
-msgstr "Nicht gedruckt: Das Bild wurde geschwärzt oder geändert, während der Druckdialog offen war. Bitte erneut drucken."
+msgid "Not printed: while the print dialog was open, the image was redacted or another capture was opened. Print again."
+msgstr "Nicht gedruckt: Während der Druckdialog offen war, wurde geschwärzt oder eine andere Aufnahme geöffnet. Bitte erneut drucken."

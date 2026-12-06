@@ -88,7 +88,7 @@ func (e *editor) webTafelArbeit() {
 		default:
 		}
 	}
-	if !t.offen || !t.bereit() {
+	if !t.offen || !t.kodierBereit() {
 		return
 	}
 	og, wecker := e.ohneGrenze, e.wecker
@@ -493,7 +493,7 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 					text, tc = fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(k.err, "")), farbeRot
 				}
 			}
-			if t.veraltet() && t.bereit() {
+			if t.veraltet() && t.kodierBereit() {
 				text += " …"
 			}
 		}

@@ -355,5 +355,19 @@
     "paket": "./internal/ui",
     "alt": "\tdefer e.druckPruefen()",
     "neu": "\t_ = 0"
+  },
+  {
+    "name": "DR52 druck.dok bleibt nach dem Abholen (Verify V-4, F-1585)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\t\te.druck.dok = nil // hält sonst",
+    "neu": "\t\t_ = 0 // hält sonst"
+  },
+  {
+    "name": "DR53 druck.dok bleibt nach dem Abwarten (Verify V-4, F-1585)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\te.druck.laeuft, e.druck.dok = false, nil",
+    "neu": "\te.druck.laeuft = false"
   }
 ]

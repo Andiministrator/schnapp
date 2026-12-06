@@ -3,8 +3,11 @@
 package ui
 
 import (
+	"errors"
 	"image"
 	"testing"
+
+	"gioui.org/io/key"
 
 	"github.com/Andiministrator/schnapp/internal/export"
 )
@@ -42,5 +45,27 @@ func TestTafelnWebPUeberGrenzeNichtBereit(t *testing.T) {
 	w.wText = "256"
 	if !w.bereit() && w.wGueltig() {
 		t.Error("Web-Tafel: GIF über der WebP-Grenze nicht bereit")
+	}
+}
+
+// Verify V-1 zum Abschluss Sprint 15 (F-1583): Wechselt die Web-Tafel bei einem Bild über der WebP-Grenze auf WebP,
+// kodiert sie trotzdem und zeigt rechts die Meldung des Kodierers, nicht weiter das Ergebnis des vorigen Formats;
+// „Export…“ bleibt grau.
+func TestWebTafelUeberWebPGrenzeMeldet(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(1200, 800), 4096, 2049)
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	w := &l.e.web
+	if !w.offen {
+		t.Fatal("Web-Tafel nicht offen")
+	}
+	warteWeb(t, l) // JPEG kodiert
+	jpeg := w.letztes
+	w.setzeFormat(webWebPLos)
+	warteWebLang(t, l, "WebP über der Grenze", func() bool { return w.letztes != jpeg && !w.veraltet() && !w.laeuft })
+	if !errors.Is(w.letztes.err, export.ErrWebPZuGross) {
+		t.Errorf("rechts kein Hinweis auf die WebP-Grenze: err %v", w.letztes.err)
+	}
+	if w.bereit() {
+		t.Error("„Export…“ bereit über der WebP-Grenze")
 	}
 }
