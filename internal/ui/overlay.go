@@ -92,6 +92,13 @@ var (
 // Perform im aufrufenden Goroutine aus, in der eigenen Schleife ist es also wettlauffrei. Muss neben app.Main laufen
 // (Starte).
 func Overlay(bilder []MonitorBild, m selection.Modus) (OverlayErgebnis, error) {
+	return OverlayMit(bilder, m, nil)
+}
+
+// OverlayMit ist Overlay mit einem Rückruf beiErgebnis, der läuft, sobald eine Auswahl feststeht — vor dem Schließen
+// der Fenster, das bis zu fensterFrist dauern kann (Auslösegeräusch, ADR-0066 Nachtrag 3). Nicht bei Abbruch oder
+// Fehler; nil heißt ohne Rückruf.
+func OverlayMit(bilder []MonitorBild, m selection.Modus, beiErgebnis func()) (OverlayErgebnis, error) {
 	if len(bilder) == 0 {
 		return OverlayErgebnis{}, errors.New("ui: keine Bilder")
 	}
@@ -118,6 +125,9 @@ func Overlay(bilder []MonitorBild, m selection.Modus) (OverlayErgebnis, error) {
 		}()
 	}
 	e := <-g.fertig
+	if e.err == nil && beiErgebnis != nil {
+		beiErgebnis()
+	}
 	// Alle Fenster anstoßen; jedes schließt sich beim nächsten Frame selbst. Ein Invalidate verpufft, solange ein
 	// Fenster gerade einen Frame bearbeitet (F-79, F-99) — darum bis zum Schließen alle 50 ms erneut anstoßen. Kurz
 	// warten, damit das Overlay vor dem Speichern verschwindet, aber nie hängen bleiben.

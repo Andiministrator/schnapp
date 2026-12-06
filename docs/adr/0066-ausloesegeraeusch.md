@@ -63,3 +63,16 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    mit `pw-play`/`paplay` spielt nur, wenn canberra fehlt oder nicht startet. Grenze: Kennt das Thema
    `camera-shutter` nicht und erbt nicht von `freedesktop`, bleibt es still.
 2. **Test des echten Startwegs** (F-1512): `TestStarteEcht` startet `true` über die echte Naht.
+
+## Nachtrag 3 (06.12.2026, Rückmeldung Andi aus der Echtprobe: „das Auslösegeräusch kommt manchmal leicht verzögert“)
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Ursache:** Beim Bereich spielte das Geräusch erst in `speichere`, also nachdem `ui.Overlay` zurückgekehrt war. Das
+   Overlay wartet nach der Wahl bis zu `fensterFrist` (1 s) darauf, dass sich seine Fenster schließen (ein Invalidate
+   verpufft, solange ein Fenster einen Frame bearbeitet, F-79) — daher „manchmal“. `canberra-gtk-play` selbst startet
+   in rund 50 ms (gemessen mit einem unbekannten Ereignis, ohne Ton).
+2. **Entscheidung:** `ui.OverlayMit(bilder, modus, beiErgebnis)` ruft `beiErgebnis`, sobald die Auswahl feststeht,
+   vor dem Schließen der Fenster (nicht bei Abbruch oder Fehler). `cmd/schnapp` spielt dort das Geräusch und
+   `speichere` danach nicht noch einmal. Mit Countdown (`nachWahl`) bleibt es beim Geräusch nach dem Countdown, zur
+   eigentlichen Aufnahme. Monitor, Fenster und `--repeat` ohne Overlay spielen wie bisher in `speichere`.
+3. Test `TestBereichKlangImOverlay` (einmal, im Overlay, nicht bei Abbruch; zwei Gegenproben rot).

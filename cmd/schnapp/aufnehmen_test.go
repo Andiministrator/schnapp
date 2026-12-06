@@ -109,10 +109,13 @@ func neuerLauf(t *testing.T) *lauf {
 		monitore: func() ([]ui.Monitor, error) {
 			return []ui.Monitor{{Name: "A", Breite: 4, Hoehe: 3}, {Name: "B", Breite: 6, Hoehe: 4}}, nil
 		},
-		overlay: func(b []ui.MonitorBild, m selection.Modus) (ui.OverlayErgebnis, error) {
+		overlay: func(b []ui.MonitorBild, m selection.Modus, beiErgebnis func()) (ui.OverlayErgebnis, error) {
 			l.overlayMod = append(l.overlayMod, m)
 			if len(b) != 2 || b[0].Name != "A" || b[1].Name != "B" {
 				t.Errorf("Overlay bekommt %d Bilder", len(b))
+			}
+			if l.overlayErr == nil && beiErgebnis != nil {
+				beiErgebnis() // wie ui.OverlayMit: sobald die Auswahl feststeht
 			}
 			return l.overlayErg, l.overlayErr
 		},

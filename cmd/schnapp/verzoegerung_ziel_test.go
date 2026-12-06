@@ -43,9 +43,9 @@ func neuerZielLauf(t *testing.T) *zielLauf {
 		return z.abbruch, func() { z.folge = append(z.folge, "weg") }
 	}
 	ov := z.an.overlay
-	z.an.overlay = func(b []ui.MonitorBild, m selection.Modus) (ui.OverlayErgebnis, error) {
+	z.an.overlay = func(b []ui.MonitorBild, m selection.Modus, beiErgebnis func()) (ui.OverlayErgebnis, error) {
 		z.folge = append(z.folge, "overlay")
-		return ov(b, m)
+		return ov(b, m, beiErgebnis)
 	}
 	return z
 }

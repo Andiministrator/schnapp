@@ -36,7 +36,7 @@ type Ausfuehrung func(t Auftrag, aus, fehler io.Writer) int
 type anschluesse struct {
 	quelle   func() (capture.Quelle, error)
 	monitore func() ([]ui.Monitor, error)
-	overlay  func([]ui.MonitorBild, selection.Modus) (ui.OverlayErgebnis, error)
+	overlay  func([]ui.MonitorBild, selection.Modus, func()) (ui.OverlayErgebnis, error)
 	// ablegen liefert den absoluten Pfad der Datei und ihren Stand unmittelbar nach dem Schreiben (F-110: Ändert sie
 	// sich danach, etwa durch ein Skript, das den Pfad von stdout liest, merkt es das Speichern im Editor).
 	ablegen     func(d *document.Dokument) (string, library.Stand, error)
@@ -84,7 +84,7 @@ func echteAnschluesse() anschluesse {
 			diagnose(fehler, "Auslösegeräusch: %q %v", p, err)
 		},
 		monitore: ui.Monitore,
-		overlay:  ui.Overlay,
+		overlay:  ui.OverlayMit,
 		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
 			orte, err := library.OrteAus(os.Getenv)
 			if err != nil {
@@ -354,7 +354,16 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	diagnose(fehler, "Aufnahme aller Monitore: %v", time.Since(start).Round(time.Millisecond))
 	start = time.Now()
-	e, err := an.overlay(bilder, modus)
+	// Ohne Countdown spielt das Auslösegeräusch, sobald die Auswahl feststeht, nicht erst nach dem Schließen der
+	// Overlay-Fenster (bis zu 1 s, Rückmeldung Andi 06.12.2026; ADR-0066 Nachtrag 3).
+	var beiErgebnis func()
+	if klingt(t, an) && !nachWahl {
+		beiErgebnis = func() {
+			an.klang(fehler)
+			t.Klang = false // speichere spielt es nicht noch einmal
+		}
+	}
+	e, err := an.overlay(bilder, modus, beiErgebnis)
 	diagnose(fehler, "Overlay bis Ergebnis und Fenster zu: %v", time.Since(start).Round(time.Millisecond))
 	if errors.Is(err, ui.ErrAbgebrochen) {
 		return exitAbgebrochen, nil
@@ -397,7 +406,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	// Die Messung endet mit dem Ablegen; die Editor-Sitzung misst eine eigene Zeile (sonst stand die ganze
 	// Bearbeitungszeit unter „Speichern“, Echtlauf #86).
 	start := time.Now()
-	if t.Klang && t.Ausgabe == "" && an.klang != nil { // Auslösegeräusch, sobald Bild und Bereich feststehen (ADR-0066 Punkt 2)
+	if klingt(t, an) { // Auslösegeräusch, sobald Bild und Bereich feststehen (ADR-0066 Punkt 2)
 		an.klang(fehler)
 	}
 	d, err := document.Neu(b.SubImage(bereich))
@@ -520,4 +529,10 @@ func meldeFehler(fehler io.Writer, err error) int {
 	}
 	fmt.Fprintln(fehler, err)
 	return exitFehler
+}
+
+// klingt sagt, ob diese Aufnahme das Auslösegeräusch spielt: eingeschaltet, in die Bibliothek (nicht --output) und mit
+// Spieler (ADR-0066).
+func klingt(t Auftrag, an anschluesse) bool {
+	return t.Klang && t.Ausgabe == "" && an.klang != nil
 }
