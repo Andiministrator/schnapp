@@ -354,20 +354,14 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	diagnose(fehler, "Aufnahme aller Monitore: %v", time.Since(start).Round(time.Millisecond))
 	start = time.Now()
-	// Ohne Countdown spielt das Auslösegeräusch, sobald die Auswahl feststeht, nicht erst nach dem Schließen der
-	// Overlay-Fenster (bis zu 1 s, Rückmeldung Andi 06.12.2026; ADR-0066 Nachtrag 3).
-	// Nur zu einer gültigen Auswahl (F-1563): eine verworfene klickt nicht.
-	var beiErgebnis func(ui.OverlayErgebnis)
+	// Ohne Countdown spielt das Auslösegeräusch beim Auslösen, also jetzt, da die Monitore eingefroren sind — vor dem
+	// Overlay, wie bei Spectacle und Kameras, auch wenn danach abgebrochen wird (ADR-0066 Nachtrag 4, Entscheidung Andi
+	// 06.12.2026; ersetzt Nachtrag 3 Punkt 2: dort klang es erst, als die Auswahl feststand, und kam hinter dem Editor).
 	if klingt(t, an) && !nachWahl {
-		beiErgebnis = func(e ui.OverlayErgebnis) {
-			if !auswahlGueltig(e, pixel) {
-				return
-			}
-			an.klang(fehler)
-			t.Klang = false // speichere spielt es nicht noch einmal
-		}
+		an.klang(fehler)
+		t.Klang = false // speichere spielt es nicht noch einmal
 	}
-	e, err := an.overlay(bilder, modus, beiErgebnis)
+	e, err := an.overlay(bilder, modus, nil)
 	diagnose(fehler, "Overlay bis Ergebnis und Fenster zu: %v", time.Since(start).Round(time.Millisecond))
 	if errors.Is(err, ui.ErrAbgebrochen) {
 		return exitAbgebrochen, nil

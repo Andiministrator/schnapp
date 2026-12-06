@@ -53,40 +53,38 @@ func TestAufnahmeSpieltKlang(t *testing.T) {
 	}
 }
 
-// Nachtrag 3: Beim Bereich spielt das Geräusch, sobald die Auswahl feststeht — noch im Overlay, vor dem Schließen der
-// Fenster —, und nur einmal; bei Abbruch gar nicht.
-func TestBereichKlangImOverlay(t *testing.T) {
+// Nachtrag 4: Beim Bereich spielt das Geräusch beim Auslösen — nach dem Einfrieren der Monitore, vor dem Overlay —,
+// genau einmal, auch wenn danach abgebrochen oder die Auswahl verworfen wird (wie Spectacle und Kameras).
+func TestBereichKlangBeimAusloesen(t *testing.T) {
 	l := neuerLauf(t)
 	l.overlayErg = ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 2, 2)}
-	imOverlay, n, drin := false, 0, 0
-	l.an.klang = func(io.Writer) {
-		n++
-		if imOverlay {
-			drin++
-		}
-	}
+	var folge []string
+	l.an.klang = func(io.Writer) { folge = append(folge, "klang") }
 	ov := l.an.overlay
 	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
-		imOverlay = true
-		defer func() { imOverlay = false }()
+		folge = append(folge, "overlay")
 		return ov(b, m, beiErgebnis)
 	}
 	if code, _, f := l.fuehre(Auftrag{Modus: ModusBereich, Klang: true}); code != 0 {
 		t.Fatalf("Exit %d: %s", code, f)
 	}
-	if n != 1 || drin != 1 {
-		t.Errorf("Klang %d mal, davon %d im Overlay; erwartet einmal im Overlay", n, drin)
+	if got := strings.Join(folge, " "); got != "klang overlay" {
+		t.Errorf("Folge %q, erwartet „klang overlay“ (einmal, vor dem Overlay)", got)
 	}
-	l.overlayErr = ui.ErrAbgebrochen
-	n = 0
+	l.overlayErr, folge = ui.ErrAbgebrochen, nil
 	l.fuehre(Auftrag{Modus: ModusBereich, Klang: true})
-	if n != 0 {
-		t.Errorf("Abbruch: %d mal gespielt", n)
+	if got := strings.Join(folge, " "); got != "klang overlay" {
+		t.Errorf("Abbruch: Folge %q, erwartet „klang overlay“", got)
 	}
-	// F-1563: eine verworfene Auswahl klickt nicht
-	l.overlayErr, l.overlayErg, n = nil, ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 99, 99)}, 0
-	if code, _, _ := l.fuehre(Auftrag{Modus: ModusBereich, Klang: true}); code != exitFehler || n != 0 {
-		t.Errorf("Auswahl außerhalb: Exit %d, %d mal gespielt", code, n)
+	l.overlayErr, l.overlayErg, folge = nil, ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 99, 99)}, nil
+	if code, _, _ := l.fuehre(Auftrag{Modus: ModusBereich, Klang: true}); code != exitFehler || strings.Join(folge, " ") != "klang overlay" {
+		t.Errorf("Auswahl außerhalb: Exit %d, Folge %v", code, folge)
+	}
+	folge = nil
+	l.overlayErg = ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 2, 2)}
+	l.fuehre(Auftrag{Modus: ModusBereich, Klang: false})
+	if len(folge) != 1 || folge[0] != "overlay" {
+		t.Errorf("ohne Klang: %v", folge)
 	}
 }
 
