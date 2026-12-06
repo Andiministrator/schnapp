@@ -1,0 +1,107 @@
+[
+  {
+    "name": "ST1 unbewegte Bänder zählen beim Abgleich mit",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\tif bewegt[i] && a[i] != b[i] {",
+    "neu": "\t\tif a[i] != b[i] {"
+  },
+  {
+    "name": "ST2 kein Ende bei gleichem Bild",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif !hatEins(bewegt) {\n\t\treturn Schritt{Ende: true}, nil\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ST3 kein fester Kopf",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor kopf < h && p[kopf] == n[kopf] {\n\t\tkopf++\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ST4 keine feste Fußzeile",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor fuss < h-kopf && p[h-1-fuss] == n[h-1-fuss] {\n\t\tfuss++\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ST5 Überlappung ohne Mindestlänge",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor d := 1; d <= h-MinUeberlappung; d++ {",
+    "neu": "\tfor d := 1; d < h; d++ {"
+  },
+  {
+    "name": "ST6 Vermutung wird nicht beachtet",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\tif abs(d-erwartet) < abs(best-erwartet) {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "ST7 Grenze Höhe fehlt",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "z.grenzen.Hoehe > 0 && neueHoehe > z.grenzen.Hoehe ||",
+    "neu": "false ||"
+  },
+  {
+    "name": "ST8 Grenze Pixel fehlt",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "z.grenzen.Pixel > 0 && neueHoehe*z.breite > z.grenzen.Pixel",
+    "neu": "false"
+  },
+  {
+    "name": "ST9 Größe nicht geprüft",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif n.Rect.Dx() != z.breite || n.Rect.Dy() != z.hoehe {\n\t\treturn Schritt{}, ErrGroesse\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "ST10 neue Zeilen um eins verschoben",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor y := unten - d; y < unten; y++ {",
+    "neu": "\tfor y := unten - d - 1; y < unten-1; y++ {"
+  },
+  {
+    "name": "ST11 Fußzeile aus dem ersten statt dem letzten Bild",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\tcopy(out.Pix[y*out.Stride:], zeile(z.letztes, r))",
+    "neu": "\t\tcopy(out.Pix[y*out.Stride:], zeile(z.erstes, r))"
+  },
+  {
+    "name": "ST12 Neu kopiert nicht",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tb := kopie(erstes)\n",
+    "neu": "\tb := erstes.(*image.RGBA)\n"
+  },
+  {
+    "name": "ST13 Ursprung des Bilds ignoriert",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tdraw.Draw(out, out.Rect, src, b.Min, draw.Src)",
+    "neu": "\tdraw.Draw(out, out.Rect, src, image.Point{}, draw.Src)"
+  },
+  {
+    "name": "ST14 Ränder fest nach dem ersten Paar fehlen",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif !z.festGesetzt {\n\t\tkopf, fuss = festeRaender(ph, nh)\n\t}\n",
+    "neu": "\tkopf, fuss = festeRaender(ph, nh)\n"
+  },
+  {
+    "name": "ST15 bewegte Bänder über das ganze Bild statt zwischen Kopf und Fußzeile",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "bewegt := bewegteBaender(ph, nh, kopf, z.hoehe-fuss)",
+    "neu": "bewegt := bewegteBaender(ph, nh, 0, z.hoehe)"
+  }
+]
