@@ -625,6 +625,45 @@ func TestZeigerFormUeberPlakette(t *testing.T) {
 	}
 }
 
+// F-1537: Steht der Zeiger beim Verbergen über der Plakette, setzt der Client vorher den Pfeil (default) mit dem Serial
+// des Betretens; ohne Zeiger über der Plakette sendet er keine Form.
+func TestVerbirgSetztPfeilUeberPlakette(t *testing.T) {
+	for _, ueber := range []bool{true, false} {
+		n := starte(t, "")
+		a, err := Zeige(Ziel{Monitor: "DP-1", Bereich: image.Rect(1000, 500, 1500, 900)}, 2, Optionen{})
+		if err != nil {
+			t.Fatal(err)
+		}
+		ps := plaketteVon(n)
+		if ueber {
+			n.mu.Lock()
+			n.s.Sende(n.zeiger, evPointerEnter, new(wlwire.Nachricht).U32(88).U32(ps).U32(0).U32(0))
+			n.mu.Unlock()
+			for i := 0; i < 50 && a.ueber == 0; i++ {
+				a.abholen(20 * time.Millisecond)
+			}
+			if a.ueber == 0 {
+				t.Fatal("Betreten nicht angekommen")
+			}
+			a.abholen(100 * time.Millisecond) // die Hand
+		}
+		n.mu.Lock()
+		vorher := len(n.formen)
+		n.mu.Unlock()
+		a.Verbirg()
+		n.mu.Lock()
+		neu := append([][2]uint32(nil), n.formen[vorher:]...)
+		n.mu.Unlock()
+		if ueber && (len(neu) != 1 || neu[0] != [2]uint32{88, 1}) {
+			t.Errorf("über der Plakette: %v, Soll genau ein set_shape {88, 1}", neu)
+		}
+		if !ueber && len(neu) != 0 {
+			t.Errorf("ohne Zeiger über der Plakette: %v, Soll keines", neu)
+		}
+		a.Close()
+	}
+}
+
 // F-1519 (Mutant CP20): Ist im reduzierten Modus kein Puffer frei, wenn die Zahl wechselt, wird das Bild nachgeholt,
 // sobald der Compositor einen Puffer freigibt — die Plakette zeigt nicht die alte Zahl weiter.
 func TestReduziertHoltAusgelassenesBildNach(t *testing.T) {

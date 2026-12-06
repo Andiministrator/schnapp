@@ -51,6 +51,7 @@ const (
 	opFormManagerGetPointer   = 1 // wp_cursor_shape_manager_v1.get_pointer
 	opFormGeraetSetShape      = 1 // wp_cursor_shape_device_v1.set_shape
 	formZeiger                = 4 // wp_cursor_shape_device_v1.shape: pointer (Hand: die Plakette ist ein Knopf)
+	formStandard              = 1 // wp_cursor_shape_device_v1.shape: default (Pfeil)
 
 	evOutputMode            = 1
 	evOutputName            = 4
@@ -125,6 +126,7 @@ type Anzeige struct {
 	zeiger           uint32 // wl_pointer
 	zeigerForm       uint32 // wp_cursor_shape_device_v1 am Zeiger; 0: der Compositor bietet keine Zeigerformen
 	ueber            uint32 // Fläche unter dem Zeiger
+	ueberSerial      uint32 // Serial des Betretens von ueber (für set_shape)
 	klick            bool
 	weg              bool      // Verbindung verloren und geschlossen: nur noch warten
 	wegSeit          time.Time // seit wann
@@ -695,7 +697,7 @@ func (a *Anzeige) ereignis(e wlwire.Ereignis) error {
 			if l.Err != nil {
 				return nil
 			}
-			a.ueber = surf
+			a.ueber, a.ueberSerial = surf, serial
 			// Ohne eigene Form zeigte der Zeiger über der Plakette, was zuletzt galt (F-1520): über der Plakette die
 			// Hand, denn ein Klick bricht ab. Der Rahmen hat keine Eingaberegion, der Zeiger betritt ihn nie.
 			if a.zeigerForm != 0 && surf == a.plakette.surface {
@@ -843,6 +845,15 @@ func (a *Anzeige) Verbirg() {
 		a.verloren(err)
 		a.Verbirg()
 		return
+	}
+	// F-1537: Steht der Zeiger noch über der Plakette, gilt nach dem Verschwinden ihre Hand, bis das Programm darunter
+	// eine Form setzt; die Aufnahme mit Mauszeiger zeigte sie. Vorher auf den Pfeil zurück.
+	if a.zeigerForm != 0 && a.ueber != 0 && a.ueber == a.plakette.surface {
+		if err := a.v.Sende(a.zeigerForm, opFormGeraetSetShape, new(wlwire.Nachricht).U32(a.ueberSerial).U32(formStandard)); err != nil {
+			a.verloren(err)
+			a.Verbirg()
+			return
+		}
 	}
 	warten := map[uint32]bool{}
 	for _, f := range []*flaeche{&a.plakette, &a.rahmen} {
