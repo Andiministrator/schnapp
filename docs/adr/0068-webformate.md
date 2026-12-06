@@ -92,5 +92,15 @@ Entscheidung:
    dann nicht abgelegt (wie bei jedem Schreibfehler mit `--output`).
 4. **Offen (F-1568):** Die Messung mit einem Rauschbild (`TestWebPSpeicher`, 2000²) ergab verlustfrei rund 100 Byte je
    Pixel, mit Qualität rund 24. Die Grenze von Punkt 1 hält die 1 GiB also nur für bildschirmfotoartige Inhalte; für
-   fotoartige wären es an der Grenze über 3 GiB. Die Entscheidung (niedrigere Grenze, Grenze nach Inhalt oder Budget)
-   steht aus.
+   fotoartige wären es an der Grenze über 3 GiB. Entschieden in Nachtrag 4.
+
+## Nachtrag 4 (06.12.2026, Karte #492, F-1568)
+1. **Niedrigere feste Grenze:** verlustfrei `export.MaxWebPPixelVerlustfrei` = 2^23 (8,4 Mpx, fasst 4K UHD
+   3840 × 2160), mit Qualität `export.MaxWebPPixel` = 2^25 (33,5 Mpx, fasst 8K UHD). Gemessen mit einem Rauschbild genau
+   an den Grenzen (`TestWebPSpeicher`): verlustfrei 4096 × 2048 523 MiB (65 Byte je Pixel), mit Qualität 75
+   8192 × 4096 769 MiB (24 Byte je Pixel). Damit hält die Grenze rund 1 GiB für jeden Inhalt.
+2. **Verworfen:** eine Grenze nach Bildinhalt (Schätzung vor dem Kodieren braucht einen eigenen Durchlauf über das Bild
+   und bleibt eine Schätzung) und ein gemeinsames Budget (der Kodierer liegt außerhalb von `render.Pruefe`). Die feste
+   Grenze ist einfach, vorab prüfbar und in allen Meldungen nennbar.
+3. **Folge:** Zwei 4K-Monitore oder ein 5K-Bild gehen verlustfrei nicht mehr als WebP; mit Qualität oder als PNG
+   weiterhin. Meldungen, Anleitung und `docs/agents.md` nennen 8 bzw. 33 Megapixel (abgerundet).

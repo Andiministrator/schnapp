@@ -17,12 +17,13 @@ import (
 // MaxWebPSeite ist die längste Seite, die WebP fasst (14 Bit im Bitstrom; Sitzungs-Kritik B-3).
 const MaxWebPSeite = 16383
 
-// MaxWebPPixelVerlustfrei und MaxWebPPixel begrenzen den Speicher des Kodierers auf rund 1 GiB (F-1555, ADR-0068
-// Nachtrag 3): verlustfrei braucht er rund 28 Byte je Pixel, mit Qualität rund 6 (TestWebPSpeicher). 2^25 fasst 8K UHD
-// (7680 × 4320), 2^27 ein Bild von 16383 × 8192.
+// MaxWebPPixelVerlustfrei und MaxWebPPixel begrenzen den Speicher des Kodierers auf rund 1 GiB, auch für fotoartige
+// Inhalte (F-1555, F-1568, ADR-0068 Nachträge 3 und 4): Bildschirmfotos brauchen verlustfrei rund 28 Byte je Pixel und
+// mit Qualität rund 6, Rauschen im schlechtesten Fall rund 65 bis 95 bzw. 24 (TestWebPSpeicher; an der Grenze 523 bzw.
+// 769 MiB). 2^23 fasst 4K UHD (3840 × 2160), 2^25 8K UHD (7680 × 4320).
 const (
-	MaxWebPPixelVerlustfrei = 1 << 25
-	MaxWebPPixel            = 1 << 27
+	MaxWebPPixelVerlustfrei = 1 << 23
+	MaxWebPPixel            = 1 << 25
 )
 
 // ErrWebPZuGross: Das Bild ist breiter oder höher als MaxWebPSeite oder hat mehr Pixel als MaxWebPPixel bzw.

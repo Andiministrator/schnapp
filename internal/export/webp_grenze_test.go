@@ -84,11 +84,23 @@ func TestWebPSpeicher(t *testing.T) {
 	if os.Getenv("SCHNAPP_MESSUNG") == "" {
 		t.Skip("Messung: SCHNAPP_MESSUNG=1 setzen")
 	}
-	for _, g := range []image.Point{{2000, 2000}, {4000, 4000}, {8000, 8000}, {-2000, 2000}} {
-		rauschen := g.X < 0 // Kritik B-7: auch ein Bild aus Rauschen (fotoartig, schlechtester Fall der Kodierung)
-		g.X = max(g.X, -g.X)
+	// Kritik B-7, F-1568: auch ein Bild aus Rauschen (fotoartig, schlechtester Fall der Kodierung), dort genau an den
+	// Grenzen — verlustfrei MaxWebPPixelVerlustfrei, mit Qualität MaxWebPPixel; die Spitze soll unter rund 1 GiB bleiben.
+	for _, f := range []struct {
+		g        image.Point
+		rauschen bool
+		q        []int
+	}{
+		{image.Pt(2000, 2000), false, []int{0, 75}},
+		{image.Pt(4000, 4000), false, []int{0, 75}},
+		{image.Pt(8000, 8000), false, []int{0, 75}},
+		{image.Pt(2000, 2000), true, []int{0, 75}},
+		{image.Pt(4096, 2048), true, []int{0}},
+		{image.Pt(8192, 4096), true, []int{75}},
+	} {
+		g := f.g
 		b := webpMessbild(g.X, g.Y)
-		if rauschen {
+		if f.rauschen {
 			z := uint32(7)
 			for i := range b.Pix {
 				z = z*1664525 + 1013904223
@@ -98,14 +110,14 @@ func TestWebPSpeicher(t *testing.T) {
 			}
 		}
 		px := float64(g.X * g.Y)
-		for _, q := range []int{0, 75} {
+		for _, q := range f.q {
 			var err error
 			t0 := time.Now()
 			s := spitze(func() { err = kodiereWebPOhneGrenze(io.Discard, b, q) })
 			if err != nil {
 				t.Fatal(err)
 			}
-			t.Logf("%d×%d (Rauschen %v) Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, rauschen, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
+			t.Logf("%d×%d (Rauschen %v) Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, f.rauschen, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
 		}
 	}
 }
@@ -125,12 +137,14 @@ func TestWebPPixelgrenze(t *testing.T) {
 		q    int
 		soll bool
 	}{
-		{image.Pt(7680, 4320), 0, true},
-		{image.Pt(8192, 4096), 0, true},
-		{image.Pt(8192, 4097), 0, false},
-		{image.Pt(8193, 4096), 75, true},
-		{image.Pt(16383, 8192), 75, true},
-		{image.Pt(16383, 8193), 75, false},
+		{image.Pt(3840, 2160), 0, true},
+		{image.Pt(4096, 2048), 0, true},
+		{image.Pt(4096, 2049), 0, false},
+		{image.Pt(4097, 2048), 75, true},
+		{image.Pt(7680, 4320), 75, true},
+		{image.Pt(8192, 4096), 75, true},
+		{image.Pt(8192, 4097), 75, false},
+		{image.Pt(16383, 2048), 75, true},
 		{image.Pt(16384, 2), 75, false},
 		{image.Pt(2, 16384), 0, false},
 	} {
@@ -139,11 +153,11 @@ func TestWebPPixelgrenze(t *testing.T) {
 		}
 	}
 	var b strings.Builder
-	err := Kodiere(nil, flaechenBild(image.Rect(0, 0, 8192, 4097)), WEBP, &b, Optionen{})
+	err := Kodiere(nil, flaechenBild(image.Rect(0, 0, 4096, 2049)), WEBP, &b, Optionen{})
 	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
 		t.Errorf("verlustfrei über der Grenze: %v, %d Bytes", err, b.Len())
 	}
-	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 16383, 8193)), WEBP, &b, Optionen{WebPQualitaet: 75})
+	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 8192, 4097)), WEBP, &b, Optionen{WebPQualitaet: 75})
 	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
 		t.Errorf("mit Qualität über der Grenze: %v, %d Bytes", err, b.Len())
 	}

@@ -229,7 +229,7 @@ func TestStarteSprache(t *testing.T) {
 func TestWebPGrenzeGemeldet(t *testing.T) {
 	roh := fmt.Errorf("export: %w", export.ErrWebPZuGross)
 	for _, got := range []string{schreibFehler(roh), mcpSchreibFehler(roh)} {
-		i, j, k := strings.Index(got, "16383"), strings.Index(got, "134"), strings.Index(got, "33 megapixels")
+		i, j, k := strings.Index(got, "16383"), strings.Index(got, "33"), strings.Index(got, "8 megapixels")
 		if i < 0 || j < i || k < j || !strings.Contains(got, "WebP") {
 			t.Errorf("Meldung nennt die Grenze nicht: %q", got)
 		}
