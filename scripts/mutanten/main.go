@@ -404,6 +404,9 @@ func lauf(args []string, aus io.Writer) int {
 	gruppe := fs.String("gruppe", "", "nur diese Gruppe (Dateiname ohne .json)")
 	nur := fs.String("nur", "", "nur den Mutanten mit diesem Namen")
 	trocken := fs.Bool("trocken", false, "nur die Muster zählen, nichts kopieren oder testen")
+	raeumen := fs.Bool("raeumen", false, "Laufordner unter tmp/mutanten entfernen, die älter als -raeumalter sind (mit -trocken nur auflisten)")
+	alter := fs.Duration("raeumalter", raeumAlter, "Mindestalter für -raeumen (ein laufender Lauf ist jünger; nicht unter 10 min)")
+	behalten := fs.Bool("behalten", false, "den eigenen Laufordner auch ohne Beanstandung behalten")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -411,6 +414,9 @@ func lauf(args []string, aus io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(aus, "Fehler:", err)
 		return 2
+	}
+	if *raeumen {
+		return raeumeAlte(w, *trocken, jetzt(), max(*alter, raeumMin), aus)
 	}
 	alle, err := ladeGruppen(*dir)
 	if err != nil {
@@ -534,7 +540,13 @@ func lauf(args []string, aus io.Writer) int {
 	fmt.Fprintf(aus, "Summe: %d Mutanten, %d ROT, %d HÄNGT (zählt als rot), %d ÜBERLEBT, %d FEHLER, %d ÄQUIVALENT; zu beanstanden: %d\n",
 		len(ms), zaehler[Rot], zaehler[Haengt], zaehler[Ueberlebt], zaehler[Fehler], zaehler[Aequivalen], schlecht)
 	if schlecht > 0 {
+		if laufDir != "" {
+			fmt.Fprintln(aus, "Laufordner bleibt zur Ansicht:", laufDir)
+		}
 		return 1
+	}
+	if laufDir != "" && !*behalten { // ohne Beanstandung braucht ihn niemand mehr
+		entferneLauf(w, laufDir, aus)
 	}
 	return 0
 }
