@@ -139,6 +139,7 @@ func (e *editor) exportFilter() []event.Filter {
 		key.NameHome, key.NameEnd} {
 		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
 	}
+	f = append(f, key.Filter{Name: key.NamePageUp}, key.Filter{Name: key.NamePageDown}) // rollen den Inhalt
 	return f
 }
 
@@ -149,6 +150,7 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 	if !t.offen {
 		return
 	}
+	t.roll.radLesen(gtx) // Mausrad über dem Inhalt rollt ihn (F-1543)
 	for {
 		if _, ok := gtx.Event(pointer.Filter{Target: t, Kinds: pointer.Press | pointer.Scroll,
 			ScrollX: pointer.ScrollRange{Min: -1 << 20, Max: 1 << 20},
@@ -186,7 +188,7 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 		t.v.gif.dithering = !t.v.gif.dithering
 		t.geaendert()
 	}
-	e.gifZeigerAuswerten(gtx, t.ecke)
+	e.gifZeigerAuswerten(gtx, t.ecke.Sub(image.Pt(0, t.rollGez))) // Position liegt im gerollten Inhalt
 	if !gtx.Focused(t) {
 		gtx.Execute(key.FocusCmd{Tag: t})
 	}
@@ -200,6 +202,12 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 			t.tippe(ev.Text)
 		case key.Event:
 			if ev.State != key.Press {
+				continue
+			}
+			if ev.Modifiers == 0 && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {
+				k := &t.roll
+				k.rollen, _ = rollTaste(ev.Name, k.rollen, k.rollMax, gtx.Dp(dtZeileDp), k.sicht.Dy())
+				gtx.Execute(op.InvalidateCmd{})
 				continue
 			}
 			switch t.taste(ev.Name, ev.Modifiers) {
@@ -233,11 +241,9 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	dp := gtx.Dp
 	kopf, fuss, zeile, abst := dp(tafelKopfDp), dp(tafelFussDp), dp(dtZeileDp), dp(dtAbstandDp)
 	breite := vorschauTafelBreite(gtx, mx.X)
-	inhaltH := dp(dtSeiteDp) + dp(40)
-	if t.mitPalette() { // drei Wahlfelder, die Farbfelder und die Angaben in der rechten Spalte (ADR-0067)
-		_, rx0, _, _ := vorschauSpalten(gtx, breite, dp(dtSeiteDp))
-		inhaltH = max(inhaltH, dp(20)+3*(zeile+abst)+e.gifFelderHoehe(gtx, breite-rx0-dp(20))+dp(150))
-	}
+	// Höhe des Inhalts: gemessen, nicht geschätzt (F-1543); passt sie nicht ins Fenster, rollt der Inhalt.
+	_, rx0, _, _ := vorschauSpalten(gtx, breite, dp(dtSeiteDp))
+	inhaltH := max(dp(dtSeiteDp)+dp(40), dp(20)+e.exportRechtsHoehe(gtx, breite, rx0)+dp(20))
 	groesse := image.Pt(breite, min(kopf+inhaltH+fuss, max(dp(240), mx.Y-dp(16))))
 	ecke := ganz.Size().Sub(groesse).Div(2)
 	ecke = image.Pt(max(0, ecke.X), max(0, ecke.Y))
@@ -266,13 +272,20 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	tafelKnopf(gtx, &t.kreuz, kr)
 	t.tafelR = fenster(image.Rectangle{Max: groesse})
 
-	ic := clip.Rect(image.Rect(0, kopf, W, H-fuss)).Push(gtx.Ops)
+	sicht := image.Rect(0, kopf, W, H-fuss)
+	ic := clip.Rect(sicht).Push(gtx.Ops)
+	rk := &t.roll
+	rk.anmelden(sicht, gtx)
+	rk.rollen = rollBegrenze(rk.rollen, rk.rollMax)
+	t.rollGez = rk.rollen
+	vers := op.Offset(image.Pt(0, -rk.rollen)).Push(gtx.Ops) // der Inhalt rollt (F-1543), Lagen in Inhaltskoordinaten
+	fensterR := func(r image.Rectangle) image.Rectangle { return fenster(r).Sub(image.Pt(0, rk.rollen)) }
 	x0, y0 := dp(20), kopf+dp(20)
-	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, min(dp(dtSeiteDp), H-fuss-y0-dp(20)))
+	kasten, rx, feldX, feldB := vorschauSpalten(gtx, W, max(dp(96), min(dp(dtSeiteDp), H-fuss-y0-dp(20))))
 	b := e.zeichneExportBild(gtx, image.Rect(x0, y0, x0+kasten, y0+kasten))
 	t.bildR = image.Rectangle{}
 	if t.mitPalette() && !b.Empty() {
-		t.bildR = fenster(b)
+		t.bildR = fensterR(b)
 		e.bildZiel(gtx, b)
 	}
 
@@ -298,6 +311,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 			p.setze(gtx, image.Pt(r.Max.X-dp(8)-p.groesse.X, y+(zeile-p.groesse.Y)/2))
 		}
 		if t.ziel == z {
+			rk.fokus = r
 			ring(r)
 			if (z == ezQualitaet && !t.qNeu) || (z == ezFarben && !t.fNeu) {
 				cx := r.Min.X + dp(10) + s.groesse.X + dp(1)
@@ -305,7 +319,7 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 			}
 		}
 		tafelKnopf(gtx, &t.knopf[z], r)
-		t.rahmen[z] = fenster(r)
+		t.rahmen[z] = fensterR(r)
 		y += zeile + abst
 	}
 	wahl(ezFormat, i18n.T("Format"), formatName(t.v.format), true, false)
@@ -329,41 +343,20 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 		wahl(ezDither, i18n.T("Dithering"), an, true, false)
 		if len(t.gifFelder()) > 0 {
 			fr := image.Rect(rx, y, W-dp(20), y+e.gifFelderHoehe(gtx, W-rx-dp(20)))
-			e.zeichneGifFelder(gtx, fr, ecke)
-			t.rahmen[ezPalette] = fenster(fr)
+			e.zeichneGifFelder(gtx, fr, fensterR(image.Rectangle{}).Min)
+			t.rahmen[ezPalette] = fensterR(fr)
 			y = fr.Max.Y + abst
 		}
 	}
-	angabe := func(s string, c color.NRGBA) {
-		a := e.tafelText(gtx, s, unit.Sp(12), c, W-rx-dp(20), 3, false)
+	for _, an := range e.exportAngaben() {
+		a := e.tafelText(gtx, an.text, unit.Sp(12), an.farbe, W-rx-dp(20), 3, false)
 		a.setze(gtx, image.Pt(rx, y))
 		y += a.groesse.Y + dp(8)
 	}
-	if t.d != nil {
-		a := t.d.AusgabeGroesse()
-		angabe(fmt.Sprintf(i18n.T("Size %d × %d px"), a.X, a.Y), farbeNebentext)
-	}
-	switch {
-	case t.kodiert == nil:
-		angabe(i18n.T("File size: …"), farbeNebentext)
-	case t.kodiert.err != nil:
-		angabe(fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.kodiert.err, "")), farbeRot)
-	default:
-		angabe(fmt.Sprintf(i18n.T("File size: %s"), groesseText(t.kodiert.bytes)), farbeText)
-	}
-	if t.v.format == export.JPG && !t.qGueltig() {
-		angabe(i18n.T("Quality: 1 to 100."), farbeRot)
-	}
-	if t.mitPalette() {
-		if !t.fGueltig() {
-			angabe(i18n.T("Colors: 2 to 256."), farbeRot)
-		}
-		if t.v.format == export.PNG {
-			angabe(i18n.T("PNG with a palette: partly transparent pixels become fully transparent or opaque."), farbeNebentext)
-		}
-		angabe(i18n.T("Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."), farbeNebentext)
-	}
-	angabe(i18n.T("The file dialog that follows chooses the name and folder."), farbeNebentext)
+	t.rechtsGez = y - y0
+	vers.Pop()
+	rk.abschluss(gtx, max(y, y0+kasten)+dp(20), dp(8))
+	rk.balken(gtx, sicht)
 	ic.Pop()
 
 	fy := H - fuss
@@ -455,4 +448,68 @@ func (e *editor) zeichneExportBild(gtx layout.Context, r image.Rectangle) image.
 	a.Pop()
 	cl.Pop()
 	return b
+}
+
+// exportAngabe ist eine Zeile der Angaben unter den Wahlfeldern.
+type exportAngabe struct {
+	text  string
+	farbe color.NRGBA
+}
+
+// exportAngaben sind die Angaben unter den Wahlfeldern in der Reihenfolge des Zeichnens; Zeichnen und Messen
+// (exportRechtsHoehe) lesen dieselbe Liste.
+func (e *editor) exportAngaben() []exportAngabe {
+	t := &e.ex
+	var l []exportAngabe
+	if t.d != nil {
+		a := t.d.AusgabeGroesse()
+		l = append(l, exportAngabe{fmt.Sprintf(i18n.T("Size %d × %d px"), a.X, a.Y), farbeNebentext})
+	}
+	switch {
+	case t.kodiert == nil:
+		l = append(l, exportAngabe{i18n.T("File size: …"), farbeNebentext})
+	case t.kodiert.err != nil:
+		l = append(l, exportAngabe{fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.kodiert.err, "")), farbeRot})
+	default:
+		l = append(l, exportAngabe{fmt.Sprintf(i18n.T("File size: %s"), groesseText(t.kodiert.bytes)), farbeText})
+	}
+	if t.v.format == export.JPG && !t.qGueltig() {
+		l = append(l, exportAngabe{i18n.T("Quality: 1 to 100."), farbeRot})
+	}
+	if t.mitPalette() {
+		if !t.fGueltig() {
+			l = append(l, exportAngabe{i18n.T("Colors: 2 to 256."), farbeRot})
+		}
+		if t.v.format == export.PNG {
+			l = append(l, exportAngabe{i18n.T("PNG with a palette: partly transparent pixels become fully transparent or opaque."), farbeNebentext})
+		}
+		l = append(l, exportAngabe{i18n.T("Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."), farbeNebentext})
+	}
+	return append(l, exportAngabe{i18n.T("The file dialog that follows chooses the name and folder."), farbeNebentext})
+}
+
+// exportRechtsHoehe ist die gemessene Höhe der rechten Spalte (Wahlfelder, Farbfelder, Angaben) bei der Tafelbreite W
+// und dem linken Rand rx der Spalte.
+func (e *editor) exportRechtsHoehe(gtx layout.Context, W, rx int) int {
+	t := &e.ex
+	dp := gtx.Dp
+	zeile, abst := dp(dtZeileDp), dp(dtAbstandDp)
+	n := 1 // Format
+	if t.v.format == export.JPG || t.v.format == export.PNG {
+		n++ // Qualität bzw. Farben
+	}
+	if t.mitPalette() {
+		if t.v.format == export.GIF {
+			n++
+		}
+		n++ // Dithering
+	}
+	h := n * (zeile + abst)
+	if t.mitPalette() && len(t.gifFelder()) > 0 {
+		h += e.gifFelderHoehe(gtx, W-rx-dp(20)) + abst
+	}
+	for _, a := range e.exportAngaben() {
+		h += e.tafelText(gtx, a.text, unit.Sp(12), a.farbe, W-rx-dp(20), 3, false).groesse.Y + dp(8)
+	}
+	return h
 }

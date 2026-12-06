@@ -24,9 +24,12 @@ import (
 )
 
 // gifTafel öffnet die Exporttafel mit einem bunten Kasten im Bild und schaltet auf GIF.
-func gifTafel(t *testing.T) *menueLauf {
+func gifTafel(t *testing.T) *menueLauf { return gifTafelIn(t, image.Pt(1200, 900)) }
+
+// gifTafelIn ist gifTafel in einem Fenster der Größe fenster.
+func gifTafelIn(t *testing.T, fenster image.Point) *menueLauf {
 	t.Helper()
-	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	l := neuerMenueLauf(t, fenster)
 	gr := l.e.s.D.Groesse()
 	if _, err := l.e.s.D.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(0, 0), document.Pt(float64(gr.X)/2, float64(gr.Y))),
 		Fuellung: color.NRGBA{R: 230, G: 40, B: 40, A: 255}}); err != nil {

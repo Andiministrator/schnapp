@@ -75,6 +75,7 @@ func (e *editor) zeichneGifFelder(gtx layout.Context, r image.Rectangle, ecke im
 			zeichneKreuz(gtx, q, seite/2, kontrast(f.farbe))
 		}
 		if t.ziel == ezPalette && i == t.feldFokus {
+			t.roll.fokus = q // Tafelkoordinaten ohne Versatz: der Fokus rollt ins Bild (F-1543)
 			paint.FillShape(gtx.Ops, farbeAkzent, clip.Stroke{Path: clip.Rect(q.Inset(-gtx.Dp(3))).Path(), Width: float32(gtx.Dp(2))}.Op())
 		}
 	}

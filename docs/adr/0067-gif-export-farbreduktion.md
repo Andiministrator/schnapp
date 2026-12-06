@@ -71,4 +71,23 @@ nächsten Farbe in `color.Palette.Index` ist linear; für ein 4K-Bild mit 256 Fa
 5. **Kein Fortschritt aus der Vorschau (F-1545):** Das Kodieren meldet keinen Fortschritt des Speicherns.
 6. **Tastatur (F-1544):** ↑/↓ springen eine Reihe der Farbfelder, Pos1/Ende an die Enden. Bei PNG schaltet ein zweiter
    Klick auf „Colors“ zwischen allen Farben und der Palette; erst eine gültige Zahl schaltet die Palette an.
-7. **Offen (F-1543):** In niedrigen Fenstern fallen Farbfelder und Angaben aus der Tafel (sie rollt nicht).
+7. **Offen (F-1543), erledigt in Nachtrag 2:** In niedrigen Fenstern fielen Farbfelder und Angaben aus der Tafel.
+
+## Nachtrag 2 (06.12.2026, Karte #482, F-1543)
+1. **Der Inhalt der Exporttafel rollt (löst Nachtrag 1 Punkt 7):** Wie die Einstellungstafel und die Übersicht F1
+   (ADR-0031 Nachtrag 10) rollt der Bereich zwischen Kopf und Fuß, wenn er nicht in die Tafel passt: Mausrad, Bild
+   auf/ab, Balken rechts; Kopf und Fuß mit „Cancel“ und „Export…“ bleiben stehen. Die Rechnung teilen sich die Tafeln
+   über `tafelrollen.go`. Der Vorschaukasten rollt mit (eine eigene Rollfläche nur für die rechte Spalte war nicht
+   nötig: die Widerlegungsbedingung des Findings trifft nicht zu); sein Kasten schrumpft in niedrigen Fenstern bis auf
+   96 dp.
+2. **Höhe gemessen statt geschätzt:** Die Tafel ist so hoch wie ihr Inhalt, höchstens das Fenster minus 16 dp. Die
+   Pauschale von 150 dp für die Angaben entfällt: `exportRechtsHoehe` misst Wahlfelder, Farbfelder und jede Angabe mit
+   demselben Text und derselben Breite wie das Zeichnen (`exportAngaben` ist die gemeinsame Liste), so reicht die Höhe
+   auch bei PNG mit Palette.
+3. **Fokus rollt ins Bild:** Das Wahlfeld mit Tastaturfokus und das fokussierte Farbfeld melden ihre Lage
+   (`rollZustand.fokus`); nur ein Fokuswechsel rollt, das Mausrad wird nicht bekämpft. Klicks rechnen den Versatz des
+   letzten Zeichnens ein (`exportTafel.rollGez`); `rahmen`, `felderR` und `bildR` sind echte Fensterlagen.
+4. **Tasten:** Bild auf/ab rollen seitenweise; Pfeile, Pos1 und Ende gehören weiter den Wahlfeldern und Farbfeldern.
+5. **Grenze:** Unter etwa 240 dp Fensterhöhe ist die Tafel selbst 240 dp hoch und ragt über das Fenster hinaus
+   (unverändert); die Zusage gilt ab 420 dp, geprüft bis 300 dp.
+Tests `internal/ui/exporttafel_rollen_test.go`, Mutanten `scripts/mutanten/exporttafel-rollen.json` (ER1–ER10).

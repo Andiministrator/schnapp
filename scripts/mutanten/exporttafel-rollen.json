@@ -1,0 +1,72 @@
+[
+  {
+    "name": "ER1 Mausrad wird nicht gelesen",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.roll.radLesen(gtx) // Mausrad über dem Inhalt rollt ihn (F-1543)\n",
+    "neu": ""
+  },
+  {
+    "name": "ER2 Inhalt rollt nicht mit",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "vers := op.Offset(image.Pt(0, -rk.rollen)).Push(gtx.Ops)",
+    "neu": "vers := op.Offset(image.Pt(0, 0)).Push(gtx.Ops)"
+  },
+  {
+    "name": "ER3 Fokus eines Wahlfelds rollt nicht ins Bild",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\trk.fokus = r\n",
+    "neu": ""
+  },
+  {
+    "name": "ER4 Fokus eines Farbfelds rollt nicht ins Bild",
+    "datei": "internal/ui/exportgif_zeichnen.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tt.roll.fokus = q // Tafelkoordinaten ohne Versatz: der Fokus rollt ins Bild (F-1543)\n",
+    "neu": ""
+  },
+  {
+    "name": "ER5 Ende des Inhalts zu klein: nichts rollt",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "rk.abschluss(gtx, max(y, y0+kasten)+dp(20), dp(8))",
+    "neu": "rk.abschluss(gtx, kopf, dp(8))"
+  },
+  {
+    "name": "ER6 Höhe der Angaben nicht gemessen (Tafel zu niedrig)",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\th += e.tafelText(gtx, a.text, unit.Sp(12), a.farbe, W-rx-dp(20), 3, false).groesse.Y + dp(8)\n",
+    "neu": "\t\t_ = a\n\t\th += dp(8)\n"
+  },
+  {
+    "name": "ER7 Klick rechnet den Versatz nicht ein",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "e.gifZeigerAuswerten(gtx, t.ecke.Sub(image.Pt(0, t.rollGez)))",
+    "neu": "e.gifZeigerAuswerten(gtx, t.ecke)"
+  },
+  {
+    "name": "ER8 Bild auf und ab rollen nicht",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "if ev.Modifiers == 0 && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {",
+    "neu": "if false && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {"
+  },
+  {
+    "name": "ER9 Lage der Felder ohne Versatz",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "fensterR := func(r image.Rectangle) image.Rectangle { return fenster(r).Sub(image.Pt(0, rk.rollen)) }",
+    "neu": "fensterR := func(r image.Rectangle) image.Rectangle { return fenster(r) }"
+  },
+  {
+    "name": "ER10 Versatz der Klicks nicht gemerkt",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.rollGez = rk.rollen\n",
+    "neu": ""
+  }
+]

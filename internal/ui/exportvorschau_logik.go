@@ -121,6 +121,9 @@ type exportTafel struct {
 	felderR      []image.Rectangle // Fensterpixel der Farbfelder beim letzten Zeichnen
 	paletteZ     int               // Zeiger-Ziel der Palette (Tag)
 	bildZ        int               // Zeiger-Ziel der Vorschau (Tag)
+	roll         rollZustand       // Rollen des Inhalts, wenn er nicht in die Tafel passt (F-1543, tafelrollen.go)
+	rechtsGez    int               // gezeichnete Höhe der rechten Spalte (Tests: gleich der gemessenen)
+	rollGez      int               // Versatz des Rollens beim letzten Zeichnen (Zeigerlagen im Inhalt)
 }
 
 // oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.
@@ -129,6 +132,7 @@ func (t *exportTafel) oeffne(d *document.Dokument) {
 		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet, gif: gifVorgabe{farben: palette.MaxFarben}}
 		t.gesetzt = true
 	}
+	t.roll = rollZustand{}
 	t.fText, t.fNeu, t.palette, t.feldFokus = strconv.Itoa(t.v.gif.farben), true, nil, 0
 	t.folge, t.durchsichtig = nil, false
 	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
