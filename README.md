@@ -123,7 +123,14 @@ the checks): `packaging/bauen.sh` writes a `.deb`, an `.rpm` and an Arch package
 with `apt install ./schnapp_….deb`, `dnf install ./schnapp-….rpm` or `pacman -U schnapp-….pkg.tar.zst`. Arch users
 can also build `packaging/aur/PKGBUILD` with `makepkg -si`.
 
-Flatpak and AppImage are planned.
+### AppImage
+
+For other distributions there is an AppImage (x86_64, glibc 2.34 or newer, Wayland desktop): `packaging/appimage/bauen.sh`
+builds it in a container (docker) into `tmp/appimage/`. It brings no libraries of its own; Wayland, EGL and xkbcommon
+come from the system. Under KDE Plasma 6.7 and older the AppImage cannot take screenshots (KWin binds the permission to
+the path of an installed program); use a package or `install.sh` there.
+
+Flatpak is planned.
 
 ## Getting started
 
@@ -190,7 +197,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Flatpak and AppImage, published deb, rpm and Arch packages (the flake for NixOS and the package build for deb, rpm and Arch exist, see Install).
+- Packages: Flatpak, and publishing the deb, rpm, Arch and AppImage builds (the flake for NixOS and the builds exist, see Install).
 - Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
   labwc), COSMIC.
 - A stamp collection with search and your own stamps.
@@ -213,7 +220,7 @@ go vet ./... && go test ./...
 | `draw/` | Go module `github.com/Andiministrator/schnapp/draw`: SVG parsing, an anti-aliased rasterizer, numeric helpers (standard library only) | `cd draw && go vet ./... && go test ./...` |
 | `brand/` | Logo, colours and corporate design ([`brand/corporate-design.md`](brand/corporate-design.md), German, with PDF) | `cd brand/werkzeug && go run . paket` rebuilds the logo files |
 | `third_party/gio/` | [Gio](https://gioui.org) with our patch (full screen on a chosen monitor, fractional scaling, cursor at mixed scales, images on the clipboard, multiply blending), used via `replace` in `go.mod` | `third_party/gio-patch.sh pruefen`, see [`third_party/README.md`](third_party/README.md) (German) |
-| `packaging/` | Package description for deb, rpm and Arch ([nfpm](https://nfpm.goreleaser.com)) and the AUR `PKGBUILD` | `packaging/bauen.sh` builds the three packages into `tmp/pakete/`, `packaging/pruefen.sh` installs and starts them in Debian, Ubuntu, Fedora and Arch containers (docker), `packaging/aur/pruefen.sh` builds the `PKGBUILD` with `makepkg` |
+| `packaging/` | Package description for deb, rpm and Arch ([nfpm](https://nfpm.goreleaser.com)) and the AUR `PKGBUILD` | `packaging/bauen.sh` builds the three packages into `tmp/pakete/`, `packaging/pruefen.sh` installs and starts them in Debian, Ubuntu, Fedora and Arch containers (docker), `packaging/aur/pruefen.sh` builds the `PKGBUILD` with `makepkg`, `packaging/appimage/bauen.sh` and `pruefen.sh` build and check the AppImage |
 | `flake.nix` | Nix flake (see [NixOS and Nix](#nixos-and-nix)) | `nix flake check` |
 
 ## AI disclosure

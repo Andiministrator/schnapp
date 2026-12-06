@@ -26,23 +26,7 @@ done
 command -v go >/dev/null 2>&1 || { echo "bauen.sh: go wurde nicht gefunden" >&2; exit 1; }
 command -v git >/dev/null 2>&1 || { echo "bauen.sh: git wurde nicht gefunden" >&2; exit 1; }
 
-beschreibung="$(git -C "$wurzel" describe --tags --match 'v[0-9]*' --long --dirty)" \
-	|| { echo "bauen.sh: kein v-Tag erreichbar (flacher Klon?)" >&2; exit 1; }
-# v0.9.0-3-gabc1234[-dirty]
-schmutzig=""
-case "$beschreibung" in *-dirty) schmutzig=".dirty"; beschreibung="${beschreibung%-dirty}" ;; esac
-hash="${beschreibung##*-}"
-rest="${beschreibung%-*}"
-anzahl="${rest##*-}"
-tag="${rest%-*}"
-version="${tag#v}"
-if [ "$anzahl" != 0 ] || [ -n "$schmutzig" ]; then
-	version="$version+git.$anzahl.$hash$schmutzig"
-fi
-case "$version" in
-	[0-9]*.[0-9]*.[0-9]*) ;;
-	*) echo "bauen.sh: Version nicht lesbar: $version (aus $beschreibung)" >&2; exit 1 ;;
-esac
+version="$("$wurzel/packaging/version.sh")"
 
 bau="$AUSGABE/bau"
 mkdir -p -- "$bau"

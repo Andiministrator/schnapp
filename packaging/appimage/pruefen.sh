@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Prüft das jüngste AppImage aus packaging/appimage/bauen.sh (ADR-0072), ohne die Laufzeit auszuführen:
+# - die Datei beginnt genau mit der festgelegten type2-Laufzeit, dahinter steht ein SquashFS;
+# - in frischen Containern (ubuntu:22.04, debian:stable, fedora:latest, archlinux:latest) mit den
+#   Wayland-/EGL-/xkbcommon-Bibliotheken der Distribution wird das SquashFS per unsquashfs ausgepackt, ldd findet jede
+#   Bibliothek, beide Programme nennen ihre Version, AppRun zeigt auf schnapp, die Desktop-Datei ist gültig;
+# - kein Symbol verlangt eine neuere glibc als 2.35 (Ubuntu 22.04).
+# Den echten Start über die Laufzeit (FUSE) und die Aufnahme prüft Andi (Echtprobe).
+#
+#   packaging/appimage/pruefen.sh
+set -euo pipefail
+
+wurzel="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+AUSGABE="${AUSGABE:-$wurzel/tmp/appimage}"
+LAUFZEIT_DATEI=runtime-20251108-x86_64
+laufzeit="$AUSGABE/werkzeug/$LAUFZEIT_DATEI"
+[ -f "$laufzeit" ] || { echo "pruefen.sh: Laufzeit fehlt, erst bauen.sh: $laufzeit" >&2; exit 1; }
+bild="$(ls -t -- "$AUSGABE"/schnapp-*-x86_64.AppImage 2>/dev/null | head -n 1)"
+[ -n "$bild" ] || { echo "pruefen.sh: kein AppImage unter $AUSGABE" >&2; exit 1; }
+echo "Prüfe $bild"
+
+versatz="$(stat -c %s -- "$laufzeit")"
+cmp -s -n "$versatz" -- "$laufzeit" "$bild" || { echo "pruefen.sh: Anfang ist nicht die Laufzeit" >&2; exit 1; }
+magie="$(dd if="$bild" bs=1 skip="$versatz" count=4 status=none)"
+[ "$magie" = hsqs ] || { echo "pruefen.sh: kein SquashFS hinter der Laufzeit (gefunden: $magie)" >&2; exit 1; }
+
+name="$(basename -- "$bild")"
+pruefe() {
+	local img="$1" vorbereiten="$2"
+	echo "== $img"
+	docker run --rm -v "$AUSGABE:/aus:ro" -e NAME="$name" -e VERSATZ="$versatz" "$img" sh -c "set -e
+$vorbereiten
+unsquashfs -q -o \"\$VERSATZ\" -d /app \"/aus/\$NAME\" >/dev/null
+test \"\$(readlink /app/AppRun)\" = usr/bin/schnapp
+if ldd /app/usr/bin/schnapp | grep -F 'not found'; then echo 'FEHLT: Bibliothek' >&2; exit 1; fi
+/app/usr/bin/schnapp --version
+/app/usr/bin/schnapp-ocr --version
+desktop-file-validate /app/schnapp.desktop
+grep -qxF 'Exec=\"schnapp\" %f' /app/schnapp.desktop
+test -f /app/schnapp.svg
+test -f /app/usr/share/licenses/schnapp/LICENSE
+echo APPIMAGE-OK"
+}
+
+pruefe ubuntu:22.04 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null
+apt-get install -y -qq --no-install-recommends squashfs-tools desktop-file-utils binutils libegl1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 >/dev/null
+unsquashfs -q -o "$VERSATZ" -d /glibc "/aus/$NAME" usr/bin/schnapp >/dev/null
+hoechste="$(objdump -T /glibc/usr/bin/schnapp | grep -o "GLIBC_[0-9.]*" | sort -t. -k2,2n -k3,3n | tail -n 1)"
+echo "höchste glibc-Fassung: $hoechste"
+case "$hoechste" in GLIBC_2.[0-9] | GLIBC_2.[0-2][0-9] | GLIBC_2.3[0-5] | GLIBC_2.3[0-5].*) ;; *) echo "zu neu: $hoechste" >&2; exit 1 ;; esac'
+pruefe debian:stable 'export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null
+apt-get install -y -qq --no-install-recommends squashfs-tools desktop-file-utils libegl1 libwayland-client0 libwayland-cursor0 libwayland-egl1 libxkbcommon0 >/dev/null'
+pruefe fedora:latest 'dnf -y -q install squashfs-tools desktop-file-utils libglvnd-egl libwayland-client libwayland-cursor libwayland-egl libxkbcommon >/dev/null'
+pruefe archlinux:latest 'pacman -Sy --noconfirm squashfs-tools desktop-file-utils libglvnd wayland libxkbcommon >/dev/null 2>&1'
+echo "AppImage in Ordnung"

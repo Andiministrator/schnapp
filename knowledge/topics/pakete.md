@@ -33,6 +33,19 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
 - **`desktop-file-validate`:** `Categories=Graphics;Utility;` sind zwei Hauptkategorien (Programm erscheint doppelt im
   Menü); seit Karte #464 `Graphics;2DGraphics;`.
 
+## AppImage (Karte #466, ADR-0072)
+
+- **Typ 2 = Laufzeit + SquashFS.** `cat runtime-x86_64 app.squashfs > x.AppImage` genügt; appimagetool fügt nur
+  Aktualisierungsangabe und Signatur hinzu. `mksquashfs AppDir app.squashfs -root-owned -noappend -comp zstd
+  -mkfs-time 0`. Prüfen ohne FUSE und ohne die Laufzeit zu starten: `unsquashfs -o <Größe der Laufzeit> -d out x.AppImage`.
+- **Ein geladenes Programm (appimagetool) auszuführen lehnt der Auto-Modus ab** — nicht umgehen; der Weg oben braucht es
+  nicht.
+- **Ein im Container gemountetes Werkzeugverzeichnis ist nur lesend:** Ausführrechte vorher auf dem Wirt setzen; im
+  Container entstandene Dateien gehören root — am Ende `chown -R` auf die Kennung des Aufrufers.
+- **glibc-Untergrenze messen:** `objdump -T programm | grep -o 'GLIBC_[0-9.]*' | sort -V | tail -1` (Bau in ubuntu:22.04
+  ergab 2.34).
+- Unter Plasma ≤ 6.7 nimmt das AppImage nicht auf (Einhängepunkt wechselt, KWin prüft den Programmpfad).
+
 ## Paketnamen (geprüft 06.12.2026)
 
 | Bibliothek / Zweck | Debian/Ubuntu | Fedora | Arch |
