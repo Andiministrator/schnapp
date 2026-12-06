@@ -16,7 +16,6 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
-	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/palette"
 )
 
@@ -206,15 +205,7 @@ func (t *exportTafel) mitPalette() bool {
 	return t.v.format == export.GIF || (t.v.format == export.PNG && t.v.gif.pngAn)
 }
 
-// farbenText ist der Text des Felds „Colors“: bei PNG ohne Palette „All“.
-func (t *exportTafel) farbenText() string {
-	if t.v.format == export.PNG && !t.v.gif.pngAn && t.fNeu {
-		return i18n.T("All")
-	}
-	return t.fText
-}
-
-// pngPalette schaltet bei PNG die Palette an oder aus.
+// pngPalette schaltet bei PNG die Palette an oder aus (Kästchen „Reduce colors“, ADR-0025 Nachtrag 8 Punkt 3).
 func (t *exportTafel) pngPalette(an bool) {
 	if t.v.gif.pngAn != an {
 		t.v.gif.pngAn = an
@@ -235,25 +226,14 @@ func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 			if m.Contain(key.ModShift) {
 				d *= 10
 			}
-			png := t.v.format == export.PNG
-			switch {
-			case png && !t.v.gif.pngAn: // „All“: nach unten beginnt die Palette mit 256
-				if d < 0 {
-					t.setzeFarben(strconv.Itoa(palette.MaxFarben))
-					t.pngPalette(true)
-				}
-			case png && d > 0 && t.v.gif.farben+d > palette.MaxFarben: // über 256 hinaus: „All“
-				t.setzeFarben(strconv.Itoa(palette.MaxFarben))
-				t.pngPalette(false)
-			default:
-				t.setzeFarben(strconv.Itoa(min(palette.MaxFarben, max(palette.MinFarben, t.v.gif.farben+d))))
-			}
-			t.fNeu = true
+			// Alle Farben schaltet bei PNG das Kästchen „Reduce colors“ (ADR-0025 Nachtrag 8 Punkt 3), nicht mehr ein
+			// Wert über 256: Die Zahl bleibt in 2 bis 256.
+			t.setzeReglerWert(t.v.gif.farben + d)
+			return true
+		case key.NameHome, key.NameEnd:
+			t.setzeReglerWert(map[bool]int{true: palette.MinFarben, false: palette.MaxFarben}[n == key.NameHome])
 			return true
 		case key.NameDeleteBackward:
-			if t.v.format == export.PNG && !t.v.gif.pngAn { // „All“ hat nichts zu löschen (F-1544)
-				return true
-			}
 			s := t.fText
 			if t.fNeu {
 				s, t.fNeu = "", false
@@ -265,7 +245,7 @@ func (t *exportTafel) gifTaste(n key.Name, m key.Modifiers) bool {
 		}
 	case ezDither:
 		switch n {
-		case key.NameSpace, key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow:
+		case key.NameSpace: // ein Kästchen (ADR-0025 Nachtrag 8 Punkt 3): nur die Leertaste schaltet
 			t.v.gif.dithering = !t.v.gif.dithering
 			t.geaendert()
 			return true
@@ -302,7 +282,4 @@ func (t *exportTafel) tippeFarben(s string) {
 		return
 	}
 	t.setzeFarben(alt + s)
-	if t.v.format == export.PNG && t.fGueltig() { // erst eine gültige Zahl schaltet die Palette an (F-1544)
-		t.pngPalette(true)
-	}
 }

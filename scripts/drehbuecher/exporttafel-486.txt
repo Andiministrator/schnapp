@@ -1,0 +1,55 @@
+# Sichtprobe Karte #486 (ADR-0025 Nachtrag 8): Auswahlliste „Format“, Regler mit Wertfeld und Kästchen in Export- und
+# Web-Tafel. Aufruf (Bildschirm 1600×1000, Bild aus dem README-Werkzeug):
+#   go run ./scripts/readmebild tmp/probe/k486.png
+#   scripts/probe.sh --drehbuch scripts/drehbuecher/exporttafel-486.txt --bild tmp/probe/k486.png
+# Koordinaten der Tafel gelten für 1600×1000 mit Skala 1 (Tafel 720 breit, mittig).
+warte 1500
+taste Strg+Umschalt+E
+warte 1500
+foto 01-exporttafel-png
+# Umschalt+Tab vom Knopf „Export…“: Cancel, „Reduce colors“, Format
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Leertaste
+warte 800
+foto 02-png-farben-reduzieren
+taste Leertaste
+taste Umschalt+Tab
+taste Leertaste
+warte 500
+foto 03-liste-per-leertaste
+taste Runter
+taste Enter
+warte 1200
+foto 04-jpeg-regler
+# Regler der Qualität ziehen (rechts neben dem Wertfeld)
+ziehe 1130 392 1010 392 12
+warte 1200
+foto 05-jpeg-regler-gezogen
+# Liste per Maus öffnen (Feld „Format“), Esc schließt nur sie, das zweite Esc die Tafel
+klick 1000 350
+warte 500
+foto 06-liste-per-klick
+taste Esc
+warte 300
+foto 07-esc-schliesst-nur-liste
+taste Esc
+warte 300
+taste Strg+Alt+Umschalt+E
+warte 2500
+foto 08-webtafel
+# Umschalt+Tab vom Knopf „Export…“: Cancel, Zoom, Wert, Format; Alt+↓ öffnet die Liste
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Alt+Runter
+warte 500
+foto 09-webtafel-liste
+taste Runter
+taste Runter
+taste Enter
+warte 1500
+foto 10-webtafel-gif
+taste Esc
+warte 300

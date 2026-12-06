@@ -10,7 +10,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"strconv"
+	"math"
 
 	"gioui.org/f32"
 	"gioui.org/io/event"
@@ -110,6 +110,7 @@ func (e *editor) exportTafelArbeit() {
 
 // exportTafelSchliessen schließt die Tafel; ein laufendes Rendern oder Kodieren läuft zu Ende und fällt weg.
 func (e *editor) exportTafelSchliessen(gtx layout.Context) {
+	e.tafelWahlZu()
 	e.ex.schliesseOhneFokus()
 	gtx.Execute(key.FocusCmd{Tag: e})
 }
@@ -141,7 +142,7 @@ func (e *editor) exportFilter() []event.Filter {
 	for _, n := range []key.Name{key.NameEscape, key.NameReturn, key.NameEnter, key.NameSpace, key.NameTab,
 		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward,
 		key.NameHome, key.NameEnd} {
-		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
+		f = append(f, key.Filter{Name: n, Optional: key.ModShift | key.ModAlt}) // Alt+↓ öffnet die Liste (Nachtrag 8)
 	}
 	f = append(f, key.Filter{Name: key.NamePageUp}, key.Filter{Name: key.NamePageDown}) // rollen den Inhalt
 	return f
@@ -173,18 +174,18 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 			return
 		}
 	}
-	if t.knopf[ezFormat].Clicked(gtx) {
+	if t.knopf[ezFormat].Clicked(gtx) { // Auswahlliste (ADR-0025 Nachtrag 8 Punkt 1)
 		t.fokusAuf(ezFormat)
-		t.wechsleFormat(1)
+		e.tafelWahlOeffnen(false)
+	}
+	if t.knopf[ezSchalter].Clicked(gtx) { // Kästchen „Lossless“ bzw. „Reduce colors“ (Punkt 3)
+		t.fokusAuf(ezSchalter)
+		t.schalte()
 	}
 	if t.knopf[ezQualitaet].Clicked(gtx) {
 		t.fokusAuf(ezQualitaet)
 	}
 	if t.knopf[ezFarben].Clicked(gtx) {
-		if t.ziel == ezFarben && t.v.format == export.PNG { // zweiter Klick bei PNG: alle Farben ↔ Palette (F-1544)
-			t.pngPalette(!t.v.gif.pngAn)
-			t.fText = strconv.Itoa(t.v.gif.farben)
-		}
 		t.fokusAuf(ezFarben)
 	}
 	if t.knopf[ezDither].Clicked(gtx) {
@@ -192,8 +193,21 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 		t.v.gif.dithering = !t.v.gif.dithering
 		t.geaendert()
 	}
+	e.exportReglerAuswerten(gtx)
 	e.gifZeigerAuswerten(gtx, t.ecke.Sub(image.Pt(0, t.rollGez))) // Position liegt im gerollten Inhalt
-	if !gtx.Focused(t) {
+	if e.menue.offen {
+		// Die offene Liste der Formate bedient tasten wie jedes Menü (wie die Einstellungstafel). Das Fokusziel der Tafel
+		// bleibt angemeldet: Sonst verwirft Gio es am Ende des Bilds, und der Fokus, den menueSchliesse beim Schließen
+		// der Liste an die Tafel gibt, ginge ins Leere.
+		for {
+			if _, ok := gtx.Event(key.FocusFilter{Target: t}); !ok {
+				break
+			}
+		}
+		e.exportTafelArbeit()
+		return
+	}
+	if !gtx.Focused(t) && !t.reglerZ {
 		gtx.Execute(key.FocusCmd{Tag: t})
 	}
 	for {
@@ -223,6 +237,10 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 				if !t.offen {
 					return
 				}
+			case efListe:
+				e.tafelWahlOeffnen(true)
+				e.exportTafelArbeit()
+				return // die weiteren Tasten gehören der Liste (tasten)
 			}
 		}
 	}
@@ -294,10 +312,11 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	}
 
 	y := y0
-	wahl := func(z int, titel, wert string, pfeile bool, fehler bool) {
-		tt := e.tafelText(gtx, titel, unit.Sp(14), farbeText, feldX-rx-dp(8), 1, false)
+	titel := func(s string) {
+		tt := e.tafelText(gtx, s, unit.Sp(14), farbeText, feldX-rx-dp(8), 1, false)
 		tt.setze(gtx, image.Pt(rx, y+(zeile-tt.groesse.Y)/2))
-		r := image.Rect(feldX, y, feldX+feldB, y+zeile)
+	}
+	feld := func(z int, r image.Rectangle, wert string, fehler bool) {
 		g := farbeGrund
 		if t.knopf[z].Hovered() {
 			g = farbeLinie
@@ -308,43 +327,81 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 			rc = farbeRot
 		}
 		paint.FillShape(gtx.Ops, rc, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(dp(1))}.Op())
-		s := e.tafelText(gtx, wert, unit.Sp(14), farbeText, r.Dx()-dp(36), 1, false)
-		s.setze(gtx, image.Pt(r.Min.X+dp(10), y+(zeile-s.groesse.Y)/2))
-		if pfeile {
-			p := e.tafelText(gtx, "‹ ›", unit.Sp(14), farbeNebentext, dp(30), 1, false)
-			p.setze(gtx, image.Pt(r.Max.X-dp(8)-p.groesse.X, y+(zeile-p.groesse.Y)/2))
-		}
+		s := e.tafelText(gtx, wert, unit.Sp(14), farbeText, max(0, r.Dx()-dp(30)), 1, false)
+		s.setze(gtx, image.Pt(r.Min.X+dp(10), r.Min.Y+(r.Dy()-s.groesse.Y)/2))
 		if t.ziel == z {
 			rk.fokus = r
 			ring(r)
 			if (z == ezQualitaet && !t.qNeu) || (z == ezFarben && !t.fNeu) {
 				cx := r.Min.X + dp(10) + s.groesse.X + dp(1)
-				paint.FillShape(gtx.Ops, farbeText, clip.Rect(image.Rect(cx, y+dp(6), cx+dp(1), y+zeile-dp(6))).Op())
+				paint.FillShape(gtx.Ops, farbeText, clip.Rect(image.Rect(cx, r.Min.Y+dp(6), cx+dp(1), r.Max.Y-dp(6))).Op())
 			}
 		}
 		tafelKnopf(gtx, &t.knopf[z], r)
 		t.rahmen[z] = fensterR(r)
+	}
+	// Auswahlfeld mit ▾ (ADR-0025 Nachtrag 8 Punkt 1): ein Klick klappt die Liste auf.
+	auswahl := func(z int, name, wert string) {
+		titel(name)
+		r := image.Rect(feldX, y, feldX+feldB, y+zeile)
+		feld(z, r, wert, false)
+		zeichneAufklappPfeil(gtx, image.Pt(r.Max.X-dp(15), r.Min.Y+zeile/2), farbeText)
 		y += zeile + abst
 	}
-	wahl(ezFormat, i18n.T("Format"), formatName(t.v.format), true, false)
-	t.rahmen[ezQualitaet] = image.Rectangle{}
-	if t.mitQualitaet() {
-		wahl(ezQualitaet, i18n.T("Quality"), t.qText, true, !t.qGueltig())
+	// Wertfeld mit Regler (Punkt 2): das Feld schmal, der Regler daneben oder in der Zeile darunter.
+	unten := e.exportReglerUnten(gtx, W)
+	wertRegler := func(z int, name, wert string, fehler bool) {
+		titel(name)
+		wb := min(feldB, dp(exWertDp))
+		feld(z, image.Rect(feldX, y, feldX+wb, y+zeile), wert, fehler)
+		links, rechts, ry := feldX+wb+dp(16), feldX+feldB, y
+		if unten {
+			y += zeile + abst
+			links, rechts, ry = rx, W-dp(20), y
+		}
+		t.regler = image.Rectangle{}
+		if rechts-links >= dp(24) {
+			rr := image.Rect(links, ry, rechts, ry+zeile)
+			zeichneTafelRegler(gtx, rr, t.reglerLage())
+			t.regler = fensterR(rr)
+			reglerAnmelden(gtx, &t.regler, rr)
+		}
+		y += zeile + abst
 	}
-	t.rahmen[ezFarben], t.rahmen[ezDither], t.rahmen[ezPalette] = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	// Kästchen mit Text (Punkt 3): ein Klick oder die Leertaste schaltet.
+	kaestchen := func(z int, text string, an bool) {
+		kr := image.Rect(rx, y+(zeile-dp(18))/2, rx+dp(18), y+(zeile+dp(18))/2)
+		zeichneKaestchen(gtx, kr, an)
+		tt := e.tafelText(gtx, text, unit.Sp(14), farbeText, max(0, W-dp(20)-kr.Max.X-dp(8)), 1, false)
+		tt.setze(gtx, image.Pt(kr.Max.X+dp(8), y+(zeile-tt.groesse.Y)/2))
+		br := image.Rect(rx-dp(4), y, kr.Max.X+dp(8)+tt.groesse.X+dp(4), y+zeile)
+		if t.ziel == z {
+			rk.fokus = br
+			ring(br)
+		}
+		tafelKnopf(gtx, &t.knopf[z], br)
+		t.rahmen[z] = fensterR(br)
+		y += zeile + abst
+	}
+	for _, z := range []int{ezSchalter, ezQualitaet, ezFarben, ezDither, ezPalette} {
+		t.rahmen[z] = image.Rectangle{}
+	}
+	t.regler = image.Rectangle{}
 	t.felderR = t.felderR[:0]
-	if t.v.format == export.PNG {
-		wahl(ezFarben, i18n.T("Colors"), t.farbenText(), true, t.v.gif.pngAn && !t.fGueltig())
+	auswahl(ezFormat, i18n.T("Format"), formatName(t.v.format))
+	if t.mitSchalter() {
+		text := i18n.T("Lossless")
+		if t.v.format == export.PNG {
+			text = i18n.T("Reduce colors")
+		}
+		kaestchen(ezSchalter, text, t.schalterAn())
+	}
+	if t.mitQualitaet() {
+		wertRegler(ezQualitaet, i18n.T("Quality"), t.qText, !t.qGueltig())
 	}
 	if t.mitPalette() {
-		if t.v.format == export.GIF {
-			wahl(ezFarben, i18n.T("Colors"), t.fText, true, !t.fGueltig())
-		}
-		an := i18n.T("Off")
-		if t.v.gif.dithering {
-			an = i18n.T("On")
-		}
-		wahl(ezDither, i18n.T("Dithering"), an, true, false)
+		wertRegler(ezFarben, i18n.T("Colors"), t.fText, !t.fGueltig())
+		kaestchen(ezDither, i18n.T("Dithering"), t.v.gif.dithering)
 		if len(t.gifFelder()) > 0 {
 			fr := image.Rect(rx, y, W-dp(20), y+e.gifFelderHoehe(gtx, W-rx-dp(20)))
 			e.zeichneGifFelder(gtx, fr, fensterR(image.Rectangle{}).Min)
@@ -495,6 +552,16 @@ func (e *editor) exportAngaben() []exportAngabe {
 	return append(l, exportAngabe{i18n.T("The file dialog that follows chooses the name and folder."), farbeNebentext})
 }
 
+// exWertDp ist die Breite des Wertfelds vor dem Regler (ADR-0025 Nachtrag 8 Punkt 2).
+const exWertDp = 64
+
+// exportReglerUnten meldet, ob der Regler bei der Tafelbreite W in einer eigenen Zeile unter dem Wertfeld steht: wenn
+// neben dem Feld weniger als 100 dp blieben. Zeichnen und Messen fragen dasselbe.
+func (e *editor) exportReglerUnten(gtx layout.Context, W int) bool {
+	_, _, _, feldB := vorschauSpalten(gtx, W, gtx.Dp(dtSeiteDp))
+	return feldB-min(feldB, gtx.Dp(exWertDp))-gtx.Dp(16) < gtx.Dp(100)
+}
+
 // exportRechtsHoehe ist die gemessene Höhe der rechten Spalte (Wahlfelder, Farbfelder, Angaben) bei der Tafelbreite W
 // und dem linken Rand rx der Spalte.
 func (e *editor) exportRechtsHoehe(gtx layout.Context, W, rx int) int {
@@ -502,14 +569,20 @@ func (e *editor) exportRechtsHoehe(gtx layout.Context, W, rx int) int {
 	dp := gtx.Dp
 	zeile, abst := dp(dtZeileDp), dp(dtAbstandDp)
 	n := 1 // Format
-	if t.mitQualitaet() || t.v.format == export.PNG {
-		n++ // Qualität bzw. Farben
+	regler := 0
+	if t.mitSchalter() {
+		n++ // Kästchen
+	}
+	if t.mitQualitaet() {
+		n++
+		regler++
 	}
 	if t.mitPalette() {
-		if t.v.format == export.GIF {
-			n++
-		}
-		n++ // Dithering
+		n += 2 // Farben, Dithering
+		regler++
+	}
+	if e.exportReglerUnten(gtx, W) {
+		n += regler
 	}
 	h := n * (zeile + abst)
 	if t.mitPalette() && len(t.gifFelder()) > 0 {
@@ -519,4 +592,55 @@ func (e *editor) exportRechtsHoehe(gtx layout.Context, W, rx int) int {
 		h += e.tafelText(gtx, a.text, unit.Sp(12), a.farbe, W-rx-dp(20), 3, false).groesse.Y + dp(8)
 	}
 	return h
+}
+
+// zeichneTafelRegler zeichnet einen Regler in r (Schiene mittig, gefüllt bis zur Lage x von 0 bis 1, Marke); wie der
+// Regler der Web-Tafel.
+func zeichneTafelRegler(gtx layout.Context, r image.Rectangle, x float64) {
+	dp := gtx.Dp
+	mitte := (r.Min.Y + r.Max.Y) / 2
+	schiene := dp(4)
+	px := r.Min.X + int(math.Round(min(1, max(0, x))*float64(r.Dx())))
+	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(r.Min.X, mitte-schiene/2, r.Max.X, mitte+schiene/2)).Op())
+	paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(image.Rect(r.Min.X, mitte-schiene/2, px, mitte+schiene/2)).Op())
+	b := dp(4)
+	marke(gtx, image.Rect(px-b, r.Min.Y+dp(5), px+b, r.Max.Y-dp(5)))
+}
+
+// exportReglerAuswerten setzt den Wert beim Drücken und Ziehen auf dem Regler; kodiert wird wie bei jeder Wahl im
+// Hintergrund, die jüngste gewinnt (ADR-0025 Nachtrag 8 Punkt 2).
+func (e *editor) exportReglerAuswerten(gtx layout.Context) {
+	t := &e.ex
+	for {
+		ev, ok := gtx.Event(pointer.Filter{Target: &t.regler, Kinds: pointer.Press | pointer.Drag | pointer.Release |
+			pointer.Cancel})
+		if !ok {
+			return
+		}
+		pe, ok := ev.(pointer.Event)
+		if !ok {
+			continue
+		}
+		breite := float64(max(1, t.regler.Dx()))
+		switch pe.Kind {
+		case pointer.Press:
+			z := t.reglerZiel()
+			if pe.Buttons != pointer.ButtonPrimary || z < 0 || e.menue.offen {
+				continue
+			}
+			t.fokusAuf(z)
+			t.reglerZ = true
+			t.reglerZu(float64(pe.Position.X) / breite)
+		case pointer.Drag, pointer.Release:
+			if !t.reglerZ {
+				continue
+			}
+			t.reglerZu(float64(pe.Position.X) / breite)
+			if pe.Kind == pointer.Release {
+				t.reglerZ = false
+			}
+		case pointer.Cancel:
+			t.reglerZ = false
+		}
+	}
 }

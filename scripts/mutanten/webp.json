@@ -42,25 +42,25 @@
     "neu": "if a != nil && f == export.WEBP {"
   },
   {
-    "name": "WP7 ↓ von Lossless bleibt verlustfrei",
+    "name": "WP7 Lossless aus bleibt verlustfrei",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tcase w == 0 && d < 0:\n\t\t\t\tw = 100\n",
+    "alt": "\t\t\tt.v.webp = t.v.webpVerlust\n",
     "neu": ""
   },
   {
-    "name": "WP8 über 100 nicht verlustfrei",
+    "name": "WP8 Kästchen merkt die Qualität nicht",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tcase w+d > 100:\n\t\t\t\tw = 0\n",
-    "neu": "\t\t\tcase w+d > 100:\n\t\t\t\tw = 100\n"
+    "alt": "\t\t\tt.v.webpVerlust, t.v.webp = t.v.webp, 0\n",
+    "neu": "\t\t\tt.v.webp = 0\n"
   },
   {
-    "name": "WP9 Lossless ungültig",
+    "name": "WP9 verlustfrei mit Qualitätszeile",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "if t.v.format == export.WEBP && t.v.webp == 0 && t.qText == i18n.T(\"Lossless\") {",
-    "neu": "if false {"
+    "alt": "(t.v.format == export.WEBP && t.v.webp != 0)",
+    "neu": "t.v.format == export.WEBP"
   },
   {
     "name": "WP10 Tippen setzt JPEG-Qualität",
@@ -119,11 +119,11 @@
     "neu": ""
   },
   {
-    "name": "WP18 Rücktaste auf Lossless löscht (Kritik B-5)",
+    "name": "WP18 Kästchen „Lossless“ nicht in der Tab-Folge (Kritik B-5)",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "if t.ziel == ezQualitaet && t.v.format == export.WEBP && t.v.webp == 0 {\n\t\t\tbreak",
-    "neu": "if false {\n\t\t\tbreak"
+    "alt": "\tif t.mitSchalter() {\n\t\tzs = append(zs, ezSchalter)",
+    "neu": "\tif false {\n\t\tzs = append(zs, ezSchalter)"
   },
   {
     "name": "WP19 keine Größengrenze (Kritik B-3)",

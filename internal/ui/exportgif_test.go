@@ -262,31 +262,37 @@ func TestExporttafelGIFGezeichnet(t *testing.T) {
 	}
 }
 
-// ADR-0068 Punkt 1: PNG zeigt „Colors“ mit „All“; ↓ schaltet die Palette mit 256 Farben an, Tippen setzt die Zahl,
-// ↑ über 256 schaltet zurück auf alle Farben. Mit Palette ist die Vorschau das wieder gelesene PNG mit höchstens so
-// vielen Farben, und die Tab-Folge führt über Dithering und Farbfelder.
+// ADR-0068 Punkt 1, ADR-0025 Nachtrag 8 Punkt 3: PNG zeigt das Kästchen „Reduce colors“ (aus: alle Farben); an zeigt es
+// „Colors“ mit Regler, Dithering und Farbfelder. Mit Palette ist die Vorschau das wieder gelesene PNG mit höchstens so
+// vielen Farben, und die Tab-Folge führt über Dithering und Farbfelder. Die Zahl bleibt in 2 bis 256; alle Farben gibt es
+// nur über das Kästchen.
 func TestExporttafelPNGPalette(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	ex := &l.e.ex
 	l.taste("E", key.ModShortcut|key.ModShift)
 	warteExport(t, l)
-	if ex.v.format != export.PNG || ex.mitPalette() || ex.farbenText() != "All" || ex.rahmen[ezFarben].Empty() {
-		t.Fatalf("Start: %v, Text %q", ex.v, ex.farbenText())
+	if ex.v.format != export.PNG || ex.mitPalette() || ex.schalterAn() || ex.rahmen[ezSchalter].Empty() {
+		t.Fatalf("Start: %+v", ex.v)
 	}
-	if ex.rahmen[ezDither] != (image.Rectangle{}) || len(ex.ziele()) != 4 {
-		t.Errorf("ohne Palette: Dithering %v, Ziele %v", ex.rahmen[ezDither], ex.ziele())
+	if ex.rahmen[ezFarben] != (image.Rectangle{}) || ex.rahmen[ezDither] != (image.Rectangle{}) || len(ex.ziele()) != 4 {
+		t.Errorf("ohne Palette: Farben %v, Dithering %v, Ziele %v", ex.rahmen[ezFarben], ex.rahmen[ezDither], ex.ziele())
 	}
-	ex.fokusAuf(ezFarben)
-	l.taste(key.NameDownArrow, 0)
-	if !ex.v.gif.pngAn || ex.v.gif.farben != 256 {
-		t.Fatalf("↓: %+v", ex.v.gif)
+	l.taste(key.NameTab, key.ModShift) // Abbrechen
+	l.taste(key.NameTab, key.ModShift) // Kästchen
+	if ex.ziel != ezSchalter {
+		t.Fatalf("Ziel %d, Soll Kästchen", ex.ziel)
 	}
+	l.taste(key.NameSpace, 0)
+	if !ex.v.gif.pngAn || ex.v.gif.farben != 256 || ex.rahmen[ezFarben].Empty() || ex.regler.Empty() {
+		t.Fatalf("Leertaste: %+v, Farben %v, Regler %v", ex.v.gif, ex.rahmen[ezFarben], ex.regler)
+	}
+	l.taste(key.NameTab, 0) // Farben
 	l.tippe("2")
 	warteGIF(t, l)
 	if ex.kodiert.palette == nil || len(ex.kodiert.palette) > 2 || ex.kodiert.klein == nil {
 		t.Errorf("PNG mit Palette: %d Farben", len(ex.kodiert.palette))
 	}
-	if len(ex.ziele()) != 6 {
+	if len(ex.ziele()) != 7 {
 		t.Errorf("Ziele %v", ex.ziele())
 	}
 	// Optionen des Auftrags tragen die Palette.
@@ -297,8 +303,13 @@ func TestExporttafelPNGPalette(t *testing.T) {
 	ex.setzeFarben("256")
 	ex.fNeu = true
 	l.taste(key.NameUpArrow, 0)
-	if ex.v.gif.pngAn || ex.farbenText() != "All" {
-		t.Errorf("↑ über 256: %+v %q", ex.v.gif, ex.farbenText())
+	if !ex.v.gif.pngAn || ex.v.gif.farben != 256 || ex.fText != "256" || !ex.fGueltig() {
+		t.Errorf("↑ über 256 bleibt bei 256 mit Palette: %+v %q", ex.v.gif, ex.fText)
+	}
+	ex.fokusAuf(ezSchalter)
+	l.taste(key.NameSpace, 0)
+	if ex.v.gif.pngAn || ex.mitPalette() {
+		t.Errorf("Kästchen aus: %+v", ex.v.gif)
 	}
 	if o := (&exportAuftrag{v: ex.v}).optionen(export.PNG, false); o.PNGPalette != nil {
 		t.Error("alle Farben mit Palette")
@@ -378,40 +389,35 @@ func TestExporttafelGIFListenJeAufnahme(t *testing.T) {
 	l.taste(key.NameEscape, 0)
 }
 
-// F-1544 (B-7): Eine ungültige Zahl schaltet bei PNG die Palette nicht an; Rücktaste bei „All“ tut nichts; ein
-// zweiter Klick aufs Feld schaltet zwischen allen Farben und Palette; die Palette gilt auch, wenn der Dialog über die
-// Endung GIF wählt.
+// F-1544 (B-7), ADR-0025 Nachtrag 8 Punkt 3: Bei PNG schaltet ein Klick auf das Kästchen „Reduce colors“ zwischen allen
+// Farben und Palette; eine ungültige Zahl gilt nicht; die Palette gilt auch, wenn der Dialog über die Endung GIF wählt.
 func TestExporttafelPNGFarbenBedienung(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 900))
 	ex := &l.e.ex
 	l.taste("E", key.ModShortcut|key.ModShift)
 	warteExport(t, l)
-	ex.fokusAuf(ezFarben)
-	l.taste(key.NameDeleteBackward, 0)
-	if ex.v.gif.pngAn || ex.farbenText() != "All" {
-		t.Errorf("Rücktaste bei All: %+v %q", ex.v.gif, ex.farbenText())
+	l.klick(mittenPunkt(ex.rahmen[ezSchalter]))
+	if !ex.v.gif.pngAn || ex.ziel != ezSchalter {
+		t.Fatalf("Klick auf das Kästchen schaltet nicht an: %+v, Ziel %d", ex.v.gif, ex.ziel)
 	}
+	l.klick(mittenPunkt(ex.rahmen[ezFarben]))
+	l.taste(key.NameDeleteBackward, 0)
 	l.tippe("1")
-	if ex.v.gif.pngAn {
-		t.Error("1 schaltet die Palette an")
+	if ex.fGueltig() || ex.bereit() || ex.v.gif.farben != 256 {
+		t.Errorf("1 Farbe gilt: %+v", ex.v.gif)
 	}
 	l.taste(key.NameTab, 0)
-	if ex.v.gif.pngAn {
-		t.Error("nach Tab mit ungültiger Zahl an")
-	}
-	l.klick(mittenPunkt(ex.rahmen[ezFarben])) // Fokus
-	l.klick(mittenPunkt(ex.rahmen[ezFarben])) // zweiter Klick: Palette an
-	if !ex.v.gif.pngAn {
-		t.Fatal("zweiter Klick schaltet nicht an")
+	if ex.fText != "256" {
+		t.Errorf("nach Tab mit ungültiger Zahl: %q", ex.fText)
 	}
 	ex.setzeFarben("3")
 	a := &exportAuftrag{v: ex.v}
 	if o := a.optionen(export.GIF, false); o.GIF.Farben != 3 {
 		t.Errorf("Dialog wählt GIF: %+v", o.GIF)
 	}
-	l.klick(mittenPunkt(ex.rahmen[ezFarben]))
-	if ex.v.gif.pngAn {
-		t.Error("dritter Klick schaltet nicht zurück auf alle Farben")
+	l.klick(mittenPunkt(ex.rahmen[ezSchalter]))
+	if ex.v.gif.pngAn || ex.rahmen[ezFarben] != (image.Rectangle{}) {
+		t.Error("zweiter Klick schaltet nicht zurück auf alle Farben")
 	}
 	l.taste(key.NameEscape, 0)
 }

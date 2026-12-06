@@ -11,6 +11,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/fonts"
+	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
 
@@ -32,6 +33,12 @@ func TestMain(m *testing.M) {
 	// Ein Klick auf die Pipette ruft KWins Farbwahl (ADR-0054 Nachtrag 2): nie den echten Sitzungsbus. Tests, die sie
 	// brauchen, setzen eine eigene Attrappe (mitBildschirmFarbe).
 	farbeVomBildschirm = func(context.Context) (color.NRGBA, error) { return color.NRGBA{}, capture.ErrKeinFarbwaehler }
+	// Ebenso der Dateidialog des Exports: nie das echte Portal (sonst stünde ein Dialog auf dem Bildschirm, und der Testeditor
+	// ohne exportCtx endete in einer Panik ohne Testnamen, Mutant EV1, Karte #486). Tests, die ihn brauchen, setzen eine
+	// eigene Attrappe; ohne sie gilt der Dialog als abgebrochen.
+	exportDialog = func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
 	code := m.Run()
 	os.RemoveAll(ordner)
 	os.Exit(code)

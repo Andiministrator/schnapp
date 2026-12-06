@@ -71,6 +71,7 @@ const (
 	listeVarianten                          // Varianten eines Gruppenknopfs der Werkzeugleiste (ADR-0031 Nachtrag 19), rechts am Knopf
 	listeBildgroesse                        // „Image size …“ aus den Varianten des Zuschneidens (Nachtrag 19 Punkt 2)
 	listeGroessen                           // gängige Größen am Feld Bild der Fußzeile (ADR-0059 Nachtrag 6 Punkt 6)
+	listeTafelWahl                          // Format der Export- bzw. Web-Tafel (ADR-0025 Nachtrag 8), Anker am Feld der Tafel
 )
 
 // istListe meldet, ob i eine Aufklappliste der Fußzeile ist (kein Menü der Zeile).
@@ -260,6 +261,8 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 		return e.variantenListe()
 	case listeBildgroesse, listeGroessen:
 		return e.bildgroesseListe()
+	case listeTafelWahl:
+		return e.tafelWahlListe()
 	}
 	return nil
 }
@@ -1061,6 +1064,9 @@ func (e *editor) listenAnker(i int) image.Rectangle {
 	}
 	if i == listeGroessen { // gängige Größen: am Feld Bild der Fußzeile (ADR-0059 Nachtrag 6 Punkt 6)
 		return e.fussFeldRahmen[canvas.FeldBild]
+	}
+	if i == listeTafelWahl { // Format der Export- bzw. Web-Tafel: am Feld (ADR-0025 Nachtrag 8)
+		return e.tafelWahlAnker()
 	}
 	if i == listeEinstellung { // Auswahl der Einstellungstafel: am Feld (ADR-0034)
 		if z := e.einst.listeZeile; z >= 0 && z < len(tafelZeilen) {

@@ -301,6 +301,14 @@ func (e *editor) menueSchliesse(gtx layout.Context, zuKnopf bool) {
 		gtx.Execute(key.FocusCmd{Tag: &e.einst})
 		return
 	}
+	if e.ex.offen { // Liste der Formate der Exporttafel: Fokus zurück an die Tafel (ADR-0025 Nachtrag 8)
+		gtx.Execute(key.FocusCmd{Tag: &e.ex})
+		return
+	}
+	if e.web.offen { // ebenso die Web-Tafel
+		gtx.Execute(key.FocusCmd{Tag: &e.web})
+		return
+	}
 	if e.bibl.offen { // volle Ansicht der Bibliothek: Fokus zurück an die Ansicht (ADR-0036 Punkt 4)
 		gtx.Execute(key.FocusCmd{Tag: &e.bibl})
 		return
@@ -739,6 +747,8 @@ func (e *editor) listenKnopf(i int) *widget.Clickable {
 		return &e.seite.ff.mehr
 	case listeVarianten, listeBildgroesse:
 		return e.gruppenKnopf(e.wl.variante)
+	case listeTafelWahl:
+		return e.tafelWahlKnopf()
 	case listeGroessen:
 		return nil // nie gefragt (menueSchliesse, menueKnopf): das Feld Bild ist ein Griff ohne Knopf
 	}

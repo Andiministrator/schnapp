@@ -298,13 +298,18 @@ func (t *webTafel) fokusAuf(z int) {
 	t.ziel, t.wNeu = z, true
 }
 
-// wechsleFormat schaltet das Format um d weiter (reihum).
-func (t *webTafel) wechsleFormat(d int) {
+// setzeFormat wählt das Format f (Auswahlliste, ADR-0025 Nachtrag 8 Punkt 1).
+func (t *webTafel) setzeFormat(f webFormat) {
 	v := t.v
-	n := int(webFormatAnzahl)
-	v.format = webFormat(((int(v.format)+d)%n + n) % n)
+	v.format = f
 	t.setzeV(v)
 	t.wText = strconv.Itoa(t.v.wert())
+}
+
+// wechsleFormat schaltet das Format um d weiter (reihum; ←/→ und ↑/↓ am Feld, ohne die Liste).
+func (t *webTafel) wechsleFormat(d int) {
+	n := int(webFormatAnzahl)
+	t.setzeFormat(webFormat(((int(t.v.format)+d)%n + n) % n))
 }
 
 // tippe nimmt Ziffern in den Wert; sonst zoomen „+“, „-“, „0“ (einpassen) und „1“ (100 %).
@@ -356,12 +361,21 @@ func (t *webTafel) wGueltig() bool {
 
 // taste verarbeitet eine gedrückte Taste; halb ist die Größe einer Hälfte, bild die des Bilds (beides Pixel).
 func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) exportFolge {
+	if m.Contain(key.ModAlt) { // Alt+↓ am Formatfeld öffnet die Liste (ADR-0025 Nachtrag 8 Punkt 1), sonst nichts
+		if n == key.NameDownArrow && t.ziel == wzFormat {
+			return efListe
+		}
+		return efNichts
+	}
 	switch n {
 	case key.NameEscape:
 		return efSchliessen
 	case key.NameReturn, key.NameEnter:
-		if t.ziel == wzAbbrechen {
+		switch t.ziel {
+		case wzAbbrechen:
 			return efSchliessen
+		case wzFormat:
+			return efListe
 		}
 		if !t.bereit() {
 			return efNichts // ungültiger Wert: nicht den letzten gültigen schreiben (Kritik A-4)
@@ -383,7 +397,7 @@ func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) ex
 	case key.NameSpace:
 		switch t.ziel {
 		case wzFormat:
-			t.wechsleFormat(1)
+			return efListe
 		case wzDither:
 			v := t.v
 			v.dithering = !v.dithering

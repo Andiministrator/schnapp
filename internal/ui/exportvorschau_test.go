@@ -117,8 +117,9 @@ func TestExporttafelQualitaetUndGroesse(t *testing.T) {
 	}
 }
 
-// ADR-0068 Nachtrag 1 Punkt 2: WebP in der Exporttafel — „Lossless“ als Voreinstellung, ↓ beginnt bei 100, über 100
-// wieder verlustfrei, Ziffern setzen die Qualität; sie gilt nur, wenn auch WebP geschrieben wird.
+// ADR-0068 Nachtrag 1 Punkt 2, ADR-0025 Nachtrag 8 Punkt 3: WebP in der Exporttafel — Kästchen „Lossless“ an als
+// Voreinstellung (kein Qualitätsfeld); aus zeigt Wertfeld und Regler mit 90, Ziffern und Pfeile setzen die Qualität,
+// das Kästchen merkt sie über das Ein- und Ausschalten; sie gilt nur, wenn auch WebP geschrieben wird.
 func TestExporttafelWebP(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.taste("E", key.ModShortcut|key.ModShift)
@@ -128,22 +129,29 @@ func TestExporttafelWebP(t *testing.T) {
 	for i := 0; ex.v.format != export.WEBP && i < len(export.Formate); i++ {
 		l.taste(key.NameRightArrow, 0)
 	}
-	if ex.v.format != export.WEBP || ex.qText != "Lossless" || !ex.qGueltig() || ex.rahmen[ezQualitaet].Empty() {
-		t.Fatalf("WebP: %v, Text %q, Zeile %v", ex.v.format, ex.qText, ex.rahmen[ezQualitaet])
+	if ex.v.format != export.WEBP || !ex.schalterAn() || ex.rahmen[ezSchalter].Empty() || !ex.rahmen[ezQualitaet].Empty() ||
+		!ex.regler.Empty() || ex.mitQualitaet() {
+		t.Fatalf("WebP: %v, Kästchen %v, Qualität %v, Regler %v", ex.v.format, ex.rahmen[ezSchalter], ex.rahmen[ezQualitaet], ex.regler)
 	}
 	warteExport(t, l)
 	if ex.kodiert.err != nil || ex.kodiert.bytes <= 0 || ex.kodiert.klein != nil {
 		t.Errorf("verlustfrei: %+v", ex.kodiert)
 	}
 	verlustfrei := ex.kodiert.bytes
-	l.taste(key.NameTab, 0)
-	l.taste(key.NameDownArrow, 0)
-	if ex.v.webp != 100 || ex.qText != "100" {
-		t.Errorf("↓ von Lossless: %d %q", ex.v.webp, ex.qText)
+	l.taste(key.NameTab, 0) // Kästchen
+	l.taste(key.NameSpace, 0)
+	if ex.ziel != ezSchalter || ex.v.webp != 90 || ex.qText != "90" || ex.rahmen[ezQualitaet].Empty() || ex.regler.Empty() {
+		t.Fatalf("Lossless aus: Ziel %d, %d %q, Zeile %v, Regler %v", ex.ziel, ex.v.webp, ex.qText, ex.rahmen[ezQualitaet], ex.regler)
 	}
+	l.taste(key.NameTab, 0) // Qualität
+	l.taste(key.NameDownArrow, 0)
+	if ex.v.webp != 89 || ex.qText != "89" {
+		t.Errorf("↓: %d %q", ex.v.webp, ex.qText)
+	}
+	l.taste(key.NameEnd, 0)
 	l.taste(key.NameUpArrow, 0)
-	if ex.v.webp != 0 || ex.qText != "Lossless" {
-		t.Errorf("↑ über 100: %d %q", ex.v.webp, ex.qText)
+	if ex.v.webp != 100 || ex.schalterAn() {
+		t.Errorf("über 100: %d, verlustfrei %v", ex.v.webp, ex.schalterAn())
 	}
 	l.tippe("5")
 	l.tippe("0")
@@ -160,6 +168,19 @@ func TestExporttafelWebP(t *testing.T) {
 	}
 	if (&exportAuftrag{v: exportVorgabe{format: export.PNG, webp: 50}}).optionen(export.WEBP, false).WebPQualitaet != 0 {
 		t.Error("Tafel zeigte PNG, Dialog wählt WebP: nicht verlustfrei")
+	}
+	// Das Kästchen schaltet zurück auf verlustfrei und merkt die 50.
+	l.taste(key.NameTab, key.ModShift)
+	l.taste(key.NameSpace, 0)
+	if ex.v.webp != 0 || !ex.schalterAn() || !ex.rahmen[ezQualitaet].Empty() || !ex.bereit() {
+		t.Errorf("Lossless an: %d, Zeile %v", ex.v.webp, ex.rahmen[ezQualitaet])
+	}
+	if o := (&exportAuftrag{v: ex.v}).optionen(export.WEBP, false); o.WebPQualitaet != 0 {
+		t.Errorf("verlustfrei mit Qualität %d", o.WebPQualitaet)
+	}
+	l.taste(key.NameSpace, 0)
+	if ex.v.webp != 50 || ex.qText != "50" {
+		t.Errorf("gemerkte Qualität: %d %q", ex.v.webp, ex.qText)
 	}
 	l.taste(key.NameEscape, 0)
 }

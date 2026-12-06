@@ -184,7 +184,8 @@ func TestTafelGrenzfallWebEnterMitUngueltigemWert(t *testing.T) {
 	}
 }
 
-// Kritik B: Rücktaste auf „Lossless“ (vgl. F-1544 „All hat nichts zu löschen“).
+// Kritik B: Rücktaste auf „Lossless“ (vgl. F-1544 „All hat nichts zu löschen“). Seit ADR-0025 Nachtrag 8 ist
+// „Lossless“ ein Kästchen: Tab führt dorthin statt in ein Qualitätsfeld, die Rücktaste ändert dort nichts.
 func TestTafelGrenzfallWebPRuecktaste(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
 	l.taste("E", key.ModShortcut|key.ModShift)
@@ -195,12 +196,11 @@ func TestTafelGrenzfallWebPRuecktaste(t *testing.T) {
 		l.taste(key.NameRightArrow, 0)
 	}
 	l.taste(key.NameTab, 0)
-	if ex.ziel != ezQualitaet {
+	if ex.ziel != ezSchalter {
 		t.Fatalf("Ziel %d", ex.ziel)
 	}
 	l.taste(key.NameDeleteBackward, 0)
-	t.Logf("nach Rücktaste: webp=%d qText=%q gültig=%v bereit=%v", ex.v.webp, ex.qText, ex.qGueltig(), ex.bereit())
-	if !ex.bereit() {
+	if !ex.bereit() || ex.v.webp != 0 {
 		t.Errorf("Rücktaste auf „Lossless“ sperrt den Export: Text %q, Wert %d", ex.qText, ex.v.webp)
 	}
 	l.taste(key.NameEscape, 0)

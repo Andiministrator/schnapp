@@ -3430,20 +3430,14 @@ msgstr "Farben"
 msgid "Dithering"
 msgstr "Dithering"
 
-msgid "Off"
-msgstr "Aus"
-
-msgid "On"
-msgstr "An"
-
 msgid "Colors: 2 to 256."
 msgstr "Farben: 2 bis 256."
 
 msgid "Click a color to keep it, again to remove it, a third time to free it. Click the preview to keep the color there."
 msgstr "Ein Klick auf eine Farbe hält sie fest, ein zweiter streicht sie, ein dritter gibt sie frei. Ein Klick in die Vorschau hält die Farbe dort fest."
 
-msgid "All"
-msgstr "Alle"
+msgid "Reduce colors"
+msgstr "Farben reduzieren"
 
 msgid "PNG with a palette: partly transparent pixels become fully transparent or opaque."
 msgstr "PNG mit Palette: Halbdurchsichtiges wird ganz durchsichtig oder deckend."

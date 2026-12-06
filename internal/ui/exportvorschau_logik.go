@@ -12,6 +12,7 @@ import (
 	"image/gif"
 	"image/jpeg"
 	"image/png"
+	"math"
 	"strconv"
 	"strings"
 
@@ -25,9 +26,12 @@ import (
 	"github.com/Andiministrator/schnapp/internal/palette"
 )
 
-// Ziele der Exporttafel (Tab-Folge); die Qualität zählt nur bei JPEG, Farben, Dithering und Palette nur bei GIF.
+// Ziele der Exporttafel (Tab-Folge); die Qualität zählt nur bei JPEG und verlustbehaftetem WebP, das Kästchen
+// (ezSchalter: „Lossless“ bei WebP, „Reduce colors“ bei PNG) nur bei WebP und PNG, Farben, Dithering und Palette nur
+// mit Palette (ADR-0025 Nachtrag 8).
 const (
 	ezFormat = iota
+	ezSchalter
 	ezQualitaet
 	ezFarben
 	ezDither
@@ -42,7 +46,10 @@ type exportVorgabe struct {
 	format    export.Format
 	qualitaet int // JPEG 1 bis 100
 	webp      int // WebP: 0 verlustfrei (Voreinstellung), sonst Qualität 1 bis 100 (ADR-0068 Nachtrag 1)
-	gif       gifVorgabe
+	// webpVerlust ist die Qualität, die gilt, sobald „Lossless“ ausgeschaltet wird (Voreinstellung 90; ADR-0025
+	// Nachtrag 8 Punkt 3); sie bleibt über das Ein- und Ausschalten gemerkt.
+	webpVerlust int
+	gif         gifVorgabe
 }
 
 // exportKodiert ist das Ergebnis eines Kodierens im Hintergrund.
@@ -129,15 +136,21 @@ type exportTafel struct {
 	roll         rollZustand       // Rollen des Inhalts, wenn er nicht in die Tafel passt (F-1543, tafelrollen.go)
 	rechtsGez    int               // gezeichnete Höhe der rechten Spalte (Tests: gleich der gemessenen)
 	rollGez      int               // Versatz des Rollens beim letzten Zeichnen (Zeigerlagen im Inhalt)
+
+	// Regler der Qualität bzw. der Farben (ADR-0025 Nachtrag 8 Punkt 2)
+	regler  image.Rectangle // Schiene, Fensterpixel beim letzten Zeichnen; zugleich Ziel seiner Zeigerereignisse
+	reglerZ bool            // der Regler wird gezogen
 }
 
 // oeffne belegt die Tafel mit dem Abzug d; die Wahl des Fensters bleibt.
 func (t *exportTafel) oeffne(d *document.Dokument) {
 	if !t.gesetzt {
-		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet, gif: gifVorgabe{farben: palette.MaxFarben}}
+		t.v = exportVorgabe{format: export.PNG, qualitaet: export.JPGQualitaet, webpVerlust: export.JPGQualitaet,
+			gif: gifVorgabe{farben: palette.MaxFarben}}
 		t.gesetzt = true
 	}
 	t.roll = rollZustand{}
+	t.reglerZ = false
 	t.fText, t.fNeu, t.palette, t.feldFokus = strconv.Itoa(t.v.gif.farben), true, nil, 0
 	t.folge, t.durchsichtig = nil, false
 	t.offen, t.ziel, t.d, t.vorlage, t.kodiert = true, ezExportieren, d, nil, nil
@@ -145,17 +158,49 @@ func (t *exportTafel) oeffne(d *document.Dokument) {
 	t.qText, t.qNeu = t.qTextFuer(), true
 }
 
-// mitQualitaet meldet, ob das Format die Zeile „Quality“ hat (JPEG, WebP).
+// mitQualitaet meldet, ob das Format die Zeile „Quality“ hat (JPEG, WebP ohne „Lossless“).
 func (t *exportTafel) mitQualitaet() bool {
-	return t.v.format == export.JPG || t.v.format == export.WEBP
+	return t.v.format == export.JPG || (t.v.format == export.WEBP && t.v.webp != 0)
 }
 
-// qTextFuer ist der Text der Zeile „Quality“ zum Wert des Formats: bei WebP ohne Qualität „Lossless“.
+// mitSchalter meldet, ob das Format ein Kästchen hat: „Lossless“ bei WebP, „Reduce colors“ bei PNG (ADR-0025
+// Nachtrag 8 Punkt 3).
+func (t *exportTafel) mitSchalter() bool {
+	return t.v.format == export.WEBP || t.v.format == export.PNG
+}
+
+// schalterAn ist der Zustand des Kästchens.
+func (t *exportTafel) schalterAn() bool {
+	if t.v.format == export.WEBP {
+		return t.v.webp == 0
+	}
+	return t.v.gif.pngAn
+}
+
+// schalte schaltet das Kästchen um: bei WebP verlustfrei ↔ Qualität (die zuletzt gewählte, sonst 90), bei PNG alle
+// Farben ↔ Palette.
+func (t *exportTafel) schalte() {
+	switch t.v.format {
+	case export.WEBP:
+		if t.v.webp == 0 {
+			t.v.webp = t.v.webpVerlust
+			if t.v.webp < 1 || t.v.webp > 100 {
+				t.v.webp = export.JPGQualitaet
+			}
+		} else {
+			t.v.webpVerlust, t.v.webp = t.v.webp, 0
+		}
+		t.qText, t.qNeu = t.qTextFuer(), true
+		t.geaendert()
+	case export.PNG:
+		t.pngPalette(!t.v.gif.pngAn)
+		t.fText, t.fNeu = strconv.Itoa(t.v.gif.farben), true
+	}
+}
+
+// qTextFuer ist der Text des Wertfelds „Quality“ zum Wert des Formats.
 func (t *exportTafel) qTextFuer() string {
 	if t.v.format == export.WEBP {
-		if t.v.webp == 0 {
-			return i18n.T("Lossless")
-		}
 		return strconv.Itoa(t.v.webp)
 	}
 	return strconv.Itoa(t.v.qualitaet)
@@ -163,19 +208,20 @@ func (t *exportTafel) qTextFuer() string {
 
 // ziele sind die Ziele der Tab-Folge.
 func (t *exportTafel) ziele() []int {
-	switch t.v.format {
-	case export.JPG, export.WEBP:
-		return []int{ezFormat, ezQualitaet, ezAbbrechen, ezExportieren}
-	case export.GIF, export.PNG:
-		if !t.mitPalette() {
-			return []int{ezFormat, ezFarben, ezAbbrechen, ezExportieren}
-		}
-		if len(t.gifFelder()) > 0 {
-			return []int{ezFormat, ezFarben, ezDither, ezPalette, ezAbbrechen, ezExportieren}
-		}
-		return []int{ezFormat, ezFarben, ezDither, ezAbbrechen, ezExportieren}
+	zs := []int{ezFormat}
+	if t.mitSchalter() {
+		zs = append(zs, ezSchalter)
 	}
-	return []int{ezFormat, ezAbbrechen, ezExportieren}
+	if t.mitQualitaet() {
+		zs = append(zs, ezQualitaet)
+	}
+	if t.mitPalette() {
+		zs = append(zs, ezFarben, ezDither)
+		if len(t.gifFelder()) > 0 {
+			zs = append(zs, ezPalette)
+		}
+	}
+	return append(zs, ezAbbrechen, ezExportieren)
 }
 
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
@@ -185,9 +231,6 @@ func (t *exportTafel) bereit() bool {
 }
 
 func (t *exportTafel) qGueltig() bool {
-	if t.v.format == export.WEBP && t.v.webp == 0 && t.qText == i18n.T("Lossless") {
-		return true
-	}
 	n, err := strconv.Atoi(t.qText)
 	return err == nil && n >= 1 && n <= 100
 }
@@ -198,12 +241,21 @@ func (t *exportTafel) geaendert() {
 	t.kodiert = nil
 }
 
-// wechsleFormat schaltet das Format um d weiter (reihum).
+// setzeFormat wählt das Format f (Auswahlliste, ADR-0025 Nachtrag 8 Punkt 1).
+func (t *exportTafel) setzeFormat(f export.Format) {
+	if f == t.v.format {
+		return
+	}
+	t.v.format = f
+	t.qText, t.qNeu = t.qTextFuer(), true
+	t.fText, t.fNeu = strconv.Itoa(t.v.gif.farben), true
+	t.geaendert()
+}
+
+// wechsleFormat schaltet das Format um d weiter (reihum; ←/→ und ↑/↓ am Feld, ohne die Liste).
 func (t *exportTafel) wechsleFormat(d int) {
 	n := len(export.Formate)
-	t.v.format = export.Formate[((int(t.v.format)+d)%n+n)%n]
-	t.qText, t.qNeu = t.qTextFuer(), true
-	t.geaendert()
+	t.setzeFormat(export.Formate[((int(t.v.format)+d)%n+n)%n])
 }
 
 // setzeQualitaet übernimmt den Text der Qualität, wenn er gilt.
@@ -221,6 +273,62 @@ func (t *exportTafel) setzeQualitaet(s string) {
 		*ziel = n
 		t.geaendert()
 	}
+}
+
+// reglerZiel ist das Wertfeld, zu dem der Regler gehört (ezQualitaet, ezFarben; -1: keiner).
+func (t *exportTafel) reglerZiel() int {
+	switch {
+	case t.mitQualitaet():
+		return ezQualitaet
+	case t.mitPalette():
+		return ezFarben
+	}
+	return -1
+}
+
+// reglerBereich ist der Bereich des Reglers: Qualität 1 bis 100, Farben 2 bis 256.
+func (t *exportTafel) reglerBereich() (lo, hi int) {
+	if t.reglerZiel() == ezFarben {
+		return palette.MinFarben, palette.MaxFarben
+	}
+	return 1, 100
+}
+
+// reglerWert ist der Wert, den der Regler zeigt.
+func (t *exportTafel) reglerWert() int {
+	switch {
+	case t.reglerZiel() == ezFarben:
+		return t.v.gif.farben
+	case t.v.format == export.WEBP:
+		return t.v.webp
+	}
+	return t.v.qualitaet
+}
+
+// reglerLage ist die Lage des Werts auf dem Regler (0 bis 1).
+func (t *exportTafel) reglerLage() float64 {
+	lo, hi := t.reglerBereich()
+	return float64(min(hi, max(lo, t.reglerWert()))-lo) / float64(hi-lo)
+}
+
+// setzeReglerWert setzt den Wert des Reglers, begrenzt auf den Bereich; das Wertfeld folgt.
+func (t *exportTafel) setzeReglerWert(n int) {
+	lo, hi := t.reglerBereich()
+	n = min(hi, max(lo, n))
+	if t.reglerZiel() == ezFarben {
+		t.setzeFarben(strconv.Itoa(n))
+		t.fNeu = true
+		return
+	}
+	t.setzeQualitaet(strconv.Itoa(n))
+	t.qNeu = true
+}
+
+// reglerZu setzt den Wert aus der Lage x (0 bis 1) auf dem Regler (Druck und Ziehen, ADR-0025 Nachtrag 8 Punkt 2).
+func (t *exportTafel) reglerZu(x float64) {
+	lo, hi := t.reglerBereich()
+	x = min(1, max(0, x))
+	t.setzeReglerWert(lo + int(math.Round(x*float64(hi-lo))))
 }
 
 func (t *exportTafel) fokusAuf(z int) {
@@ -264,36 +372,16 @@ const (
 	efNichts exportFolge = iota
 	efSchliessen
 	efExportieren
+	efListe // die Auswahlliste des Formats öffnen (ADR-0025 Nachtrag 8 Punkt 1)
 )
 
 // taste verarbeitet eine gedrückte Taste.
 func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
-	schritt := func(d int) {
-		if m.Contain(key.ModShift) {
-			d *= 10
+	if m.Contain(key.ModAlt) { // Alt+↓ am Formatfeld öffnet die Liste, sonst wirkt Alt mit keiner Taste der Tafel
+		if n == key.NameDownArrow && t.ziel == ezFormat {
+			return efListe
 		}
-		if t.v.format == export.WEBP {
-			// „Lossless“ steht über 100: abwärts beginnt die Qualität bei 100, über 100 hinaus wieder verlustfrei
-			// (wie „All“ bei den Farben des PNG, ADR-0068 Nachtrag 1).
-			w := t.v.webp
-			switch {
-			case w == 0 && d < 0:
-				w = 100
-			case w == 0:
-			case w+d > 100:
-				w = 0
-			default:
-				w = max(1, w+d)
-			}
-			if w != t.v.webp {
-				t.v.webp = w
-				t.geaendert()
-			}
-			t.qText, t.qNeu = t.qTextFuer(), true
-			return
-		}
-		t.setzeQualitaet(strconv.Itoa(min(100, max(1, t.v.qualitaet+d))))
-		t.qNeu = true
+		return efNichts
 	}
 	if n != key.NameTab && n != key.NameEscape && n != key.NameReturn && n != key.NameEnter && t.gifTaste(n, m) {
 		return efNichts
@@ -302,8 +390,11 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 	case key.NameEscape:
 		return efSchliessen
 	case key.NameReturn, key.NameEnter:
-		if t.ziel == ezAbbrechen {
+		switch t.ziel {
+		case ezAbbrechen:
 			return efSchliessen
+		case ezFormat:
+			return efListe
 		}
 		return efExportieren
 	case key.NameTab:
@@ -322,7 +413,9 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 	case key.NameSpace:
 		switch t.ziel {
 		case ezFormat:
-			t.wechsleFormat(1)
+			return efListe
+		case ezSchalter:
+			t.schalte()
 		case ezAbbrechen:
 			return efSchliessen
 		case ezExportieren:
@@ -340,12 +433,17 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 			}
 			t.wechsleFormat(d)
 		case ezQualitaet:
-			schritt(d)
+			if m.Contain(key.ModShift) {
+				d *= 10
+			}
+			t.setzeReglerWert(t.reglerWert() + d)
+		}
+	case key.NameHome, key.NameEnd:
+		if t.ziel == ezQualitaet {
+			lo, hi := t.reglerBereich()
+			t.setzeReglerWert(map[bool]int{true: lo, false: hi}[n == key.NameHome])
 		}
 	case key.NameDeleteBackward:
-		if t.ziel == ezQualitaet && t.v.format == export.WEBP && t.v.webp == 0 {
-			break // „Lossless“ hat nichts zu löschen (wie „All“ beim PNG, Kritik B-5)
-		}
 		if t.ziel == ezQualitaet {
 			s := t.qText
 			if t.qNeu {

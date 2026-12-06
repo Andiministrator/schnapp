@@ -89,5 +89,110 @@
     "paket": "./internal/ui",
     "alt": "[]string{\"LC_ALL\", \"LC_PAPER\", \"LANG\"}",
     "neu": "[]string{\"LC_PAPER\", \"LC_ALL\", \"LANG\"}"
+  },
+  {
+    "name": "EV14 Liste gibt den Fokus nicht an die Exporttafel zurück",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.ex.offen { // Liste der Formate der Exporttafel: Fokus zurück an die Tafel (ADR-0025 Nachtrag 8)\n\t\tgtx.Execute(key.FocusCmd{Tag: &e.ex})\n\t\treturn\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "EV15 Tafel liest Tasten hinter der offenen Liste",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.menue.offen {\n\t\t// Die offene Liste der Formate",
+    "neu": "\tif false {\n\t\t// Die offene Liste der Formate"
+  },
+  {
+    "name": "EV16 Klick aufs Formatfeld öffnet keine Liste",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.fokusAuf(ezFormat)\n\t\te.tafelWahlOeffnen(false)\n",
+    "neu": "\t\tt.fokusAuf(ezFormat)\n"
+  },
+  {
+    "name": "EV17 Enter am Formatfeld exportiert",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase ezFormat:\n\t\t\treturn efListe\n\t\t}\n\t\treturn efExportieren",
+    "neu": "\t\t}\n\t\treturn efExportieren"
+  },
+  {
+    "name": "EV18 Alt+↓ öffnet die Liste nicht",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "if n == key.NameDownArrow && t.ziel == ezFormat {",
+    "neu": "if false {"
+  },
+  {
+    "name": "EV19 Liste markiert das gewählte Format nicht",
+    "datei": "internal/ui/tafelwahl.go",
+    "paket": "./internal/ui",
+    "alt": "aktiv: f == e.ex.v.format,",
+    "neu": "aktiv: false,"
+  },
+  {
+    "name": "EV20 Eintrag der Liste wählt nichts",
+    "datei": "internal/ui/tafelwahl.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\t\te.ex.setzeFormat(f)\n",
+    "neu": ""
+  },
+  {
+    "name": "EV21 Liste hängt nicht am Feld",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "\t\treturn e.tafelWahlAnker()\n",
+    "neu": "\t\treturn image.Rectangle{}\n"
+  },
+  {
+    "name": "EV22 Schließen der Tafel lässt die Liste offen",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\te.tafelWahlZu()\n\te.ex.schliesseOhneFokus()",
+    "neu": "\te.ex.schliesseOhneFokus()"
+  },
+  {
+    "name": "EV23 Druck auf den Regler setzt nichts",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tt.reglerZ = true\n\t\t\tt.reglerZu(float64(pe.Position.X) / breite)\n",
+    "neu": "\t\t\tt.reglerZ = true\n"
+  },
+  {
+    "name": "EV24 Ziehen am Regler ändert nichts",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase pointer.Drag, pointer.Release:",
+    "neu": "\t\tcase pointer.Release:"
+  },
+  {
+    "name": "EV25 Klick aufs Kästchen Dithering schaltet nicht",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.fokusAuf(ezDither)\n\t\tt.v.gif.dithering = !t.v.gif.dithering\n",
+    "neu": "\t\tt.fokusAuf(ezDither)\n"
+  },
+  {
+    "name": "EV26 Pfeil schaltet das Kästchen",
+    "datei": "internal/ui/exportgif.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase key.NameSpace: // ein Kästchen",
+    "neu": "\t\tcase key.NameSpace, key.NameRightArrow: // ein Kästchen"
+  },
+  {
+    "name": "EV27 schmal steht der Regler neben dem Wertfeld",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "-gtx.Dp(16) < gtx.Dp(100)",
+    "neu": "-gtx.Dp(16) < 0"
+  },
+  {
+    "name": "EV28 Messung ohne die Zeile des Reglers",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tn += regler\n",
+    "neu": ""
   }
 ]

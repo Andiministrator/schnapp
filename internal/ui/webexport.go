@@ -124,6 +124,7 @@ func (e *editor) webTafelArbeit() {
 
 // webTafelSchliessen schließt die Tafel; der Fokus geht an die Leinwand.
 func (e *editor) webTafelSchliessen(gtx layout.Context) {
+	e.tafelWahlZu()
 	e.web.schliesseOhneFokus()
 	gtx.Execute(key.FocusCmd{Tag: e})
 }
@@ -153,7 +154,7 @@ func (e *editor) webFilter() []event.Filter {
 	for _, n := range []key.Name{key.NameEscape, key.NameReturn, key.NameEnter, key.NameSpace, key.NameTab,
 		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward,
 		key.NameHome, key.NameEnd, key.NamePageUp, key.NamePageDown} {
-		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
+		f = append(f, key.Filter{Name: n, Optional: key.ModShift | key.ModAlt}) // Alt+↓ öffnet die Liste (ADR-0025 Nachtrag 8)
 	}
 	return f
 }
@@ -195,9 +196,9 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 		}
 	}
 	halb, bild := e.webMasse()
-	if t.knopf[wzFormat].Clicked(gtx) {
+	if t.knopf[wzFormat].Clicked(gtx) { // Auswahlliste (ADR-0025 Nachtrag 8 Punkt 1)
 		t.fokusAuf(wzFormat)
-		t.wechsleFormat(1)
+		e.tafelWahlOeffnen(false)
 	}
 	if t.knopf[wzWert].Clicked(gtx) {
 		t.fokusAuf(wzWert)
@@ -219,6 +220,17 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 	e.webReglerAuswerten(gtx)
 	for i := range t.halb {
 		e.webHalbeAuswerten(gtx, i, halb, bild)
+	}
+	if e.menue.offen {
+		// Die offene Liste der Formate bedient tasten (wie die Einstellungstafel); das Fokusziel der Tafel bleibt
+		// angemeldet, damit der Fokus beim Schließen der Liste zurückkommt.
+		for {
+			if _, ok := gtx.Event(key.FocusFilter{Target: t}); !ok {
+				break
+			}
+		}
+		e.webTafelArbeit()
+		return
 	}
 	if !gtx.Focused(t) && !t.reglerZ {
 		gtx.Execute(key.FocusCmd{Tag: t})
@@ -252,6 +264,10 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 				if !t.offen {
 					return
 				}
+			case efListe:
+				e.tafelWahlOeffnen(true)
+				e.webTafelArbeit()
+				return // die weiteren Tasten gehören der Liste (tasten)
 			}
 		}
 	}
@@ -573,7 +589,7 @@ func (e *editor) zeichneWebBedienung(gtx layout.Context, r image.Rectangle, schm
 	for i := range t.rahmen[:wzAbbrechen] {
 		t.rahmen[i] = image.Rectangle{}
 	}
-	feld := func(z int, x, w int, y int, wert string, pfeile, fehler bool) image.Rectangle {
+	feld := func(z int, x, w int, y int, wert string, liste, fehler bool) image.Rectangle {
 		fr := image.Rect(x, y, x+w, y+zeile)
 		g := farbeGrund
 		if t.knopf[z].Hovered() {
@@ -587,9 +603,8 @@ func (e *editor) zeichneWebBedienung(gtx layout.Context, r image.Rectangle, schm
 		paint.FillShape(gtx.Ops, rc, clip.Stroke{Path: clip.Rect(fr).Path(), Width: float32(dp(1))}.Op())
 		s := e.tafelText(gtx, wert, unit.Sp(14), farbeText, max(0, fr.Dx()-dp(36)), 1, false)
 		s.setze(gtx, image.Pt(fr.Min.X+dp(10), y+(zeile-s.groesse.Y)/2))
-		if pfeile {
-			p := e.tafelText(gtx, "‹ ›", unit.Sp(14), farbeNebentext, dp(30), 1, false)
-			p.setze(gtx, image.Pt(fr.Max.X-dp(8)-p.groesse.X, y+(zeile-p.groesse.Y)/2))
+		if liste { // Auswahlfeld mit ▾ (ADR-0025 Nachtrag 8 Punkt 1)
+			zeichneAufklappPfeil(gtx, image.Pt(fr.Max.X-dp(15), y+zeile/2), farbeText)
 		}
 		if t.ziel == z {
 			ring(fr)
@@ -658,14 +673,8 @@ func (e *editor) zeichneWebBedienung(gtx layout.Context, r image.Rectangle, schm
 		t.regler = image.Rectangle{}
 		return
 	}
-	mitte := y + zeile/2
-	schiene := dp(4)
-	px := links + int(math.Round(t.reglerLage()*float64(rechts-links)))
-	paint.FillShape(gtx.Ops, farbeLinie, clip.Rect(image.Rect(links, mitte-schiene/2, rechts, mitte+schiene/2)).Op())
-	paint.FillShape(gtx.Ops, farbeNebentext, clip.Rect(image.Rect(links, mitte-schiene/2, px, mitte+schiene/2)).Op())
-	b := dp(4)
-	marke(gtx, image.Rect(px-b, y+dp(5), px+b, y+zeile-dp(5)))
 	rr := image.Rect(links, y, rechts, y+zeile)
+	zeichneTafelRegler(gtx, rr, t.reglerLage()) // derselbe Regler wie in der Exporttafel
 	t.regler = fenster(rr)
 	reglerAnmelden(gtx, &t.regler, rr)
 }

@@ -108,8 +108,8 @@
     "name": "GF16 Palette nicht in der Tab-Folge",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\treturn []int{ezFormat, ezFarben, ezDither, ezPalette, ezAbbrechen, ezExportieren}",
-    "neu": "\t\t\treturn []int{ezFormat, ezFarben, ezDither, ezAbbrechen, ezExportieren}"
+    "alt": "\t\tif len(t.gifFelder()) > 0 {\n\t\t\tzs = append(zs, ezPalette)",
+    "neu": "\t\tif false {\n\t\t\tzs = append(zs, ezPalette)"
   },
   {
     "name": "GF17 Export mehrerer ohne gif",
@@ -140,18 +140,18 @@
     "neu": "\tif false {"
   },
   {
-    "name": "GF21 ↓ schaltet die Palette nicht an",
-    "datei": "internal/ui/exportgif.go",
+    "name": "GF21 Leertaste am Kästchen „Reduce colors“ schaltet nicht",
+    "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\t\tt.setzeFarben(strconv.Itoa(palette.MaxFarben))\n\t\t\t\t\tt.pngPalette(true)",
-    "neu": "\t\t\t\t\tt.setzeFarben(strconv.Itoa(palette.MaxFarben))"
+    "alt": "\t\tcase ezSchalter:\n\t\t\tt.schalte()\n",
+    "neu": "\t\tcase ezSchalter:\n"
   },
   {
-    "name": "GF22 ↑ über 256 bleibt bei der Palette",
-    "datei": "internal/ui/exportgif.go",
+    "name": "GF22 Farben über 256 nicht begrenzt",
+    "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\tt.pngPalette(false)\n",
-    "neu": ""
+    "alt": "\tn = min(hi, max(lo, n))\n\tif t.reglerZiel() == ezFarben {",
+    "neu": "\tn = max(lo, n)\n\tif t.reglerZiel() == ezFarben {"
   },
   {
     "name": "GF23 Vorschau ohne Palette",
@@ -210,11 +210,11 @@
     "neu": "\tif a != nil && a.v.format == export.GIF {"
   },
   {
-    "name": "GF31 ungültige Zahl schaltet die Palette an",
+    "name": "GF31 ungültige Zahl der Farben gilt",
     "datei": "internal/ui/exportgif.go",
     "paket": "./internal/ui",
-    "alt": "\tif t.v.format == export.PNG && t.fGueltig() {",
-    "neu": "\tif t.v.format == export.PNG {"
+    "alt": "\tt.fText = s\n\tif t.fGueltig() {",
+    "neu": "\tt.fText = s\n\tif true {"
   },
   {
     "name": "GF32 Pfeil nach oben nur ein Feld",
@@ -224,17 +224,17 @@
     "neu": "key.NameUpArrow: -1"
   },
   {
-    "name": "GF33 zweiter Klick schaltet nicht",
-    "datei": "internal/ui/exportvorschau.go",
+    "name": "GF33 Klick aufs Kästchen „Reduce colors“ schaltet nicht",
+    "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tt.pngPalette(!t.v.gif.pngAn)\n",
+    "alt": "\t\tt.pngPalette(!t.v.gif.pngAn)\n",
     "neu": ""
   },
   {
-    "name": "GF34 Rücktaste bei All leert",
+    "name": "GF34 Pos1 an den Farben springt ans Ende",
     "datei": "internal/ui/exportgif.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tif t.v.format == export.PNG && !t.v.gif.pngAn { // „All“ hat nichts zu löschen (F-1544)\n\t\t\t\treturn true\n\t\t\t}\n",
-    "neu": ""
+    "alt": "palette.MaxFarben}[n == key.NameHome])",
+    "neu": "palette.MaxFarben}[n == key.NameEnd])"
   }
 ]

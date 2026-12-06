@@ -159,5 +159,40 @@
     "paket": "./internal/ui",
     "alt": "\t\tif !t.bereit() {\n\t\t\treturn efNichts",
     "neu": "\t\tif false {\n\t\t\treturn efNichts"
+  },
+  {
+    "name": "WE24 Klick aufs Formatfeld der Web-Tafel öffnet keine Liste (ADR-0025 Nachtrag 8)",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.fokusAuf(wzFormat)\n\t\te.tafelWahlOeffnen(false)\n",
+    "neu": "\t\tt.fokusAuf(wzFormat)\n"
+  },
+  {
+    "name": "WE25 Liste gibt den Fokus nicht an die Web-Tafel zurück",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.web.offen { // ebenso die Web-Tafel\n\t\tgtx.Execute(key.FocusCmd{Tag: &e.web})\n\t\treturn\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "WE26 Web-Tafel liest Tasten hinter der offenen Liste",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.menue.offen {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "WE27 Eintrag der Liste wählt kein Web-Format",
+    "datei": "internal/ui/tafelwahl.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\t\t\te.web.setzeFormat(f)\n",
+    "neu": ""
+  },
+  {
+    "name": "WE28 Enter am Formatfeld der Web-Tafel exportiert",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase wzFormat:\n\t\t\treturn efListe\n\t\t}\n\t\tif !t.bereit() {",
+    "neu": "\t\t}\n\t\tif !t.bereit() {"
   }
 ]

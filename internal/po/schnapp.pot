@@ -2593,8 +2593,12 @@ msgstr ""
 msgid "The file dialog returned no file."
 msgstr ""
 
-#: internal/ui/exportgif.go
-msgid "All"
+#: internal/ui/exportvorschau.go
+msgid "Lossless"
+msgstr ""
+
+#: internal/ui/exportvorschau.go
+msgid "Reduce colors"
 msgstr ""
 
 #: internal/ui/exportvorschau.go internal/ui/webexport.go
@@ -2603,14 +2607,6 @@ msgstr ""
 
 #: internal/ui/exportvorschau.go internal/ui/webexport.go
 msgid "Colors"
-msgstr ""
-
-#: internal/ui/exportvorschau.go
-msgid "Off"
-msgstr ""
-
-#: internal/ui/exportvorschau.go
-msgid "On"
 msgstr ""
 
 #: internal/ui/exportvorschau.go internal/ui/webexport.go
@@ -2651,10 +2647,6 @@ msgstr ""
 
 #: internal/ui/exportvorschau.go
 msgid "The file dialog that follows chooses the name and folder."
-msgstr ""
-
-#: internal/ui/exportvorschau_logik.go
-msgid "Lossless"
 msgstr ""
 
 #: internal/ui/farbfelder.go

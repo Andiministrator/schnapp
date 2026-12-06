@@ -197,6 +197,7 @@ func TestTafelQualitaetStill(t *testing.T) {
 		t.Fatalf("Format %v", l.e.ex.v.format)
 	}
 	warteExport(t, l)
+	l.e.ex.fokusAuf(ezExportieren) // Enter am Formatfeld öffnet seit ADR-0025 Nachtrag 8 die Liste
 	l.taste(key.NameReturn, 0)
 	if c := groesse(); c != q90 {
 		t.Errorf("Tafel zeigte PNG ohne Qualitätsfeld; .jpg aus dem Dialog: %d Byte statt %d (Qualität 1 von vorher)", c, q90)

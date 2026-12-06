@@ -164,7 +164,7 @@ func TestExporttafelKlickAufGerolltesFarbfeld(t *testing.T) {
 // Ein hohes Fenster rollt nicht.
 // Die Höhe, nach der die Tafel bemessen wird, ist die Höhe, die das Zeichnen braucht (keine Pauschale, F-1543).
 func TestExporttafelHoeheGemessenWieGezeichnet(t *testing.T) {
-	for _, b := range []int{700, 1200} {
+	for _, b := range []int{400, 700, 1200} { // 400: der Regler steht unter dem Wertfeld (ADR-0025 Nachtrag 8)
 		l := gifTafelIn(t, image.Pt(b, 900))
 		vieleFarben(l)
 		warteGIF(t, l)
