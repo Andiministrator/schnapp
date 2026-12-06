@@ -796,10 +796,10 @@ func TestZiehKopienGehenMitDerQuelle(t *testing.T) {
 	if err := l.e.s.D.Schwaerzen(image.Rect(0, 0, 4, 4), document.Schwaerzung{Farbe: color.NRGBA{A: 255}}); err != nil {
 		t.Fatal(err)
 	}
+	// Erst die Datei, dann der leere Unterordner (raeumeZiehOrdner): auf beides warten, sonst trifft die Prüfung den
+	// Augenblick dazwischen (CI e1ea5f41, F-1601). Bleibt der Ordner liegen, läuft warte ab.
 	l.warte(weg(offen))
-	if _, err := os.Stat(filepath.Dir(offen)); err == nil {
-		t.Error("Unterordner der geschwärzten Quelle liegt noch")
-	}
+	l.warte(weg(filepath.Dir(offen)))
 	if _, err := os.Stat(andere); err != nil {
 		t.Errorf("Kopie einer anderen Quelle geräumt: %v", err)
 	}
