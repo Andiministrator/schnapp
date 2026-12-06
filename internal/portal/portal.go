@@ -93,6 +93,13 @@ type transport interface {
 	Rufe(ctx context.Context, methode, elternfenster, titel string, optionen map[string]dbus.Variant) (dbus.ObjectPath, error)
 	// RufeDruck ruft Print.<methode> ("PreparePrint" oder "Print") mit den Argumenten nach dem Elternfenster auf (ADR-0057).
 	RufeDruck(ctx context.Context, methode string, args ...any) (dbus.ObjectPath, error)
+	// RufeAnfrage ruft <schnittstelle>.<methode> mit args auf und liefert den Pfad der Anfrage (RemoteDesktop,
+	// ADR-0073: CreateSession, SelectDevices, Start).
+	RufeAnfrage(ctx context.Context, schnittstelle, methode string, args ...any) (dbus.ObjectPath, error)
+	// Sende ruft <schnittstelle>.<methode> ohne Rückgabewert auf (RemoteDesktop.Notify*).
+	Sende(ctx context.Context, schnittstelle, methode string, args ...any) error
+	// SchliesseSitzung beendet eine Portal-Sitzung (Session.Close), soweit möglich.
+	SchliesseSitzung(pfad dbus.ObjectPath)
 	// Schliesse bricht eine offene Anfrage ab (Request.Close), soweit möglich.
 	Schliesse(pfad dbus.ObjectPath)
 	Close() error

@@ -26,6 +26,14 @@ type attrappe struct {
 	letzteElt   string
 	geschlossen []dbus.ObjectPath
 	druckArgs   [][]any // Argumente der Druck-Aufrufe nach dem Elternfenster
+
+	// RemoteDesktop (ADR-0073): Antwort je Methode, Argumente je Methode, gesendete Notify-Aufrufe, geschlossene Sitzungen.
+	fernAntworten map[string]*Antwort
+	fernFehler    map[string]error
+	fernArgs      map[string][]any
+	gesendet      []string
+	gesendetArgs  [][]any
+	sitzungZu     []dbus.ObjectPath
 }
 
 func (a *attrappe) Name() string { return a.name }
@@ -74,6 +82,38 @@ func (a *attrappe) RufeDruck(ctx context.Context, methode string, args ...any) (
 	return a.Rufe(ctx, methode, "", "", opt)
 }
 func (a *attrappe) Close() error { return nil }
+
+// RufeAnfrage spielt das RemoteDesktop-Portal: merkt die Argumente je Methode und schickt die Antwort der Methode noch
+// während des Aufrufs an die Anmeldung (wie Rufe).
+func (a *attrappe) RufeAnfrage(_ context.Context, schnittstelle, methode string, args ...any) (dbus.ObjectPath, error) {
+	a.ablauf = append(a.ablauf, schnittstelle+"."+methode)
+	if a.fernArgs == nil {
+		a.fernArgs = map[string][]any{}
+	}
+	a.fernArgs[methode] = args
+	if err := a.fernFehler[methode]; err != nil {
+		return "", err
+	}
+	opt := args[len(args)-1].(map[string]dbus.Variant)
+	erwartet := RequestPfad(a.name, opt["handle_token"].Value().(string))
+	if r := a.fernAntworten[methode]; r != nil {
+		a.mu.Lock()
+		c, ok := a.abos[erwartet]
+		a.mu.Unlock()
+		if ok {
+			c <- *r
+		}
+	}
+	return erwartet, nil
+}
+
+func (a *attrappe) Sende(_ context.Context, schnittstelle, methode string, args ...any) error {
+	a.gesendet = append(a.gesendet, schnittstelle+"."+methode)
+	a.gesendetArgs = append(a.gesendetArgs, args)
+	return a.fernFehler[methode]
+}
+
+func (a *attrappe) SchliesseSitzung(p dbus.ObjectPath) { a.sitzungZu = append(a.sitzungZu, p) }
 
 func pngFilter() Filter {
 	return Filter{Name: "PNG", Globs: []string{"*.png"}, MIMEs: []string{"image/png"}}

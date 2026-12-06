@@ -1,0 +1,114 @@
+[
+  {
+    "name": "FS1 types fehlt (alle Geräte)",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\"types\":        dbus.MakeVariant(geraetZeiger),\n",
+    "neu": ""
+  },
+  {
+    "name": "FS2 Freigabe nur für diesen Lauf",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\"persist_mode\": dbus.MakeVariant(persistBisWiderruf),",
+    "neu": "\"persist_mode\": dbus.MakeVariant(uint32(0)),"
+  },
+  {
+    "name": "FS3 gespeichertes Token geht nicht mit",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif token != \"\" {\n\t\t\topt[\"restore_token\"] = dbus.MakeVariant(token)\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FS4 leeres Token geht mit",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif token != \"\" {\n\t\t\topt[\"restore_token\"]",
+    "neu": "\t\tif true {\n\t\t\topt[\"restore_token\"]"
+  },
+  {
+    "name": "FS5 Sitzung bleibt nach Fehler offen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tgut := false\n",
+    "neu": "\tgut := true\n"
+  },
+  {
+    "name": "FS6 Zeiger in der Freigabe nicht geprüft",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "v.Store(&geraete) != nil || geraete&geraetZeiger == 0 {",
+    "neu": "v.Store(&geraete) != nil {"
+  },
+  {
+    "name": "FS7 neues Token nicht übernommen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif v, ok := r.Ergebnisse[\"restore_token\"]; ok {\n\t\t_ = v.Store(&f.Token)\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FS8 waagrecht statt senkrecht",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tachseSenkrecht uint32 = 0",
+    "neu": "\tachseSenkrecht uint32 = 1"
+  },
+  {
+    "name": "FS9 Rollrichtung verkehrt",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "achseSenkrecht, int32(stufen)))",
+    "neu": "achseSenkrecht, int32(-stufen)))"
+  },
+  {
+    "name": "FS10 dx und dy vertauscht",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "f.sitzung, map[string]dbus.Variant{}, dx, dy))",
+    "neu": "f.sitzung, map[string]dbus.Variant{}, dy, dx))"
+  },
+  {
+    "name": "FS11 Token über Verweis gelesen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tfi, err := os.Lstat(pfad)",
+    "neu": "\tfi, err := os.Stat(pfad)"
+  },
+  {
+    "name": "FS12 Token-Datei ohne 0600",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif err := f.Chmod(0o600); err != nil {",
+    "neu": "\tif err := f.Chmod(0o644); err != nil {"
+  },
+  {
+    "name": "FS13 Ordner offen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif err := os.MkdirAll(ordner, 0o700); err != nil {",
+    "neu": "\tif err := os.MkdirAll(ordner, 0o755); err != nil {"
+  },
+  {
+    "name": "FS14 Token ungeprüft geschrieben",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif len(token) > maxTokenLaenge || strings.ContainsAny(token, \"\\n\\r\\x00\") {\n\t\treturn fmt.Errorf(\"invalid restore token\")\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "FS15 relatives XDG_STATE_HOME angenommen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\tif !filepath.IsAbs(basis) {",
+    "neu": "\tif basis == \"\" {"
+  },
+  {
+    "name": "FS17 zu lange Token-Datei gelesen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "!fi.Mode().IsRegular() || fi.Size() > maxTokenLaenge {",
+    "neu": "!fi.Mode().IsRegular() {"
+  }
+]

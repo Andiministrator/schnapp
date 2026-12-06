@@ -152,6 +152,33 @@ func (t *dbusTransport) RufeDruck(ctx context.Context, methode string, args ...a
 	return handle, nil
 }
 
+func (t *dbusTransport) RufeAnfrage(ctx context.Context, schnittstelle, methode string, args ...any) (dbus.ObjectPath, error) {
+	var handle dbus.ObjectPath
+	err := t.conn.Object(dienst, objekt).CallWithContext(ctx, schnittstelle+"."+methode, 0, args...).Store(&handle)
+	if err != nil {
+		if keinDienst(err) {
+			return "", errKeinPortal(err)
+		}
+		return "", err
+	}
+	return handle, nil
+}
+
+func (t *dbusTransport) Sende(ctx context.Context, schnittstelle, methode string, args ...any) error {
+	err := t.conn.Object(dienst, objekt).CallWithContext(ctx, schnittstelle+"."+methode, 0, args...).Err
+	if err != nil && keinDienst(err) {
+		return errKeinPortal(err)
+	}
+	return err
+}
+
+func (t *dbusTransport) SchliesseSitzung(pfad dbus.ObjectPath) {
+	if pfad == "" {
+		return
+	}
+	t.conn.Object(dienst, pfad).Call(sitzungSchnittstelle+".Close", dbus.FlagNoReplyExpected)
+}
+
 func (t *dbusTransport) Schliesse(pfad dbus.ObjectPath) {
 	if pfad == "" {
 		return
