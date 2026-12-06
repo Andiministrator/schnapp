@@ -200,3 +200,19 @@ zur Wahl gibt, und eine Zahl von 1 bis 256 ist mit Pfeiltasten mühsam.
    alten Abzug auch die festgehaltenen und gestrichenen Farben ([S], wie F-1541); die gemerkte PNG-Palette gilt nur,
    wenn die Tafel PNG oder GIF zeigte; `uebernimm` schließt auch eine offene Liste der Formate. Tests
    `internal/ui/exportauftrag_test.go`, Mutanten EV29–EV31, WE29–WE32.
+
+## Nachtrag 9 (06.12.2026, F-196, Karte #134): Keine Endung unter dem Dokumenten-Portal
+Unter Flatpak liefert der Speichern-Dialog eine Adresse unter dem Dokumenten-Portal (`$XDG_RUNTIME_DIR/doc/…`,
+`/run/user/<uid>/doc/…`, `/run/flatpak/doc/…`). Das Portal gewährt genau diese eine Datei; ein angehängtes `.png` ergäbe
+einen neuen Namen ohne Schreibrecht, und der Export scheiterte.
+
+1. **Erkennen:** `portal.UnterDokumentenPortal(pfad)` (nach `filepath.Clean`, komponentenweise; relative Pfade und ein
+   leeres `XDG_RUNTIME_DIR` zählen nicht; Umgebung und Benutzerkennung über Nähte).
+2. **Keine Endung anhängen:** `export.WaehleOrt(pfad, filter, imPortal)`: Unter dem Portal ohne bekannte Endung gilt das
+   Format des Filters, der Pfad bleibt unverändert, `angehaengt` ist false (also auch kein `PruefeAngehaengt`; das Portal
+   hat die Ersetzen-Rückfrage schon gestellt). Eine bekannte Endung entscheidet wie bisher; außerhalb des Portals gleicht
+   `WaehleOrt` `Waehle`. `exportFertig` schreibt eine Diagnosezeile.
+3. **`current_name`** trägt weiter die Endung des vorgewählten Filters (alle sechs Formate, Test).
+
+**Grenze:** Der Rückfall aus Nachtrag 3 und 4 bleibt unverändert; ob er auf dem FUSE des Portals geht (Tausch per
+`rename`), prüft die Echtprobe. Ein Portal-Pfad ohne Endung mit Filter und Inhalt ohne Endung bleibt eine Datei ohne Endung.

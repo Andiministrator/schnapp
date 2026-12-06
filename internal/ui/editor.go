@@ -1501,7 +1501,11 @@ func (e *editor) exportFertig(r exportErgebnis) {
 		e.meldeNebenbei(i18n.T("Could not export: only local files can be written."), true)
 		return
 	}
-	f, pfad, angehaengt := export.Waehle(pfad, export.AusIndex(r.ergebnis.Filter))
+	imPortal := portal.UnterDokumentenPortal(pfad)
+	f, pfad, angehaengt := export.WaehleOrt(pfad, export.AusIndex(r.ergebnis.Filter), imPortal)
+	if _, bekannt := export.AusEndung(pfad); imPortal && !bekannt {
+		diagnoseEditor("Export: Pfad unter dem Dokumenten-Portal, keine Endung angehängt")
+	}
 	// Der Dialog hat nur den Namen ohne Endung bestätigt: Ein vorhandenes Ziel nicht still ersetzen (A-1).
 	if err := export.PruefeAngehaengt(pfad, angehaengt); err != nil {
 		e.meldeNebenbei(exportFehlerText(err, filepath.Base(pfad)), true)

@@ -5,7 +5,9 @@ package portal
 import (
 	"errors"
 	"net/url"
+	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/Andiministrator/schnapp/internal/errprefix"
@@ -38,4 +40,31 @@ func URIZuPfad(uri string) (string, error) {
 // wenn man im Zielordner „OK“ drückt); die Wurzel „file:///“ bleibt abgelehnt.
 func URIZuOrdner(uri string) (string, error) {
 	return URIZuPfad(strings.TrimRight(uri, "/")) // die Wurzel wird dabei leer und abgelehnt
+}
+
+// Nähte der Erkennung des Dokumenten-Portals (Tests setzen sie).
+var (
+	umgebungHolen = os.Getenv
+	nutzerKennung = os.Getuid
+)
+
+// UnterDokumentenPortal sagt, ob pfad unter dem Dokumenten-Portal liegt (F-196): unter $XDG_RUNTIME_DIR/doc,
+// /run/user/<uid>/doc oder /run/flatpak/doc. Das Portal gewährt dort genau die eine gewählte Datei; ein daneben
+// angelegter Name hat kein Schreibrecht. Verglichen wird nach filepath.Clean und komponentenweise (doc ist kein docs);
+// relative Pfade und ein leeres XDG_RUNTIME_DIR zählen nicht.
+func UnterDokumentenPortal(pfad string) bool {
+	if pfad == "" || !filepath.IsAbs(pfad) {
+		return false
+	}
+	pfad = filepath.Clean(pfad)
+	wurzeln := []string{"/run/user/" + strconv.Itoa(nutzerKennung()) + "/doc", "/run/flatpak/doc"}
+	if x := umgebungHolen("XDG_RUNTIME_DIR"); x != "" && filepath.IsAbs(x) {
+		wurzeln = append(wurzeln, filepath.Join(x, "doc"))
+	}
+	for _, w := range wurzeln {
+		if pfad != w && strings.HasPrefix(pfad, w+"/") {
+			return true
+		}
+	}
+	return false
 }

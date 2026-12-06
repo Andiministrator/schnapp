@@ -350,3 +350,33 @@ func TestOhneErsetzen(t *testing.T) {
 		t.Errorf("%d Einträge, soll 2", len(e))
 	}
 }
+
+// F-196, ADR-0025 Nachtrag 9: Unter dem Dokumenten-Portal bleibt der Pfad ohne Endung unverändert.
+func TestWaehleOrt(t *testing.T) {
+	for _, c := range []struct {
+		pfad     string
+		filter   Format
+		imPortal bool
+		f        Format
+		soll     string
+		ang      bool
+	}{
+		{"/run/user/1000/doc/ab/bericht", PDF, true, PDF, "/run/user/1000/doc/ab/bericht", false},
+		{"/run/user/1000/doc/ab/bericht", WEBP, true, WEBP, "/run/user/1000/doc/ab/bericht", false},
+		{"/run/user/1000/doc/ab/bild.jpg", PNG, true, JPG, "/run/user/1000/doc/ab/bild.jpg", false},
+		{"/run/user/1000/doc/ab/v1.2", GIF, true, GIF, "/run/user/1000/doc/ab/v1.2", false},
+		{"/x/bericht", JPG, false, JPG, "/x/bericht.jpg", true}, // wie Waehle
+		{"/x/bild.png", JPG, false, PNG, "/x/bild.png", false},
+	} {
+		f, p, ang := WaehleOrt(c.pfad, c.filter, c.imPortal)
+		if f != c.f || p != c.soll || ang != c.ang {
+			t.Errorf("WaehleOrt(%q, %v, %v) = %v, %q, %v", c.pfad, c.filter, c.imPortal, f, p, ang)
+		}
+		if !c.imPortal {
+			f2, p2, a2 := Waehle(c.pfad, c.filter)
+			if f != f2 || p != p2 || ang != a2 {
+				t.Errorf("Nicht-Portal weicht von Waehle ab: %q", c.pfad)
+			}
+		}
+	}
+}

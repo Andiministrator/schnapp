@@ -1,0 +1,51 @@
+[
+  {
+    "name": "DP1 Ordner selbst zählt als Portal-Pfad",
+    "datei": "internal/portal/uri.go",
+    "paket": "./internal/portal",
+    "alt": "pfad != w && strings.HasPrefix(pfad, w+\"/\")",
+    "neu": "strings.HasPrefix(pfad, w)"
+  },
+  {
+    "name": "DP2 doc gilt auch als Vorsilbe von docs",
+    "datei": "internal/portal/uri.go",
+    "paket": "./internal/portal",
+    "alt": "pfad != w && strings.HasPrefix(pfad, w+\"/\")",
+    "neu": "pfad != w && strings.HasPrefix(pfad, w)"
+  },
+  {
+    "name": "DP3 XDG_RUNTIME_DIR ohne Wirkung",
+    "datei": "internal/portal/uri.go",
+    "paket": "./internal/portal",
+    "alt": "if x := umgebungHolen(\"XDG_RUNTIME_DIR\"); x != \"\" && filepath.IsAbs(x) {",
+    "neu": "if x := umgebungHolen(\"XDG_RUNTIME_DIR\"); false && x != \"\" && filepath.IsAbs(x) {"
+  },
+  {
+    "name": "DP5 /run/flatpak/doc fällt weg",
+    "datei": "internal/portal/uri.go",
+    "paket": "./internal/portal",
+    "alt": "+ \"/doc\", \"/run/flatpak/doc\"}",
+    "neu": "+ \"/doc\"}"
+  },
+  {
+    "name": "DP6 Portal-Zweig hängt die Endung an",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\t\treturn filter, pfad, false\n\t}\n\treturn Waehle(pfad, filter)",
+    "neu": "\t\treturn filter, pfad + filter.Endung(), true\n\t}\n\treturn Waehle(pfad, filter)"
+  },
+  {
+    "name": "DP7 Portal-Zweig ignoriert eine bekannte Endung",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\t\tif f, ok := ausEndung(pfad); ok {\n\t\t\treturn f, pfad, false\n\t\t}\n\t\treturn filter, pfad, false",
+    "neu": "\t\treturn filter, pfad, false"
+  },
+  {
+    "name": "DP8 Editor erkennt das Portal nie",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "imPortal := portal.UnterDokumentenPortal(pfad)",
+    "neu": "imPortal := false && portal.UnterDokumentenPortal(pfad)"
+  }
+]

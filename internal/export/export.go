@@ -130,6 +130,19 @@ func Waehle(pfad string, filter Format) (f Format, ziel string, angehaengt bool)
 	return filter, pfad + filter.Endung(), true
 }
 
+// WaehleOrt ist Waehle mit Kenntnis des Ortes (F-196, ADR-0025 Nachtrag 9): Liegt der Pfad unter dem Dokumenten-Portal
+// (imPortal), gewährt das Portal nur genau diese Datei; ohne bekannte Endung gilt der Filter und der Pfad bleibt
+// unverändert (angehaengt false). Sonst wie Waehle.
+func WaehleOrt(pfad string, filter Format, imPortal bool) (f Format, ziel string, angehaengt bool) {
+	if imPortal {
+		if f, ok := ausEndung(pfad); ok {
+			return f, pfad, false
+		}
+		return filter, pfad, false
+	}
+	return Waehle(pfad, filter)
+}
+
 // ErrZielVorhanden: Das Ziel mit angehängter Endung gibt es schon; der Dialog hat nur den Namen ohne Endung bestätigt.
 var ErrZielVorhanden = errors.New("export: Ziel vorhanden")
 

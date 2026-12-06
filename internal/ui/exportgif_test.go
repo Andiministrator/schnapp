@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -438,5 +439,69 @@ func TestGIFPaletteTastenReihen(t *testing.T) {
 		if ex.feldFokus != f.soll {
 			t.Fatalf("%v: Feld %d, Soll %d", f.n, ex.feldFokus, f.soll)
 		}
+	}
+}
+
+// F-196, ADR-0025 Nachtrag 9: Unter dem Dokumenten-Portal entsteht genau die gewählte Datei ohne Endung, keine mit.
+func TestExportUnterDokumentenPortalOhneEndung(t *testing.T) {
+	l := gifTafel(t)
+	laufdir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", laufdir)
+	ordner := filepath.Join(laufdir, "doc", "ab12cd34")
+	if err := os.MkdirAll(ordner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ziel := filepath.Join(ordner, "bild")
+	alt := exportDialog
+	exportDialog = func(_ context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{URI: "file://" + ziel, Filter: 4}, nil
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	l.e.ex.fokusAuf(ezFarben)
+	l.tippe("2")
+	warteGIF(t, l)
+	l.taste(key.NameReturn, 0)
+	ende := time.Now().Add(10 * time.Second)
+	for time.Now().Before(ende) {
+		if _, err := os.Stat(ziel); err == nil && !l.e.exportOffen {
+			break
+		}
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	b, err := os.ReadFile(ziel)
+	if err != nil {
+		t.Fatalf("keine Datei ohne Endung: %v (Meldung %q)", err, l.e.meldung.Text)
+	}
+	if _, err := gif.Decode(bytes.NewReader(b)); err != nil {
+		t.Errorf("Filter GIF, aber kein GIF: %v", err)
+	}
+	if _, err := os.Stat(ziel + ".gif"); err == nil {
+		t.Error("Endung wurde angehängt")
+	}
+}
+
+// ADR-0025 Nachtrag 9 Punkt 2: current_name trägt die Endung des vorgewählten Filters, für alle Formate.
+func TestExportDateinameTraegtEndungJeFormat(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	anfragen := make(chan portal.Anfrage, 1)
+	alt := exportDialog
+	exportDialog = func(_ context.Context, an portal.Anfrage) (portal.Ergebnis, error) {
+		anfragen <- an
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	for _, f := range export.Formate {
+		l.e.exportOffen = false
+		l.e.exportStartenMit(f)
+		select {
+		case a := <-anfragen:
+			if !strings.HasSuffix(a.Dateiname, f.Endung()) || a.Aktuell != int(f) {
+				t.Errorf("Format %v: Dateiname %q, Aktuell %d", f, a.Dateiname, a.Aktuell)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("Format %v: kein Dialog", f)
+		}
+		l.bild() // die Antwort (Abbruch) verbrauchen
 	}
 }

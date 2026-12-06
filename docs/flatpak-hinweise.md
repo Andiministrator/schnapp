@@ -32,8 +32,10 @@ Zugriff auf das ganze Home.
 1. **Aufnahme-Berechtigung unter Plasma ≤ 6.7:** KWin vergleicht den Programmpfad mit `Exec=` einer installierten
    Desktop-Datei; die exportierte Flatpak-Datei startet `flatpak run …`. Unter Plasma ≤ 6.7 wird die Aufnahme deshalb
    verweigert, ab 6.8 prüft KWin nicht mehr (`knowledge/topics/kwin-screenshot.md`).
-2. **Export unter dem Dokumenten-Portal (F-196, Karte #134):** keine Endung an den vom Portal gelieferten Pfad hängen,
-   `current_name` mit Endung je Filter vorschlagen. Nur mit einem Flatpak-Bau und echtem Dialog prüfbar.
+2. **Export unter dem Dokumenten-Portal (F-196, Karte #134):** Seit 06.12.2026 hängt der Export an einen Pfad unter
+   dem Dokumenten-Portal keine Endung an (ADR-0025 Nachtrag 9), `current_name` trägt die Endung des vorgewählten
+   Filters. Ob das Schreiben (Zwischendatei und Umbenennen, sonst Rückfall nach Nachtrag 3/4) auf dem FUSE des
+   Portals geht, zeigt nur die Echtprobe mit einem Flatpak-Bündel.
 3. **Bilderordner:** `internal/library` liest `XDG_PICTURES_DIR` aus `$XDG_CONFIG_HOME/user-dirs.dirs`; im Sandkasten
    zeigt `XDG_CONFIG_HOME` nach `~/.var/app/<ID>/config`. Ob Flatpak die `user-dirs.dirs` des Wirts dort bereitstellt,
    blieb in der Probe offen — sonst landet die Bibliothek unter `~/Pictures` statt `~/Bilder`. In der Echtprobe ansehen.
