@@ -1,14 +1,14 @@
 # Sichtprobe ADR-0031 Nachtrag 5 / ADR-0021 Nachtrag 9 (Karte #189): Farbwähler der rechten Leiste.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-189.txt --bild scripts/drehbuecher/testbild-1200x800.png
 # Nachgezogen 06.12.2026 (F-1575): Seit „Mehr Optionen“ (Karte #371) und der Drehung (#324) liegt die Zeile „Füllung“
-# bei (1480, 424) (51 px höher), der Wähler darunter 40 px höher als in den Angaben im Kopf darunter (Farbton y 655,
-# Deckkraft y 677, Hex y 710, Pipette y 500; Verify V-3). Die Pipette braucht Umschalt+Klick (ADR-0054 Nachtrag 2).
+# bei (1480, 424), der Wähler darunter 40 px höher als vorher (Verify V-3, Angaben unten nachgezogen). Die Pipette
+# braucht Umschalt+Klick (ADR-0054 Nachtrag 2).
 # Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf die Zeile des
-# Farbziels klickt (beim Pfeil die Zeile „Füllung“, Farbfeld bei (1553, 475)); dann liegt er darunter.
+# Farbziels klickt (beim Pfeil die Zeile „Füllung“); dann liegt er darunter.
 # Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
-# Bei 1600 × 1000, Skala 1, Werkzeug Pfeil, Pfeil gewählt, Wähler auf: Pipette (1560–1584, 529–553); Farbfläche
-# x 1316–1520, y 563–676; Farbton-Regler y 695, Deckkraft-Regler y 716 (x 1316–1584); Hex-Feld x 1352–1452, y 750;
-# Palette „Standard“ y 817; die zuletzt benutzten Farben
+# Bei 1600 × 1000, Skala 1, Werkzeug Pfeil, Pfeil gewählt, Wähler auf (Stand 06.12.2026): Pipette (1560–1584,
+# 488–512); Farbfläche x 1316–1520, y 523–636; Farbton-Regler y 655, Deckkraft-Regler y 677 (x 1316–1584); Hex-Feld
+# x 1352–1452, y 710; Palette „Standard“ y 744; die zuletzt benutzten Farben
 # stehen im Raster rechts neben der Farbfläche. Foto 01 zeigt noch den zugeklappten Wähler.
 # Erwartet: 01 roter Pfeil; 02 Pfeil blau (Farbton); 03 dunkleres, matteres Blau (Fläche); 04 halb durchsichtig
 # (Deckkraft um 50 %, Felder darunter zeigen Schachbrett); 05 orange nach Hex „ff8800“ (Deckkraft bleibt), die gezogenen

@@ -116,7 +116,14 @@ jobs:
           for a in arm64:aarch64 riscv64:riscv64; do
             goarch=${a%%:*}; qemu=qemu-${a##*:}
             CGO_ENABLED=0 GOARCH=$goarch go test -c -o "$RUNNER_TEMP/export-$goarch.test" ./internal/export
-            (cd internal/export && "$qemu" "$RUNNER_TEMP/export-$goarch.test" -test.run 'WebP' -test.timeout 30m -test.v | tail -n 40)
+            (cd internal/export && "$qemu" "$RUNNER_TEMP/export-$goarch.test" -test.run 'WebP' -test.timeout 30m -test.v) > "$RUNNER_TEMP/webp-$goarch.txt"
+            tail -n 40 "$RUNNER_TEMP/webp-$goarch.txt"
+            # Null Treffer oder ein Sprung wären sonst grün (Sitzungs-QA Q-2, F-1588): mindestens 8 bestandene, kein Sprung
+            # außer der Messung TestWebPSpeicher (nur mit SCHNAPP_MESSUNG)
+            n=$(grep -c '^--- PASS: Test' "$RUNNER_TEMP/webp-$goarch.txt" || true)
+            if [ "$n" -lt 8 ] || grep '^--- SKIP' "$RUNNER_TEMP/webp-$goarch.txt" | grep -qv 'TestWebPSpeicher'; then
+              echo "::error::webp-fremd $goarch: $n bestandene Tests oder ein Sprung"; exit 1
+            fi
           done
 
   # schnapp-ocr (ADR-0035 Nachtrag 1): eigenes Modul mit tesseract als WebAssembly; der Test erkennt deu und eng

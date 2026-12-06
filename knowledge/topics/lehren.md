@@ -555,7 +555,7 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   Mutationsliste eines Verify-Laufs als Kommentar an die Folgekarte, bevor `tmp/<sprint>/` geräumt wird.
 - **Versionsangaben vor dem Tag nachziehen:** v0.2.0 und v0.3.0 tragen im getaggten Baum die README der Vorversion,
   weil „docs: vX in README“ erst nach dem Tag kam. Reihenfolge: Sprint-Abschluss bestanden → README, README.de,
-  CLAUDE.md auf die neue Version → dieser Commit wird getaggt (`docs/qa/sprint-abschluss.md`).
+  `docs/architektur.md` (früher `CLAUDE.md`) auf die neue Version → dieser Commit wird getaggt (`docs/qa/sprint-abschluss.md`).
 - **Anführungszeichen in ADR und Register nur für wörtlich Kopiertes:** Ein sinngemäßes „Zitat“ aus einem anderen
   Nachtrag fiel dem Verify auf (Nachtrag 8) und stand im nächsten Nachtrag wieder (Nachtrag 9). Sinngemäß ohne
   Anführungszeichen, wörtlich per Kopie. Ein neuer Nachtrag setzt kursive Vorwärtsmarker an den Stellen, die er ändert.
@@ -2499,3 +2499,31 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
   Bedingung testbar; Attrappen, die die Bedingung selbst nachbauen, prüfen sie nicht.
 - **Änderungen an Konstruktoren prüfen die Mutanten-Muster** (MU21): eine Zeile mehr in `neuerEditor` brach ein
   fremdes Muster; Trockenlauf aller Gruppen vor dem Commit (aus `scripts/mutanten`).
+
+## Sprint-Abschluss 15: Kritik, Verify, Kontextgröße (06.12.2026 spätabends, F-1569 bis F-1587)
+
+- **Ein Dialog des Portals ist nicht modal** (F-1569, [S]): Druck- und Dateidialog sperren nur die übrigen
+  Dateidialoge, das Fenster bleibt bedienbar. Was die Goroutine nach der Antwort des Dialogs tut, muss gegen den Stand
+  des Fensters geprüft werden (Schwärzstand und Dokument), nicht gegen den Stand beim Start. Prüfmarke je Bild am
+  Anfang und am Ende (`defer`), weil die Änderung im Bild selbst entsteht.
+- **Eine Grenze für alle Fälle, wenn die Fälle nicht vorab unterscheidbar sind** (F-1570): Messung je Qualität und
+  mit Rauschen im Alphakanal; die schlechteste Kombination bestimmt die Grenze. „Höchstens N MiB“ aus einem Einzellauf
+  als Spanne angeben (V-7).
+- **Ein Ausschluss im „bereit“ darf die Anzeige nicht abschalten** (F-1583): Wer `bereit` erweitert, prüft jeden
+  Aufrufer — Arbeit und Anzeige brauchen eine eigene Bedingung (`kodierBereit`), sonst bleibt das alte Ergebnis stehen.
+- **Begrenzung je Tafel ist keine Begrenzung je Fenster** (F-1571): Zähler am Fenster, die Goroutine zählt herunter,
+  bevor sie abgibt und weckt.
+- **Neuer CI-Job erst grün, wenn er gelaufen ist** (F-1584): `qemu-user-static` ließ sich im Runner nicht
+  installieren; `qemu-user` geht. Einen neuen Job nach dem Push abfragen, nicht als „behoben“ eintragen.
+- **Zustand, der ein Dokument hält, wird auf jedem Endweg frei** (F-1585): sonst hält er nach einem Wechsel das
+  verlassene Dokument samt Verlauf.
+- **Drehbücher mit festen Leistenkoordinaten veralten still** (F-1575, F-1586): Jede neue Zeile in der rechten Leiste
+  verschiebt alles darunter. Vor dem Umrechnen Foto 01 ansehen und die Lage je Bereich (Kopf, Wähler) getrennt
+  bestimmen; danach jedes Foto prüfen, nicht nur das letzte.
+- **Mutanten nach einer Bedienänderung können still überleben** (F-1587): Seit Strg+P die Drucktafel öffnet, prüfte
+  der Test nur noch „druckt nicht“. Gruppenläufe nach einem Umbau der Bedienung fahren.
+- **`CLAUDE.md` ist Startkosten jeder Sitzung**: 212 KB (Architektur 175 KB) kosteten geschätzt 60–80k Token, bevor
+  irgendetwas geschah. Einzelheiten je Paket stehen seit 266dedf1 in `docs/architektur.md` und werden per `grep`
+  gezielt gelesen; neue Funktionen ziehen dort ihren Eintrag nach, nicht in `CLAUDE.md`.
+- **Kein `cat` ohne Datei in Befehlsketten**: wartet auf die Eingabe, der Lauf hing bis zum Abbruch.
+

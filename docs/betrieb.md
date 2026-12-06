@@ -66,7 +66,7 @@ Versionen nach SemVer mit `v`-Präfix (ADR-0006). Release-gebundene Arbeit läuf
 
 1. Sprint-Abschluss nach `docs/qa/sprint-abschluss.md` bestehen, einschließlich Kritiker-Lauf. Blockierend: alle P0,
    alle [S], [K] P0/P1, alle [B].
-2. **Vor dem Tag** `README.md`, `README.de.md` und `CLAUDE.md` auf die neue Version bringen; genau dieser Commit wird
+2. **Vor dem Tag** `README.md`, `README.de.md` und `docs/architektur.md` (Zeile „Produktcode (Stand …)“, bis 06.12.2026 in `CLAUDE.md`) auf die neue Version bringen; genau dieser Commit wird
    getaggt. Prüfung: `git show vX.Y.Z:README.md | grep -c 'Version X.Y.Z'` → 1.
 3. Den Tag schlägt Claude vor, gesetzt wird er nur auf ausdrückliche Ansage des Maintainers.
 4. Vor jedem Push den Diff auf Pfade, Namen, Mailadressen und interne Angaben prüfen — das Repo ist öffentlich

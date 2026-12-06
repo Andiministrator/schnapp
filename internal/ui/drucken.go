@@ -34,7 +34,8 @@ type druckZustand struct {
 	fertig  chan struct{}
 	// [S]-Pfad (Kritik A-1 zum Abschluss Sprint 15): Solange der Druckdialog offen ist, bleibt das Fenster bedienbar.
 	// veraltet wird wahr, sobald das Fenster ein anderes Dokument zeigt oder dessen Schwärzstand vom Abzug abweicht
-	// (druckPruefen in jedem Bild); die Goroutine druckt dann nicht. dok und stand sind der Stand beim Start.
+	// (druckPruefen in jedem Bild); die Goroutine druckt dann nicht. dok ist das Dokument des Fensters beim Start, stand der
+	// Schwärzstand des Abzugs (gleich dem des Fensters beim Start).
 	veraltet *atomic.Bool
 	dok      *document.Dokument
 	stand    uint64

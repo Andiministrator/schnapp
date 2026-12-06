@@ -3,6 +3,7 @@
 package ui
 
 import (
+	"context"
 	"errors"
 	"image"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/portal"
 )
 
 // Kritik A-5 zum Abschluss Sprint 15: Liegt das gerenderte Bild über der WebP-Grenze, bieten Export- und Web-Tafel
@@ -67,5 +69,20 @@ func TestWebTafelUeberWebPGrenzeMeldet(t *testing.T) {
 	}
 	if w.bereit() {
 		t.Error("„Export…“ bereit über der WebP-Grenze")
+	}
+	// Sitzungs-QA Q-1 (F-1588): Weder Enter noch der Weg des Knopfs öffnen den Dateidialog; die Tafel bleibt offen.
+	n := 0
+	alt := exportDialog
+	exportDialog = func(context.Context, portal.Anfrage) (portal.Ergebnis, error) {
+		n++
+		return portal.Ergebnis{}, portal.ErrAbgebrochen
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	w.fokusAuf(wzExportieren)
+	l.taste(key.NameReturn, 0)
+	l.e.webTafelExportieren(l.gtx())
+	l.setle()
+	if n != 0 || !w.offen {
+		t.Errorf("über der WebP-Grenze: %d Dateidialoge, Tafel offen %v", n, w.offen)
 	}
 }
