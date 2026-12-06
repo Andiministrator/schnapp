@@ -67,3 +67,15 @@ als eigenen Menüpunkt, damit die normale Exporttafel schlicht bleibt.
    (F-1555, offen).
 4. Offen: sehr niedrige Fenster (F-1553), Testlücken (F-1554).
 
+
+## Nachtrag 2 (06.12.2026, Karte #483, F-1553, F-1554)
+1. **Niedrige Fenster (F-1553):** Die Hälften der Web-Tafel sind mindestens `webMinHalbeDp` = 80 dp hoch. Braucht die
+   Anordnung mehr, als das Fenster bietet, rollt der Inhalt zwischen Kopf und Fuß (`webMinHoehe`): nebeneinander (Tafel
+   ab 640 dp breit) ab 322 dp, übereinander mit eigener Dithering-Zeile ab 480 dp. Mausrad außerhalb der Hälften,
+   Bild↑/↓ und der Fokuswechsel rollen; über einer Hälfte verschiebt das Rad weiter das Bild, Strg+Rad zoomt. Kopf und
+   Fuß mit den Knöpfen bleiben stehen. Gerollt wird in Inhaltskoordinaten, die Lagen `halb`, `rahmen`, `regler`
+   enthalten den Rollversatz. Das kleinste Fenster 480 × 320 ist abgedeckt (`webexport_niedrig_test.go`).
+2. **Testlücken (F-1554)** geschlossen in `webexport_luecken_test.go` und `internal/export/webp_grenzen_test.go`
+   (Rad und Zoom in der Hälfte, Zoom unter 100 %, Ausschnitt aus Paletted/YCbCr mit Versatz, Fehlerzweige des
+   Kodierens, Altlauf des Originals, Esc im Reglerzug, Sperre über den echten Weg, Rad über der Vorschau der
+   Exporttafel; WebP mit Qualität ohne Metadaten, 1 × 1, ganz durchsichtig).

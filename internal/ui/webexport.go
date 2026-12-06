@@ -152,7 +152,7 @@ func (e *editor) webFilter() []event.Filter {
 	f := []event.Filter{key.FocusFilter{Target: &e.web}}
 	for _, n := range []key.Name{key.NameEscape, key.NameReturn, key.NameEnter, key.NameSpace, key.NameTab,
 		key.NameUpArrow, key.NameDownArrow, key.NameLeftArrow, key.NameRightArrow, key.NameDeleteBackward,
-		key.NameHome, key.NameEnd} {
+		key.NameHome, key.NameEnd, key.NamePageUp, key.NamePageDown} {
 		f = append(f, key.Filter{Name: n, Optional: key.ModShift})
 	}
 	return f
@@ -234,6 +234,13 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 			t.tippe(ev.Text, halb, bild)
 		case key.Event:
 			if ev.State != key.Press {
+				continue
+			}
+			if ev.Modifiers == 0 && (ev.Name == key.NamePageUp || ev.Name == key.NamePageDown) {
+				// Bild↑/↓ rollen den Inhalt wie in der Exporttafel (F-1553, ADR-0069 Nachtrag 2)
+				k := &t.roll
+				k.rollen, _ = rollTaste(ev.Name, k.rollen, k.rollMax, gtx.Dp(dtZeileDp), k.sicht.Dy())
+				gtx.Execute(op.InvalidateCmd{})
 				continue
 			}
 			switch t.taste(ev.Name, ev.Modifiers, halb, bild) {

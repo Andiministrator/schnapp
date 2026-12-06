@@ -83,3 +83,26 @@ func TestWebTafelRolltMitDemRad(t *testing.T) {
 	}
 	l.taste(key.NameEscape, 0)
 }
+
+// Bild↑/↓ rollen die Web-Tafel wie die Exporttafel (ADR-0069 Nachtrag 2).
+func TestWebTafelRolltMitBildTasten(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(480, 320), 900, 700)
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	w := &l.e.web
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
+	l.setle()
+	if w.roll.rollMax <= 0 {
+		t.Fatalf("Inhalt rollt nicht (rollMax %d)", w.roll.rollMax)
+	}
+	w.roll.rollen = 0
+	l.setle()
+	l.taste(key.NamePageDown, 0)
+	if w.roll.rollen <= 0 {
+		t.Fatalf("Bild↓ rollt nicht: %d", w.roll.rollen)
+	}
+	l.taste(key.NamePageUp, 0)
+	if w.roll.rollen != 0 {
+		t.Errorf("Bild↑ rollt nicht zurück: %d", w.roll.rollen)
+	}
+	l.taste(key.NameEscape, 0)
+}
