@@ -15,7 +15,7 @@ Schritt-Nummern und Stempel setzen, Geheimes endgültig schwärzen, die Mitte ei
 Ergebnis kopieren, exportieren, drucken oder dorthin ziehen, wo es hin soll. Nebenbei ist Schnapp ein einfaches
 Bildbearbeitungsprogramm.
 
-![Der Editor von Schnapp: links die Werkzeugleiste, in der Mitte ein Bildschirmfoto mit Kasten, Schritt-Nummern, Pfeil mit Beschriftung, Textmarker und geschwärztem Schlüssel, rechts die Leiste mit Schnellstilen, Farben und Ebenen](docs/images/editor.png)
+![Der Editor von Schnapp: links die Werkzeugleiste, in der Mitte ein Bildschirmfoto mit Kasten, Schritt-Nummern, gebogenem Pfeil mit Beschriftung, Textmarker, geschwärztem Schlüssel und einer Reißnaht, wo ein Streifen des Diagramms herausgenommen ist, rechts die Leiste mit Schnellstilen, Farben und Ebenen](docs/images/editor.png)
 
 ## Funktionen
 
@@ -54,7 +54,7 @@ Bildbearbeitungsprogramm.
   exportieren* zeigt Original und komprimiertes Bild nebeneinander.
 - Drucken mit Seitenvorschau, ein Bildschirmfoto in Dateimanager, Mail oder Chat ziehen.
 
-![Fürs Web exportieren: links das Original-PNG mit 66 kB, rechts ein PNG mit einer Palette aus 32 Farben mit 19 kB, darunter Format, Dithering und ein Regler für die Farben](docs/images/export-for-web.png)
+![Fürs Web exportieren: links das Original-PNG mit 109 kB, rechts ein PNG mit einer Palette aus 32 Farben mit 23 kB, darunter Format, Dithering und ein Regler für die Farben](docs/images/export-for-web.png)
 
 **Für Skripte und KI-Agenten**
 - Direkt in eine Datei aufnehmen, eine Datei exportieren oder ohne Fenster beschriften und schwärzen.

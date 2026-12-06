@@ -14,7 +14,7 @@ the screenshot is in your library and open in the editor: add arrows, boxes, tex
 what is secret for good, cut the middle out of a long page, and copy, export, print or drag the result wherever it
 needs to go. Schnapp is also a simple image editor.
 
-![The Schnapp editor: tool bar on the left, a screenshot with a box, step numbers, an arrow with a label, a highlighter and a redacted key, the sidebar with quick styles, colours and layers on the right](docs/images/editor.png)
+![The Schnapp editor: tool bar on the left, a screenshot with a box, step numbers, a curved arrow with a label, a highlighter, a redacted key and a torn seam where a strip of the chart was cut out, the sidebar with quick styles, colours and layers on the right](docs/images/editor.png)
 
 ## Features
 
@@ -49,7 +49,7 @@ needs to go. Schnapp is also a simple image editor.
   the original and the compressed image side by side.
 - Print with a page preview, drag a screenshot into a file manager, a mail or a chat.
 
-![Export for web: the original PNG of 66 kB on the left, a PNG with a palette of 32 colours of 19 kB on the right, with format, dithering and a colour slider below](docs/images/export-for-web.png)
+![Export for web: the original PNG of 109 kB on the left, a PNG with a palette of 32 colours of 23 kB on the right, with format, dithering and a colour slider below](docs/images/export-for-web.png)
 
 **For scripts and AI agents**
 - Capture to a file, export or annotate and redact a file from the command line, without a window.
