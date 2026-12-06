@@ -2445,3 +2445,22 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
 - **Ein neues Menü Datei kann im kleinsten Fenster rollen**: `TestMenueKleinstesFensterLetzterEintragErreichbar` prüft
   seitdem sichtbare Zeilen und nach dem Rollen die letzte.
 
+## Sitzungs-Kritik zu Web-Export, WebP, Countdown, CI (06.12.2026 mittags, F-1548 bis F-1557)
+
+- **Ein Dateidialog ist nicht modal fürs Fenster.** Zwischen „Export…“ und der Antwort des Portals bleibt der Editor
+  bedienbar; ein Auftrag, der vorher einen Abzug nahm, muss beim Schreiben den Schwärzstand vergleichen ([S], F-1548).
+  Jede Stelle, die einen Abzug über eine Wartezeit hält, braucht diese Prüfung.
+- **„CI rot seit Commit X“ erst an der Laufgeschichte prüfen.** Der Race-Schritt war schon vorher wackelig (rot bei
+  7c10653b, grün bei 1ec53dba); Ursache war ein Zeittest im Countdown, nicht der neue Code. Annotationen mit Testnamen
+  bekommt man nur über testsprung — deshalb läuft jetzt auch der Race-Schritt hindurch; Sprünge, die es nur unter
+  -race gibt, gehören dann in `erlaubt.txt`.
+- **Zähl- und Zeitschwellen in Tests brauchen eine Race-Variante** (`zeitgrenze_race_test.go` je Paket), auch wenn sie
+  Bilder statt Millisekunden zählen.
+- **Ein Kodierer aus einem Fremdpaket hat Grenzen, die Schnapp nicht hat** (WebP 16383 px gegen MaxSeite 32768):
+  eigener Fehlerwert mit Übersetzung, bevor der rohe Text des Pakets in die Fußzeile kommt; Speicher je Pixel messen,
+  nicht nur die Zeit für 4K.
+- **„Wir rufen image.Decode nicht auf“ reicht nicht:** Gio dekodiert Bitmap-Glyphen damit; jedes Paket, das sich bei
+  `image` anmeldet, ist über Schriften erreichbar (F-1556).
+- **Testdateien nach dem Gegenstand benennen**, nicht nach dem Arbeitsschritt (`TestRepoRegelnSPDXUndTestnamen` lehnt
+  „sitzungskritik_…“ ab).
+
