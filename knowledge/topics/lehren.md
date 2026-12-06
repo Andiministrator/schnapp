@@ -2464,3 +2464,21 @@ Stand: 2026-12-05 (laufend ergänzt, zuletzt Sitzungs-QA 05.12. abends: Countdow
 - **Testdateien nach dem Gegenstand benennen**, nicht nach dem Arbeitsschritt (`TestRepoRegelnSPDXUndTestnamen` lehnt
   „sitzungskritik_…“ ab).
 
+
+## README, Restbefunde und Zeitgrenzen (06.12.2026 nachmittags, Sprint 15, Karten #459, #483, #484, #485)
+
+- **README ist Übersicht, Einzelheiten in `docs/guide.md`/`guide.de.md`** (Karte #459): Ein neues Kürzel oder Werkzeug
+  landet in der Anleitung; das README nur, wenn es die Featureliste oder die Tabelle der wichtigsten Tasten berührt.
+  Bilder dafür synthetisch: `go run ./scripts/readmebild` und `scripts/drehbuecher/readme-459.txt` im virtuellen KWin,
+  danach auf Text-Blöcke im PNG prüfen (die Fotos der Fernbedienung haben nur IHDR/IDAT/IEND).
+- **Schätzung der Kritik vor der Grenze messen** (F-1555): Die Kritik nannte 39 Byte je Pixel, gemessen waren 28. Eine
+  Grenze stützt sich auf den Messtest (`TestWebPSpeicher`), nicht auf die Hochrechnung im Befund.
+- **Finding-Zeilen nicht am Spaltentrenner zerlegen:** `rsplit("| ", 2)` auf einer Registerzeile zerschnitt die
+  Beschreibung, weil die Statusspalte ohne Leerzeichen hinter dem letzten `|` endet. Status nur über
+  `rindex("| offen")` ersetzen und danach die Spaltenzahl jeder geänderten Zeile prüfen.
+- **Zeitgrenze oder Frist?** (F-1558): Gedehnt wird unter `-race` nur, was eine Leistung zusagt (Rechenarbeit). Eine
+  Grenze, die das Ende einer eingestellten Frist misst (Warten auf Sperre, Marke, Kind, Suche), bleibt ungedehnt —
+  sonst prüft sie unter `-race` nichts mehr.
+- **Wächtertest per Quelltext für eine Konstruktionsregel** (F-1556): `TestShaperOhneSystemschriften` liest die
+  Dateien von `internal/ui` und verlangt `text.NoSystemFonts()` an jedem `text.NewShaper` — billig, und ein neues
+  Fenster vergisst es nicht still.
