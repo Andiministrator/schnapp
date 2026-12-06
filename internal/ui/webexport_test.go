@@ -57,7 +57,7 @@ func neuerWebLauf(t *testing.T, fenster image.Point, b, h int) *menueLauf {
 // warteWeb wartet, bis die Tafel gerendert, die jüngste Wahl kodiert und das Original gemessen hat.
 func warteWeb(t *testing.T, l *menueLauf) {
 	t.Helper()
-	l.warteBis(t, "Web-Vorschau", func() bool {
+	warteWebLang(t, l, "Web-Vorschau", func() bool {
 		w := &l.e.web
 		return w.vorlage != nil && !w.veraltet() && !w.laeuft && w.orig != nil
 	})
@@ -117,7 +117,7 @@ func TestWebTafelAblauf(t *testing.T) {
 		t.Errorf("GIF mit 2 Farben: %T", w.letztes.bild)
 	}
 	l.taste(key.NameReturn, 0)
-	l.warteBis(t, "Dialog", func() bool { return len(anfragen) > 0 })
+	warteWebLang(t, l, "Dialog", func() bool { return len(anfragen) > 0 })
 	if len(anfragen) != 1 || anfragen[0].Aktuell != int(export.GIF) || !strings.HasSuffix(anfragen[0].Dateiname, ".gif") {
 		t.Fatalf("Dialog %+v", anfragen)
 	}
@@ -245,7 +245,7 @@ func TestWebKodierenGedrosselt(t *testing.T) {
 	t.Cleanup(func() { webKodierer = alt })
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
 	w := &l.e.web
-	l.warteBis(t, "Rendern", func() bool { return w.vorlage != nil && w.laeuft })
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil && w.laeuft })
 	w.fokusAuf(wzWert)
 	for range 5 {
 		l.taste(key.NameDownArrow, 0)
@@ -254,12 +254,12 @@ func TestWebKodierenGedrosselt(t *testing.T) {
 		t.Fatalf("während des ersten Laufs: %d Läufe, letztes %+v", laeufe.Load(), w.letztes)
 	}
 	frei <- struct{}{} // erstes endet (alte Wahl), zweites startet mit der jüngsten
-	l.warteBis(t, "zweiter Lauf", func() bool { return laeufe.Load() == 2 })
+	warteWebLang(t, l, "zweiter Lauf", func() bool { return laeufe.Load() == 2 })
 	if w.letztes == nil || w.letztes.bytes != 90 || !w.veraltet() {
 		t.Errorf("altes Ergebnis steht nicht: %+v", w.letztes)
 	}
 	frei <- struct{}{}
-	l.warteBis(t, "jüngste Wahl", func() bool { return !w.veraltet() })
+	warteWebLang(t, l, "jüngste Wahl", func() bool { return !w.veraltet() })
 	if w.letztes.bytes != 85 || laeufe.Load() != 2 || hoechst.Load() != 1 {
 		t.Errorf("Ergebnis %d, Läufe %d, zugleich %d", w.letztes.bytes, laeufe.Load(), hoechst.Load())
 	}
@@ -269,10 +269,10 @@ func TestWebKodierenGedrosselt(t *testing.T) {
 // ADR-0069 Punkte 1 und 3: Ziehen in einer Hälfte verschiebt die gemeinsame Ansicht; der Regler setzt den Wert; hinter
 // der Tafel kein Wechsel der Aufnahme.
 func TestWebZiehenUndRegler(t *testing.T) {
-	l := neuerWebLauf(t, image.Pt(1200, 800), 2000, 1500)
+	l := neuerWebLauf(t, image.Pt(1200, 800), 900, 700)
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
 	w := &l.e.web
-	l.warteBis(t, "Rendern", func() bool { return w.vorlage != nil })
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
 	l.setle()
 	if w.halb[0].r.Empty() || w.halb[1].r.Empty() || w.halb[0].r.Size() != w.halb[1].r.Size() ||
 		w.halb[0].r.Min.Y != w.halb[1].r.Min.Y {
@@ -318,7 +318,7 @@ func TestWebTafelSchmal(t *testing.T) {
 	l := neuerWebLauf(t, image.Pt(480, 420), 40, 30)
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
 	w := &l.e.web
-	l.warteBis(t, "Rendern", func() bool { return w.vorlage != nil })
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
 	l.setle()
 	h0, h1 := w.halb[0].r, w.halb[1].r
 	if h0.Empty() || h1.Empty() || h1.Min.Y <= h0.Max.Y-1 || !h0.In(w.tafelR) || !h1.In(w.tafelR) {
@@ -387,7 +387,7 @@ func TestWebTafelSperren(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 3)
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
 	w := &l.e.web
-	l.warteBis(t, "Rendern", func() bool { return w.vorlage != nil })
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
 	if !w.offen || l.e.wechselAnfrage(l.pfade[0]) {
 		t.Fatalf("Wechsel bei offener Web-Tafel angenommen (offen %v)", w.offen)
 	}
@@ -426,17 +426,17 @@ func TestWebAltesErgebnisVerworfen(t *testing.T) {
 	t.Cleanup(func() { webKodierer = alt })
 	w := &l.e.web
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
-	l.warteBis(t, "erster Lauf", func() bool { return w.laeuft })
+	warteWebLang(t, l, "erster Lauf", func() bool { return w.laeuft })
 	l.taste(key.NameEscape, 0)
 	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
-	l.warteBis(t, "Rendern", func() bool { return w.vorlage != nil })
+	warteWebLang(t, l, "Rendern", func() bool { return w.vorlage != nil })
 	frei <- struct{}{} // der alte Lauf endet
-	l.warteBis(t, "zweiter Lauf", func() bool { return laeufe.Load() == 2 })
+	warteWebLang(t, l, "zweiter Lauf", func() bool { return laeufe.Load() == 2 })
 	if w.letztes != nil {
 		t.Errorf("Ergebnis der früheren Öffnung gezeigt: %+v", w.letztes)
 	}
 	frei <- struct{}{}
-	l.warteBis(t, "eigenes Ergebnis", func() bool { return w.letztes != nil })
+	warteWebLang(t, l, "eigenes Ergebnis", func() bool { return w.letztes != nil })
 	l.taste(key.NameEscape, 0)
 }
 
@@ -478,4 +478,18 @@ func TestWebTafelWebP(t *testing.T) {
 		t.Errorf("verlustfrei mit Qualität %d", ev.webp)
 	}
 	l.taste(key.NameEscape, 0)
+}
+
+// warteWebLang wartet höchstens 60 s: Rendern und Kodieren laufen unter -race im CI-Runner um ein Vielfaches langsamer
+// als lokal (die 10 s von warteBis reichten dort nicht sicher, CI zu d7f16c55).
+func warteWebLang(t *testing.T, l *menueLauf, was string, fertig func() bool) {
+	t.Helper()
+	ende := time.Now().Add(60 * time.Second)
+	for !fertig() && time.Now().Before(ende) {
+		l.bild()
+		time.Sleep(time.Millisecond)
+	}
+	if !fertig() {
+		t.Fatal(was + " endet nicht")
+	}
 }

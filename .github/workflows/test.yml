@@ -51,7 +51,10 @@ jobs:
       # Alle Pakete unter internal/ zusätzlich mit dem Race-Detektor (F-368, Sitzungs-QA 22.11. Q-6; ADR-0020 Nachtrag 11)
       # -timeout 30m: render braucht unter -race lokal (16 Kerne) knapp 6 min, im Runner über die Voreinstellung 10 min
       # (CI 59515e4, Muster- und Schatten-Tests aus Karten #362/#363); ein hängender Test fällt trotzdem auf.
-      - run: go test -race -timeout 30m ./internal/...
+      # Auch hier durch testsprung (06.12.2026): ein Fehlschlag unter -race erscheint als ::error-Annotation mit Testname,
+      # das Protokoll ist ohne Anmeldung nicht lesbar (F-1489); erlaubte Sprünge wie oben.
+      - name: go test -race (Fehlschläge als Annotation)
+        run: go test -race -json -timeout 30m ./internal/... | go run ./scripts/testsprung -erlaubt scripts/testsprung/erlaubt.txt
       # Mutationsprobe (F-371): Werkzeug prüfen und Muster gegen den Code zählen (Sekunden); der volle Lauf bleibt von Hand
       - name: scripts/mutanten
         working-directory: scripts/mutanten
