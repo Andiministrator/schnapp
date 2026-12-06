@@ -1,0 +1,44 @@
+# Pakete: Nix-Flake, deb, rpm, Arch, AUR
+
+Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `knowledge/sources-visited.md`
+(Zeilen vom 06.12.2026), eigene Proben in Containern.
+
+## Kernaussagen
+
+- **Kein Wrapper um `schnapp`.** KWin bis 6.7 vergleicht den aufgelösten Pfad des aufrufenden Programms mit `Exec=`
+  der Desktop-Datei (`kwin-screenshot.md`). `makeWrapper`/`wrapProgram` startet `.schnapp-wrapped` — die Aufnahme
+  wäre verweigert. Zusatzpfade (tesseract) deshalb per `-ldflags -X` ins Programm (`internal/ocr.paketTesseract`).
+- **Nix im Container prüfen:** `nixos/nix` mit `experimental-features = nix-command flakes` in `/etc/nix/nix.conf`;
+  `nix flake check path:/src`. `path:` kopiert den ganzen Ordner in den Store — im Arbeitsbaum mit `tmp/` (viele GB)
+  nicht, sondern eine Kopie der eingecheckten Dateien (`git ls-files -z | tar --null -T - -cf - | tar -x -C …`).
+  Mit `path:` fehlt `self.shortRev` (Version `+git.dirty`).
+- **`vendorHash`:** erst `sha256-AAAA…` eintragen, bauen, den `got:`-Wert übernehmen; je Go-Modul einer. Jede Änderung
+  an `go.sum` macht ihn ungültig — der CI-Job `nix` meldet das.
+- **`buildGoModule` benennt das Programm nach dem Ordner:** `modRoot = "ocr"` ergibt `bin/ocr`, nicht `schnapp-ocr`.
+- **SIGPIPE in Rauchproben:** `befehl | grep -q` lässt den Schreiber mit 141 enden, `set -e` bricht dann ab. Erst in eine
+  Datei schreiben, dann `grep -q` auf die Datei.
+- **nfpm ersetzt in `contents[].src` keine Umgebungsvariablen** (nur in Feldern wie `version`). Lösung: alles ins
+  Bauverzeichnis legen und nfpm dort mit relativen Pfaden aufrufen.
+- **nfpm und Arch:** `overrides.archlinux` kennt kein `optdepends`; `recommends` und `suggests` werden zu `optdepend`.
+  Mit `version_schema: semver` fällt beim Arch-Paket die Baumetadaten-Angabe weg (`0.9.0+git…` → `0.9.0`); deshalb
+  `version_schema: none` und die Version je Format setzen (Arch `0.9.0.r1.g<hash>`, kein `+`).
+- **rpm-Abhängigkeiten über sonames** (`libEGL.so.1()(64bit)`) statt Paketnamen: Fedora und openSUSE benennen die Pakete
+  verschieden, die Fähigkeiten sind gleich.
+- **Lizenzordner mit `cp -R` kopieren** übernimmt schreibgeschützte Modi; der zweite Lauf scheitert dann am
+  Überschreiben. Nach dem Kopieren `chmod -R u+w`.
+- **pacman:** `--quiet` gibt es bei `-S`/`-U` nicht; zwei Pakete gleichen Namens in einem `-U` heißen „duplicate
+  target“ (alte Bauten im Ordner — das jüngste nehmen). `makepkg` läuft nur als Benutzer ohne sudo: Abhängigkeiten
+  vorher als root installieren. Die Meldung „error: command failed to execute correctly“ beim Installieren im Container
+  kommt von einem Hook und ist harmlos.
+- **`desktop-file-validate`:** `Categories=Graphics;Utility;` sind zwei Hauptkategorien (Programm erscheint doppelt im
+  Menü); seit Karte #464 `Graphics;2DGraphics;`.
+
+## Paketnamen (geprüft 06.12.2026)
+
+| Bibliothek / Zweck | Debian/Ubuntu | Fedora | Arch |
+|---|---|---|---|
+| wayland-client, -cursor, -egl | libwayland-client0, libwayland-cursor0, libwayland-egl1 | (soname) | wayland |
+| EGL | libegl1 | (soname) | libglvnd |
+| xkbcommon | libxkbcommon0 | (soname) | libxkbcommon |
+| tesseract + Englisch/Deutsch | tesseract-ocr, tesseract-ocr-eng/-deu | tesseract, tesseract-langpack-eng/-deu | tesseract, tesseract-data-eng/-deu |
+| Klang | sound-theme-freedesktop, pipewire-bin, gnome-session-canberra | sound-theme-freedesktop, pipewire-utils, libcanberra-gtk3 | sound-theme-freedesktop, pipewire, libcanberra |
