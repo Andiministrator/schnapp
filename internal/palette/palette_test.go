@@ -181,7 +181,7 @@ func TestReduziereZeit(t *testing.T) {
 		start := time.Now()
 		p := Berechne(b, Wahl{Farben: 256})
 		Reduziere(b, p, d, nil)
-		if dauer := time.Since(start); dauer > 15*time.Second {
+		if dauer := time.Since(start); reduzierZeit > 0 && dauer > reduzierZeit {
 			t.Errorf("Dithering %v: %v", d, dauer)
 		} else {
 			t.Logf("Dithering %v: %v", d, dauer)
@@ -250,7 +250,7 @@ func TestReduziereZufallZeit(t *testing.T) {
 	for _, d := range []bool{false, true} {
 		start := time.Now()
 		Reduziere(b, Berechne(b, Wahl{Farben: 256}), d, nil)
-		if dauer := time.Since(start); dauer > 15*time.Second {
+		if dauer := time.Since(start); reduzierZeit > 0 && dauer > reduzierZeit {
 			t.Errorf("Dithering %v: %v", d, dauer)
 		} else {
 			t.Logf("Dithering %v: %v", d, dauer)
