@@ -148,3 +148,18 @@ Countdown, und er soll sichtbar über dem gewählten Bereich stehen statt als Be
    bietet ihn an; Grenze).
 4. **Nachgeholtes Bild im reduzierten Modus** ist mit einem verspäteten Freigeben im Nachbau getestet
    (`TestReduziertHoltAusgelassenesBildNach`, Mutant CP20).
+
+## Nachtrag 5 (06.12.2026, Karte #505; Echtprobe Andi zu #449/#476: „der Rest (außer dem Rahmeninhalt) könnte abgedunkelt bleiben“)
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. Bei einem Bereich (nicht beim ganzen Monitor) deckt die Rahmen-Fläche den ganzen Ausgang des Ziels und zeichnet
+   außerhalb des Rahmens dieselbe Abdunklung wie das Overlay (grau-950, Deckkraft 0x5D, vormultipliziert;
+   `countdown.Abdunkeln`); der Bereich selbst bleibt unberührt. `Lage` liefert dafür `Rahmen` = ganzer Ausgang und
+   `Linie` = Band um den Bereich.
+2. Die Eingaberegion der Fläche bleibt leer: Klicks und Menüs im Programm darunter gehen weiter (Punkt 3 von
+   Nachtrag 3). Vor der Aufnahme verschwindet die Fläche wie bisher (Punkt 4); Sichtprobe
+   `scripts/drehbuecher/countdown-449.sh` Lauf 5: Aufnahme mit Countdown bytegleich zu der ohne.
+3. **Grenze:** Abgedunkelt wird nur der Monitor des Ziels, nicht weitere Monitore.
+4. Tests `TestAbdunkeln`, `TestLage` (Linie bei Skala 1 und 1,25), `TestZeigeAufbau` (Fläche und Puffer über den
+   ganzen Ausgang). Dass `zeichneRahmen` `Abdunkeln` ruft, prüft nur die Sichtprobe (der nachgebaute Compositor liest
+   keine Pufferinhalte).

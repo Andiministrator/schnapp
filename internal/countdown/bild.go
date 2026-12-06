@@ -116,6 +116,27 @@ func Rahmen(groesse image.Point, linie image.Rectangle, staerke, ecke int) *imag
 	return img
 }
 
+// abdunkeln ist die Abdunklung außerhalb des Bereichs, wie im Overlay (grau-950, Deckkraft 0x5D; internal/ui
+// farbeAbdunkeln), vormultipliziert.
+var abdunkeln = color.RGBA{R: mult(0x16, 0x5D), G: mult(0x18, 0x5D), B: mult(0x1B, 0x5D), A: 0x5D}
+
+// Abdunkeln füllt alles außerhalb von loch mit der Abdunklung (ADR-0042 Nachtrag 5); loch selbst bleibt unberührt.
+func Abdunkeln(img *image.RGBA, loch image.Rectangle) {
+	b := img.Bounds()
+	loch = loch.Intersect(b)
+	for _, r := range []image.Rectangle{
+		image.Rect(b.Min.X, b.Min.Y, b.Max.X, loch.Min.Y),
+		image.Rect(b.Min.X, loch.Max.Y, b.Max.X, b.Max.Y),
+		image.Rect(b.Min.X, loch.Min.Y, loch.Min.X, loch.Max.Y),
+		image.Rect(loch.Max.X, loch.Min.Y, b.Max.X, loch.Max.Y),
+	} {
+		if loch.Empty() {
+			r = b
+		}
+		draw.Draw(img, r.Intersect(b), &image.Uniform{abdunkeln}, image.Point{}, draw.Src)
+	}
+}
+
 // inShm schreibt img als ARGB8888 (Bytefolge B, G, R, A im Speicher, vormultipliziert) nach ziel.
 func inShm(ziel []byte, img *image.RGBA) {
 	b := img.Bounds()

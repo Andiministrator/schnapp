@@ -229,7 +229,7 @@ func TestZeigeAufbau(t *testing.T) {
 	}
 	defer a.Close()
 	p := n.layer([2]uint32{PlaketteDp, PlaketteDp})
-	r := n.layer([2]uint32{404, 324}) // (800,400)-(1200,720) ± 2
+	r := n.layer([2]uint32{2048, 1152}) // Rahmen-Fläche deckt den ganzen Ausgang (ADR-0042 Nachtrag 5)
 	if p == 0 || r == 0 {
 		t.Fatalf("Flächen fehlen: %v", n.groesse)
 	}
@@ -237,7 +237,7 @@ func TestZeigeAufbau(t *testing.T) {
 	if got := n.margin[p]; got != [4]int32{488, 0, 0, 928} {
 		t.Errorf("Plakette an %v", got)
 	}
-	if got := n.margin[r]; got != [4]int32{398, 0, 0, 798} {
+	if got := n.margin[r]; got != [4]int32{0, 0, 0, 0} {
 		t.Errorf("Rahmen an %v", got)
 	}
 	for _, ls := range []uint32{p, r} {
@@ -256,7 +256,7 @@ func TestZeigeAufbau(t *testing.T) {
 	if g := n.zuletzt(ps); g != [2]uint32{180, 180} {
 		t.Errorf("Puffer der Plakette %v, Soll 180×180", g)
 	}
-	if g := n.zuletzt(rs); g != [2]uint32{505, 405} {
+	if g := n.zuletzt(rs); g != [2]uint32{2560, 1440} {
 		t.Errorf("Puffer des Rahmens %v", g)
 	}
 }
@@ -349,12 +349,20 @@ func TestLage(t *testing.T) {
 	if l.Plakette != image.Rect(0, 98, 144, 242) { // kleiner Bereich: darunter, an den Rand geklemmt (F-1520)
 		t.Errorf("Plakette in der Ecke %v", l.Plakette)
 	}
-	if l.Rahmen != image.Rect(0, 0, 102, 82) {
-		t.Errorf("Rahmen am Rand %v", l.Rahmen)
+	if l.Rahmen != image.Rect(0, 0, 1920, 1080) || l.Linie != image.Rect(0, 0, 102, 82) {
+		t.Errorf("Rahmen am Rand %v, Linie %v", l.Rahmen, l.Linie)
 	}
 	l = Lage(image.Rect(1880, 1000, 1920, 1080), 1, aus)
 	if l.Plakette != image.Rect(1776, 838, 1920, 982) { // unten kein Platz: darüber
 		t.Errorf("Plakette unten rechts %v", l.Plakette)
+	}
+	if l.Linie != image.Rect(1878, 998, 1920, 1080) {
+		t.Errorf("Linie unten rechts %v", l.Linie)
+	}
+	// Skala 1,25: Linie in logischen Pixeln um den Bereich, Fläche über dem ganzen Ausgang.
+	l = Lage(image.Rect(1000, 500, 1500, 900), 1.25, image.Pt(2048, 1152))
+	if l.Rahmen != image.Rect(0, 0, 2048, 1152) || l.Linie != image.Rect(798, 398, 1202, 722) {
+		t.Errorf("Skala 1,25: Rahmen %v, Linie %v", l.Rahmen, l.Linie)
 	}
 	l = Lage(image.Rect(0, 0, 1920, 1080), 1, aus)
 	if !l.Rahmen.Empty() || l.Plakette != image.Rect(888, 468, 1032, 612) {
@@ -403,7 +411,7 @@ func TestKlickAufRahmenZaehltNicht(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	r := n.layer([2]uint32{604, 404})
+	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 5)
 	n.mu.Lock()
 	rs, z := n.layerZu[r], n.zeiger
 	n.mu.Unlock()
@@ -449,7 +457,7 @@ func TestVerlorenSchliesstVerbindung(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer a.Close()
-	r := n.layer([2]uint32{604, 404})
+	r := n.layer([2]uint32{1920, 1080}) // Rahmen-Fläche deckt den Ausgang (Nachtrag 5)
 	go func() {
 		time.Sleep(100 * time.Millisecond)
 		n.mu.Lock()

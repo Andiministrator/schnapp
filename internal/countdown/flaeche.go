@@ -442,14 +442,18 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 // Lagen der Flächen in logischen Pixeln des Ausgangs.
 type Lagen struct {
 	Plakette image.Rectangle
-	Rahmen   image.Rectangle // leer = kein Rahmen
-	// Linie ist das Rechteck, an dessen Kanten der Rahmen innen sein Band zieht, relativ zur Fläche Rahmen.
+	// Rahmen ist die Fläche mit Rahmen und Abdunklung: der ganze Ausgang; leer = kein Rahmen (ganzer Monitor, kein
+	// Bereich).
+	Rahmen image.Rectangle
+	// Linie ist das Rechteck, an dessen Kanten der Rahmen innen sein Band zieht, relativ zur Fläche Rahmen; außerhalb
+	// ist abgedunkelt.
 	Linie image.Rectangle
 }
 
 // Lage rechnet den Bereich (physische Pixel) mit der Skala in logische Pixel des Ausgangs der Größe ausgang um: Die
-// Plakette steht in der Mitte des Bereichs (ohne Bereich in der Mitte des Ausgangs), an den Ausgang geklemmt; der
-// Rahmen liegt RahmenDp außen um den Bereich, an den Kanten des Ausgangs innen. Ist der Bereich in einer Richtung
+// Plakette steht in der Mitte des Bereichs (ohne Bereich in der Mitte des Ausgangs), an den Ausgang geklemmt; die
+// Rahmen-Fläche deckt den Ausgang, ihr Band (Linie) liegt RahmenDp außen um den Bereich, an den Kanten des Ausgangs
+// innen. Ist der Bereich in einer Richtung
 // kleiner als die Plakette mit NebenDp Luft je Seite, steht sie NebenDp außerhalb des Rahmens (darunter, sonst
 // darüber, rechts, links), damit sie den Bereich nicht verdeckt (F-1520); passt sie nirgends, bleibt sie in der Mitte.
 func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
@@ -464,8 +468,10 @@ func Lage(bereich image.Rectangle, skala float64, ausgang image.Point) Lagen {
 		if !lb.Empty() {
 			mitte = image.Pt((lb.Min.X+lb.Max.X)/2, (lb.Min.Y+lb.Max.Y)/2)
 			if lb != voll {
-				l.Rahmen = lb.Inset(-RahmenDp).Intersect(voll)
-				l.Linie = l.Rahmen.Sub(l.Rahmen.Min)
+				// Die Rahmen-Fläche deckt den ganzen Ausgang: außerhalb des Rahmens abgedunkelt wie im Overlay
+				// (ADR-0042 Nachtrag 5, Wunsch Andi 06.12.2026); Linie ist das Band um den Bereich.
+				l.Rahmen = voll
+				l.Linie = lb.Inset(-RahmenDp).Intersect(voll)
 			}
 		}
 		if !lb.Empty() && (lb.Dx() < PlaketteDp+2*NebenDp || lb.Dy() < PlaketteDp+2*NebenDp) {
@@ -604,6 +610,7 @@ func (a *Anzeige) zeichneRahmen(l Lagen) error {
 	g := image.Pt(phys(l.Rahmen.Dx()), phys(l.Rahmen.Dy()))
 	linie := image.Rect(phys(l.Linie.Min.X), phys(l.Linie.Min.Y), phys(l.Linie.Max.X), phys(l.Linie.Max.Y))
 	img := Rahmen(g, linie, max(1, phys(RahmenDp)), phys(EckeDp))
+	Abdunkeln(img, linie)
 	bytes := g.X * g.Y * 4
 	pool, speicher, err := a.pool(bytes + 4)
 	if err != nil {

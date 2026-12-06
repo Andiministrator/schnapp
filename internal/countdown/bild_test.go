@@ -128,3 +128,27 @@ func TestRahmenUndShm(t *testing.T) {
 		t.Errorf("shm %v", b[o:o+4])
 	}
 }
+
+// ADR-0042 Nachtrag 5: außerhalb des Lochs die Abdunklung des Overlays (vormultipliziert), im Loch unberührt; ohne
+// Loch alles abgedunkelt.
+func TestAbdunkeln(t *testing.T) {
+	img := Rahmen(image.Pt(100, 60), image.Rect(10, 10, 90, 50), 2, 8)
+	Abdunkeln(img, image.Rect(10, 10, 90, 50))
+	soll := color.RGBA{R: mult(0x16, 0x5D), G: mult(0x18, 0x5D), B: mult(0x1B, 0x5D), A: 0x5D}
+	for _, p := range []image.Point{{0, 0}, {99, 59}, {5, 30}, {95, 30}, {50, 5}, {50, 55}} {
+		if c := img.RGBAAt(p.X, p.Y); c != soll {
+			t.Errorf("außen %v: %v, Soll %v", p, c, soll)
+		}
+	}
+	if c := img.RGBAAt(50, 30); c != (color.RGBA{}) {
+		t.Errorf("Mitte des Lochs %v, Soll durchsichtig", c)
+	}
+	if c := img.RGBAAt(10, 30); c != gruen500 {
+		t.Errorf("Band im Loch %v, Soll gruen-500", c)
+	}
+	voll := image.NewRGBA(image.Rect(0, 0, 4, 4))
+	Abdunkeln(voll, image.Rectangle{})
+	if voll.RGBAAt(2, 2) != soll {
+		t.Errorf("ohne Loch %v", voll.RGBAAt(2, 2))
+	}
+}
