@@ -17,29 +17,23 @@ import (
 // MaxWebPSeite ist die längste Seite, die WebP fasst (14 Bit im Bitstrom; Sitzungs-Kritik B-3).
 const MaxWebPSeite = 16383
 
-// MaxWebPPixelVerlustfrei und MaxWebPPixel begrenzen den Speicher des Kodierers auf rund 1 GiB, auch für fotoartige
-// Inhalte (F-1555, F-1568, ADR-0068 Nachträge 3 und 4): Bildschirmfotos brauchen verlustfrei rund 28 Byte je Pixel und
-// mit Qualität rund 6, Rauschen im schlechtesten Fall rund 65 bis 95 bzw. 24 (TestWebPSpeicher; an der Grenze 523 bzw.
-// 769 MiB). 2^23 fasst 4K UHD (3840 × 2160), 2^25 8K UHD (7680 × 4320).
-const (
-	MaxWebPPixelVerlustfrei = 1 << 23
-	MaxWebPPixel            = 1 << 25
-)
+// MaxWebPPixel begrenzt den Speicher des Kodierers auf rund 1 GiB, auch für fotoartige Inhalte und Teiltransparenz
+// (F-1555, F-1568, ADR-0068 Nachträge 3 bis 5): Bildschirmfotos brauchen verlustfrei rund 28 Byte je Pixel und mit
+// Qualität rund 6; Rauschen im schlechtesten Fall bis rund 100 (Qualität 75 mit unruhigem Alphakanal, der verlustfrei
+// daneben kodiert wird; TestWebPSpeicher). 2^23 fasst 4K UHD (3840 × 2160); die Grenze gilt verlustfrei und mit
+// Qualität gleich (Kritik A-2 zum Abschluss Sprint 15: 2^25 mit Qualität erreichte bis 3,2 GiB).
+const MaxWebPPixel = 1 << 23
 
-// ErrWebPZuGross: Das Bild ist breiter oder höher als MaxWebPSeite oder hat mehr Pixel als MaxWebPPixel bzw.
-// (verlustfrei) MaxWebPPixelVerlustfrei.
+// ErrWebPZuGross: Das Bild ist breiter oder höher als MaxWebPSeite oder hat mehr Pixel als MaxWebPPixel.
 var ErrWebPZuGross = errors.New("export: image too large for WebP")
 
-// WebPPasst sagt, ob ein Bild der Größe g mit dieser Qualität (0 = verlustfrei) als WebP geschrieben werden kann.
-func WebPPasst(g image.Point, qualitaet int) bool {
+// WebPPasst sagt, ob ein Bild der Größe g mit dieser Qualität (0 = verlustfrei) als WebP geschrieben werden kann. Die
+// Grenze ist seit ADR-0068 Nachtrag 5 für jede Qualität dieselbe; der Parameter bleibt für die Aufrufer.
+func WebPPasst(g image.Point, _ int) bool {
 	if g.X > MaxWebPSeite || g.Y > MaxWebPSeite {
 		return false
 	}
-	grenze := MaxWebPPixel
-	if qualitaet <= 0 {
-		grenze = MaxWebPPixelVerlustfrei
-	}
-	return int64(g.X)*int64(g.Y) <= int64(grenze)
+	return int64(g.X)*int64(g.Y) <= MaxWebPPixel
 }
 
 // kodiereWebP schreibt b als WebP; qualitaet 0 heißt verlustfrei, sonst 1 bis 100 (begrenzt).

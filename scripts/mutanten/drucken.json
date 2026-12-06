@@ -45,8 +45,8 @@
     "name": "DR7 Abbruch meldet",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, portal.ErrKeinPortal):",
-    "neu": "\tcase false:\n\tcase errors.Is(err, portal.ErrKeinPortal):"
+    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, errDruckVeraltet):",
+    "neu": "\tcase false:\n\tcase errors.Is(err, errDruckVeraltet):"
   },
   {
     "name": "DR8 kein Portal als allgemeiner Fehler",
@@ -213,8 +213,8 @@
     "name": "DR31 Abbruch durch Schließen gemeldet (Kritik K-4)",
     "datei": "internal/ui/drucken.go",
     "paket": "./internal/ui",
-    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, portal.ErrKeinPortal):",
-    "neu": "\tcase errors.Is(err, portal.ErrAbgebrochen):\n\tcase errors.Is(err, portal.ErrKeinPortal):"
+    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):\n\tcase errors.Is(err, errDruckVeraltet):",
+    "neu": "\tcase errors.Is(err, portal.ErrAbgebrochen):\n\tcase errors.Is(err, errDruckVeraltet):"
   },
   {
     "name": "DR32 Faktor aus der Ansicht (Kritik K-4)",
@@ -327,5 +327,33 @@
     "paket": "./internal/ui",
     "alt": "\t\te.meldeNebenbei(i18n.T(\"Stopping after the current capture…\"), false)",
     "neu": "\t\te.melde(i18n.T(\"Stopping after the current capture…\"), false)"
+  },
+  {
+    "name": "DR48 Druck prüft die Marke veraltet nicht (Kritik A-1 Abschluss 15)",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "\tif veraltet.Load() {\n\t\treturn errDruckVeraltet\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "DR49 druckPruefen vergleicht den Schwärzstand nicht",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.D != z.dok || e.s.D.SchwaerzStand() != z.stand",
+    "neu": "e.s.D != z.dok"
+  },
+  {
+    "name": "DR50 druckPruefen vergleicht das Dokument nicht",
+    "datei": "internal/ui/drucken.go",
+    "paket": "./internal/ui",
+    "alt": "e.s.D != z.dok || e.s.D.SchwaerzStand() != z.stand",
+    "neu": "e.s.D.SchwaerzStand() != z.stand"
+  },
+  {
+    "name": "DR51 druckPruefen am Ende des Bilds fehlt",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "\tdefer e.druckPruefen()",
+    "neu": "\t_ = 0"
   }
 ]

@@ -104,3 +104,18 @@ Entscheidung:
    Grenze ist einfach, vorab prüfbar und in allen Meldungen nennbar.
 3. **Folge:** Zwei 4K-Monitore oder ein 5K-Bild gehen verlustfrei nicht mehr als WebP; mit Qualität oder als PNG
    weiterhin. Meldungen, Anleitung und `docs/agents.md` nennen 8 bzw. 33 Megapixel (abgerundet).
+
+## Nachtrag 5 (06.12.2026, Sprint-Abschluss 15, Kritik A-2 und A-5, F-1570, F-1573)
+1. **Eine Grenze für jede Qualität:** Nachtrag 4 Punkt 1 („hält rund 1 GiB für jeden Inhalt“) galt nur für die
+   gemessenen Fälle. Die Kritik maß an 2^25 mit Qualität bis 3,2 GiB (Qualität 75 mit unruhigem Alphakanal, den der
+   Kodierer verlustfrei neben den Farben schreibt) und 1,4 GiB (Qualität 100). Seitdem gilt `export.MaxWebPPixel` =
+   2^23 (8,4 Mpx, 4K UHD) für verlustfrei und mit Qualität; `export.MaxWebPPixelVerlustfrei` entfällt, `WebPPasst`
+   übergeht die Qualität. Gemessen an 4096 × 2048 mit Rauschen in Farben bzw. Farben und Alpha bei Qualität 0, 1, 75,
+   100: höchstens 522 MiB (`TestWebPSpeicher`); der schlechteste gemessene Wert der Kritik (rund 100 Byte je Pixel)
+   ergäbe dort rund 840 MiB. Meldungen nennen nur noch Seite und Megapixel.
+2. **Tafeln:** Liegt das gerenderte Bild über der Grenze, bieten Export- und Web-Tafel „Export…“ für WebP nicht an
+   (`webpZuGross` in `bereit`), statt erst nach dem Dateidialog zu scheitern.
+3. **Kommandozeile und MCP** (Kritik A-4, F-1572): Sie schreiben WebP nur verlustfrei; eine Aufnahme über der Grenze
+   scheitert erst nach der Aufnahme (bei `--output` ist sie dann nicht abgelegt, Nachtrag 3 Punkt 3). Das bleibt so;
+   `docs/agents.md` nennt den Ausweg `.png`.
+

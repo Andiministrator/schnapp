@@ -229,7 +229,14 @@ func (t *exportTafel) ziele() []int {
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert; die Dateigröße muss nicht fertig sein).
 func (t *exportTafel) bereit() bool {
 	return t.vorlage != nil && t.vorlage.err == nil && (!t.mitQualitaet() || t.qGueltig()) &&
-		(!t.mitPalette() || t.fGueltig())
+		(!t.mitPalette() || t.fGueltig()) && !webpZuGross(t.v.format, t.vorlage.bild)
+}
+
+// webpZuGross meldet, ob f WebP ist und das gerenderte Bild über der Grenze des Kodierers liegt: Die Tafel zeigt dann
+// die Meldung, „Export…“ bleibt grau, statt erst nach dem Dateidialog zu scheitern (Kritik A-5 zum Abschluss
+// Sprint 15).
+func webpZuGross(f export.Format, bild image.Image) bool {
+	return f == export.WEBP && bild != nil && !export.WebPPasst(bild.Bounds().Size(), 0)
 }
 
 func (t *exportTafel) qGueltig() bool {

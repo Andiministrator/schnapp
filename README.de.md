@@ -71,6 +71,8 @@ zeigt sie also an. Das Format ist in [`docs/format.md`](docs/format.md) (englisc
   `libxkbcommon` (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Wahlweise `tesseract` mit den nötigen Sprachdaten für *Text aus dem Bild kopieren*; ohne nimmt Schnapp sein eigenes,
   langsameres Hilfsprogramm `schnapp-ocr` mit eingebautem Englisch und Deutsch.
+- Wahlweise `canberra-gtk-play` oder `pw-play`/`paplay` mit einem Klangthema, das `camera-shutter` enthält, für das
+  Auslösegeräusch; ohne sie bleiben Aufnahmen still.
 
 ## Installation
 
@@ -160,12 +162,12 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.8.0, nur für KDE Plasma. Sie brachte Ellipsen, Vielecke, Freihand-Linien, den Textmarker, Pfeilspitzen
-und Stricharten, Stempel und Spotlights; Drehen, Gruppieren, Ausrichten, Schlagschatten und Umrandungen; das Werkzeug
-Bereich mit jeder Form; Bildgröße, Rand, Rahmen und Drucken; Beschriftungen zwischen Aufnahmen kopieren,
-Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren. Seitdem dazugekommen:
-verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch, Pipette für den ganzen Bildschirm, die Dialoge für
-Größe und Rand, Druck- und Exportvorschau, GIF, WebP und PNG mit Palette sowie *Fürs Web exportieren*.
+Version 0.9.0, nur für KDE Plasma. Sie brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,
+Pipette für den ganzen Bildschirm, die Dialoge für Bildgröße und Rand, Druck- und Exportvorschau, GIF, WebP und PNG
+mit Palette sowie *Fürs Web exportieren*. Version 0.8.0 davor brachte Ellipsen, Vielecke, Freihand-Linien, den
+Textmarker, Pfeilspitzen und Stricharten, Stempel und Spotlights; Drehen, Gruppieren, Ausrichten, Schlagschatten und
+Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und Drucken; Beschriftungen zwischen
+Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
 - Pakete: zuerst NixOS, dann Flatpak, deb, rpm, Arch und AppImage.

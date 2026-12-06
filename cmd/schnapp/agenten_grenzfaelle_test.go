@@ -225,12 +225,12 @@ func TestStarteSprache(t *testing.T) {
 	}
 }
 
-// F-1560: Kommandozeile und MCP nennen die WebP-Grenze (Seite, Megapixel mit Qualität, verlustfrei) in dieser Reihenfolge.
+// F-1560, ADR-0068 Nachtrag 5: Kommandozeile und MCP nennen die WebP-Grenze (Seite, dann Megapixel; eine für jede Qualität).
 func TestWebPGrenzeGemeldet(t *testing.T) {
 	roh := fmt.Errorf("export: %w", export.ErrWebPZuGross)
 	for _, got := range []string{schreibFehler(roh), mcpSchreibFehler(roh)} {
-		i, j, k := strings.Index(got, "16383"), strings.Index(got, "33"), strings.Index(got, "8 megapixels")
-		if i < 0 || j < i || k < j || !strings.Contains(got, "WebP") {
+		i, k := strings.Index(got, "16383"), strings.Index(got, "8 megapixels")
+		if i < 0 || k < i || strings.Contains(got, "lossless") || !strings.Contains(got, "WebP") {
 			t.Errorf("Meldung nennt die Grenze nicht: %q", got)
 		}
 	}

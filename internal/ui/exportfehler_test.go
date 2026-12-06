@@ -47,11 +47,11 @@ func TestExportFehlerText(t *testing.T) {
 	}
 }
 
-// Kritik B-7: Die Meldung zur WebP-Grenze nennt Seite, Megapixel mit Qualität und verlustfrei in dieser Reihenfolge.
+// Kritik B-7, ADR-0068 Nachtrag 5: Die Meldung zur WebP-Grenze nennt Seite und Megapixel (eine Grenze für jede Qualität).
 func TestExportFehlerTextWebPGrenze(t *testing.T) {
 	got := exportFehlerText(fmt.Errorf("export: %w", export.ErrWebPZuGross), "x.webp")
-	i, j, k := strings.Index(got, "16383"), strings.Index(got, "33"), strings.Index(got, "lossless 8 ")
-	if i < 0 || j < i || k < j {
+	i, k := strings.Index(got, "16383"), strings.Index(got, "8 megapixels")
+	if i < 0 || k < i || strings.Contains(got, "lossless") {
 		t.Errorf("Meldung %q", got)
 	}
 }

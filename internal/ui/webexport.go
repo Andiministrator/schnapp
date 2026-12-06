@@ -92,21 +92,24 @@ func (e *editor) webTafelArbeit() {
 		return
 	}
 	og, wecker := e.ohneGrenze, e.wecker
-	if t.orig == nil && !t.origLauf {
+	zahl := &e.kodierLaeufe
+	if t.orig == nil && !t.origLauf && zahl.Load() == 0 {
 		if t.origCh == nil {
 			t.origCh = make(chan webOriginal, 1)
 		}
 		t.origLauf = true
 		nr, d, b, ch, groesse := t.nr, t.d, t.vorlage.bild, t.origCh, webOriginalGroesse // Naht vor go lesen (A-9)
+		zahl.Add(1)
 		go func() {
 			n, err := groesse(d, b, og)
+			zahl.Add(-1)
 			ch <- webOriginal{nr: nr, bytes: n, err: err}
 			if wecker != nil {
 				wecker.Anfordern()
 			}
 		}()
 	}
-	if t.laeuft || !t.veraltet() || (t.ziel == wzWert && !t.wGueltig()) {
+	if t.laeuft || !t.veraltet() || (t.ziel == wzWert && !t.wGueltig()) || zahl.Load() > 0 {
 		return
 	}
 	if t.ergebnis == nil {
@@ -114,8 +117,11 @@ func (e *editor) webTafelArbeit() {
 	}
 	t.laeuft = true
 	gen, d, b, v, ch, kodiere := t.gen, t.d, t.vorlage.bild, t.v, t.ergebnis, webKodierer
+	zahl.Add(1)
 	go func() {
-		ch <- kodiere(gen, d, b, v, og)
+		k := kodiere(gen, d, b, v, og)
+		zahl.Add(-1)
+		ch <- k
 		if wecker != nil {
 			wecker.Anfordern()
 		}

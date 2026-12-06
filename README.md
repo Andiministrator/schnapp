@@ -65,6 +65,8 @@ the format is specified in [`docs/format.md`](docs/format.md).
   (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Optional: `tesseract` with the language data you need for *Copy text from image*; without it Schnapp uses its own
   slower helper `schnapp-ocr` with English and German built in.
+- Optional: `canberra-gtk-play`, or `pw-play`/`paplay` with a sound theme that has `camera-shutter`, for the shutter
+  sound; without them captures stay silent.
 
 ## Install
 
@@ -151,12 +153,12 @@ are written in German.
 
 ## Status
 
-Version 0.8.0, for KDE Plasma only. It added ellipses, polygons, freehand lines, the highlighter, arrow heads and
-line styles, stamps and spotlights; rotating, grouping, aligning, drop shadows and outlines; the area tool with any
-shape; image size, margin, border and print; copying annotations between captures, dragging captures into other
-programs, and exporting and importing the settings. Since then: delayed capture with a visible countdown, a shutter
-sound, an eyedropper for the whole screen, the size and margin dialogs, the print and export previews, GIF, WebP and
-PNG with a palette, and *Export for web*.
+Version 0.9.0, for KDE Plasma only. It added delayed capture with a visible countdown, a shutter sound, an eyedropper
+for the whole screen, the image size and margin dialogs, the print and export previews, GIF, WebP and PNG with a
+palette, and *Export for web*. Version 0.8.0 before it brought ellipses, polygons, freehand lines, the highlighter,
+arrow heads and line styles, stamps and spotlights; rotating, grouping, aligning, drop shadows and outlines; the area
+tool with any shape; image size, margin, border and print; copying annotations between captures, dragging captures
+into other programs, and exporting and importing the settings.
 
 Planned:
 - Packages: NixOS first, then Flatpak, deb, rpm, Arch and AppImage.

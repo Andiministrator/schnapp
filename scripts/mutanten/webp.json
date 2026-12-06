@@ -131,5 +131,26 @@
     "paket": "./internal/export",
     "alt": "g.X > MaxWebPSeite || g.Y > MaxWebPSeite",
     "neu": "g.X < 0 && g.Y < 0"
+  },
+  {
+    "name": "WP20 Exporttafel bereit trotz WebP über der Grenze (Kritik A-5)",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": " && !webpZuGross(t.v.format, t.vorlage.bild)",
+    "neu": ""
+  },
+  {
+    "name": "WP21 Web-Tafel bereit trotz WebP über der Grenze (Kritik A-5)",
+    "datei": "internal/ui/webexport_logik.go",
+    "paket": "./internal/ui",
+    "alt": " &&\n\t\t!webpZuGross(t.v.format.export(), t.vorlage.bild)",
+    "neu": ""
+  },
+  {
+    "name": "WP22 Pixelgrenze verdoppelt (Kritik A-2)",
+    "datei": "internal/export/webp.go",
+    "paket": "./internal/export",
+    "alt": "const MaxWebPPixel = 1 << 23",
+    "neu": "const MaxWebPPixel = 1 << 24"
   }
 ]

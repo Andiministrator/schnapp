@@ -462,6 +462,10 @@ type editor struct {
 	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
 	web   webTafel      // Tafel „Export for web“ (ADR-0069)
 	vl    vorschauLauf  // ein Vorschau-Rendern zugleich für beide Tafeln (ADR-0057 Nachtrag 4)
+	// kodierLaeufe zählt die laufenden Kodierungen der Export- und Web-Tafel (Vorschau, Größe des Originals): höchstens
+	// eine zugleich im ganzen Fenster, auch über das Schließen einer Tafel hinaus (F-1571, ADR-0057 Nachtrag 4). Die
+	// Goroutine zählt herunter, bevor sie ihr Ergebnis abgibt und weckt.
+	kodierLaeufe atomic.Int32
 	// exAuftrag ist der Stand der Exporttafel bis zur Antwort des Dateidialogs (Sitzungs-Kritik B-2); nil: wie bisher.
 	exAuftrag *exportAuftrag
 
@@ -1728,7 +1732,9 @@ func (e *editor) frame(gtx layout.Context) {
 	_ = e.exportAbholen()
 	_ = e.exportMehrereAbholen()
 	_ = e.ziehenAbholen()
-	e.ziehKopienPruefen() // Kopien eines Ziehens gehen, sobald ihre Quelle neu geschwärzt ist (F-1283)
+	e.ziehKopienPruefen()  // Kopien eines Ziehens gehen, sobald ihre Quelle neu geschwärzt ist (F-1283)
+	e.druckPruefen()       // Schwärzen oder Wechsel bei offenem Druckdialog: nicht drucken (Kritik A-1, Abschluss Sprint 15)
+	defer e.druckPruefen() // und am Ende des Bilds, nach den Ereignissen dieses Bilds
 	_ = e.druckAbholen()
 	_ = e.oeffnenAbholen()
 	_ = e.speichernUnterAbholen()

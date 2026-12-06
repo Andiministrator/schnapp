@@ -11,7 +11,8 @@
 #  06 rechte Kante des Rahmens nach innen gezogen: rechts kein Rand mehr, ein Stück Bild abgeschnitten (abgedunkelt).
 #  07 Menü Bild → Ganzes Bild: Rand weg, Kasten und Text, soweit im Rand, verborgen (Fußzeile meldet es).
 # Menü Bild: Pos1 ist der erste Eintrag, der an ist (vor dem Rand „Rand hinzufügen“, danach „Ganzes Bild“); seit
-# ADR-0059 Nachtrag 3 und ADR-0060 stehen weitere Einträge darunter, „Ende“ trifft sie nicht mehr.
+# ADR-0059 Nachtrag 3 und ADR-0060 stehen weitere Einträge darunter, „Ende“ trifft sie nicht mehr. Seit Karte #475
+# (ADR-0059 Nachtrag 6) steht „Rand …“ zwischen „Rand hinzufügen“ und „Leinwand“: drei Mal Runter (F-1575).
 # Koordinaten: Bild 1200×800 mit Rand 80 bei 93 % von (194,54) bis (1458,946), das Original ab (268,128). Ein Zug
 # beginnt nur in der Bildfläche (F-150), der Kasten deshalb im Rand bei (220,75).
 warte 800
@@ -32,6 +33,7 @@ taste Rechts
 taste Rechts
 taste Rechts
 taste Pos1
+taste Runter
 taste Runter
 taste Runter
 taste Enter

@@ -84,27 +84,28 @@ func TestWebPSpeicher(t *testing.T) {
 	if os.Getenv("SCHNAPP_MESSUNG") == "" {
 		t.Skip("Messung: SCHNAPP_MESSUNG=1 setzen")
 	}
-	// Kritik B-7, F-1568: auch ein Bild aus Rauschen (fotoartig, schlechtester Fall der Kodierung), dort genau an den
-	// Grenzen — verlustfrei MaxWebPPixelVerlustfrei, mit Qualität MaxWebPPixel; die Spitze soll unter rund 1 GiB bleiben.
+	// Kritik B-7, F-1568, Kritik A-2 zum Abschluss Sprint 15: auch Bilder aus Rauschen (fotoartig) und mit Rauschen im
+	// Alphakanal (Teiltransparenz, die verlustfrei neben den Farben kodiert wird), dort genau an der Grenze MaxWebPPixel
+	// (4096 × 2048) mit jeder Qualität; die Spitze soll unter rund 1 GiB bleiben.
 	for _, f := range []struct {
 		g        image.Point
-		rauschen bool
+		rauschen int // 0 keins, 1 Farben, 2 Farben und Alpha
 		q        []int
 	}{
-		{image.Pt(2000, 2000), false, []int{0, 75}},
-		{image.Pt(4000, 4000), false, []int{0, 75}},
-		{image.Pt(8000, 8000), false, []int{0, 75}},
-		{image.Pt(2000, 2000), true, []int{0, 75}},
-		{image.Pt(4096, 2048), true, []int{0}},
-		{image.Pt(8192, 4096), true, []int{75}},
+		{image.Pt(2000, 2000), 0, []int{0, 75}},
+		{image.Pt(4000, 4000), 0, []int{0, 75}},
+		{image.Pt(8000, 8000), 0, []int{0, 75}},
+		{image.Pt(2000, 2000), 1, []int{0, 75}},
+		{image.Pt(4096, 2048), 1, []int{0, 1, 75, 100}},
+		{image.Pt(4096, 2048), 2, []int{0, 1, 75, 100}},
 	} {
 		g := f.g
 		b := webpMessbild(g.X, g.Y)
-		if f.rauschen {
+		if f.rauschen > 0 {
 			z := uint32(7)
 			for i := range b.Pix {
 				z = z*1664525 + 1013904223
-				if i%4 != 3 {
+				if i%4 != 3 || f.rauschen == 2 {
 					b.Pix[i] = uint8(z >> 24)
 				}
 			}
@@ -117,7 +118,7 @@ func TestWebPSpeicher(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			t.Logf("%d×%d (Rauschen %v) Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, f.rauschen, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
+			t.Logf("%d×%d (Rauschen %d) Qualität %d: Spitze %.0f MiB, %.1f Byte je Pixel, %v", g.X, g.Y, f.rauschen, q, float64(s)/(1<<20), float64(s)/px, time.Since(t0))
 		}
 	}
 }
@@ -129,7 +130,7 @@ func (f flaechenBild) ColorModel() color.Model { return color.NRGBAModel }
 func (f flaechenBild) Bounds() image.Rectangle { return image.Rectangle(f) }
 func (f flaechenBild) At(int, int) color.Color { return color.NRGBA{0x80, 0x80, 0x80, 0xFF} }
 
-// F-1555: verlustfrei höchstens MaxWebPPixelVerlustfrei, mit Qualität höchstens MaxWebPPixel — der Export lehnt vor
+// F-1555, ADR-0068 Nachtrag 5: höchstens MaxWebPPixel mit jeder Qualität — der Export lehnt vor
 // dem Kodieren ab, ohne ein Byte zu schreiben.
 func TestWebPPixelgrenze(t *testing.T) {
 	for _, f := range []struct {
@@ -140,11 +141,11 @@ func TestWebPPixelgrenze(t *testing.T) {
 		{image.Pt(3840, 2160), 0, true},
 		{image.Pt(4096, 2048), 0, true},
 		{image.Pt(4096, 2049), 0, false},
-		{image.Pt(4097, 2048), 75, true},
-		{image.Pt(7680, 4320), 75, true},
-		{image.Pt(8192, 4096), 75, true},
-		{image.Pt(8192, 4097), 75, false},
-		{image.Pt(16383, 2048), 75, true},
+		{image.Pt(3840, 2160), 100, true},
+		{image.Pt(4096, 2048), 75, true},
+		{image.Pt(4097, 2048), 75, false},
+		{image.Pt(7680, 4320), 75, false},
+		{image.Pt(16383, 512), 75, true},
 		{image.Pt(16384, 2), 75, false},
 		{image.Pt(2, 16384), 0, false},
 	} {
@@ -157,7 +158,7 @@ func TestWebPPixelgrenze(t *testing.T) {
 	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
 		t.Errorf("verlustfrei über der Grenze: %v, %d Bytes", err, b.Len())
 	}
-	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 8192, 4097)), WEBP, &b, Optionen{WebPQualitaet: 75})
+	err = Kodiere(nil, flaechenBild(image.Rect(0, 0, 4097, 2048)), WEBP, &b, Optionen{WebPQualitaet: 75})
 	if !errors.Is(err, ErrWebPZuGross) || b.Len() != 0 {
 		t.Errorf("mit Qualität über der Grenze: %v, %d Bytes", err, b.Len())
 	}

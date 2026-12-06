@@ -147,3 +147,14 @@ Andi nach der Echtprobe: Der Druckdialog von KDE zeigt keine Vorschau. Schnapp z
 5. **Nachtrag aus der Sitzungs-QA (06.12.2026, F-1534, F-1535):** `druckSeite` lebt nur noch im Testpaket,
    `druckeDokument` bekommt immer das gerenderte Bild der Tafel. Nach dem Ende eines Renderns gibt das Fenster auch
    den Stand (Dokument) frei, sonst hielte es nach einem Wechsel das verlassene Dokument samt Verlauf.
+
+## Nachtrag 5 (06.12.2026, Sprint-Abschluss 15, Kritik A-1, F-1569): Schwärzen bei offenem Druckdialog
+Der Druckdialog des Portals ist kein modales Kind des Fensters; das Fenster bleibt bedienbar (gesperrt sind nur die
+anderen Dateidialoge). Eine Schwärzung in dieser Zeit erreichte den Druck nicht, er trug das Bild der Tafel. Seitdem
+merkt `druckLos` Dokument und Schwärzstand des Abzugs; `druckPruefen` setzt zu Beginn und am Ende jedes Bilds die Marke
+`druck.veraltet`, sobald das Fenster ein anderes Dokument zeigt (Wechsel) oder der Schwärzstand abweicht. Die Goroutine
+prüft die Marke nach der Antwort des Dialogs und druckt dann nicht (`errDruckVeraltet`); die Fußzeile sagt „Not
+printed: … Print again.“, ein neuer Druck rendert den jetzigen Stand. Wie beim Export (Sitzungs-Kritik A-1) wird nicht
+still neu gerendert: Der Dialog hat Ausrichtung und Papier nach dem alten Bild vorbelegt. Tests
+`internal/ui/druck_schwaerzen_test.go`, Mutanten DR48–DR51.
+

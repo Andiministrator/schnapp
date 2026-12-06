@@ -1,6 +1,9 @@
 # Sichtprobe Karte #318 (ADR-0021 Nachtrag 17): Hex-Feld ohne Deckkraft, Pipette (heute rechts über der Farbfläche),
 # vier zuletzt benutzte Farben (seit Karte #364 acht, das Raster zeigt nur noch sie).
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-318.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Nachgezogen 06.12.2026 (F-1575): Seit der Zeile „Drehung“ (Karte #324) liegt „Rand“ bei (1480, 403); alle
+# Leisten-Koordinaten unten sind um 30 px nach unten gerückt, die Angaben im Kopf darunter sind die alten. Die Pipette
+# braucht Umschalt+Klick (ADR-0054 Nachtrag 2). Lauf 06.12.: alle Fotos wie erwartet.
 # Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf eine Zeile im Kopf
 # der Farbe klickt (hier „Rand“ bei (1480, 373)); die Pipette steht dann rechts über der Farbfläche, nicht mehr in der
 # Zeile des Farbpaars.
@@ -15,15 +18,19 @@ taste R
 ziehe 300 300 600 450
 warte 300
 foto 01-kasten
-klick 1480 373
+klick 1480 403
 warte 400
-doppelklick 1556 659
+doppelklick 1556 689
 taste Strg+A
 schreibe 74
 taste Enter
 warte 300
 foto 02-deckkraft-74
-klick 1572 449
+# Seit ADR-0054 Nachtrag 2 (Karte #450) startet ein einfacher Klick KWins Farbwahl; Umschalt+Klick ist die Pipette im
+# Bild (F-1575).
+taste-halten Umschalt
+klick 1572 479
+taste-loslassen Umschalt
 warte 300
 foto 03-pipette-an
 taste Esc

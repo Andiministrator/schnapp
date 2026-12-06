@@ -90,7 +90,7 @@ func (e *editor) exportTafelArbeit() {
 		default:
 		}
 	}
-	if !t.offen || t.vorlage == nil || t.vorlage.err != nil || t.kodiert != nil || t.laeuft {
+	if !t.offen || t.vorlage == nil || t.vorlage.err != nil || t.kodiert != nil || t.laeuft || e.kodierLaeufe.Load() > 0 {
 		return
 	}
 	if t.ergebnis == nil {
@@ -99,9 +99,12 @@ func (e *editor) exportTafelArbeit() {
 	t.laeuft = true
 	v := t.v
 	v.gif = v.gif.kopie() // die Listen ändert das Fenster weiter
-	gen, d, b, og, ch, wecker := t.gen, t.d, t.vorlage.bild, e.ohneGrenze, t.ergebnis, e.wecker
+	gen, d, b, og, ch, wecker, zahl := t.gen, t.d, t.vorlage.bild, e.ohneGrenze, t.ergebnis, e.wecker, &e.kodierLaeufe
+	zahl.Add(1)
 	go func() {
-		ch <- exportKodieren(gen, d, b, v, og)
+		k := exportKodieren(gen, d, b, v, og)
+		zahl.Add(-1)
+		ch <- k
 		if wecker != nil {
 			wecker.Anfordern()
 		}

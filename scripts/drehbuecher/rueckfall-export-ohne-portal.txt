@@ -2,15 +2,13 @@
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/rueckfall-export-ohne-portal.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 480 --hoehe 800
 # Fotos unter tmp/probe/fotos/<Zeitstempel>/ mit Read ansehen.
 # Lauf 8d: Export ohne Portal, danach Taste R — stimmt der Zustand und fehlt nur das Neuzeichnen?
-# Seit Karte #210 (ADR-0031) gibt es keinen Export-Knopf mehr: Export über das Menü Datei, Titel (62,15), Eintrag
-# „Exportieren …“ (100,230; seit den Karten #326, #335 und #341 stehen fünf Einträge davor); Taste R wählt das Rechteck-Werkzeug (Knopf bei (26,154) wird aktiv).
+# Export über Strg+Umschalt+E (die Lage des Menüeintrags wechselt mit jedem neuen Eintrag im Menü Datei). Seit Karte
+# #454 (ADR-0025 Nachtrag 5) öffnet das zuerst die Exporttafel; der Fokus steht auf „Export…“, Enter öffnet nach dem
+# Rendern den Dateidialog (F-1575). Taste R wählt danach das Rechteck-Werkzeug (Knopf links wird aktiv).
 warte 800
-# Rechte Leiste einklappen (ADR-0031 Nachtrag 3): Die Koordinaten unten gelten für die Leinwand ohne sie.
-taste Strg+Umschalt+B
-warte 200
-klick 62 15
-warte 300
-klick 100 230
+taste Strg+Umschalt+E
+warte 1500
+taste Enter
 warte 6000
 foto 01-nach-6s
 taste R

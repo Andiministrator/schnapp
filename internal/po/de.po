@@ -3472,5 +3472,8 @@ msgstr "WebP verlustfrei"
 msgid "Lossless: every pixel stays as it is."
 msgstr "Verlustfrei: Jedes Pixel bleibt, wie es ist."
 
-msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels, lossless %d megapixels). Make it smaller or choose another format."
-msgstr "Das Bild ist zu groß für WebP (höchstens %d Pixel je Seite und %d Megapixel, verlustfrei %d Megapixel). Bild verkleinern oder ein anderes Format wählen."
+msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels). Make it smaller or choose another format."
+msgstr "Das Bild ist zu groß für WebP (höchstens %d Pixel je Seite und %d Megapixel). Bild verkleinern oder ein anderes Format wählen."
+
+msgid "Not printed: the image was redacted or changed while the print dialog was open. Print again."
+msgstr "Nicht gedruckt: Das Bild wurde geschwärzt oder geändert, während der Druckdialog offen war. Bitte erneut drucken."

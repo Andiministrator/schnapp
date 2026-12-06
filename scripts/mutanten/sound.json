@@ -103,5 +103,13 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\t\tt.Klang = false // speichere spielt es nicht noch einmal\n",
     "neu": "\n"
+  },
+  {
+    "name": "KL17 Probe-Build nicht still (F-1580)",
+    "datei": "cmd/schnapp/klang_probe.go",
+    "paket": "./cmd/schnapp",
+    "tags": "probe",
+    "alt": "func init() { ohneKlang = true }",
+    "neu": "func init() { ohneKlang = false }"
   }
 ]

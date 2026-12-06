@@ -1,5 +1,8 @@
 # Sichtprobe ADR-0031 Nachtrag 5 / ADR-0021 Nachtrag 9 (Karte #189): Farbwähler der rechten Leiste.
 # Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/farbwaehler-189.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Nachgezogen 06.12.2026 (F-1575): Seit „Mehr Optionen“ (Karte #371) und der Drehung (#324) liegt die Zeile „Füllung“
+# bei (1480, 424); alle Leisten-Koordinaten unten sind um 51 px nach oben gerückt, die Angaben im Kopf darunter sind die
+# alten. Die Pipette braucht Umschalt+Klick (ADR-0054 Nachtrag 2). Lauf 06.12.: alle Fotos wie erwartet.
 # Nachgezogen 03.12.2026 auf ADR-0031 Nachtrag 17 (Karte #428): Der Wähler ist zugeklappt, bis man auf die Zeile des
 # Farbziels klickt (beim Pfeil die Zeile „Füllung“, Farbfeld bei (1553, 475)); dann liegt er darunter.
 # Vorher: rm -f -- tmp/probe/home/.config/schnapp/colors.ini
@@ -17,24 +20,28 @@ warte 300
 ziehe 400 300 700 500
 warte 400
 foto 01-pfeil-rot
-klick 1480 475
+klick 1480 424
 warte 400
-ziehe 1330 695 1460 695
+ziehe 1330 644 1460 644
 warte 300
 foto 02-farbton-blau
-ziehe 1500 580 1450 610
+ziehe 1500 529 1450 559
 warte 300
 foto 03-flaeche
-ziehe 1580 716 1450 716
+ziehe 1580 665 1450 665
 warte 300
 foto 04-deckkraft-halb
-klick 1400 750
+klick 1400 699
 warte 150
 schreibe ff8800
 taste Enter
 warte 300
 foto 05-hex-orange
-klick 1572 541
+# Seit ADR-0054 Nachtrag 2 (Karte #450) startet ein einfacher Klick KWins Farbwahl; Umschalt+Klick ist die Pipette im
+# Bild (F-1575).
+taste-halten Umschalt
+klick 1572 490
+taste-loslassen Umschalt
 warte 200
 foto 06a-pipette-an
 klick 700 750

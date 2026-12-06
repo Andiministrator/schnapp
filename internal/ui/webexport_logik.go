@@ -260,7 +260,8 @@ func (t *webTafel) schliesseOhneFokus() {
 
 // bereit meldet, ob exportiert werden kann (das Bild ist gerendert).
 func (t *webTafel) bereit() bool {
-	return t.vorlage != nil && t.vorlage.err == nil && (!t.v.format.mitRegler() || t.wGueltig())
+	return t.vorlage != nil && t.vorlage.err == nil && (!t.v.format.mitRegler() || t.wGueltig()) &&
+		!webpZuGross(t.v.format.export(), t.vorlage.bild)
 }
 
 // veraltet meldet, ob das gezeigte Ergebnis nicht zur jetzigen Wahl gehört.

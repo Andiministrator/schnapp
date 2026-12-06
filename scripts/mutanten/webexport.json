@@ -222,5 +222,19 @@
     "paket": "./internal/ui",
     "alt": "func (e *editor) webTafelSchliessen(gtx layout.Context) {\n\te.tafelWahlZu()\n",
     "neu": "func (e *editor) webTafelSchliessen(gtx layout.Context) {\n"
+  },
+  {
+    "name": "WE33 Web-Kodieren ohne fensterweite Sperre (F-1571)",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "(t.ziel == wzWert && !t.wGueltig()) || zahl.Load() > 0 {",
+    "neu": "(t.ziel == wzWert && !t.wGueltig()) {"
+  },
+  {
+    "name": "WE34 Größe des Originals ohne fensterweite Sperre (F-1571)",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "!t.origLauf && zahl.Load() == 0 {",
+    "neu": "!t.origLauf {"
   }
 ]

@@ -97,6 +97,27 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
 
+  # WebP-Kodierer ohne den amd64-Assembler (F-1574, Kritik A-6 zum Abschluss Sprint 15): deepteams/webp hat eigenen
+  # Assembler für arm64 und reines Go für alle übrigen Architekturen; beides läuft sonst in keiner Kette. Die Tests von
+  # internal/export (ohne cgo baubar) laufen unter qemu-user für arm64 und riscv64.
+  webp-fremd:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: qemu-user und dwebp
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-user-static webp
+      - name: WebP-Tests auf arm64 und riscv64
+        run: |
+          set -o pipefail
+          for a in arm64:aarch64 riscv64:riscv64; do
+            goarch=${a%%:*}; qemu=qemu-${a##*:}-static
+            CGO_ENABLED=0 GOARCH=$goarch go test -c -o "$RUNNER_TEMP/export-$goarch.test" ./internal/export
+            (cd internal/export && "$qemu" "$RUNNER_TEMP/export-$goarch.test" -test.run 'WebP' -test.timeout 30m -test.v | tail -n 40)
+          done
+
   # schnapp-ocr (ADR-0035 Nachtrag 1): eigenes Modul mit tesseract als WebAssembly; der Test erkennt deu und eng
   ocr:
     runs-on: ubuntu-latest

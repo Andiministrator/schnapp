@@ -32,6 +32,28 @@ type druckZustand struct {
 	dialog  *atomic.Bool
 	antwort chan error
 	fertig  chan struct{}
+	// [S]-Pfad (Kritik A-1 zum Abschluss Sprint 15): Solange der Druckdialog offen ist, bleibt das Fenster bedienbar.
+	// veraltet wird wahr, sobald das Fenster ein anderes Dokument zeigt oder dessen Schwärzstand vom Abzug abweicht
+	// (druckPruefen in jedem Bild); die Goroutine druckt dann nicht. dok und stand sind der Stand beim Start.
+	veraltet *atomic.Bool
+	dok      *document.Dokument
+	stand    uint64
+}
+
+// errDruckVeraltet: Seit dem Öffnen des Druckdialogs wurde geschwärzt oder die Aufnahme gewechselt; gedruckt wird
+// nichts, der Druck ist neu zu starten (die Tafel rendert dann den jetzigen Stand).
+var errDruckVeraltet = errors.New("ui: Druck veraltet")
+
+// druckPruefen markiert einen laufenden Druck als veraltet, sobald das Fenster nicht mehr den Stand des Abzugs zeigt.
+// Läuft zu Beginn und am Ende jedes Bilds (frame), also nach jeder Schwärzung, bevor der Dialog antworten kann.
+func (e *editor) druckPruefen() {
+	z := &e.druck
+	if !z.laeuft || z.veraltet == nil || z.veraltet.Load() {
+		return
+	}
+	if e.s == nil || e.s.D != z.dok || e.s.D.SchwaerzStand() != z.stand {
+		z.veraltet.Store(true)
+	}
 }
 
 // dateidialogOffen meldet, ob irgendein Dateidialog des Portals offen ist: Export, Öffnen, Speichern unter, Ordner des
@@ -88,16 +110,17 @@ func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe
 	if e.druck.antwort == nil {
 		e.druck.antwort = make(chan error, 1)
 	}
-	dialog, fertig := new(atomic.Bool), make(chan struct{})
+	dialog, fertig, veraltet := new(atomic.Bool), make(chan struct{}), new(atomic.Bool)
 	dialog.Store(true)
-	e.druck.laeuft, e.druck.dialog, e.druck.fertig = true, dialog, fertig
+	e.druck.laeuft, e.druck.dialog, e.druck.fertig, e.druck.veraltet = true, dialog, fertig, veraltet
+	e.druck.dok, e.druck.stand = e.s.D, d.SchwaerzStand()
 	titel := e.titel
 	if titel == "" {
 		titel = "Schnapp"
 	}
 	ctx, ch, wecker := e.exportCtx, e.druck.antwort, e.wecker
 	go func() {
-		err := druckeDokument(ctx, d, titel, dialog, v, bild)
+		err := druckeDokumentGeprueft(ctx, d, titel, dialog, veraltet, v, bild)
 		close(fertig)
 		ch <- err
 		if wecker != nil {
@@ -109,11 +132,20 @@ func (e *editor) druckLos(d *document.Dokument, bild image.Image, v druckVorgabe
 // druckeDokument zeigt den Dialog mit der Vorbelegung v, schreibt danach das gerenderte bild als PDF in eine anonyme
 // Speicherdatei und sendet es. Läuft in einer Goroutine, ohne Zustand des Editors.
 func druckeDokument(ctx context.Context, d *document.Dokument, titel string, dialog *atomic.Bool, v druckVorgabe, bild image.Image) error {
+	return druckeDokumentGeprueft(ctx, d, titel, dialog, new(atomic.Bool), v, bild)
+}
+
+// druckeDokumentGeprueft ist druckeDokument mit der Marke veraltet: ist sie nach der Antwort des Dialogs gesetzt
+// (geschwärzt oder gewechselt, während er offen war), endet es mit errDruckVeraltet, ohne zu drucken.
+func druckeDokumentGeprueft(ctx context.Context, d *document.Dokument, titel string, dialog, veraltet *atomic.Bool, v druckVorgabe, bild image.Image) error {
 	// Ausrichtung nach dem gedruckten Bild (Rahmen, Schatten, Skala; K-7, ADR-0060, Kritik B-3).
 	wahl, err := druckVorbereiten(ctx, titel, v.portal(bild.Bounds().Size()))
 	dialog.Store(false)
 	if err != nil {
 		return err
+	}
+	if veraltet.Load() {
+		return errDruckVeraltet
 	}
 	fd, err := unix.MemfdCreate("schnapp-druck", unix.MFD_CLOEXEC)
 	if err != nil {
@@ -163,6 +195,8 @@ func (e *editor) druckFertig(err error) {
 	case err == nil:
 		e.meldeNebenbei(i18n.T("Sent to the printer."), false)
 	case errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, context.Canceled):
+	case errors.Is(err, errDruckVeraltet):
+		e.meldeNebenbei(i18n.T("Not printed: the image was redacted or changed while the print dialog was open. Print again."), true)
 	case errors.Is(err, portal.ErrKeinPortal):
 		e.meldeNebenbei(i18n.T("No print dialog available (desktop portal missing)."), true)
 	case errors.Is(err, portal.ErrDruckUnbestaetigt): // KDE meldet so auch einen gelungenen Druck (K-1)
@@ -187,7 +221,10 @@ func (e *editor) druckAbwarten(frist time.Duration) {
 	}
 	select {
 	case <-e.druck.fertig:
-		if err := <-e.druck.antwort; err != nil && !errors.Is(err, portal.ErrAbgebrochen) && !errors.Is(err, portal.ErrDruckUnbestaetigt) {
+		err := <-e.druck.antwort
+		if errors.Is(err, errDruckVeraltet) {
+			fmt.Fprintln(fehlerAusgabe, i18n.T("Not printed: the image was redacted or changed while the print dialog was open. Print again."))
+		} else if err != nil && !errors.Is(err, portal.ErrAbgebrochen) && !errors.Is(err, portal.ErrDruckUnbestaetigt) {
 			fmt.Fprintf(fehlerAusgabe, i18n.T("Could not print: %v")+"\n", strings.TrimRight(exportFehlerText(err, ""), ".")) // übersetzt (Q-10)
 		}
 	case <-time.After(frist):

@@ -13,6 +13,31 @@ The section `[toolbar]` remembers the tool bar: `names = yes` shows it with tool
 `open-select`, `open-lines`, `open-shapes`, `open-text`, `open-magnifier`, `open-redact` and `open-crop` say
 whether that group is open there (default `yes`).
 
+## Keys in `settings.ini`
+
+Every key Schnapp reads, in the order of *File → Settings…*. A missing or invalid value means the default; an
+invalid line is reported once and ignored. `yes`/`no` also accept `true`/`false`.
+
+| Section | Key | Values | Default | Meaning |
+|---|---|---|---|---|
+| `[general]` | `language` | `auto` or a language code such as `de`, `pt_BR` | `auto` | language of the interface; `auto` follows the system, otherwise English |
+| `[capture]` | `screen` | `pick`, `pointer`, `all` | `pick` | `schnapp --screen`: click a monitor, take the one under the pointer, or all monitors as one image |
+| `[capture]` | `open-editor` | `true`, `false` | `true` | open the editor after a capture |
+| `[capture]` | `seam` | `tear`, `wave`, `zigzag` | `tear` | edge of a squeezed seam in new images |
+| `[capture]` | `delay` | `0` to `60` (seconds) | `0` | wait before every capture; with a region or monitor the countdown shows after choosing it |
+| `[capture]` | `cursor` | `yes`, `no` | `no` | include the mouse pointer (also *File → Include mouse pointer*) |
+| `[capture]` | `sound` | `yes`, `no` | `yes` | shutter sound for every capture into the library (needs `canberra-gtk-play`, or `pw-play`/`paplay` and a sound theme) |
+| `[library]` | `bar` | `yes`, `no` | `yes` | the bar of recent captures below the image (also *View → Recent captures*) |
+| `[library]` | `cleanup` | `true`, `false` | `true` | once a day, at a capture, move old captures to the trash — only captures without tags that were never edited; nothing is deleted |
+| `[library]` | `cleanup-days` | `1` to `36500` | `90` | age in days from which `cleanup` moves a capture |
+| `[agents]` | `capture` | `yes`, `no` | `no` | agents may take captures (`schnapp mcp`, see [agents.md](agents.md)) |
+| `[agents]` | `confirm` | `yes`, `no` | `yes` | ask before every capture by an agent |
+| `[agents]` | `image` | `yes`, `no` | `yes` | agents get the image, not only its path |
+| `[agents]` | `library` | `yes`, `no` | `no` | agents may search and read the library |
+| `[agents]` | `edit` | `yes`, `no` | `no` | agents may annotate and redact |
+| `[toolbar]` | `names` | `yes`, `no` | `no` | tool bar with names and shortcuts |
+| `[toolbar]` | `open-select`, `open-lines`, `open-shapes`, `open-text`, `open-magnifier`, `open-redact`, `open-crop` | `yes`, `no` | `yes` | whether that group is open in the tool bar with names |
+
 ## Export and import
 
 *File → Settings…* has two buttons at the bottom of the tab column (they are left out in a very low window): **Export…** writes all four files into one settings archive,

@@ -142,7 +142,7 @@ func schreibFehler(err error) string {
 	case errors.Is(err, fileformat.ErrLupenZuGross):
 		return i18n.T("The magnifiers would embed too many pixels in the SVG. Export as PNG or JPG, or use --ignore-limit.")
 	case errors.Is(err, export.ErrWebPZuGross): // F-1560: die Grenze aus ADR-0068 Nachtrag 3 beim Namen nennen
-		return fmt.Sprintf(i18n.T("The image is too large for WebP (at most %d pixels per side and %d megapixels, lossless %d megapixels). Make it smaller or choose another format."), export.MaxWebPSeite, export.MaxWebPPixel/1000000, export.MaxWebPPixelVerlustfrei/1000000)
+		return fmt.Sprintf(i18n.T("The image is too large for WebP (at most %d pixels per side and %d megapixels). Make it smaller or choose another format."), export.MaxWebPSeite, export.MaxWebPPixel/1000000)
 	case errors.Is(err, fs.ErrPermission):
 		return i18n.T("No permission to write there.")
 	case errors.Is(err, fs.ErrNotExist):

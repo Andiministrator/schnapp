@@ -36,7 +36,7 @@ msgid "The magnifiers would embed too many pixels in the SVG. Export as PNG or J
 msgstr ""
 
 #: cmd/schnapp/agenten.go internal/ui/exportfehler.go
-msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels, lossless %d megapixels). Make it smaller or choose another format."
+msgid "The image is too large for WebP (at most %d pixels per side and %d megapixels). Make it smaller or choose another format."
 msgstr ""
 
 #: cmd/schnapp/agenten.go
@@ -1551,6 +1551,10 @@ msgstr ""
 
 #: internal/ui/drucken.go
 msgid "Sent to the printer."
+msgstr ""
+
+#: internal/ui/drucken.go
+msgid "Not printed: the image was redacted or changed while the print dialog was open. Print again."
 msgstr ""
 
 #: internal/ui/drucken.go

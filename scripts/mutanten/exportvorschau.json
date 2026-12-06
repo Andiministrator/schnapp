@@ -215,5 +215,12 @@
     "paket": "./internal/ui",
     "alt": "\te.tafelWahlZu()           // auch eine offene Liste der Formate (F-1566)\n",
     "neu": "\n"
+  },
+  {
+    "name": "EV32 Exporttafel kodiert ohne fensterweite Sperre (F-1571)",
+    "datei": "internal/ui/exportvorschau.go",
+    "paket": "./internal/ui",
+    "alt": "t.laeuft || e.kodierLaeufe.Load() > 0 {",
+    "neu": "t.laeuft {"
   }
 ]
