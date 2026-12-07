@@ -52,7 +52,8 @@ Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-
 `git show vX.Y.Z:flake.nix | grep -c -E 'basis = "X.Y.Z"|freigabe = true'` → 2. Im ersten Commit nach dem Tag
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
 Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
-`…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`), dann `packaging/aur/pruefen.sh`
+`…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`; in `packaging/nixpkgs/package.nix` `version` und Quell-`hash` aus der Meldung „got:“ von
+`packaging/nixpkgs/pruefen.sh`), dann `packaging/aur/pruefen.sh` und `packaging/nixpkgs/pruefen.sh`
 (ADR-0071 Punkt 5); danach überträgt Andi die Dateien ins AUR (`packaging/aur/uebertragen.sh <AUR-Klon>`, dann eigener Commit und Push; `docs/betrieb.md` Abschnitt „AUR“) und stößt den COPR-Bau zum
 Tag an (sobald #513 erledigt ist; ADR-0075 Punkt 2). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
 nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` untereinander stimmig. Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und

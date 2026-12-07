@@ -101,6 +101,34 @@ Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jed
 3. Kommentare und „out-of-date“-Meldungen auf https://aur.archlinux.org/packages/schnapp gelegentlich ansehen; keinen
    Kommentar „neue Version“ schreiben (AUR-Regel).
 
+## nixpkgs (Paket `schnapp`, ADR-0075 Nachtrag 2)
+
+Claude hält `packaging/nixpkgs/package.nix` und `maintainer.nix` aktuell und prüft sie mit
+`packaging/nixpkgs/pruefen.sh` gegen nixpkgs master (nixfmt, `nix-build -A schnapp`, beide Programme starten).
+nixpkgs verlangt (CONTRIBUTING.md, „Automation/AI policy“): eine verantwortliche Person, die den Beitrag geprüft hat
+und Fragen dazu selbst beantworten kann; **kein KI-Text in PR-Beschreibung, Kommentaren, Reviews und im Rumpf der
+Commit-Nachricht** (die erste Zeile und Trailer dürfen erzeugt sein); einen Trailer `Assisted-by:` mit Werkzeug und
+Modell an jedem Commit, `Co-authored-by` genügt nicht; die Offenlegung im PR-Text zusätzlich.
+
+**Einmalig (Maintainer):**
+
+1. `package.nix` lesen, bis jede Zeile verständlich ist; Fragen an Claude vorher, nicht im PR.
+2. nixpkgs auf GitHub forken, flach klonen: `git clone --depth 1 git@github.com:Andiministrator/nixpkgs.git ~/nixpkgs`
+   (bzw. über den SSH-Alias `github`), Zweig anlegen: `git -C ~/nixpkgs switch -c schnapp-init`.
+3. `packaging/nixpkgs/uebertragen.sh ~/nixpkgs` — legt das Paket nach `pkgs/by-name/sc/schnapp/` und trägt den
+   Maintainer alphabetisch ein.
+4. Zwei Commits, in dieser Reihenfolge (Rumpf leer oder selbst geschrieben):
+   - `git -C ~/nixpkgs commit maintainers/maintainer-list.nix` mit Betreff `maintainers: add andiministrator`
+   - `git -C ~/nixpkgs add pkgs/by-name/sc/schnapp && git -C ~/nixpkgs commit` mit Betreff `schnapp: init at 0.10.0`
+
+   jeweils mit der Zeile `Assisted-by: Claude Code (Claude Opus 5.5)` am Ende.
+5. Pushen und den PR gegen `master` öffnen; Titel wie der Paket-Commit, Text und Vorlage-Haken selbst. Antworten auf
+   Reviews ebenfalls selbst.
+
+**Nach jedem Tag:** Der Update-Bot von nixpkgs (r-ryantm) schlägt neue Versionen meist selbst vor (`updateScript`);
+Andi bestätigt als Maintainer im PR. `packaging/nixpkgs/package.nix` zieht Claude trotzdem mit nach (Version, Quell-Hash
+aus der Meldung „got:“ von `pruefen.sh`, `TestPaketstand` hält ihn gleich dem PKGBUILD).
+
 ## Zuständigkeiten
 
 | Was | Wer |

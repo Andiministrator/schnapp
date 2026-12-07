@@ -62,11 +62,14 @@ Quelle: https://gioui.org/doc/contribute, am 21.11.2026 geöffnet und gelesen (Z
 
 ## Distributionen (Stand 07.12.2026, nur Websuche — Wortlaut vor einer Einreichung selbst lesen)
 
-- **nixpkgs:** Automation/AI-Policy in `CONTRIBUTING.md` seit Mai/Juni 2026: KI-Hilfe offenlegen, keine
-  automatischen Beiträge ohne menschliche Prüfung; die Nix-Team-Fassung verlangt, dass „human communication“ (PR- und
-  Issue-Texte, Kommentare, Commit-Nachrichten) menschlich bleibt; PR #581542 („ban most LLM prose“) war im November
-  2026 in Diskussion, die Gemeinschaft ist gespalten. **Folge für #499:** Andi schreibt PR-Text und Commit-Nachricht
-  selbst, KI-Anteil offenlegen.
+- **nixpkgs:** am 07.12.2026 im Wortlaut gelesen (`CONTRIBUTING.md` auf master, Abschnitt „Automation/AI policy“): eine
+  verantwortliche Person prüft vor der Einreichung und beantwortet Rückfragen selbst („without simply forwarding
+  messages back and forth to automated tools“); KI-Ausgabe ist in PR-Texten, Kommentaren, Reviews und im Rumpf von
+  Commit-Nachrichten verboten (erste Zeile und Trailer dürfen erzeugt sein); Pflicht ist ein Trailer `Assisted-by:` mit
+  Werkzeug und Modell samt Version, `Co-authored-by` genügt nicht; Verstöße können zum Schließen des PRs führen. Die
+  Ankündigung „ban most LLM prose“ (PR #581542) ist damit Regel. `pkgs/README.md` rät Upstream-Entwicklern, für die
+  eigene Software eher auf einen anderen Einreicher zu warten (Nutzerschaft). **Folge für #499:** ADR-0075 Nachtrag 2,
+  Ablauf in `docs/betrieb.md`.
 - **Debian:** Allgemeine Abstimmung „LLM usage in Debian“ (Wahl bis 28.08.2026): Verbot abgelehnt, Offenlegung
   erwünscht, ungeprüftes Hochladen KI-erzeugten Materials widerspricht der Praxis. Neue Pakete brauchen ohnehin ITP,
   Mentors-Upload und einen Sponsor (Debian Developer); Go-Programme laufen über das Go-Team mit einzeln paketierten

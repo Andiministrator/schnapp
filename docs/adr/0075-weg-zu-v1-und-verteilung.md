@@ -57,3 +57,24 @@ Wiki-Abzug `arch-wiki-docs` 20261101, weil wiki.archlinux.org automatische Abruf
    Dateien mit `reuse lint`; `packaging/aur/uebertragen.sh KLON` kopiert sie in Andis AUR-Klon und stellt dort die
    Git-Identität auf die noreply-Adresse (das AUR zeigt Name und Mail jedes Commits dauerhaft). Commit-Nachricht,
    Commit und Push macht Andi.
+
+## Nachtrag 2 (07.12.2026, Karte #499): nixpkgs — package.nix, Prüfung, Weg der Einreichung
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach dem Wortlaut von nixpkgs `CONTRIBUTING.md` (Abschnitt
+„Automation/AI policy“) und `pkgs/README.md` (Stand master 07.12.2026):
+
+1. **`packaging/nixpkgs/package.nix`** ist die Datei für `pkgs/by-name/sc/schnapp/package.nix`, abgeleitet aus
+   `flake.nix`: `buildGoModule` mit `finalAttrs`, Quelle per `fetchFromGitHub` vom Tag, schnapp-ocr als
+   `passthru.schnapp-ocr` (eigenes Go-Modul, eigener `vendorHash`, `nix-update-script --subpackage`), tesseract mit
+   deu/eng per `-ldflags` statt Wrapper (KWin ≤ 6.7), `versionCheckHook`, `meta.platforms` nur x86_64-linux (nur dort
+   gebaut und geprüft). Kommentare englisch. Die Datei geht nach nixpkgs und steht dort unter MIT (nixpkgs/COPYING).
+2. **`maintainer.nix`** ist der Eintrag `andiministrator` (GitHub-Id 355946) für `maintainers/maintainer-list.nix`.
+3. **Prüfung** `packaging/nixpkgs/pruefen.sh [COMMIT]` im Container nixos/nix gegen einen nixpkgs-Stand (Voreinstellung
+   master): nixfmt, `nix-build -A schnapp`, Programme, Desktop-Datei, tesseract-Pfad; `TestPaketstand` hält die Version
+   gleich dem PKGBUILD. Die nixpkgs-eigene CI (nixpkgs-vet u. a.) läuft erst am PR.
+4. **Einreichung macht Andi** (`docs/betrieb.md`, Abschnitt „nixpkgs“): `uebertragen.sh` in seinen Fork, zwei Commits
+   (`maintainers: add andiministrator`, `schnapp: init at 0.10.0`) mit `Assisted-by:`-Trailer, Rumpf und PR-Text von
+   ihm. Claude entwirft weder Rumpf noch PR-Text noch Review-Antworten (F-1615).
+5. **Hinweis aus `pkgs/README.md`:** nixpkgs fragt, ob ein Paket „ready for general use“ ist, und merkt an, dass
+   Einreichungen durch die Upstream-Entwickler selbst oft ein Zeichen zu kleiner Nutzerschaft seien („consider waiting
+   for another user“). Das ist eine Empfehlung, kein Verbot; ob Andi vor v1.0 einreicht, entscheidet er (Karte #499).

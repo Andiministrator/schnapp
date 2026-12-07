@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package paketstand hält die Versionsangaben der Paketbeschreibungen stimmig (Kritik A-4 zur Sitzung 06.12.2026,
-// ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO. Nur ein Test.
+// ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO,
+// packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2). Nur ein Test.
 package paketstand
 
 import (
@@ -83,6 +84,14 @@ func TestPaketstand(t *testing.T) {
 	if !semver.MatchString(pkgver) || !kleinerGleich(pkgver, basis) {
 		t.Errorf("PKGBUILD pkgver %q nach flake.nix basis %q", pkgver, basis)
 	}
+
+	// package.nix für nixpkgs (ADR-0075 Nachtrag 2) baut denselben Tag wie das PKGBUILD; beide hebt derselbe Schritt
+	// nach dem Tag (docs/qa/sprint-abschluss.md), den Quell-Hash zeigt packaging/nixpkgs/pruefen.sh („got:“).
+	nix := lies(t, "packaging/nixpkgs/package.nix")
+	if v := einmal(t, nix, "package.nix version", regexp.MustCompile(`(?m)^  version = "([^"]*)";$`)); v != pkgver {
+		t.Errorf("packaging/nixpkgs/package.nix version %q, PKGBUILD pkgver %q", v, pkgver)
+	}
+	einmal(t, nix, "package.nix tag", regexp.MustCompile(`(?m)^    (tag) = "v\$\{finalAttrs\.version\}";$`))
 
 	// Release-Notizen (ADR-0074 Punkt 3, Kritik zum Abschluss Sprint 16, F-1602): Liegen Notizen für eine Version über
 	// der Basis, ist das der Freigabe-Commit — dann müssen basis dieser Version entsprechen und freigabe = true sein,
