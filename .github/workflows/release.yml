@@ -1,12 +1,19 @@
 # Release bei einem v-Tag (ADR-0074): baut deb, rpm, Arch und AppImage, prüft sie in frischen Containern und legt
 # einen ENTWURF der Release mit Pre-release-Kennzeichen an. Veröffentlichen klickt Andi auf der Release-Seite.
 # Schreibrecht (contents: write) hat nur der letzte Job, über den GITHUB_TOKEN des Laufs; kein Token auf einem Rechner.
+# Probelauf (ADR-0074 Nachtrag 1, F-1603): Ein Push nach main, der Paketbau oder diesen Workflow ändert, fährt nur den
+# Job bauen mit der Version aus version.sh — ohne Tag-Prüfungen und ohne Release. So läuft der Workflow vor dem Tag.
 name: release
 
 on:
   push:
     tags:
       - 'v*'
+    branches:
+      - main
+    paths:
+      - 'packaging/**'
+      - '.github/workflows/release.yml'
 
 permissions:
   contents: read
@@ -24,21 +31,26 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      TAG: ${{ github.ref_name }}
+      # Leer im Probelauf (Push auf main); dann gilt die Version aus version.sh.
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           # version.sh braucht die Tags, die Prüfung „auf main“ den Zweig
           fetch-depth: 0
           persist-credentials: false
-      # Strikter Tag (ADR-0006), Commit auf main, Notizdatei vorhanden (ADR-0074 Punkte 1 und 3).
-      - name: Tag, Zweig und Notizen prüfen
+      # Strikter Tag (ADR-0006), Commit auf main, Notizdatei vorhanden (ADR-0074 Punkte 1 und 3), Flake auf dem Stand
+      # des Tags (F-1602). Im Probelauf entfällt der Schritt.
+      - name: Tag, Zweig, Notizen und Flake prüfen
+        if: env.TAG != ''
         run: |
           [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag $TAG ist kein vX.Y.Z"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG liegt nicht auf main"; exit 1; }
           notizen="docs/releases/$TAG.md"
           [ -s "$notizen" ] || { echo "::error::Notizen fehlen: $notizen"; exit 1; }
           [ "$(packaging/version.sh)" = "${TAG#v}" ] || { echo "::error::version.sh nennt $(packaging/version.sh), nicht ${TAG#v}"; exit 1; }
+          grep -qxE "\s*basis = \"${TAG#v}\";" flake.nix && grep -qxE '\s*freigabe = true;' flake.nix \
+            || { echo "::error::flake.nix nicht auf ${TAG#v} mit freigabe = true (Freigabe-Commit, ADR-0070 Punkt 4)"; exit 1; }
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -63,15 +75,17 @@ jobs:
           NOTIZEN: ${{ runner.temp }}/notizen
         run: |
           mkdir -p "$ANHANG" "$NOTIZEN"
-          v="${TAG#v}"
+          if [ -n "$TAG" ]; then v="${TAG#v}"; else v="$(packaging/version.sh)"; fi
           # Genau eine Datei je Format, mit der Version des Tags im Namen
-          for muster in "$PAKETE/*$v*.deb" "$PAKETE/*$v*.rpm" "$PAKETE/*$v*.pkg.tar.zst" "$APPIMAGE/schnapp-$v-x86_64.AppImage"; do
+          # Arch schreibt Stände nach einem Tag als <tag>.r<Anzahl>.g<hash> (packaging/bauen.sh), im Probelauf also anders
+          arch="${v/+git./.r}"
+          for muster in "$PAKETE/*$v*.deb" "$PAKETE/*$v*.rpm" "$PAKETE/*$arch*.pkg.tar.zst" "$APPIMAGE/schnapp-$v-x86_64.AppImage"; do
             treffer=( $muster )
             [ "${#treffer[@]}" -eq 1 ] && [ -f "${treffer[0]}" ] || { echo "::error::nicht genau eine Datei für $muster"; exit 1; }
             cp -- "${treffer[0]}" "$ANHANG/"
           done
           (cd "$ANHANG" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
-          cp -- "docs/releases/$TAG.md" "$NOTIZEN/notizen.md"
+          if [ -n "$TAG" ]; then cp -- "docs/releases/$TAG.md" "$NOTIZEN/notizen.md"; else echo "Probelauf $v" > "$NOTIZEN/notizen.md"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -83,6 +97,7 @@ jobs:
 
   veroeffentlichen:
     needs: bauen
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -102,7 +117,10 @@ jobs:
         env:
           ORT: ${{ runner.temp }}/release
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
+          # Alle Releases samt Entwürfen lesen; scheitert die Abfrage (Netz, API), bricht der Schritt ab, statt einen
+          # zweiten Entwurf anzulegen (F-1607).
+          vorhanden="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.TAG) | .id')"
+          if [ -n "$vorhanden" ]; then
             echo "::error::Zu $TAG gibt es schon eine Release (auch Entwurf); erst auf der Seite löschen"
             exit 1
           fi

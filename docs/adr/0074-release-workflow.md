@@ -50,7 +50,8 @@ Tabu nicht: Dort liegen keine Schlüssel und keine Daten des Maintainers.
    - kein Flatpak-Bundle (Flathub-Einreichung macht Andi, #134),
    - kein AUR-Upload.
 
-   Ein Probelauf mit Test-Tag braucht Andis Freigabe. Der erste echte Lauf ist der Tag v0.10.0.
+   Ein Probelauf mit Test-Tag braucht Andis Freigabe. Der erste echte Lauf ist der Tag v0.10.0. *Überholt durch
+   Nachtrag 1 Punkt 1: Probelauf ohne Tag bei jedem Push auf den Paketbau.*
 
 **Ergebnis 06.12.2026** (CI-Lauf zu bd15763a): Signatur gültig, Schlüssel
 `570C77ACEA40C0F1B758902CBF96CCA56490F695`. Eine zweite, unabhängige Quelle für diesen Fingerabdruck fand eine
@@ -65,3 +66,26 @@ Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des P
   der Job. Dann ist der neue Schlüssel gegen den Quellbaum des Projekts zu prüfen und neu festzulegen.
 - Läuft der Workflow mit einem Fehler ab, bleibt höchstens ein unvollständiger Entwurf liegen, nie eine
   veröffentlichte Release. Andi löscht ihn auf der Seite. Danach den Lauf neu starten, den Tag nicht verschieben.
+
+## Nachtrag 1 (07.12.2026, Kritik zum Abschluss Sprint 16)
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Probelauf (F-1603):** Ein Push nach `main`, der `packaging/**` oder `release.yml` ändert, fährt nur den Job
+   `bauen`. Er nimmt die Version aus `version.sh` und überspringt die Tag-Prüfungen, `veroeffentlichen` läuft nur bei
+   Tags. So läuft der Workflow vor dem ersten Tag und nach jeder Änderung am Paketbau. Punkt 6 („Probelauf mit
+   Test-Tag“) entfällt, denn ein Test-Tag scheitert an der strikten Tag-Prüfung.
+2. **Flake am Tag (F-1602):**
+   - Der Prüfschritt verlangt `basis = "X.Y.Z"` und `freigabe = true` in `flake.nix`.
+   - `TestPaketstand` verlangt dasselbe schon vor dem Tag, sobald `docs/releases/vX.Y.Z.md` über der Basis liegt.
+     Umgekehrt braucht `freigabe = true` die Notizen zu `basis`. Das geht ohne git, also auch im flachen Klon der CI.
+3. **Schlüsselzustand (F-1606):** `laufzeit-signatur.sh` verlangt `GOODSIG`. `BADSIG`, `ERRSIG`, `EXPSIG`,
+   `EXPKEYSIG`, `REVKEYSIG` und `NO_PUBKEY` brechen ab. Der Exit-Code von gpgv und `VALIDSIG` allein lassen einen
+   abgelaufenen oder widerrufenen Schlüssel durch.
+4. **Restpunkte (F-1607):**
+   - Downloads wiederholen bei Netzfehlern, der Job `appimage-laufzeit` hat eine Zeitgrenze von 10 min.
+   - Eine vorhandene Release samt Entwürfen wird über die API gelesen; scheitert die Abfrage, bricht der Job ab.
+   - `packaging/appimage/pruefen.sh` vergleicht Dateiname und `--version` mit `version.sh` und hält glibc ≤ 2.34
+     (zugesagt in README und ADR-0072).
+   - Offen sind ein Test für `version.sh` und die Kopplung an den Lauf von `test` desselben Commits. Der Release
+     bleibt ein Entwurf, bis Andi ihn veröffentlicht; vorher den Lauf `test` zum Tag abfragen
+     (`docs/qa/sprint-abschluss.md`).

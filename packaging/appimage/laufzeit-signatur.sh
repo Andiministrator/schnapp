@@ -28,9 +28,11 @@ ort="$(mktemp -d "$basis/signatur.XXXXXX")"
 mkdir -m 0700 -- "$ort/gnupg"
 export GNUPGHOME="$ort/gnupg"
 
-curl -sSfL -A schnapp-build -o "$ort/laufzeit" "$LAUFZEIT_URL"
-curl -sSfL -A schnapp-build -o "$ort/laufzeit.sig" "$LAUFZEIT_SIG_URL"
-curl -sSfL -A schnapp-build -o "$ort/schluessel.asc" "$LAUFZEIT_SCHLUESSEL_URL"
+# Wiederholen bei Netzfehlern (F-1607); ein endgültiger Fehlschlag bricht ab.
+hole() { curl -sSfL --retry 4 --retry-connrefused --retry-delay 5 -A schnapp-build -o "$1" "$2"; }
+hole "$ort/laufzeit" "$LAUFZEIT_URL"
+hole "$ort/laufzeit.sig" "$LAUFZEIT_SIG_URL"
+hole "$ort/schluessel.asc" "$LAUFZEIT_SCHLUESSEL_URL"
 echo "$LAUFZEIT_SHA256  $ort/laufzeit" | sha256sum -c --quiet - \
 	|| { echo "laufzeit-signatur.sh: Prüfsumme der Laufzeit falsch" >&2; exit 1; }
 echo "$LAUFZEIT_SCHLUESSEL_SHA256  $ort/schluessel.asc" | sha256sum -c --quiet - \
@@ -44,6 +46,15 @@ if ! gpgv --status-fd 3 --keyring "$ort/bund.gpg" "$ort/laufzeit.sig" "$ort/lauf
 	exit 1
 fi
 cat -- "$ort/gpgv.err"
+# Exit 0 und VALIDSIG allein reichen nicht: gpgv meldet auch eine Signatur eines abgelaufenen oder widerrufenen
+# Schlüssels so (EXPKEYSIG/REVKEYSIG statt GOODSIG). Verlangt wird GOODSIG; jede dieser Zeilen bricht ab (F-1606).
+if awk '$2 ~ /^(BADSIG|ERRSIG|EXPSIG|EXPKEYSIG|REVKEYSIG|NO_PUBKEY)$/ { f = 1 } END { exit !f }' "$ort/status"; then
+	cat -- "$ort/status" >&2
+	echo "::error title=AppImage-Laufzeit::Signatur der type2-runtime $LAUFZEIT_FASSUNG nicht in Ordnung (Status oben)"
+	exit 1
+fi
+awk '$2 == "GOODSIG" { f = 1 } END { exit !f }' "$ort/status" \
+	|| { echo "laufzeit-signatur.sh: gpgv meldet kein GOODSIG" >&2; exit 1; }
 fpr="$(awk '$2 == "VALIDSIG" { print $3; exit }' "$ort/status")"
 [ -n "$fpr" ] || { echo "laufzeit-signatur.sh: gpgv meldet keine gültige Signatur" >&2; exit 1; }
 echo "::notice title=AppImage-Laufzeit::type2-runtime $LAUFZEIT_FASSUNG gültig signiert, Schlüssel $fpr"

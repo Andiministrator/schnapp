@@ -36,7 +36,7 @@ bau="$(mktemp -d "$AUSGABE/bau.XXXXXX")"
 # hole URL DATEI SHA256: lädt einmal (geprüft, bevor die Datei ihren Namen bekommt), prüft jedes Mal.
 hole() {
 	if [ ! -f "$werkzeug/$2" ]; then
-		curl -sSfL -A schnapp-build -o "$werkzeug/$2.neu" "$1"
+		curl -sSfL --retry 4 --retry-connrefused --retry-delay 5 -A schnapp-build -o "$werkzeug/$2.neu" "$1"
 		echo "$3  $werkzeug/$2.neu" | sha256sum -c --quiet - \
 			|| { echo "bauen.sh: Prüfsumme der geladenen Datei falsch, liegt als $werkzeug/$2.neu" >&2; exit 1; }
 		mv -- "$werkzeug/$2.neu" "$werkzeug/$2"

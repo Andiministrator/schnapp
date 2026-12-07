@@ -84,6 +84,34 @@ func TestPaketstand(t *testing.T) {
 		t.Errorf("PKGBUILD pkgver %q nach flake.nix basis %q", pkgver, basis)
 	}
 
+	// Release-Notizen (ADR-0074 Punkt 3, Kritik zum Abschluss Sprint 16, F-1602): Liegen Notizen für eine Version über
+	// der Basis, ist das der Freigabe-Commit — dann müssen basis dieser Version entsprechen und freigabe = true sein,
+	// sonst trüge der Tag ein Flake mit der Vorversion. Umgekehrt braucht freigabe = true die Notizen zu basis. Geht ohne
+	// git, also auch im flachen Klon der CI.
+	notizen, err := filepath.Glob(filepath.Join(wurzel, "docs/releases/v*.md"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hoechste := ""
+	for _, n := range notizen {
+		v := strings.TrimSuffix(strings.TrimPrefix(filepath.Base(n), "v"), ".md")
+		if !semver.MatchString(v) {
+			t.Errorf("Notizdatei %s ist nicht vX.Y.Z.md", filepath.Base(n))
+			continue
+		}
+		if hoechste == "" || !kleinerGleich(v, hoechste) {
+			hoechste = v
+		}
+	}
+	if hoechste != "" && !kleinerGleich(hoechste, basis) {
+		t.Errorf("docs/releases/v%s.md liegt vor, flake.nix sagt basis %q, freigabe %s (Freigabe-Commit: basis = %s, freigabe = true)", hoechste, basis, freigabe, hoechste)
+	}
+	if freigabe == "true" {
+		if _, err := os.Stat(filepath.Join(wurzel, "docs/releases", "v"+basis+".md")); err != nil {
+			t.Errorf("flake.nix freigabe = true für %s, aber docs/releases/v%s.md fehlt", basis, basis)
+		}
+	}
+
 	// Mit git: Auf einem v-Tag müssen basis gleich dem Tag und freigabe = true sein; sonst ist basis der letzte
 	// erreichbare Tag (oder freigabe = true als Release-Kandidat vor dem Tag mit basis darüber). Ohne git oder ohne
 	// Tags (flacher Klon der CI) entfällt dieser Teil.
