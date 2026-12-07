@@ -57,6 +57,9 @@ type scrollWelt struct {
 	aufnahmen  int
 	sprungNach int // vor dieser Aufnahme rollt der Nutzer einmal um sprung Pixel (zu weit)
 	sprung     int
+	skalaAb    int   // ab dieser Aufnahme meldet der Monitor Skala 1 statt 2 (Monitor geändert)
+	fehlerAb   int   // ab dieser Aufnahme scheitert sie
+	bewegeErr  error // Bewege scheitert
 }
 
 func neueScrollWelt() *scrollWelt {
@@ -97,7 +100,14 @@ func (w *scrollWelt) Bildschirm(_ context.Context, name string, opt capture.Opti
 	if w.ueberlappt && w.zuSehen {
 		w.imBild++
 	}
-	return &capture.Bild{Pixel: w.monitor(), Skala: 2, Bildschirm: name}, nil
+	if w.fehlerAb > 0 && w.aufnahmen >= w.fehlerAb {
+		return nil, errors.New("Aufnahme gescheitert")
+	}
+	skala := 2.0
+	if w.skalaAb > 0 && w.aufnahmen >= w.skalaAb {
+		skala = 1
+	}
+	return &capture.Bild{Pixel: w.monitor(), Skala: skala, Bildschirm: name}, nil
 }
 func (w *scrollWelt) AktiverBildschirm(context.Context, capture.Optionen) (*capture.Bild, error) {
 	return nil, errors.New("nicht gebraucht")
@@ -117,7 +127,7 @@ func (w *scrollWelt) Rolle(_ context.Context, stufen int) error {
 }
 func (w *scrollWelt) Bewege(_ context.Context, dx, dy float64) error {
 	w.bewegt = append(w.bewegt, [2]float64{dx, dy})
-	return nil
+	return w.bewegeErr
 }
 func (w *scrollWelt) Schliesse() { w.zu = true }
 

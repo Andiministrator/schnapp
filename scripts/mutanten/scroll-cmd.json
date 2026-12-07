@@ -40,5 +40,96 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\t\tbreak\n\t\t}\n\t\tfmt.Fprintln(fehler, i18n.T(\"Scrolling capture stopped: the next part",
     "neu": "\t\t}\n\t\tfmt.Fprintln(fehler, i18n.T(\"Scrolling capture stopped: the next part"
+  },
+  {
+    "name": "SCC7 scrolle gibt die Zeigerzeilen nicht an den Takt (VM9)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\ttakt.ZeigerVon, takt.ZeigerBis = zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), skala)",
+    "neu": "\t\t\t_, _ = zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), skala)"
+  },
+  {
+    "name": "SCC8 Zeigerzeile absolut statt relativ zum Bereich (VM10)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), skala)",
+    "neu": "zeigerBand(mitte.Y, e.Bereich.Dy(), skala)"
+  },
+  {
+    "name": "SCC9 Zeigerband ohne Skala (VM11)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), skala)",
+    "neu": "zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), 1)"
+  },
+  {
+    "name": "SCC10 Zeigerband auch bei gescheiterter Zeigerbewegung (VM12)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tdiagnose(fehler, \"Zeiger in die Mitte: %v\", err)\n\t\t} else {\n",
+    "neu": "\t\t\tdiagnose(fehler, \"Zeiger in die Mitte: %v\", err)\n\t\t}\n\t\t{\n"
+  },
+  {
+    "name": "SCC11 Token vor dem Start nicht geleert",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if err := portal.SchreibeFernToken(pfad, \"\"); err != nil {",
+    "neu": "if err := error(nil); err != nil {"
+  },
+  {
+    "name": "SCC12 gespeichertes Token nicht an den Start",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "r, neu, err := v.Starte(ctx, token)",
+    "neu": "r, neu, err := v.Starte(ctx, \"\")"
+  },
+  {
+    "name": "SCC13 neues Token nicht gespeichert",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif pfad != \"\" && neu != \"\" {",
+    "neu": "\tif false && pfad != \"\" && neu != \"\" {"
+  },
+  {
+    "name": "SCC14 ohne Token-Pfad trotzdem geschrieben",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tpfad = \"\"\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC15 Monitorwechsel vor dem ersten Bild unübersetzt",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if errors.Is(err, errMonitorGeaendert) {",
+    "neu": "if false {"
+  },
+  {
+    "name": "SCC16 Skala des Monitors nicht geprüft",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "!(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala)",
+    "neu": "!(selection.Letzter{Skala: skala}).SkalaPasst(skala)"
+  },
+  {
+    "name": "SCC17 Sitzung auf Fehlerpfaden offen",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tdefer sitzungZu()\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC18 Plakette auf Fehlerpfaden offen",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tdefer plaketteZu()\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC19 Token vor dem Verbinden geleert (ohne Portal verloren)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tv, err := verbinde()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpfad, err := tokenPfad()",
+    "neu": "\tpfad, err := tokenPfad()\n\tif err == nil && portal.LiesFernToken(pfad) != \"\" {\n\t\t_ = portal.SchreibeFernToken(pfad, \"\")\n\t}\n\tv, err := verbinde()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpfad, err = tokenPfad()"
   }
 ]

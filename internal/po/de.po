@@ -3525,3 +3525,6 @@ msgstr "Aufnahme der langen Seite an der Größengrenze beendet. Das bisherige E
 
 msgid "Scrolling capture stopped early. The result so far was kept."
 msgstr "Aufnahme der langen Seite vorzeitig beendet. Das bisherige Ergebnis bleibt."
+
+msgid "The monitor changed before the scrolling capture began. Nothing was captured."
+msgstr "Der Monitor hat sich vor Beginn der Aufnahme der langen Seite geändert. Es wurde nichts aufgenommen."

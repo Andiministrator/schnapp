@@ -15,6 +15,7 @@ Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin di
 | `schnapp --repeat --output=shot.png` | Captures the last area selected with `--region` again |
 | `schnapp --window --output=shot.png` | Lets the user click a window, then captures it |
 | `schnapp --region --output=shot.png` | Lets the user drag an area (interactive) |
+| `schnapp --scroll --output=long.png` | Lets the user drag an area, then scrolls its content and joins the parts into one long image (interactive, see below) |
 | `schnapp --list-screens --json` | Lists the monitors |
 | `schnapp --export=out.png FILE` | Renders FILE (a Schnapp working file, PNG or JPEG) with its crop, annotations and redactions into `out.png`, without a window; FILE stays unchanged |
 | `schnapp --annotate=list.json FILE` | Adds the arrows, highlighter and freehand strokes, rectangles, ellipses, polygons, text, step numbers, stamps, spotlights and redactions from `list.json` (`-` reads standard input) to FILE and saves as the editor does — see [Annotating and redacting](#annotating-and-redacting) |
@@ -27,6 +28,15 @@ first; the countdown then runs visibly on top of it (a badge with the remaining 
 and the monitor is captured fresh when it ends. Clicking the badge ends the capture with exit code 3. If the compositor
 offers no layer-shell overlay, and for `--window` and `--screen` with `all`/`pointer`, the countdown is a notification
 before the capture instead; *Cancel* on it also ends with exit code 3. `[capture] delay` does the same for every capture.
+
+`--scroll` (interactive) starts like `--region`, with `--delay` the countdown runs over the chosen area. Schnapp then
+scrolls through the desktop portal for remote control (pointer only; the portal asks once for permission) and captures
+the area after every step until the page ends, a size limit is reached or the user clicks the badge or presses Esc;
+the parts are joined into one image, never with the mouse pointer. If permission is refused, there is no portal, or
+`[capture] scroll-input = manual` is set, the user scrolls themselves, slowly. The result goes where any capture goes
+(`--output`, `--json` with the joined size, or the library). A run that stops early keeps the result so far and says so
+on standard error. If Schnapp fell back to the user scrolling (refused permission, no portal) and nothing was
+scrolled, nothing is captured (exit code 3).
 
 Rules:
 
@@ -107,7 +117,7 @@ language of the system; do not parse them.
 | 0 | Success |
 | 1 | Error (capture failed, file not readable or not writable, …); details on standard error |
 | 2 | Wrong call (unknown option, options that do not combine); nothing was captured or written |
-| 3 | Cancelled by the user (Esc in the area or window selection, or a click on the countdown badge / *Cancel* on the countdown notification of `--delay`) |
+| 3 | Cancelled by the user (Esc in the area or window selection, or a click on the countdown badge / *Cancel* on the countdown notification of `--delay`, or `--scroll` without any scrolling after falling back to the user scrolling) |
 
 ## Limits and privacy
 

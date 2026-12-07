@@ -85,6 +85,9 @@ var scrollTakt = func() scroll.Takt {
 	return scroll.Voreinstellung(stitch.Grenzen{Hoehe: document.MaxSeite, Pixel: document.MaxPixel})
 }
 
+// scrollLaufe und scrollLaufeSelbst setzen zusammen (Naht für Tests: welchen Takt scrolle übergibt, F-1622).
+var scrollLaufe, scrollLaufeSelbst = scroll.Laufe, scroll.LaufeSelbst
+
 // beruhigen ist die Wartezeit nach der Zeigerbewegung vor dem ersten Bild (Hover-Effekte unter dem Zeiger).
 var beruhigen = 200 * time.Millisecond
 
@@ -166,14 +169,18 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	}
 	time.Sleep(beruhigen)
 	erstes, err := nimm(ctx)
+	if errors.Is(err, errMonitorGeaendert) { // übersetzt, wie nach dem Countdown (F-1622)
+		fmt.Fprintln(fehler, i18n.T("The monitor changed before the scrolling capture began. Nothing was captured."))
+		return exitFehler, nil
+	}
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
 	var erg scroll.Ergebnis
 	if selbst {
-		erg = scroll.LaufeSelbst(ctx, erstes, nimm, anzeige, takt)
+		erg = scrollLaufeSelbst(ctx, erstes, nimm, anzeige, takt)
 	} else {
-		erg = scroll.Laufe(ctx, erstes, nimm, r, anzeige, takt)
+		erg = scrollLaufe(ctx, erstes, nimm, r, anzeige, takt)
 	}
 	plaketteZu()
 	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
@@ -235,14 +242,45 @@ func (p portalRoller) Bewege(ctx context.Context, dx, dy float64) error {
 }
 func (p portalRoller) Schliesse() { p.f.Schliesse(); p.d.Close() }
 
-// portalRollen startet die Portal-Sitzung nur für den Zeiger. Das gespeicherte Token gilt einmal: Es wird vor Start
-// geleert und nach Start durch das neue ersetzt (ADR-0073 Nachtrag 1 Punkt 9).
+// fernStarter startet die Fernsteuerung mit einem Token; scheitert der Start, hat er seine Verbindung schon
+// geschlossen. Zurück kommen die Sitzung und das neue Token (leer, wenn das Portal keins gibt).
+type fernStarter interface {
+	Starte(ctx context.Context, token string) (scrollRoller, string, error)
+}
+
+// portalVerbindung ist der fernStarter über das RemoteDesktop-Portal.
+type portalVerbindung struct{ d *portal.Dialog }
+
+func (v portalVerbindung) Starte(ctx context.Context, token string) (scrollRoller, string, error) {
+	f, err := v.d.FernsteuerungStarten(ctx, token)
+	if err != nil {
+		v.d.Close()
+		return nil, "", err
+	}
+	return portalRoller{d: v.d, f: f}, f.Token, nil
+}
+
+// portalRollen startet die Portal-Sitzung nur für den Zeiger (ADR-0073 Nachtrag 1 Punkt 9).
 func portalRollen(ctx context.Context, fehler io.Writer) (scrollRoller, error) {
-	d, err := portal.Neu()
+	return rollenMitToken(ctx, fehler, func() (fernStarter, error) {
+		d, err := portal.Neu()
+		if err != nil {
+			return nil, err
+		}
+		return portalVerbindung{d}, nil
+	}, portal.FernTokenPfad)
+}
+
+// rollenMitToken verbindet und startet die Fernsteuerung. Das gespeicherte Token gilt einmal: Es wird erst nach
+// gelungener Verbindung (ohne Portal bleibt es liegen) und vor dem Start geleert und nach dem Start durch das neue
+// ersetzt (ADR-0073 Nachtrag 1 Punkt 9). Ohne Token-Pfad startet die Sitzung ohne Token, nichts wird geschrieben.
+func rollenMitToken(ctx context.Context, fehler io.Writer, verbinde func() (fernStarter, error),
+	tokenPfad func() (string, error)) (scrollRoller, error) {
+	v, err := verbinde()
 	if err != nil {
 		return nil, err
 	}
-	pfad, err := portal.FernTokenPfad()
+	pfad, err := tokenPfad()
 	token := ""
 	if err == nil {
 		token = portal.LiesFernToken(pfad)
@@ -255,15 +293,14 @@ func portalRollen(ctx context.Context, fehler io.Writer) (scrollRoller, error) {
 		diagnose(fehler, "Token-Pfad: %v", err)
 		pfad = ""
 	}
-	f, err := d.FernsteuerungStarten(ctx, token)
+	r, neu, err := v.Starte(ctx, token)
 	if err != nil {
-		d.Close()
 		return nil, err
 	}
-	if pfad != "" && f.Token != "" {
-		if err := portal.SchreibeFernToken(pfad, f.Token); err != nil {
+	if pfad != "" && neu != "" {
+		if err := portal.SchreibeFernToken(pfad, neu); err != nil {
 			diagnose(fehler, "Token speichern: %v", err)
 		}
 	}
-	return portalRoller{d: d, f: f}, nil
+	return r, nil
 }

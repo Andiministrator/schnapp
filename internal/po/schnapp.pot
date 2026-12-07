@@ -631,6 +631,10 @@ msgid "Could not start scrolling."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
+msgid "The monitor changed before the scrolling capture began. Nothing was captured."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
 msgid "Nothing was scrolled, so nothing was captured."
 msgstr ""
 
