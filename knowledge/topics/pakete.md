@@ -59,6 +59,20 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   `schnapp-ocr` im RPM dynamisch; Go braucht `-B gobuildid -compressdwarf=false` für debuginfo. Auf CentOS Stream
   braucht der Bau CRB. `desktopfile-without-binary` ist eine Fehlmeldung von rpmlint wegen des gequoteten `Exec=`.
 
+## Distributionen mit eigener grafischer Paketverwaltung (07.12.2026, Frage Andi zu Octopi)
+
+- **CachyOS (Octopi, pacman):** zeigt nur Pakete aus den eingetragenen Quellen (`core`, `extra`, `cachyos*`), das AUR nur
+  über einen Helfer. In die `cachyos`-Quellen kommt ein Paket per Wunsch im Tracker `github.com/CachyOS/distribution`
+  oder im Forum (Feedback → Repository), das PKGBUILD per PR an `CachyOS/CachyOS-PKGBUILDS`; Aufnahme liegt beim Team.
+  Kommt ein Paket nach Arch `[extra]`, hat es CachyOS ohnehin (spiegelt Arch).
+- **Arch `[extra]`:** nicht beantragbar; ein Package Maintainer übernimmt ein beliebtes, gut gepacktes AUR-Paket (Stimmen
+  zählen). Der Weg dahin führt also über das AUR (Karte #512).
+- **Manjaro (Pamac):** übernimmt Arch `[extra]` zeitversetzt; Pamac kann AUR und Flatpak (Flathub) anzeigen, wenn
+  eingeschaltet.
+- **Linux Mint (Anwendungsverwaltung):** deb aus Ubuntu/Mint plus Flathub; seit Mint 22 nur **verifizierte** Flatpaks
+  sichtbar. Für Mint führt der Weg über Flathub mit Verifizierung (ID `io.github.andiministrator.schnapp`, Nachweis über
+  das GitHub-Konto) oder langfristig über Debian → Ubuntu (ab v1.0).
+
 ## Paketnamen (geprüft 06.12.2026)
 
 | Bibliothek / Zweck | Debian/Ubuntu | Fedora | Arch |
