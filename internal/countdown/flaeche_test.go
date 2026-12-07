@@ -83,8 +83,17 @@ func starte(t *testing.T, ohne string) *nachbau {
 		konfig: map[uint32]bool{}, region: map[uint32]uint32{}, skala: map[uint32]uint32{}}
 	alt := verbinde
 	verbinde = func() (*wlwire.Verbindung, error) { return c, nil }
-	t.Cleanup(func() { verbinde = alt; s.Close() })
-	go n.lauf()
+	fertig := make(chan struct{})
+	// Erst die Lese-Goroutine beenden (Lesefrist sofort, die Verbindung ist dafür nebenläufig sicher), dann schließen:
+	// Close liest die Liste der empfangenen Deskriptoren, die lauf über NimmFD schreibt (Wettlauf unter -race in der
+	// CI, TestScrollSelbstOption, 07.12.2026).
+	t.Cleanup(func() {
+		verbinde = alt
+		_ = s.SetReadDeadline(time.Now())
+		<-fertig
+		s.Close()
+	})
+	go func() { defer close(fertig); n.lauf() }()
 	return n
 }
 
