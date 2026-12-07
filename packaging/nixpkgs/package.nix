@@ -116,6 +116,7 @@ buildGoModule (finalAttrs: {
     license = with lib.licenses; [
       gpl3Plus
       asl20
+      llvm-exception
       bsd2
       bsd3
       mit

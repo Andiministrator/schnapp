@@ -171,8 +171,8 @@
     "name": "ST24 Güte zählt nicht vor der Vermutung (Kritik K-B4)",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\t\tcase fehl != bestFehl:\n\t\t\t\tif fehl > bestFehl {\n\t\t\t\t\tcontinue\n\t\t\t\t}\n",
-    "neu": "\t\t\tcase fehl != bestFehl && false:\n\t\t\t\tif fehl > bestFehl {\n\t\t\t\t\tcontinue\n\t\t\t\t}\n"
+    "alt": "\t\t\tcase !gleichGut(falsch, ueber, bestFalsch, bestUeber):",
+    "neu": "\t\t\tcase false && !gleichGut(falsch, ueber, bestFalsch, bestUeber):"
   },
   {
     "name": "ST25 Kopf des Paars beim Schrumpfen der Fußzeile übersehen (Kritik K-B1)",
@@ -182,11 +182,11 @@
     "neu": "\tfor y := h - z.fuss; e < 0; y, e = y+1, e+1 {"
   },
   {
-    "name": "ST26 Fehlzeilen absolut statt relativ gleich gut (Kritik K-B6)",
+    "name": "ST26 Toleranz relativ zur eigenen Überlappung statt absolut (Verify V-1)",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\tif p <= AnteilFehlGleich {",
-    "neu": "\tif fehl == 0 {"
+    "alt": "\ttol := max(2, max(u1, u2)*AnteilFehlGleich/100)\n\treturn abs(f1-f2) <= tol",
+    "neu": "\ttol := max(2, max(u1, u2)*AnteilFehlGleich/100)\n\treturn abs(f1*100/u1-f2*100/u2) <= AnteilFehlGleich && tol >= 0"
   },
   {
     "name": "ST27 Wertung ohne Fehlzeilen (Kritik K-B1)",
@@ -201,5 +201,12 @@
     "paket": "./internal/stitch",
     "alt": "\t\twert := lauf - 10*falsch",
     "neu": "\t\twert := -falsch"
+  },
+  {
+    "name": "ST29 keine Toleranz bei den Fehlzeilen (Kritik K-B6)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\ttol := max(2, max(u1, u2)*AnteilFehlGleich/100)",
+    "neu": "\ttol := 0"
   }
 ]

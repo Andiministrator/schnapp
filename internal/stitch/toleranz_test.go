@@ -441,3 +441,39 @@ func TestVerstreuteTrefferSindKeineUeberlappung(t *testing.T) {
 		t.Fatalf("%+v, %v", sch, err)
 	}
 }
+
+// Verify V-1: Wiederholmuster mit spät erscheinendem Kopf — alle Phasen-Versätze verlieren gleich viele Zeilen, also
+// entscheidet die Vermutung, nicht die kleinere Überlappung.
+func TestWiederholmusterMitSpaetemKopf(t *testing.T) {
+	s := seite(16)
+	for _, kopf := range []int{8, 20} {
+		n := bild(s, 40, false)
+		for y := 0; y < kopf; y++ {
+			for x := 0; x < breite; x++ {
+				n.SetRGBA(x, y, color.RGBA{200, 0, 0, 255})
+			}
+		}
+		z := Neu(bild(s, 0, false), Grenzen{})
+		if sch, err := z.Haenge(n, 38); err != nil || sch.Versatz != 40 {
+			t.Errorf("Kopf %d: %+v, %v (erwartet 40)", kopf, sch, err)
+		}
+	}
+}
+
+// Verify V-2: großer Schritt über Leerraum mit spät erscheinendem Kopf — der wahre Versatz hat absolut die wenigsten
+// Fehlzeilen, auch wenn sie relativ zu seiner kleinen Überlappung viele sind.
+func TestGrosserSchrittMitSpaetemKopf(t *testing.T) {
+	s := kSeite(1200, func(y int) bool { return y >= 120 && y < 390 || y >= 420 && y < 700 })
+	for _, erw := range []int{0, 300} {
+		n := kAusschnitt(s, 300, kHoehe)
+		for y := 0; y < 40; y++ {
+			for x := 0; x < breite; x++ {
+				n.SetRGBA(x, y, color.RGBA{200, 0, 0, 255})
+			}
+		}
+		z := Neu(kAusschnitt(s, 0, kHoehe), Grenzen{})
+		if sch, err := z.Haenge(n, erw); err != nil || sch.Versatz != 300 {
+			t.Errorf("Vermutung %d: %+v, %v (erwartet 300)", erw, sch, err)
+		}
+	}
+}

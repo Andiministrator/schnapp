@@ -287,13 +287,13 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
 
 // versatz sucht d in 1..(unten-oben-MinUeberlappung): n[oben+i] gegen p[oben+i+d] über die Überlappung. Ein Versatz
 // passt, wenn die längste zusammenhängende Folge passender Zeilen mindestens MinUeberlappung Zeilen und AnteilLauf
-// Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (Fehlzeilen relativ zur
-// Überlappung, bis AnteilFehlGleich gleich gut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
+// Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (weniger Fehlzeilen; gleich gut
+// innerhalb der Toleranz von gleichGut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
 // Bruch), bei gleicher Güte die Vermutung (die ihr nächste; am Seitenende rollt der letzte Schritt weniger als vermutet,
 // Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz.
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int) (int, bool) {
 	h := unten - oben
-	best, bestLauf, bestFehl, bestWert := 0, 0, 0, 0
+	best, bestLauf, bestFalsch, bestUeber, bestWert := 0, 0, 0, 0, 0
 	for d := 1; d <= h-MinUeberlappung; d++ {
 		ueber := h - d
 		lauf, l, falsch := 0, 0, 0
@@ -309,15 +309,14 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 		if lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber {
 			continue
 		}
-		fehl := guete(falsch, ueber)
 		// Wertung bei gleicher Güte: lange Folge, jede Fehlzeile kostet zehn — eine kurze Überlappung aus Leerraum
 		// verliert gegen den wahren Versatz mit einer gestörten Zeile (K-B6), ein knapp daneben liegender Versatz mit
 		// Fehlzeilen gegen den fehlerfreien (K-B1).
 		wert := lauf - 10*falsch
 		if bestLauf > 0 {
 			switch {
-			case fehl != bestFehl:
-				if fehl > bestFehl {
+			case !gleichGut(falsch, ueber, bestFalsch, bestUeber):
+				if falsch > bestFalsch {
 					continue
 				}
 			case erwartet > 0 && abs(d-erwartet) != abs(best-erwartet):
@@ -328,24 +327,23 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				continue
 			}
 		}
-		best, bestLauf, bestFehl, bestWert = d, lauf, fehl, wert
+		best, bestLauf, bestFalsch, bestUeber, bestWert = d, lauf, falsch, ueber, wert
 	}
 	return best, bestLauf > 0
 }
 
-// guete ordnet einen Versatz nach seinen Fehlzeilen (nicht passenden Zeilen der Überlappung), relativ zu ihr:
-// bis AnteilFehlGleich Prozent gelten als gleich gut (Stufe 0) — sonst gewänne eine kurze Überlappung, die zufällig
-// Leerraum auf Leerraum trifft, gegen den wahren Versatz mit einer gestörten Zeile (Kritik K-B6). Darüber zählt jedes
-// weitere Prozent als eigene Stufe.
-func guete(fehl, ueber int) int {
-	p := fehl * 100 / ueber
-	if p <= AnteilFehlGleich {
-		return 0
-	}
-	return p
+// gleichGut: Zwei Versätze sind gleich gut, wenn ihre Fehlzeilen (abweichende Zeilen der Überlappung) sich um
+// höchstens AnteilFehlGleich Prozent der größeren Überlappung unterscheiden, mindestens um zwei Zeilen. Absolut, nicht
+// relativ zur eigenen Überlappung: Ein spät erscheinender Kopf kostet jeden Versatz gleich viele Zeilen, und bei
+// Wiederholmustern muss dann die Vermutung entscheiden (Verify V-1, V-2); eine kurze Überlappung aus Leerraum ohne
+// Fehlzeile ist gleich gut wie der wahre Versatz mit wenigen gestörten Zeilen, dort entscheidet die Wertung (K-B6).
+func gleichGut(f1, u1, f2, u2 int) bool {
+	tol := max(2, max(u1, u2)*AnteilFehlGleich/100)
+	return abs(f1-f2) <= tol
 }
 
-// AnteilFehlGleich: Fehlzeilen bis zu diesem Anteil (Prozent der Überlappung) gelten als gleich gut.
+// AnteilFehlGleich: Unterschied der Fehlzeilen (Prozent der größeren Überlappung), bis zu dem zwei Versätze gleich gut
+// gelten.
 const AnteilFehlGleich = 5
 
 func abs(x int) int {

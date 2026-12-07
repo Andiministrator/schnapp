@@ -19,7 +19,8 @@ command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefu
 
 commit="${1:-}"
 if [ -z "$commit" ]; then
-	commit="$(curl -fsS -A nixpkgs-pruefen https://api.github.com/repos/NixOS/nixpkgs/commits/master | sed -n 's/^  "sha": "\([0-9a-f]\{40\}\)",$/\1/p' | head -n 1)"
+	# Erster 40-stelliger "sha" der Antwort (Format der API mit oder ohne Einrückung); leer bei Ratenlimit.
+	commit="$(curl -fsS -A nixpkgs-pruefen https://api.github.com/repos/NixOS/nixpkgs/commits/master | grep -o -m 1 '"sha": *"[0-9a-f]\{40\}"' | head -n 1 | grep -o '[0-9a-f]\{40\}' || true)"
 fi
 case "$commit" in
 	[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]*) ;;

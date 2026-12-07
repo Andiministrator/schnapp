@@ -8,7 +8,7 @@
 #
 #   packaging/nixpkgs/uebertragen.sh PFAD-ZUM-NIXPKGS-KLON
 #
-# Das Skript löscht nichts und committet nichts; es verweigert den Hauptzweig des Forks und setzt dort die
+# Das Skript löscht nichts und committet nichts (ein misslungener Eintrag bleibt als maintainer-list.nix.verworfen); es verweigert den Hauptzweig des Forks und setzt dort die
 # Git-Identität auf die noreply-Adresse.
 set -euo pipefail
 
@@ -21,6 +21,10 @@ zweig="$(git -C "$ziel" branch --show-current)"
 case "$zweig" in
 	master | main | staging | release-* | "") echo "uebertragen.sh: im Fork erst einen eigenen Zweig anlegen (jetzt: „$zweig“)" >&2; exit 1 ;;
 esac
+# Commits in nixpkgs bleiben dauerhaft öffentlich: Identität des Forks zuerst auf die noreply-Adresse (wie beim AUR),
+# auch wenn ein späterer Schritt scheitert (Verify V-4).
+git -C "$ziel" config user.name Andiministrator
+git -C "$ziel" config user.email 355946+Andiministrator@users.noreply.github.com
 
 install -D -m 644 -- "$hier/package.nix" "$ziel/pkgs/by-name/sc/schnapp/package.nix"
 
@@ -37,7 +41,4 @@ else
 	mv -- "$liste.neu" "$liste"
 	echo "Maintainer $schluessel in maintainer-list.nix eingetragen."
 fi
-# Commits in nixpkgs bleiben dauerhaft öffentlich: Identität des Forks auf die noreply-Adresse (wie beim AUR).
-git -C "$ziel" config user.name Andiministrator
-git -C "$ziel" config user.email 355946+Andiministrator@users.noreply.github.com
 git -C "$ziel" status --short -- maintainers/maintainer-list.nix pkgs/by-name/sc/schnapp

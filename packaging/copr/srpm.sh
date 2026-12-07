@@ -28,7 +28,8 @@ curl -fsSL -o "$arbeit/quellen/schnapp-$version.tar.gz" \
 # Derselbe Tarball wie im PKGBUILD (gleiche Version, TestPaketstand): dessen Prüfsumme gilt auch hier.
 summe="$(sed -n "s/^sha256sums=('\([0-9a-f]\{64\}\)')$/\1/p" "$hier/../aur/PKGBUILD")"
 pkgver="$(sed -n 's/^pkgver=//p' "$hier/../aur/PKGBUILD")"
-[ "$pkgver" = "$version" ] && [ -n "$summe" ] || { echo "srpm.sh: PKGBUILD nennt $pkgver, die Spec $version" >&2; exit 1; }
+[ "$pkgver" = "$version" ] || { echo "srpm.sh: PKGBUILD nennt $pkgver, die Spec $version" >&2; exit 1; }
+[ -n "$summe" ] || { echo "srpm.sh: keine einzeilige sha256sums=('…') im PKGBUILD" >&2; exit 1; }
 echo "$summe  $arbeit/quellen/schnapp-$version.tar.gz" | sha256sum -c --quiet -
 tar -xzf "$arbeit/quellen/schnapp-$version.tar.gz" -C "$arbeit/baum" --strip-components=1
 

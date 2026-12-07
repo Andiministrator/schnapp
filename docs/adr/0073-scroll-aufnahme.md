@@ -127,7 +127,9 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
 ## Nachtrag 3 (07.12.2026, Sitzungs-QA, Kritik B): Auswahl des Versatzes und Takt geschärft
 
 1. **Güte vor Vermutung:** Unter den passenden Versätzen entscheiden zuerst die Fehlzeilen (tatsächlich abweichende
-   Zeilen relativ zur Überlappung; bis 5 % gleich gut), erst bei gleicher Güte die Vermutung — am Seitenende rollt der
+   Zeilen, absolut verglichen; gleich gut, wenn sie sich um höchstens 5 % der größeren Überlappung, mindestens zwei
+   Zeilen, unterscheiden — nach dem Verify V-1/V-2: ein spät erscheinender Kopf kostet jeden Versatz gleich viele
+   Zeilen), erst bei gleicher Güte die Vermutung — am Seitenende rollt der
    letzte Schritt weniger als vermutet, und ein über Leerraum halb passender Versatz nahe der Vermutung lieferte
    doppelte Zeilen (K-B4). Danach die Wertung „Folge minus zehn je Fehlzeile“ (eine kurze Überlappung aus Leerraum
    verliert gegen den wahren Versatz mit einer gestörten Zeile, K-B6), dann der kleinere Versatz.
@@ -135,7 +137,10 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    Bilds (K-B1).
 3. **Takt:** Die Rasten wachsen je Schritt höchstens auf das Doppelte (K-B7); die Fernsteuerung schließt direkt nach dem
    Lauf, vor dem Ablegen.
-4. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
+4. **Grenze (Verify V-3):** Am Seitenende mit Leerraum und nur wenigen Zeilen Inhalt (dünne Linie) kann ein falscher
+   Versatz innerhalb der Toleranz gleich gut sein; dann gewinnt die Vermutung und die Linie steht doppelt. Ohne
+   Vermutung stimmt es (F-1620, Karte #520).
+5. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
    Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503).
 
