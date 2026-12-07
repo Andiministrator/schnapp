@@ -2,10 +2,17 @@
 
 // Package stitch setzt die Einzelbilder einer Scroll-Aufnahme zu einem langen Bild zusammen (ADR-0073 Punkt 6).
 // Ohne Gio und ohne Fremdpaket: Jede Bildzeile wird in acht senkrechte Bänder geteilt und je Band gehasht. Zwischen zwei
-// aufeinanderfolgenden Bildern zählen nur Bänder, die sich geändert haben (feste Seitenleisten fallen heraus); oben und
-// unten gleich bleibende Zeilen sind fester Kopf und feste Fußzeile und erscheinen im Ergebnis nur einmal. Der Versatz
-// zwischen zwei Bildern ist der, bei dem alle überlappenden Zeilen der bewegten Bänder genau übereinstimmen; angehängt
-// werden nur die neuen Zeilen. Gerollt wird nur senkrecht und nur nach unten.
+// aufeinanderfolgenden Bildern zählen nur Bänder, in denen sich ein merklicher Teil der Zeilen geändert hat (feste
+// Seitenleisten, ein Hover-Pixel oder eine blinkende Textmarke fallen heraus). Oben und unten gleich bleibende Zeilen
+// sind Kopf und Fußzeile dieses Paars und begrenzen nur dessen Abgleich; das Ergebnis nimmt den Kopf aus dem ersten
+// Bild und die Fußzeile des jüngsten Paars aus dem letzten — Leerraum, der in einem Paar wie ein Rand aussieht, sperrt
+// so keine späteren Schritte.
+// Eine Zeile passt, wenn die Mehrheit der bewegten Bänder übereinstimmt (Rollbalken, einzelne geänderte Pixel). Der
+// Versatz ist der mit der längsten zusammenhängenden Übereinstimmung (mindestens MinUeberlappung Zeilen und
+// mindestens AnteilLauf Prozent der Überlappung; ein später erscheinender Kopf oder eine wechselnde Fußzeile stören so
+// nicht). Unter den passenden Versätzen gilt der mit den wenigsten Fehlzeilen, mit Vermutung der ihr nächste.
+// Angehängt werden nur die neuen Zeilen. Gerollt wird
+// nur senkrecht und nur nach unten.
 package stitch
 
 import (
@@ -21,6 +28,15 @@ const Baender = 8
 // MinUeberlappung ist die kleinste Zahl übereinstimmender Zeilen, die als Überlappung gilt. Weniger lässt bei
 // gleichförmigem Inhalt (leere Flächen, Tabellenzeilen) zu viele falsche Versätze zu.
 const MinUeberlappung = 24
+
+// AnteilLauf ist der kleinste Anteil (Prozent) der Überlappung, den die längste zusammenhängende Übereinstimmung decken
+// muss. Mismatches oben (ein später erscheinender Kopf) und unten (eine wechselnde Fußzeile) bleiben so erlaubt, eine
+// zufällige Übereinstimmung in einem kleinen Teil der Überlappung (Leerraum, Tabellenzeilen) nicht.
+const AnteilLauf = 50
+
+// AnteilBewegt ist der kleinste Anteil (Prozent der Bildhöhe) geänderter Zeilen, ab dem ein Band als bewegt gilt. Ein
+// Hover-Pixel oder eine blinkende Textmarke ändert weniger Zeilen und zählt weder für den Abgleich noch gegen das Ende.
+const AnteilBewegt = 5
 
 // Fehler beim Anhängen.
 var (
@@ -42,7 +58,7 @@ type Grenzen struct {
 type Schritt struct {
 	// Versatz ist die gemessene Rollweite in Pixeln zwischen dem vorigen und diesem Bild (0 bei Ende).
 	Versatz int
-	// Neu ist die Zahl der angehängten Zeilen.
+	// Neu ist der Zuwachs des Ergebnisses in Zeilen (gleich Versatz; 0 bei Ende).
 	Neu int
 	// Ende: Zwischen Kopf und Fußzeile ist das Bild gleich dem vorigen — der Inhalt rollt nicht mehr (Seitenende).
 	Ende bool
@@ -58,9 +74,12 @@ type Zusammensetzer struct {
 	letztes *image.RGBA // letztes Bild (liefert die Fußzeile)
 	letzteH [][Baender]uint64
 
-	festGesetzt bool
-	kopf, fuss  int      // Zeilen fester Kopf und feste Fußzeile, nach dem ersten Paar fest
-	koerper     [][]byte // Zeilen zwischen Kopf und Fußzeile, je Zeile breite*4 Byte
+	// Nach dem ersten Paar gilt: Das Ergebnis ist erstes[0, kopf) + koerper + letztes[hoehe-fuss, hoehe), und der Körper
+	// endet genau dort, wo im letzten Bild Zeile hoehe-fuss beginnt.
+	gepaart bool
+	kopf    int      // Kopf aus dem ersten Bild (Kopf des ersten Paars; Körper und Kopf sind dort beide das erste Bild)
+	fuss    int      // Fußzeile aus dem letzten Bild
+	koerper [][]byte // Zeilen zwischen Kopf und Fußzeile, je Zeile breite*4 Byte
 }
 
 // Neu beginnt mit dem ersten Bild. Das Bild wird kopiert.
@@ -73,67 +92,73 @@ func Neu(erstes image.Image, g Grenzen) *Zusammensetzer {
 
 // Hoehe ist die Höhe des bisherigen Ergebnisses.
 func (z *Zusammensetzer) Hoehe() int {
-	if !z.festGesetzt {
+	if !z.gepaart {
 		return z.hoehe
 	}
 	return z.kopf + len(z.koerper) + z.fuss
 }
 
 // Haenge hängt das nächste Bild an. erwartet ist die vermutete Rollweite in Pixeln (0 = unbekannt); passen mehrere
-// Versätze (sich wiederholender Inhalt), gilt der ihr nächste, ohne Vermutung der kleinste (größte Überlappung).
-// Bei einem Fehler bleibt das bisherige Ergebnis unverändert.
+// Versätze (sich wiederholender Inhalt, Leerraum), gilt der ihr nächste, ohne Vermutung der mit den wenigsten
+// Fehlzeilen (bei Gleichstand der kleinste). Bei einem Fehler bleibt das bisherige Ergebnis unverändert.
 func (z *Zusammensetzer) Haenge(bild image.Image, erwartet int) (Schritt, error) {
 	n := kopie(bild)
 	if n.Rect.Dx() != z.breite || n.Rect.Dy() != z.hoehe {
 		return Schritt{}, ErrGroesse
 	}
+	h := z.hoehe
 	nh := zeilenHashes(n)
 	ph := z.letzteH
 
-	kopf, fuss := z.kopf, z.fuss
-	if !z.festGesetzt {
-		kopf, fuss = festeRaender(ph, nh)
-	}
-	// Bewegt heißt: geändert zwischen Kopf und Fußzeile. Eine Fußzeile, die sich am Ende ändert („Seite zu Ende“),
-	// macht sonst die feste Seitenleiste zum bewegten Band, und der Abgleich findet keine Überlappung.
-	bewegt := bewegteBaender(ph, nh, kopf, z.hoehe-fuss)
+	// Ränder dieses Paars; zwischen ihnen wird verglichen. Bewegt heißt: merklich geändert zwischen Kopf und Fußzeile.
+	// Eine Fußzeile, die sich am Ende ändert („Seite zu Ende“), macht sonst die feste Seitenleiste zum bewegten Band.
+	pk, pf := festeRaender(ph, nh, erwartet)
+	bewegt := bewegteBaender(ph, nh, pk, h-pf)
 	if !hatEins(bewegt) {
 		return Schritt{Ende: true}, nil
 	}
-	d, ok := versatz(ph, nh, bewegt, kopf, z.hoehe-fuss, erwartet)
+	d, ok := versatz(ph, nh, bewegt, pk, h-pf, erwartet)
 	if !ok {
 		return Schritt{}, ErrKeineUeberlappung
 	}
-
-	neueHoehe := kopf + fuss + d
-	if z.festGesetzt {
-		neueHoehe += len(z.koerper)
-	} else {
-		neueHoehe += z.hoehe - kopf - fuss
-	}
+	// Das Ergebnis wächst immer um d: Zeilen, die von Kopf oder Fußzeile in den Körper wandern, zählten schon mit.
+	neueHoehe := z.Hoehe() + d
 	if z.grenzen.Hoehe > 0 && neueHoehe > z.grenzen.Hoehe ||
 		z.grenzen.Pixel > 0 && neueHoehe*z.breite > z.grenzen.Pixel {
 		return Schritt{}, ErrZuGross
 	}
 
-	if !z.festGesetzt {
-		z.kopf, z.fuss, z.festGesetzt = kopf, fuss, true
-		for y := kopf; y < z.hoehe-fuss; y++ {
+	if !z.gepaart {
+		z.kopf, z.fuss, z.gepaart = pk, pf, true
+		for y := pk; y < h-pf; y++ {
 			z.koerper = append(z.koerper, zeile(z.erstes, y))
 		}
 	}
-	// Neu sind die letzten d Zeilen des Bereichs zwischen Kopf und Fußzeile.
-	unten := z.hoehe - z.fuss
-	for y := unten - d; y < unten; y++ {
-		z.koerper = append(z.koerper, zeile(n, y))
+	// Fußzeile wächst (sie erscheint erst jetzt): Die letzten Zeilen des Körpers sind die Zeilen [h-pf, h-fuss) des
+	// letzten Bilds — gleich im neuen Bild, also Fußzeile, kein Inhalt. Sie gehen aus dem Körper in die Fußzeile.
+	if pf > z.fuss {
+		k := min(pf-z.fuss, len(z.koerper))
+		z.koerper = z.koerper[:len(z.koerper)-k]
+		z.fuss += k
 	}
+	// Der Körper endet im letzten Bild bei Zeile h-fuss, im neuen also bei e. Liegt das über dem neuen Bild, kommen die
+	// Zeilen bis zu dessen Anfang aus dem letzten Bild (die Fußzeile ist geschrumpft); dann die neuen Zeilen bis zur
+	// Fußzeile dieses Paars.
+	e := h - z.fuss - d
+	for y := h - z.fuss; e < 0; y, e = y+1, e+1 {
+		z.koerper = append(z.koerper, zeile(z.letztes, y))
+	}
+	for ; e < h-pf; e++ {
+		z.koerper = append(z.koerper, zeile(n, e))
+	}
+	z.fuss = h - e
 	z.letztes, z.letzteH = n, nh
 	return Schritt{Versatz: d, Neu: d}, nil
 }
 
 // Bild liefert das bisherige Ergebnis: Kopf aus dem ersten Bild, Körper, Fußzeile aus dem letzten Bild.
 func (z *Zusammensetzer) Bild() *image.RGBA {
-	if !z.festGesetzt {
+	if !z.gepaart {
 		return kopie(z.erstes)
 	}
 	out := image.NewRGBA(image.Rect(0, 0, z.breite, z.Hoehe()))
@@ -193,15 +218,21 @@ func zeilenHashes(b *image.RGBA) [][Baender]uint64 {
 	return out
 }
 
-// bewegteBaender: Bänder, in denen sich irgendeine Zeile in [oben, unten) zwischen p und n geändert hat.
+// bewegteBaender: Bänder, in denen sich in [oben, unten) zwischen p und n mindestens AnteilBewegt Prozent der Bildhöhe
+// (wenigstens eine Zeile) geändert haben.
 func bewegteBaender(p, n [][Baender]uint64, oben, unten int) [Baender]bool {
-	var b [Baender]bool
+	var zahl [Baender]int
 	for y := oben; y < unten; y++ {
 		for i := 0; i < Baender; i++ {
 			if p[y][i] != n[y][i] {
-				b[i] = true
+				zahl[i]++
 			}
 		}
+	}
+	schwelle := max(1, (len(p)*AnteilBewegt+99)/100)
+	var b [Baender]bool
+	for i := range b {
+		b[i] = zahl[i] >= schwelle
 	}
 	return b
 }
@@ -215,9 +246,10 @@ func hatEins(b [Baender]bool) bool {
 	return false
 }
 
-// festeRaender zählt die von oben und von unten durchgehend gleichen Zeilen (alle Bänder). Ein Rand bleibt höchstens
-// so groß, dass dazwischen Platz für MinUeberlappung+1 Zeilen bleibt.
-func festeRaender(p, n [][Baender]uint64) (kopf, fuss int) {
+// festeRaender zählt die von oben und von unten durchgehend gleichen Zeilen (alle Bänder). Dazwischen bleibt Platz für
+// MinUeberlappung Zeilen plus die vermutete Rollweite (mindestens eine Zeile); sonst gäbe es keinen Versatz zu prüfen,
+// etwa wenn sich zwischen zwei Bildern nur ein schmaler Streifen auf leerer Seite bewegt.
+func festeRaender(p, n [][Baender]uint64, erwartet int) (kopf, fuss int) {
 	h := len(p)
 	for kopf < h && p[kopf] == n[kopf] {
 		kopf++
@@ -225,7 +257,8 @@ func festeRaender(p, n [][Baender]uint64) (kopf, fuss int) {
 	for fuss < h-kopf && p[h-1-fuss] == n[h-1-fuss] {
 		fuss++
 	}
-	for kopf+fuss > h-MinUeberlappung-1 && (kopf > 0 || fuss > 0) {
+	platz := MinUeberlappung + max(1, erwartet)
+	for kopf+fuss > h-platz && (kopf > 0 || fuss > 0) {
 		if kopf >= fuss {
 			kopf--
 		} else {
@@ -235,44 +268,55 @@ func festeRaender(p, n [][Baender]uint64) (kopf, fuss int) {
 	return kopf, fuss
 }
 
-// gleich vergleicht zwei Zeilen nur in den bewegten Bändern.
-func gleich(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
+// passt: Die Mehrheit der bewegten Bänder stimmt überein (ein Rollbalken, ein geändertes Pixel kippt die Zeile nicht).
+func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
+	alle, gleich := 0, 0
 	for i := 0; i < Baender; i++ {
-		if bewegt[i] && a[i] != b[i] {
-			return false
+		if bewegt[i] {
+			alle++
+			if a[i] == b[i] {
+				gleich++
+			}
 		}
 	}
-	return true
+	return 2*gleich > alle
 }
 
-// versatz sucht d in 1..(unten-oben-MinUeberlappung), so dass n[oben+i] == p[oben+i+d] für alle i der Überlappung
-// gilt (bewegte Bänder). Mehrere Treffer: der erwartet nächste, ohne Vermutung der kleinste.
+// versatz sucht d in 1..(unten-oben-MinUeberlappung): n[oben+i] gegen p[oben+i+d] über die Überlappung. Ein Versatz
+// passt, wenn die längste zusammenhängende Folge passender Zeilen mindestens MinUeberlappung Zeilen und AnteilLauf
+// Prozent der Überlappung lang ist. Unter den passenden gilt mit Vermutung der ihr nächste, sonst der mit den wenigsten
+// Fehlzeilen (Überlappung ohne die längste Folge): Leerraum passt bei vielen Versätzen über lange Strecken, aber nur
+// beim richtigen ohne Bruch. Gleichstand: weniger Fehlzeilen, dann die längere Folge, dann der kleinere Versatz.
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int) (int, bool) {
 	h := unten - oben
-	best, gefunden := 0, false
+	best, bestLauf, bestFehl := 0, 0, 0
 	for d := 1; d <= h-MinUeberlappung; d++ {
-		passt := true
-		for i := 0; i < h-d; i++ {
-			if !gleich(&n[oben+i], &p[oben+i+d], &bewegt) {
-				passt = false
-				break
+		ueber := h - d
+		lauf, l := 0, 0
+		for i := 0; i < ueber; i++ {
+			if passt(&n[oben+i], &p[oben+i+d], &bewegt) {
+				l++
+				lauf = max(lauf, l)
+			} else {
+				l = 0
 			}
 		}
-		if !passt {
+		if lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber {
 			continue
 		}
-		if !gefunden {
-			best, gefunden = d, true
-			if erwartet <= 0 {
-				return d, true
+		fehl := ueber - lauf
+		if bestLauf > 0 {
+			if erwartet > 0 && abs(d-erwartet) != abs(best-erwartet) {
+				if abs(d-erwartet) > abs(best-erwartet) {
+					continue
+				}
+			} else if fehl > bestFehl || fehl == bestFehl && lauf <= bestLauf {
+				continue
 			}
-			continue
 		}
-		if abs(d-erwartet) < abs(best-erwartet) {
-			best = d
-		}
+		best, bestLauf, bestFehl = d, lauf, fehl
 	}
-	return best, gefunden
+	return best, bestLauf > 0
 }
 
 func abs(x int) int {

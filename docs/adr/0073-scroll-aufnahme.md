@@ -30,8 +30,7 @@ Antwort bringt ein neues. Unter KDE gab es Fehler mit der Persistenz (Bugs 48023
    `NotifyPointerAxisDiscrete` senkrecht. Nie Tastatur, nie Klicks; die Sitzung endet mit der Aufnahme (`Close`).
    Einstellung `[capture] scroll-input = portal | manual` (Voreinstellung `portal`). Gewährt das Portal mehr als den
    Zeiger (etwa aus einem alten Token auch die Tastatur), nimmt Schnapp die Sitzung nicht an (`ErrZuVielFreigabe`,
-   Kritik B-4). Weitere Schärfungen aus der Kritik (Mausbewegung während der Aufnahme, Hover durch den Zeiger in der
-   Mitte, verbrauchtes Token, Abbruch statt Bruch) stehen als F-1593 offen.
+   Kritik B-4). Mausbewegung, Hover, verbrauchtes Token, Ende der Sitzung und Abbruch statt Bruch: Nachtrag 1.
 3. **Rückfall Weg a (Nutzer rollt selbst):** verweigert der Nutzer den Dialog, fehlt das Portal oder steht
    `scroll-input = manual`, nimmt Schnapp den Bereich in kurzen Abständen auf (250 ms) und hängt neue Zeilen an, während
    der Nutzer rollt; Ende über die Plakette (Klick) oder nach 2 s ohne neue Zeilen.
@@ -44,10 +43,11 @@ Antwort bringt ein neues. Unter KDE gab es Fehler mit der Persistenz (Bugs 48023
    drückt Esc, oder eine Grenze greift: Höhe `document.MaxSeite` (32 768 px), Pixel `document.MaxPixel`, höchstens 200
    Schritte. Die Plakette (wie die des Countdowns, `internal/countdown`, ADR-0042 Nachtrag 3; nie im Bild) zeigt die bisherige Höhe.
 6. **Zusammensetzen** in einem eigenen Paket ohne Gio (`internal/stitch`): Zeilen je Bild als Hashes über acht Bänder;
-   Bänder ohne Änderung zwischen zwei Bildern zählen nicht (feste Seitenleisten); oben und unten gleich bleibende
-   Zeilen sind fester Kopf und feste Fußzeile — der Kopf bleibt nur im ersten Bild, die Fußzeile nur im letzten. Der
-   Versatz ist der mit der längsten genauen Übereinstimmung der bewegten Zeilen (mindestens 24 Zeilen, sonst „keine
-   Überlappung“ → Abbruch mit Hinweis, das bisherige Bild bleibt). Nur senkrecht, nur nach unten.
+   Bänder, in denen sich weniger als 5 % der Zeilen geändert haben, zählen nicht (feste Seitenleisten, Hover); oben und
+   unten gleich bleibende Zeilen sind Kopf und Fußzeile des Paars — der Kopf bleibt nur im ersten Bild, die Fußzeile nur
+   im letzten. Der Versatz braucht eine zusammenhängende Übereinstimmung von mindestens 24 Zeilen und der halben
+   Überlappung (sonst „keine Überlappung“ → Abbruch mit Hinweis, das bisherige Bild bleibt). Einzelheiten und Auswahl
+   unter mehreren passenden Versätzen: Nachtrag 1. Nur senkrecht, nur nach unten.
 7. **Aufnahme der Einzelbilder** über die Aufnahmeschicht (KWin ScreenShot2/3, ohne Mauszeiger), immer derselbe
    Bereich in Originalauflösung; das eigene Overlay ist dabei nicht sichtbar, die Plakette liegt außerhalb des Bereichs
    oder wird vor jeder Aufnahme ausgeblendet. Der Auslöseton (ADR-0066) klingt einmal am Ende.
@@ -64,3 +64,44 @@ Antwort bringt ein neues. Unter KDE gab es Fehler mit der Persistenz (Bugs 48023
   Grenze aus Punkt 5.
 - Umsetzung in Karten: Zusammensetzen (`internal/stitch`), Portal-Sitzung mit Token, Ablauf und Oberfläche samt
   Kommandozeile, Rückfall Weg a, Probe mit fake_input.
+
+## Nachtrag 1 (07.12.2026, Karte #507, F-1591 bis F-1593): Toleranz beim Zusammensetzen, Schärfungen für den Ablauf
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach der Kritik zum Abschluss von Sprint 16 (B-2, B-3, B-9,
+B-12): Der genaue Abgleich brach an üblichen Inhalten ab (Rollbalken, ein geändertes Pixel, ein später erscheinender
+Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
+
+1. **Zeile passt bei Mehrheit:** Eine Zeile passt, wenn mehr als die Hälfte der bewegten Bänder übereinstimmt. Ein
+   Rollbalken oder ein Hover-Pixel im Band kippt sie nicht.
+2. **Bewegt erst ab 5 %:** Ein Band zählt nur als bewegt, wenn sich mindestens 5 % der Bildhöhe darin geändert haben.
+   Eine blinkende Textmarke oder ein Hover-Effekt verhindert so auch das Ende nicht.
+3. **Längste zusammenhängende Übereinstimmung:** Ein Versatz passt, wenn die längste Folge passender Zeilen mindestens 24
+   Zeilen und die Hälfte der Überlappung deckt. Fehlzeilen oben (Kopf erscheint später) und unten (Fußzeile wechselt)
+   sind damit erlaubt; Leerraum, der nur stellenweise auf Leerraum trifft, reicht nicht.
+4. **Auswahl:** Mit Vermutung (Rollweite aus dem Takt, Punkt 4) gilt unter den passenden Versätzen der ihr nächste —
+   bei Wiederholmustern und ganz leerer Überlappung ist nur sie eindeutig. Ohne Vermutung gilt der mit den wenigsten
+   Fehlzeilen (Überlappung ohne die längste Folge), dann die längere Folge, dann der kleinere Versatz. „Längste
+   Übereinstimmung“ in Punkt 6 der ursprünglichen Fassung war ungenau: Bei großem Leerraum hat ein falscher Versatz die
+   längere Folge, aber mit Brüchen.
+5. **Ränder je Paar:** Kopf und Fußzeile begrenzen nur den Abgleich ihres Paars. Das Ergebnis nimmt den Kopf aus dem
+   ersten Bild und die Fußzeile des jüngsten Paars aus dem letzten; wächst die Fußzeile (erscheint sie erst später),
+   gehen die entsprechenden Zeilen aus dem Körper zurück in die Fußzeile, schrumpft sie, kommen die Zeilen aus dem
+   letzten Bild in den Körper. Leerraum, der in einem Paar wie ein Rand aussieht, sperrt so keine späteren Schritte. Ein
+   Rand lässt zwischen sich Platz für 24 Zeilen plus die vermutete Rollweite.
+6. **Abbruch statt Bruch:** Ohne gefundene Überlappung endet die Aufnahme mit Hinweis, das bisherige Bild bleibt. Ein
+   Weitermachen mit sichtbarem Bruch (neues Bild ohne Überlappung angehängt) hätte Inhalt doppelt oder lückenhaft und
+   sähe aus wie ein Erfolg; mit der Toleranz ist der Abbruch selten, und Weg a (Punkt 3) bleibt für schwierige Seiten.
+7. **Mausbewegung während der Aufnahme:** Das Portal kennt nur relative Bewegung, Schnapp weiß nach einer Bewegung des
+   Nutzers nicht, wo der Zeiger steht. Die Plakette sagt „Maus nicht bewegen, Esc bricht ab“. Rollt danach ein anderes
+   Fenster, bleibt der Bereich gleich, und die Aufnahme endet regulär (Punkt 5); rollt der Bereich trotzdem, ist das
+   Ergebnis gültig.
+8. **Hover durch den Zeiger in der Mitte:** Der Zeiger steht zum Rollen in der Mitte des Bereichs und ist auf den
+   Bildern nicht zu sehen (Punkt 7); Hover-Effekte dort fängt die Toleranz (1 bis 3). Große Hover-Flächen (Tooltips)
+   können Brüche erzeugen — eine Grenze wie die bewegten Inhalte unter „Folgen“.
+9. **Verbrauchtes Token:** Das `restore_token` gilt einmal. Der Ablauf leert die Token-Datei vor `Start`
+   (`SchreibeFernToken` mit leerem Token) und schreibt nach einem erfolgreichen `Start` das neue; scheitert `Start` oder
+   lehnt der Nutzer ab, liegt kein verbrauchtes Token mehr herum.
+10. **Ende der Sitzung:** Schließt das Portal die Sitzung (`Session.Closed`, etwa weil der Nutzer die Freigabe
+    widerruft) oder scheitert `Rolle`, endet die Aufnahme wie am Seitenende mit dem bisherigen Bild und einem Hinweis,
+    nicht mit einem Fehler ohne Ergebnis.
+

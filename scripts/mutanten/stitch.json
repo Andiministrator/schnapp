@@ -3,8 +3,8 @@
     "name": "ST1 unbewegte Bänder zählen beim Abgleich mit",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\tif bewegt[i] && a[i] != b[i] {",
-    "neu": "\t\tif a[i] != b[i] {"
+    "alt": "\t\tif bewegt[i] {\n\t\t\talle++",
+    "neu": "\t\t{\n\t\t\talle++"
   },
   {
     "name": "ST2 kein Ende bei gleichem Bild",
@@ -28,18 +28,11 @@
     "neu": ""
   },
   {
-    "name": "ST5 Überlappung ohne Mindestlänge",
-    "datei": "internal/stitch/stitch.go",
-    "paket": "./internal/stitch",
-    "alt": "\tfor d := 1; d <= h-MinUeberlappung; d++ {",
-    "neu": "\tfor d := 1; d < h; d++ {"
-  },
-  {
     "name": "ST6 Vermutung wird nicht beachtet",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\tif abs(d-erwartet) < abs(best-erwartet) {",
-    "neu": "\t\tif false {"
+    "alt": "\t\t\tif erwartet > 0 && abs(d-erwartet) != abs(best-erwartet) {",
+    "neu": "\t\t\tif false {"
   },
   {
     "name": "ST7 Grenze Höhe fehlt",
@@ -66,8 +59,8 @@
     "name": "ST10 neue Zeilen um eins verschoben",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\tfor y := unten - d; y < unten; y++ {",
-    "neu": "\tfor y := unten - d - 1; y < unten-1; y++ {"
+    "alt": "\t\tz.koerper = append(z.koerper, zeile(n, e))\n",
+    "neu": "\t\tz.koerper = append(z.koerper, zeile(n, max(0, e-1)))\n"
   },
   {
     "name": "ST11 Fußzeile aus dem ersten statt dem letzten Bild",
@@ -91,17 +84,94 @@
     "neu": "\tdraw.Draw(out, out.Rect, src, image.Point{}, draw.Src)"
   },
   {
-    "name": "ST14 Ränder fest nach dem ersten Paar fehlen",
+    "name": "KS1 Ränder ohne Deckel",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\tif !z.festGesetzt {\n\t\tkopf, fuss = festeRaender(ph, nh)\n\t}\n",
-    "neu": "\tkopf, fuss = festeRaender(ph, nh)\n"
+    "alt": "\tplatz := MinUeberlappung + max(1, erwartet)\n",
+    "neu": "\tplatz := 0\n"
   },
   {
-    "name": "ST15 bewegte Bänder über das ganze Bild statt zwischen Kopf und Fußzeile",
+    "name": "KS1b Deckel ohne Rollweite",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "bewegt := bewegteBaender(ph, nh, kopf, z.hoehe-fuss)",
-    "neu": "bewegt := bewegteBaender(ph, nh, 0, z.hoehe)"
+    "alt": "\tplatz := MinUeberlappung + max(1, erwartet)\n",
+    "neu": "\tplatz := MinUeberlappung + 1\n"
+  },
+  {
+    "name": "KS6 Bild gibt das erste Bild ohne Kopie heraus",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\treturn kopie(z.erstes)\n",
+    "neu": "\t\treturn z.erstes\n"
+  },
+  {
+    "name": "KS7 Hash nur über das erste Pixel je Band",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "f.Write(row[g[i]*4 : g[i+1]*4])",
+    "neu": "f.Write(row[g[i]*4 : min(g[i]*4+4, g[i+1]*4)])"
+  },
+  {
+    "name": "KS8 Haenge hält das Bild des Aufrufers fest",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tn := kopie(bild)\n",
+    "neu": "\tn := kopie(bild)\n\tif r, ok := bild.(*image.RGBA); ok && r.Rect.Min == (image.Point{}) {\n\t\tn = r\n\t}\n"
+  },
+  {
+    "name": "ST16 Zeile passt nur, wenn alle bewegten Bänder passen",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\treturn 2*gleich > alle\n",
+    "neu": "\treturn gleich == alle\n"
+  },
+  {
+    "name": "ST17 Lauf ohne Mindestanteil der Überlappung",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber",
+    "neu": "lauf < MinUeberlappung"
+  },
+  {
+    "name": "ST18 Lauf ohne Mindestlänge",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber",
+    "neu": "lauf*100 < AnteilLauf*ueber"
+  },
+  {
+    "name": "ST19 Lauf zählt alle passenden Zeilen statt der zusammenhängenden",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\t} else {\n\t\t\t\tl = 0\n\t\t\t}\n",
+    "neu": "\t\t\t}\n"
+  },
+  {
+    "name": "ST20 jede Änderung macht ein Band bewegt",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tschwelle := max(1, (len(p)*AnteilBewegt+99)/100)\n",
+    "neu": "\tschwelle := 1\n"
+  },
+  {
+    "name": "ST22 wachsende Fußzeile bleibt im Körper",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif pf > z.fuss {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "ST23 geschrumpfte Fußzeile: Zeilen des letzten Bilds fehlen",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor y := h - z.fuss; e < 0; y, e = y+1, e+1 {",
+    "neu": "\tfor y := h - z.fuss; false; y, e = y+1, e+1 {"
+  },
+  {
+    "name": "ST24 ohne Vermutung zählt die längere Folge statt der wenigeren Fehlzeilen",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\t} else if fehl > bestFehl || fehl == bestFehl && lauf <= bestLauf {",
+    "neu": "\t\t\t} else if lauf <= bestLauf && bestFehl >= 0 {"
   }
 ]
