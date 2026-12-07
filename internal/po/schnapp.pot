@@ -4030,6 +4030,10 @@ msgid "While scrolling, do not move the mouse. Click the badge or press Esc to s
 msgstr ""
 
 #: internal/ui/overlay.go
+msgid "During the countdown, put the pointer over the page, then do not move the mouse. Click the badge or press Esc to stop."
+msgstr ""
+
+#: internal/ui/overlay.go
 msgid "Then scroll the page yourself, slowly. Click the badge or press Esc to stop."
 msgstr ""
 

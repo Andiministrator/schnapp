@@ -31,7 +31,7 @@
     "name": "SCC5 Ablehnung ohne Rückfall",
     "datei": "cmd/schnapp/scroll.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\ts.selbst, s.rueckfall = true, true\n\tcase errors.Is(err, portal.ErrKeinPortal):",
+    "alt": "\t\ts.selbst, s.rueckfall = true, true\n\t\twarteNachDialog() // auch der abgelehnte Dialog blendet aus\n\tcase errors.Is(err, portal.ErrKeinPortal):",
     "neu": "\t\treturn s, exitAbgebrochen, false\n\tcase errors.Is(err, portal.ErrKeinPortal):"
   },
   {
@@ -136,7 +136,7 @@
     "name": "SCC21 kein Hinweis, wenn nichts rollt (F-1619)",
     "datei": "cmd/schnapp/scroll.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif !selbst && erg.Schritte == 0 {",
+    "alt": "\t\tif erg.Schritte == 0 { // nur wenn Schnapp rollt: LaufeSelbst endet nie mit Seitenende",
     "neu": "\t\tif false {"
   },
   {
@@ -150,8 +150,8 @@
     "name": "SCC23 Overlay kennt den Rückfall nicht (F-1619)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif rs.selbst {",
-    "neu": "\t\tif t.SelbstRollen {"
+    "alt": "\t\tcase rs.selbst:",
+    "neu": "\t\tcase t.SelbstRollen:"
   },
   {
     "name": "SCC24 Fernsteuerung erst nach der Bereichswahl (F-1619)",
@@ -159,5 +159,40 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\tif rs, code, ok = an.starteRollen(ctx, t, fehler); !ok {",
     "neu": "\t\tif rs, code, ok = (rollSitzung{zu: func() {}}), 0, true; !ok {"
+  },
+  {
+    "name": "SCC25 Sitzung erst nach dem Ablegen zu (ADR-0073 Punkt 2, Kritik A-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tsitzungZu() // die Fernsteuerung endet mit der Aufnahme",
+    "neu": "\t_ = sitzungZu // die Fernsteuerung endet mit der Aufnahme"
+  },
+  {
+    "name": "SCC26 Sitzung ohne sync1, doppelt geschlossen (Kritik A-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\ts.zu = sync1(s.r.Schliesse)",
+    "neu": "\t\ts.zu = s.r.Schliesse"
+  },
+  {
+    "name": "SCC27 keine Wartezeit nach dem angenommenen Dialog (Kritik A-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\ts.zu = sync1(s.r.Schliesse)\n\t\twarteNachDialog()",
+    "neu": "\t\ts.zu = sync1(s.r.Schliesse)"
+  },
+  {
+    "name": "SCC28 keine Wartezeit nach dem abgelehnten Dialog (Kritik A-2)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\twarteNachDialog() // auch der abgelehnte Dialog blendet aus\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC29 Overlay ohne Countdown-Hinweis (Kritik A-3)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tcase nachWahl:\n",
+    "neu": "\t\tcase false:\n"
   }
 ]

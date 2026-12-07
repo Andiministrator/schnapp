@@ -84,12 +84,13 @@ func starte(t *testing.T, ohne string) *nachbau {
 	alt := verbinde
 	verbinde = func() (*wlwire.Verbindung, error) { return c, nil }
 	fertig := make(chan struct{})
-	// Erst die Lese-Goroutine beenden (Lesefrist sofort, die Verbindung ist dafür nebenläufig sicher), dann schließen:
+	// Erst die Lese-Goroutine beenden (Lese- und Schreibfrist sofort, die Verbindung ist dafür nebenläufig sicher), dann schließen:
 	// Close liest die Liste der empfangenen Deskriptoren, die lauf über NimmFD schreibt (Wettlauf unter -race in der
 	// CI, TestScrollSelbstOption, 07.12.2026).
 	t.Cleanup(func() {
 		verbinde = alt
 		_ = s.SetReadDeadline(time.Now())
+		_ = s.SetWriteDeadline(time.Now()) // auch ein blockiertes Sende löst sich (Kritik A-4)
 		<-fertig
 		s.Close()
 	})

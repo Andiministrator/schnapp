@@ -23,23 +23,28 @@ func TestHinweisZeilen(t *testing.T) {
 		selection.ModusMonitor:      1,
 		selection.ModusScroll:       2,
 		selection.ModusScrollSelbst: 2,
+		// Mit --delay: Zeiger während des Countdowns auf die Seite (ADR-0073 Nachtrag 8, Kritik A-3).
+		selection.ModusScrollVerzoegert: 2,
 	} {
 		z := hinweisZeilen(m)
 		if len(z) != soll {
 			t.Fatalf("Modus %v: %d Zeilen, soll %d: %q", m, len(z), soll, z)
 		}
 		maus := strings.Contains(strings.Join(z, "\n"), "do not move the mouse")
-		if maus != (m == selection.ModusScroll) {
+		if maus != (m == selection.ModusScroll || m == selection.ModusScrollVerzoegert) {
 			t.Errorf("Modus %v: Maus-Hinweis %v", m, maus)
 		}
 	}
-	for _, m := range []selection.Modus{selection.ModusScroll, selection.ModusScrollSelbst} {
+	for _, m := range []selection.Modus{selection.ModusScroll, selection.ModusScrollSelbst, selection.ModusScrollVerzoegert} {
 		if b, s := hinweisZeilen(selection.ModusBereich), hinweisZeilen(m); b[0] != s[0] {
 			t.Errorf("Modus %v ändert die Bedienhilfe: %q gegen %q", m, s[0], b[0])
 		}
 	}
 	if s := hinweisZeilen(selection.ModusScrollSelbst)[1]; !strings.Contains(s, "scroll the page yourself") {
 		t.Errorf("Selbst rollen: %q", s)
+	}
+	if s := hinweisZeilen(selection.ModusScrollVerzoegert)[1]; !strings.Contains(s, "During the countdown, put the pointer over the page") {
+		t.Errorf("Countdown: %q", s)
 	}
 }
 

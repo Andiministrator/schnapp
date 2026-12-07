@@ -1,6 +1,6 @@
 # Scroll-Aufnahme unter Wayland/KWin
 
-Stand 07.12.2026 (Karten #488, #520, #503, ADR-0073). Quellen: `knowledge/sources-visited.md` (Zeilen vom 06.12.2026).
+Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtrag 8). Quellen: `knowledge/sources-visited.md` (Zeilen vom 06.12.2026).
 
 ## Kernaussagen
 
@@ -79,5 +79,7 @@ Stand 07.12.2026 (Karten #488, #520, #503, ADR-0073). Quellen: `knowledge/source
   den Fokus; er kommt kurz zurück, die Plakette nimmt ihn für den ganzen Lauf und gibt ihn am Ende zurück. Was auf
   Fokusverlust reagiert (Menüs, Tooltips), hat also schon bei der Bereichswahl reagiert; die exklusive Tastatur der
   Plakette ändert daran nichts, sie hält Esc bei Schnapp. KWin ehrt `exclusive` auf der Ebene overlay (Esc kam an).
+- Nach der Sitzungs-QA (Fernsteuerung vor der Bereichswahl, Wartezeit nach dem Dialog, Countdown-Hinweis) erneut
+  gefahren, 07.12.2026 abends: a, b, c gleich der Seite bzw. ihrem Anfang (c: 1010 Zeilen nach 3 Schritten).
 - Was die Probe nicht zeigt: echtes Portal (Dialog, Token), echte Programme mit eigenem Verhalten beim Rollen
   (verzögertes Nachladen, feste Kopfzeilen) — das bleibt Echtprobe (F-1619, Karte #519).

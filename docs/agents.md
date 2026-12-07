@@ -29,14 +29,16 @@ and the monitor is captured fresh when it ends. Clicking the badge ends the capt
 offers no layer-shell overlay, and for `--window` and `--screen` with `all`/`pointer`, the countdown is a notification
 before the capture instead; *Cancel* on it also ends with exit code 3. `[capture] delay` does the same for every capture.
 
-`--scroll` (interactive) starts like `--region`, with `--delay` the countdown runs over the chosen area. Schnapp then
-scrolls through the desktop portal for remote control (pointer only; the portal asks once for permission) and captures
-the area after every step until the page ends, a size limit is reached or the user clicks the badge or presses Esc;
-the parts are joined into one image, never with the mouse pointer. If permission is refused, there is no portal, or
-`[capture] scroll-input = manual` is set, the user scrolls themselves, slowly. The result goes where any capture goes
-(`--output`, `--json` with the joined size, or the library). A run that stops early keeps the result so far and says so
-on standard error. If Schnapp fell back to the user scrolling (refused permission, no portal) and nothing was
-scrolled, nothing is captured (exit code 3).
+`--scroll` (interactive) first asks the desktop portal for remote control (pointer only; the dialog comes once, before
+the area is selected), then works like `--region`; with `--delay` the countdown runs over the chosen area, and Schnapp
+then does not move the pointer but scrolls wherever it is. Schnapp captures the area after every step until the page
+ends, a size limit is reached or the user clicks the badge or presses Esc; the parts are joined into one image, never
+with the mouse pointer. If permission is refused, there is no portal, or `[capture] scroll-input = manual` is set, the
+user scrolls themselves, slowly. The result goes where any capture goes (`--output`, `--json` with the joined size, or
+the library). A run that stops early keeps the result so far and says so on standard error. If nothing scrolls, one
+image is captured (exit code 0) with a note on standard error — compare the height in `--json` with the area. If
+Schnapp fell back to the user scrolling (refused permission, no portal) and nothing was scrolled, nothing is captured
+(exit code 3).
 
 Rules:
 

@@ -45,6 +45,7 @@ type scrollWelt struct {
 	bewegt     [][2]float64
 	rasten     []int
 	zu         bool
+	zuZahl     int // Aufrufe von Schliesse (Soll höchstens 1, Kritik A-1)
 	plakette   []sichtbar.Ziel
 	hoehen     []int
 	plaketteZu bool
@@ -129,7 +130,7 @@ func (w *scrollWelt) Bewege(_ context.Context, dx, dy float64) error {
 	w.bewegt = append(w.bewegt, [2]float64{dx, dy})
 	return w.bewegeErr
 }
-func (w *scrollWelt) Schliesse() { w.zu = true }
+func (w *scrollWelt) Schliesse() { w.zu = true; w.zuZahl++ }
 
 // plaketteAttrappe ist die Plakette der Welt (eigener Typ: Close gibt es schon für die Quelle).
 type plaketteAttrappe struct{ w *scrollWelt }
@@ -149,13 +150,17 @@ type scrollLauf struct {
 	klaenge  int
 	rollErr  error
 	selbst   bool // [capture] scroll-input = manual
+	// verzoegert: der Auftrag hat --delay (Overlay-Modus ModusScrollVerzoegert)
+	verzoegert bool
+	// zuBeimAblegen: War die Sitzung beim Ablegen schon zu (ADR-0073 Punkt 2, Kritik A-1)?
+	zuBeimAblegen []bool
+	gewartet      int // Aufrufe von warteNachDialog
 }
 
 func neuerScrollLauf(t *testing.T) *scrollLauf {
 	t.Helper()
-	alt, altRuhe, altDialog := scrollTakt, beruhigen, nachDialog
-	t.Cleanup(func() { scrollTakt, beruhigen, nachDialog = alt, altRuhe, altDialog })
-	nachDialog = 0
+	alt, altRuhe, altWarte := scrollTakt, beruhigen, warteNachDialog
+	t.Cleanup(func() { scrollTakt, beruhigen, warteNachDialog = alt, altRuhe, altWarte })
 	scrollTakt = func() scroll.Takt {
 		tk := scroll.Voreinstellung(stitch.Grenzen{Hoehe: document.MaxSeite, Pixel: document.MaxPixel})
 		tk.Abstand = time.Millisecond
@@ -165,6 +170,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 	}
 	beruhigen = 0
 	l := &scrollLauf{w: neueScrollWelt()}
+	warteNachDialog = func() { l.gewartet++ }
 	// Aufgezogen von oben links nach unten rechts: Der Zeiger steht an der letzten Zeile/Spalte des Bereichs.
 	l.erg = ui.OverlayErgebnis{Monitor: 0, Bereich: sBereich, Zeiger: image.Pt(99, 89), ZeigerBekannt: true}
 	l.an = anschluesse{
@@ -175,7 +181,14 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 			// schon das Overlay „selbst rollen“.
 			rueckfall := l.an.rollen == nil || errors.Is(l.rollErr, portal.ErrAbgebrochen) ||
 				errors.Is(l.rollErr, portal.ErrKeinZeiger) || errors.Is(l.rollErr, portal.ErrKeinPortal)
-			if soll := map[bool]selection.Modus{false: selection.ModusScroll, true: selection.ModusScrollSelbst}[l.selbst || rueckfall]; m != soll {
+			soll := selection.ModusScroll
+			switch {
+			case l.selbst || rueckfall:
+				soll = selection.ModusScrollSelbst
+			case l.verzoegert:
+				soll = selection.ModusScrollVerzoegert
+			}
+			if m != soll {
 				t.Errorf("Overlay-Modus %v, erwartet %v", m, soll)
 			}
 			if beiErgebnis != nil {
@@ -185,6 +198,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 		},
 		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
 			l.abgelegt = append(l.abgelegt, d)
+			l.zuBeimAblegen = append(l.zuBeimAblegen, l.w.zu)
 			return "/ablage/2026-12/lang.png", library.Stand{}, nil
 		},
 		letzterPfad: t.TempDir() + "/last-area.json",
@@ -243,8 +257,12 @@ func TestScrollAufnahme(t *testing.T) {
 			t.Errorf("Aufnahme %d mit Mauszeiger", i+1)
 		}
 	}
-	if l.klaenge != 1 || !l.w.zu {
-		t.Errorf("%d Auslösetöne, Sitzung zu %v", l.klaenge, l.w.zu)
+	if l.klaenge != 1 || !l.w.zu || l.w.zuZahl != 1 || len(l.zuBeimAblegen) != 1 || !l.zuBeimAblegen[0] {
+		t.Errorf("%d Auslösetöne, Sitzung zu %v (%d-mal geschlossen, beim Ablegen zu %v)", l.klaenge, l.w.zu, l.w.zuZahl,
+			l.zuBeimAblegen)
+	}
+	if l.gewartet != 1 {
+		t.Errorf("%d-mal nach dem Dialog gewartet, Soll 1", l.gewartet)
 	}
 	if last := l.w.hoehen[len(l.w.hoehen)-1]; last != sSeite {
 		t.Errorf("Plakette zeigte zuletzt %d", last)

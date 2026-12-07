@@ -39,6 +39,9 @@ const (
 	ebeneTop          = 2
 	pixelJeRadEinheit = 2
 	maxRollSeite      = 20000
+	maxRollBreite     = 4096
+	evBufferRelease   = 0
+	opBufferDestroy   = 0
 )
 
 // rollflaeche hält Verbindung, Seite und Versatz.
@@ -47,6 +50,7 @@ type rollflaeche struct {
 	shm, surf   uint32
 	lsurf, zeig uint32
 	tast        uint32
+	puffer      map[uint32]bool // eigene wl_buffer, bis der Compositor sie freigibt (release → destroy, Kritik A-5)
 	b, h        int
 	seite       *image.NRGBA
 	versatz     int
@@ -98,13 +102,13 @@ func starteRollflaeche(x, y, b, h, seite int, ordner string, aus io.Writer, mu *
 	if ordner == "" {
 		return fmt.Errorf("rollflaeche: $FOTOS fehlt")
 	}
-	if b < 1 || h < 1 || x < 0 || y < 0 || seite < h || seite > maxRollSeite {
+	if b < 1 || b > maxRollBreite || h < 1 || x < 0 || y < 0 || seite < h || seite > maxRollSeite {
 		return fmt.Errorf("rollflaeche: ungültige Fläche %d %d %d %d %d", x, y, b, h, seite)
 	}
 	if err := nurVirtuell(os.Getenv); err != nil {
 		return err
 	}
-	r := &rollflaeche{b: b, h: h, seite: rollSeite(b, seite), aus: aus, mu: mu}
+	r := &rollflaeche{b: b, h: h, seite: rollSeite(b, seite), aus: aus, mu: mu, puffer: map[uint32]bool{}}
 	if err := os.MkdirAll(ordner, 0o700); err != nil {
 		return err
 	}
@@ -231,6 +235,7 @@ func (r *rollflaeche) zeichne() error {
 	}
 	n := func() *wlwire.Nachricht { return new(wlwire.Nachricht) }
 	pool, puffer := r.v.NeueID(), r.v.NeueID()
+	r.puffer[puffer] = true
 	for _, s := range []struct {
 		obj uint32
 		op  uint16
@@ -253,6 +258,10 @@ func (r *rollflaeche) zeichne() error {
 // ereignis rollt bei einem senkrechten Rad-Ereignis über der Fläche und meldet den Tastaturfokus („rollflaeche:
 // tastatur an/weg“, F-1618: nimmt die Plakette der Seite den Fokus?).
 func (r *rollflaeche) ereignis(ev wlwire.Ereignis) error {
+	if r.puffer[ev.Obj] && ev.Op == evBufferRelease { // der Compositor braucht den Puffer nicht mehr
+		delete(r.puffer, ev.Obj)
+		return r.v.Sende(ev.Obj, opBufferDestroy, nil)
+	}
 	if ev.Obj == r.tast {
 		switch ev.Op {
 		case evKeyboardKeymap:

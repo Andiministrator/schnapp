@@ -359,8 +359,11 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		}
 		defer rs.zu()                 // Esc in der Bereichswahl, Fehler: die Sitzung endet
 		modus = selection.ModusScroll // Hinweis „Maus nicht bewegen“ (ADR-0073 Nachtrag 4)
-		if rs.selbst {
+		switch {
+		case rs.selbst:
 			modus = selection.ModusScrollSelbst // Hinweis „selbst rollen, langsam“ (ADR-0073 Punkt 3)
+		case nachWahl:
+			modus = selection.ModusScrollVerzoegert // Zeiger während des Countdowns auf die Seite (Nachtrag 8, A-3)
 		}
 	}
 	monitore, err := an.monitore()

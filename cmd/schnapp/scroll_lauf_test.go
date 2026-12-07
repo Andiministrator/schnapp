@@ -306,6 +306,7 @@ func TestScrollVerzoegerung(t *testing.T) {
 	i18n.Setze(nil)
 	for _, abbruch := range []bool{false, true} {
 		l := neuerScrollLauf(t)
+		l.verzoegert = true
 		var ziele []sichtbar.Ziel
 		var folge []string
 		l.an.warteZiel = func(sek int, z sichtbar.Ziel, _ io.Writer) (bool, func()) {
@@ -353,11 +354,12 @@ func TestScrollSitzungVorDerBereichswahl(t *testing.T) {
 		folge = append(folge, "rollen")
 		return rollen(ctx, w)
 	}
+	warteNachDialog = func() { folge = append(folge, "warten") }
 	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, bei func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
 		folge = append(folge, "overlay")
 		return overlay(b, m, bei)
 	}
-	if code, _, fehler := l.fuehre(); code != exitOK || strings.Join(folge, ",") != "rollen,overlay" {
+	if code, _, fehler := l.fuehre(); code != exitOK || strings.Join(folge, ",") != "rollen,warten,overlay" {
 		t.Fatalf("Code %d, fehler %q, Folge %v", code, fehler, folge)
 	}
 
@@ -365,13 +367,26 @@ func TestScrollSitzungVorDerBereichswahl(t *testing.T) {
 	l.an.overlay = func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
 		return ui.OverlayErgebnis{}, ui.ErrAbgebrochen
 	}
-	if code, _, _ := l.fuehre(); code != exitAbgebrochen || !l.w.zu || len(l.abgelegt) != 0 {
-		t.Errorf("Esc: Code %d, Sitzung zu %v, %d abgelegt", code, l.w.zu, len(l.abgelegt))
+	if code, _, _ := l.fuehre(); code != exitAbgebrochen || !l.w.zu || l.w.zuZahl != 1 || len(l.abgelegt) != 0 {
+		t.Errorf("Esc: Code %d, Sitzung zu %v (%d-mal), %d abgelegt", code, l.w.zu, l.w.zuZahl, len(l.abgelegt))
+	}
+
+	// Kritik A-2: Auch nach einer Ablehnung blendet der Dialog aus — gewartet wird; ohne Portal (kein Dialog) nicht.
+	for _, f := range []struct {
+		err    error
+		warten int
+	}{{portal.ErrAbgebrochen, 1}, {portal.ErrKeinZeiger, 1}, {portal.ErrKeinPortal, 0}} {
+		l = neuerScrollLauf(t)
+		l.rollErr = f.err
+		l.w.nutzer = 30
+		if l.fuehre(); l.gewartet != f.warten {
+			t.Errorf("%v: %d-mal gewartet, Soll %d", f.err, l.gewartet, f.warten)
+		}
 	}
 }
 
 // F-1619: Rollt nichts (der Zeiger stand nicht über dem Inhalt, oder die Seite ist zu Ende), sagt Schnapp es; das eine
-// Bild wird abgelegt. Rollt der Nutzer selbst, gibt es den Hinweis nicht (dort endet der Lauf ohne Schritt anders).
+// Bild wird abgelegt. (Rollt der Nutzer selbst, endet LaufeSelbst nie mit Seitenende; dort gilt Nachtrag 6 Punkt 5.)
 func TestScrollHinweisNichtsGerollt(t *testing.T) {
 	i18n.Setze(nil)
 	l := neuerScrollLauf(t)
@@ -382,10 +397,5 @@ func TestScrollHinweisNichtsGerollt(t *testing.T) {
 	if want := "The content did not scroll, so only one image was captured. Is the area over a scrollable page?\n"; code != exitOK ||
 		fehler != want || len(l.abgelegt) != 1 || l.abgelegt[0].Original().Bounds().Dy() != sBereich.Dy() {
 		t.Errorf("Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
-	}
-	l = neuerScrollLauf(t)
-	l.selbst = true
-	if _, _, fehler := l.fuehre(); fehler != "" {
-		t.Errorf("selbst: fehler %q", fehler)
 	}
 }

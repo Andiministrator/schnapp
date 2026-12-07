@@ -72,6 +72,9 @@ func lauf(args []string, aus, fehler io.Writer) int {
 	}
 	defer e.Close()
 	fmt.Fprintf(aus, "fake_input Version %d verbunden, %d Befehle\n", e.Version, len(befehle))
+	// Empfänger und Rollfläche melden aus eigenen Goroutinen ins selbe Protokoll: eine Sperre je Schreibvorgang
+	// (Kritik A-5).
+	aus = &gesperrt{w: aus}
 	a := &abspieler{e: e, fotos: os.Getenv("FOTOS"), aus: aus, abbruch: make(chan struct{})}
 	halt := a.signalwache(os.Exit, fehler)
 	defer halt()
@@ -185,10 +188,23 @@ type eingeber interface {
 	Fassung() uint32
 }
 
+// gesperrt schützt einen Writer, in den mehrere Goroutinen schreiben (je Write ein ganzer Fprintf).
+type gesperrt struct {
+	mu sync.Mutex
+	w  io.Writer
+}
+
+func (g *gesperrt) Write(b []byte) (int, error) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.w.Write(b)
+}
+
 type abspieler struct {
-	e     eingeber
-	fotos string
-	aus   io.Writer
+	meldeMu sync.Mutex // gemeinsame Sperre der Meldungen von Empfänger und Rollfläche
+	e       eingeber
+	fotos   string
+	aus     io.Writer
 
 	// Signalwache (F-618): mu schützt die Eingabe, abbruch (nil = nie) unterbricht „warte“.
 	mu            sync.Mutex
@@ -250,9 +266,9 @@ func (a *abspieler) fuehreAus(b *Befehl) error {
 	case "foto":
 		return a.foto(b.Rest, b.Extra)
 	case "empfaenger":
-		return starteEmpfaenger(z[0], z[1], z[2], z[3], a.fotos, a.aus, new(sync.Mutex))
+		return starteEmpfaenger(z[0], z[1], z[2], z[3], a.fotos, a.aus, &a.meldeMu)
 	case "rollflaeche":
-		return starteRollflaeche(z[0], z[1], z[2], z[3], z[4], a.fotos, a.aus, new(sync.Mutex))
+		return starteRollflaeche(z[0], z[1], z[2], z[3], z[4], a.fotos, a.aus, &a.meldeMu)
 	default:
 		return fmt.Errorf("Befehl %q nicht umgesetzt", b.Art)
 	}

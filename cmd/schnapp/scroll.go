@@ -99,9 +99,13 @@ type rollSitzung struct {
 	zu                func()
 }
 
-// nachDialog ist die Wartezeit nach dem Start der Fernsteuerung, bevor die Monitore aufgenommen werden: Der
-// Freigabedialog des Portals blendet aus und stünde sonst im eingefrorenen Bild.
+// nachDialog ist die Wartezeit nach dem Start der Fernsteuerung (angenommen oder abgelehnt), bevor die Monitore
+// aufgenommen werden: Der Freigabedialog des Portals blendet aus und stünde sonst im eingefrorenen Bild. Gewartet wird
+// auch, wenn ein gespeichertes Token den Dialog erspart (300 ms gegen die Sekunden des Rollens; Kritik A-2).
 var nachDialog = 300 * time.Millisecond
+
+// warteNachDialog wartet nachDialog (Naht für Tests: wann gewartet wird).
+var warteNachDialog = func() { time.Sleep(nachDialog) }
 
 // starteRollen wählt den Weg zum Rollen, bevor der Bereich gewählt wird (ADR-0073 Punkt 3, Nachtrag 6 und 8): So
 // kommt der Freigabedialog vor der Bereichswahl, und der Zeiger steht beim Loslassen dort, von wo Bewege rechnet
@@ -120,6 +124,7 @@ func (an anschluesse) starteRollen(ctx context.Context, t Auftrag, fehler io.Wri
 	case errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, portal.ErrKeinZeiger):
 		fmt.Fprintln(fehler, i18n.T("Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."))
 		s.selbst, s.rueckfall = true, true
+		warteNachDialog() // auch der abgelehnte Dialog blendet aus
 	case errors.Is(err, portal.ErrKeinPortal):
 		fmt.Fprintln(fehler, i18n.T("Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."))
 		s.selbst, s.rueckfall = true, true
@@ -132,7 +137,7 @@ func (an anschluesse) starteRollen(ctx context.Context, t Auftrag, fehler io.Wri
 		return s, exitFehler, false
 	default:
 		s.zu = sync1(s.r.Schliesse)
-		time.Sleep(nachDialog)
+		warteNachDialog()
 	}
 	return s, 0, true
 }
@@ -210,7 +215,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	}
 	switch erg.Ende {
 	case scroll.Seitenende:
-		if !selbst && erg.Schritte == 0 {
+		if erg.Schritte == 0 { // nur wenn Schnapp rollt: LaufeSelbst endet nie mit Seitenende
 			// Nichts bewegte sich: Der Zeiger stand nicht über dem Inhalt, oder die Seite ist schon am Ende (F-1619).
 			fmt.Fprintln(fehler, i18n.T("The content did not scroll, so only one image was captured. Is the area over a scrollable page?"))
 		}

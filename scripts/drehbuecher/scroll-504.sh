@@ -11,7 +11,7 @@
 #   a) Schnapp rollt (SCHNAPP_PROBE_ROLLEN=fake_input statt Portal) bis zum Seitenende: Ergebnis gleich der Seite.
 #   b) Kein Portal im virtuellen KWin: Rückfall, der Nutzer rollt selbst (Radereignisse der Fernbedienung, 90 Zeilen
 #      alle 400 ms) bis zum Seitenende: Ergebnis gleich der Seite.
-#   c) Schnapp rollt, nach 2 s Esc: Die Plakette hat die Tastatur (F-1618), der Lauf endet mit dem Bisherigen
+#   c) Schnapp rollt, nach 3 s Esc: Die Plakette hat die Tastatur (F-1618), der Lauf endet mit dem Bisherigen
 #      (Exit 0, Höhe zwischen 800 und 4000, die oberen Zeilen gleich der Seite).
 # Die Fläche bekommt per Klick den Tastaturfokus und meldet ihn („tastatur an/weg“): so zeigt a, ob die Plakette ihn
 # der Seite während des Laufs nimmt (F-1618).
@@ -39,6 +39,8 @@ flaeche() {
 	FOTOS="$fotos" "$probe/fernbedienung" "$fotos/flaeche-$1.txt" > "$fotos/flaeche-$1-ausgabe.txt" 2>&1 &
 	fb=$!
 	sleep 2
+	# Lebt die Fernbedienung nicht mehr (Fläche nicht aufgestellt), wären alle Befunde danach irreführend.
+	kill -0 "$fb" 2> /dev/null || { echo "FEHLER: Fernbedienung für Fläche $1 beendet, siehe $fotos/flaeche-$1-ausgabe.txt"; exit 1; }
 }
 flaeche_weg() {
 	kill -TERM "$fb" 2> /dev/null
@@ -99,8 +101,10 @@ grep -E 'Scroll-Aufnahme' "$fotos/c-fehler.txt"
 flaeche_weg
 "$probe/bildvergleich" "$fotos/c.png" "$fotos/rollflaeche-seite.png" > "$fotos/c-vergleich.txt" 2>&1
 cat "$fotos/c-vergleich.txt"
-if [ "$code" = 0 ] && grep -q 'Ende 1 ' "$fotos/c-fehler.txt" && grep -q 'abweichend im gemeinsamen Teil: 0 Pixel' "$fotos/c-vergleich.txt" &&
-	! grep -q 'Größe 600x4000' "$fotos/c-vergleich.txt"; then
+# Höhe echt zwischen 800 (ein Bild) und 4000 (ganze Seite): Esc kam mitten im Lauf.
+hoehe_c="$(sed -n 's/^Größe 600x\([0-9]*\),.*/\1/p' "$fotos/c-vergleich.txt")"
+if [ "$code" = 0 ] && [ -n "$hoehe_c" ] && [ "$hoehe_c" -gt 800 ] && [ "$hoehe_c" -lt 4000 ] &&
+	grep -q 'abweichend im gemeinsamen Teil: 0 Pixel' "$fotos/c-vergleich.txt"; then
 	echo "OK c: Esc beendet, Anfang der Seite abgelegt"
 else
 	echo "BEFUND c: Esc beendet den Lauf nicht wie erwartet"

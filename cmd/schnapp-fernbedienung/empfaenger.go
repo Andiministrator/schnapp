@@ -64,7 +64,7 @@ type empfaenger struct {
 	geraet uint32
 	ordner string
 	aus    io.Writer
-	mu     *sync.Mutex // Protokoll des Abspielers
+	mu     *sync.Mutex // gemeinsame Sperre der Meldungen (abspieler.meldeMu)
 
 	offers  map[uint32][]string
 	aktuell uint32

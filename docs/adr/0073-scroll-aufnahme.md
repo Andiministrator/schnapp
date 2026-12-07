@@ -251,11 +251,12 @@ hervorgehobene Listeneinträge, Folgen aus mehreren Schritten). Die Zahlen gelte
 1. **Bandfehler (F-1626):** Über weniger Bandfehler (Nachtrag 5 Punkt 2) gewinnt ein Versatz aus Leerraum mit
    Fehlzeilen nicht mehr gegen einen fehlerfreien laufenden Besten; er fällt zu Leerraum, Vermutung und Wertung durch.
    Ein Versatz mit Inhalt oder ohne Fehlzeilen gewinnt wie vorher. Gegen die Fassung davor je 3 × 20 000 Paare und
-   Folgen: 6 Gewinne, 1 Rückschritt (Gegen-Generator), Folgen +1. Verworfen: der Schutz auch gegen Inhalt (Listen mit
-   hervorgehobenem Eintrag unter dem Zeiger: 24 Rückschritte, Verify #522 V-1), ohne „mit Fehlzeilen“ (8 Rückschritte),
-   Vergleich über eine Fehlquote mit 5 Prozentpunkten Spielraum (2 statt 10 Gewinne), über absolute Fehlzeilen oder
-   nur außerhalb des Zeigerbands (Rückschritte beim Hover, der über das Band ragt), Schutz in beiden Richtungen (ohne
-   Wirkung). Grenze: Liegt die Vermutung über dem wahren Versatz und trägt die kurze Überlappung Inhalt, gewinnt der
+   Folgen: 6 Gewinne, 1 Rückschritt (Gegen-Generator), Folgen +1. Verworfen, je gegen die Fassung davor: der Schutz
+   auch gegen Inhalt (Listen mit hervorgehobenem Eintrag unter dem Zeiger: 24 Rückschritte je 3 × 6000 Paare im
+   Gegen-Generator, Verify #522 V-1), ohne „mit Fehlzeilen“ (8 Rückschritte je 3 × 20 000 im Generator des Verify #520),
+   Vergleich über eine Fehlquote mit 5 Prozentpunkten Spielraum (dort 2 statt 10 Gewinne je 5 × 20 000), über absolute
+   Fehlzeilen oder nur außerhalb des Zeigerbands (Rückschritte beim Hover, der über das Band ragt), Schutz in beiden
+   Richtungen (ohne Wirkung). Grenze: Liegt die Vermutung über dem wahren Versatz und trägt die kurze Überlappung Inhalt, gewinnt der
    kurze weiter über die Vermutung, wie vorher (Verify #522 V-2, F-1632).
 2. **Zeigerband (F-1625):** bleibt bei jedem Lauf mit bekanntem Zeiger. Die Zeilen nur in einem zweiten Durchgang
    auszublenden (wenn ohne sie kein Versatz passt), verlor in Folgen 67 Fälle und gewann 40 je 6000, im Generator des
@@ -268,12 +269,16 @@ Entschieden von Claude (Andi: „arbeite selbstständig“), nach der Sitzungs-Q
 
 1. **Reihenfolge:** Die Portal-Sitzung startet vor der Aufnahme der Monitore für die Bereichswahl
    (`starteRollen` in `cmd/schnapp/scroll.go`, aufgerufen in `aufnehmen`). Der Freigabedialog kommt damit vor der
-   Wahl; der Zeiger steht beim Loslassen dort, von wo `Bewege` rechnet. Nach dem Start wartet Schnapp 300 ms
-   (`nachDialog`), damit der ausblendende Dialog nicht im eingefrorenen Bild steht. Esc in der Bereichswahl und jeder
-   Fehler danach schließen die Sitzung. Der Weg zum Rollen steht so vor dem Overlay fest: Nach einer Ablehnung oder
-   ohne Portal zeigt schon das Overlay „selbst rollen“ (ersetzt den letzten Satz von Nachtrag 6 Punkt 5).
+   Wahl; der Zeiger steht beim Loslassen dort, von wo `Bewege` rechnet. Nach dem Start und nach einer Ablehnung wartet
+   Schnapp 300 ms (`nachDialog`), damit der ausblendende Dialog nicht im eingefrorenen Bild steht — auch wenn ein
+   gespeichertes Token den Dialog erspart (300 ms gegen die Sekunden des Rollens; Sitzungs-QA, Kritik A-2). Esc in der
+   Bereichswahl und jeder Fehler danach schließen die Sitzung. Der Weg zum Rollen steht so vor dem Overlay fest: Nach
+   einer Ablehnung oder ohne Portal zeigt schon das Overlay „selbst rollen“ (ersetzt Nachtrag 6 Punkt 2 Satz 2 und den
+   letzten Satz von Punkt 5).
 2. **Countdown:** Mit `--delay` gilt der Loslass-Punkt nach dem Countdown nicht mehr als Ort des Zeigers
-   (`ZeigerBekannt` false): Schnapp bewegt den Zeiger nicht und rollt, wo er steht, ohne Zeigerband.
+   (`ZeigerBekannt` false): Schnapp bewegt den Zeiger nicht und rollt, wo er steht, ohne Zeigerband. Das Overlay sagt es
+   dann (`selection.ModusScrollVerzoegert`: „During the countdown, put the pointer over the page, then do not move the
+   mouse.“), sonst bliebe der Zeiger am Loslass-Punkt, einer Ecke des Bereichs (Kritik A-3).
 3. **Hinweis:** Endet der Lauf schon beim ersten Schritt am Seitenende (nichts bewegte sich), sagt Schnapp es („The
    content did not scroll, so only one image was captured. Is the area over a scrollable page?“) und legt das eine
    Bild ab. Rollt der Nutzer selbst, gilt Nachtrag 6 Punkt 5.

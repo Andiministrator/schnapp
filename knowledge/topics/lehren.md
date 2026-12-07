@@ -14,7 +14,9 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
   manchmal (drei rote Läufe am 07.12.). Lesefrist sofort setzen, auf das Ende warten, dann schließen.
 - **Eine neue Regel aus Varianten, nicht aus der ersten Idee.** Für F-1626 waren vier Fassungen netto schlechter
   (absolute Fehlzeilen, Fehlzeilen außerhalb des Zeigerbands, Fehlquote mit Spielraum, nur Quote), die einfachste
-  („gegen einen fehlerfreien gewinnt über die Bänder nur ein fehlerfreier“) war die beste. Die Mutanten der Gruppe
+  („gegen einen fehlerfreien gewinnt über die Bänder nur ein fehlerfreier“) schien die beste, bis der Gegen-Generator
+  des Verify #522 bei Listen mit hervorgehobenem Eintrag 24 Rückschritte zeigte; geblieben ist der Schutz nur gegen
+  Leerraum mit Fehlzeilen (ADR-0073 Nachtrag 7). Die Mutanten der Gruppe
   haben dabei geholfen: Ein überlebender Mutant zeigte eine überflüssige Bedingung (`f1 <= f2` neben `f2 > 0`), ein
   anderer, dass der Spielraum schadete (ohne ihn +4). Feste Testfälle liefert der Generator im Testpaket selbst
   (Zufallsquelle je Fall), gesucht mit einem Programm, das Arbeitsfassung und Mutant auf denselben Fällen vergleicht.

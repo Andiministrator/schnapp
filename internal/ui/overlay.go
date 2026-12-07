@@ -467,6 +467,11 @@ func hinweisZeilen(m selection.Modus) []string {
 			i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"),
 			i18n.T("While scrolling, do not move the mouse. Click the badge or press Esc to stop."),
 		}
+	case selection.ModusScrollVerzoegert:
+		return []string{
+			i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"),
+			i18n.T("During the countdown, put the pointer over the page, then do not move the mouse. Click the badge or press Esc to stop."),
+		}
 	case selection.ModusScrollSelbst:
 		return []string{
 			i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"),

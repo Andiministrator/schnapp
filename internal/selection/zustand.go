@@ -22,6 +22,9 @@ const (
 	// ModusScrollSelbst: wie ModusScroll, aber der Nutzer rollt selbst (`[capture] scroll-input = manual`, ADR-0073
 	// Punkt 3); der Hinweis sagt, langsam zu rollen.
 	ModusScrollSelbst
+	// ModusScrollVerzoegert: wie ModusScroll mit Countdown (`--delay`): Schnapp bewegt den Zeiger danach nicht, gerollt
+	// wird, wo er steht (ADR-0073 Nachtrag 8 Punkt 2, Kritik A-3).
+	ModusScrollVerzoegert
 )
 
 // KlickSchwelle: Bewegt sich der Zeiger zwischen Drücken und Loslassen um weniger Fensterpixel, gilt es als Klick.
