@@ -25,9 +25,11 @@ zweig=origin/main
 git -C "$wurzel" rev-parse --verify --quiet "$zweig" >/dev/null || zweig=main
 git -C "$wurzel" merge-base --is-ancestor HEAD "$zweig" || fehler "$tag liegt nicht auf $zweig"
 [ -s "$wurzel/docs/releases/$tag.md" ] || fehler "Notizen fehlen: docs/releases/$tag.md"
-ist="$("$wurzel/packaging/version.sh")"
+ist="$("$wurzel/packaging/version.sh")" || fehler "packaging/version.sh scheitert"
 [ "$ist" = "$v" ] || fehler "version.sh nennt $ist, nicht $v (steht der Tag auf diesem Commit?)"
-# Feste Zeichenketten (grep -F), damit die Punkte der Version keine Joker sind (Verify S16 V-2).
-grep -qF "basis = \"$v\";" "$wurzel/flake.nix" && grep -qF "freigabe = true;" "$wurzel/flake.nix" \
+# Ganze Zeile, ohne Einrückung, als feste Zeichenkette verglichen: Punkte der Version sind keine Joker (Verify S16 V-2),
+# und ein Kommentar mit demselben Text zählt nicht (Verify S16 N-3).
+zeile() { awk -v s="$1" '{ $1 = $1 } $0 == s { f = 1 } END { exit !f }' "$wurzel/flake.nix"; }
+zeile "basis = \"$v\";" && zeile "freigabe = true;" \
 	|| fehler "flake.nix nicht auf $v mit freigabe = true (Freigabe-Commit, ADR-0070 Punkt 4)"
 echo "Freigabe $tag in Ordnung"

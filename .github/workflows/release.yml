@@ -97,7 +97,8 @@ jobs:
       # Im Probelauf die Abfrage aus veroeffentlichen lesend fahren (gleiche Zeile, nur Lesen), damit sie vor dem Tag
       # einmal gelaufen ist (Verify S16 V-2). Der Job hat nur contents: read.
       - name: Abfrage vorhandener Releases proben
-        if: env.TAG == ''
+        # Bedingung über ref_type, nicht env.TAG: ein env des Schritts gälte schon in seinem if (Verify S16 N-1).
+        if: github.ref_type != 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
