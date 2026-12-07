@@ -23,6 +23,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/scroll"
+	"github.com/Andiministrator/schnapp/internal/selection"
 	"github.com/Andiministrator/schnapp/internal/stitch"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
@@ -104,7 +105,8 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 		fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
 		return exitFehler, nil
 	}
-	defer r.Schliesse()
+	sitzungZu := sync1(r.Schliesse)
+	defer sitzungZu()
 
 	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
 	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger.
@@ -137,7 +139,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 		if err != nil {
 			return nil, err
 		}
-		if b.Pixel.Bounds().Size() != groesse || b.Skala != skala {
+		if b.Pixel.Bounds().Size() != groesse || !(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala) {
 			return nil, errMonitorGeaendert
 		}
 		return b.Pixel.SubImage(e.Bereich), nil
@@ -149,6 +151,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	}
 	erg := scroll.Laufe(ctx, erstes, nimm, r, anzeige, scrollTakt())
 	plaketteZu()
+	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
 	diagnose(fehler, "Scroll-Aufnahme: Ende %d nach %d Schritten, Höhe %d, Fehler %v", erg.Ende, erg.Schritte,
 		erg.Bild.Rect.Dy(), erg.Fehler)
 	switch erg.Ende {

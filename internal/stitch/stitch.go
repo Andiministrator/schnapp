@@ -10,7 +10,7 @@
 // Eine Zeile passt, wenn die Mehrheit der bewegten Bänder übereinstimmt (Rollbalken, einzelne geänderte Pixel). Der
 // Versatz ist der mit der längsten zusammenhängenden Übereinstimmung (mindestens MinUeberlappung Zeilen und
 // mindestens AnteilLauf Prozent der Überlappung; ein später erscheinender Kopf oder eine wechselnde Fußzeile stören so
-// nicht). Unter den passenden Versätzen gilt der mit den wenigsten Fehlzeilen, mit Vermutung der ihr nächste.
+// nicht). Unter den passenden Versätzen gilt der mit den wenigsten Fehlzeilen, bei gleicher Güte der Vermutung nächste.
 // Angehängt werden nur die neuen Zeilen. Gerollt wird
 // nur senkrecht und nur nach unten.
 package stitch
@@ -42,7 +42,8 @@ const AnteilBewegt = 5
 var (
 	// ErrGroesse: Das Bild hat eine andere Größe als das erste.
 	ErrGroesse = errors.New("stitch: frame size differs from the first frame")
-	// ErrKeineUeberlappung: Kein Versatz lässt mindestens MinUeberlappung Zeilen übereinstimmen.
+	// ErrKeineUeberlappung: Bei keinem Versatz stimmen mindestens MinUeberlappung Zeilen am Stück und AnteilLauf
+	// Prozent der Überlappung überein.
 	ErrKeineUeberlappung = errors.New("stitch: no overlap with the previous frame")
 	// ErrZuGross: Das Ergebnis würde die Grenzen überschreiten; das bisherige Bild bleibt.
 	ErrZuGross = errors.New("stitch: result would exceed the size limit")
@@ -99,8 +100,8 @@ func (z *Zusammensetzer) Hoehe() int {
 }
 
 // Haenge hängt das nächste Bild an. erwartet ist die vermutete Rollweite in Pixeln (0 = unbekannt); passen mehrere
-// Versätze (sich wiederholender Inhalt, Leerraum), gilt der ihr nächste, ohne Vermutung der mit den wenigsten
-// Fehlzeilen (bei Gleichstand der kleinste). Bei einem Fehler bleibt das bisherige Ergebnis unverändert.
+// Versätze gleich gut (sich wiederholender Inhalt, Leerraum), gilt der ihr nächste; zuerst zählen aber die
+// wenigsten Fehlzeilen (siehe versatz). Bei einem Fehler bleibt das bisherige Ergebnis unverändert.
 func (z *Zusammensetzer) Haenge(bild image.Image, erwartet int) (Schritt, error) {
 	n := kopie(bild)
 	if n.Rect.Dx() != z.breite || n.Rect.Dy() != z.hoehe {
@@ -145,7 +146,9 @@ func (z *Zusammensetzer) Haenge(bild image.Image, erwartet int) (Schritt, error)
 	// Zeilen bis zu dessen Anfang aus dem letzten Bild (die Fußzeile ist geschrumpft); dann die neuen Zeilen bis zur
 	// Fußzeile dieses Paars.
 	e := h - z.fuss - d
-	for y := h - z.fuss; e < 0; y, e = y+1, e+1 {
+	// Bis zum Kopf dieses Paars (und höchstens bis zu seiner Fußzeile) aus dem letzten Bild: Im neuen Bild stünde
+	// dort der feste Kopf, nicht der Inhalt (Kritik K-B1).
+	for y := h - z.fuss; e < min(pk, h-pf); y, e = y+1, e+1 {
 		z.koerper = append(z.koerper, zeile(z.letztes, y))
 	}
 	for ; e < h-pf; e++ {
@@ -284,40 +287,66 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
 
 // versatz sucht d in 1..(unten-oben-MinUeberlappung): n[oben+i] gegen p[oben+i+d] über die Überlappung. Ein Versatz
 // passt, wenn die längste zusammenhängende Folge passender Zeilen mindestens MinUeberlappung Zeilen und AnteilLauf
-// Prozent der Überlappung lang ist. Unter den passenden gilt mit Vermutung der ihr nächste, sonst der mit den wenigsten
-// Fehlzeilen (Überlappung ohne die längste Folge): Leerraum passt bei vielen Versätzen über lange Strecken, aber nur
-// beim richtigen ohne Bruch. Gleichstand: weniger Fehlzeilen, dann die längere Folge, dann der kleinere Versatz.
+// Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (Fehlzeilen relativ zur
+// Überlappung, bis AnteilFehlGleich gleich gut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
+// Bruch), bei gleicher Güte die Vermutung (die ihr nächste; am Seitenende rollt der letzte Schritt weniger als vermutet,
+// Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz.
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int) (int, bool) {
 	h := unten - oben
-	best, bestLauf, bestFehl := 0, 0, 0
+	best, bestLauf, bestFehl, bestWert := 0, 0, 0, 0
 	for d := 1; d <= h-MinUeberlappung; d++ {
 		ueber := h - d
-		lauf, l := 0, 0
+		lauf, l, falsch := 0, 0, 0
 		for i := 0; i < ueber; i++ {
 			if passt(&n[oben+i], &p[oben+i+d], &bewegt) {
 				l++
 				lauf = max(lauf, l)
 			} else {
 				l = 0
+				falsch++
 			}
 		}
 		if lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber {
 			continue
 		}
-		fehl := ueber - lauf
+		fehl := guete(falsch, ueber)
+		// Wertung bei gleicher Güte: lange Folge, jede Fehlzeile kostet zehn — eine kurze Überlappung aus Leerraum
+		// verliert gegen den wahren Versatz mit einer gestörten Zeile (K-B6), ein knapp daneben liegender Versatz mit
+		// Fehlzeilen gegen den fehlerfreien (K-B1).
+		wert := lauf - 10*falsch
 		if bestLauf > 0 {
-			if erwartet > 0 && abs(d-erwartet) != abs(best-erwartet) {
+			switch {
+			case fehl != bestFehl:
+				if fehl > bestFehl {
+					continue
+				}
+			case erwartet > 0 && abs(d-erwartet) != abs(best-erwartet):
 				if abs(d-erwartet) > abs(best-erwartet) {
 					continue
 				}
-			} else if fehl > bestFehl || fehl == bestFehl && lauf <= bestLauf {
+			case wert <= bestWert:
 				continue
 			}
 		}
-		best, bestLauf, bestFehl = d, lauf, fehl
+		best, bestLauf, bestFehl, bestWert = d, lauf, fehl, wert
 	}
 	return best, bestLauf > 0
 }
+
+// guete ordnet einen Versatz nach seinen Fehlzeilen (nicht passenden Zeilen der Überlappung), relativ zu ihr:
+// bis AnteilFehlGleich Prozent gelten als gleich gut (Stufe 0) — sonst gewänne eine kurze Überlappung, die zufällig
+// Leerraum auf Leerraum trifft, gegen den wahren Versatz mit einer gestörten Zeile (Kritik K-B6). Darüber zählt jedes
+// weitere Prozent als eigene Stufe.
+func guete(fehl, ueber int) int {
+	p := fehl * 100 / ueber
+	if p <= AnteilFehlGleich {
+		return 0
+	}
+	return p
+}
+
+// AnteilFehlGleich: Fehlzeilen bis zu diesem Anteil (Prozent der Überlappung) gelten als gleich gut.
+const AnteilFehlGleich = 5
 
 func abs(x int) int {
 	if x < 0 {

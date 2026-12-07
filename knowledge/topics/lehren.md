@@ -19,6 +19,12 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12.: Pakete einreichen, Toleranz
   nicht die Gegenproben der Kritik.
 - **Ein überlebender Mutant kann reine Buchführung zeigen.** Das Schrumpfen des Kopfs verschob Zeilen nur zwischen
   Kopf und Körper desselben ersten Bilds — dasselbe Bild. Code entfernt statt einen Test zu erfinden.
+- **Sitzungs-QA 07.12. (Kritik A/B, Fable):** Die Vermutung darf nur zwischen gleich guten Versätzen entscheiden —
+  am Seitenende rollt der letzte Schritt weniger als vermutet (K-B4). „Fehlzeilen“ heißt abweichende Zeilen, nicht
+  „alles außerhalb der längsten Folge“ (eine gestörte Zeile kostete sonst die halbe Überlappung). Jedes Skript, das in
+  einem fremden Repo Commits vorbereitet (AUR, nixpkgs-Fork), stellt dort die noreply-Identität ein (K-A1). „make srpm“
+  läuft auf der Fedora-Fassung des Builders, nicht des Ziels (K-A2). Den Trockenlauf aller Mutantengruppen vor dem Push
+  wieder vergessen (CI rot nach b88f4728) — er gehört in jeden Commit, der fremden Code verschiebt.
 - **Eine Invariante statt Fallunterscheidungen:** „Der Körper endet bei Zeile hoehe−fuss des letzten Bilds“ erledigt
   wachsende, schrumpfende und neu erscheinende Fußzeilen mit drei kurzen Schritten.
 

@@ -31,8 +31,8 @@
     "name": "ST6 Vermutung wird nicht beachtet",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\t\tif erwartet > 0 && abs(d-erwartet) != abs(best-erwartet) {",
-    "neu": "\t\t\tif false {"
+    "alt": "\t\t\tcase erwartet > 0 && abs(d-erwartet) != abs(best-erwartet):",
+    "neu": "\t\t\tcase false:"
   },
   {
     "name": "ST7 Grenze Höhe fehlt",
@@ -143,8 +143,8 @@
     "name": "ST19 Lauf zählt alle passenden Zeilen statt der zusammenhängenden",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\t\t} else {\n\t\t\t\tl = 0\n\t\t\t}\n",
-    "neu": "\t\t\t}\n"
+    "alt": "\t\t\t\tl = 0\n\t\t\t\tfalsch++\n",
+    "neu": "\t\t\t\tfalsch++\n"
   },
   {
     "name": "ST20 jede Änderung macht ein Band bewegt",
@@ -164,14 +164,42 @@
     "name": "ST23 geschrumpfte Fußzeile: Zeilen des letzten Bilds fehlen",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\tfor y := h - z.fuss; e < 0; y, e = y+1, e+1 {",
+    "alt": "\tfor y := h - z.fuss; e < min(pk, h-pf); y, e = y+1, e+1 {",
     "neu": "\tfor y := h - z.fuss; false; y, e = y+1, e+1 {"
   },
   {
-    "name": "ST24 ohne Vermutung zählt die längere Folge statt der wenigeren Fehlzeilen",
+    "name": "ST24 Güte zählt nicht vor der Vermutung (Kritik K-B4)",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\t\t\t} else if fehl > bestFehl || fehl == bestFehl && lauf <= bestLauf {",
-    "neu": "\t\t\t} else if lauf <= bestLauf && bestFehl >= 0 {"
+    "alt": "\t\t\tcase fehl != bestFehl:\n\t\t\t\tif fehl > bestFehl {\n\t\t\t\t\tcontinue\n\t\t\t\t}\n",
+    "neu": "\t\t\tcase fehl != bestFehl && false:\n\t\t\t\tif fehl > bestFehl {\n\t\t\t\t\tcontinue\n\t\t\t\t}\n"
+  },
+  {
+    "name": "ST25 Kopf des Paars beim Schrumpfen der Fußzeile übersehen (Kritik K-B1)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tfor y := h - z.fuss; e < min(pk, h-pf); y, e = y+1, e+1 {",
+    "neu": "\tfor y := h - z.fuss; e < 0; y, e = y+1, e+1 {"
+  },
+  {
+    "name": "ST26 Fehlzeilen absolut statt relativ gleich gut (Kritik K-B6)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif p <= AnteilFehlGleich {",
+    "neu": "\tif fehl == 0 {"
+  },
+  {
+    "name": "ST27 Wertung ohne Fehlzeilen (Kritik K-B1)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\twert := lauf - 10*falsch",
+    "neu": "\t\twert := lauf"
+  },
+  {
+    "name": "ST28 Wertung nur nach Fehlzeilen (Kritik K-B6)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\twert := lauf - 10*falsch",
+    "neu": "\t\twert := -falsch"
   }
 ]

@@ -116,9 +116,10 @@ func TestBisZumSeitenende(t *testing.T) {
 	if w.stufen[0] != 1 {
 		t.Errorf("erster Schritt %d Rasten", w.stufen[0])
 	}
-	// Nach dem ersten Schritt (12 px) regelt der Takt auf die halbe Höhe: 100 px = 8 Rasten.
-	if len(w.stufen) < 3 || w.stufen[1] != 8 || w.stufen[2] != 8 {
-		t.Errorf("Rasten %v, erwartet 1, 8, 8, …", w.stufen)
+	// Nach dem ersten Schritt (12 px) regelt der Takt auf die halbe Höhe (100 px = 8 Rasten), je Schritt höchstens
+	// doppelt so viele Rasten: 1, 2, 4, 8, 8.
+	if len(w.stufen) < 5 || w.stufen[1] != 2 || w.stufen[2] != 4 || w.stufen[3] != 8 || w.stufen[4] != 8 {
+		t.Errorf("Rasten %v, erwartet 1, 2, 4, 8, 8, …", w.stufen)
 	}
 	if last := w.hoehen[len(w.hoehen)-1]; last != 2000 || w.hoehen[0] != fenster {
 		t.Errorf("Plakette %v", w.hoehen)
@@ -221,9 +222,10 @@ func TestNaechsteStufen(t *testing.T) {
 		{3, 100, 33.3, 3}, // 50 % bleibt
 		{3, 60, 20, 3},    // 30 % bleibt
 		{3, 140, 46.7, 3}, // 70 % bleibt
-		{1, 12, 12, 8},    // zu klein: auf die Hälfte
+		{1, 12, 12, 2},    // zu klein: auf die Hälfte, aber höchstens verdoppelt (Kritik K-B7)
+		{4, 48, 12, 8},    // zu klein: auf die Hälfte (8 ≤ 2·4)
 		{10, 180, 18, 6},  // zu groß
-		{1, 1, 1, 50},     // höchstens 50
+		{40, 40, 1, 50},   // höchstens 50
 		{2, 198, 99, 1},   // mindestens 1
 	} {
 		if got := naechsteStufen(f.stufen, f.versatz, f.pro, fenster, 50); got != f.soll {

@@ -140,13 +140,14 @@ func Laufe(ctx context.Context, erstes image.Image, auf Aufnehmer, r Roller, a A
 }
 
 // naechsteStufen regelt auf einen Versatz von 30 bis 70 % der Höhe: liegt er darin, bleibt die Zahl; sonst so viele
-// Rasten, dass die Hälfte der Höhe erreicht wird (mindestens eine, höchstens maxStufen).
+// Rasten, dass die Hälfte der Höhe erreicht wird (mindestens eine, höchstens maxStufen), aber höchstens doppelt so
+// viele wie bisher — ein kleiner Versatz kann eine Nachladepause sein, kein Maß der Raste (Kritik K-B7).
 func naechsteStufen(stufen, versatz int, proStufe float64, hoehe, maxStufen int) int {
 	if versatz*100 >= 30*hoehe && versatz*100 <= 70*hoehe {
 		return stufen
 	}
 	neu := int(float64(hoehe)/2/proStufe + 0.5)
-	return min(max(neu, 1), maxStufen)
+	return min(max(neu, 1), maxStufen, 2*stufen)
 }
 
 // ruhigesBild nimmt auf, bis zwei Aufnahmen hintereinander gleich sind (sanftes Rollen, Nachladen), höchstens

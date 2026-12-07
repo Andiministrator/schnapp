@@ -78,7 +78,7 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
 3. **Längste zusammenhängende Übereinstimmung:** Ein Versatz passt, wenn die längste Folge passender Zeilen mindestens 24
    Zeilen und die Hälfte der Überlappung deckt. Fehlzeilen oben (Kopf erscheint später) und unten (Fußzeile wechselt)
    sind damit erlaubt; Leerraum, der nur stellenweise auf Leerraum trifft, reicht nicht.
-4. **Auswahl:** Mit Vermutung (Rollweite aus dem Takt, Punkt 4) gilt unter den passenden Versätzen der ihr nächste —
+4. **Auswahl** (geschärft in Nachtrag 3): Mit Vermutung (Rollweite aus dem Takt, Punkt 4) gilt unter den passenden Versätzen der ihr nächste —
    bei Wiederholmustern und ganz leerer Überlappung ist nur sie eindeutig. Ohne Vermutung gilt der mit den wenigsten
    Fehlzeilen (Überlappung ohne die längste Folge), dann die längere Folge, dann der kleinere Versatz. „Längste
    Übereinstimmung“ in Punkt 6 der ursprünglichen Fassung war ungenau: Bei großem Leerraum hat ein falscher Versatz die
@@ -92,11 +92,13 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    Weitermachen mit sichtbarem Bruch (neues Bild ohne Überlappung angehängt) hätte Inhalt doppelt oder lückenhaft und
    sähe aus wie ein Erfolg; mit der Toleranz ist der Abbruch selten, und Weg a (Punkt 3) bleibt für schwierige Seiten.
 7. **Mausbewegung während der Aufnahme:** Das Portal kennt nur relative Bewegung, Schnapp weiß nach einer Bewegung des
-   Nutzers nicht, wo der Zeiger steht. Die Plakette sagt „Maus nicht bewegen, Esc bricht ab“. Rollt danach ein anderes
+   Nutzers nicht, wo der Zeiger steht. Die Plakette sagt „Maus nicht bewegen, Klick oder Esc beendet“ (Esc beendet und legt das Bisherige ab). Rollt danach ein anderes
    Fenster, bleibt der Bereich gleich, und die Aufnahme endet regulär (Punkt 5); rollt der Bereich trotzdem, ist das
    Ergebnis gültig.
 8. **Hover durch den Zeiger in der Mitte:** Der Zeiger steht zum Rollen in der Mitte des Bereichs und ist auf den
-   Bildern nicht zu sehen (Punkt 7); Hover-Effekte dort fängt die Toleranz (1 bis 3). Große Hover-Flächen (Tooltips)
+   Bildern nicht zu sehen (Punkt 7); kleine Hover-Effekte dort fängt die Toleranz (1 bis 3). Eine über die ganze
+   Breite hervorgehobene Zeile (Listen, Tabellen) teilt die Überlappung und bricht kleine Versätze ab (Kritik K-B3,
+   F-1620). Große Hover-Flächen (Tooltips)
    können Brüche erzeugen — eine Grenze wie die bewegten Inhalte unter „Folgen“.
 9. **Verbrauchtes Token:** Das `restore_token` gilt einmal. Der Ablauf leert die Token-Datei vor `Start`
    (`SchreibeFernToken` mit leerem Token) und schreibt nach einem erfolgreichen `Start` das neue; scheitert `Start` oder
@@ -121,4 +123,19 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    Rückfall auf Weg a, Karte #503).
 3. **Der Takt** liegt Gio-frei in `internal/scroll`; Aufnahme, Rollen und Plakette kommen über Schnittstellen, im
    Probe-Bau später fake_input statt Portal (Karte #504).
+
+## Nachtrag 3 (07.12.2026, Sitzungs-QA, Kritik B): Auswahl des Versatzes und Takt geschärft
+
+1. **Güte vor Vermutung:** Unter den passenden Versätzen entscheiden zuerst die Fehlzeilen (tatsächlich abweichende
+   Zeilen relativ zur Überlappung; bis 5 % gleich gut), erst bei gleicher Güte die Vermutung — am Seitenende rollt der
+   letzte Schritt weniger als vermutet, und ein über Leerraum halb passender Versatz nahe der Vermutung lieferte
+   doppelte Zeilen (K-B4). Danach die Wertung „Folge minus zehn je Fehlzeile“ (eine kurze Überlappung aus Leerraum
+   verliert gegen den wahren Versatz mit einer gestörten Zeile, K-B6), dann der kleinere Versatz.
+2. **Fußzeile schrumpft:** Die Zeilen bis zum Kopf des Paars kommen aus dem letzten Bild, nie der feste Kopf des neuen
+   Bilds (K-B1).
+3. **Takt:** Die Rasten wachsen je Schritt höchstens auf das Doppelte (K-B7); die Fernsteuerung schließt direkt nach dem
+   Lauf, vor dem Ablegen.
+4. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
+   der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
+   Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503).
 

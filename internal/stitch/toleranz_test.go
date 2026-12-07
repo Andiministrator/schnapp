@@ -371,3 +371,73 @@ func TestWenigsteFehlzeilenStattLaengsterFolge(t *testing.T) {
 	haenge(t, z, kAusschnitt(s, 300, kHoehe), 0, 300)
 	wieSeite(t, z.Bild(), s, 300+kHoehe, breite)
 }
+
+// mitKopf: Ausschnitt der Seite mit festem Kopf (k Zeilen, je Zeile verschieden, in jedem Bild gleich).
+func mitKopf(s *image.RGBA, off, h, k int) *image.RGBA {
+	b := image.NewRGBA(image.Rect(0, 0, breite, h))
+	for y := 0; y < h; y++ {
+		for x := 0; x < breite; x++ {
+			if y < k {
+				b.SetRGBA(x, y, color.RGBA{200, uint8(y * 5), uint8(x), 255})
+			} else {
+				b.SetRGBA(x, y, s.RGBAAt(x, off+y))
+			}
+		}
+	}
+	return b
+}
+
+// Kritik K-B1: Leerraum sah im ersten Paar wie eine Fußzeile aus, der zweite Schritt ist größer; die Zeilen bis zum
+// Kopf des neuen Bilds kommen aus dem letzten Bild, nicht der feste Kopf in den Körper.
+func TestKopfNichtImKoerperBeiSchrumpfenderFusszeile(t *testing.T) {
+	const h, k = 200, 30
+	s := kSeite(600, func(y int) bool { return y >= 100 && y < 240 })
+	for _, erw := range []int{0, 100} {
+		z := Neu(mitKopf(s, 0, h, k), Grenzen{})
+		haenge(t, z, mitKopf(s, 40, h, k), 0, 40)
+		haenge(t, z, mitKopf(s, 140, h, k), erw, 100)
+		got := z.Bild()
+		if got.Rect.Dy() != 340 {
+			t.Fatalf("Höhe %d", got.Rect.Dy())
+		}
+		wieSeite(t, got.SubImage(image.Rect(0, k, breite, 340)).(*image.RGBA), kAusschnitt(s, k, 340-k), 340-k, breite)
+	}
+}
+
+// Kritik K-B4: Am Seitenende rollt der letzte Schritt weniger als vermutet; der fehlerfreie Versatz schlägt die der
+// Vermutung näheren, die nur über Leerraum zur Hälfte passen.
+func TestVermutungAmSeitenende(t *testing.T) {
+	const h = 300
+	s := kSeite(340, func(y int) bool { return y >= 150 && y < 300 })
+	for _, erw := range []int{0, 60, 150} {
+		z := Neu(kAusschnitt(s, 0, h), Grenzen{})
+		if sch, err := z.Haenge(kAusschnitt(s, 40, h), erw); err != nil || sch.Versatz != 40 {
+			t.Errorf("Vermutung %d: %+v, %v (wahr 40)", erw, sch, err)
+		}
+	}
+}
+
+// Kritik K-B6: Eine kurze Überlappung, die zufällig nur Leerraum trifft, schlägt nicht den wahren Versatz mit einer
+// gestörten Zeile.
+func TestKurzeUeberlappungSchlaegtNichtDenWahren(t *testing.T) {
+	const h = 300
+	s := kSeite(900, func(y int) bool { return y >= 100 && y < 140 || y >= 260 && y < 300 })
+	z := Neu(kAusschnitt(s, 0, h), Grenzen{})
+	n := kAusschnitt(s, 100, h)
+	for y := 120; y < 125; y++ { // fünf gestörte Zeilen: 2,5 % der Überlappung, noch „gleich gut“
+		for x := 0; x < breite; x++ {
+			n.SetRGBA(x, y, color.RGBA{1, 2, 3, 255})
+		}
+	}
+	haenge(t, z, n, 0, 100)
+}
+
+// Zu weit gerollt auf einer Seite mit Leerzeilen: Verstreute Treffer (Leerzeile auf Leerzeile, 60 % der Zeilen) sind
+// keine Überlappung; es zählt die zusammenhängende Folge.
+func TestVerstreuteTrefferSindKeineUeberlappung(t *testing.T) {
+	s := kSeite(1200, func(y int) bool { return y%10 < 6 })
+	z := Neu(kAusschnitt(s, 0, kHoehe), Grenzen{})
+	if sch, err := z.Haenge(kAusschnitt(s, 700, kHoehe), 0); !errors.Is(err, ErrKeineUeberlappung) {
+		t.Fatalf("%+v, %v", sch, err)
+	}
+}

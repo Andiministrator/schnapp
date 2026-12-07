@@ -53,8 +53,8 @@
     "name": "SC8 keine Obergrenze der Rasten",
     "datei": "internal/scroll/scroll.go",
     "paket": "./internal/scroll",
-    "alt": "\treturn min(max(neu, 1), maxStufen)",
-    "neu": "\treturn max(neu, 1)"
+    "alt": "\treturn min(max(neu, 1), maxStufen, 2*stufen)",
+    "neu": "\treturn min(max(neu, 1), 2*stufen)"
   },
   {
     "name": "SC9 Grenze als Fehler ohne Bild",
@@ -91,5 +91,12 @@
     "paket": "./internal/scroll",
     "alt": "\t\tsch, err := z.Haenge(bild, erwartet)",
     "neu": "\t\tsch, err := z.Haenge(bild, 0*erwartet)"
+  },
+  {
+    "name": "SC14 Rasten ungedämpft (Kritik K-B7)",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\treturn min(max(neu, 1), maxStufen, 2*stufen)",
+    "neu": "\treturn min(max(neu, 1), maxStufen)"
   }
 ]
