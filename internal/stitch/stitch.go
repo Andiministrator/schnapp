@@ -10,9 +10,10 @@
 // Eine Zeile passt, wenn die Mehrheit der bewegten Bänder übereinstimmt (Rollbalken, einzelne geänderte Pixel). Der
 // Versatz ist der mit der längsten zusammenhängenden Übereinstimmung (mindestens MinUeberlappung Zeilen und
 // mindestens AnteilLauf Prozent der Überlappung; ein später erscheinender Kopf oder eine wechselnde Fußzeile stören so
-// nicht). Unter den passenden Versätzen gilt der mit den wenigsten Fehlzeilen, bei gleicher Güte der Vermutung nächste.
-// Angehängt werden nur die neuen Zeilen. Gerollt wird
-// nur senkrecht und nur nach unten.
+// nicht). Unter den passenden Versätzen entscheiden die Fehlzeilen, dann die abweichenden Bänder je passender Zeile,
+// dann Inhalt vor reinem Leerraum, dann die Vermutung, dann die Wertung (siehe versatz). Zeilen unter dem Zeiger
+// (Ausblenden) brechen die Folge nicht. Angehängt werden nur die neuen Zeilen. Gerollt wird nur senkrecht und nur nach
+// unten.
 package stitch
 
 import (
@@ -77,7 +78,7 @@ type Zusammensetzer struct {
 
 	// Nach dem ersten Paar gilt: Das Ergebnis ist erstes[0, kopf) + koerper + letztes[hoehe-fuss, hoehe), und der Körper
 	// endet genau dort, wo im letzten Bild Zeile hoehe-fuss beginnt.
-	// ausVon, ausBis: Zeilen unter dem Zeiger, die kein Vergleich zählt (Ausblenden).
+	// ausVon, ausBis: Zeilen unter dem Zeiger; eine abweichende bricht die Folge nicht (Ausblenden).
 	ausVon, ausBis int
 
 	gepaart bool
@@ -96,9 +97,10 @@ func Neu(erstes image.Image, g Grenzen) *Zusammensetzer {
 
 // Ausblenden nennt die Bildzeilen [von, bis) unter dem Zeiger (ADR-0073 Nachtrag 5, F-1620): Was er hervorhebt (die
 // Zeile einer Liste, ein Tooltip), steht in jedem Bild an derselben Stelle, gehört aber nicht zum Inhalt. Weicht eine
-// dieser Zeilen beim Abgleich ab, zählt sie nicht gegen den Versatz und bricht die Folge nicht; passt sie, zählt sie
-// wie jede andere; als Fehlzeile zählt eine abweichende trotzdem. Für bewegte Bänder und das Seitenende zählen die
-// Zeilen wie alle. Die Zeilen bleiben im Ergebnis. Ein leerer Bereich blendet nichts aus.
+// dieser Zeilen beim Abgleich ab (im neuen Bild oder im vorigen), bricht sie die zusammenhängende Folge nicht, zählt
+// aber als Fehlzeile; passt sie, zählt sie wie jede andere. Für bewegte Bänder und das Seitenende zählen die Zeilen
+// wie alle. Die Zeilen bleiben im Ergebnis. Ein leerer Bereich blendet nichts aus. Grenze: Die nachsichtige Zone ist
+// bis zu zweimal das Band breit; ein falscher Versatz kann so die Hälfte der Überlappung erreichen (Verify #520 V-2).
 func (z *Zusammensetzer) Ausblenden(von, bis int) {
 	z.ausVon, z.ausBis = max(0, von), min(z.hoehe, bis)
 	if z.ausBis <= z.ausVon {
@@ -115,8 +117,9 @@ func (z *Zusammensetzer) Hoehe() int {
 }
 
 // Haenge hängt das nächste Bild an. erwartet ist die vermutete Rollweite in Pixeln (0 = unbekannt); passen mehrere
-// Versätze gleich gut (sich wiederholender Inhalt, Leerraum), gilt der ihr nächste; zuerst zählen aber die
-// wenigsten Fehlzeilen (siehe versatz). Bei einem Fehler bleibt das bisherige Ergebnis unverändert.
+// Versätze gleich gut (sich wiederholender Inhalt, Leerraum), gilt der ihr nächste; vorher zählen aber Fehlzeilen,
+// abweichende Bänder und Inhalt vor Leerraum (siehe versatz). Bei einem Fehler bleibt das bisherige Ergebnis
+// unverändert.
 func (z *Zusammensetzer) Haenge(bild image.Image, erwartet int) (Schritt, error) {
 	n := kopie(bild)
 	if n.Rect.Dx() != z.breite || n.Rect.Dy() != z.hoehe {
@@ -312,10 +315,12 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) (ok bool, ab int) {
 // passt, wenn die längste zusammenhängende Folge passender Zeilen mindestens MinUeberlappung Zeilen und AnteilLauf
 // Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (weniger Fehlzeilen; gleich gut
 // innerhalb der Toleranz von gleichGut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
-// Bruch), bei gleicher Güte die Vermutung (die ihr nächste; am Seitenende rollt der letzte Schritt weniger als vermutet,
-// Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz. „Gleich gut“ gilt nur
-// gegen den jeweils laufenden Besten; der Vergleich ist nicht transitiv und hängt von der Reihenfolge d = 1… ab
-// (Verify W-2, F-1623).
+// Bruch), dann die abweichenden Bänder je passender Zeile (mehrBaender, F-1621), dann Inhalt vor reinem Leerraum
+// (alle passenden Zeilen gleich in der Mehrheit der bewegten Bänder, F-1623), dann die Vermutung (die ihr nächste; am
+// Seitenende rollt der letzte Schritt weniger als vermutet, Kritik K-B4), dann die Wertung (Folge minus zehn je
+// Fehlzeile), dann der kleinere Versatz. Alles gilt nur gegen den jeweils laufenden Besten; der Vergleich ist nicht
+// transitiv und hängt von der Reihenfolge d = 1… ab (Verify W-2, F-1623): Ein kurzer Versatz mit mehr Fehlzeilen
+// kann innerhalb der Toleranz über weniger Bandfehler gewinnen (Verify #520 V-4).
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int, aus ausblendung) (int, bool) {
 	h := unten - oben
 	best, bestLauf, bestFalsch, bestUeber, bestWert, bestBand := 0, 0, 0, 0, 0, 0
@@ -334,7 +339,9 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				band += ab
 				if erste == nil {
 					erste = &n[oben+i]
-				} else if *erste != n[oben+i] {
+				} else if g, _ := passt(erste, &n[oben+i], &bewegt); !g {
+					// „Gleich“ heißt wie beim Abgleich: Mehrheit der bewegten Bänder. Eine Rollbalken-Daumenkante oder eine
+					// kurze Zeile in wenigen Bändern macht Leerraum nicht zu Inhalt (Verify #520 V-1).
 					leer = false
 				}
 			case aus.trifft(oben+i) || aus.trifft(oben+i+d):

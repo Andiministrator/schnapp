@@ -145,7 +145,7 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
 5. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
    Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503). F-1620, F-1621 und
-   F-1623 (reiner Leerraum) sind mit Nachtrag 5 behoben.
+   F-1623 (reiner Leerraum) sind mit Nachtrag 5 behoben (F-1620 nur für Hover im Band, Rest F-1625).
 
 
 ## Nachtrag 4 (07.12.2026, Karte #518, F-1617): Hinweis „Maus nicht bewegen“ im Overlay statt auf der Plakette
@@ -165,7 +165,11 @@ weil Schnapp ihre Lage nicht kennt — sie läge womöglich im Bereich und stün
 Entschieden von Claude (Andi: „mach selbstständig weiter“). Jede Regel ist gegen die vorige Fassung auf denselben
 Fällen geprüft (Zufallsprobe: Seiten aus Text, Leerraum und Wiederholmustern, fester und später Kopf, Rollbalken,
 Hover-Zeile, Vermutungen richtig, daneben und zu groß; 60 000 Fälle mit drei Saaten: rund 2300 Treffer mehr je
-20 000, fünf Rückschritte, alle bei Bildern unter 160 Zeilen). Als Test bleibt der Generator mit fester Saat und
+20 000, fünf Rückschritte, alle bei Bildern unter 160 Zeilen). Diese Zahlen gelten nur für den Generator des Autors:
+Dort ist jede Textzeile eindeutig, der Rollbalken je Zeile verschieden und die Hover-Zeile immer im Band. Der Verify
+(Claude Fable 5.2, eigener Generator mit Prosa, Listen, echtem Rollbalken, Seitenleiste, vier Hover-Arten und Folgen
+aus mehreren Schritten) fand je 60 000 Fälle 1679 Gewinne gegen 369 Rückschritte, 261 davon bei mindestens 160
+Zeilen; im Mehrschritt-Kreislauf 247 gegen 34 je 3000 Folgen. Als Test bleibt der Generator mit fester Saat und
 Untergrenze je Familie (`internal/stitch/zufallsprobe_test.go`).
 
 1. **Zeilen unter dem Zeiger** (`Zusammensetzer.Ausblenden`, `scroll.Takt.ZeigerVon/ZeigerBis`): Der Ablauf kennt die
@@ -180,12 +184,18 @@ Untergrenze je Familie (`internal/stitch/zufallsprobe_test.go`).
    je Zeile mehr machen einen Versatz schlechter (`mehrBaender`, `BaenderMehr`). Ein Wiederholmuster in fünf oder
    sechs von acht Bändern passt so nicht mehr beim falschen Versatz. Eins wäre zu streng: Ein Rollbalken weicht beim
    wahren Versatz in jeder Zeile in einem Band ab. Absolute Zahlen (statt je Zeile) begünstigten kurze Überlappungen.
-3. **Leerraum:** Sind alle passenden Zeilen eines Versatzes gleich (nur Leerraum), sagt seine Überlappung nichts; bei
+3. **Leerraum:** Sind alle passenden Zeilen eines Versatzes gleich — gleich wie beim Abgleich, also in der Mehrheit der
+   bewegten Bänder (nach Verify V-1, F-1624: der volle Zeilen-Hash machte eine Rollbalken-Daumenkante oder eine kurze
+   Zeile in drei Bändern zu „Inhalt“) —, sagt seine Überlappung nichts; bei
    gleicher Güte gewinnt er nicht über die Vermutung gegen einen Versatz mit Inhalt. Damit greift die Grenze aus
    Nachtrag 3 Punkt 4 nicht mehr für reinen Leerraum. Sind beide Überlappungen nur Leerraum, entscheidet weiter die
    Vermutung. Verworfen: die Toleranz an der kleineren Überlappung messen (in der Probe schlechter, wie die
    Widerlegungsbedingung von F-1623 vorhersagte) und eine Auswahl in zwei Durchgängen gegen den besten statt den
    laufenden Kandidaten (ohne Gewinn, ein Nachbar mit 13 Fehlzeilen mehr blieb „gleich gut“).
-4. **Grenze:** Eine kurze Überlappung, die fast nur Leerraum trifft (ein, zwei Zeilen Text), zählt als Inhalt; nahe einer
-   zu großen Vermutung kann sie weiter gewinnen. Der paarweise Vergleich gegen den laufenden Besten bleibt nicht
-   transitiv.
+4. **Grenzen:** Eine kurze Überlappung, die fast nur Leerraum trifft (ein, zwei Zeilen Text über die Mehrheit der
+   Bänder), zählt als Inhalt; nahe einer zu großen Vermutung kann sie weiter gewinnen. Der paarweise Vergleich gegen
+   den laufenden Besten bleibt nicht transitiv; über weniger Bandfehler kann ein kurzer Versatz mit mehr Fehlzeilen
+   innerhalb der Toleranz gewinnen (Verify V-4, F-1626). Das Zeigerband wirkt bei jedem Lauf mit bekanntem Zeiger,
+   auch ohne Hover, und ist bis zu zweimal so breit nachsichtig; das kostet Fälle ohne Hover, und eine Hover-Fläche
+   höher als das Band bleibt ungeschützt (Verify V-2, F-1625). F-1620 ist damit für eine Hover-Zeile im Band
+   behoben, für höhere gemildert.

@@ -171,7 +171,7 @@ func richtig(f probeFall, v int) bool {
 // mindestRichtig sind die Treffer je Familie bei 2000 Fällen mit Saat 1, Stand Karte #520 (Ausblendung, Bandfehler,
 // Leerraum-Regel). Die Fassung davor (ab8ec47d) traf gemischt 322, hover 185, leer 201, muster 309, text 364 — und
 // keinen Fall, den die neue verfehlt. Wer eine Regel verbessert, hebt die Werte an.
-var mindestRichtig = map[string]int{"gemischt": 345, "hover": 324, "leer": 209, "muster": 340, "text": 388}
+var mindestRichtig = map[string]int{"gemischt": 345, "hover": 324, "leer": 210, "muster": 342, "text": 388}
 
 func TestZufallsprobe(t *testing.T) {
 	if testing.Short() {

@@ -271,5 +271,12 @@
     "paket": "./internal/stitch",
     "alt": "\tif z.ausBis <= z.ausVon {",
     "neu": "\tif false {"
+  },
+  {
+    "name": "ST39 Leerraum über den vollen Zeilen-Hash statt die Mehrheit der Bänder (F-1624)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "} else if g, _ := passt(erste, &n[oben+i], &bewegt); !g {",
+    "neu": "} else if *erste != n[oben+i] {"
   }
 ]

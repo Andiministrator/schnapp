@@ -185,3 +185,76 @@ func TestWertungBeiGleicherGuete(t *testing.T) {
 	z := Neu(kAusschnitt(s, 0, h), Grenzen{})
 	haenge(t, z, n, 0, 24)
 }
+
+// vSeite: Seite, in der f je Zeile die Textbreite in Pixeln liefert (0 = Leerraum); Text mit eindeutigen Zeilen.
+func vSeite(hoehe int, f func(y int) int) *image.RGBA {
+	s := kSeite(hoehe, nil)
+	for y := 0; y < hoehe; y++ {
+		for x := f(y); x < breite; x++ {
+			s.SetRGBA(x, y, color.RGBA{255, 255, 255, 255})
+		}
+	}
+	return s
+}
+
+// vBalken: Rollbalken rechts, sechs Pixel, Daumen in [von, bis).
+func vBalken(b *image.RGBA, von, bis int) *image.RGBA {
+	for y := 0; y < b.Rect.Dy(); y++ {
+		c := color.RGBA{240, 240, 240, 255}
+		if y >= von && y < bis {
+			c = color.RGBA{120, 120, 120, 255}
+		}
+		for x := breite - 6; x < breite; x++ {
+			b.SetRGBA(x, y, c)
+		}
+	}
+	return b
+}
+
+// Verify #520 V-1: Leerraum heißt „alle passenden Zeilen gleich in der Mehrheit der bewegten Bänder“. Eine kurze
+// Überschrift oder Trennlinie in drei Bändern (A1, A3) und die Kante eines Rollbalken-Daumens (A2) machen eine
+// Überlappung aus Leerraum nicht zu Inhalt; die genau richtige Vermutung entscheidet weiter.
+func TestLeerraumMitKurzerZeileOderDaumen(t *testing.T) {
+	const h = 300
+	a1 := vSeite(1000, func(y int) int {
+		switch {
+		case y < 60:
+			return breite
+		case y >= 300 && y < 312:
+			return 60
+		}
+		return 0
+	})
+	a3 := vSeite(1000, func(y int) int {
+		switch {
+		case y < 60:
+			return breite
+		case y == 300:
+			return 60
+		}
+		return 0
+	})
+	a2 := vSeite(1000, func(y int) int {
+		if y < 60 {
+			return breite
+		}
+		return 0
+	})
+	for _, f := range []struct {
+		name     string
+		p, n     *image.RGBA
+		erw      int
+		von, bis int
+	}{
+		{"A1 kurze Überschrift", kAusschnitt(a1, 0, h), kAusschnitt(a1, 200, h), 200, 0, 0},
+		{"A1 Zeiger bekannt", kAusschnitt(a1, 0, h), kAusschnitt(a1, 200, h), 200, 113, 187},
+		{"A3 eine Zeile", kAusschnitt(a3, 0, h), kAusschnitt(a3, 200, h), 200, 0, 0},
+		{"A2 Rollbalken", vBalken(kAusschnitt(a2, 0, h), 60, 150), vBalken(kAusschnitt(a2, 200, h), 120, 210), 200, 0, 0},
+	} {
+		z := Neu(f.p, Grenzen{})
+		z.Ausblenden(f.von, f.bis)
+		if sch, err := z.Haenge(f.n, f.erw); err != nil || sch.Versatz != 200 {
+			t.Errorf("%s: %+v, %v (wahr 200)", f.name, sch, err)
+		}
+	}
+}
