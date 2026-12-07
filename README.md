@@ -119,14 +119,16 @@ The shutter sound needs a sound player (`canberra-gtk-play`, `pw-play` or `papla
 ### Fedora, CentOS Stream, RHEL and derivatives (COPR)
 
 A [COPR repository](https://copr.fedorainfracloud.org/coprs/andiministrator/schnapp/) carries Schnapp for Fedora 45 and
-Rawhide, EPEL 9 and 10 (RHEL, AlmaLinux, Rocky) and CentOS Stream 9, x86_64 only:
+Rawhide, CentOS Stream 9, and EPEL 9 and 10 (for RHEL, AlmaLinux, Rocky and CentOS Stream 10), x86_64 only. Installation
+is tested on Fedora 45, CentOS Stream 9 and 10, AlmaLinux 9 and 10 and Rocky Linux 9; RHEL itself is untested.
 
 ```sh
 sudo dnf copr enable andiministrator/schnapp
 sudo dnf install schnapp
 ```
 
-Updates then come with `dnf upgrade`. On RHEL and its derivatives, enable EPEL first (`dnf install epel-release`).
+Updates then come with `dnf upgrade`. If `dnf copr` is missing (minimal installs), install `dnf-plugins-core` first.
+EPEL is not needed.
 
 ### Debian, Ubuntu, Fedora and Arch (openSUSE untested)
 

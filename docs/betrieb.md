@@ -78,6 +78,10 @@ Versionen nach SemVer mit `v`-Präfix (ADR-0006). Release-gebundene Arbeit läuf
 Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jedem Tag aktuell und prüft es mit
 `packaging/aur/pruefen.sh`.
 
+> **Wartet** (Stand 07.12.2026): Das AUR nimmt derzeit keine neuen Konten an (Registrierung geschlossen, Ankündigung
+> der Öffnung auf aur-general und in den Arch-News; ADR-0075 Nachtrag 1 Punkt 5, Karte #512). Bis dahin nur
+> `packaging/aur/` je Tag nachziehen; die Schritte unten gelten dann.
+
 **Einmalig einrichten (Maintainer):**
 
 1. Konto auf https://aur.archlinux.org/register anlegen.
@@ -92,7 +96,7 @@ Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jed
 4. Klon anlegen (der Name ist frei, das Repo ist anfangs leer; die Warnung „cloned an empty repository“ ist erwartet):
    `git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/schnapp.git ~/aur/schnapp`
 
-**Je Tag (erstmals mit v0.10.0):**
+**Je Tag (erstmals nach der Kontoanlage, mit dem dann aktuellen Tag):**
 
 1. `packaging/aur/uebertragen.sh ~/aur/schnapp` — kopiert die Dateien aus `packaging/aur/dateien.txt`, stellt die
    Git-Identität des Klons auf die noreply-Adresse und staged.
@@ -142,7 +146,8 @@ Claude hält `packaging/copr/schnapp.spec` aktuell und prüft den ganzen Weg mit
 COPR, Bau ohne Modul-Download und Installation in Fedora aktuell, Rawhide, CentOS Stream 9 und 10). COPR baut das SRPM
 selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefile`).
 
-**Einmalig einrichten (Maintainer):**
+**Einmalig eingerichtet (Maintainer, 07.12.2026 — erledigt; die Schritte bleiben als Protokoll und für ein neues
+Chroot):**
 
 1. Fedora-Konto anlegen (https://accounts.fedoraproject.org), damit auf https://copr.fedorainfracloud.org anmelden.
 2. „New Project“: Name `schnapp`; Chroots (nur `x86_64`, die Spec hat `ExclusiveArch: x86_64`):
@@ -152,21 +157,21 @@ selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefi
    | `fedora-45-x86_64` | Fedora 45 | ja (`fedora:latest`) |
    | `fedora-rawhide-x86_64` | Rawhide | ja |
    | `epel-10-x86_64` | CentOS Stream 10 + EPEL | ja (`centos:stream10`) |
-   | `epel-9-x86_64` | RHEL 9 + EPEL | nein — nur CentOS Stream 9; hängt am Go von RHEL 9 |
+   | `epel-9-x86_64` | RHEL 9 + EPEL | nein — nur CentOS Stream 9; im COPR-Bau grün (07.12.2026), installiert unter AlmaLinux 9 und Rocky 9 |
    | `centos-stream-9-x86_64` | CentOS Stream 9 | ja (`centos:stream9`), Rückfall für `epel-9` |
 
    Nicht anhaken: `fedora-44-x86_64` (nur Go 1.26, Schnapp braucht 1.27.4), `rhel+epel-10-x86_64` (echtes RHEL 10,
    ungeprüft; `epel-10` deckt RHEL-10-Abkömmlinge über CentOS Stream ab), die `alma*`-, `rhel-*`- und
    `centos-stream+epel-next`-Chroots (COPR rät selbst zu `epel-*`). Unter „Other options“ Internetzugriff aus (die Spec
    baut mit vendorten Modulen), „Follow Fedora branching“ an. Beschreibung und Installationshinweis selbst schreiben
-   (`dnf copr enable <Kontoname>/schnapp`, dann `dnf install schnapp`); als Kontakt die Issues-Seite, keine Mailadresse.
+   (`dnf copr enable andiministrator/schnapp`, dann `dnf install schnapp`); als Kontakt die Issues-Seite, keine Mailadresse.
    Scheitert `epel-9` künftig an der Go-Version von RHEL 9, das Chroot abwählen — `centos-stream-9` bleibt. Erster Bau
    07.12.2026 (v0.10.0): alle fünf grün, ADR-0075 Nachtrag 3 Punkt 6. Projekt: `andiministrator/schnapp`.
 3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
    Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
    „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).
-4. Beim Paket „Rebuild“ klicken; nach dem ersten grünen Bau Claude Bescheid geben (README und Release-Notizen nennen
-   dann das Repo).
+4. Beim Paket „Rebuild“ klicken. Erledigt am 07.12.2026 (Bau 11446680, alle Chroots grün); README und Anleitung nennen
+   das Repo.
 
 **Je Tag:** Nach dem Tag hebt Claude `Version` und `%changelog` der Spec (im selben Commit wie PKGBUILD und
 `package.nix`) und lässt `packaging/copr/pruefen.sh` laufen; danach klickt Andi beim Paket „Rebuild“.

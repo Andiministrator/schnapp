@@ -125,15 +125,17 @@ Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play
 ### Fedora, CentOS Stream, RHEL und Abkömmlinge (COPR)
 
 Ein [COPR-Repository](https://copr.fedorainfracloud.org/coprs/andiministrator/schnapp/) führt Schnapp für Fedora 45 und
-Rawhide, EPEL 9 und 10 (RHEL, AlmaLinux, Rocky) und CentOS Stream 9, nur x86_64:
+Rawhide, CentOS Stream 9 sowie EPEL 9 und 10 (für RHEL, AlmaLinux, Rocky und CentOS Stream 10), nur x86_64. Die
+Installation ist geprüft unter Fedora 45, CentOS Stream 9 und 10, AlmaLinux 9 und 10 und Rocky Linux 9; RHEL selbst
+ist ungeprüft.
 
 ```sh
 sudo dnf copr enable andiministrator/schnapp
 sudo dnf install schnapp
 ```
 
-Aktualisierungen kommen danach mit `dnf upgrade`. Unter RHEL und Abkömmlingen vorher EPEL einschalten
-(`dnf install epel-release`).
+Aktualisierungen kommen danach mit `dnf upgrade`. Fehlt `dnf copr` (Minimalinstallation), vorher `dnf-plugins-core`
+installieren. EPEL ist nicht nötig.
 
 ### Debian, Ubuntu, Fedora und Arch (openSUSE ungeprüft)
 

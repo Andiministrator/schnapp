@@ -18,7 +18,8 @@ KI-erzeugtem Code; der Stand vom 07.12.2026 steht in `knowledge/topics/plattform
    - mindestens ein Kanal, über den Fremde Schnapp leicht bekommen, und einige Wochen ohne neue Fehlerberichte.
 
    Bis dahin bleibt jede Release Pre-release (v0.11, v0.12 …). Die Freigabe von v1.0 bekommt einen eigenen Sprint.
-2. **Jetzt (Sprint 17): AUR, nixpkgs, COPR.**
+2. **Jetzt (Sprint 17): AUR, nixpkgs, COPR.** (Stand 07.12.2026: COPR läuft, Nachtrag 3 Punkt 6; nixpkgs
+   zurückgestellt, Nachtrag 2 Punkt 5; AUR wartet auf die Registrierung, Nachtrag 1 Punkt 5.)
    - **AUR:** `packaging/aur/PKGBUILD` und `.SRCINFO` gibt es schon (ADR-0071 Punkt 5). Andi legt das Konto an und lädt
      hoch; nach jedem Tag zieht Claude beide Dateien nach (wie bisher), Andi lädt die neue Fassung hoch.
    - **nixpkgs:** Claude schreibt `pkgs/by-name/sc/schnapp/package.nix` und prüft den Bau. PR-Text, Commit-Nachricht und
@@ -36,7 +37,7 @@ KI-erzeugtem Code; der Stand vom 07.12.2026 steht in `knowledge/topics/plattform
 
 ## Folgen
 - Je Kanal eine Karte: AUR, nixpkgs (#499) und COPR in Sprint 17, Flathub in Sprint 18, Debian und Fedora im Backlog
-  mit Bezug auf v1.0.
+  mit Bezug auf v1.0. (nixpkgs seit 07.12.2026 im Backlog, Nachtrag 2 Punkt 5.)
 - Nach jedem Tag kommen zu den bisherigen Schritten AUR-Upload und COPR-Bau dazu (`docs/qa/sprint-abschluss.md`).
 - Ab v1.0 ist das Dateiformat festgeschrieben; Formatänderungen danach brauchen Lesewege für alle Vorgänger.
 
@@ -57,6 +58,8 @@ Wiki-Abzug `arch-wiki-docs` 20261101, weil wiki.archlinux.org automatische Abruf
    Dateien mit `reuse lint`; `packaging/aur/uebertragen.sh KLON` kopiert sie in Andis AUR-Klon und stellt dort die
    Git-Identität auf die noreply-Adresse (das AUR zeigt Name und Mail jedes Commits dauerhaft). Commit-Nachricht,
    Commit und Push macht Andi.
+5. **Stand 07.12.2026:** Das AUR nimmt derzeit keine neuen Konten an (Registrierung geschlossen); der Upload wartet,
+   `packaging/aur/` wird je Tag weiter nachgezogen. Das README nennt das AUR deshalb unter „Geplant“ (Karte #512).
 
 ## Nachtrag 2 (07.12.2026, Karte #499): nixpkgs — package.nix, Prüfung, Weg der Einreichung
 
@@ -96,7 +99,7 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
 2. **Bau nach Fedora-Art:** Flags der Distribution an cgo, PIE, `-B gobuildid` und unkomprimiertes DWARF für das
    debuginfo-Paket. `schnapp-ocr` wird im RPM, anders als upstream, dynamisch als PIE gelinkt (rpmlint lehnt statische
    Programme ab). `License:` nennt alle SPDX-Ausdrücke aus den beiden Drittlizenz-Tabellen.
-3. **Ziele:** Fedora 45 und Rawhide, EPEL 9 und 10, nur x86_64. Fedora 44 fällt weg, weil es nur Go 1.26 hat und
+3. **Ziele:** Fedora 45 und Rawhide, EPEL 9 und 10, nur x86_64 (im Projekt dazu `centos-stream-9`, Punkt 6). Fedora 44 fällt weg, weil es nur Go 1.26 hat und
    `go.mod` 1.27.4 verlangt. Geprüft mit `packaging/copr/pruefen.sh` (Stand 07.12.2026: alle vier grün, rpmlint ohne
    Fehler; EPEL vertreten durch CentOS Stream 9 und 10 mit CRB).
 4. **Offenlegung:** Fedora verlangt sie, wenn wesentliche Teile ohne Änderung aus einem KI-Werkzeug stammen, und
@@ -106,7 +109,10 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
 6. **Erster Bau (07.12.2026, COPR-Bau 11446680, v0.10.0):** Projekt `andiministrator/schnapp` mit den Chroots
    `fedora-45`, `fedora-rawhide`, `epel-9` (baut gegen RHEL 9 + EPEL), `epel-10` (CentOS Stream 10 + EPEL) und
    `centos-stream-9`, alle `x86_64` — alle fünf grün; RHEL 9 hat also Go ≥ 1.27.4. Gegenprobe: aus dem Repo in frischen
-   Containern `fedora:latest` und `centos:stream9` (mit EPEL) installiert, beide Programme melden 0.10.0.
+   Containern `fedora:latest` und `centos:stream9` (mit EPEL) installiert, beide Programme melden 0.10.0. Nach der
+   Doku-Kritik derselbe Weg in `centos:stream10`, `almalinux:9`, `almalinux:10` und `rockylinux:9`: überall installiert
+   und gestartet, auch ohne EPEL (unter AlmaLinux 9 und CentOS Stream 10 eigens ohne geprüft); nötig ist nur
+   `dnf-plugins-core` für `dnf copr`. Echtes RHEL bleibt ungeprüft.
 
 ## Nachtrag 4 (07.12.2026, Sitzungs-QA, Kritik A): Nachschärfungen
 
@@ -118,6 +124,7 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
    Go-Werkzeugkette nachladen (`GOTOOLCHAIN=auto`; geprüft unter Fedora 44 mit Go 1.26), der Bau bleibt bei
    `GOTOOLCHAIN=local` (K-A2). `srpm.sh` prüft den Tarball gegen die Prüfsumme des PKGBUILD (K-A3), `pruefen.sh`
    scheitert an rpmlint-Fehlern (K-A4), die Spec listet die Lizenzen einmal und verlangt `hicolor-icon-theme` (K-A10).
-   EPEL ist nur über CentOS Stream geprüft (K-A5, `docs/betrieb.md`).
+   EPEL ist nur über CentOS Stream geprüft (K-A5, `docs/betrieb.md`). Der COPR-Bau gegen RHEL 9 + EPEL ist seit
+   Nachtrag 3 Punkt 6 grün; installiert ist unter AlmaLinux und Rocky geprüft, unter RHEL nicht.
 3. **AUR:** Module lädt `prepare()` (Go-Richtlinie von Arch), `build()` nimmt sie aus dem Cache (K-A12).
 

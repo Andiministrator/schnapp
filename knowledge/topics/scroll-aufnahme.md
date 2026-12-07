@@ -1,6 +1,6 @@
 # Scroll-Aufnahme unter Wayland/KWin
 
-Stand 06.12.2026 (Karte #488, ADR-0073). Quellen: `knowledge/sources-visited.md` (Zeilen vom 06.12.2026).
+Stand 07.12.2026 (Karten #488, #520, #503, ADR-0073). Quellen: `knowledge/sources-visited.md` (Zeilen vom 06.12.2026).
 
 ## Kernaussagen
 
@@ -39,3 +39,17 @@ Stand 06.12.2026 (Karte #488, ADR-0073). Quellen: `knowledge/sources-visited.md`
 - **Feste Fälle für Tests** findet eine Suche über einfache Seiten (Text, Leerraum, Text, Leerraum; Versatz, Vermutung),
   die die Arbeitsfassung gegen einen Mutanten laufen lässt und den ersten Unterschied meldet — so entstanden die Tests
   gegen ST28, ST33, ST34 und ST31.
+- **Der eigene Generator ist blind für die eigenen Annahmen (Verify #520, 07.12.2026):** Im Generator des Autors war
+  jede Textzeile eindeutig, der Rollbalken je Zeile verschieden und die Hover-Zeile immer im Zeigerband — genau die
+  Annahmen, auf denen die neuen Regeln ruhten. Die eigene Probe zeigte rund 2300 Treffer mehr je 20 000 und fünf
+  Rückschritte; der Verify mit einem zweiten, unabhängig geschriebenen Generator (anderes Modell) fand 1679 Gewinne
+  gegen 369 Rückschritte je 60 000 und einen echten Fehler (F-1624: Rollbalken-Daumenkante oder kurze Zeile machte
+  Leerraum zu Inhalt), dazu F-1625 und F-1626. Deshalb: Zahlen einer Probe gelten nur für ihren Generator und stehen
+  so im ADR; vor dem Commit einer Regeländerung läuft ein zweiter Generator von einem anderen Modell, der mindestens
+  enthält: echten Rollbalken (Daumen mit Kanten, sonst gleiche Zeilen), kurze Zeilen in wenigen Bändern, Prosa und
+  Listen mit wiederholten Zeilen, feste Seitenleiste, Hover innerhalb und höher als das Zeigerband sowie Läufe ohne
+  Hover, und Folgen aus mehreren Schritten (Fehler eines Schritts wirken auf den nächsten), nicht nur Einzelpaare.
+- **Selbstrollen (ADR-0073 Nachtrag 6):** ohne Vermutung und ohne Zeigerband anhängen; ein Bild ohne Überlappung
+  verwirft nichts, der Lauf wartet, bis ein späteres wieder passt (innerhalb der Ruhe). Kein Hinweis per
+  Desktop-Benachrichtigung — Schnapp kennt ihre Lage nicht, sie stünde womöglich im Bereich und damit in jedem
+  Einzelbild.
