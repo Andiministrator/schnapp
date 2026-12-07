@@ -274,3 +274,8 @@ Nachgetragen in Sprint 13 (F-723); die Einzelheiten stehen in den genannten ADRs
 - **Impact:** gering — eine Zeile in `internal/canvas/vieleck.go`; die Form ist mit Strg+Z rückgängig zu machen.
 - **Tendenz:** schließen (gebaut so, ADR-0065 Nachtrag 1 Punkt 6), gleiches Verhalten wie Texteingabe und offener Zuschnitt.
 - **Vor:** Sprint-Abschluss 14 (Andi gefragt am 05.12.2026).
+
+## E-29: Metadaten in Exporten — ENTSCHIEDEN 07.12.2026 (Andi: „ok, so machen“; Grundsatz 06.12.2026, Karte #487)
+- **Frage:** Soll Schnapp eigene Angaben (Titel, Autor, Copyright, Beschreibung, Schlagworte) pflegen und wahlweise in Exporte schreiben, und wie verhält es sich mit fremden Metadaten?
+- **Entscheidung:** (1) Angaben je Bild in der Arbeitsdatei, Tafel „Properties…“ im Menü Datei; (2) in Export- und Web-Tafel ein Kästchen „Include metadata“, Voreinstellung aus (wie bisher nichts), Knopf „Edit…“ zur Tafel; (3) je Format in der üblichen Form (PNG iTXt, JPEG EXIF+XMP, WebP XMP/EXIF, PDF /Info+XMP, GIF Kommentar, SVG `<metadata>`), nie Pfade, Rechner- oder Programmnamen (Kernprinzip 3); (4) Vorgaben für Autor und Copyright in `settings.ini`. Kamera- und Fotodaten eines geöffneten JPEG (Datum, Kamera, GPS) fallen beim Öffnen weiter weg; der Autor kommt nur aus der Einstellung, nie aus dem Benutzer- oder Anmeldenamen.
+- **Weiter:** ADR, dann Umsetzung (Karte #487).
