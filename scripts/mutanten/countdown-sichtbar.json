@@ -73,8 +73,8 @@
     "name": "CP1 Tastaturfokus",
     "datei": "internal/countdown/flaeche.go",
     "paket": "./internal/countdown",
-    "alt": "n().U32(0)}, // kein Tastaturfokus",
-    "neu": "n().U32(1)}, // kein Tastaturfokus"
+    "alt": "\tvar tastatur uint32 // keyboard_interactivity der Plakette: Countdown ohne (Punkt 3), Scroll exklusiv für Esc\n",
+    "neu": "\ttastatur := uint32(tastaturExklusiv)\n"
   },
   {
     "name": "CP2 Exklusivzone 0",
@@ -189,8 +189,8 @@
     "name": "CP17 Aufgeben schließt nicht",
     "datei": "internal/countdown/flaeche.go",
     "paket": "./internal/countdown",
-    "alt": "\ta.weg, a.wegSeit = true, time.Now()\n\t_ = a.v.Close()",
-    "neu": "\ta.weg, a.wegSeit = true, time.Now()"
+    "alt": "\ta.weg, a.wegSeit = true, time.Now()\n\ta.anhalten()\n\t_ = a.v.Close()\n",
+    "neu": "\ta.weg, a.wegSeit = true, time.Now()\n\ta.anhalten()\n"
   },
   {
     "name": "CP18 Eingaberegion beim Verschwinden bleibt",

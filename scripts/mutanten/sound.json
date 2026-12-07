@@ -80,8 +80,8 @@
     "name": "KL13 Countdown nach der Wahl übergangen (F-1562)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif klingt(t, an) && !nachWahl {\n\t\tbeiErgebnis = func",
-    "neu": "\tif klingt(t, an) {\n\t\tbeiErgebnis = func"
+    "alt": "\tif klingt(t, an) && !nachWahl && t.Modus != ModusScroll {\n\t\tbeiErgebnis = func",
+    "neu": "\tif klingt(t, an) && t.Modus != ModusScroll {\n\t\tbeiErgebnis = func"
   },
   {
     "name": "KL14 Geräusch zu verworfener Auswahl (F-1563)",
