@@ -78,6 +78,20 @@ Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · a
 behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
 §Sprint-Release-Check.
 
+## Vorgezogener Code ohne Aufrufer (`[K]` P0/P1, F-1614)
+
+Entschieden von Claude im Auftrag Andis („entscheide du das“, 07.12.2026). Ein offenes `[K]` P0/P1 blockiert den
+Sprint-Release nicht, wenn ALLE Bedingungen erfüllt sind:
+
+1. Der betroffene Code ist im ausgelieferten Programm **nicht erreichbar**: kein Aufrufer außerhalb seines Pakets
+   (Nachweis im Recap, z. B. `git grep -n '<paket>\.' -- cmd internal ':!internal/<paket>'` ohne Treffer), keine
+   Kommandozeilen-Option, kein Menüpunkt.
+2. Das Finding gehört zu einem späteren Sprint, und seine Karte liegt dort **vor** der Karte, die den ersten Aufrufer
+   bringt (Verweis `blocks`).
+3. Der Recap nennt das Finding und den Nachweis aus Punkt 1 ausdrücklich.
+
+Sobald der erste Aufrufer kommt, gilt die normale Regel wieder. `[S]` und `[B]` sind davon nie erfasst.
+
 ## Ausnahmepfad für `[S]` P2/P3
 
 **Ausnahmepfad für `[S]` P2/P3** — ein offenes `[S]`-Finding blockiert den Sprint-Release ausnahmsweise nicht, wenn ALLE vier Bedingungen erfüllt sind:
