@@ -10,10 +10,10 @@
 // Eine Zeile passt, wenn die Mehrheit der bewegten Bänder übereinstimmt (Rollbalken, einzelne geänderte Pixel). Der
 // Versatz ist der mit der längsten zusammenhängenden Übereinstimmung (mindestens MinUeberlappung Zeilen und
 // mindestens AnteilLauf Prozent der Überlappung; ein später erscheinender Kopf oder eine wechselnde Fußzeile stören so
-// nicht). Unter den passenden Versätzen entscheiden die Fehlzeilen, dann die abweichenden Bänder je passender Zeile,
-// dann Inhalt vor reinem Leerraum, dann die Vermutung, dann die Wertung (siehe versatz). Zeilen unter dem Zeiger
-// (Ausblenden) brechen die Folge nicht. Angehängt werden nur die neuen Zeilen. Gerollt wird nur senkrecht und nur nach
-// unten.
+// nicht). Unter den passenden Versätzen entscheiden die Fehlzeilen (ein fehlerfreier vor einem mit Fehlzeilen
+// außerhalb des Zeigerbands), dann die abweichenden Bänder je passender Zeile, dann Inhalt vor reinem Leerraum, dann
+// die Vermutung, dann die Wertung (siehe versatz). Zeilen unter dem Zeiger (Ausblenden) brechen die Folge nicht.
+// Angehängt werden nur die neuen Zeilen. Gerollt wird nur senkrecht und nur nach unten.
 package stitch
 
 import (
@@ -318,23 +318,32 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) (ok bool, ab int) {
 // passt, wenn die längste zusammenhängende Folge passender Zeilen mindestens MinUeberlappung Zeilen und AnteilLauf
 // Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (weniger Fehlzeilen; gleich gut
 // innerhalb der Toleranz von gleichGut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
-// Bruch), dann die abweichenden Bänder je passender Zeile (mehrBaender, F-1621), dann Inhalt vor reinem Leerraum
-// (alle passenden Zeilen gleich in der Mehrheit der bewegten Bänder, F-1623), dann die Vermutung (die ihr nächste; am
-// Seitenende rollt der letzte Schritt weniger als vermutet, Kritik K-B4), dann die Wertung (Folge minus zehn je
-// Fehlzeile), dann der kleinere Versatz. Alles gilt nur gegen den jeweils laufenden Besten; der Vergleich ist nicht
-// transitiv und hängt von der Reihenfolge d = 1… ab (Verify W-2, F-1623). Über weniger Bandfehler gewinnt ein Versatz
-// aus Leerraum mit Fehlzeilen nicht gegen einen fehlerfreien laufenden Besten (F-1626); geschützt ist nur der Beste
-// mit kleinerem d. Probe Karte #522 (je 3 × 20 000 Paare, eigener und fremder Generator, dazu der Gegen-Generator des
-// Verify #522 und Folgen): gegen die Fassung davor 6 Gewinne, 1 Rückschritt; ohne „Leerraum“ verlor die Liste mit
-// hervorgehobenem Eintrag (24 Rückschritte im Gegen-Generator), ohne „mit Fehlzeilen“ 8 Rückschritte im fremden, mit
-// 5 Prozentpunkten Spielraum der Fehlquote 2 statt 10 Gewinne im fremden; Schutz in beiden Richtungen ohne Wirkung.
+// Bruch), dann der fehlerfreie vor einem mit Fehlzeilen außerhalb des Zeigerbands (F-1632), dann die abweichenden
+// Bänder je passender Zeile (mehrBaender, F-1621), dann Inhalt vor reinem Leerraum (alle passenden Zeilen gleich in der
+// Mehrheit der bewegten Bänder, F-1623), dann die Vermutung (die ihr nächste; am Seitenende rollt der letzte Schritt
+// weniger als vermutet, Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz.
+// Alles gilt nur gegen den jeweils laufenden Besten; der Vergleich ist nicht transitiv und hängt von der Reihenfolge
+// d = 1… ab (Verify W-2, F-1623).
+//
+// Die Regel „fehlerfrei vor Fehlzeilen“ ersetzt den Schutz aus Karte #522 (nur Leerraum mit Fehlzeilen gegen einen
+// fehlerfreien Besten, F-1626). Probe Karte #523 gegen die Fassung davor (je 3 × 20 000 Paare im eigenen, fremden und
+// Gegen-Generator, dazu je 3 × 3000 Folgen im Gegen- und 3 × 3000 im fremden Generator): eigener 19 Gewinne/0
+// Rückschritte, fremder 444/6, Gegen-Generator 91/4, Folgen 177/0. Die Rückschritte sind vor allem kleine Bereiche
+// mit einem Hover über das Zeigerband hinaus (F-1625), die Gewinne meist letzte Schritte mit zu großer Vermutung. Nur
+// gegen eine mehr als doppelt so lange Folge: fremder 59/0, Gegen-Generator 31/1. Fehlzeilen unter dem Zeiger
+// mitzuzählen bricht die Liste mit hervorgehobenem Eintrag (Verify #522 V-1). Der alte Schutz bleibt daneben: Leerraum
+// mit Fehlzeilen nur unter dem Zeiger (Verify #523 V-1). „Fehlerfrei“ heißt Mehrheit der bewegten Bänder je Zeile;
+// ein im Raster verschobener Versatz auf einer Wiederholseite kann so fehlerfrei sein, während der wahre an einer
+// schmalen, wechselnden Stelle mit Rollbalken kippt — dann verliert der wahre auch bei genauer Vermutung (F-1633,
+// Verify #523 V-2: im Generator des Verify 7 Rückschritte gegen 299 Gewinne je 60 000).
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int, aus ausblendung) (int, bool) {
 	h := unten - oben
 	best, bestLauf, bestFalsch, bestUeber, bestWert, bestBand := 0, 0, 0, 0, 0, 0
 	bestPasst, bestLeer := 0, false
 	for d := 1; d <= h-MinUeberlappung; d++ {
 		ueber := h - d
-		lauf, l, falsch, band := 0, 0, 0, 0
+		// bruch: Fehlzeilen außerhalb des Zeigerbands
+		lauf, l, falsch, band, bruch := 0, 0, 0, 0, 0
 		leer := true // alle passenden Zeilen gleich (Leerraum): die Überlappung sagt nichts über den Versatz
 		var erste *[Baender]uint64
 		for i := 0; i < ueber; i++ {
@@ -357,6 +366,7 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 			default:
 				l = 0
 				falsch++
+				bruch++
 			}
 		}
 		if lauf < MinUeberlappung || lauf*100 < AnteilLauf*ueber {
@@ -373,13 +383,21 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				if falsch > bestFalsch {
 					continue
 				}
+			case bestFalsch == 0 && bruch > 0:
+				// Gleich gut nur dank der Toleranz: Ein Versatz mit Fehlzeilen außerhalb des Zeigerbands schlägt einen
+				// fehlerfreien laufenden Besten weder über die Bänder noch über Leerraum oder Vermutung (F-1632: Leiste
+				// mit Inhalt in der kurzen Überlappung; allgemein am Seitenende, wenn die Vermutung über dem wahren
+				// Versatz liegt und ein falscher nahe der Vermutung Fehlzeilen hat). Fehlzeilen unter dem Zeiger zählen
+				// nicht: Dort weicht auch der wahre ab (hervorgehobener Eintrag, Verify #522 V-1).
+				continue
 			case mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):
 				// Gleich gut, aber in den passenden Zeilen weichen merklich mehr Bänder ab: Ein Wiederholmuster in der
 				// Mehrheit der Bänder passt auch beim falschen Versatz, die übrigen Bänder nicht (F-1621). Über weniger
 				// Bandfehler gewinnt ein Versatz aus Leerraum mit Fehlzeilen aber nicht gegen einen fehlerfreien laufenden
-				// Besten: Sonst schlüge ein kurzer am Seitenende mit Fehlzeilen innerhalb der Toleranz den wahren
-				// (F-1626). Ein Versatz mit Inhalt gewinnt weiter über die Bänder (Liste mit hervorgehobenem Eintrag,
-				// Verify #522 V-1); fällt er hier durch, entscheiden Leerraum, Vermutung und Wertung.
+				// Besten (F-1626). Der Fall davor (F-1632) deckt Fehlzeilen außerhalb des Zeigerbands; dieser Schutz
+				// bleibt für Leerraum, dessen Fehlzeilen alle unter dem Zeiger liegen (Verify #523 V-1). Ein Versatz mit
+				// Inhalt gewinnt weiter über die Bänder (Liste mit hervorgehobenem Eintrag, Verify #522 V-1); fällt er
+				// hier durch, entscheiden Leerraum, Vermutung und Wertung.
 				if mb > 0 {
 					continue
 				}

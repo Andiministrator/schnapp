@@ -302,11 +302,12 @@
     "aequivalent": true
   },
   {
-    "name": "ST44 Schutz mit Spielraum (bis 5 Fehlzeilen)",
+    "name": "ST44 Schutz mit Spielraum (bis 5 Fehlzeilen) — seit der Regel aus Karte #523 in der Probe 0 Unterschiede je 180 000 (drei Generatoren); feste Szenen mit 3–5 Fehlzeilen nur unter dem Zeiger liefern gleich",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
     "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
-    "neu": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch <= 5 || !leer):"
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch <= 5 || !leer):",
+    "aequivalent": true
   },
   {
     "name": "ST43 Schutz auch gegen Inhalt (nicht nur Leerraum, Verify #522 V-1)",
@@ -335,6 +336,42 @@
     "paket": "./internal/stitch",
     "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
     "neu": "\t\t\tcase mb < 0 && !(bestFalsch > 0 || falsch == 0 || !leer):\n\t\t\t\tcontinue\n\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "aequivalent": true
+  },
+  {
+    "name": "ST49 Fehlzeilen-Regel fehlt (F-1632)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase bestFalsch == 0 && bruch > 0:",
+    "neu": "\t\t\tcase false && bestFalsch == 0 && bruch > 0:"
+  },
+  {
+    "name": "ST50 Fehlzeilen-Regel zählt auch Fehlzeilen unter dem Zeiger (F-1632, Verify #522 V-1)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase bestFalsch == 0 && bruch > 0:",
+    "neu": "\t\t\tcase bestFalsch == 0 && falsch > 0:"
+  },
+  {
+    "name": "ST51 Fehlzeilen-Regel auch gegen einen Besten mit Fehlzeilen (F-1632)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase bestFalsch == 0 && bruch > 0:",
+    "neu": "\t\t\tcase bruch > 0:"
+  },
+  {
+    "name": "ST52 Fehlzeilen-Regel nur gegen eine doppelt so lange Folge (F-1632, Probe #523)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase bestFalsch == 0 && bruch > 0:",
+    "neu": "\t\t\tcase bestFalsch == 0 && bruch > 0 && 2*lauf < bestLauf:"
+  },
+  {
+    "name": "ST53 Fehlzeilen-Regel auch gegen einen Besten mit einer Fehlzeile (Verify #523 VM3) — in der Probe 5 Gewinne, 2 Rückschritte je 180 000, kein fester Fall im eigenen Generator",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase bestFalsch == 0 && bruch > 0:",
+    "neu": "\t\t\tcase bestFalsch <= 1 && bruch > 0:",
     "aequivalent": true
   }
 ]

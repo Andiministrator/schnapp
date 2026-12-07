@@ -51,6 +51,37 @@ func TestLeisteBandfehlerGegenFehlzeilen(t *testing.T) {
 	}
 }
 
+// F-1632 (Verify #522 V-2): dieselbe Leiste, aber die kurze Überlappung trägt Inhalt statt Leerraum — die Zeilen
+// [460, 460+leer) wiederholen [250, 250+leer), danach weichen sie ab. Der kurze Versatz 460 passt mit Fehlzeilen und
+// ohne Bandfehler (Periode der Leiste), der wahre ist fehlerfrei. Vorher gewann der kurze über die Bänder, bei jeder
+// Vermutung.
+func TestLeisteMitInhaltGegenVermutung(t *testing.T) {
+	const h, wahr = 500, 250
+	for _, leer := range []int{29, 37} {
+		s := kSeite(h+wahr, func(y int) bool { return y >= 250 && y < 250+leer || y >= 460 && y < 500 })
+		for y := 0; y < 40; y++ {
+			for x := 0; x < breite; x++ {
+				c := s.RGBAAt(x, 460+y)
+				c.R, c.G, c.B = uint8(17*y+x), uint8(31*y), uint8(x*3)
+				s.SetRGBA(x, 460+y, c)
+				if y < leer {
+					s.SetRGBA(x, 250+y, c)
+				}
+			}
+		}
+		p, n := kAusschnitt(s, 0, h), kAusschnitt(s, wahr, h)
+		leisteBild(p, 100)
+		leisteBild(n, 300)
+		for _, erw := range []int{0, wahr, 300, 400, 460, 470} {
+			z := Neu(p, Grenzen{})
+			sch, err := z.Haenge(n, erw)
+			if err != nil || sch.Versatz != wahr {
+				t.Errorf("%d Fehlzeilen, Vermutung %d: Versatz %d, %v; erwartet %d", 40-leer, erw, sch.Versatz, err, wahr)
+			}
+		}
+	}
+}
+
 // Feste Fälle des Zufallsgenerators (zufallsprobe_test.go, Zufallsquelle je Fall wie in der Probe von Karte #522),
 // an denen die Regeln um die Bandfehler hängen: Bandfehler je passender Zeile, nicht je Zeile der Überlappung (VM3 des
 // Verify #520), Spielraum der Fehlquote, und der Schutz gilt nur einem fehlerfreien Versatz (sonst gewinnt bei einem
@@ -59,7 +90,10 @@ func TestBandregelnZufallsfaelle(t *testing.T) {
 	for _, f := range []struct {
 		saat uint64
 		nr   int
-	}{{1, 6604}, {1, 15367}, {1, 18875}, {1, 7182}, {2, 887}, {2, 1119}, {2, 1659}, {3, 1275}} {
+	}{{1, 6604}, {1, 15367}, {1, 18875}, {1, 7182}, {2, 887}, {2, 1119}, {2, 1659}, {3, 1275},
+		// F-1632 (Karte #523): Vermutung über dem wahren Versatz, ein falscher nahe der Vermutung mit Fehlzeilen; die
+		// Regel gilt jedem fehlerfreien Besten, nicht nur einem mehr als doppelt so langen.
+		{1, 12783}, {1, 16433}, {1, 5072}} {
 		fams := []string{"gemischt", "text", "leer", "muster", "hover"}
 		r := rand.New(rand.NewPCG(f.saat, uint64(f.nr)*7919+3))
 		pf := mache(r, fams[f.nr%len(fams)])

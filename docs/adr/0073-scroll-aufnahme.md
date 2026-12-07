@@ -284,3 +284,30 @@ Entschieden von Claude (Andi: „arbeite selbstständig“), nach der Sitzungs-Q
    Bild ab. Rollt der Nutzer selbst, gilt Nachtrag 6 Punkt 5.
 4. **Offen:** Der Echtlauf mit dem Portal-Dialog (Widerlegungsbedingung von F-1619: Die Sitzung vor dem Overlay
    braucht einen zweiten Dialog oder bricht die Persistenz) — Karte #519.
+
+## Nachtrag 9 (07.12.2026, Karte #523, F-1632, F-1633): Fehlerfrei vor Fehlzeilen außerhalb des Zeigerbands
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), geprüft mit vier Generatoren: dem des Autors, dem des Verify
+#520, dem Gegen-Generator des Verify #522 und einem neuen des Verify #523 (Claude Fable 5.2: Listen, Gitter, Code,
+Prosa, Karten, Leerraum; Hover auch über das Zeigerband hinaus, Tooltip, Animation, Nachladen, Uhr/Zähler,
+Textmarke, Rauschen, später und haftender Kopf; Lage „Seitenende mit zu großer Vermutung“; dazu eine gezielt gegen
+die Regel gebaute Familie). Die Zahlen gelten nur für diese Generatoren.
+
+1. **Regel (F-1632):** Unter gleich guten Versätzen (Toleranz nach Nachtrag 3) verliert ein Versatz mit Fehlzeilen
+   außerhalb des Zeigerbands gegen einen fehlerfreien laufenden Besten — vor Bandfehlern, Leerraum, Vermutung und
+   Wertung, ob er Inhalt trägt oder nicht. Fehlzeilen unter dem Zeiger zählen dafür nicht (dort weicht auch der wahre
+   ab, hervorgehobener Eintrag). Der Schutz aus Nachtrag 7 Punkt 1 bleibt daneben: Leerraum, dessen Fehlzeilen alle
+   unter dem Zeiger liegen (Verify #523 V-1, Test `TestLeisteLeerraumFehlzeilenUnterZeiger`).
+2. **Probe gegen die Fassung davor:** je 3 × 20 000 Paare — Autor 19 Gewinne/0 Rückschritte, Verify #520 444/6,
+   Gegen-Generator #522 91/4; Folgen 3 × 3000 je Generator: 177/0; Verify #523: Paare allgemein 299/7 (Lage
+   Seitenende 217/0), gezielt 359/19, Folgen 66/2 und 49/2. Die Gewinne sind meist letzte Schritte, bei denen die
+   Vermutung über dem wahren Versatz liegt und ein falscher nahe der Vermutung Fehlzeilen hat.
+3. **Verworfen:** die Regel nur gegen eine mehr als doppelt so lange Folge (Verify #520 59/0, Gegen #522 31/1 — ein
+   Fünftel der Gewinne); Fehlzeilen unter dem Zeiger mitzählen (bricht die Liste mit hervorgehobenem Eintrag); die
+   Regel nicht für den Kandidaten genau auf der Vermutung (Verify #523: etwa so viele Gewinne verloren wie
+   Rückschritte gespart, bricht den Fall F-1632); die Gegenrichtung (125/96 und 213/241).
+4. **Grenze (F-1633):** „Fehlerfrei“ heißt Mehrheit der bewegten Bänder je Zeile. Auf einer Wiederholseite mit
+   Rollbalken oder Leiste kippt beim wahren Versatz eine Zeile, wenn eine schmale, wechselnde Stelle außerhalb des
+   Zeigerbands (Uhr, Zähler, Teilbreiten-Hover) drei Bänder trifft; ein im Raster verschobener falscher Versatz bleibt
+   fehlerfrei und gewinnt, auch bei genauer Vermutung. Vorher entschied die Vermutung. Im Generator des Verify #523
+   7 Rückschritte je 60 000 (gezielt 19), gegenüber 299 und 359 Gewinnen; offen, ob akzeptiert oder verfeinert.

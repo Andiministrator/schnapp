@@ -67,6 +67,22 @@ Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtr
   (`tmp/s17/p522/liste3`, `suche3`). Mutanten ohne Unterschied in 120 000 Fällen sind als praktisch gleichwertig
   markiert (ST42, ST48), mit Begründung im Namen.
 
+## Fehlerfrei vor Fehlzeilen (Karte #523, 07.12.2026)
+
+- **Eine Variante mehr proben, als man vorhat.** Geplant war „nur gegen eine doppelt so lange Folge“; der Mutant
+  ohne Faktor (Suche nach einem festen Fall) zeigte, dass die einfachere Regel fünfmal so viele Gewinne bringt. Wer
+  einen Mutanten mit dem Prüfstand gegen die Arbeitsfassung fährt, findet so nebenbei bessere Regeln.
+- **„Kein Unterschied in 180 000 Fällen“ beweist kein Überflüssigsein.** Der alte Schutz aus #522 sah in drei
+  Generatoren überflüssig aus und wurde gestrichen; der Verify fand in Folgen und dann als feste Szene den Fall, den
+  er noch trägt (Leerraum, Fehlzeilen nur unter dem Zeiger). Code nur streichen, wenn man den Grund kennt, warum er
+  nichts mehr tut, nicht nur die Zahl.
+- **„Fehlerfrei“ ist eine Mehrheitsaussage.** Ein Rollbalken weicht beim wahren Versatz in jeder Zeile ab; kommt eine
+  schmale wechselnde Stelle dazu, kippt die Zeile, während ein im Raster verschobener falscher Versatz passt
+  (F-1633). Generatoren brauchen deshalb Wiederholseiten mit Rollbalken plus wechselnde Teilbreiten-Stellen.
+- Prüfstand `tmp/s17/p523/stand/` (`sync.sh`: alt = HEAD, neu = Arbeitsfassung; `bin/vp`, `bin/vf`, `bin/folge`;
+  Varianten in die Slots `qa/`, `quo/` legen und `-a neu -b qa` vergleichen); Verify-Generator in
+  `tmp/s17/verify-523/` (`szene/`, `paar/`, `folge/`, `suche/`).
+
 ## Probe im virtuellen KWin (Karte #504, 07.12.2026)
 
 - `scripts/drehbuecher/scroll-504.sh` (Aufruf im Kopf): Rollfläche 600×800 mit 4000 Zeilen, Ergebnis Pixel für Pixel
