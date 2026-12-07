@@ -78,3 +78,7 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
 - **Arch-Paketname nach einem Tag** ist `<tag>.r<N>.g<hash>`, nicht `+git.<N>.g<hash>` wie bei deb und rpm.
   Sammelmuster brauchen beide Formen.
 
+- **`…/releases/latest` liefert 404, solange alle Releases Pre-release sind** (bis v1.0, ADR-0075). Den Stand zeigt
+  `…/releases` mit `.[0]` (Felder `tag_name`, `draft`, `prerelease`). Ein `null` heißt dort nicht „nicht veröffentlicht“.
+- **Tag auf den Freigabe-Commit:** Proben (Probelauf, Klon-Probe) gelten für genau einen Commit; ein Commit danach ohne
+  Pfadtreffer löst keinen Probelauf aus (Sitzungs-QA 07.12., Q-5).

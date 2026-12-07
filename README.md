@@ -199,7 +199,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Flatpak; Schnapp in nixpkgs and the AUR.
+- Packages: Schnapp in nixpkgs, the AUR and a Fedora COPR repository; Flatpak after support for other desktops.
 - Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
   labwc), COSMIC.
 - A stamp collection with search and your own stamps.

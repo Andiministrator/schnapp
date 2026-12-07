@@ -94,7 +94,8 @@ Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des P
 **Status:** Akzeptiert (Claude Opus 5.5).
 
 1. **Tag-Prüfung als Skript (F-1609):** `packaging/freigabe-pruefen.sh vX.Y.Z` prüft Tag, `main`, Notizen,
-   `version.sh` und Flake (mit `grep -F`, Punkte sind keine Joker). Der Workflow ruft es auf. Vor dem Tag wird es in
+   `version.sh` und Flake (ganze Zeilen per awk verglichen, Punkte sind keine Joker, `#`-Kommentare zählen nicht;
+   seit F-1613, vorher `grep -F`). Der Workflow ruft es auf. Vor dem Tag wird es in
    einem Wegwerf-Klon unter `tmp/` mit einem dort lokal gesetzten Tag geprobt (`docs/qa/sprint-abschluss.md`). So ist
    die Prüfung des Tag-Zweigs vor dem Tag gelaufen, ohne dass im Repo ein Tag entsteht.
 2. **Abfrage im Probelauf (F-1609):** Der Probelauf fährt die Release-Abfrage aus `veroeffentlichen` lesend mit

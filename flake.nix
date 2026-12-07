@@ -5,7 +5,7 @@
 #   nix build github:Andiministrator/schnapp      # Paket bauen (main; fest: …/schnapp/<tag> oder …/<commit>)
 #   nix run   github:Andiministrator/schnapp      # Bereich aufnehmen
 #
-# Als Eingabe einer NixOS-Konfiguration (der erste Tag mit Flake ist der nach v0.9.0):
+# Als Eingabe einer NixOS-Konfiguration (der erste Tag mit Flake ist v0.10.0):
 #   inputs.schnapp.url = "github:Andiministrator/schnapp/<tag>";
 #   inputs.schnapp.inputs.nixpkgs.follows = "nixpkgs";
 #   environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];

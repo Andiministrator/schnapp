@@ -208,7 +208,8 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Flatpak; Schnapp in nixpkgs und im AUR.
+- Pakete: Schnapp in nixpkgs, im AUR und in einem COPR-Repository für Fedora; Flatpak nach der Unterstützung weiterer
+  Desktops.
 - Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
   COSMIC.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.

@@ -3,7 +3,8 @@
 Stand: 2026-12-07 (Distributionen), 2026-11-22 (Gio-Patch eingereicht, PR #204 und #205), 2026-11-21, 2026-11-19
 
 Schnapp wird überwiegend von Claude geschrieben; das schließt manche Plattformen aus oder bindet sie
-an Auflagen. Quellen: `sources-visited.md` (Einträge vom 19.11.2026).
+an Auflagen. Quellen: `sources-visited.md` (Einträge vom 19.11.2026; Distributionen 07.12.2026 nur aus Websuchen,
+keine Primärquelle geöffnet — vor jeder Einreichung den Wortlaut selbst lesen).
 
 ## Codeberg — ausgeschlossen
 

@@ -53,8 +53,8 @@ Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
 Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
 `…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`), dann `packaging/aur/pruefen.sh`
-(ADR-0071 Punkt 5); danach lädt Andi PKGBUILD und `.SRCINFO` ins AUR hoch und stößt den COPR-Bau zum Tag an
-(ADR-0075 Punkt 2). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
+(ADR-0071 Punkt 5); danach lädt Andi PKGBUILD und `.SRCINFO` ins AUR hoch (sobald #512 erledigt ist) und stößt den COPR-Bau zum
+Tag an (sobald #513 erledigt ist; ADR-0075 Punkt 2). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
 nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` untereinander stimmig. Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
 `packaging/appimage/bauen.sh && packaging/appimage/pruefen.sh` (ADR-0072).
 Release (ADR-0074): Im Freigabe-Commit liegen die Notizen `docs/releases/vX.Y.Z.md` (englisch, erste Zeile ist der
@@ -65,7 +65,11 @@ Vor dem Tag, **nachdem der Freigabe-Commit committet und gepusht ist** (der Klon
 (die Notizen unter `docs/releases/` lösen den Lauf aus), und die Tag-Prüfung ist geprobt:
 `git clone -q . tmp/<sprint>/freigabe && git -C tmp/<sprint>/freigabe tag vX.Y.Z &&
 tmp/<sprint>/freigabe/packaging/freigabe-pruefen.sh vX.Y.Z` → „Freigabe vX.Y.Z in Ordnung“. Der Tag entsteht nur im
-Wegwerf-Klon (ADR-0074 Nachtrag 2). Prüfreihenfolge: Tag-Form, `main`, Notizen, `version.sh`, Flake. Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
+Wegwerf-Klon (ADR-0074 Nachtrag 2). Prüfreihenfolge: Tag-Form, `main`, Notizen, `version.sh`, Flake. **Der Tag gehört auf
+den Freigabe-Commit**; kommt danach noch ein Commit dazu und soll der Tag dorthin, Probelauf (`workflow_dispatch`) und
+Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Ob die Release veröffentlicht ist, zeigt
+`curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0] | .tag_name, .draft'`;
+`…/releases/latest` liefert 404, solange jede Release Pre-release ist (bis v1.0, ADR-0075). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
 SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.

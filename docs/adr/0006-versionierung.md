@@ -29,3 +29,7 @@ eigene Versionsangabe, damit alte Dateien lesbar bleiben.
 - **Nur ein Tag dieses Repos zählt:** Liegt der Ordner in einem fremden Repo (etwa ein ausgepackter Tarball in einem
   versionierten Home-Ordner), gilt dessen Stand nicht; dann ebenfalls `0.0.0-dev`.
 - `schnapp --version` nennt diese Zeichenkette; die Formatversion der Arbeitsdatei bleibt davon unabhängig.
+
+## Nachtrag (07.12.2026)
+Wann v1.0 kommt und was bis dahin gilt (jede Release Pre-release, v1.0 nach Sprint 18), regelt ADR-0075. Releases
+entstehen seit v0.10.0 als Entwurf über den Workflow `release` (ADR-0074).
