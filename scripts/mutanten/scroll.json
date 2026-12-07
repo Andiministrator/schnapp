@@ -98,5 +98,12 @@
     "paket": "./internal/scroll",
     "alt": "\treturn min(max(neu, 1), maxStufen, 2*stufen)",
     "neu": "\treturn min(max(neu, 1), maxStufen)"
+  },
+  {
+    "name": "SC15 Zeigerzeilen nicht an stitch weitergegeben (F-1620)",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\tz.Ausblenden(t.ZeigerVon, t.ZeigerBis)\n",
+    "neu": ""
   }
 ]

@@ -36,6 +36,7 @@ type welt struct {
 	rollFehler  error
 	aufFehler   error
 	jetzt       time.Time
+	hover       [2]int // Zeilen [von, bis) des Ausschnitts, über die ganze Breite hervorgehoben (Zeiger)
 }
 
 func neueWelt(seitenHoehe, proRaste int) *welt {
@@ -49,7 +50,21 @@ func neueWelt(seitenHoehe, proRaste int) *welt {
 }
 
 func (w *welt) ausschnitt() image.Image {
-	return w.seite.SubImage(image.Rect(0, w.off, breite, w.off+fenster))
+	a := w.seite.SubImage(image.Rect(0, w.off, breite, w.off+fenster))
+	if w.hover[1] <= w.hover[0] {
+		return a
+	}
+	b := image.NewRGBA(image.Rect(0, 0, breite, fenster))
+	for y := 0; y < fenster; y++ {
+		for x := 0; x < breite; x++ {
+			c := w.seite.RGBAAt(x, w.off+y)
+			if y >= w.hover[0] && y < w.hover[1] {
+				c.B ^= 0x80
+			}
+			b.SetRGBA(x, y, c)
+		}
+	}
+	return b
 }
 
 func (w *welt) Rolle(_ context.Context, stufen int) error {
@@ -276,4 +291,22 @@ func TestWiederholmusterBrauchtVermutung(t *testing.T) {
 		t.Fatalf("Ende %v, Schritte %d", e.Ende, e.Schritte)
 	}
 	wieSeite(t, e.Bild, w, w.off+fenster)
+}
+
+// F-1620: Eine Hover-Zeile unter dem Zeiger (Mitte des Bereichs) steht in jedem Bild an derselben Stelle. Ohne die
+// Zeilen unter dem Zeiger im Takt bricht der Lauf bei kleinen Schritten ab; mit ihnen läuft er bis zum Seitenende.
+func TestHoverZeileUnterDemZeiger(t *testing.T) {
+	w := neueWelt(2000, 12)
+	w.hover = [2]int{100, 116}
+	if e := Laufe(context.Background(), w.ausschnitt(), w.nimm, w, w, w.takt()); e.Ende != KeineUeberlappung {
+		t.Errorf("ohne Zeigerzeilen: Ende %v nach %d Schritten — der Test prüft die Weitergabe nicht mehr", e.Ende, e.Schritte)
+	}
+	w = neueWelt(2000, 12)
+	w.hover = [2]int{100, 116}
+	tk := w.takt()
+	tk.ZeigerVon, tk.ZeigerBis = 75, 125
+	e := Laufe(context.Background(), w.ausschnitt(), w.nimm, w, w, tk)
+	if e.Ende != Seitenende || e.Bild.Rect.Dy() != 2000 {
+		t.Fatalf("mit Zeigerzeilen: Ende %v, Höhe %d, %v", e.Ende, e.Bild.Rect.Dy(), e.Fehler)
+	}
 }

@@ -110,11 +110,14 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 
 	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
 	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger.
+	takt := scrollTakt()
 	if e.ZeigerBekannt && skala > 0 {
 		mitte := image.Pt((e.Bereich.Min.X+e.Bereich.Max.X)/2, (e.Bereich.Min.Y+e.Bereich.Max.Y)/2)
 		dx, dy := float64(mitte.X-e.Zeiger.X)/skala, float64(mitte.Y-e.Zeiger.Y)/skala
 		if err := r.Bewege(ctx, dx, dy); err != nil {
 			diagnose(fehler, "Zeiger in die Mitte: %v", err)
+		} else {
+			takt.ZeigerVon, takt.ZeigerBis = zeigerBand(mitte.Y-e.Bereich.Min.Y, e.Bereich.Dy(), skala)
 		}
 	}
 
@@ -149,7 +152,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
-	erg := scroll.Laufe(ctx, erstes, nimm, r, anzeige, scrollTakt())
+	erg := scroll.Laufe(ctx, erstes, nimm, r, anzeige, takt)
 	plaketteZu()
 	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
 	diagnose(fehler, "Scroll-Aufnahme: Ende %d nach %d Schritten, Höhe %d, Fehler %v", erg.Ende, erg.Schritte,
@@ -165,6 +168,18 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	bild := image.NewNRGBA(erg.Bild.Rect)
 	draw.Draw(bild, bild.Rect, erg.Bild, image.Point{}, draw.Src)
 	return an.speichere(bild, bild.Rect, t, aus, fehler)
+}
+
+// zeigerHalb ist die halbe Höhe der Zeilen unter dem Zeiger, die beim Zusammensetzen nicht gegen einen Versatz zählen
+// (logische Pixel; eine hervorgehobene Listenzeile, ein kleiner Tooltip; ADR-0073 Nachtrag 5).
+const zeigerHalb = 40
+
+// zeigerBand: Zeilen [von, bis) der Einzelbilder (Höhe hoehe, physische Pixel) um die Zeigerzeile y, zeigerHalb
+// logische Pixel nach oben und unten, höchstens ein Achtel der Höhe (sonst bliebe kleinen Bereichen zu wenig
+// Vergleich).
+func zeigerBand(y, hoehe int, skala float64) (von, bis int) {
+	halb := min(int(zeigerHalb*skala+0.5), hoehe/8)
+	return max(0, y-halb), min(hoehe, y+halb)
 }
 
 // sync1 macht f einmalig aufrufbar (Plakette vor dem Ablegen schließen, und sicher im defer).

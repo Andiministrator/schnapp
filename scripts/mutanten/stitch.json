@@ -122,8 +122,8 @@
     "name": "ST16 Zeile passt nur, wenn alle bewegten Bänder passen",
     "datei": "internal/stitch/stitch.go",
     "paket": "./internal/stitch",
-    "alt": "\treturn 2*gleich > alle\n",
-    "neu": "\treturn gleich == alle\n"
+    "alt": "\treturn 2*gleich > alle, alle - gleich\n",
+    "neu": "\treturn gleich == alle, alle - gleich\n"
   },
   {
     "name": "ST17 Lauf ohne Mindestanteil der Überlappung",
@@ -208,5 +208,68 @@
     "paket": "./internal/stitch",
     "alt": "\ttol := max(2, max(u1, u2)*AnteilFehlGleich/100)",
     "neu": "\ttol := 0"
+  },
+  {
+    "name": "ST30 abweichende Zeile unter dem Zeiger bricht die Folge (F-1620)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase aus.trifft(oben+i) || aus.trifft(oben+i+d):",
+    "neu": "\t\t\tcase false:"
+  },
+  {
+    "name": "ST31 abweichende Zeile unter dem Zeiger zählt nicht als Fehlzeile (F-1620)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "bricht die Folge aber nicht (F-1620).\n\t\t\t\tfalsch++",
+    "neu": "bricht die Folge aber nicht (F-1620)."
+  },
+  {
+    "name": "ST32 abweichende Bänder nicht gezählt (F-1621)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\treturn 2*gleich > alle, alle - gleich\n",
+    "neu": "\treturn 2*gleich > alle, 0\n"
+  },
+  {
+    "name": "ST33 Schwelle eins: Rollbalken zählt als Bandfehler (F-1621)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "const BaenderMehr = 2",
+    "neu": "const BaenderMehr = 1"
+  },
+  {
+    "name": "ST34 Schwelle drei: zwei abweichende Bänder fallen nicht auf (F-1621)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "const BaenderMehr = 2",
+    "neu": "const BaenderMehr = 3"
+  },
+  {
+    "name": "ST35 weniger Bandfehler ersetzen den Besten nicht (F-1621)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tcase -u >= BaenderMehr*z1*z2:\n\t\treturn -1\n",
+    "neu": ""
+  },
+  {
+    "name": "ST36 Leerraum-Überlappung gewinnt über die Vermutung (F-1623)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase leer != bestLeer:",
+    "neu": "\t\t\tcase false && leer != bestLeer:"
+  },
+  {
+    "name": "ST37 Leerraum statt Inhalt bevorzugt (F-1623)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\t\tif leer {\n\t\t\t\t\tcontinue",
+    "neu": "\t\t\t\tif !leer {\n\t\t\t\t\tcontinue"
+  },
+  {
+    "name": "ST38 leerer Ausblendebereich nicht geleert",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\tif z.ausBis <= z.ausVon {",
+    "neu": "\tif false {"
   }
 ]

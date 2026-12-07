@@ -144,7 +144,8 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    gilt nur gegen den laufenden Besten (nicht transitiv). Karte #520.
 5. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
-   Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503).
+   Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503). F-1620, F-1621 und
+   F-1623 (reiner Leerraum) sind mit Nachtrag 5 behoben.
 
 
 ## Nachtrag 4 (07.12.2026, Karte #518, F-1617): Hinweis „Maus nicht bewegen“ im Overlay statt auf der Plakette
@@ -158,3 +159,33 @@ weil Schnapp ihre Lage nicht kennt — sie läge womöglich im Bereich und stün
    und zeigt unter der Bedienhilfe ein zweites Schild „While scrolling, do not move the mouse. Click the badge or press
    Esc to stop.“ Der Hinweis steht damit vor der ersten Aufnahme da, nie im Bild.
 2. **Die Plakette** bleibt bei Höhe und Pfeil; Klick und Esc beenden wie bisher.
+
+## Nachtrag 5 (07.12.2026, Karte #520, F-1620, F-1621, F-1623): Zeiger, Bandfehler, Leerraum
+
+Entschieden von Claude (Andi: „mach selbstständig weiter“). Jede Regel ist gegen die vorige Fassung auf denselben
+Fällen geprüft (Zufallsprobe: Seiten aus Text, Leerraum und Wiederholmustern, fester und später Kopf, Rollbalken,
+Hover-Zeile, Vermutungen richtig, daneben und zu groß; 60 000 Fälle mit drei Saaten: rund 2300 Treffer mehr je
+20 000, fünf Rückschritte, alle bei Bildern unter 160 Zeilen). Als Test bleibt der Generator mit fester Saat und
+Untergrenze je Familie (`internal/stitch/zufallsprobe_test.go`).
+
+1. **Zeilen unter dem Zeiger** (`Zusammensetzer.Ausblenden`, `scroll.Takt.ZeigerVon/ZeigerBis`): Der Ablauf kennt die
+   Zeigerzeile (Mitte des Bereichs, sofern der Zeiger dorthin bewegt wurde) und nennt ±40 logische Pixel um sie,
+   höchstens ein Achtel der Bildhöhe (`zeigerBand` in `cmd/schnapp/scroll.go`). Eine abweichende Zeile dort bricht die
+   Folge nicht, zählt aber als Fehlzeile; eine passende zählt wie jede. Für bewegte Bänder und das Seitenende zählen
+   die Zeilen mit — bewegt sich nur dort Inhalt, rollt die Seite noch. Verworfen: die Zeilen ganz ausnehmen (kleinen
+   Bereichen bleibt zu wenig Vergleich) und abweichende Zeilen nicht als Fehler zählen (falsche Versätze, deren
+   Abweichungen zufällig unter dem Zeiger liegen, gewannen). Ist der Zeiger unbekannt (Enter), wird nichts
+   ausgeblendet.
+2. **Bandfehler:** Nach der Güte und vor der Vermutung zählen die abweichenden Bänder je passender Zeile; zwei Bänder
+   je Zeile mehr machen einen Versatz schlechter (`mehrBaender`, `BaenderMehr`). Ein Wiederholmuster in fünf oder
+   sechs von acht Bändern passt so nicht mehr beim falschen Versatz. Eins wäre zu streng: Ein Rollbalken weicht beim
+   wahren Versatz in jeder Zeile in einem Band ab. Absolute Zahlen (statt je Zeile) begünstigten kurze Überlappungen.
+3. **Leerraum:** Sind alle passenden Zeilen eines Versatzes gleich (nur Leerraum), sagt seine Überlappung nichts; bei
+   gleicher Güte gewinnt er nicht über die Vermutung gegen einen Versatz mit Inhalt. Damit greift die Grenze aus
+   Nachtrag 3 Punkt 4 nicht mehr für reinen Leerraum. Sind beide Überlappungen nur Leerraum, entscheidet weiter die
+   Vermutung. Verworfen: die Toleranz an der kleineren Überlappung messen (in der Probe schlechter, wie die
+   Widerlegungsbedingung von F-1623 vorhersagte) und eine Auswahl in zwei Durchgängen gegen den besten statt den
+   laufenden Kandidaten (ohne Gewinn, ein Nachbar mit 13 Fehlzeilen mehr blieb „gleich gut“).
+4. **Grenze:** Eine kurze Überlappung, die fast nur Leerraum trifft (ein, zwei Zeilen Text), zählt als Inhalt; nahe einer
+   zu großen Vermutung kann sie weiter gewinnen. Der paarweise Vergleich gegen den laufenden Besten bleibt nicht
+   transitiv.

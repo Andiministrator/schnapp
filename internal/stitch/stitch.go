@@ -77,6 +77,9 @@ type Zusammensetzer struct {
 
 	// Nach dem ersten Paar gilt: Das Ergebnis ist erstes[0, kopf) + koerper + letztes[hoehe-fuss, hoehe), und der Körper
 	// endet genau dort, wo im letzten Bild Zeile hoehe-fuss beginnt.
+	// ausVon, ausBis: Zeilen unter dem Zeiger, die kein Vergleich zählt (Ausblenden).
+	ausVon, ausBis int
+
 	gepaart bool
 	kopf    int      // Kopf aus dem ersten Bild (Kopf des ersten Paars; Körper und Kopf sind dort beide das erste Bild)
 	fuss    int      // Fußzeile aus dem letzten Bild
@@ -89,6 +92,18 @@ func Neu(erstes image.Image, g Grenzen) *Zusammensetzer {
 	z := &Zusammensetzer{grenzen: g, breite: b.Rect.Dx(), hoehe: b.Rect.Dy(), erstes: b, letztes: b}
 	z.letzteH = zeilenHashes(b)
 	return z
+}
+
+// Ausblenden nennt die Bildzeilen [von, bis) unter dem Zeiger (ADR-0073 Nachtrag 5, F-1620): Was er hervorhebt (die
+// Zeile einer Liste, ein Tooltip), steht in jedem Bild an derselben Stelle, gehört aber nicht zum Inhalt. Weicht eine
+// dieser Zeilen beim Abgleich ab, zählt sie nicht gegen den Versatz und bricht die Folge nicht; passt sie, zählt sie
+// wie jede andere; als Fehlzeile zählt eine abweichende trotzdem. Für bewegte Bänder und das Seitenende zählen die
+// Zeilen wie alle. Die Zeilen bleiben im Ergebnis. Ein leerer Bereich blendet nichts aus.
+func (z *Zusammensetzer) Ausblenden(von, bis int) {
+	z.ausVon, z.ausBis = max(0, von), min(z.hoehe, bis)
+	if z.ausBis <= z.ausVon {
+		z.ausVon, z.ausBis = 0, 0
+	}
 }
 
 // Hoehe ist die Höhe des bisherigen Ergebnisses.
@@ -114,11 +129,12 @@ func (z *Zusammensetzer) Haenge(bild image.Image, erwartet int) (Schritt, error)
 	// Ränder dieses Paars; zwischen ihnen wird verglichen. Bewegt heißt: merklich geändert zwischen Kopf und Fußzeile.
 	// Eine Fußzeile, die sich am Ende ändert („Seite zu Ende“), macht sonst die feste Seitenleiste zum bewegten Band.
 	pk, pf := festeRaender(ph, nh, erwartet)
+	aus := ausblendung{z.ausVon, z.ausBis}
 	bewegt := bewegteBaender(ph, nh, pk, h-pf)
 	if !hatEins(bewegt) {
 		return Schritt{Ende: true}, nil
 	}
-	d, ok := versatz(ph, nh, bewegt, pk, h-pf, erwartet)
+	d, ok := versatz(ph, nh, bewegt, pk, h-pf, erwartet, aus)
 	if !ok {
 		return Schritt{}, ErrKeineUeberlappung
 	}
@@ -221,8 +237,14 @@ func zeilenHashes(b *image.RGBA) [][Baender]uint64 {
 	return out
 }
 
+// ausblendung sind die Zeilen [von, bis) unter dem Zeiger (Ausblenden); von == bis blendet nichts aus.
+type ausblendung struct{ von, bis int }
+
+func (a ausblendung) trifft(y int) bool { return y >= a.von && y < a.bis }
+
 // bewegteBaender: Bänder, in denen sich in [oben, unten) zwischen p und n mindestens AnteilBewegt Prozent der Bildhöhe
-// (wenigstens eine Zeile) geändert haben.
+// (wenigstens eine Zeile) geändert haben. Die Zeilen unter dem Zeiger zählen mit: Bewegt sich nur dort Inhalt, rollt
+// die Seite noch (sonst endete die Aufnahme zu früh).
 func bewegteBaender(p, n [][Baender]uint64, oben, unten int) [Baender]bool {
 	var zahl [Baender]int
 	for y := oben; y < unten; y++ {
@@ -272,7 +294,8 @@ func festeRaender(p, n [][Baender]uint64, erwartet int) (kopf, fuss int) {
 }
 
 // passt: Die Mehrheit der bewegten Bänder stimmt überein (ein Rollbalken, ein geändertes Pixel kippt die Zeile nicht).
-func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
+// ab ist die Zahl der bewegten Bänder, die abweichen.
+func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) (ok bool, ab int) {
 	alle, gleich := 0, 0
 	for i := 0; i < Baender; i++ {
 		if bewegt[i] {
@@ -282,7 +305,7 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
 			}
 		}
 	}
-	return 2*gleich > alle
+	return 2*gleich > alle, alle - gleich
 }
 
 // versatz sucht d in 1..(unten-oben-MinUeberlappung): n[oben+i] gegen p[oben+i+d] über die Überlappung. Ein Versatz
@@ -293,17 +316,31 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
 // Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz. „Gleich gut“ gilt nur
 // gegen den jeweils laufenden Besten; der Vergleich ist nicht transitiv und hängt von der Reihenfolge d = 1… ab
 // (Verify W-2, F-1623).
-func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int) (int, bool) {
+func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int, aus ausblendung) (int, bool) {
 	h := unten - oben
-	best, bestLauf, bestFalsch, bestUeber, bestWert := 0, 0, 0, 0, 0
+	best, bestLauf, bestFalsch, bestUeber, bestWert, bestBand := 0, 0, 0, 0, 0, 0
+	bestPasst, bestLeer := 0, false
 	for d := 1; d <= h-MinUeberlappung; d++ {
 		ueber := h - d
-		lauf, l, falsch := 0, 0, 0
+		lauf, l, falsch, band := 0, 0, 0, 0
+		leer := true // alle passenden Zeilen gleich (Leerraum): die Überlappung sagt nichts über den Versatz
+		var erste *[Baender]uint64
 		for i := 0; i < ueber; i++ {
-			if passt(&n[oben+i], &p[oben+i+d], &bewegt) {
+			ok, ab := passt(&n[oben+i], &p[oben+i+d], &bewegt)
+			switch {
+			case ok:
 				l++
 				lauf = max(lauf, l)
-			} else {
+				band += ab
+				if erste == nil {
+					erste = &n[oben+i]
+				} else if *erste != n[oben+i] {
+					leer = false
+				}
+			case aus.trifft(oben+i) || aus.trifft(oben+i+d):
+				// Unter dem Zeiger: Eine abweichende Zeile ist ein Fehler, bricht die Folge aber nicht (F-1620).
+				falsch++
+			default:
 				l = 0
 				falsch++
 			}
@@ -321,6 +358,18 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				if falsch > bestFalsch {
 					continue
 				}
+			case mehrBaender(band, ueber-falsch, bestBand, bestPasst) != 0:
+				// Gleich viele Fehlzeilen, aber in den passenden Zeilen weichen merklich mehr Bänder ab: Ein Wiederholmuster
+				// in der Mehrheit der Bänder passt auch beim falschen Versatz, die übrigen Bänder nicht (F-1621).
+				if mehrBaender(band, ueber-falsch, bestBand, bestPasst) > 0 {
+					continue
+				}
+			case leer != bestLeer:
+				// Gleich gut, aber nur einer trägt Inhalt: Eine Überlappung aus Leerraum passt bei vielen Versätzen, auch
+				// nahe einer zu großen Vermutung am Seitenende (F-1623).
+				if leer {
+					continue
+				}
 			case erwartet > 0 && abs(d-erwartet) != abs(best-erwartet):
 				if abs(d-erwartet) > abs(best-erwartet) {
 					continue
@@ -329,10 +378,31 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				continue
 			}
 		}
-		best, bestLauf, bestFalsch, bestUeber, bestWert = d, lauf, falsch, ueber, wert
+		best, bestLauf, bestFalsch, bestUeber, bestWert, bestBand = d, lauf, falsch, ueber, wert, band
+		bestPasst, bestLeer = ueber-falsch, leer
 	}
 	return best, bestLauf > 0
 }
+
+// mehrBaender vergleicht die abweichenden Bänder je passender Zeile (b1 in z1 Zeilen gegen b2 in z2): 1, wenn der
+// erste im Mittel um mindestens BaenderMehr Bänder je Zeile mehr hat, -1 umgekehrt, sonst 0. Ein Rollbalken (ein Band
+// in jeder Zeile, auch beim wahren Versatz) oder einzelne Pixel unterscheiden die Versätze so nicht, ein
+// Wiederholmuster, das nur einen Teil der Bänder füllt, schon (F-1621).
+func mehrBaender(b1, z1, b2, z2 int) int {
+	if z1 <= 0 || z2 <= 0 {
+		return 0
+	}
+	switch u := b1*z2 - b2*z1; {
+	case u >= BaenderMehr*z1*z2:
+		return 1
+	case -u >= BaenderMehr*z1*z2:
+		return -1
+	}
+	return 0
+}
+
+// BaenderMehr: So viele abweichende Bänder je passender Zeile mehr machen einen Versatz schlechter (mehrBaender).
+const BaenderMehr = 2
 
 // gleichGut: Zwei Versätze sind gleich gut, wenn ihre Fehlzeilen (abweichende Zeilen der Überlappung) sich um
 // höchstens AnteilFehlGleich Prozent der größeren Überlappung unterscheiden, mindestens um zwei Zeilen. Absolut, nicht

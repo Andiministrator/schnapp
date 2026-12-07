@@ -51,6 +51,8 @@ type Takt struct {
 	StartStufen int
 	MaxStufen   int
 	Uhr         Uhr // nil: Wanduhr
+	// ZeigerVon, ZeigerBis: Zeilen der Einzelbilder unter dem Zeiger (stitch.Ausblenden, F-1620); gleich: keine.
+	ZeigerVon, ZeigerBis int
 }
 
 // Voreinstellung: 100 ms Abstand, 1,5 s je Schritt, 200 Schritte, eine Raste zu Beginn, höchstens 50.
@@ -88,6 +90,7 @@ func Laufe(ctx context.Context, erstes image.Image, auf Aufnehmer, r Roller, a A
 		uhr = wanduhr{}
 	}
 	z := stitch.Neu(erstes, t.Grenzen)
+	z.Ausblenden(t.ZeigerVon, t.ZeigerBis)
 	hoehe := erstes.Bounds().Dy()
 	stufen := max(1, t.StartStufen)
 	maxStufen := max(stufen, t.MaxStufen)

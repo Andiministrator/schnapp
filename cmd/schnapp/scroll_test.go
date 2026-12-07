@@ -281,3 +281,24 @@ func TestScrollPlaketteUeberlappt(t *testing.T) {
 		t.Errorf("%d Aufnahmen mit Plakette im Bild, %d mal verborgen", l.w.imBild, l.w.verborgen)
 	}
 }
+
+// F-1620: Die Zeilen unter dem Zeiger: zeigerHalb logische Pixel um die Zeigerzeile, höchstens ein Achtel der Höhe,
+// an das Bild geklemmt.
+func TestZeigerBand(t *testing.T) {
+	for _, f := range []struct {
+		y, hoehe int
+		skala    float64
+		von, bis int
+	}{
+		{500, 1000, 1, 460, 540},
+		{500, 1000, 1.5, 440, 560},
+		{500, 1000, 2, 420, 580},  // 80 px wären mehr, ein Achtel ist 125: 80
+		{150, 300, 1, 113, 187},   // ein Achtel von 300 ist 37
+		{10, 1000, 1, 0, 50},      // oben geklemmt
+		{995, 1000, 1, 955, 1000}, // unten geklemmt
+	} {
+		if von, bis := zeigerBand(f.y, f.hoehe, f.skala); von != f.von || bis != f.bis {
+			t.Errorf("zeigerBand(%d, %d, %v) = [%d, %d), erwartet [%d, %d)", f.y, f.hoehe, f.skala, von, bis, f.von, f.bis)
+		}
+	}
+}

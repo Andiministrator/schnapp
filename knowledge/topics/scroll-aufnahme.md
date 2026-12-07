@@ -23,3 +23,19 @@ Stand 06.12.2026 (Karte #488, ADR-0073). Quellen: `knowledge/sources-visited.md`
   bleibende Zeilen = fester Kopf/Fuß; Grenzen: jeder Schritt braucht Überlappung, bewegte Inhalte erzeugen Brüche, nur
   senkrecht.
 - **Spectacle und Flameshot** haben keine Scroll-Aufnahme (KDE-Bug 450719).
+
+## Zusammensetzen: Regeln nur mit Probe alt gegen neu ändern (Karte #520, 07.12.2026)
+
+- **Werkzeug:** ein Wegwerf-Modul unter `tmp/<sprint>/<lauf>/` mit `alt/` (`git show <rev>:internal/stitch/stitch.go`,
+  Paketname umbenannt), `neu/` (Arbeitsfassung) und einem `main.go`, das den Generator aus
+  `internal/stitch/zufallsprobe_test.go` aufruft und je Fall beide Fassungen anhängen lässt. Gezählt wird „richtig“
+  (Versatz gleich dem wahren oder ein ununterscheidbares neues Bild), dazu „nur alt“ und „nur neu“ mit Beispielen.
+  20 000 Fälle je Saat, mindestens zwei Saaten. Ein Rückschritt („nur alt“) wird angesehen, nicht weggezählt.
+- **Was die Probe gezeigt hat:** Drei Ansätze, die an den Gegenproben der Kritik plausibel waren, waren insgesamt
+  schlechter — Zeilen unter dem Zeiger ganz ausnehmen (kleine Bilder), Bandfehler absolut zählen (kurze Überlappungen
+  gewinnen), Toleranz an der kleineren Überlappung (wie die Widerlegungsbedingung von F-1623 vorhersagte). Ein
+  scheinbarer Rückschritt stammte vom Generator selbst (Zeilenfarben aus `uint8` wiederholten sich alle 256 Zeilen):
+  Zeilen im Generator mit einer Mischfunktion färben.
+- **Feste Fälle für Tests** findet eine Suche über einfache Seiten (Text, Leerraum, Text, Leerraum; Versatz, Vermutung),
+  die die Arbeitsfassung gegen einen Mutanten laufen lässt und den ersten Unterschied meldet — so entstanden die Tests
+  gegen ST28, ST33, ST34 und ST31.
