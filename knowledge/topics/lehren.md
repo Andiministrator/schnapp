@@ -2595,3 +2595,7 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
   `agent-prompt-check.py` lehnt sonst ab; der Block steht in `~/.claude/commands/sprint-abschluss.md` Phase 2.
 - **Ein Sprint mit Karten von Andi und blockierten Karten kommt allein nicht weiter:** Andi wollte Sprint 17 anhalten
   und Sprint 16 gemeinsam abschließen — früher fragen, statt in den nächsten Sprint auszuweichen.
+- **Nach einer Codeänderung den Mutanten-Trockenlauf über alle Gruppen fahren, nicht nur über die eigene** (Karte
+  #524, 07.12.2026): Die Erweiterung einer `case`-Liste in `internal/ui/bibliothek.go` verschob das Muster von VM12 in
+  `verzoegerung-menue.json`; die eigene Gruppe war sauber, die CI (Job `wurzel`, Schritt `scripts/mutanten`) wurde
+  rot, und die Annotation sagte nur „exit code 1“. Vor dem Push: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.

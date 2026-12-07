@@ -80,8 +80,8 @@
     "name": "VM12 verzögerte Aufnahme in der Bibliothek grau",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktEinstellungen,",
-    "neu": "aktNeueAufnahme, aktEinstellungen,"
+    "alt": "aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktNeueLangeSeite, aktEinstellungen,",
+    "neu": "aktNeueAufnahme, aktNeueLangeSeite, aktEinstellungen,"
   },
   {
     "name": "VM13 Ohne Abo kein Countdown-Schlaf",
