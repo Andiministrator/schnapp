@@ -49,6 +49,10 @@ type MonitorBild struct {
 type OverlayErgebnis struct {
 	Monitor int
 	Bereich image.Rectangle
+	// Zeiger: Bildpixel, an dem der Mauszeiger nach dem Aufziehen steht (selection.Ergebnis.Zeiger); nur gültig mit
+	// ZeigerBekannt.
+	Zeiger        image.Point
+	ZeigerBekannt bool
 }
 
 // ErrAbgebrochen: Der Nutzer hat das Overlay mit Esc verlassen.
@@ -344,7 +348,7 @@ func (f *overlayFenster) zeiger(gtx layout.Context) {
 
 func (f *overlayFenster) fertig(e selection.Ergebnis) {
 	if e.Fertig {
-		f.gruppe.melde(ergebnis{OverlayErgebnis: OverlayErgebnis{Monitor: f.index, Bereich: e.Bereich}})
+		f.gruppe.melde(ergebnis{OverlayErgebnis: OverlayErgebnis{Monitor: f.index, Bereich: e.Bereich, Zeiger: e.Zeiger, ZeigerBekannt: e.ZeigerBekannt}})
 	}
 }
 

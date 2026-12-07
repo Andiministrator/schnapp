@@ -31,7 +31,7 @@ Terminal=false
 StartupNotify=false
 MimeType=image/png;image/jpeg;
 Categories=Graphics;2DGraphics;
-Actions=Region;Screen;Window;Repeat;
+Actions=Region;Screen;Window;Repeat;Scroll;
 X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 
 [Desktop Action Region]
@@ -54,3 +54,8 @@ Exec="@EXEC@" --window
 Name=Repeat Last Area
 Name[de]=Letzten Bereich wiederholen
 Exec="@EXEC@" --repeat
+
+[Desktop Action Scroll]
+Name=Scrolling Capture
+Name[de]=Lange Seite aufnehmen
+Exec="@EXEC@" --scroll

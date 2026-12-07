@@ -3477,3 +3477,30 @@ msgstr "Das Bild ist zu groß für WebP (höchstens %d Pixel je Seite und %d Meg
 
 msgid "Not printed: while the print dialog was open, the image was redacted or another capture was opened. Print again."
 msgstr "Nicht gedruckt: Während der Druckdialog offen war, wurde geschwärzt oder eine andere Aufnahme geöffnet. Bitte erneut drucken."
+
+msgid "Select an area, then scroll its content and capture it as one long image"
+msgstr "Bereich wählen, dann seinen Inhalt rollen und als ein langes Bild aufnehmen"
+
+msgid "Scrolling capture is not available."
+msgstr "Die Aufnahme langer Seiten ist nicht verfügbar."
+
+msgid "Scrolling was not allowed. Nothing was captured."
+msgstr "Das Rollen wurde nicht erlaubt. Es wurde nichts aufgenommen."
+
+msgid "Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."
+msgstr "Die Aufnahme langer Seiten braucht das Desktop-Portal für die Fernsteuerung (RemoteDesktop)."
+
+msgid "The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."
+msgstr "Das Portal hat mehr als die Maus freigegeben, darum nutzt Schnapp es nicht. Bitte die Freigabe zur Fernsteuerung in den Systemeinstellungen entziehen und erneut versuchen."
+
+msgid "Could not start scrolling."
+msgstr "Das Rollen ließ sich nicht starten."
+
+msgid "Scrolling capture stopped: the next part did not overlap with the previous one. The result so far was kept."
+msgstr "Aufnahme der langen Seite beendet: Der nächste Teil überlappte nicht mit dem vorigen. Das bisherige Ergebnis bleibt."
+
+msgid "Scrolling capture stopped at the size limit. The result so far was kept."
+msgstr "Aufnahme der langen Seite an der Größengrenze beendet. Das bisherige Ergebnis bleibt."
+
+msgid "Scrolling capture stopped early. The result so far was kept."
+msgstr "Aufnahme der langen Seite vorzeitig beendet. Das bisherige Ergebnis bleibt."

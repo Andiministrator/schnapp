@@ -1,0 +1,221 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package main
+
+// Scroll-Aufnahme (ADR-0073, Karte #502): Nach der Bereichswahl rollt Schnapp über das RemoteDesktop-Portal (nur der
+// Zeiger) den Inhalt unter dem Bereich, nimmt denselben Bereich nach jedem Schritt neu auf und setzt die Bilder mit
+// internal/scroll und internal/stitch zusammen. Das Ergebnis geht den gewöhnlichen Weg (speichere: Bibliothek, Editor,
+// --output, --json); der Auslöseton klingt einmal am Ende.
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image"
+	"image/draw"
+	"io"
+	"os"
+	"time"
+
+	"github.com/Andiministrator/schnapp/internal/capture"
+	sichtbar "github.com/Andiministrator/schnapp/internal/countdown"
+	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/portal"
+	"github.com/Andiministrator/schnapp/internal/scroll"
+	"github.com/Andiministrator/schnapp/internal/stitch"
+	"github.com/Andiministrator/schnapp/internal/ui"
+)
+
+// scrollRoller rollt und bewegt den Zeiger (Portal-Sitzung; im Probe-Bau fake_input, Karte #504).
+type scrollRoller interface {
+	scroll.Roller
+	Bewege(ctx context.Context, dx, dy float64) error
+	Schliesse()
+}
+
+// scrollAnzeige ist die Plakette während der Scroll-Aufnahme (Höhe, Klick oder Esc beendet). Ueberlappt meldet, dass
+// sie mangels Platz über dem Bereich steht; dann blendet der Lauf sie vor jeder Aufnahme aus (Verbirg) und danach
+// wieder ein (Zeig).
+type scrollAnzeige interface {
+	scroll.Anzeige
+	Ueberlappt() bool
+	Verbirg()
+	Zeig()
+	Close()
+}
+
+// stilleAnzeige ersetzt eine Plakette, die nicht zu zeigen ist (kein layer-shell): Der Lauf endet dann am
+// Seitenende, an einer Grenze oder mit Strg+C.
+type stilleAnzeige struct{}
+
+func (stilleAnzeige) Hoehe(int)        {}
+func (stilleAnzeige) Beendet() bool    { return false }
+func (stilleAnzeige) Ueberlappt() bool { return false }
+func (stilleAnzeige) Verbirg()         {}
+func (stilleAnzeige) Zeig()            {}
+func (stilleAnzeige) Close()           {}
+
+// scrollPlakette zeigt die Plakette der Scroll-Aufnahme außerhalb des Bereichs (countdown.ZeigeScroll).
+func scrollPlakette(z sichtbar.Ziel) (scrollAnzeige, error) {
+	a, err := sichtbar.ZeigeScroll(z, sichtbar.Optionen{Reduziert: sichtbar.BewegungReduziert(os.Getenv)})
+	if err != nil {
+		return nil, err
+	}
+	return plakettenAnzeige{a}, nil
+}
+
+// plakettenAnzeige schließt die Plakette mit Verbirg vor Close (wie der Countdown: erst durchsichtig, dann weg).
+type plakettenAnzeige struct{ *sichtbar.Anzeige }
+
+func (p plakettenAnzeige) Close() { p.Anzeige.Verbirg(); p.Anzeige.Close() }
+
+// errMonitorGeaendert: Größe oder Skala des Monitors änderten sich während der Scroll-Aufnahme.
+var errMonitorGeaendert = errors.New("the monitor changed during the scrolling capture")
+
+// scrollTakt sind Zeiten und Grenzen eines Laufs; Tests verkürzen sie.
+var scrollTakt = func() scroll.Takt {
+	return scroll.Voreinstellung(stitch.Grenzen{Hoehe: document.MaxSeite, Pixel: document.MaxPixel})
+}
+
+// beruhigen ist die Wartezeit nach der Zeigerbewegung vor dem ersten Bild (Hover-Effekte unter dem Zeiger).
+var beruhigen = 200 * time.Millisecond
+
+// scrolle führt die Scroll-Aufnahme über dem gewählten Bereich aus (ADR-0073 Punkte 1, 2, 4, 5, 7, Nachtrag 1).
+func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string, groesse image.Point, skala float64,
+	e ui.OverlayErgebnis, t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
+	if an.rollen == nil {
+		fmt.Fprintln(fehler, i18n.T("Scrolling capture is not available."))
+		return exitFehler, nil
+	}
+	r, err := an.rollen(ctx, fehler)
+	switch {
+	case errors.Is(err, portal.ErrAbgebrochen):
+		fmt.Fprintln(fehler, i18n.T("Scrolling was not allowed. Nothing was captured."))
+		return exitAbgebrochen, nil
+	case errors.Is(err, portal.ErrKeinPortal):
+		fmt.Fprintln(fehler, i18n.T("Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."))
+		return exitFehler, nil
+	case errors.Is(err, portal.ErrZuVielFreigabe):
+		fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
+		return exitFehler, nil
+	case err != nil:
+		diagnose(fehler, "Fernsteuerung: %v", err)
+		fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
+		return exitFehler, nil
+	}
+	defer r.Schliesse()
+
+	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
+	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger.
+	if e.ZeigerBekannt && skala > 0 {
+		mitte := image.Pt((e.Bereich.Min.X+e.Bereich.Max.X)/2, (e.Bereich.Min.Y+e.Bereich.Max.Y)/2)
+		dx, dy := float64(mitte.X-e.Zeiger.X)/skala, float64(mitte.Y-e.Zeiger.Y)/skala
+		if err := r.Bewege(ctx, dx, dy); err != nil {
+			diagnose(fehler, "Zeiger in die Mitte: %v", err)
+		}
+	}
+
+	var anzeige scrollAnzeige = stilleAnzeige{}
+	if an.plakette != nil {
+		if a, err := an.plakette(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}); err != nil {
+			diagnose(fehler, "Plakette: %v", err)
+		} else {
+			anzeige = a
+		}
+	}
+	plaketteZu := sync1(anzeige.Close)
+	defer plaketteZu()
+
+	opt := capture.Optionen{} // nie mit Mauszeiger: er steht in der Mitte des Bereichs (ADR-0073 Punkt 7)
+	nimm := func(ctx context.Context) (image.Image, error) {
+		if anzeige.Ueberlappt() { // nie im Bild (ADR-0073 Punkt 7)
+			anzeige.Verbirg()
+			defer anzeige.Zeig()
+		}
+		b, err := q.Bildschirm(ctx, name, opt)
+		if err != nil {
+			return nil, err
+		}
+		if b.Pixel.Bounds().Size() != groesse || b.Skala != skala {
+			return nil, errMonitorGeaendert
+		}
+		return b.Pixel.SubImage(e.Bereich), nil
+	}
+	time.Sleep(beruhigen)
+	erstes, err := nimm(ctx)
+	if err != nil {
+		return meldeFehler(fehler, err), nil
+	}
+	erg := scroll.Laufe(ctx, erstes, nimm, r, anzeige, scrollTakt())
+	plaketteZu()
+	diagnose(fehler, "Scroll-Aufnahme: Ende %d nach %d Schritten, Höhe %d, Fehler %v", erg.Ende, erg.Schritte,
+		erg.Bild.Rect.Dy(), erg.Fehler)
+	switch erg.Ende {
+	case scroll.KeineUeberlappung:
+		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped: the next part did not overlap with the previous one. The result so far was kept."))
+	case scroll.GrenzeErreicht:
+		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped at the size limit. The result so far was kept."))
+	case scroll.RollenGescheitert, scroll.AufnahmeGescheitert:
+		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped early. The result so far was kept."))
+	}
+	bild := image.NewNRGBA(erg.Bild.Rect)
+	draw.Draw(bild, bild.Rect, erg.Bild, image.Point{}, draw.Src)
+	return an.speichere(bild, bild.Rect, t, aus, fehler)
+}
+
+// sync1 macht f einmalig aufrufbar (Plakette vor dem Ablegen schließen, und sicher im defer).
+func sync1(f func()) func() {
+	fertig := false
+	return func() {
+		if !fertig {
+			fertig = true
+			f()
+		}
+	}
+}
+
+// portalRoller ist die Fernsteuerung über das RemoteDesktop-Portal samt Verbindung.
+type portalRoller struct {
+	d *portal.Dialog
+	f *portal.Fernsteuerung
+}
+
+func (p portalRoller) Rolle(ctx context.Context, stufen int) error { return p.f.Rolle(ctx, stufen) }
+func (p portalRoller) Bewege(ctx context.Context, dx, dy float64) error {
+	return p.f.Bewege(ctx, dx, dy)
+}
+func (p portalRoller) Schliesse() { p.f.Schliesse(); p.d.Close() }
+
+// portalRollen startet die Portal-Sitzung nur für den Zeiger. Das gespeicherte Token gilt einmal: Es wird vor Start
+// geleert und nach Start durch das neue ersetzt (ADR-0073 Nachtrag 1 Punkt 9).
+func portalRollen(ctx context.Context, fehler io.Writer) (scrollRoller, error) {
+	d, err := portal.Neu()
+	if err != nil {
+		return nil, err
+	}
+	pfad, err := portal.FernTokenPfad()
+	token := ""
+	if err == nil {
+		token = portal.LiesFernToken(pfad)
+		if token != "" {
+			if err := portal.SchreibeFernToken(pfad, ""); err != nil {
+				diagnose(fehler, "Token leeren: %v", err)
+			}
+		}
+	} else {
+		diagnose(fehler, "Token-Pfad: %v", err)
+		pfad = ""
+	}
+	f, err := d.FernsteuerungStarten(ctx, token)
+	if err != nil {
+		d.Close()
+		return nil, err
+	}
+	if pfad != "" && f.Token != "" {
+		if err := portal.SchreibeFernToken(pfad, f.Token); err != nil {
+			diagnose(fehler, "Token speichern: %v", err)
+		}
+	}
+	return portalRoller{d: d, f: f}, nil
+}

@@ -69,6 +69,10 @@ type anschluesse struct {
 	klang func(fehler io.Writer)
 	// wecke hält die Audioausgabe wach, bis die zurückgegebene Funktion läuft (ADR-0066 Nachtrag 4); nil: nie.
 	wecke func(fehler io.Writer) func()
+	// rollen startet die Fernsteuerung für die Scroll-Aufnahme (Portal, ADR-0073 Punkt 2); nil = nicht verfügbar.
+	rollen func(ctx context.Context, fehler io.Writer) (scrollRoller, error)
+	// plakette zeigt die Höhe während der Scroll-Aufnahme außerhalb des Bereichs; nil = keine Plakette.
+	plakette func(z sichtbar.Ziel) (scrollAnzeige, error)
 }
 
 // ohneKlang schaltet das Auslösegeräusch ab (Probe-Build, klang_probe.go).
@@ -134,6 +138,8 @@ func echteAnschluesse() anschluesse {
 		schutz:     probeGuard,
 		warte:      countdown,
 		warteZiel:  sichtbarWarten,
+		rollen:     portalRollen,
+		plakette:   scrollPlakette,
 	}
 }
 
@@ -171,7 +177,7 @@ func sichtbarWarten(sek int, z sichtbar.Ziel, fehler io.Writer) (bool, func()) {
 // Bereich, benannter Monitor oder Monitor per Klick; nicht bei Fenster, allen Monitoren und dem Monitor am Zeiger.
 func hatZiel(t Auftrag) bool {
 	switch t.Modus {
-	case ModusBereich, ModusWiederholen:
+	case ModusBereich, ModusWiederholen, ModusScroll:
 		return true
 	case ModusBildschirm:
 		return t.Ziel.Name != "" || (t.Ziel.Wahl != settings.WahlZeiger && t.Ziel.Wahl != settings.WahlAlle)
@@ -373,7 +379,8 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	// dem Schließen der Overlay-Fenster (ADR-0066 Nachtrag 3). Nur zu einer gültigen Auswahl (F-1563): eine verworfene
 	// klickt nicht. Mit Countdown klingt es zur eigentlichen Aufnahme danach.
 	var beiErgebnis func(ui.OverlayErgebnis)
-	if klingt(t, an) && !nachWahl {
+	// Scroll-Aufnahme: der Ton klingt erst am Ende (ADR-0073 Punkt 7).
+	if klingt(t, an) && !nachWahl && t.Modus != ModusScroll {
 		beiErgebnis = func(e ui.OverlayErgebnis) {
 			if !auswahlGueltig(e, pixel) {
 				return
@@ -414,6 +421,11 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		bild, skala = b.Pixel, b.Skala
 	}
 	an.merke(name, bild, skala, e.Bereich, fehler)
+	if t.Modus == ModusScroll {
+		groesse := bild.Bounds().Size()
+		bilder, pixel, bild = nil, nil, nil // die eingefrorenen Monitorbilder braucht der Lauf nicht mehr
+		return an.scrolle(ctx, q, name, groesse, skala, e, t, aus, fehler)
+	}
 	return an.speichere(bild, e.Bereich, t, aus, fehler)
 }
 

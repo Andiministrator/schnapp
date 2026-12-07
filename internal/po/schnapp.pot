@@ -464,6 +464,10 @@ msgid "Repeat the last area"
 msgstr ""
 
 #: cmd/schnapp/main.go
+msgid "Select an area, then scroll its content and capture it as one long image"
+msgstr ""
+
+#: cmd/schnapp/main.go
 msgid "Do not open the editor after capturing"
 msgstr ""
 
@@ -608,6 +612,38 @@ msgstr ""
 
 #: cmd/schnapp/rettung.go
 msgid "The other Schnapp window has let go of this file. Changes made here are protected by a rescue copy again."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture is not available."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling was not allowed. Nothing was captured."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Could not start scrolling."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture stopped: the next part did not overlap with the previous one. The result so far was kept."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture stopped at the size limit. The result so far was kept."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture stopped early. The result so far was kept."
 msgstr ""
 
 #: cmd/schnapp/signalwache.go

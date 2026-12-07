@@ -5,6 +5,9 @@
 // Flächen von zwlr_layer_shell_v1 auf der Ebene overlay, ohne Tastaturfokus, in reinem Go über internal/wlwire (wie
 // wlclip), ohne Gio und ohne Fenster im Fenstermanager. Vor der Aufnahme werden die Flächen durchsichtig, erst danach
 // zerstört (Close).
+//
+// Dieselbe Plakette zeigt bei der Scroll-Aufnahme (ADR-0073 Punkte 5 und 7) die bisherige Höhe in Pixeln
+// (ZeigeScroll): immer außerhalb des aufgenommenen Bereichs, ohne Rahmen, mit exklusiver Tastatur für Esc.
 package countdown
 
 import (
@@ -38,6 +41,7 @@ const (
 	opShmCreatePool           = 0
 	opPoolCreateBuffer        = 0
 	opSeatGetPointer          = 0
+	opSeatGetKeyboard         = 1
 	opViewporterGetViewport   = 1
 	opViewportSetDestination  = 2
 	opLayerShellGetSurface    = 0
@@ -62,9 +66,14 @@ const (
 	evBufferRelease         = 0
 	evSeatFaehigkeiten      = 0
 	seatZeiger              = 1
+	seatTastatur            = 2
 	evPointerEnter          = 0
 	evPointerLeave          = 1
 	evPointerButton         = 3
+	evKeyboardKeymap        = 0
+	evKeyboardKey           = 3
+	tasteEsc                = 1 // evdev KEY_ESC
+	tastaturExklusiv        = 1 // zwlr_layer_surface_v1.keyboard_interactivity: exclusive
 
 	formatARGB8888 = 0
 	ebeneOverlay   = 3
@@ -113,8 +122,11 @@ type Anzeige struct {
 	v   *wlwire.Verbindung
 	ein chan wlwire.Ereignis
 	tot chan error // bekommt den Lesefehler, einmal
-	// fertig schließt Close; die Lese-Goroutine endet dann, auch wenn niemand mehr abholt.
+	// fertig schließt anhalten; die Lese-Goroutine endet dann, auch wenn niemand mehr abholt.
 	fertig chan struct{}
+	// liesEnde schließt die Lese-Goroutine, wenn sie endet; angehalten: anhalten lief schon.
+	liesEnde   chan struct{}
+	angehalten bool
 
 	compositor, shm, viewporter uint32
 	faktor                      float64 // physische Pixel je logischem Pixel beim Zeichnen
@@ -132,6 +144,16 @@ type Anzeige struct {
 	wegSeit          time.Time // seit wann
 	reduziert        bool
 	diagnose         func(string, ...any)
+
+	// Nur bei der Scroll-Anzeige (ZeigeScroll):
+	scroll     bool
+	tastatur   uint32 // wl_keyboard; 0: keine Tastatur am Sitz oder Countdown
+	esc        bool   // Esc gedrückt
+	ueberlappt bool   // die Plakette fand keinen Platz außerhalb des Bereichs
+	verborgen  bool   // seit Verbirg durchsichtig; Hoehe zeichnet dann nicht
+	hoehe      int    // zuletzt gemeldete Höhe
+	gezeigt    int    // Höhe auf dem zuletzt gezeichneten Bild
+	letzter    int    // Index des Puffers mit dem zuletzt gezeichneten Bild
 }
 
 type flaeche struct {
@@ -285,11 +307,13 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		ausgaben = append(ausgaben, o)
 	}
 	zeigerDa := false // wl_seat.capabilities: Zeiger vorhanden (Kritik A-8; get_pointer ohne ist ein Protokollfehler)
+	tastaturDa := false
 	if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error {
 		if e.Obj == seat && e.Op == evSeatFaehigkeiten {
 			l := wlwire.Leser{B: e.Args}
 			if f := l.U32(); l.Err == nil {
 				zeigerDa = f&seatZeiger != 0
+				tastaturDa = f&seatTastatur != 0
 			}
 		}
 		for _, o := range ausgaben {
@@ -346,15 +370,28 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		a.ganzzahlig = max(1, int(math.Ceil(skala-0.001)))
 		a.faktor = float64(a.ganzzahlig)
 	}
-	l := Lage(z.Bereich, skala, logGroesse)
+	var l Lagen
+	dp := PlaketteDp
+	var tastatur uint32 // keyboard_interactivity der Plakette: Countdown ohne (Punkt 3), Scroll exklusiv für Esc
+	if a.scroll {
+		// Immer außerhalb des Bereichs und ohne Rahmen: Der Bereich wird bei jedem Schritt aufgenommen, und das Band
+		// läge an den Kanten des Ausgangs innen, also im Bild (ADR-0073 Punkt 7).
+		ls := LageScroll(z.Bereich, skala, logGroesse)
+		l = Lagen{Plakette: ls.Plakette}
+		a.ueberlappt = ls.Ueberlappt
+		dp = ls.Plakette.Dx()
+		tastatur = tastaturExklusiv
+	} else {
+		l = Lage(z.Bereich, skala, logGroesse)
+	}
 
 	// Rahmen zuerst: Flächen derselben Ebene stapeln in der Reihenfolge des Anlegens, die Plakette liegt oben.
 	if !l.Rahmen.Empty() {
-		if a.rahmen, err = a.neueFlaeche(shell, ziel.id, l.Rahmen, false); err != nil {
+		if a.rahmen, err = a.neueFlaeche(shell, ziel.id, l.Rahmen, false, 0); err != nil {
 			return err
 		}
 	}
-	if a.plakette, err = a.neueFlaeche(shell, ziel.id, l.Plakette, true); err != nil {
+	if a.plakette, err = a.neueFlaeche(shell, ziel.id, l.Plakette, true, tastatur); err != nil {
 		return err
 	}
 	if zeigerDa { // ohne Zeiger kein Abbruch per Klick; Strg+C bleibt
@@ -397,10 +434,19 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		}
 	}
 
+	// Erst nach der Konfiguration: Die Keymap (mit Dateideskriptor) kommt dann im letzten Rundlauf, den ereignis
+	// verarbeitet, nicht in der Schleife oben, die nur die Konfiguration liest.
+	if a.scroll && tastaturDa {
+		a.tastatur = v.NeueID()
+		if err := v.Sende(seat, opSeatGetKeyboard, new(wlwire.Nachricht).U32(a.tastatur)); err != nil {
+			return err
+		}
+	}
+
 	// Puffer: Plakette zweifach (abwechselnd), dazu je Fläche ein durchsichtiger 1×1.
-	a.seite = int(math.Round(PlaketteDp * a.faktor))
+	a.seite = int(math.Round(float64(dp) * a.faktor))
 	if a.ganzzahlig > 0 {
-		a.seite = PlaketteDp * a.ganzzahlig
+		a.seite = dp * a.ganzzahlig
 	}
 	bytes := a.seite * a.seite * 4
 	pool, speicher, err := a.pool(2*bytes + 4)
@@ -423,7 +469,11 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 			return err
 		}
 	}
-	if _, err := a.zeichne(Stand{Zahl: sek, Rest: 1, Auftritt: 1}); err != nil {
+	if a.scroll {
+		if _, err := a.zeichneBild(ScrollPlakette(a.seite, 0)); err != nil {
+			return err
+		}
+	} else if _, err := a.zeichne(Stand{Zahl: sek, Rest: 1, Auftritt: 1}); err != nil {
 		return err
 	}
 	if err := v.Rundlauf(rest(), func(e wlwire.Ereignis) error { return a.ereignis(e) }); err != nil {
@@ -435,6 +485,7 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 	a.ein = make(chan wlwire.Ereignis, 64)
 	a.tot = make(chan error, 1)
 	a.fertig = make(chan struct{})
+	a.liesEnde = make(chan struct{})
 	go a.lies(a.v)
 	return nil
 }
@@ -523,8 +574,8 @@ func neben(r image.Rectangle, mitte image.Point, voll image.Rectangle) (image.Re
 }
 
 // neueFlaeche legt eine Layer-Fläche an r (logisch) auf dem Ausgang an; ohne klickbar bekommt sie eine leere
-// Eingaberegion (Klicks gehen an das Programm darunter).
-func (a *Anzeige) neueFlaeche(shell, ausgang uint32, r image.Rectangle, klickbar bool) (flaeche, error) {
+// Eingaberegion (Klicks gehen an das Programm darunter). tastatur ist keyboard_interactivity (0 ohne Fokus).
+func (a *Anzeige) neueFlaeche(shell, ausgang uint32, r image.Rectangle, klickbar bool, tastatur uint32) (flaeche, error) {
 	v := a.v
 	n := func() *wlwire.Nachricht { return new(wlwire.Nachricht) }
 	f := flaeche{surface: v.NeueID(), layer: v.NeueID(), logisch: r.Size()}
@@ -539,7 +590,7 @@ func (a *Anzeige) neueFlaeche(shell, ausgang uint32, r image.Rectangle, klickbar
 		{f.layer, opLayerSurfaceSetAnchor, n().U32(ankerObenLinks)},
 		{f.layer, opLayerSurfaceSetExklusiv, n().U32(uint32(0xffffffff))}, // −1: Leisten verschieben die Fläche nicht
 		{f.layer, opLayerSurfaceSetMargin, n().U32(uint32(int32(r.Min.Y))).U32(0).U32(0).U32(uint32(int32(r.Min.X)))},
-		{f.layer, opLayerSurfaceSetTastatur, n().U32(0)}, // kein Tastaturfokus (Punkt 3)
+		{f.layer, opLayerSurfaceSetTastatur, n().U32(tastatur)}, // Countdown: kein Tastaturfokus (Punkt 3)
 	}
 	for _, s := range schritte {
 		if err := v.Sende(s.obj, s.op, s.m); err != nil {
@@ -657,13 +708,19 @@ func (a *Anzeige) zeige(surface, puffer uint32, g image.Point, frame uint32) err
 // zeichne zeigt s auf der Plakette, wenn ein Puffer frei ist; gezeichnet sagt, ob es geschah (sonst fällt das Bild aus
 // und der Aufrufer versucht es im nächsten Takt wieder, Kritik A-5).
 func (a *Anzeige) zeichne(s Stand) (gezeichnet bool, err error) {
+	return a.zeichneBild(Plakette(a.seite, s))
+}
+
+// zeichneBild zeigt img (a.seite × a.seite) auf der Plakette, wenn ein Puffer frei ist (wie zeichne).
+func (a *Anzeige) zeichneBild(img *image.RGBA) (gezeichnet bool, err error) {
 	for i := range a.puffer {
 		p := &a.puffer[i]
 		if !p.frei {
 			continue
 		}
-		inShm(a.plakette.speicher[p.offset:], Plakette(a.seite, s))
+		inShm(a.plakette.speicher[p.offset:], img)
 		p.frei = false
+		a.letzter = i
 		return true, a.mitFrist(time.Second, func() error {
 			return a.zeige(a.plakette.surface, p.id, image.Pt(a.seite, a.seite), 0)
 		})
@@ -729,17 +786,41 @@ func (a *Anzeige) ereignis(e wlwire.Ereignis) error {
 				a.klick = true
 			}
 		}
+	case e.Obj == a.tastatur && a.tastatur != 0:
+		switch e.Op {
+		case evKeyboardKeymap: // nur im Aufbau; danach nimmt lies den Deskriptor (eine Goroutine je Verbindung)
+			schliesseKeymap(a.v)
+		case evKeyboardKey: // exklusiv: Die Tasten gehen an die Plakette, eine Keymap braucht Esc nicht
+			_, _, taste, zustand := l.U32(), l.U32(), l.U32(), l.U32()
+			if l.Err == nil && taste == tasteEsc && zustand == tasteGedrueckt {
+				a.esc = true
+			}
+		}
 	}
 	return nil
 }
 
+// schliesseKeymap schließt den Dateideskriptor der Keymap (wl_keyboard.keymap); Esc kommt als evdev-Code.
+func schliesseKeymap(v *wlwire.Verbindung) {
+	if fd, err := v.NimmFD(); err == nil {
+		unix.Close(fd)
+	}
+}
+
 // lies liest in einer eigenen Goroutine, bis die Verbindung endet.
 func (a *Anzeige) lies(v *wlwire.Verbindung) {
+	defer close(a.liesEnde)
 	for {
 		e, err := v.Lies()
 		if err != nil {
 			a.tot <- err
 			return
+		}
+		// Der Deskriptor der Keymap liegt in der Verbindung, die nur diese Goroutine liest: hier schließen, nicht in
+		// ereignis (sonst griffen zwei Goroutinen auf die Deskriptoren der Verbindung zu).
+		if a.tastatur != 0 && e.Obj == a.tastatur && e.Op == evKeyboardKeymap {
+			schliesseKeymap(v)
+			continue
 		}
 		select {
 		case a.ein <- e:
@@ -780,7 +861,20 @@ func (a *Anzeige) verloren(err error) {
 	}
 	a.diagnose("Countdown-Anzeige verloren, warte ohne Anzeige weiter: %v", err)
 	a.weg, a.wegSeit = true, time.Now()
+	a.anhalten()
 	_ = a.v.Close()
+}
+
+// anhalten beendet die Lese-Goroutine und wartet auf sie, bevor die Verbindung geschlossen wird: Sie allein liest die
+// Verbindung samt empfangener Deskriptoren (Keymap der Scroll-Anzeige), die das Schließen freigibt.
+func (a *Anzeige) anhalten() {
+	if a.liesEnde == nil || a.angehalten {
+		return
+	}
+	a.angehalten = true
+	close(a.fertig)
+	_ = a.v.SetReadDeadline(time.Now()) // weckt Lies
+	<-a.liesEnde
 }
 
 // Laufe zählt sek Sekunden herunter (ab jetzt) und lässt die Flächen zum Schluss durchsichtig werden. true heißt: Ein
@@ -849,6 +943,7 @@ func StandZu(rest, gesamt, seit time.Duration, zahl int, reduziert bool) Stand {
 // Verbirg macht beide Flächen ganz durchsichtig und wartet, bis der Compositor das gezeichnet hat (höchstens
 // verschwindenFrist), danach nachlauf (ADR-0042 Nachtrag 3 Punkt 4). Zerstört wird erst mit Close.
 func (a *Anzeige) Verbirg() {
+	a.verborgen = true
 	if a.weg { // geschlossen: dem Compositor Zeit lassen, die Flächen abzuräumen (Kritik A-2)
 		if d := time.Until(a.wegSeit.Add(verschwindenFrist + nachlauf)); d > 0 {
 			time.Sleep(d)
@@ -940,9 +1035,7 @@ func (a *Anzeige) Close() {
 	if a == nil || a.v == nil {
 		return
 	}
-	if a.fertig != nil {
-		close(a.fertig)
-	}
+	a.anhalten()
 	a.v.Close()
 	for _, f := range []*flaeche{&a.plakette, &a.rahmen} {
 		if f.speicher != nil {

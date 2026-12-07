@@ -78,6 +78,24 @@ func zahlZuege(n int) (zuege [][]punkt, breite float64) {
 	if n >= 10 {
 		ziffern = []int{(n / 10) % 10, n % 10}
 	}
+	return setzeZiffern(ziffern)
+}
+
+// ziffernVon zerlegt n (negativ wie 0) in seine Dezimalziffern, höchstwertige zuerst, ohne Grenze nach oben.
+func ziffernVon(n int) []int {
+	n = max(n, 0)
+	var d []int
+	for {
+		d = append([]int{n % 10}, d...)
+		n /= 10
+		if n == 0 {
+			return d
+		}
+	}
+}
+
+// setzeZiffern setzt die Ziffern nebeneinander und liefert die Züge samt Gesamtbreite in Einheiten.
+func setzeZiffern(ziffern []int) (zuege [][]punkt, breite float64) {
 	x := 0.0
 	for i, d := range ziffern {
 		if i > 0 {

@@ -103,5 +103,22 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    lehnt der Nutzer ab, liegt kein verbrauchtes Token mehr herum.
 10. **Ende der Sitzung:** Schließt das Portal die Sitzung (`Session.Closed`, etwa weil der Nutzer die Freigabe
     widerruft) oder scheitert `Rolle`, endet die Aufnahme wie am Seitenende mit dem bisherigen Bild und einem Hinweis,
-    nicht mit einem Fehler ohne Ergebnis.
+    nicht mit einem Fehler ohne Ergebnis. Umsetzung (Karte #502): ohne eigenes Abo auf `Session.Closed` — ein
+    `Notify*` auf eine geschlossene Sitzung scheitert (Ende „Rollen gescheitert“) oder wirkt nicht (das Bild bleibt
+    gleich, Ende „Seitenende“); beides behält das bisherige Bild.
+
+## Nachtrag 2 (07.12.2026, Karte #502): Plakette, Kommandozeile, Desktop-Aktion
+
+1. **Plakette** (`countdown.ZeigeScroll`) ohne Rahmen: Das Band des Countdowns läge an den Kanten des Ausgangs im
+   Bereich. Sie steht außerhalb des Bereichs, mit mindestens 2 dp Abstand, und wird bei Platzmangel bis auf 64 dp
+   kleiner. Nur wenn der Bereich fast den ganzen Monitor deckt, steht sie in der Ecke mit dem geringsten Überlapp und
+   wird vor jeder Aufnahme verborgen. Für Esc nimmt sie die Tastatur exklusiv; der Countdown bleibt ohne Tastaturfokus
+   (Wirkung auf das gerollte Fenster: F-1618). Den Hinweistext aus Nachtrag 1 Punkt 7 kann sie noch nicht zeigen
+   (F-1617).
+2. **Kommandozeile** `--scroll` ist eine Aufnahme wie `--region` (`--no-editor`, `--delay` mit Countdown über dem
+   Bereich, `--output`, `--json`); `--cursor` gilt nicht, die Einzelbilder sind immer ohne Mauszeiger. Desktop-Aktion
+   „Scrolling Capture“ / „Lange Seite aufnehmen“. Exit 3, wenn der Nutzer die Freigabe im Portal verweigert (noch ohne
+   Rückfall auf Weg a, Karte #503).
+3. **Der Takt** liegt Gio-frei in `internal/scroll`; Aufnahme, Rollen und Plakette kommen über Schnittstellen, im
+   Probe-Bau später fake_input statt Portal (Karte #504).
 

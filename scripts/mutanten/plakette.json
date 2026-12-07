@@ -1,0 +1,108 @@
+[
+  {
+    "name": "PL1 LageScroll ohne den Platz rechts",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\t\t{lb.Max.X + g, y},     // rechts\n",
+    "neu": ""
+  },
+  {
+    "name": "PL2 LageScroll ohne NebenDp-Abstand",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "[]int{NebenDp, mindestAbstandDp}",
+    "neu": "[]int{mindestAbstandDp}"
+  },
+  {
+    "name": "PL3 Überlapp nie gemeldet",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "Ueberlappt: bestUeber > 0}",
+    "neu": "Ueberlappt: false}"
+  },
+  {
+    "name": "PL4 Ecke mit dem größten statt geringsten Überlapp",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "ueber < bestUeber",
+    "neu": "ueber > bestUeber"
+  },
+  {
+    "name": "PL5 jede Taste beendet",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "l.Err == nil && taste == tasteEsc && zustand == tasteGedrueckt",
+    "neu": "l.Err == nil && taste >= 0 && zustand == tasteGedrueckt"
+  },
+  {
+    "name": "PL6 losgelassenes Esc beendet",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "l.Err == nil && taste == tasteEsc && zustand == tasteGedrueckt",
+    "neu": "l.Err == nil && taste == tasteEsc && zustand >= 0"
+  },
+  {
+    "name": "PL7 Lese-Goroutine schließt die Keymap nicht",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\tschliesseKeymap(v)\n\t\t\tcontinue\n",
+    "neu": "\t\t\tcontinue\n"
+  },
+  {
+    "name": "PL8 Aufbau schließt die Keymap nicht",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\t\tschliesseKeymap(a.v)\n",
+    "neu": "\t\t\t_ = a.v\n"
+  },
+  {
+    "name": "PL9 Beendet wartet auf Ereignisse",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tdefault:\n\t\t\tbreak abholen\n",
+    "neu": "\t\tcase <-time.After(time.Hour):\n\t\t\tbreak abholen\n",
+    "timeout": "120s"
+  },
+  {
+    "name": "PL10 Scroll-Plakette ohne exklusive Tastatur",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\ttastatur = tastaturExklusiv\n",
+    "neu": ""
+  },
+  {
+    "name": "PL11 Scroll-Anzeige mit Rahmen",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tl = Lagen{Plakette: ls.Plakette}\n",
+    "neu": "\t\tl = Lage(z.Bereich, skala, logGroesse)\n\t\tl.Plakette = ls.Plakette\n"
+  },
+  {
+    "name": "PL12 Hoehe zeichnet auf die verborgene Plakette",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "if a.weg || a.verborgen || a.hoehe == a.gezeigt",
+    "neu": "if a.weg || a.hoehe == a.gezeigt"
+  },
+  {
+    "name": "PL13 Zeig hängt ohne freien Puffer kein Bild an",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\treturn a.zeige(a.plakette.surface, a.puffer[a.letzter].id, image.Pt(a.seite, a.seite), 0)\n",
+    "neu": "\t\treturn nil\n"
+  },
+  {
+    "name": "PL14 Zeig stellt die Pufferskala nicht wieder her",
+    "datei": "internal/countdown/scroll.go",
+    "paket": "./internal/countdown",
+    "alt": "\t\tif a.ganzzahlig > 0 { // Verbirg setzte",
+    "neu": "\t\tif a.ganzzahlig < 0 { // Verbirg setzte"
+  },
+  {
+    "name": "PL15 auch der Countdown fragt die Tastatur an",
+    "datei": "internal/countdown/flaeche.go",
+    "paket": "./internal/countdown",
+    "alt": "if a.scroll && tastaturDa {",
+    "neu": "if tastaturDa {"
+  }
+]

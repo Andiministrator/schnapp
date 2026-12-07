@@ -27,6 +27,7 @@ const (
 	ModusOeffnen                   // schnapp DATEI: Datei im Editor öffnen (ADR-0020)
 	ModusExport                    // --export=ZIEL DATEI: Datei ohne Fenster exportieren (ADR-0030 Punkt 3)
 	ModusBeschriften               // --annotate=SPEC DATEI: Beschriftungen ohne Fenster (ADR-0030 Nachtrag 10)
+	ModusScroll                    // --scroll: Bereich wählen, dann rollen und zusammensetzen (ADR-0073)
 )
 
 // Aufruf ist das ausgewertete Ergebnis der Kommandozeile.
@@ -60,7 +61,7 @@ type Aufruf struct {
 
 // Aufnahme meldet, ob der Modus eine Aufnahme ist (nur diese öffnen danach den Editor und vertragen --no-editor).
 func (m Modus) Aufnahme() bool {
-	return m == ModusBereich || m == ModusBildschirm || m == ModusFenster || m == ModusWiederholen
+	return m == ModusBereich || m == ModusBildschirm || m == ModusFenster || m == ModusWiederholen || m == ModusScroll
 }
 
 // Option nennt die Bezeichnung des Modus, wie sie auf der Kommandozeile steht.
@@ -84,6 +85,8 @@ func (m Modus) Option() string {
 		return "--export"
 	case ModusBeschriften:
 		return "--annotate"
+	case ModusScroll:
+		return "--scroll"
 	}
 	return "--region"
 }
@@ -206,6 +209,8 @@ func Auswerten(args []string) (Aufruf, error) {
 			m = ModusFenster
 		case "--repeat":
 			m = ModusWiederholen
+		case "--scroll":
+			m = ModusScroll
 		case "--version", "-V":
 			m = ModusVersion
 		case "--help", "-h":

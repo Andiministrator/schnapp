@@ -25,6 +25,11 @@ const KlickSchwelle = 4
 type Ergebnis struct {
 	Fertig  bool            // true, sobald gewählt ist
 	Bereich image.Rectangle // in Bildpixeln, nie leer, wenn Fertig
+	// Zeiger ist der Bildpixel unter dem Loslass-Punkt eines aufgezogenen Bereichs (dort steht der Mauszeiger nach
+	// der Auswahl; die Scroll-Aufnahme bewegt ihn von dort relativ in die Mitte, ADR-0073 Punkt 2). ZeigerBekannt ist
+	// false bei Klick auf einen ganzen Monitor und bei Enter.
+	Zeiger        image.Point
+	ZeigerBekannt bool
 }
 
 // Zustand ist die Auswahl auf einem Monitor (ein Overlay-Fenster). Der Aufrufer meldet Zeiger-Ereignisse in
@@ -93,7 +98,7 @@ func (z *Zustand) Losgelassen(p Punkt) Ergebnis {
 	if r.Empty() {
 		return Ergebnis{}
 	}
-	return Ergebnis{Fertig: true, Bereich: r}
+	return Ergebnis{Fertig: true, Bereich: r, Zeiger: z.Abb.Pixel(p, z.Groesse), ZeigerBekannt: true}
 }
 
 // Abgebrochen meldet ein Zeiger-Cancel (z. B. Fokusverlust): ein laufendes Ziehen endet ohne Ergebnis.

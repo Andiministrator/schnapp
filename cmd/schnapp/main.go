@@ -239,6 +239,7 @@ func hilfe() string {
 		"  --list-screens " + i18n.T("List the monitors") + "\n" +
 		"  --window       " + i18n.T("Select a window") + "\n" +
 		"  --repeat       " + i18n.T("Repeat the last area") + "\n" +
+		"  --scroll       " + i18n.T("Select an area, then scroll its content and capture it as one long image") + "\n" +
 		"  --no-editor    " + i18n.T("Do not open the editor after capturing") + "\n" +
 		"  --delay=SEC    " + i18n.T("Wait SEC seconds before capturing (0 to 60), with a countdown notification") + "\n" +
 		"  --cursor, --no-cursor " + i18n.T("Include the mouse pointer or not (default: as set in the settings, off)") + "\n" +

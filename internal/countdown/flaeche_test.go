@@ -38,9 +38,13 @@ type nachbau struct {
 	frames     map[uint32][]uint32
 	zeiger     uint32
 	konfig     map[uint32]bool
-	formGeraet uint32      // wp_cursor_shape_device_v1, den der Client angelegt hat
-	formZeiger uint32      // wl_pointer, für den er ihn anlegte
-	formen     [][2]uint32 // set_shape: Serial, Form
+	formGeraet uint32            // wp_cursor_shape_device_v1, den der Client angelegt hat
+	formZeiger uint32            // wl_pointer, für den er ihn anlegte
+	formen     [][2]uint32       // set_shape: Serial, Form
+	tastaturID uint32            // wl_keyboard, den der Client angelegt hat (nur Scroll-Anzeige)
+	keymap     *os.File          // schickt ihn als Keymap nach get_keyboard (beim nächsten Rundlauf)
+	region     map[uint32]uint32 // wl_surface -> zuletzt gesetzte Eingaberegion (0: null, ganze Fläche)
+	skala      map[uint32]uint32 // wl_surface -> zuletzt gesetzte Pufferskala
 }
 
 type ausgangDef struct {
@@ -76,7 +80,7 @@ func starte(t *testing.T, ohne string) *nachbau {
 		ausgangVon: map[uint32]uint32{}, margin: map[uint32][4]int32{}, groesse: map[uint32][2]uint32{},
 		tastatur: map[uint32]uint32{}, exklusiv: map[uint32]int32{}, eingabe: map[uint32]bool{},
 		angehaengt: map[uint32][]uint32{}, puffer: map[uint32][2]uint32{}, frames: map[uint32][]uint32{},
-		konfig: map[uint32]bool{}}
+		konfig: map[uint32]bool{}, region: map[uint32]uint32{}, skala: map[uint32]uint32{}}
 	alt := verbinde
 	verbinde = func() (*wlwire.Verbindung, error) { return c, nil }
 	t.Cleanup(func() { verbinde = alt; s.Close() })
@@ -156,11 +160,14 @@ func (n *nachbau) lauf() {
 			n.exklusiv[e.Obj] = int32(l.U32())
 		case art == "wl_surface" && e.Op == opSurfaceSetInputRegion:
 			n.eingabe[e.Obj] = true
+			n.region[e.Obj] = l.U32()
 		case art == "wl_surface" && e.Op == opSurfaceAttach:
 			if alt := n.angehaengt[e.Obj]; n.freigeben && len(alt) > 0 {
 				n.s.Sende(alt[len(alt)-1], evBufferRelease, nil)
 			}
 			n.angehaengt[e.Obj] = append(n.angehaengt[e.Obj], l.U32())
+		case art == "wl_surface" && e.Op == opSurfaceSetBufferScale:
+			n.skala[e.Obj] = l.U32()
 		case art == "wl_surface" && e.Op == opSurfaceFrame:
 			n.frames[e.Obj] = append(n.frames[e.Obj], l.U32())
 		case art == "wl_surface" && e.Op == opSurfaceCommit:
@@ -186,6 +193,14 @@ func (n *nachbau) lauf() {
 			n.puffer[id] = [2]uint32{b, h}
 		case art == "wl_seat" && e.Op == opSeatGetPointer:
 			n.zeiger = l.U32()
+		case art == "wl_seat" && e.Op == 1: // get_keyboard (Literal: prüft die Konstante)
+			n.tastaturID = l.U32()
+			if km, id := n.keymap, n.tastaturID; km != nil {
+				offen = append(offen, func() {
+					n.s.Sende(id, 0, msg().U32(1).FD(int(km.Fd())).U32(4)) // keymap: xkb_v1, fd, Größe
+					km.Close()
+				})
+			}
 		case art == "wp_cursor_shape_manager_v1" && e.Op == 1: // get_pointer (Literal: prüft die Konstante, F-1536)
 			n.formGeraet, n.formZeiger = l.U32(), l.U32()
 			n.gebunden[n.formGeraet] = "wp_cursor_shape_device_v1"

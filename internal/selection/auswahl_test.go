@@ -59,10 +59,13 @@ func TestBereichAufziehen(t *testing.T) {
 	if !e.Fertig || e.Bereich != image.Rect(10, 20, 51, 61) {
 		t.Fatalf("Bereich: %+v (Start- und Endpixel gehören dazu)", e)
 	}
-	// Rückwärts gezogen ergibt dasselbe.
+	if !e.ZeigerBekannt || e.Zeiger != image.Pt(50, 60) {
+		t.Errorf("Zeiger nach dem Loslassen: %v %v", e.Zeiger, e.ZeigerBekannt)
+	}
+	// Rückwärts gezogen ergibt denselben Bereich; der Zeiger steht an der anderen Ecke (Scroll-Aufnahme, ADR-0073).
 	e = ziehe(z, Punkt{50.5, 60.5}, Punkt{10.5, 20.5})
-	if e.Bereich != image.Rect(10, 20, 51, 61) {
-		t.Errorf("rückwärts: %v", e.Bereich)
+	if e.Bereich != image.Rect(10, 20, 51, 61) || e.Zeiger != image.Pt(10, 20) {
+		t.Errorf("rückwärts: %v, Zeiger %v", e.Bereich, e.Zeiger)
 	}
 	// Über den Rand hinaus wird beschnitten.
 	e = ziehe(z, Punkt{150, 50}, Punkt{400, -30})
@@ -128,7 +131,7 @@ func TestAbgebrochenUndLoslassenOhneDruecken(t *testing.T) {
 
 func TestGanz(t *testing.T) {
 	z := Neu(ModusBereich, image.Pt(64, 32))
-	if e := z.Ganz(); !e.Fertig || e.Bereich != image.Rect(0, 0, 64, 32) {
+	if e := z.Ganz(); !e.Fertig || e.Bereich != image.Rect(0, 0, 64, 32) || e.ZeigerBekannt {
 		t.Errorf("Ganz: %+v", e)
 	}
 }

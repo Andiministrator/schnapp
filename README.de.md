@@ -175,6 +175,7 @@ Häufige Aufrufe:
 |---|---|
 | `schnapp` | einen Bereich aufnehmen (Voreinstellung) |
 | `schnapp --screen` / `--window` / `--repeat` | einen Monitor, ein Fenster oder noch einmal den letzten Bereich aufnehmen |
+| `schnapp --scroll` | eine lange Seite aufnehmen: Bereich wählen, Schnapp rollt und setzt die Teile zusammen |
 | `schnapp --delay=5` | nach einem Countdown von 5 Sekunden aufnehmen |
 | `schnapp DATEI` | ein PNG oder JPEG im Editor öffnen |
 | `schnapp --output=bild.png` | direkt in eine Datei aufnehmen, ohne Bibliothek und Editor |

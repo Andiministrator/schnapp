@@ -167,6 +167,7 @@ Common commands:
 |---|---|
 | `schnapp` | capture an area (the default) |
 | `schnapp --screen` / `--window` / `--repeat` | capture a monitor, a window, or the last area again |
+| `schnapp --scroll` | capture a long page: select an area, Schnapp scrolls and joins the parts |
 | `schnapp --delay=5` | capture after a countdown of 5 seconds |
 | `schnapp FILE` | open a PNG or JPEG in the editor |
 | `schnapp --output=shot.png` | capture straight to a file, without library and editor |
