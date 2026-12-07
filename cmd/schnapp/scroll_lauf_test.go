@@ -23,6 +23,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/scroll"
+	"github.com/Andiministrator/schnapp/internal/selection"
 	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
@@ -140,7 +141,7 @@ func TestScrollMonitorGeaendert(t *testing.T) {
 }
 
 // Fehlerpfade schließen, was offen ist: Scheitert die erste Aufnahme, sind Sitzung und Plakette zu; scheitert der
-// Start der Fernsteuerung mit einem unbekannten Fehler, gibt es keine Plakette und keine Aufnahme.
+// Start der Fernsteuerung mit einem unbekannten Fehler, gibt es keine Bereichswahl, keine Plakette und keine Aufnahme.
 func TestScrollFehlerpfadeSchliessen(t *testing.T) {
 	i18n.Setze(nil)
 	l := neuerScrollLauf(t)
@@ -156,8 +157,9 @@ func TestScrollFehlerpfadeSchliessen(t *testing.T) {
 	l = neuerScrollLauf(t)
 	l.rollErr = errors.New("D-Bus weg")
 	code, _, fehler = l.fuehre()
+	// Der Start kommt vor der Bereichswahl (F-1619): kein Overlay, keine Aufnahme.
 	if code != exitFehler || fehler != "Could not start scrolling.\n" || len(l.abgelegt) != 0 || len(l.w.plakette) != 0 ||
-		l.w.aufnahmen != 1 {
+		l.w.aufnahmen != 0 {
 		t.Errorf("Start gescheitert: Code %d, fehler %q, %d abgelegt, %d Plaketten, %d Aufnahmen", code, fehler,
 			len(l.abgelegt), len(l.w.plakette), l.w.aufnahmen)
 	}
@@ -333,5 +335,57 @@ func TestScrollVerzoegerung(t *testing.T) {
 		if got := strings.Join(folge, ","); !strings.HasPrefix(got, "countdown,plakette") {
 			t.Errorf("Folge %q: Plakette nicht nach dem Countdown", got)
 		}
+		// F-1619: Nach dem Countdown gilt der Loslass-Punkt nicht mehr als Ort des Zeigers: nicht bewegen.
+		if len(l.w.bewegt) != 0 {
+			t.Errorf("Zeiger nach dem Countdown bewegt: %v", l.w.bewegt)
+		}
+	}
+}
+
+// F-1619: Die Fernsteuerung startet vor der Bereichswahl (der Freigabedialog kommt zuerst, der Zeiger steht beim
+// Loslassen dort, von wo Bewege rechnet); Esc in der Bereichswahl schließt die Sitzung.
+func TestScrollSitzungVorDerBereichswahl(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	var folge []string
+	rollen, overlay := l.an.rollen, l.an.overlay
+	l.an.rollen = func(ctx context.Context, w io.Writer) (scrollRoller, error) {
+		folge = append(folge, "rollen")
+		return rollen(ctx, w)
+	}
+	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, bei func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
+		folge = append(folge, "overlay")
+		return overlay(b, m, bei)
+	}
+	if code, _, fehler := l.fuehre(); code != exitOK || strings.Join(folge, ",") != "rollen,overlay" {
+		t.Fatalf("Code %d, fehler %q, Folge %v", code, fehler, folge)
+	}
+
+	l = neuerScrollLauf(t)
+	l.an.overlay = func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
+		return ui.OverlayErgebnis{}, ui.ErrAbgebrochen
+	}
+	if code, _, _ := l.fuehre(); code != exitAbgebrochen || !l.w.zu || len(l.abgelegt) != 0 {
+		t.Errorf("Esc: Code %d, Sitzung zu %v, %d abgelegt", code, l.w.zu, len(l.abgelegt))
+	}
+}
+
+// F-1619: Rollt nichts (der Zeiger stand nicht über dem Inhalt, oder die Seite ist zu Ende), sagt Schnapp es; das eine
+// Bild wird abgelegt. Rollt der Nutzer selbst, gibt es den Hinweis nicht (dort endet der Lauf ohne Schritt anders).
+func TestScrollHinweisNichtsGerollt(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	alt := sProRasteTest
+	sProRasteTest = 0
+	defer func() { sProRasteTest = alt }()
+	code, _, fehler := l.fuehre()
+	if want := "The content did not scroll, so only one image was captured. Is the area over a scrollable page?\n"; code != exitOK ||
+		fehler != want || len(l.abgelegt) != 1 || l.abgelegt[0].Original().Bounds().Dy() != sBereich.Dy() {
+		t.Errorf("Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
+	}
+	l = neuerScrollLauf(t)
+	l.selbst = true
+	if _, _, fehler := l.fuehre(); fehler != "" {
+		t.Errorf("selbst: fehler %q", fehler)
 	}
 }

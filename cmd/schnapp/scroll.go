@@ -91,41 +91,59 @@ var scrollLaufe, scrollLaufeSelbst = scroll.Laufe, scroll.LaufeSelbst
 // beruhigen ist die Wartezeit nach der Zeigerbewegung vor dem ersten Bild (Hover-Effekte unter dem Zeiger).
 var beruhigen = 200 * time.Millisecond
 
-// scrolle führt die Scroll-Aufnahme über dem gewählten Bereich aus (ADR-0073 Punkte 1, 2, 4, 5, 7, Nachtrag 1).
+// rollSitzung ist der Weg zum Rollen, gewählt vor der Bereichswahl (F-1619): Schnapp über das Portal (r), oder der
+// Nutzer selbst (selbst; rueckfall: ohne es eingestellt zu haben).
+type rollSitzung struct {
+	r                 scrollRoller
+	selbst, rueckfall bool
+	zu                func()
+}
+
+// nachDialog ist die Wartezeit nach dem Start der Fernsteuerung, bevor die Monitore aufgenommen werden: Der
+// Freigabedialog des Portals blendet aus und stünde sonst im eingefrorenen Bild.
+var nachDialog = 300 * time.Millisecond
+
+// starteRollen wählt den Weg zum Rollen, bevor der Bereich gewählt wird (ADR-0073 Punkt 3, Nachtrag 6 und 8): So
+// kommt der Freigabedialog vor der Bereichswahl, und der Zeiger steht beim Loslassen dort, von wo Bewege rechnet
+// (F-1619). ok false: Abbruch mit code.
+func (an anschluesse) starteRollen(ctx context.Context, t Auftrag, fehler io.Writer) (s rollSitzung, code int, ok bool) {
+	s.zu = func() {}
+	if t.SelbstRollen {
+		s.selbst = true
+		return s, 0, true
+	}
+	var err error = portal.ErrKeinPortal
+	if an.rollen != nil {
+		s.r, err = an.rollen(ctx, fehler)
+	}
+	switch {
+	case errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, portal.ErrKeinZeiger):
+		fmt.Fprintln(fehler, i18n.T("Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."))
+		s.selbst, s.rueckfall = true, true
+	case errors.Is(err, portal.ErrKeinPortal):
+		fmt.Fprintln(fehler, i18n.T("Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."))
+		s.selbst, s.rueckfall = true, true
+	case errors.Is(err, portal.ErrZuVielFreigabe):
+		fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
+		return s, exitFehler, false
+	case err != nil:
+		diagnose(fehler, "Fernsteuerung: %v", err)
+		fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
+		return s, exitFehler, false
+	default:
+		s.zu = sync1(s.r.Schliesse)
+		time.Sleep(nachDialog)
+	}
+	return s, 0, true
+}
+
+// scrolle führt die Scroll-Aufnahme über dem gewählten Bereich aus (ADR-0073 Punkte 1, 2, 4, 5, 7, Nachtrag 1); den
+// Weg zum Rollen hat starteRollen vor der Bereichswahl gewählt.
 func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string, groesse image.Point, skala float64,
-	e ui.OverlayErgebnis, t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
-	// Wer rollt (ADR-0073 Punkt 3, Nachtrag 6): Schnapp über das Portal, oder der Nutzer selbst — eingestellt
-	// ([capture] scroll-input = manual), nach abgelehntem Dialog oder ohne Portal.
+	e ui.OverlayErgebnis, t Auftrag, rs rollSitzung, aus, fehler io.Writer) (int, *abgelegt) {
 	// rueckfall: Der Nutzer rollt selbst, ohne es eingestellt zu haben; rollt er dann nicht, wird nichts abgelegt (Exit 3
 	// wie vor dem Rückfall, Kritik K-1).
-	selbst, rueckfall := t.SelbstRollen, false
-	var r scrollRoller
-	if !selbst {
-		var err error = portal.ErrKeinPortal
-		if an.rollen != nil {
-			r, err = an.rollen(ctx, fehler)
-		}
-		switch {
-		case errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, portal.ErrKeinZeiger):
-			fmt.Fprintln(fehler, i18n.T("Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."))
-			selbst, rueckfall = true, true
-		case errors.Is(err, portal.ErrKeinPortal):
-			fmt.Fprintln(fehler, i18n.T("Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."))
-			selbst, rueckfall = true, true
-		case errors.Is(err, portal.ErrZuVielFreigabe):
-			fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
-			return exitFehler, nil
-		case err != nil:
-			diagnose(fehler, "Fernsteuerung: %v", err)
-			fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
-			return exitFehler, nil
-		}
-	}
-	sitzungZu := func() {}
-	if r != nil {
-		sitzungZu = sync1(r.Schliesse)
-		defer sitzungZu()
-	}
+	selbst, rueckfall, r, sitzungZu := rs.selbst, rs.rueckfall, rs.r, rs.zu // auf Fehlerpfaden schließt aufnehmen
 
 	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
 	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger. Rollt der Nutzer
@@ -191,6 +209,11 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 		return exitAbgebrochen, nil
 	}
 	switch erg.Ende {
+	case scroll.Seitenende:
+		if !selbst && erg.Schritte == 0 {
+			// Nichts bewegte sich: Der Zeiger stand nicht über dem Inhalt, oder die Seite ist schon am Ende (F-1619).
+			fmt.Fprintln(fehler, i18n.T("The content did not scroll, so only one image was captured. Is the area over a scrollable page?"))
+		}
 	case scroll.KeineUeberlappung:
 		if selbst {
 			fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped: a part did not overlap with the previous one (scrolled too far at once, or the content moved). The result so far was kept."))

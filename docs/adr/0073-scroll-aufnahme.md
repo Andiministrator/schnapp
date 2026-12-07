@@ -261,3 +261,21 @@ hervorgehobene Listeneinträge, Folgen aus mehreren Schritten). Die Zahlen gelte
    auszublenden (wenn ohne sie kein Versatz passt), verlor in Folgen 67 Fälle und gewann 40 je 6000, im Generator des
    Autors 205 gegen 8 je 40 000; nur der Generator des Verify #520 gewann (140 gegen 104). Die Widerlegungsbedingung
    des Befunds trifft zu; F-1625 ist akzeptiert.
+
+## Nachtrag 8 (07.12.2026, Karte #519, F-1619): Fernsteuerung vor der Bereichswahl, Zeiger nach dem Countdown
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach der Sitzungs-QA (Kritik K-B2).
+
+1. **Reihenfolge:** Die Portal-Sitzung startet vor der Aufnahme der Monitore für die Bereichswahl
+   (`starteRollen` in `cmd/schnapp/scroll.go`, aufgerufen in `aufnehmen`). Der Freigabedialog kommt damit vor der
+   Wahl; der Zeiger steht beim Loslassen dort, von wo `Bewege` rechnet. Nach dem Start wartet Schnapp 300 ms
+   (`nachDialog`), damit der ausblendende Dialog nicht im eingefrorenen Bild steht. Esc in der Bereichswahl und jeder
+   Fehler danach schließen die Sitzung. Der Weg zum Rollen steht so vor dem Overlay fest: Nach einer Ablehnung oder
+   ohne Portal zeigt schon das Overlay „selbst rollen“ (ersetzt den letzten Satz von Nachtrag 6 Punkt 5).
+2. **Countdown:** Mit `--delay` gilt der Loslass-Punkt nach dem Countdown nicht mehr als Ort des Zeigers
+   (`ZeigerBekannt` false): Schnapp bewegt den Zeiger nicht und rollt, wo er steht, ohne Zeigerband.
+3. **Hinweis:** Endet der Lauf schon beim ersten Schritt am Seitenende (nichts bewegte sich), sagt Schnapp es („The
+   content did not scroll, so only one image was captured. Is the area over a scrollable page?“) und legt das eine
+   Bild ab. Rollt der Nutzer selbst, gilt Nachtrag 6 Punkt 5.
+4. **Offen:** Der Echtlauf mit dem Portal-Dialog (Widerlegungsbedingung von F-1619: Die Sitzung vor dem Overlay
+   braucht einen zweiten Dialog oder bricht die Persistenz) — Karte #519.

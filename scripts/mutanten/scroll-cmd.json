@@ -31,8 +31,8 @@
     "name": "SCC5 Ablehnung ohne Rückfall",
     "datei": "cmd/schnapp/scroll.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\t\tselbst, rueckfall = true, true\n\t\tcase errors.Is(err, portal.ErrKeinPortal):",
-    "neu": "\t\t\treturn exitAbgebrochen, nil\n\t\tcase errors.Is(err, portal.ErrKeinPortal):"
+    "alt": "\t\ts.selbst, s.rueckfall = true, true\n\tcase errors.Is(err, portal.ErrKeinPortal):",
+    "neu": "\t\treturn s, exitAbgebrochen, false\n\tcase errors.Is(err, portal.ErrKeinPortal):"
   },
   {
     "name": "SCC6 beide Hinweise bei fehlender Überlappung im Selbstrollen",
@@ -112,13 +112,6 @@
     "neu": "!(selection.Letzter{Skala: skala}).SkalaPasst(skala)"
   },
   {
-    "name": "SCC17 Sitzung auf Fehlerpfaden offen",
-    "datei": "cmd/schnapp/scroll.go",
-    "paket": "./cmd/schnapp",
-    "alt": "\t\tdefer sitzungZu()\n",
-    "neu": ""
-  },
-  {
     "name": "SCC18 Plakette auf Fehlerpfaden offen",
     "datei": "cmd/schnapp/scroll.go",
     "paket": "./cmd/schnapp",
@@ -131,5 +124,40 @@
     "paket": "./cmd/schnapp",
     "alt": "\tv, err := verbinde()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpfad, err := tokenPfad()",
     "neu": "\tpfad, err := tokenPfad()\n\tif err == nil && portal.LiesFernToken(pfad) != \"\" {\n\t\t_ = portal.SchreibeFernToken(pfad, \"\")\n\t}\n\tv, err := verbinde()\n\tif err != nil {\n\t\treturn nil, err\n\t}\n\tpfad, err = tokenPfad()"
+  },
+  {
+    "name": "SCC20 Zeiger nach dem Countdown weiter als bekannt (F-1619)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\te.ZeigerBekannt = false\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC21 kein Hinweis, wenn nichts rollt (F-1619)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif !selbst && erg.Schritte == 0 {",
+    "neu": "\t\tif false {"
+  },
+  {
+    "name": "SCC22 Sitzung auf Fehlerpfaden und nach Esc in der Bereichswahl offen (F-1619, vorher SCC17)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tdefer rs.zu()                 // Esc in der Bereichswahl, Fehler: die Sitzung endet\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC23 Overlay kennt den Rückfall nicht (F-1619)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif rs.selbst {",
+    "neu": "\t\tif t.SelbstRollen {"
+  },
+  {
+    "name": "SCC24 Fernsteuerung erst nach der Bereichswahl (F-1619)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif rs, code, ok = an.starteRollen(ctx, t, fehler); !ok {",
+    "neu": "\t\tif rs, code, ok = (rollSitzung{zu: func() {}}), 0, true; !ok {"
   }
 ]

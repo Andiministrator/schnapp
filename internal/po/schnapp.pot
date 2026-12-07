@@ -639,6 +639,10 @@ msgid "Nothing was scrolled, so nothing was captured."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
+msgid "The content did not scroll, so only one image was captured. Is the area over a scrollable page?"
+msgstr ""
+
+#: cmd/schnapp/scroll.go
 msgid "Scrolling capture stopped: a part did not overlap with the previous one (scrolled too far at once, or the content moved). The result so far was kept."
 msgstr ""
 

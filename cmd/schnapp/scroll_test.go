@@ -153,8 +153,9 @@ type scrollLauf struct {
 
 func neuerScrollLauf(t *testing.T) *scrollLauf {
 	t.Helper()
-	alt, altRuhe := scrollTakt, beruhigen
-	t.Cleanup(func() { scrollTakt, beruhigen = alt, altRuhe })
+	alt, altRuhe, altDialog := scrollTakt, beruhigen, nachDialog
+	t.Cleanup(func() { scrollTakt, beruhigen, nachDialog = alt, altRuhe, altDialog })
+	nachDialog = 0
 	scrollTakt = func() scroll.Takt {
 		tk := scroll.Voreinstellung(stitch.Grenzen{Hoehe: document.MaxSeite, Pixel: document.MaxPixel})
 		tk.Abstand = time.Millisecond
@@ -170,7 +171,11 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 		quelle:   func() (capture.Quelle, error) { return l.w, nil },
 		monitore: func() ([]ui.Monitor, error) { return []ui.Monitor{{Name: "S", Breite: sMonB, Hoehe: sMonH}}, nil },
 		overlay: func(_ []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
-			if soll := map[bool]selection.Modus{false: selection.ModusScroll, true: selection.ModusScrollSelbst}[l.selbst]; m != soll {
+			// F-1619: Der Weg zum Rollen steht vor der Bereichswahl fest; nach einer Ablehnung oder ohne Portal sagt
+			// schon das Overlay „selbst rollen“.
+			rueckfall := l.an.rollen == nil || errors.Is(l.rollErr, portal.ErrAbgebrochen) ||
+				errors.Is(l.rollErr, portal.ErrKeinZeiger) || errors.Is(l.rollErr, portal.ErrKeinPortal)
+			if soll := map[bool]selection.Modus{false: selection.ModusScroll, true: selection.ModusScrollSelbst}[l.selbst || rueckfall]; m != soll {
 				t.Errorf("Overlay-Modus %v, erwartet %v", m, soll)
 			}
 			if beiErgebnis != nil {

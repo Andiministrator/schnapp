@@ -346,9 +346,20 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	switch t.Modus {
 	case ModusBildschirm:
 		modus = selection.ModusMonitor
-	case ModusScroll:
+	}
+	// Scroll-Aufnahme: der Weg zum Rollen vor der Bereichswahl (F-1619, ADR-0073 Nachtrag 8) — der Freigabedialog des
+	// Portals kommt zuerst, der Zeiger steht danach beim Loslassen dort, von wo Bewege rechnet, und das Overlay kennt
+	// den Weg schon (Hinweis „Maus nicht bewegen“ oder „selbst rollen“).
+	var rs rollSitzung
+	if t.Modus == ModusScroll {
+		var code int
+		var ok bool
+		if rs, code, ok = an.starteRollen(ctx, t, fehler); !ok {
+			return code, nil
+		}
+		defer rs.zu()                 // Esc in der Bereichswahl, Fehler: die Sitzung endet
 		modus = selection.ModusScroll // Hinweis „Maus nicht bewegen“ (ADR-0073 Nachtrag 4)
-		if t.SelbstRollen {
+		if rs.selbst {
 			modus = selection.ModusScrollSelbst // Hinweis „selbst rollen, langsam“ (ADR-0073 Punkt 3)
 		}
 	}
@@ -426,12 +437,15 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			return exitFehler, nil
 		}
 		bild, skala = b.Pixel, b.Skala
+		// Während des Countdowns kann der Nutzer die Maus bewegt haben: Der Loslass-Punkt gilt nicht mehr als Ort des
+		// Zeigers; gerollt wird, wo er steht (F-1619).
+		e.ZeigerBekannt = false
 	}
 	an.merke(name, bild, skala, e.Bereich, fehler)
 	if t.Modus == ModusScroll {
 		groesse := bild.Bounds().Size()
 		bilder, pixel, bild = nil, nil, nil // die eingefrorenen Monitorbilder braucht der Lauf nicht mehr
-		return an.scrolle(ctx, q, name, groesse, skala, e, t, aus, fehler)
+		return an.scrolle(ctx, q, name, groesse, skala, e, t, rs, aus, fehler)
 	}
 	return an.speichere(bild, e.Bereich, t, aus, fehler)
 }

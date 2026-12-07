@@ -3528,3 +3528,6 @@ msgstr "Aufnahme der langen Seite vorzeitig beendet. Das bisherige Ergebnis blei
 
 msgid "The monitor changed before the scrolling capture began. Nothing was captured."
 msgstr "Der Monitor hat sich vor Beginn der Aufnahme der langen Seite geändert. Es wurde nichts aufgenommen."
+
+msgid "The content did not scroll, so only one image was captured. Is the area over a scrollable page?"
+msgstr "Der Inhalt hat sich nicht gerollt, darum wurde nur ein Bild aufgenommen. Liegt der Bereich über einer Seite, die sich rollen lässt?"
