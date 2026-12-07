@@ -1,6 +1,6 @@
 # Plattformen und ihre Regeln zu KI-erzeugtem Code
 
-Stand: 2026-11-22 (Gio-Patch eingereicht, PR #204 und #205), 2026-11-21, 2026-11-19
+Stand: 2026-12-07 (Distributionen), 2026-11-22 (Gio-Patch eingereicht, PR #204 und #205), 2026-11-21, 2026-11-19
 
 Schnapp wird überwiegend von Claude geschrieben; das schließt manche Plattformen aus oder bindet sie
 an Auflagen. Quellen: `sources-visited.md` (Einträge vom 19.11.2026).
@@ -58,6 +58,25 @@ Quelle: https://gioui.org/doc/contribute, am 21.11.2026 geöffnet und gelesen (Z
   aus dem Fork `Andiministrator/gio`. Sign-off `Andiministrator` mit der GitHub-noreply-Adresse (kein Klarname).
   Offenlegung im PR-Text: KI schrieb Code, Tests und Text, Andi nutzt den gepatchten Gio täglich — nicht „reviewed and
   tested by me“ (stimmte nicht). Begleitung der Reviews: Karte #157; Antworten vorher Andi zeigen.
+
+## Distributionen (Stand 07.12.2026, nur Websuche — Wortlaut vor einer Einreichung selbst lesen)
+
+- **nixpkgs:** Automation/AI-Policy in `CONTRIBUTING.md` seit Mai/Juni 2026: KI-Hilfe offenlegen, keine
+  automatischen Beiträge ohne menschliche Prüfung; die Nix-Team-Fassung verlangt, dass „human communication“ (PR- und
+  Issue-Texte, Kommentare, Commit-Nachrichten) menschlich bleibt; PR #581542 („ban most LLM prose“) war im November
+  2026 in Diskussion, die Gemeinschaft ist gespalten. **Folge für #499:** Andi schreibt PR-Text und Commit-Nachricht
+  selbst, KI-Anteil offenlegen.
+- **Debian:** Allgemeine Abstimmung „LLM usage in Debian“ (Wahl bis 28.08.2026): Verbot abgelehnt, Offenlegung
+  erwünscht, ungeprüftes Hochladen KI-erzeugten Materials widerspricht der Praxis. Neue Pakete brauchen ohnehin ITP,
+  Mentors-Upload und einen Sponsor (Debian Developer); Go-Programme laufen über das Go-Team mit einzeln paketierten
+  Abhängigkeiten.
+- **Fedora:** AI-Assisted Contributions Policy v1.0 (Council, 24.10.2025): erlaubt mit Offenlegung
+  (`Assisted-by:`-Trailer), KI entscheidet keine Reviews. Neue Paketierer brauchen Review (Bugzilla, `FE-NEEDSPONSOR`)
+  und einen Sponsor. Ohne Sponsor geht COPR (eigenes Repo bei Fedora). RHEL nimmt keine Fremdpakete; der Weg dorthin
+  ist EPEL (aus einem Fedora-Paket).
+- **Arch:** keine eigene KI-Regel zum AUR gefunden; AUR-Upload macht jeder mit Konto. Offizielle Repos nur, wenn ein
+  Package Maintainer das Paket übernimmt (nicht beantragbar).
+- **Gentoo, NetBSD:** verbieten LLM-erzeugten Code (Forenaussage, nicht nachgeprüft).
 
 ## Für alle öffentlichen Orte
 
