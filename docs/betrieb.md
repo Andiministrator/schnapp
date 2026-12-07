@@ -129,6 +129,27 @@ Modell an jedem Commit, `Co-authored-by` genügt nicht; die Offenlegung im PR-Te
 Andi bestätigt als Maintainer im PR. `packaging/nixpkgs/package.nix` zieht Claude trotzdem mit nach (Version, Quell-Hash
 aus der Meldung „got:“ von `pruefen.sh`, `TestPaketstand` hält ihn gleich dem PKGBUILD).
 
+## COPR (Fedora und EPEL, ADR-0075 Nachtrag 3)
+
+Claude hält `packaging/copr/schnapp.spec` aktuell und prüft den ganzen Weg mit `packaging/copr/pruefen.sh` (SRPM wie
+COPR, Bau ohne Modul-Download und Installation in Fedora aktuell, Rawhide, CentOS Stream 9 und 10). COPR baut das SRPM
+selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefile`).
+
+**Einmalig einrichten (Maintainer):**
+
+1. Fedora-Konto anlegen (https://accounts.fedoraproject.org), damit auf https://copr.fedorainfracloud.org anmelden.
+2. „New Project“: Name `schnapp`; Chroots `fedora-45-x86_64`, `fedora-rawhide-x86_64`, `epel-9-x86_64`,
+   `epel-10-x86_64` (Fedora 44 hat nur Go 1.26, Schnapp braucht 1.27.4); Beschreibung und Installationshinweis selbst
+   schreiben (`dnf copr enable andiministrator/schnapp`, dann `dnf install schnapp`).
+3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
+   Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
+   „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).
+4. Beim Paket „Rebuild“ klicken; nach dem ersten grünen Bau Claude Bescheid geben (README und Release-Notizen nennen
+   dann das Repo).
+
+**Je Tag:** Nach dem Tag hebt Claude `Version` und `%changelog` der Spec (im selben Commit wie PKGBUILD und
+`package.nix`) und lässt `packaging/copr/pruefen.sh` laufen; danach klickt Andi beim Paket „Rebuild“.
+
 ## Zuständigkeiten
 
 | Was | Wer |

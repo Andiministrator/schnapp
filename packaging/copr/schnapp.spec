@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# RPM spec for the Schnapp COPR repository (Fedora 45 and newer, EPEL 9 and 10; Go 1.27.4 or newer is needed).
+# The SRPM is made by .copr/Makefile (COPR source type SCM, build method "make srpm"): it fetches the tag tarball and
+# packs the Go modules of both modules with "go mod vendor" as Source1, so the build itself needs no network.
+# Checked in containers with packaging/copr/pruefen.sh.
+# This spec file was written with the help of an AI assistant (Claude by Anthropic) and reviewed by the maintainer.
+
+# Go binaries carry their own build id; keep DWARF uncompressed for debugedit.
+%global goldflags -B gobuildid -compressdwarf=false -linkmode=external
+
+Name:           schnapp
+Version:        0.10.0
+Release:        1%{?dist}
+Summary:        Screenshot and annotation tool for KDE Plasma (Wayland)
+
+# Schnapp is GPL-3.0-or-later; the other identifiers come from the compiled-in Go modules and, for schnapp-ocr, from
+# Tesseract, Leptonica and the Emscripten runtime inside its WebAssembly module (tables in THIRD-PARTY-LICENSES/README.md
+# and ocr/THIRD-PARTY-LICENSES/README.md).
+License:        GPL-3.0-or-later AND Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND IJG AND libpng-2.0 AND MIT AND (MIT OR NCSA) AND NCSA AND (Unlicense OR BSD-3-Clause) AND (Unlicense OR MIT) AND Zlib
+URL:            https://github.com/Andiministrator/schnapp
+Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+# Made by packaging/copr/srpm.sh (go mod vendor of the tag), hence no URL.
+Source1:        %{name}-%{version}-vendor.tar.gz
+
+ExclusiveArch:  x86_64
+BuildRequires:  golang >= 1.27.4
+BuildRequires:  gcc
+BuildRequires:  pkgconfig(wayland-client)
+BuildRequires:  pkgconfig(wayland-cursor)
+BuildRequires:  pkgconfig(wayland-egl)
+BuildRequires:  pkgconfig(egl)
+BuildRequires:  pkgconfig(xkbcommon)
+BuildRequires:  desktop-file-utils
+
+Recommends:     tesseract
+Recommends:     tesseract-langpack-eng
+Recommends:     sound-theme-freedesktop
+Suggests:       tesseract-langpack-deu
+Suggests:       pipewire-utils
+Suggests:       libcanberra-gtk3
+
+%description
+Capture an area, a window or a screen, annotate with arrows, boxes, step
+numbers and stamps, redact for good, and export as PNG, JPEG, SVG, PDF,
+GIF or WebP. Works on KDE Plasma with Wayland.
+
+%prep
+%autosetup -n %{name}-%{version}
+# Source1 holds vendor/ and ocr/vendor/.
+tar -xzf %{SOURCE1}
+
+%build
+export CGO_CPPFLAGS="%{build_cflags}" CGO_CFLAGS="%{build_cflags}" CGO_CXXFLAGS="%{build_cxxflags}"
+export CGO_LDFLAGS="%{build_ldflags}"
+export GOFLAGS="-buildmode=pie -trimpath -mod=vendor" GOTOOLCHAIN=local GOPROXY=off
+# Gio only with Wayland and without Vulkan headers (upstream ADR-0015).
+go build -tags novulkan,nox11 -ldflags "%{goldflags} -X main.version=%{version}" -o schnapp ./cmd/schnapp
+# schnapp-ocr is a separate module without C code; upstream builds it statically, the RPM links it like schnapp
+# (dynamic PIE with the distribution flags).
+(cd ocr && go build -ldflags "%{goldflags} -X main.version=%{version}" -o ../schnapp-ocr .)
+
+%install
+install -Dm755 schnapp %{buildroot}%{_bindir}/schnapp
+install -Dm755 schnapp-ocr %{buildroot}%{_bindir}/schnapp-ocr
+# The template starts with comments before [Desktop Entry]; Exec points at /usr/bin/schnapp.
+install -d %{buildroot}%{_datadir}/applications
+sed -n '/^\[Desktop Entry\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|%{_bindir}/schnapp|g' \
+  > %{buildroot}%{_datadir}/applications/schnapp.desktop
+install -Dm644 brand/logo/svg/schnapp-symbol-dunkel.svg \
+  %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
+install -d %{buildroot}%{_licensedir}/%{name}/schnapp-ocr
+cp -p THIRD-PARTY-LICENSES/* %{buildroot}%{_licensedir}/%{name}/
+cp -p ocr/THIRD-PARTY-LICENSES/* %{buildroot}%{_licensedir}/%{name}/schnapp-ocr/
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
+./schnapp --version | grep -qF %{version}
+./schnapp-ocr --version | grep -qF %{version}
+
+%files
+%license LICENSE
+%{_licensedir}/%{name}/
+%{_bindir}/schnapp
+%{_bindir}/schnapp-ocr
+%{_datadir}/applications/schnapp.desktop
+%{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
+
+%changelog
+* Mon Dec 07 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.10.0-1
+- First COPR build

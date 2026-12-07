@@ -78,3 +78,24 @@ Entschieden von Claude (Andi: „arbeite selbstständig“), nach dem Wortlaut v
 5. **Hinweis aus `pkgs/README.md`:** nixpkgs fragt, ob ein Paket „ready for general use“ ist, und merkt an, dass
    Einreichungen durch die Upstream-Entwickler selbst oft ein Zeichen zu kleiner Nutzerschaft seien („consider waiting
    for another user“). Das ist eine Empfehlung, kein Verbot; ob Andi vor v1.0 einreicht, entscheidet er (Karte #499).
+
+## Nachtrag 3 (07.12.2026, Karte #513): COPR — Spec, SRPM per „make srpm“, Ziele
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach der COPR-Nutzerdoku (docs.copr.fedorainfracloud.org,
+Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assisted Contributions Policy“ (Version 1.0):
+
+1. **Module gevendort statt Netz im Bau.** COPR baut aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“): Der
+   Schritt `.copr/Makefile` darf Netz nutzen; `packaging/copr/srpm.sh` lädt dort den Tarball des Tags und packt
+   `vendor/` und `ocr/vendor/` (`go mod vendor`, Prüfsummen aus `go.sum`) als Source1 ins SRPM. Der eigentliche Bau läuft
+   mit `-mod=vendor`, `GOPROXY=off` und `GOTOOLCHAIN=local`. Damit braucht das Projekt keine Option „Internet im Bau“, und
+   der Weg ist der, den das offizielle Fedora-Paket ab v1.0 ohnehin braucht.
+2. **Bau nach Fedora-Art:** Flags der Distribution an cgo, PIE, `-B gobuildid` und unkomprimiertes DWARF für das
+   debuginfo-Paket. `schnapp-ocr` wird im RPM, anders als upstream, dynamisch als PIE gelinkt (rpmlint lehnt statische
+   Programme ab). `License:` nennt alle SPDX-Ausdrücke aus den beiden Drittlizenz-Tabellen.
+3. **Ziele:** Fedora 45 und Rawhide, EPEL 9 und 10, nur x86_64. Fedora 44 fällt weg, weil es nur Go 1.26 hat und
+   `go.mod` 1.27.4 verlangt. Geprüft mit `packaging/copr/pruefen.sh` (Stand 07.12.2026: alle vier grün, rpmlint ohne
+   Fehler; EPEL vertreten durch CentOS Stream 9 und 10 mit CRB).
+4. **Offenlegung:** Fedora verlangt sie, wenn wesentliche Teile ohne Änderung aus einem KI-Werkzeug stammen, und
+   empfiehlt einen `Assisted-by:`-Trailer bzw. einen Vorspann; die Spec trägt einen Satz im Kopf.
+5. **Andi** legt Konto, Projekt und Paket an und stößt je Tag den Bau an (`docs/betrieb.md`, Abschnitt „COPR“); keine
+   Auto-Rebuilds per Webhook, weil jeder Push sonst dieselbe Version neu baute.

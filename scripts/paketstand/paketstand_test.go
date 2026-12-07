@@ -2,7 +2,7 @@
 
 // Package paketstand hält die Versionsangaben der Paketbeschreibungen stimmig (Kritik A-4 zur Sitzung 06.12.2026,
 // ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO,
-// packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2). Nur ein Test.
+// packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2), packaging/copr/schnapp.spec (Nachtrag 3). Nur ein Test.
 package paketstand
 
 import (
@@ -92,6 +92,17 @@ func TestPaketstand(t *testing.T) {
 		t.Errorf("packaging/nixpkgs/package.nix version %q, PKGBUILD pkgver %q", v, pkgver)
 	}
 	einmal(t, nix, "package.nix tag", regexp.MustCompile(`(?m)^    (tag) = "v\$\{finalAttrs\.version\}";$`))
+
+	// RPM-Spec für COPR (ADR-0075 Nachtrag 3): Version wie das PKGBUILD, der jüngste %changelog-Eintrag nennt sie.
+	spec := lies(t, "packaging/copr/schnapp.spec")
+	if v := einmal(t, spec, "schnapp.spec Version", regexp.MustCompile(`(?m)^Version:\s+(\S+)$`)); v != pkgver {
+		t.Errorf("packaging/copr/schnapp.spec Version %q, PKGBUILD pkgver %q", v, pkgver)
+	}
+	if i := strings.Index(spec, "\n%changelog\n"); i < 0 {
+		t.Errorf("schnapp.spec ohne %%changelog")
+	} else if kopf, _, _ := strings.Cut(spec[i+len("\n%changelog\n"):], "\n"); !strings.Contains(kopf, " - "+pkgver+"-") {
+		t.Errorf("schnapp.spec: jüngster %%changelog-Eintrag %q nennt nicht %s", kopf, pkgver)
+	}
 
 	// Release-Notizen (ADR-0074 Punkt 3, Kritik zum Abschluss Sprint 16, F-1602): Liegen Notizen für eine Version über
 	// der Basis, ist das der Freigabe-Commit — dann müssen basis dieser Version entsprechen und freigabe = true sein,

@@ -74,7 +74,9 @@ Quelle: https://gioui.org/doc/contribute, am 21.11.2026 geöffnet und gelesen (Z
   erwünscht, ungeprüftes Hochladen KI-erzeugten Materials widerspricht der Praxis. Neue Pakete brauchen ohnehin ITP,
   Mentors-Upload und einen Sponsor (Debian Developer); Go-Programme laufen über das Go-Team mit einzeln paketierten
   Abhängigkeiten.
-- **Fedora:** AI-Assisted Contributions Policy v1.0 (Council, 24.10.2025): erlaubt mit Offenlegung
+- **Fedora:** AI-Assisted Contributions Policy v1.0 (Council, 24.10.2025; Wortlaut am 07.12.2026 gelesen): KI „MAY“,
+  Verantwortung beim Beitragenden; Offenlegung „MUST“, wenn wesentliche Teile unverändert aus dem Werkzeug stammen,
+  sonst „SHOULD“; empfohlen `Assisted-by:`-Trailer bzw. Vorspann. Kurz: erlaubt mit Offenlegung
   (`Assisted-by:`-Trailer), KI entscheidet keine Reviews. Neue Paketierer brauchen Review (Bugzilla, `FE-NEEDSPONSOR`)
   und einen Sponsor. Ohne Sponsor geht COPR (eigenes Repo bei Fedora). RHEL nimmt keine Fremdpakete; der Weg dorthin
   ist EPEL (aus einem Fedora-Paket).

@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Prüft den COPR-Weg in Containern (ADR-0075 Nachtrag 3, Karte #513):
+#  1. SRPM wie COPR: fedora:latest, make -f .copr/Makefile srpm (lädt den Tag-Tarball, vendort die Go-Module).
+#  2. Je Ziel (Fedora aktuell und Rawhide, CentOS Stream 9 und 10 als Ersatz für EPEL): Bauabhängigkeiten holen,
+#     rpmbuild --rebuild mit GOPROXY=off und GOTOOLCHAIN=local (die Spec setzt beides), rpmlint auf Fedora.
+#  3. Je Ziel in einem frischen Container installieren, beide Programme starten, Desktop-Datei prüfen.
+#
+#   packaging/copr/pruefen.sh [ZIEL …]      # Voreinstellung: alle vier
+#
+# Ergebnisse unter tmp/copr/ im Repo (SRPM, RPMs je Ziel, Protokolle).
+set -euo pipefail
+
+hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+wurzel="$(cd "$hier/../.." && pwd -P)"
+command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
+aus="$wurzel/tmp/copr"
+mkdir -p "$aus/srpm"
+
+ziele=("$@")
+[ "${#ziele[@]}" -gt 0 ] || ziele=(fedora:latest fedora:rawhide quay.io/centos/centos:stream9 quay.io/centos/centos:stream10)
+
+echo "== SRPM"
+docker run --rm -v "$wurzel:/src:ro" -v "$aus/srpm:/aus" -w /src fedora:latest \
+	sh -c 'dnf -y -q install make >/dev/null && make -s -f .copr/Makefile srpm outdir=/aus spec=packaging/copr/schnapp.spec >/aus/srpm.log 2>&1 || { tail -n 40 /aus/srpm.log; exit 1; }'
+srpm="$(cd "$aus/srpm" && ls -t schnapp-*.src.rpm | head -n 1)"
+echo "$srpm"
+
+for ziel in "${ziele[@]}"; do
+	name="$(echo "$ziel" | tr -c 'a-z0-9.\n' '-')"
+	mkdir -p "$aus/$name"
+	echo "== $ziel: Bau"
+	docker run --rm -v "$aus/srpm:/srpm:ro" -v "$aus/$name:/aus" "$ziel" sh -c '
+set -e
+case "$(. /etc/os-release; echo $ID)" in
+	centos) dnf -y -q install dnf-plugins-core >/dev/null; dnf config-manager --set-enabled crb ;;
+esac
+dnf -y -q install rpm-build dnf-plugins-core >/dev/null
+dnf -y -q builddep /srpm/'"$srpm"' >/dev/null
+rpmbuild --rebuild --define "_rpmdir /aus" /srpm/'"$srpm"' > /aus/bau.log 2>&1 || { tail -n 40 /aus/bau.log; exit 1; }
+if [ "$(. /etc/os-release; echo $ID)" = fedora ]; then
+	dnf -y -q install rpmlint >/dev/null
+	rpmlint /srpm/'"$srpm"' /aus/x86_64/schnapp-[0-9]*.rpm > /aus/rpmlint.log 2>&1 || true
+	tail -n 1 /aus/rpmlint.log
+fi
+'
+	echo "== $ziel: Installation"
+	docker run --rm -v "$aus/$name:/aus:ro" "$ziel" sh -c '
+set -e
+dnf -y -q install --setopt=install_weak_deps=False desktop-file-utils /aus/x86_64/schnapp-[0-9]*.x86_64.rpm >/dev/null
+rpm -q schnapp
+schnapp --version
+schnapp-ocr --version
+grep -qxF "Exec=\"/usr/bin/schnapp\" %f" /usr/share/applications/schnapp.desktop
+desktop-file-validate /usr/share/applications/schnapp.desktop
+test -f /usr/share/icons/hicolor/scalable/apps/schnapp.svg
+test -f /usr/share/licenses/schnapp/LICENSE
+test -f /usr/share/licenses/schnapp/schnapp-ocr/README.md
+echo COPR-OK
+'
+done

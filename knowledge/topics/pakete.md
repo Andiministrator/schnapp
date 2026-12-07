@@ -46,6 +46,19 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   ergab 2.34).
 - Unter Plasma ≤ 6.7 nimmt das AppImage nicht auf (Einhängepunkt wechselt, KWin prüft den Programmpfad).
 
+## AUR, nixpkgs, COPR (07.12.2026, ADR-0075 Nachträge 1 bis 3)
+
+- **AUR:** Paketquellen sollen unter 0BSD stehen (`LICENSE`, `LICENSES/0BSD.txt`, `REUSE.toml`); nur `master`, ohne
+  `.SRCINFO` lehnt das AUR den Push ab; das AUR zeigt Name und Mail jedes Commits dauerhaft (Identität im Klon setzen).
+  wiki.archlinux.org weist automatische Abrufe ab — das Paket `arch-wiki-docs` (Arch-Spiegel) enthält das Wiki als HTML.
+- **nixpkgs:** das nixos/nix-Abbild hat weder sed noch awk (aus dem entpackten nixpkgs per `nix-build -A gnused` holen);
+  `vendorHash` des Flakes passt auch für `fetchFromGitHub` (gleiche Module); Quell-Hash per Platzhalter und „got:“.
+  Einträge in `maintainer-list.nix` sortieren die Felder alphabetisch.
+- **COPR/Fedora:** Fedora 44 hat Go 1.26, erst Fedora 45 und CentOS Stream 9/10 haben 1.27.4. „make srpm“ darf Netz
+  nutzen, der Bau nicht nötig (`go mod vendor` ins SRPM). rpmlint lehnt statisch gelinkte Programme ab (Fehler), daher
+  `schnapp-ocr` im RPM dynamisch; Go braucht `-B gobuildid -compressdwarf=false` für debuginfo. Auf CentOS Stream
+  braucht der Bau CRB. `desktopfile-without-binary` ist eine Fehlmeldung von rpmlint wegen des gequoteten `Exec=`.
+
 ## Paketnamen (geprüft 06.12.2026)
 
 | Bibliothek / Zweck | Debian/Ubuntu | Fedora | Arch |
