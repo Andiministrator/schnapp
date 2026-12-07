@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"image"
+	"image/color"
 	"testing"
 	"time"
 
@@ -122,5 +123,93 @@ func TestSelbstStartfrist(t *testing.T) {
 	}
 	if d := w.jetzt.Sub(start); d < 10*time.Second || d > 10250*time.Millisecond {
 		t.Errorf("Ende nach %v", d)
+	}
+}
+
+// Kritik K-2: Zu weit gerollt und genau zurück auf das zuletzt angehängte Bild ist kein Verlust mehr — Ende Stillstand.
+func TestSelbstZurueckAufDenAnker(t *testing.T) {
+	lagen := []int{0, 100, 600, 100}
+	w, auf := selbstWelt(2000, func(n int) int { return lagen[min(n, len(lagen)-1)] })
+	if e := LaufeSelbst(context.Background(), w.ausschnitt(), auf, w, w.selbstTakt()); e.Ende != Stillstand || e.Schritte != 1 {
+		t.Fatalf("Ende %v nach %d Schritten", e.Ende, e.Schritte)
+	}
+}
+
+// Kritik K-2: Nach einem Verlust beginnt die Ruhe neu — wer erst 2,25 s nach dem letzten Schritt zurückrollt (1,75 s
+// nach dem Verlust), verliert nichts; ohne den Neubeginn endete der Lauf nach 2 s.
+func TestSelbstFristNachVerlust(t *testing.T) {
+	// Aufnahmen alle 250 ms: 1 bei 50, 2 bei 100 (letzter Schritt, 0,5 s), ab 3 (0,75 s) zu weit (600), ab 11
+	// (2,75 s) zurück und weiter.
+	w, auf := selbstWelt(2000, func(n int) int {
+		switch {
+		case n <= 2:
+			return 50 * n
+		case n <= 10:
+			return 600
+		}
+		return 100 + 40*(n-10)
+	})
+	e := LaufeSelbst(context.Background(), w.ausschnitt(), auf, w, w.selbstTakt())
+	if e.Ende != Stillstand || e.Bild.Rect.Dy() != 2000 {
+		t.Fatalf("Ende %v, Höhe %d", e.Ende, e.Bild.Rect.Dy())
+	}
+}
+
+// Kritik K-5: Passt vor dem ersten Schritt kein Bild zum ersten (etwas Vorübergehendes lag über dem Bereich), wird
+// neu geankert; das Ergebnis beginnt beim neuen Anker und enthält nichts vom ersten Bild.
+func TestSelbstNeuAnkernVorDemErstenSchritt(t *testing.T) {
+	w, auf := selbstWelt(2000, func(n int) int { return 40 * (n - 1) })
+	erstes := image.NewRGBA(image.Rect(0, 0, breite, fenster)) // schwarz: ein Dialog über dem ganzen Bereich
+	e := LaufeSelbst(context.Background(), erstes, auf, w, w.selbstTakt())
+	if e.Ende != Stillstand || e.Bild.Rect.Dy() != 2000 {
+		t.Fatalf("Ende %v, Höhe %d", e.Ende, e.Bild.Rect.Dy())
+	}
+	wieSeite(t, e.Bild, w, 2000)
+}
+
+// Ändert sich nur ein Pixel (Textmarke, Hover), kommen keine neuen Zeilen: Der Lauf endet nach der Ruhe, statt sich
+// am Leben zu halten.
+func TestSelbstBlinkendesPixelHaeltNichtAmLeben(t *testing.T) {
+	w, auf0 := selbstWelt(1000, func(n int) int { return min(60*n, 300) })
+	n := 0
+	auf := func(ctx context.Context) (image.Image, error) {
+		b, err := auf0(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c := rgba(b)
+		n++
+		if n%2 == 0 {
+			c.SetRGBA(3, 3, color.RGBA{1, 2, 3, 255})
+		}
+		return c, nil
+	}
+	start := w.jetzt
+	e := LaufeSelbst(context.Background(), w.ausschnitt(), auf, w, w.selbstTakt())
+	if e.Ende != Stillstand || w.jetzt.Sub(start) > 10*time.Second {
+		t.Fatalf("Ende %v nach %v", e.Ende, w.jetzt.Sub(start))
+	}
+}
+
+// Die Plakette zeigt von Anfang an die Höhe des ersten Bilds; ein Bild anderer Größe ist ein Aufnahmefehler; ein
+// Aufnahmefehler bei abgelaufenem Kontext heißt Beendet.
+func TestSelbstRaender(t *testing.T) {
+	w, auf := selbstWelt(1000, func(n int) int { return 60 * n })
+	w.beendetNach = 1
+	LaufeSelbst(context.Background(), w.ausschnitt(), auf, w, w.selbstTakt())
+	if len(w.hoehen) == 0 || w.hoehen[0] != fenster {
+		t.Errorf("Plakette %v", w.hoehen)
+	}
+	w, _ = selbstWelt(1000, nil)
+	klein := func(context.Context) (image.Image, error) { return image.NewRGBA(image.Rect(0, 0, breite, 10)), nil }
+	if e := LaufeSelbst(context.Background(), w.ausschnitt(), klein, w, w.selbstTakt()); e.Ende != AufnahmeGescheitert ||
+		!errors.Is(e.Fehler, stitch.ErrGroesse) {
+		t.Errorf("andere Größe: Ende %v, %v", e.Ende, e.Fehler)
+	}
+	ctx, ab := context.WithCancel(context.Background())
+	w, _ = selbstWelt(1000, nil)
+	kaputt := func(context.Context) (image.Image, error) { ab(); return nil, errors.New("kaputt") }
+	if e := LaufeSelbst(ctx, w.ausschnitt(), kaputt, w, w.selbstTakt()); e.Ende != Beendet || e.Fehler != nil {
+		t.Errorf("Kontext ab: Ende %v, %v", e.Ende, e.Fehler)
 	}
 }

@@ -1,0 +1,44 @@
+[
+  {
+    "name": "SCC1 scroll-input = manual wirkt nicht",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tt.SelbstRollen = a.Modus == ModusScroll && e.Rollen == settings.RollenManuell\n",
+    "neu": ""
+  },
+  {
+    "name": "SCC2 Plakette ohne Schalter selbst",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "Selbst: selbst}",
+    "neu": "Selbst: false}"
+  },
+  {
+    "name": "SCC3 Rückfall ohne Rollen legt ab (Kritik K-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif rueckfall && erg.Schritte == 0 &&",
+    "neu": "\tif false && rueckfall && erg.Schritte == 0 &&"
+  },
+  {
+    "name": "SCC4 ohne gewährten Zeiger kein Rückfall (Kritik K-4)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "errors.Is(err, portal.ErrAbgebrochen), errors.Is(err, portal.ErrKeinZeiger):",
+    "neu": "errors.Is(err, portal.ErrAbgebrochen):"
+  },
+  {
+    "name": "SCC5 Ablehnung ohne Rückfall",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tselbst, rueckfall = true, true\n\t\tcase errors.Is(err, portal.ErrKeinPortal):",
+    "neu": "\t\t\treturn exitAbgebrochen, nil\n\t\tcase errors.Is(err, portal.ErrKeinPortal):"
+  },
+  {
+    "name": "SCC6 beide Hinweise bei fehlender Überlappung im Selbstrollen",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tbreak\n\t\t}\n\t\tfmt.Fprintln(fehler, i18n.T(\"Scrolling capture stopped: the next part",
+    "neu": "\t\t}\n\t\tfmt.Fprintln(fehler, i18n.T(\"Scrolling capture stopped: the next part"
+  }
+]

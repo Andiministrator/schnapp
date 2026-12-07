@@ -21,6 +21,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/scroll"
 	"github.com/Andiministrator/schnapp/internal/selection"
+	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/stitch"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
@@ -54,6 +55,8 @@ type scrollWelt struct {
 	selbst     []bool
 	nutzer     int // der Nutzer rollt selbst: so viele Pixel vor jeder Aufnahme ab der dritten (Overlay, erstes Bild)
 	aufnahmen  int
+	sprungNach int // vor dieser Aufnahme rollt der Nutzer einmal um sprung Pixel (zu weit)
+	sprung     int
 }
 
 func neueScrollWelt() *scrollWelt {
@@ -82,7 +85,14 @@ func (w *scrollWelt) Bildschirm(_ context.Context, name string, opt capture.Opti
 	w.optionen = append(w.optionen, opt)
 	w.aufnahmen++
 	if w.nutzer > 0 && w.aufnahmen > 2 {
-		w.off = min(w.off+w.nutzer, w.seite.Rect.Dy()-sBereich.Dy())
+		d := w.nutzer
+		if w.aufnahmen == w.sprungNach {
+			d = w.sprung
+		}
+		if w.sprungNach > 0 && w.aufnahmen > w.sprungNach {
+			d = 0 // danach still: der Lauf endet nach der Ruhe im Zustand „verloren“
+		}
+		w.off = min(w.off+d, w.seite.Rect.Dy()-sBereich.Dy())
 	}
 	if w.ueberlappt && w.zuSehen {
 		w.imBild++
@@ -284,11 +294,52 @@ func TestScrollSelbst(t *testing.T) {
 	}
 	l = neuerScrollLauf(t)
 	l.selbst = true
-	l.w.nutzer = 500 // weiter als der Bereich hoch ist
+	l.w.nutzer = 30
+	l.w.sprungNach, l.w.sprung = 4, 500 // erst zwei Schritte, dann weiter als der Bereich hoch ist
 	code, _, fehler = l.fuehre()
-	if code != exitOK || !strings.Contains(fehler, "Scroll more slowly") || len(l.abgelegt) != 1 ||
-		l.abgelegt[0].Original().Bounds().Dy() != sBereich.Dy() {
+	if want := "Scrolling capture stopped: a part did not overlap with the previous one (scrolled too far at once, or the content moved). The result so far was kept.\n"; code != exitOK || fehler != want || len(l.abgelegt) != 1 {
 		t.Errorf("zu schnell: Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
+	}
+	// Eingestellt und nicht gerollt: das eine Bild wird abgelegt (anders als nach einer Ablehnung).
+	l = neuerScrollLauf(t)
+	l.selbst = true
+	if code, _, fehler := l.fuehre(); code != exitOK || fehler != "" || len(l.abgelegt) != 1 {
+		t.Errorf("nicht gerollt: Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
+	}
+}
+
+// Kritik K-1, K-4: Nach Ablehnung (auch ohne gewährten Zeiger) oder ohne Portal, und der Nutzer rollt nicht: nichts
+// abgelegt, kein Ton, Exit 3 wie vor dem Rückfall.
+func TestScrollRueckfallOhneRollen(t *testing.T) {
+	i18n.Setze(nil)
+	for _, err := range []error{portal.ErrAbgebrochen, portal.ErrKeinZeiger, portal.ErrKeinPortal} {
+		l := neuerScrollLauf(t)
+		l.rollErr = err
+		code, _, fehler := l.fuehre()
+		if code != exitAbgebrochen || !strings.HasSuffix(fehler, "Nothing was scrolled, so nothing was captured.\n") ||
+			len(l.abgelegt) != 0 || l.klaenge != 0 {
+			t.Errorf("%v: Code %d, fehler %q, %d abgelegt, %d Töne", err, code, fehler, len(l.abgelegt), l.klaenge)
+		}
+	}
+	l := neuerScrollLauf(t)
+	l.an.rollen = nil // ohne Fernsteuerung im Bau: wie ohne Portal
+	if code, _, fehler := l.fuehre(); code != exitAbgebrochen || !strings.Contains(fehler, "RemoteDesktop") {
+		t.Errorf("ohne rollen: Code %d, fehler %q", code, fehler)
+	}
+}
+
+// Kritik K-3: [capture] scroll-input = manual macht aus --scroll einen Auftrag zum Selbstrollen, sonst nicht.
+func TestPlaneSelbstRollen(t *testing.T) {
+	e := settings.Voreinstellungen()
+	if plane(Aufruf{Modus: ModusScroll}, e).SelbstRollen {
+		t.Error("Voreinstellung portal rollt selbst")
+	}
+	e.Rollen = settings.RollenManuell
+	if !plane(Aufruf{Modus: ModusScroll}, e).SelbstRollen {
+		t.Error("manual wirkt nicht")
+	}
+	if plane(Aufruf{Modus: ModusBereich}, e).SelbstRollen {
+		t.Error("SelbstRollen ohne --scroll")
 	}
 }
 
@@ -358,5 +409,13 @@ func TestZeigerBand(t *testing.T) {
 		if von, bis := zeigerBand(f.y, f.hoehe, f.skala); von != f.von || bis != f.bis {
 			t.Errorf("zeigerBand(%d, %d, %v) = [%d, %d), erwartet [%d, %d)", f.y, f.hoehe, f.skala, von, bis, f.von, f.bis)
 		}
+	}
+}
+
+// Kritik K-3 (KM2): Die Plakette bekommt den Schalter „selbst“ weitergereicht.
+func TestPlakettenOptionen(t *testing.T) {
+	leer := func(string) string { return "" }
+	if !plakettenOptionen(true, leer).Selbst || plakettenOptionen(false, leer).Selbst {
+		t.Error("Selbst nicht weitergereicht")
 	}
 }

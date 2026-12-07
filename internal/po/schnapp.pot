@@ -615,10 +615,6 @@ msgid "The other Schnapp window has let go of this file. Changes made here are p
 msgstr ""
 
 #: cmd/schnapp/scroll.go
-msgid "Scrolling capture is not available."
-msgstr ""
-
-#: cmd/schnapp/scroll.go
 msgid "Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."
 msgstr ""
 
@@ -635,7 +631,11 @@ msgid "Could not start scrolling."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
-msgid "Scrolling capture stopped: the page moved too far between two captures. Scroll more slowly next time. The result so far was kept."
+msgid "Nothing was scrolled, so nothing was captured."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture stopped: a part did not overlap with the previous one (scrolled too far at once, or the content moved). The result so far was kept."
 msgstr ""
 
 #: cmd/schnapp/scroll.go

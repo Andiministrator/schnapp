@@ -117,8 +117,8 @@
     "name": "SL2 nach Wiederfinden bleibt „verloren“",
     "datei": "internal/scroll/selbst.go",
     "paket": "./internal/scroll",
-    "alt": "\t\tschritte++\n\t\tverloren = false\n",
-    "neu": "\t\tschritte++\n"
+    "alt": "\t\tschritte++\n\t\tverloren, fristNeu = false, false\n",
+    "neu": "\t\tschritte++\n\t\tfristNeu = false\n"
   },
   {
     "name": "SL3 keine Überlappung bricht sofort ab",
@@ -154,5 +154,54 @@
     "paket": "./internal/scroll",
     "alt": "\t\t\treturn fertig(GrenzeErreicht, schritte, nil)",
     "neu": "\t\t\tcontinue"
+  },
+  {
+    "name": "SL8 Bild ohne neue Zeilen zählt als Schritt (Textmarke hielte endlos am Leben)",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tcase sch.Ende:\n\t\t\tverloren = false // wieder deckungsgleich mit dem zuletzt angehängten Bild (zurückgerollt)\n\t\t\tcontinue",
+    "neu": "\t\tcase sch.Ende:\n\t\t\tverloren = false // wieder deckungsgleich mit dem zuletzt angehängten Bild (zurückgerollt)"
+  },
+  {
+    "name": "SL9 sonstiger Fehler beim Anhängen verschluckt",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tcase err != nil:\n\t\t\treturn fertig(AufnahmeGescheitert, schritte, err)\n\t\tcase sch.Ende:",
+    "neu": "\t\tcase err != nil:\n\t\t\tcontinue\n\t\tcase sch.Ende:"
+  },
+  {
+    "name": "SL10 Aufnahmefehler bei abgelaufenem Kontext heißt gescheitert",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\tif ctx.Err() != nil {\n\t\t\t\treturn fertig(Beendet, schritte, nil)\n\t\t\t}\n\t\t\treturn fertig(AufnahmeGescheitert",
+    "neu": "\t\t\treturn fertig(AufnahmeGescheitert"
+  },
+  {
+    "name": "SL11 erste Höhe nicht an die Plakette",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\tz := stitch.Neu(erstes, t.Grenzen)\n\ta.Hoehe(z.Hoehe())\n",
+    "neu": "\tz := stitch.Neu(erstes, t.Grenzen)\n"
+  },
+  {
+    "name": "SL12 vor dem ersten Schritt nicht neu geankert (Kritik K-5)",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\tz = stitch.Neu(bild, t.Grenzen)\n\t\t\ta.Hoehe(z.Hoehe())\n\t\t\tcontinue",
+    "neu": "\t\t\tverloren = true\n\t\t\tcontinue"
+  },
+  {
+    "name": "SL13 keine neue Frist nach einem Verlust (Kritik K-2)",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\t\tneuSeit, fristNeu = uhr.Jetzt(), true",
+    "neu": "\t\t\t\tfristNeu = true"
+  },
+  {
+    "name": "SL14 zurück auf dem Anker bleibt verloren (Kritik K-2)",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\tverloren = false // wieder deckungsgleich",
+    "neu": "\t\t\t_ = verloren // wieder deckungsgleich"
   }
 ]

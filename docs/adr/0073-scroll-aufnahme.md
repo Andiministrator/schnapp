@@ -33,7 +33,8 @@ Antwort bringt ein neues. Unter KDE gab es Fehler mit der Persistenz (Bugs 48023
    Kritik B-4). Mausbewegung, Hover, verbrauchtes Token, Ende der Sitzung und Abbruch statt Bruch: Nachtrag 1.
 3. **Rückfall Weg a (Nutzer rollt selbst):** verweigert der Nutzer den Dialog, fehlt das Portal oder steht
    `scroll-input = manual`, nimmt Schnapp den Bereich in kurzen Abständen auf (250 ms) und hängt neue Zeilen an, während
-   der Nutzer rollt; Ende über die Plakette (Klick) oder nach 2 s ohne neue Zeilen.
+   der Nutzer rollt; Ende über die Plakette (Klick) oder nach 2 s ohne neue Zeilen. Einzelheiten (10 s vor den ersten
+   Zeilen, Ablehnung ohne Rollen, zu weit gerollt): Nachtrag 6.
 4. **Takt:** nach jedem Rollschritt aufnehmen, bis zwei Bilder hintereinander gleich sind (Inhalt steht, sanftes Rollen
    und Nachladen abgewartet; höchstens 1,5 s je Schritt). Schrittweite anpassen: Ziel ist ein Versatz von 30 bis 70 %
    der Bereichshöhe. Begonnen wird mit einer Stufe; liegt der gemessene Versatz darunter, nimmt der nächste Schritt
@@ -92,13 +93,13 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    Weitermachen mit sichtbarem Bruch (neues Bild ohne Überlappung angehängt) hätte Inhalt doppelt oder lückenhaft und
    sähe aus wie ein Erfolg; mit der Toleranz ist der Abbruch selten, und Weg a (Punkt 3) bleibt für schwierige Seiten.
 7. **Mausbewegung während der Aufnahme:** Das Portal kennt nur relative Bewegung, Schnapp weiß nach einer Bewegung des
-   Nutzers nicht, wo der Zeiger steht. Die Plakette sagt „Maus nicht bewegen, Klick oder Esc beendet“ (Esc beendet und legt das Bisherige ab). Rollt danach ein anderes
+   Nutzers nicht, wo der Zeiger steht. Die Plakette sagt „Maus nicht bewegen, Klick oder Esc beendet“ (überholt durch Nachtrag 4: Der Satz steht im Overlay der Bereichswahl, nicht auf der Plakette) (Esc beendet und legt das Bisherige ab). Rollt danach ein anderes
    Fenster, bleibt der Bereich gleich, und die Aufnahme endet regulär (Punkt 5); rollt der Bereich trotzdem, ist das
    Ergebnis gültig.
 8. **Hover durch den Zeiger in der Mitte:** Der Zeiger steht zum Rollen in der Mitte des Bereichs und ist auf den
    Bildern nicht zu sehen (Punkt 7); kleine Hover-Effekte dort fängt die Toleranz (1 bis 3). Eine über die ganze
    Breite hervorgehobene Zeile (Listen, Tabellen) teilt die Überlappung und bricht kleine Versätze ab (Kritik K-B3,
-   F-1620). Große Hover-Flächen (Tooltips)
+   F-1620 — für eine Hover-Zeile im Zeigerband behoben mit Nachtrag 5 Punkt 1, Rest F-1625). Große Hover-Flächen (Tooltips)
    können Brüche erzeugen — eine Grenze wie die bewegten Inhalte unter „Folgen“.
 9. **Verbrauchtes Token:** Das `restore_token` gilt einmal. Der Ablauf leert die Token-Datei vor `Start`
    (`SchreibeFernToken` mit leerem Token) und schreibt nach einem erfolgreichen `Start` das neue; scheitert `Start` oder
@@ -116,7 +117,7 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    kleiner. Nur wenn der Bereich fast den ganzen Monitor deckt, steht sie in der Ecke mit dem geringsten Überlapp und
    wird vor jeder Aufnahme verborgen. Für Esc nimmt sie die Tastatur exklusiv; der Countdown bleibt ohne Tastaturfokus
    (Wirkung auf das gerollte Fenster: F-1618). Den Hinweistext aus Nachtrag 1 Punkt 7 kann sie noch nicht zeigen
-   (F-1617).
+   (F-1617; gelöst im Overlay, Nachtrag 4).
 2. **Kommandozeile** `--scroll` ist eine Aufnahme wie `--region` (`--no-editor`, `--delay` mit Countdown über dem
    Bereich, `--output`, `--json`); `--cursor` gilt nicht, die Einzelbilder sind immer ohne Mauszeiger. Desktop-Aktion
    „Scrolling Capture“ / „Lange Seite aufnehmen“. Exit 3, wenn der Nutzer die Freigabe im Portal verweigert (noch ohne
@@ -129,7 +130,7 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
 1. **Güte vor Vermutung:** Unter den passenden Versätzen entscheiden zuerst die Fehlzeilen (tatsächlich abweichende
    Zeilen, absolut verglichen; gleich gut, wenn sie sich um höchstens 5 % der größeren Überlappung, mindestens zwei
    Zeilen, unterscheiden — nach dem Verify V-1/V-2: ein spät erscheinender Kopf kostet jeden Versatz gleich viele
-   Zeilen), erst bei gleicher Güte die Vermutung — am Seitenende rollt der
+   Zeilen), erst bei gleicher Güte die Vermutung (seit Nachtrag 5 davor noch Bandfehler und Inhalt vor Leerraum) — am Seitenende rollt der
    letzte Schritt weniger als vermutet, und ein über Leerraum halb passender Versatz nahe der Vermutung lieferte
    doppelte Zeilen (K-B4). Danach die Wertung „Folge minus zehn je Fehlzeile“ (eine kurze Überlappung aus Leerraum
    verliert gegen den wahren Versatz mit einer gestörten Zeile, K-B6), dann der kleinere Versatz.
@@ -144,21 +145,22 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    gilt nur gegen den laufenden Besten (nicht transitiv). Karte #520.
 5. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
-   Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503). F-1620, F-1621 und
+   Die Einstellung `[capture] scroll-input` aus Punkt 2 kam mit dem Rückfall Weg a (Karte #503, Nachtrag 6). F-1620, F-1621 und
    F-1623 (reiner Leerraum) sind mit Nachtrag 5 behoben (F-1620 nur für Hover im Band, Rest F-1625).
 
 
 ## Nachtrag 4 (07.12.2026, Karte #518, F-1617): Hinweis „Maus nicht bewegen“ im Overlay statt auf der Plakette
 
 Entschieden von Claude (Andi: „mach selbstständig weiter“). Nachtrag 1 Punkt 7 sah den Satz auf der Plakette vor.
-Dort passt er nicht: Die Plakette ist quadratisch, 64 bis 128 dp, und zeichnet Ziffern als Striche ohne Schrift; ein
+Dort passt er nicht: Die Plakette ist quadratisch, 64 bis 144 dp, und zeichnet Ziffern als Striche ohne Schrift; ein
 breites Schild bräuchte eine eigene Lage-Rechnung außerhalb des Bereichs. Eine Desktop-Benachrichtigung schied aus,
 weil Schnapp ihre Lage nicht kennt — sie läge womöglich im Bereich und stünde dann in jedem Einzelbild.
 
 1. **Ort:** Das Overlay der Bereichswahl hat einen eigenen Modus `selection.ModusScroll` (wählt wie `ModusBereich`)
    und zeigt unter der Bedienhilfe ein zweites Schild „While scrolling, do not move the mouse. Click the badge or press
    Esc to stop.“ Der Hinweis steht damit vor der ersten Aufnahme da, nie im Bild.
-2. **Die Plakette** bleibt bei Höhe und Pfeil; Klick und Esc beenden wie bisher.
+2. **Die Plakette** bleibt bei Höhe und Pfeil; Klick und Esc beenden wie bisher. (Beim Selbstrollen Maus statt Pfeil,
+   Nachtrag 6 Punkt 2.)
 
 ## Nachtrag 5 (07.12.2026, Karte #520, F-1620, F-1621, F-1623): Zeiger, Bandfehler, Leerraum
 
@@ -174,7 +176,8 @@ Untergrenze je Familie (`internal/stitch/zufallsprobe_test.go`).
 
 1. **Zeilen unter dem Zeiger** (`Zusammensetzer.Ausblenden`, `scroll.Takt.ZeigerVon/ZeigerBis`): Der Ablauf kennt die
    Zeigerzeile (Mitte des Bereichs, sofern der Zeiger dorthin bewegt wurde) und nennt ±40 logische Pixel um sie,
-   höchstens ein Achtel der Bildhöhe (`zeigerBand` in `cmd/schnapp/scroll.go`). Eine abweichende Zeile dort bricht die
+   je Seite höchstens ein Achtel der Bildhöhe, das Band also höchstens ein Viertel (`zeigerBand` in
+   `cmd/schnapp/scroll.go`). Eine abweichende Zeile dort bricht die
    Folge nicht, zählt aber als Fehlzeile; eine passende zählt wie jede. Für bewegte Bänder und das Seitenende zählen
    die Zeilen mit — bewegt sich nur dort Inhalt, rollt die Seite noch. Verworfen: die Zeilen ganz ausnehmen (kleinen
    Bereichen bleibt zu wenig Vergleich) und abweichende Zeilen nicht als Fehler zählen (falsche Versätze, deren
@@ -206,7 +209,8 @@ Entschieden von Claude (Andi: „mach selbstständig weiter“), Umsetzung von P
 
 1. **Wann:** `[capture] scroll-input = manual` (Einstellungen → Capture → „Scrolling capture“: „Schnapp scrolls“ /
    „I scroll myself“), oder der Nutzer lehnt den Dialog der Fernsteuerung ab (`portal.ErrAbgebrochen`), oder das Portal
-   fehlt (`portal.ErrKeinPortal`). Gewährt das Portal mehr als den Zeiger (`ErrZuVielFreigabe`), bleibt es beim Fehler
+   gewährt keinen Zeiger (`portal.ErrKeinZeiger`, der Sache nach eine Ablehnung; nach der Sitzungs-QA, Kritik K-4),
+   oder das Portal fehlt (`portal.ErrKeinPortal`, auch ein Bau ohne Fernsteuerung). Gewährt das Portal mehr als den Zeiger (`ErrZuVielFreigabe`), bleibt es beim Fehler
    mit dem Rat, die Freigabe zu widerrufen — das ist ein Zustand, den der Nutzer bereinigen soll, kein Wunsch nach
    Selbstrollen. Für das Archiv der Einstellungen ist der Schlüssel unbedenklich: Die Fernsteuerung gibt erst der
    Dialog des Desktops frei.
@@ -219,10 +223,21 @@ Entschieden von Claude (Andi: „mach selbstständig weiter“), Umsetzung von P
    aufgenommenen bringt nichts; sonst ohne Vermutung anhängen (der Nutzer rollt unterschiedlich weit) und ohne
    Zeigerzeilen (der Zeiger ist der des Nutzers). Ende nach 2 s ohne neue Zeilen (`Takt.SelbstRuhe`, Ende
    `Stillstand`), vor den ersten neuen Zeilen nach 10 s (`Takt.SelbstStart`, Zeit zum Ansetzen nach einem Dialog), per
-   Plakette, Esc, Kontext oder an den Grenzen. `MaxSchritte` gilt nicht, die Höhe begrenzt.
+   Plakette, Esc, Kontext oder an den Grenzen. `MaxSchritte` gilt nicht, die Höhe begrenzt. Ein Bild, das sich nur in
+   Kopf, Fußzeile oder einzelnen Pixeln ändert (Textmarke), bringt keine neuen Zeilen und hält den Lauf nicht am Leben.
+   Passt vor dem ersten Schritt ein Bild nicht zum ersten, wird neu geankert (Kritik K-5): Ein vorübergehender Inhalt
+   des ersten Bilds (ein ausblendender Dialog) bleibt so nicht der Anker, und wer zu Beginn zu weit rollt, fängt dort
+   an. Selbst gerollt wird mit Mausrad oder Touchpad; die Tastatur hat die Plakette (für Esc), Bild-ab und Pfeiltasten
+   gehen also nicht an die Seite (Kritik K-6, F-1618).
 4. **Zu schnell gerollt:** Findet ein Bild keine Überlappung mit dem zuletzt angehängten, bleibt das Ergebnis, und der
-   Lauf wartet weiter — rollt der Nutzer ein Stück zurück, passt ein späteres Bild wieder. Läuft die Ruhe in diesem
-   Zustand ab, endet er mit `KeineUeberlappung` und dem Hinweis, langsamer zu rollen.
-5. **Exit-Code:** Der Exit 3 bei verweigerter Freigabe aus Nachtrag 2 Punkt 2 entfällt; eine Ablehnung führt zum
-   Rückfall, das Ergebnis wird wie jede Aufnahme abgelegt (Exit 0). Abbrechen lässt sich der Rückfall mit Esc oder
-   einem Klick auf die Plakette wie jede Scroll-Aufnahme.
+   Lauf wartet weiter — rollt der Nutzer ein Stück zurück, passt ein späteres Bild wieder. Beim ersten Verlust nach
+   einem Schritt beginnt die Ruhe neu (Zeit zum Zurückrollen); ein Bild deckungsgleich mit dem zuletzt angehängten
+   hebt den Verlust auf (Kritik K-2). Läuft die Ruhe im Verlust ab, endet er mit `KeineUeberlappung` und dem neutralen
+   Hinweis „auf einmal zu weit gerollt, oder der Inhalt bewegte sich“ — auch Hochrollen am Ende oder eine Animation
+   führen dorthin, das Ergebnis bleibt.
+5. **Exit-Code** (geschärft nach der Sitzungs-QA, Kritik K-1): Nach einer Ablehnung (oder ohne Portal) führt der
+   Rückfall zur Aufnahme, wenn der Nutzer rollt; dann gilt Exit 0 wie bei jeder Aufnahme. Rollt er nicht (kein Schritt,
+   Ende durch Ruhe, Esc oder Plakette), wird nichts abgelegt: „Nothing was scrolled, so nothing was captured.“ und
+   Exit 3 wie vor dem Rückfall — eine Ablehnung ohne Rollen ist ein Abbruch. Mit eingestelltem `manual` bleibt das
+   Ergebnis aus einem Bild (der Nutzer hat das Selbstrollen gewählt). Der Overlay-Hinweis steht nach einer Ablehnung
+   noch auf „Maus nicht bewegen“ (der Weg ist erst nach der Wahl bekannt); den Wechsel zeigt die Plakette.

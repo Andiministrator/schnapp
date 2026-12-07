@@ -505,3 +505,24 @@ func TestScrollPlaketteSelbst(t *testing.T) {
 		t.Error("Anzeige ohne Selbst zeichnet die Maus")
 	}
 }
+
+// Kritik K-3 (KM3): ZeigeScroll mit Optionen.Selbst zeichnet schon das erste Bild und jede Höhe in der Maus-Fassung.
+func TestScrollSelbstOption(t *testing.T) {
+	starte(t, "")
+	a, err := ZeigeScroll(Ziel{Monitor: "HDMI-1", Bereich: image.Rect(100, 100, 700, 500)}, Optionen{Selbst: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	g := a.seite * a.seite * 4
+	soll := make([]byte, g)
+	inShm(soll, ScrollPlaketteSelbst(a.seite, 0))
+	if !bytes.Equal(inhalt(a, 0), soll) {
+		t.Error("erstes Bild nicht die Maus-Fassung")
+	}
+	a.Hoehe(77)
+	inShm(soll, ScrollPlaketteSelbst(a.seite, 77))
+	if !bytes.Equal(inhalt(a, 1), soll) {
+		t.Error("Hoehe zeichnet nicht die Maus-Fassung")
+	}
+}
