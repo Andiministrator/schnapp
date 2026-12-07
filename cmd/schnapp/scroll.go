@@ -260,6 +260,9 @@ func (v portalVerbindung) Starte(ctx context.Context, token string) (scrollRolle
 	return portalRoller{d: v.d, f: f}, f.Token, nil
 }
 
+// standardRollen ist der Weg zum Rollen im Programm: das Portal; im Probe-Build auf Wunsch fake_input (Karte #504).
+var standardRollen = portalRollen
+
 // portalRollen startet die Portal-Sitzung nur für den Zeiger (ADR-0073 Nachtrag 1 Punkt 9).
 func portalRollen(ctx context.Context, fehler io.Writer) (scrollRoller, error) {
 	return rollenMitToken(ctx, fehler, func() (fernStarter, error) {

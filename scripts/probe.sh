@@ -34,6 +34,9 @@
 #       warte MS | zeiger X Y | klick [X Y] | doppelklick X Y | rechtsklick [X Y] | mittelklick [X Y]
 #       ziehe X1 Y1 X2 Y2 [SCHRITTE] | ziehe-mitte … | taste KOMBI (B, Esc, Strg+Z, Strg+Umschalt+E, Entf, …)
 #       schreibe TEXT | rad X Y SCHRITTE (negativ = hoch) | foto NAME [BILDSCHIRM]
+#       empfaenger X Y B H (Ablagefläche) | rollflaeche X Y B H SEITE (rollbare synthetische Seite, meldet Versatz und
+#       Tastaturfokus; Probe der Scroll-Aufnahme scripts/drehbuecher/scroll-504.sh mit SCHNAPP_PROBE_BEREICH=X,Y,B,H für
+#       die automatische Wahl und SCHNAPP_PROBE_ROLLEN=fake_input statt Portal, Karte #504)
 #       Halten (F-599): druecke[-rechts|-mitte] [X Y] | bewege X Y [SCHRITTE] | loslassen | taste-halten KOMBI | taste-loslassen KOMBI
 #       (Zug mit Fotos mittendrin: scripts/drehbuecher/einrasten-196-halten.txt; am Ende wird alles Gehaltene gelöst,
 #       auch bei SIGTERM/SIGINT/SIGHUP an die Fernbedienung: sie löst dann alles und endet mit Exit 1, F-618)

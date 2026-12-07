@@ -115,6 +115,13 @@ der Wegwerf-Prototyp `prototype/` (entfernt in Sprint 9, ADR-0027; Stand in der 
 - **internal/wloutputs** — wirksame Skala je Monitor (auch gebrochen) aus `wl_output.mode` und `zxdg_output_v1.logical_size`, reines Go über `internal/wlwire`, eigene kurze Verbindung; `ui.MonitoreMitSkala` (Feld `Monitor.Bruch`, 0 = unbekannt) nur für `--list-screens` (Text „scale 125 %“, JSON `scale`) und MCP `list_screens` (ADR-0017 Nachtrag 9, F-668).
 - **internal/probeguard** — `NurVirtuell`: Probe-Builds (Tag `probe`, Schnapp und Fernbedienung) laufen nur im
   virtuellen KWin von `scripts/probe.sh` (F-229); das Paket selbst hat kein Build-Tag.
+- **Probe der Scroll-Aufnahme (ADR-0073 Punkt 8, Karte #504):** Drehbuchbefehl `rollflaeche X Y B H SEITE` der
+  Fernbedienung (`cmd/schnapp-fernbedienung/rollflaeche.go`: layer-shell-Fläche auf Ebene top mit synthetischer Seite,
+  rollt mit `wl_pointer.axis`, 30 Zeilen je Raste, Seite als `$FOTOS/rollflaeche-seite.png`, meldet Versatz und
+  Tastaturfokus), im Probe-Build von Schnapp `SCHNAPP_PROBE_BEREICH=X,Y,B,H` (automatische Wahl genau dieses Bereichs,
+  Zeiger unbekannt; `internal/ui/probe_an.go`) und `SCHNAPP_PROBE_ROLLEN=fake_input` (`cmd/schnapp/probe_rollen.go`,
+  Roller über `org_kde_kwin_fake_input` statt Portal, `standardRollen`). Ablauf `scripts/drehbuecher/scroll-504.sh`
+  (a Schnapp rollt, b Rückfall Selbstrollen, c Esc), Vergleich mit `scripts/bildvergleich`.
 
 Gio trägt, mit einem kleinen Patch (Monitorwahl, gebrochene Skalierung, Mauszeiger bei gemischter Skala F-78, Bild-Typ in
 der Zwischenablage ADR-0015 Nachtrag 2, Rückmeldung `ClipboardCancelled` Nachtrag 3, „minimiert“ endet beim Tastaturfokus (ADR-0046 Nachtrag 3), Zeigernamen mit Ausweichliste für Breeze Nachtrag 5 / F-818, Mischen im sRGB-Raum wie der Renderer Nachtrag 4 / ADR-0020 Nachtrag 14, F-520:

@@ -41,6 +41,8 @@ var zahlenBefehle = map[string][2]int{
 	"loslassen":      {0, 0},
 	// Ablagefläche für Ziehen und Ablegen (ADR-0061 Punkt 8): X Y BREITE HÖHE.
 	"empfaenger": {4, 4},
+	// Rollfläche für die Scroll-Aufnahme (ADR-0073 Punkt 8): X Y BREITE HÖHE SEITENHÖHE.
+	"rollflaeche": {5, 5},
 }
 
 var fotoName = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]*$`)

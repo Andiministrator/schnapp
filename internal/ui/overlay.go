@@ -244,7 +244,11 @@ func (f *overlayFenster) frame(gtx layout.Context) {
 	if probeAutoWahl && f.index == 0 && f.groesse.X > 0 {
 		// Nur im Probe-Build (Tag probe, probe_an.go): wählt ohne Eingabe den ganzen ersten Monitor, damit ein
 		// virtueller KWin den Weg Overlay → Ablegen → Editor ohne Nutzer durchläuft.
-		f.gruppe.melde(ergebnis{OverlayErgebnis: OverlayErgebnis{Monitor: 0, Bereich: image.Rectangle{Max: f.z.Groesse}}})
+		bereich := image.Rectangle{Max: f.z.Groesse}
+		if b := probeBereich.Intersect(bereich); !b.Empty() {
+			bereich = b // SCHNAPP_PROBE_BEREICH (Karte #504)
+		}
+		f.gruppe.melde(ergebnis{OverlayErgebnis: OverlayErgebnis{Monitor: 0, Bereich: bereich}})
 	}
 	if f.gruppe.beendet.Load() {
 		// Ergebnis kam in diesem Frame (Loslassen, Esc, Enter): Ein Invalidate aus Overlay verpufft, solange dieses

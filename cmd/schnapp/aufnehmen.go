@@ -139,7 +139,7 @@ func echteAnschluesse() anschluesse {
 		schutz:     probeGuard,
 		warte:      countdown,
 		warteZiel:  sichtbarWarten,
-		rollen:     portalRollen,
+		rollen:     standardRollen,
 		plakette:   scrollPlakette,
 	}
 }

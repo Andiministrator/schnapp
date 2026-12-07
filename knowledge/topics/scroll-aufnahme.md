@@ -53,3 +53,18 @@ Stand 07.12.2026 (Karten #488, #520, #503, ADR-0073). Quellen: `knowledge/source
   verwirft nichts, der Lauf wartet, bis ein späteres wieder passt (innerhalb der Ruhe). Kein Hinweis per
   Desktop-Benachrichtigung — Schnapp kennt ihre Lage nicht, sie stünde womöglich im Bereich und damit in jedem
   Einzelbild.
+
+## Probe im virtuellen KWin (Karte #504, 07.12.2026)
+
+- `scripts/drehbuecher/scroll-504.sh` (Aufruf im Kopf): Rollfläche 600×800 mit 4000 Zeilen, Ergebnis Pixel für Pixel
+  gegen die Seite. Erster Lauf: a (Schnapp rollt über fake_input, 16 Schritte) und c (Esc nach 3 s, 890 Zeilen)
+  gleich der Seite; b (Selbstrollen) begann 270 Zeilen zu tief, weil die Fernbedienung rollte, bevor Schnapp sein
+  erstes Bild hatte — ein Fehler der Probe, nicht des Zusammensetzens. Das Skript wartet seitdem auf die Hinweiszeile
+  (Muster `RemoteDesktop`, sie kommt übersetzt: ein englisches Muster wartete 20 s, und Schnapp legte nach 10 s ohne
+  Rollen richtig nichts ab). Danach alle drei gleich der Seite.
+- **Tastaturfokus (F-1618):** Die Fläche meldet „tastatur an/weg“. Schon das Overlay der Bereichswahl nimmt der Seite
+  den Fokus; er kommt kurz zurück, die Plakette nimmt ihn für den ganzen Lauf und gibt ihn am Ende zurück. Was auf
+  Fokusverlust reagiert (Menüs, Tooltips), hat also schon bei der Bereichswahl reagiert; die exklusive Tastatur der
+  Plakette ändert daran nichts, sie hält Esc bei Schnapp. KWin ehrt `exclusive` auf der Ebene overlay (Esc kam an).
+- Was die Probe nicht zeigt: echtes Portal (Dialog, Token), echte Programme mit eigenem Verhalten beim Rollen
+  (verzögertes Nachladen, feste Kopfzeilen) — das bleibt Echtprobe (F-1619, Karte #519).

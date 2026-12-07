@@ -4,7 +4,11 @@
 
 package ui
 
-import "os"
+import (
+	"fmt"
+	"image"
+	"os"
+)
 
 // probeAutoWahl: Probe-Build für automatische Läufe in einem virtuellen KWin (go build -tags probe). Das Overlay wählt
 // dann ohne Eingabe den ganzen ersten Monitor. Nie in ausgelieferten Programmen (install.sh und CI bauen ohne Tag).
@@ -22,3 +26,14 @@ var probeOhneFolgebildBeiZug = os.Getenv("SCHNAPP_PROBE_OHNE_FOLGEBILD") != ""
 // Drehbücher mit festen Leinwandkoordinaten bleiben gültig, und ein Umschalten kippt den nächsten Lauf nicht.
 // Derselbe Schalter hält im Drehbuch-Lauf tools.ini aus dem Spiel (werkzeugstile.go, F-932).
 var probeLeisteAus = os.Getenv("SCHNAPP_PROBE_LEISTE_AUS") != ""
+
+// probeBereich: Mit SCHNAPP_PROBE_BEREICH="X,Y,B,H" (physische Pixel des ersten Monitors) wählt das Overlay im
+// Probe-Build diesen Bereich statt des ganzen Monitors, ohne bekannten Zeiger (Probe der Scroll-Aufnahme, Karte #504).
+// Leer oder unlesbar: der ganze Monitor.
+var probeBereich = func() image.Rectangle {
+	var x, y, b, h int
+	if n, err := fmt.Sscanf(os.Getenv("SCHNAPP_PROBE_BEREICH"), "%d,%d,%d,%d", &x, &y, &b, &h); err != nil || n != 4 || b < 1 || h < 1 {
+		return image.Rectangle{}
+	}
+	return image.Rect(x, y, x+b, y+h)
+}()
