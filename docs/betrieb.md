@@ -142,11 +142,23 @@ selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefi
 **Einmalig einrichten (Maintainer):**
 
 1. Fedora-Konto anlegen (https://accounts.fedoraproject.org), damit auf https://copr.fedorainfracloud.org anmelden.
-2. „New Project“: Name `schnapp`; Chroots `fedora-45-x86_64`, `fedora-rawhide-x86_64`, `epel-9-x86_64`,
-   `epel-10-x86_64` (Fedora 44 hat nur Go 1.26, Schnapp braucht 1.27.4); Beschreibung und Installationshinweis selbst
-   schreiben (`dnf copr enable <Kontoname>/schnapp`, dann `dnf install schnapp`). Scheitert `epel-9` oder `epel-10`
-   daran, dass RHEL noch kein Go 1.27.4 hat (geprüft ist nur CentOS Stream), das Chroot abwählen oder
-   `centos-stream-9-x86_64` nehmen; das Ergebnis des ersten Baus in ADR-0075 Nachtrag 3 nachtragen.
+2. „New Project“: Name `schnapp`; Chroots (nur `x86_64`, die Spec hat `ExclusiveArch: x86_64`):
+
+   | Chroot | baut gegen | geprüft mit `pruefen.sh` |
+   |---|---|---|
+   | `fedora-45-x86_64` | Fedora 45 | ja (`fedora:latest`) |
+   | `fedora-rawhide-x86_64` | Rawhide | ja |
+   | `epel-10-x86_64` | CentOS Stream 10 + EPEL | ja (`centos:stream10`) |
+   | `epel-9-x86_64` | RHEL 9 + EPEL | nein — nur CentOS Stream 9; hängt am Go von RHEL 9 |
+   | `centos-stream-9-x86_64` | CentOS Stream 9 | ja (`centos:stream9`), Rückfall für `epel-9` |
+
+   Nicht anhaken: `fedora-44-x86_64` (nur Go 1.26, Schnapp braucht 1.27.4), `rhel+epel-10-x86_64` (echtes RHEL 10,
+   ungeprüft; `epel-10` deckt RHEL-10-Abkömmlinge über CentOS Stream ab), die `alma*`-, `rhel-*`- und
+   `centos-stream+epel-next`-Chroots (COPR rät selbst zu `epel-*`). Unter „Other options“ Internetzugriff aus (die Spec
+   baut mit vendorten Modulen), „Follow Fedora branching“ an. Beschreibung und Installationshinweis selbst schreiben
+   (`dnf copr enable <Kontoname>/schnapp`, dann `dnf install schnapp`); als Kontakt die Issues-Seite, keine Mailadresse.
+   Scheitert `epel-9` an der Go-Version von RHEL 9, das Chroot abwählen — `centos-stream-9` bleibt. Das Ergebnis des
+   ersten Baus in ADR-0075 Nachtrag 3 nachtragen.
 3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
    Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
    „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).
