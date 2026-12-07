@@ -131,5 +131,33 @@
     "paket": "./internal/portal",
     "alt": "\tt := strings.TrimSpace(string(b))",
     "neu": "\tt := string(b)"
+  },
+  {
+    "name": "KF1 session_handle_token fehlt",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\t\t\t\"session_handle_token\": dbus.MakeVariant(t),\n",
+    "neu": ""
+  },
+  {
+    "name": "KF4 Zwischendatei bleibt nach Fehler liegen",
+    "datei": "internal/portal/fernsteuerung.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif !ok {\n\t\t\t_ = os.Remove(name)\n\t\t}\n",
+    "neu": "\t\tif !ok && ok {\n\t\t\t_ = os.Remove(name)\n\t\t}\n"
+  },
+  {
+    "name": "KF6 RufeAnfrage ohne ErrKeinPortal",
+    "datei": "internal/portal/dbus.go",
+    "paket": "./internal/portal",
+    "alt": "0, args...).Store(&handle)\n\tif err != nil {\n\t\tif keinDienst(err) {\n\t\t\treturn \"\", errKeinPortal(err)\n\t\t}\n",
+    "neu": "0, args...).Store(&handle)\n\tif err != nil {\n"
+  },
+  {
+    "name": "KF7 Sende ohne ErrKeinPortal",
+    "datei": "internal/portal/dbus.go",
+    "paket": "./internal/portal",
+    "alt": "\tif err != nil && keinDienst(err) {\n\t\treturn errKeinPortal(err)\n\t}\n\treturn err\n",
+    "neu": "\treturn err\n"
   }
 ]

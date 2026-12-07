@@ -23,6 +23,9 @@ type fernPortal struct {
 	achse      uint32
 	stufen     int32
 	geschlosen bool
+	// sitzungsToken ist session_handle_token aus CreateSession; das Portal leitet daraus den Pfad der Sitzung ab
+	// (Mutant KF1, F-1595).
+	sitzungsToken string
 }
 
 const busSitzung = dbus.ObjectPath("/org/freedesktop/portal/desktop/session/test/s1")
@@ -35,6 +38,11 @@ func (p *fernPortal) antworte(pfad dbus.ObjectPath, erg map[string]dbus.Variant)
 }
 
 func (p *fernPortal) CreateSession(sender dbus.Sender, opt map[string]dbus.Variant) (dbus.ObjectPath, *dbus.Error) {
+	p.mu.Lock()
+	if v, ok := opt["session_handle_token"]; ok {
+		_ = v.Store(&p.sitzungsToken)
+	}
+	p.mu.Unlock()
 	pfad := RequestPfad(string(sender), opt["handle_token"].Value().(string))
 	p.antworte(pfad, map[string]dbus.Variant{"session_handle": dbus.MakeVariant(string(busSitzung))})
 	return pfad, nil
@@ -137,6 +145,9 @@ func TestFernsteuerungAufEigenemBus(t *testing.T) {
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
+	if p.sitzungsToken == "" {
+		t.Error("CreateSession ohne session_handle_token")
+	}
 	if p.typen != 2 || p.persist != 2 || p.token != "bus-alt" {
 		t.Errorf("SelectDevices sah types %d, persist_mode %d, restore_token %q", p.typen, p.persist, p.token)
 	}
