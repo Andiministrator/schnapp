@@ -39,3 +39,21 @@ KI-erzeugtem Code; der Stand vom 07.12.2026 steht in `knowledge/topics/plattform
   mit Bezug auf v1.0.
 - Nach jedem Tag kommen zu den bisherigen Schritten AUR-Upload und COPR-Bau dazu (`docs/qa/sprint-abschluss.md`).
 - Ab v1.0 ist das Dateiformat festgeschrieben; Formatänderungen danach brauchen Lesewege für alle Vorgänger.
+
+## Nachtrag 1 (07.12.2026, Karte #512): AUR — Quell-Lizenz, Offenlegung, Übertragung
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach dem Wortlaut der ArchWiki-Seiten „AUR submission
+guidelines“ (Stand 27.10.2026) und „Arch package guidelines“, Abschnitt „Package sources licenses“ (gelesen aus dem
+Wiki-Abzug `arch-wiki-docs` 20261101, weil wiki.archlinux.org automatische Abrufe abweist):
+
+1. **Keine KI-Regel im AUR.** Die Einreichungsregeln nennen KI nicht; sie warnen nur, dass Automatik die Handarbeit des
+   Maintainers nicht ersetzt. Offengelegt wird trotzdem (Punkt 5): eine Zeile im Kopf des PKGBUILD.
+2. **Quell-Lizenz 0BSD.** Arch empfiehlt für Paketquellen 0BSD mit `LICENSE` und `REUSE.toml` im AUR-Repo. Die Dateien
+   unter `packaging/aur/` (PKGBUILD, `.SRCINFO`, `LICENSE`, `LICENSES/0BSD.txt`, `REUSE.toml`) stehen deshalb unter
+   0BSD, abweichend vom GPL-3.0-or-later des übrigen Repos; Schnapp selbst bleibt GPL (`license=` im PKGBUILD). Die
+   Skripte daneben (`pruefen.sh`, `uebertragen.sh`) gehen nicht ins AUR und bleiben GPL.
+3. **Kommentare im PKGBUILD englisch**, weil sie im AUR öffentlich gelesen werden (wie die Nutzer-Doku, ADR-0014).
+4. **Welche Dateien hochgehen**, steht in `packaging/aur/dateien.txt`. `packaging/aur/pruefen.sh` prüft genau diese
+   Dateien mit `reuse lint`; `packaging/aur/uebertragen.sh KLON` kopiert sie in Andis AUR-Klon und stellt dort die
+   Git-Identität auf die noreply-Adresse (das AUR zeigt Name und Mail jedes Commits dauerhaft). Commit-Nachricht,
+   Commit und Push macht Andi.

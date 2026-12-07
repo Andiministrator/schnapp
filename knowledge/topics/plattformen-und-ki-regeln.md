@@ -75,7 +75,11 @@ Quelle: https://gioui.org/doc/contribute, am 21.11.2026 geöffnet und gelesen (Z
   (`Assisted-by:`-Trailer), KI entscheidet keine Reviews. Neue Paketierer brauchen Review (Bugzilla, `FE-NEEDSPONSOR`)
   und einen Sponsor. Ohne Sponsor geht COPR (eigenes Repo bei Fedora). RHEL nimmt keine Fremdpakete; der Weg dorthin
   ist EPEL (aus einem Fedora-Paket).
-- **Arch:** keine eigene KI-Regel zum AUR gefunden; AUR-Upload macht jeder mit Konto. Offizielle Repos nur, wenn ein
+- **Arch:** keine eigene KI-Regel zum AUR — am 07.12.2026 im Wortlaut der „AUR submission guidelines“ (Stand
+  27.10.2026, aus dem Wiki-Abzug `arch-wiki-docs`) bestätigt; dort steht nur, Automatik ersetze die Handarbeit des
+  Maintainers nicht. Arch empfiehlt 0BSD mit `LICENSE` und `REUSE.toml` für Paketquellen (ADR-0075 Nachtrag 1).
+  wiki.archlinux.org weist automatische Abrufe ab (Anubis); der Weg ist das Paket `arch-wiki-docs`. AUR-Upload macht
+  jeder mit Konto. Offizielle Repos nur, wenn ein
   Package Maintainer das Paket übernimmt (nicht beantragbar).
 - **Gentoo, NetBSD:** verbieten LLM-erzeugten Code (Forenaussage, nicht nachgeprüft).
 

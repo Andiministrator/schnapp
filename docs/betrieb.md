@@ -73,6 +73,34 @@ Versionen nach SemVer mit `v`-Präfix (ADR-0006). Release-gebundene Arbeit läuf
    (Prüfmuster außerhalb des Repos, F-1).
 5. Nie `git push --all`, `--mirror` oder `--tags`; den Tag einzeln pushen.
 
+## AUR (Paket `schnapp`, ADR-0075 Nachtrag 1)
+
+Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jedem Tag aktuell und prüft es mit
+`packaging/aur/pruefen.sh`.
+
+**Einmalig einrichten (Maintainer):**
+
+1. Konto auf https://aur.archlinux.org/register anlegen.
+2. Eigenes Schlüsselpaar nur fürs AUR: `ssh-keygen -f ~/.ssh/aur`; den Inhalt von `~/.ssh/aur.pub` unter „My Account“
+   → „SSH Public Key“ eintragen.
+3. In `~/.ssh/config`:
+   ```
+   Host aur.archlinux.org
+     IdentityFile ~/.ssh/aur
+     User aur
+   ```
+4. Klon anlegen (der Name ist frei, das Repo ist anfangs leer; die Warnung „cloned an empty repository“ ist erwartet):
+   `git -c init.defaultBranch=master clone ssh://aur@aur.archlinux.org/schnapp.git ~/aur/schnapp`
+
+**Je Tag (erstmals mit v0.10.0):**
+
+1. `packaging/aur/uebertragen.sh ~/aur/schnapp` — kopiert die Dateien aus `packaging/aur/dateien.txt`, stellt die
+   Git-Identität des Klons auf die noreply-Adresse und staged.
+2. Diff lesen (`git -C ~/aur/schnapp diff --cached`), selbst committen (eigene Nachricht) und `git -C ~/aur/schnapp push`.
+   Das AUR nimmt nur `master` und lehnt einen Commit ohne `.SRCINFO` ab.
+3. Kommentare und „out-of-date“-Meldungen auf https://aur.archlinux.org/packages/schnapp gelegentlich ansehen; keinen
+   Kommentar „neue Version“ schreiben (AUR-Regel).
+
 ## Zuständigkeiten
 
 | Was | Wer |
@@ -82,4 +110,5 @@ Versionen nach SemVer mit `v`-Präfix (ADR-0006). Release-gebundene Arbeit läuf
 | Echte Läufe: Portal-Dialog, Klipper, fremde Programme, echte Monitore | Maintainer, per `!`-Befehl nach Anleitung |
 | CI-Läufe und Annotationen ansehen | Claude, über die öffentliche API (`commits/<sha>/check-runs`, dann `check-runs/<id>/annotations`) |
 | Release-Tag setzen, Force-Push, Löschen von Dateien oder Branches | nur auf Ansage des Maintainers |
+| AUR-Konto, Commit und Push ins AUR, COPR-Konto und -Bau, nixpkgs-PR | Maintainer (ADR-0075) |
 | Änderungen an öffentlichen Schnittstellen von `draw/` | nach Abstimmung mit dem einbindenden Schwesterprojekt |

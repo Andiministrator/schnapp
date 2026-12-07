@@ -1,8 +1,9 @@
-# SPDX-License-Identifier: GPL-3.0-or-later
-# PKGBUILD für das AUR (ADR-0071 Punkt 5): baut Schnapp aus dem Quell-Tarball eines Tags.
-# Hochladen ins AUR macht der Maintainer mit seinem Konto. Bei einem neuen Tag pkgver und sha256sums anpassen
-# (sha256sum des Tarballs von …/archive/refs/tags/v<pkgver>.tar.gz), pkgrel auf 1; Prüfung: packaging/aur/pruefen.sh.
 # Maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
+# SPDX-License-Identifier: 0BSD
+#
+# Builds Schnapp from the source tarball of a release tag. The upstream repository keeps this file in
+# packaging/aur/ and checks it with packaging/aur/pruefen.sh (makepkg in a clean Arch container).
+# This PKGBUILD was written with the help of an AI assistant (Claude by Anthropic) and reviewed by the maintainer.
 pkgname=schnapp
 pkgver=0.10.0
 pkgrel=1
@@ -24,13 +25,13 @@ sha256sums=('ac8e1748cc01f4ae79e0b09f653e5f92387ccf22df39aaae66cc3eabcff4149b')
 
 build() {
   cd "$pkgname-$pkgver"
-  # Go-Richtlinien von Arch: Flags der Distribution an cgo, PIE, kein Netz nach dem Laden der Module.
+  # Arch Go package guidelines: distribution flags for cgo, PIE, no network after the modules are fetched.
   export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
   export GOFLAGS='-buildmode=pie -trimpath -mod=readonly -modcacherw'
-  export GOPATH="$srcdir/go" # Module nicht ins ~/go des Bauenden (Go-Richtlinie von Arch)
-  # Gio nur mit Wayland, ohne Vulkan-Header (ADR-0015).
+  export GOPATH="$srcdir/go" # keep modules out of the builder's ~/go
+  # Gio with Wayland only, no Vulkan headers needed.
   go build -tags novulkan,nox11 -ldflags "-linkmode=external -X main.version=$pkgver" -o schnapp ./cmd/schnapp
-  # schnapp-ocr ist ein eigenes Modul ohne cgo (ADR-0035 Nachtrag 1).
+  # schnapp-ocr is a separate Go module without cgo.
   (cd ocr && CGO_ENABLED=0 go build -ldflags "-X main.version=$pkgver" -o ../schnapp-ocr .)
 }
 
@@ -44,7 +45,7 @@ package() {
   cd "$pkgname-$pkgver"
   install -Dm755 schnapp "$pkgdir/usr/bin/schnapp"
   install -Dm755 schnapp-ocr "$pkgdir/usr/bin/schnapp-ocr"
-  # Desktop-Datei wie install.sh: Kommentare vor [Desktop Entry] fallen weg, Exec auf /usr/bin/schnapp.
+  # Desktop file as in install.sh: drop the comment header, point Exec at /usr/bin/schnapp.
   install -d "$pkgdir/usr/share/applications"
   sed -n '/^\[Desktop Entry\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|/usr/bin/schnapp|g' \
     > "$pkgdir/usr/share/applications/schnapp.desktop"

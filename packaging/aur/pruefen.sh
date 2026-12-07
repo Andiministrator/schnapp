@@ -3,7 +3,8 @@
 #
 # Baut packaging/aur/PKGBUILD in einem frischen archlinux-Container mit makepkg (als einfacher Benutzer, wie im AUR),
 # installiert das Paket und startet beide Programme (ADR-0071 Punkt 5). Lädt den Tarball des Tags von GitHub.
-# Prüft außerdem .SRCINFO gegen das PKGBUILD (die Datei gehört beim Hochladen ins AUR dazu).
+# Prüft außerdem .SRCINFO gegen das PKGBUILD und die Lizenzangaben der AUR-Dateien mit reuse lint (Arch-Richtlinie:
+# Paketquellen unter 0BSD mit LICENSE und REUSE.toml; die Liste der Dateien steht in packaging/aur/dateien.txt).
 #
 #   packaging/aur/pruefen.sh
 set -euo pipefail
@@ -14,7 +15,11 @@ command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefu
 docker run --rm -v "$hier:/aur:ro" archlinux:latest sh -c '
 set -e
 # Laufzeit-Abhängigkeiten vorab: makepkg läuft ohne sudo und kann sie nicht selbst holen.
-pacman -Syu --noconfirm --needed base-devel go desktop-file-utils glibc libglvnd libxkbcommon wayland >/dev/null
+pacman -Syu --noconfirm --needed base-devel go desktop-file-utils glibc libglvnd libxkbcommon wayland reuse >/dev/null
+# Genau die Dateien, die ins AUR gehen, in einem eigenen Ordner gegen REUSE prüfen.
+install -d /tmp/aurdateien
+(cd /aur && cp --parents $(cat dateien.txt) /tmp/aurdateien/)
+(cd /tmp/aurdateien && reuse lint -q) || { (cd /tmp/aurdateien && reuse lint) >&2; exit 1; }
 useradd -m bauer
 install -d -o bauer /home/bauer/schnapp
 cp /aur/PKGBUILD /aur/.SRCINFO /home/bauer/schnapp/
