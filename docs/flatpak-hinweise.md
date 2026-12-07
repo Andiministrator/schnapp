@@ -35,7 +35,9 @@ Zugriff auf das ganze Home.
 2. **Export unter dem Dokumenten-Portal (F-196, Karte #134):** Seit 06.12.2026 hängt der Export an einen Pfad unter
    dem Dokumenten-Portal keine Endung an (ADR-0025 Nachtrag 9), `current_name` trägt die Endung des vorgewählten
    Filters. Ob das Schreiben (Zwischendatei und Umbenennen, sonst Rückfall nach Nachtrag 3/4) auf dem FUSE des
-   Portals geht, zeigt nur die Echtprobe mit einem Flatpak-Bündel.
+   Portals geht, zeigt nur die Echtprobe mit einem Flatpak-Bündel. **Echtprobe 07.12.2026 (KDE):** Export und Ersetzen
+   über das Portal gehen; der KDE-Dialog hängt die Endung des Filters immer selbst an, der Fall ohne Endung kommt dort
+   nicht vor (unter GNOME ansehen).
 3. **Bilderordner:** `internal/library` liest `XDG_PICTURES_DIR` aus `$XDG_CONFIG_HOME/user-dirs.dirs`; im Sandkasten
    zeigt `XDG_CONFIG_HOME` nach `~/.var/app/<ID>/config`. Ob Flatpak die `user-dirs.dirs` des Wirts dort bereitstellt,
    blieb in der Probe offen — sonst landet die Bibliothek unter `~/Pictures` statt `~/Bilder`. In der Echtprobe ansehen.
