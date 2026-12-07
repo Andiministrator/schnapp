@@ -36,7 +36,7 @@ Wrapper; beides passt nicht zusammen, und zeigte `Exec=` auf `.schnapp-wrapped`,
 4. **Versionsangabe:** `basis` ist die letzte Freigabe; zwischen zwei Releases trägt das Paket
    `<basis>+git.<Kurzhash>` (ohne Commit `+git.dirty`), wie `install.sh` mit `git describe` keinen Tag vortäuscht. Im
    Release-Commit `basis` auf die Tag-Version und `freigabe = true`; im ersten Commit danach `freigabe = false`
-   (Schritt in `docs/qa/sprint-abschluss.md`). Der erste Tag mit Flake ist der nach v0.9.0; bis dahin bindet die
+   (Schritt in `docs/qa/sprint-abschluss.md`). Der erste Tag mit Flake ist der nach v0.9.0 (v0.10.0); bis dahin bindet die
    Gegenseite einen Commit.
 5. **Desktop-Datei und Symbol** entstehen aus `data/schnapp.desktop.in` (Kommentare vor `[Desktop Entry]` entfallen,
    `@EXEC@` → `$out/bin/schnapp`) und `brand/logo/svg/schnapp-symbol-dunkel.svg` wie bei `install.sh`. Das Kürzel

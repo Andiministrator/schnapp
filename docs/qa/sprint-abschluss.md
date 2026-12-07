@@ -67,9 +67,10 @@ Vor dem Tag, **nachdem der Freigabe-Commit committet und gepusht ist** (der Klon
 tmp/<sprint>/freigabe/packaging/freigabe-pruefen.sh vX.Y.Z` → „Freigabe vX.Y.Z in Ordnung“. Der Tag entsteht nur im
 Wegwerf-Klon (ADR-0074 Nachtrag 2). Prüfreihenfolge: Tag-Form, `main`, Notizen, `version.sh`, Flake. **Der Tag gehört auf
 den Freigabe-Commit**; kommt danach noch ein Commit dazu und soll der Tag dorthin, Probelauf (`workflow_dispatch`) und
-Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Ob die Release veröffentlicht ist, zeigt
-`curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0] | .tag_name, .draft'`;
-`…/releases/latest` liefert 404, solange jede Release Pre-release ist (bis v1.0, ADR-0075). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
+Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Nach dem Tag und Andis Klick zeigt
+`curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0].tag_name'` den neuen
+Tag, sobald die Release veröffentlicht ist (ohne Anmeldung listet die API keine Entwürfe); `…/releases/latest` liefert
+404, solange jede Release Pre-release ist (bis v1.0, ADR-0075). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
 SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.
