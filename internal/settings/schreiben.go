@@ -73,6 +73,12 @@ func Werte(e Einstellungen) []Aenderung {
 	for i, g := range WerkzeugGruppen {
 		r = append(r, Aenderung{"toolbar", "open-" + g, ja(e.Werkzeugleiste.Offen[i])})
 	}
+	// [capture] scroll-input nach den Werkzeuggruppen: Die Stellen der übrigen Zeilen bleiben (Tafel, Tests).
+	rollen := e.Rollen
+	if rollen == "" {
+		rollen = RollenPortal
+	}
+	r = append(r, Aenderung{"capture", "scroll-input", string(rollen)})
 	return r
 }
 

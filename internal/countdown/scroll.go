@@ -103,7 +103,7 @@ func ZeigeScroll(z Ziel, opt Optionen) (*Anzeige, error) {
 	if err != nil {
 		return nil, err
 	}
-	a := &Anzeige{v: v, reduziert: opt.Reduziert, diagnose: opt.Diagnose, scroll: true}
+	a := &Anzeige{v: v, reduziert: opt.Reduziert, diagnose: opt.Diagnose, scroll: true, selbst: opt.Selbst}
 	if a.diagnose == nil {
 		a.diagnose = func(string, ...any) {}
 	}
@@ -130,7 +130,7 @@ func (a *Anzeige) nachziehen() {
 	if a.weg || a.verborgen || a.hoehe == a.gezeigt || !a.pufferFrei() {
 		return
 	}
-	gezeichnet, err := a.zeichneBild(ScrollPlakette(a.seite, a.hoehe))
+	gezeichnet, err := a.zeichneBild(a.scrollBild(a.hoehe))
 	if err != nil {
 		a.verloren(err)
 		return
@@ -203,8 +203,34 @@ func (a *Anzeige) Zeig() {
 // wie beim Countdown, ohne Ring; die Höhe px in den Ziffern des Countdowns (so klein, dass auch fünf und mehr Stellen
 // hineinpassen) und darunter ein Pfeil nach unten in orange-500 (es rollt).
 func ScrollPlakette(seite, px int) *image.RGBA {
-	img := image.NewRGBA(image.Rect(0, 0, seite, seite))
-	p := float64(seite)
+	img, p, mx := scrollGrund(seite, px)
+	hw := math.Max(0.75, p*0.022)
+	y0, y1, w := p*0.62, p*0.80, p*0.07
+	pfeil := strich([]punkt{{mx, y0}, {mx, y1}}, hw)
+	pfeil = append(pfeil, strich([]punkt{{mx - w, y1 - w}, {mx, y1}, {mx + w, y1 - w}}, hw)...)
+	fuelle(img, orange500, pfeil...)
+	return img
+}
+
+// ScrollPlaketteSelbst ist die Plakette, wenn der Nutzer selbst rollt (ADR-0073 Punkt 3, Nachtrag 6): wie
+// ScrollPlakette, statt des Pfeils eine Maus mit Rad in orange-500 — „du rollst“.
+func ScrollPlaketteSelbst(seite, px int) *image.RGBA {
+	img, p, mx := scrollGrund(seite, px)
+	hw := math.Max(0.75, p*0.018)
+	b, y0, y1 := p*0.075, p*0.58, p*0.86 // halbe Breite, oben, unten des Körpers
+	r := b * 0.9                         // Rundung oben und unten
+	koerper := []punkt{{mx - b, y0 + r}, {mx - b*0.6, y0 + r*0.2}, {mx, y0}, {mx + b*0.6, y0 + r*0.2}, {mx + b, y0 + r},
+		{mx + b, y1 - r}, {mx + b*0.6, y1 - r*0.2}, {mx, y1}, {mx - b*0.6, y1 - r*0.2}, {mx - b, y1 - r}, {mx - b, y0 + r}}
+	maus := strich(koerper, hw)
+	maus = append(maus, strich([]punkt{{mx, y0 + p*0.04}, {mx, y0 + p*0.09}}, hw*1.4)...) // Rad
+	fuelle(img, orange500, maus...)
+	return img
+}
+
+// scrollGrund zeichnet Grund und Ziffern der Scroll-Plakette; p ist die Seite als Kommazahl, mx die Mitte.
+func scrollGrund(seite, px int) (img *image.RGBA, p, mx float64) {
+	img = image.NewRGBA(image.Rect(0, 0, seite, seite))
+	p = float64(seite)
 	rand := math.Max(1, math.Round(p/PlaketteDp))
 	radius := p * 0.07
 	fuelle(img, grau700, rundesRechteck(0, 0, p, p, radius))
@@ -212,7 +238,7 @@ func ScrollPlakette(seite, px int) *image.RGBA {
 
 	zuege, breite := setzeZiffern(ziffernVon(px))
 	u := math.Min(p*0.24/zifferHoehe, p*0.74/breite)
-	mx := p / 2
+	mx = p / 2
 	ox, oy := mx-breite*u/2, p*0.40-zifferHoehe*u/2
 	var pfade [][]punkt
 	for _, z := range zuege {
@@ -223,11 +249,13 @@ func ScrollPlakette(seite, px int) *image.RGBA {
 		pfade = append(pfade, strich(v, zifferStrich*u/2)...)
 	}
 	fuelle(img, grau100, pfade...)
+	return img, p, mx
+}
 
-	hw := math.Max(0.75, p*0.022)
-	y0, y1, w := p*0.62, p*0.80, p*0.07
-	pfeil := strich([]punkt{{mx, y0}, {mx, y1}}, hw)
-	pfeil = append(pfeil, strich([]punkt{{mx - w, y1 - w}, {mx, y1}, {mx + w, y1 - w}}, hw)...)
-	fuelle(img, orange500, pfeil...)
-	return img
+// scrollBild ist die Plakette mit Höhe px in der Art dieser Anzeige (Pfeil oder Maus).
+func (a *Anzeige) scrollBild(px int) *image.RGBA {
+	if a.selbst {
+		return ScrollPlaketteSelbst(a.seite, px)
+	}
+	return ScrollPlakette(a.seite, px)
 }

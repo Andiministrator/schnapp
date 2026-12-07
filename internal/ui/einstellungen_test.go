@@ -708,3 +708,17 @@ func TestTafelKlang(t *testing.T) {
 		t.Error("Schalter wirkt nicht")
 	}
 }
+
+// ADR-0073 Punkt 3: Die Zeile „Scrolling capture“ im Reiter Capture wählt [capture] scroll-input.
+func TestTafelRollweise(t *testing.T) {
+	eigeneEinstellungen(t, "")
+	tf := offeneTafel(t, "")
+	z := tafelZeileVon(t, "capture", "scroll-input")
+	if tafelZeilen[z].reiter != reiterAufnahme || len(tf.optionen(z)) != 2 || tf.gewaehlt(z) != 0 {
+		t.Fatalf("Reiter %v, Optionen %v, gewählt %d", tafelZeilen[z].reiter, tf.optionen(z), tf.gewaehlt(z))
+	}
+	tf.waehle(z, 1)
+	if tf.wert.Rollen != settings.RollenManuell || tf.gewaehlt(z) != 1 {
+		t.Errorf("gewählt %d, Wert %q", tf.gewaehlt(z), tf.wert.Rollen)
+	}
+}

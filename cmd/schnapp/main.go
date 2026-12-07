@@ -197,6 +197,8 @@ type Auftrag struct {
 	Mauszeiger bool
 	// Klang: Auslösegeräusch nach [capture] sound, nur bei Aufnahmen in die Bibliothek (nicht --output, ADR-0066).
 	Klang bool
+	// SelbstRollen: Scroll-Aufnahme, bei der der Nutzer selbst rollt ([capture] scroll-input = manual, ADR-0073 Punkt 3).
+	SelbstRollen bool
 }
 
 // Bildschirmziel sagt, welcher Monitor aufgenommen wird.
@@ -218,6 +220,7 @@ func plane(a Aufruf, e settings.Einstellungen) Auftrag {
 		}
 		t.Mauszeiger = e.Mauszeiger && a.Mauszeiger >= 0 || a.Mauszeiger > 0
 		t.Klang = e.Klang && a.Ausgabe == ""
+		t.SelbstRollen = a.Modus == ModusScroll && e.Rollen == settings.RollenManuell
 	}
 	if a.Modus == ModusBildschirm {
 		if a.Bildschirm != "" {

@@ -6,6 +6,8 @@ import (
 	"bytes"
 	"errors"
 	"image"
+	"image/draw"
+	"image/png"
 	"io"
 	"math"
 	"os"
@@ -454,5 +456,52 @@ func TestScrollZeigOhneViewporter(t *testing.T) {
 	}
 	if !bytes.Equal(inhalt(a, a.letzter), sollInhalt(a.seite, 777)) {
 		t.Error("nach Zeig nicht 777")
+	}
+}
+
+// ADR-0073 Nachtrag 6: Rollt der Nutzer selbst, zeigt die Plakette eine Maus statt des Pfeils — dieselben Ziffern,
+// unten anders, in orange; die Anzeige mit Optionen.Selbst zeichnet diese Fassung.
+func TestScrollPlaketteSelbst(t *testing.T) {
+	for _, seite := range []int{64, 144} {
+		p, s := ScrollPlakette(seite, 1234), ScrollPlaketteSelbst(seite, 1234)
+		oben := seite * 4 * seite * 55 / 100 // bis 55 % der Höhe: Grund und Ziffern
+		if !bytes.Equal(p.Pix[:oben], s.Pix[:oben]) {
+			t.Errorf("Seite %d: Ziffern unterscheiden sich", seite)
+		}
+		if bytes.Equal(p.Pix, s.Pix) {
+			t.Errorf("Seite %d: Maus gleich Pfeil", seite)
+		}
+		orange := 0
+		for y := seite * 55 / 100; y < seite; y++ {
+			for x := 0; x < seite; x++ {
+				if s.RGBAAt(x, y) == orange500 {
+					orange++
+				}
+			}
+		}
+		if orange == 0 {
+			t.Errorf("Seite %d: Maus nicht orange", seite)
+		}
+	}
+	if d := os.Getenv("SCHNAPP_PLAKETTE_PNG"); d != "" { // Sichtprobe: beide Fassungen nebeneinander
+		bild := image.NewRGBA(image.Rect(0, 0, 2*144, 144))
+		draw.Draw(bild, image.Rect(0, 0, 144, 144), ScrollPlakette(144, 4321), image.Point{}, draw.Src)
+		draw.Draw(bild, image.Rect(144, 0, 288, 144), ScrollPlaketteSelbst(144, 4321), image.Point{}, draw.Src)
+		f, err := os.Create(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		if err := png.Encode(f, bild); err != nil {
+			t.Fatal(err)
+		}
+	}
+	a := &Anzeige{seite: 64, selbst: true}
+	if !bytes.Equal(a.scrollBild(7).Pix, ScrollPlaketteSelbst(64, 7).Pix) {
+		t.Error("Anzeige mit Selbst zeichnet den Pfeil")
+	}
+	a.selbst = false
+	if !bytes.Equal(a.scrollBild(7).Pix, ScrollPlakette(64, 7).Pix) {
+		t.Error("Anzeige ohne Selbst zeichnet die Maus")
 	}
 }

@@ -19,6 +19,9 @@ const (
 	// ModusScroll: Bereich für die Scroll-Aufnahme (`--scroll`); wählt wie ModusBereich, das Overlay zeigt zusätzlich
 	// den Hinweis, die Maus während des Rollens nicht zu bewegen (ADR-0073 Nachtrag 4).
 	ModusScroll
+	// ModusScrollSelbst: wie ModusScroll, aber der Nutzer rollt selbst (`[capture] scroll-input = manual`, ADR-0073
+	// Punkt 3); der Hinweis sagt, langsam zu rollen.
+	ModusScrollSelbst
 )
 
 // KlickSchwelle: Bewegt sich der Zeiger zwischen Drücken und Loslassen um weniger Fensterpixel, gilt es als Klick.

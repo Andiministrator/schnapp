@@ -147,6 +147,7 @@ type Anzeige struct {
 
 	// Nur bei der Scroll-Anzeige (ZeigeScroll):
 	scroll     bool
+	selbst     bool   // Scroll-Plakette mit Maus statt Pfeil (Optionen.Selbst)
 	tastatur   uint32 // wl_keyboard; 0: keine Tastatur am Sitz oder Countdown
 	esc        bool   // Esc gedrückt
 	ueberlappt bool   // die Plakette fand keinen Platz außerhalb des Bereichs
@@ -175,6 +176,8 @@ type Optionen struct {
 	Reduziert bool
 	// Diagnose schreibt mit SCHNAPP_DEBUG; nil = still.
 	Diagnose func(format string, a ...any)
+	// Selbst: Scroll-Plakette, wenn der Nutzer selbst rollt (Maus statt Pfeil; nur ZeigeScroll).
+	Selbst bool
 }
 
 // Zeige baut die Flächen über dem Ziel auf und zeichnet den ersten Stand (volle Zahl sek, voller Ring). Ein Fehler
@@ -470,7 +473,7 @@ func (a *Anzeige) aufbauen(z Ziel, sek int) error {
 		}
 	}
 	if a.scroll {
-		if _, err := a.zeichneBild(ScrollPlakette(a.seite, 0)); err != nil {
+		if _, err := a.zeichneBild(a.scrollBild(0)); err != nil {
 			return err
 		}
 	} else if _, err := a.zeichne(Stand{Zahl: sek, Rest: 1, Auftritt: 1}); err != nil {

@@ -53,12 +53,17 @@ type Takt struct {
 	Uhr         Uhr // nil: Wanduhr
 	// ZeigerVon, ZeigerBis: Zeilen der Einzelbilder unter dem Zeiger (stitch.Ausblenden, F-1620); gleich: keine.
 	ZeigerVon, ZeigerBis int
+	// Rollt der Nutzer selbst (LaufeSelbst, ADR-0073 Punkt 3, Nachtrag 6): Abstand der Aufnahmen, Ruhe ohne neue
+	// Zeilen bis zum Ende und die längere Frist vor den ersten neuen Zeilen.
+	SelbstAbstand, SelbstRuhe, SelbstStart time.Duration
 }
 
-// Voreinstellung: 100 ms Abstand, 1,5 s je Schritt, 200 Schritte, eine Raste zu Beginn, höchstens 50.
+// Voreinstellung: 100 ms Abstand, 1,5 s je Schritt, 200 Schritte, eine Raste zu Beginn, höchstens 50; rollt der
+// Nutzer selbst, alle 250 ms aufnehmen, Ende nach 2 s ohne neue Zeilen, vor den ersten nach 10 s.
 func Voreinstellung(g stitch.Grenzen) Takt {
 	return Takt{Abstand: 100 * time.Millisecond, Hoechstens: 1500 * time.Millisecond, MaxSchritte: 200, Grenzen: g,
-		StartStufen: 1, MaxStufen: 50}
+		StartStufen: 1, MaxStufen: 50,
+		SelbstAbstand: 250 * time.Millisecond, SelbstRuhe: 2 * time.Second, SelbstStart: 10 * time.Second}
 }
 
 // Ende sagt, warum der Lauf endete.
@@ -71,6 +76,7 @@ const (
 	KeineUeberlappung               // Schritt ohne gefundene Überlappung; das bisherige Bild bleibt (Nachtrag 1 Punkt 6)
 	RollenGescheitert               // das Rollen scheiterte oder die Sitzung ist zu (Nachtrag 1 Punkt 10)
 	AufnahmeGescheitert             // eine Aufnahme scheiterte; das bisherige Bild bleibt
+	Stillstand                      // der Nutzer rollt selbst und hat aufgehört (LaufeSelbst, Ruhe ohne neue Zeilen)
 )
 
 // Ergebnis eines Laufs. Bild ist immer gesetzt (mindestens das erste Bild); Fehler nennt bei RollenGescheitert und

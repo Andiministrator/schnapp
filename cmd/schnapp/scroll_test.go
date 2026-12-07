@@ -51,6 +51,9 @@ type scrollWelt struct {
 	verborgen  int
 	zuSehen    bool // nur bei ueberlappt gepflegt
 	imBild     int  // Aufnahmen, während eine überlappende Plakette zu sehen war
+	selbst     []bool
+	nutzer     int // der Nutzer rollt selbst: so viele Pixel vor jeder Aufnahme ab der dritten (Overlay, erstes Bild)
+	aufnahmen  int
 }
 
 func neueScrollWelt() *scrollWelt {
@@ -77,6 +80,10 @@ func (w *scrollWelt) monitor() *image.NRGBA {
 
 func (w *scrollWelt) Bildschirm(_ context.Context, name string, opt capture.Optionen) (*capture.Bild, error) {
 	w.optionen = append(w.optionen, opt)
+	w.aufnahmen++
+	if w.nutzer > 0 && w.aufnahmen > 2 {
+		w.off = min(w.off+w.nutzer, w.seite.Rect.Dy()-sBereich.Dy())
+	}
 	if w.ueberlappt && w.zuSehen {
 		w.imBild++
 	}
@@ -121,6 +128,7 @@ type scrollLauf struct {
 	abgelegt []*document.Dokument
 	klaenge  int
 	rollErr  error
+	selbst   bool // [capture] scroll-input = manual
 }
 
 func neuerScrollLauf(t *testing.T) *scrollLauf {
@@ -131,6 +139,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 		tk := scroll.Voreinstellung(stitch.Grenzen{Hoehe: document.MaxSeite, Pixel: document.MaxPixel})
 		tk.Abstand = time.Millisecond
 		tk.Hoechstens = 50 * time.Millisecond
+		tk.SelbstAbstand, tk.SelbstRuhe, tk.SelbstStart = time.Millisecond, 30*time.Millisecond, 60*time.Millisecond
 		return tk
 	}
 	beruhigen = 0
@@ -141,8 +150,8 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 		quelle:   func() (capture.Quelle, error) { return l.w, nil },
 		monitore: func() ([]ui.Monitor, error) { return []ui.Monitor{{Name: "S", Breite: sMonB, Hoehe: sMonH}}, nil },
 		overlay: func(_ []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
-			if m != selection.ModusScroll {
-				t.Errorf("Overlay-Modus %v", m)
+			if soll := map[bool]selection.Modus{false: selection.ModusScroll, true: selection.ModusScrollSelbst}[l.selbst]; m != soll {
+				t.Errorf("Overlay-Modus %v, erwartet %v", m, soll)
 			}
 			if beiErgebnis != nil {
 				beiErgebnis(l.erg)
@@ -161,8 +170,9 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 			}
 			return l.w, nil
 		},
-		plakette: func(z sichtbar.Ziel) (scrollAnzeige, error) {
+		plakette: func(z sichtbar.Ziel, selbst bool) (scrollAnzeige, error) {
 			l.w.plakette = append(l.w.plakette, z)
+			l.w.selbst = append(l.w.selbst, selbst)
 			return plaketteAttrappe{l.w}, nil
 		},
 	}
@@ -171,7 +181,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 
 func (l *scrollLauf) fuehre() (int, string, string) {
 	var aus, fehler bytes.Buffer
-	code := l.an.Ausfuehren(Auftrag{Modus: ModusScroll, Klang: true}, &aus, &fehler)
+	code := l.an.Ausfuehren(Auftrag{Modus: ModusScroll, Klang: true, SelbstRollen: l.selbst}, &aus, &fehler)
 	return code, aus.String(), fehler.String()
 }
 
@@ -216,24 +226,69 @@ func TestScrollAufnahme(t *testing.T) {
 	}
 }
 
-// Freigabe verweigert: nichts abgelegt, Exit 3; ohne Portal: Exit 1 mit Hinweis.
-func TestScrollOhneFreigabe(t *testing.T) {
+// Mehr als den Zeiger gewährt: Fehler mit Rat, nichts abgelegt (ADR-0073 Punkt 2).
+func TestScrollZuVielFreigabe(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	l.rollErr = portal.ErrZuVielFreigabe
+	code, _, fehler := l.fuehre()
+	if code != exitFehler || !strings.Contains(fehler, "more than pointer") || len(l.abgelegt) != 0 || l.klaenge != 0 {
+		t.Errorf("Code %d, fehler %q, %d abgelegt, %d Töne", code, fehler, len(l.abgelegt), l.klaenge)
+	}
+}
+
+// Freigabe verweigert oder kein Portal: Rückfall, der Nutzer rollt selbst (ADR-0073 Punkt 3, Nachtrag 6) — Hinweis,
+// Plakette mit Maus, kein Zeiger bewegt; der Nutzer rollt die ganze Seite, sie wird abgelegt.
+func TestScrollRueckfallSelbst(t *testing.T) {
 	i18n.Setze(nil)
 	for _, f := range []struct {
 		err  error
-		code int
 		text string
 	}{
-		{portal.ErrAbgebrochen, exitAbgebrochen, "not allowed"},
-		{portal.ErrKeinPortal, exitFehler, "desktop portal"},
-		{portal.ErrZuVielFreigabe, exitFehler, "more than pointer"},
+		{portal.ErrAbgebrochen, "not allowed: scroll the page yourself"},
+		{portal.ErrKeinPortal, "RemoteDesktop): scroll the page yourself"},
 	} {
 		l := neuerScrollLauf(t)
 		l.rollErr = f.err
+		l.w.nutzer = 30
 		code, _, fehler := l.fuehre()
-		if code != f.code || !strings.Contains(fehler, f.text) || len(l.abgelegt) != 0 || l.klaenge != 0 {
-			t.Errorf("%v: Code %d, fehler %q, %d abgelegt, %d Töne", f.err, code, fehler, len(l.abgelegt), l.klaenge)
+		if code != exitOK || !strings.Contains(fehler, f.text) || len(l.abgelegt) != 1 || l.klaenge != 1 {
+			t.Fatalf("%v: Code %d, fehler %q, %d abgelegt, %d Töne", f.err, code, fehler, len(l.abgelegt), l.klaenge)
 		}
+		if b := l.abgelegt[0].Original().Bounds(); b.Dy() != sSeite {
+			t.Errorf("%v: Höhe %d, erwartet %d", f.err, b.Dy(), sSeite)
+		}
+		if len(l.w.selbst) != 1 || !l.w.selbst[0] || len(l.w.bewegt) != 0 || len(l.w.rasten) != 0 {
+			t.Errorf("%v: Plakette selbst %v, Zeiger bewegt %v, Rasten %v", f.err, l.w.selbst, l.w.bewegt, l.w.rasten)
+		}
+	}
+}
+
+// [capture] scroll-input = manual: kein Portal, Overlay-Hinweis „selbst rollen“, Plakette mit Maus; zu schnell
+// gerollt endet mit dem Bisherigen und dem Rat, langsamer zu rollen.
+func TestScrollSelbst(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	l.selbst = true
+	l.w.nutzer = 30
+	l.an.rollen = func(context.Context, io.Writer) (scrollRoller, error) {
+		t.Error("Portal gefragt, obwohl der Nutzer selbst rollt")
+		return nil, portal.ErrKeinPortal
+	}
+	code, _, fehler := l.fuehre()
+	if code != exitOK || len(l.abgelegt) != 1 || l.abgelegt[0].Original().Bounds().Dy() != sSeite || fehler != "" {
+		t.Fatalf("Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
+	}
+	if len(l.w.selbst) != 1 || !l.w.selbst[0] {
+		t.Errorf("Plakette selbst %v", l.w.selbst)
+	}
+	l = neuerScrollLauf(t)
+	l.selbst = true
+	l.w.nutzer = 500 // weiter als der Bereich hoch ist
+	code, _, fehler = l.fuehre()
+	if code != exitOK || !strings.Contains(fehler, "Scroll more slowly") || len(l.abgelegt) != 1 ||
+		l.abgelegt[0].Original().Bounds().Dy() != sBereich.Dy() {
+		t.Errorf("zu schnell: Code %d, fehler %q, %d abgelegt", code, fehler, len(l.abgelegt))
 	}
 }
 
@@ -241,7 +296,7 @@ func TestScrollOhneFreigabe(t *testing.T) {
 func TestScrollOhnePlakette(t *testing.T) {
 	i18n.Setze(nil)
 	l := neuerScrollLauf(t)
-	l.an.plakette = func(sichtbar.Ziel) (scrollAnzeige, error) { return nil, errors.New("kein layer-shell") }
+	l.an.plakette = func(sichtbar.Ziel, bool) (scrollAnzeige, error) { return nil, errors.New("kein layer-shell") }
 	if code, _, fehler := l.fuehre(); code != exitOK || len(l.abgelegt) != 1 ||
 		l.abgelegt[0].Original().Bounds().Dy() != sSeite {
 		t.Fatalf("Code %d, fehler %q", code, fehler)
@@ -273,7 +328,10 @@ func TestScrollPlaketteUeberlappt(t *testing.T) {
 	i18n.Setze(nil)
 	l := neuerScrollLauf(t)
 	l.w.ueberlappt = true
-	l.an.plakette = func(z sichtbar.Ziel) (scrollAnzeige, error) { l.w.zuSehen = true; return plaketteAttrappe{l.w}, nil }
+	l.an.plakette = func(z sichtbar.Ziel, _ bool) (scrollAnzeige, error) {
+		l.w.zuSehen = true
+		return plaketteAttrappe{l.w}, nil
+	}
 	if code, _, fehler := l.fuehre(); code != exitOK {
 		t.Fatalf("Code %d, fehler %q", code, fehler)
 	}

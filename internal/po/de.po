@@ -155,6 +155,9 @@ msgstr "Bereich aufziehen · Enter: ganzer Monitor unter dem Zeiger · Esc oder 
 msgid "While scrolling, do not move the mouse. Click the badge or press Esc to stop."
 msgstr "Während des Rollens die Maus nicht bewegen. Klick auf die Plakette oder Esc beendet."
 
+msgid "Then scroll the page yourself, slowly. Click the badge or press Esc to stop."
+msgstr "Danach die Seite selbst rollen, langsam. Klick auf die Plakette oder Esc beendet."
+
 # settings/argumente: Härtung
 msgid "%s: the settings file is not a regular file; using the defaults."
 msgstr "%s: Die Einstellungsdatei ist keine gewöhnliche Datei; es gelten die Voreinstellungen."
@@ -2080,6 +2083,18 @@ msgstr "Keine"
 msgid "Mouse pointer"
 msgstr "Mauszeiger"
 
+msgid "Scrolling capture"
+msgstr "Lange Seite aufnehmen"
+
+msgid "Schnapp scrolls"
+msgstr "Schnapp rollt"
+
+msgid "I scroll myself"
+msgstr "Ich rolle selbst"
+
+msgid "Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing."
+msgstr "Schnapp rollt über die Fernsteuerung des Desktops und fragt einmal danach. Ohne diese Erlaubnis selbst rollen; Schnapp nimmt dabei laufend auf."
+
 msgid "Include in the screenshot"
 msgstr "Mit aufnehmen"
 
@@ -3487,11 +3502,11 @@ msgstr "Bereich wählen, dann seinen Inhalt rollen und als ein langes Bild aufne
 msgid "Scrolling capture is not available."
 msgstr "Die Aufnahme langer Seiten ist nicht verfügbar."
 
-msgid "Scrolling was not allowed. Nothing was captured."
-msgstr "Das Rollen wurde nicht erlaubt. Es wurde nichts aufgenommen."
+msgid "Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."
+msgstr "Fernsteuerung nicht erlaubt: die Seite selbst rollen, langsam. Klick auf die Plakette oder Esc beendet."
 
-msgid "Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."
-msgstr "Die Aufnahme langer Seiten braucht das Desktop-Portal für die Fernsteuerung (RemoteDesktop)."
+msgid "Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."
+msgstr "Ohne das Desktop-Portal zur Fernsteuerung (RemoteDesktop): die Seite selbst rollen, langsam. Klick auf die Plakette oder Esc beendet."
 
 msgid "The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."
 msgstr "Das Portal hat mehr als die Maus freigegeben, darum nutzt Schnapp es nicht. Bitte die Freigabe zur Fernsteuerung in den Systemeinstellungen entziehen und erneut versuchen."
@@ -3501,6 +3516,9 @@ msgstr "Das Rollen ließ sich nicht starten."
 
 msgid "Scrolling capture stopped: the next part did not overlap with the previous one. The result so far was kept."
 msgstr "Aufnahme der langen Seite beendet: Der nächste Teil überlappte nicht mit dem vorigen. Das bisherige Ergebnis bleibt."
+
+msgid "Scrolling capture stopped: the page moved too far between two captures. Scroll more slowly next time. The result so far was kept."
+msgstr "Aufnahme der langen Seite beendet: Zwischen zwei Aufnahmen rollte die Seite zu weit. Beim nächsten Mal langsamer rollen. Das bisherige Ergebnis bleibt."
 
 msgid "Scrolling capture stopped at the size limit. The result so far was kept."
 msgstr "Aufnahme der langen Seite an der Größengrenze beendet. Das bisherige Ergebnis bleibt."

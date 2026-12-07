@@ -67,6 +67,15 @@ const (
 	WahlAlle   Bildschirmwahl = "all"     // alle Monitore
 )
 
+// Rollweise ist die Einstellung `[capture] scroll-input`: wer bei der Scroll-Aufnahme rollt (ADR-0073 Punkt 3).
+type Rollweise string
+
+// Werte von Rollweise.
+const (
+	RollenPortal  Rollweise = "portal" // Schnapp rollt über das Desktop-Portal (Voreinstellung)
+	RollenManuell Rollweise = "manual" // der Nutzer rollt selbst, Schnapp nimmt laufend auf
+)
+
 // sprachcode meldet, ob w ein Sprachcode der Form ll, lll, ll_CC oder lll_CC ist (wie in LANG ohne Kodierung).
 func sprachcode(w string) bool {
 	sprache, land, mitLand := strings.Cut(w, "_")
@@ -109,7 +118,9 @@ type Einstellungen struct {
 	Mauszeiger bool
 	// Klang ist [capture] sound: Auslösegeräusch bei jeder Aufnahme in die Bibliothek, yes (Voreinstellung) oder no
 	// (ADR-0066).
-	Klang      bool
+	Klang bool
+	// Rollen ist [capture] scroll-input: portal (Voreinstellung) oder manual (ADR-0073 Punkt 3).
+	Rollen     Rollweise
 	Bibliothek library.Einstellung // [library] cleanup, cleanup-days
 	// Leiste ist [library] bar: die Leiste der letzten Aufnahmen unter dem Bild (ADR-0036 Punkt 2, ADR-0018 Nachtrag 6),
 	// yes (Voreinstellung) oder no; true/false gelten auch.
@@ -159,7 +170,7 @@ const MaxVerzoegerung = 60
 // Voreinstellungen liefert die Werte, die gelten, wenn nichts eingestellt ist.
 func Voreinstellungen() Einstellungen {
 	return Einstellungen{Bildschirm: WahlKlick, Editor: true, Kante: document.KanteAbriss, Bibliothek: library.Voreinstellung,
-		Leiste: true, Klang: true, Agenten: Agenten{Bestaetigen: true, Bild: true},
+		Leiste: true, Klang: true, Rollen: RollenPortal, Agenten: Agenten{Bestaetigen: true, Bild: true},
 		Werkzeugleiste: Werkzeugleiste{Offen: [len(WerkzeugGruppen)]bool{true, true, true, true, true, true, true}}}
 }
 
@@ -367,6 +378,12 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			bekannterSchluessel = true
 			if w, ok := janein(wert); ok {
 				e.Klang, gueltig = w, true
+			}
+		case "capture.scroll-input":
+			bekannterSchluessel = true
+			switch w := Rollweise(wert); w {
+			case RollenPortal, RollenManuell:
+				e.Rollen, gueltig = w, true
 			}
 		case "capture.open-editor":
 			bekannterSchluessel = true

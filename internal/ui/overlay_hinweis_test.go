@@ -19,9 +19,10 @@ import (
 // bewegen; Bereich und Monitor bleiben bei einer Zeile.
 func TestHinweisZeilen(t *testing.T) {
 	for m, soll := range map[selection.Modus]int{
-		selection.ModusBereich: 1,
-		selection.ModusMonitor: 1,
-		selection.ModusScroll:  2,
+		selection.ModusBereich:      1,
+		selection.ModusMonitor:      1,
+		selection.ModusScroll:       2,
+		selection.ModusScrollSelbst: 2,
 	} {
 		z := hinweisZeilen(m)
 		if len(z) != soll {
@@ -32,8 +33,13 @@ func TestHinweisZeilen(t *testing.T) {
 			t.Errorf("Modus %v: Maus-Hinweis %v", m, maus)
 		}
 	}
-	if b, s := hinweisZeilen(selection.ModusBereich), hinweisZeilen(selection.ModusScroll); b[0] != s[0] {
-		t.Errorf("Scroll-Modus ändert die Bedienhilfe: %q gegen %q", s[0], b[0])
+	for _, m := range []selection.Modus{selection.ModusScroll, selection.ModusScrollSelbst} {
+		if b, s := hinweisZeilen(selection.ModusBereich), hinweisZeilen(m); b[0] != s[0] {
+			t.Errorf("Modus %v ändert die Bedienhilfe: %q gegen %q", m, s[0], b[0])
+		}
+	}
+	if s := hinweisZeilen(selection.ModusScrollSelbst)[1]; !strings.Contains(s, "scroll the page yourself") {
+		t.Errorf("Selbst rollen: %q", s)
 	}
 }
 

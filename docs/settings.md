@@ -26,6 +26,7 @@ invalid line is reported once and ignored. `yes`/`no` also accept `true`/`false`
 | `[capture]` | `seam` | `tear`, `wave`, `zigzag` | `tear` | edge of a squeezed seam in new images |
 | `[capture]` | `delay` | `0` to `60` (seconds) | `0` | wait before every capture; with a region or monitor the countdown shows after choosing it |
 | `[capture]` | `cursor` | `yes`, `no` | `no` | include the mouse pointer (also *File → Include mouse pointer*) |
+| `[capture]` | `scroll-input` | `portal`, `manual` | `portal` | scrolling capture (`--scroll`): Schnapp scrolls through the desktop's remote control (asks once), or you scroll yourself while Schnapp keeps capturing; without the remote control permission Schnapp falls back to `manual` |
 | `[capture]` | `sound` | `yes`, `no` | `yes` | shutter sound for every capture into the library (needs `canberra-gtk-play`, or `pw-play`/`paplay` and a sound theme) |
 | `[library]` | `bar` | `yes`, `no` | `yes` | the bar of recent captures below the image (also *View → Recent captures*) |
 | `[library]` | `cleanup` | `true`, `false` | `true` | once a day, at a capture, move old captures to the trash — only captures without tags that were never edited; nothing is deleted |

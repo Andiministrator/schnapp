@@ -82,6 +82,8 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAllgemein, "toolbar", "open-magnifier", artSchalter},
 	{reiterAllgemein, "toolbar", "open-redact", artSchalter},
 	{reiterAllgemein, "toolbar", "open-crop", artSchalter},
+	// Scroll-Aufnahme (ADR-0073 Punkt 3): nach den Werkzeuggruppen, im Reiter Capture unter den übrigen Zeilen.
+	{reiterAufnahme, "capture", "scroll-input", artAuswahl},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -344,6 +346,9 @@ func (t *tafel) optionen(z int) []tafelOption {
 			o = append(o, tafelOption{k.Name(), kantenName(k)})
 		}
 		return o
+	case "scroll-input":
+		return []tafelOption{{string(settings.RollenPortal), i18n.T("Schnapp scrolls")},
+			{string(settings.RollenManuell), i18n.T("I scroll myself")}}
 	case "delay": // ADR-0042: die Stufen der Karte; ein anderer Wert aus der Datei steht als Zahl (optionText)
 		o := []tafelOption{{"0", i18n.TK("delay", "None")}}
 		for _, n := range verzoegerungStufen {
@@ -388,6 +393,8 @@ func (t *tafel) waehle(z, i int) {
 		if n, err := strconv.Atoi(w); err == nil {
 			t.wert.Verzoegerung = n
 		}
+	case "scroll-input":
+		t.wert.Rollen = settings.Rollweise(w)
 	}
 }
 
@@ -649,6 +656,8 @@ func zeileTitel(z int) string {
 		return i18n.T("Delay")
 	case "capture.cursor":
 		return i18n.T("Mouse pointer")
+	case "capture.scroll-input":
+		return i18n.T("Scrolling capture")
 	case "capture.sound":
 		return i18n.T("Shutter sound")
 	case "library.bar":
@@ -708,6 +717,8 @@ func zeileErklaerung(z int) string {
 		return i18n.T("Applies to new captures and opened images; a working file keeps its edge.")
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
+	case "capture.scroll-input":
+		return i18n.T("Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing.")
 	case "capture.sound":
 		return i18n.T("The camera shutter of the desktop's sound theme; not for --output or agents.")
 	case "capture.delay":

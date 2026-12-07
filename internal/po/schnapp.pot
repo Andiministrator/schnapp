@@ -619,11 +619,11 @@ msgid "Scrolling capture is not available."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
-msgid "Scrolling was not allowed. Nothing was captured."
+msgid "Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
-msgid "Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."
+msgid "Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
@@ -632,6 +632,10 @@ msgstr ""
 
 #: cmd/schnapp/scroll.go
 msgid "Could not start scrolling."
+msgstr ""
+
+#: cmd/schnapp/scroll.go
+msgid "Scrolling capture stopped: the page moved too far between two captures. Scroll more slowly next time. The result so far was kept."
 msgstr ""
 
 #: cmd/schnapp/scroll.go
@@ -2315,6 +2319,14 @@ msgid "All monitors"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Schnapp scrolls"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "I scroll myself"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgctxt "delay"
 msgid "None"
 msgstr ""
@@ -2410,6 +2422,10 @@ msgid "Mouse pointer"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Scrolling capture"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Shutter sound"
 msgstr ""
 
@@ -2499,6 +2515,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "--cursor and --no-cursor override it for one capture."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -3999,6 +4019,10 @@ msgstr ""
 
 #: internal/ui/overlay.go
 msgid "While scrolling, do not move the mouse. Click the badge or press Esc to stop."
+msgstr ""
+
+#: internal/ui/overlay.go
+msgid "Then scroll the page yourself, slowly. Click the badge or press Esc to stop."
 msgstr ""
 
 #: internal/ui/pfeilform.go

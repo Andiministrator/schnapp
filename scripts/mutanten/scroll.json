@@ -105,5 +105,54 @@
     "paket": "./internal/scroll",
     "alt": "\tz.Ausblenden(t.ZeigerVon, t.ZeigerBis)\n",
     "neu": ""
+  },
+  {
+    "name": "SL1 keine Startfrist vor den ersten Zeilen",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\truhe = max(ruhe, t.SelbstStart)",
+    "neu": "\t\t\truhe = t.SelbstRuhe"
+  },
+  {
+    "name": "SL2 nach Wiederfinden bleibt „verloren“",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tschritte++\n\t\tverloren = false\n",
+    "neu": "\t\tschritte++\n"
+  },
+  {
+    "name": "SL3 keine Überlappung bricht sofort ab",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\tverloren = true\n\t\t\tcontinue",
+    "neu": "\t\t\treturn fertig(KeineUeberlappung, schritte, nil)"
+  },
+  {
+    "name": "SL4 Ruhe nach neuen Zeilen nicht neu gestartet",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tneuSeit = uhr.Jetzt()\n",
+    "neu": ""
+  },
+  {
+    "name": "SL5 Plakette wird nicht gefragt",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tif a.Beendet() || ctx.Err() != nil {",
+    "neu": "\t\tif ctx.Err() != nil {"
+  },
+  {
+    "name": "SL6 Höhe nicht auf der Plakette",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\ta.Hoehe(z.Hoehe())\n\t}\n}",
+    "neu": "\t}\n}"
+  },
+  {
+    "name": "SL7 Größengrenze übergangen",
+    "datei": "internal/scroll/selbst.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\treturn fertig(GrenzeErreicht, schritte, nil)",
+    "neu": "\t\t\tcontinue"
   }
 ]

@@ -499,7 +499,9 @@ func TestArchivVorschauVeraltet(t *testing.T) {
 func TestArchivSicherheitsSchluessel(t *testing.T) {
 	unbedenklich := map[string]bool{"general.language": true, "capture.screen": true, "capture.open-editor": true,
 		"capture.seam": true, "capture.delay": true, "capture.cursor": true,
-		"capture.sound": true} // Auslösegeräusch: nur Ton, keine Freigabe (ADR-0066)
+		"capture.sound": true, // Auslösegeräusch: nur Ton, keine Freigabe (ADR-0066)
+		// Wer rollt: Die Fernsteuerung gibt erst der Dialog des Desktops frei, nicht die Einstellung (ADR-0073 Punkt 3).
+		"capture.scroll-input": true}
 	for _, w := range Werte(Voreinstellungen()) {
 		k := w.Abschnitt + "." + w.Schluessel
 		if w.Abschnitt == "agents" || w.Abschnitt == "library" || w.Abschnitt == "toolbar" {

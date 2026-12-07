@@ -71,8 +71,9 @@ type anschluesse struct {
 	wecke func(fehler io.Writer) func()
 	// rollen startet die Fernsteuerung für die Scroll-Aufnahme (Portal, ADR-0073 Punkt 2); nil = nicht verfügbar.
 	rollen func(ctx context.Context, fehler io.Writer) (scrollRoller, error)
-	// plakette zeigt die Höhe während der Scroll-Aufnahme außerhalb des Bereichs; nil = keine Plakette.
-	plakette func(z sichtbar.Ziel) (scrollAnzeige, error)
+	// plakette zeigt die Höhe während der Scroll-Aufnahme außerhalb des Bereichs; selbst: der Nutzer rollt (Maus statt
+	// Pfeil); nil = keine Plakette.
+	plakette func(z sichtbar.Ziel, selbst bool) (scrollAnzeige, error)
 }
 
 // ohneKlang schaltet das Auslösegeräusch ab (Probe-Build, klang_probe.go).
@@ -347,6 +348,9 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		modus = selection.ModusMonitor
 	case ModusScroll:
 		modus = selection.ModusScroll // Hinweis „Maus nicht bewegen“ (ADR-0073 Nachtrag 4)
+		if t.SelbstRollen {
+			modus = selection.ModusScrollSelbst // Hinweis „selbst rollen, langsam“ (ADR-0073 Punkt 3)
+		}
 	}
 	monitore, err := an.monitore()
 	if err != nil {

@@ -120,7 +120,7 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
 2. **Kommandozeile** `--scroll` ist eine Aufnahme wie `--region` (`--no-editor`, `--delay` mit Countdown über dem
    Bereich, `--output`, `--json`); `--cursor` gilt nicht, die Einzelbilder sind immer ohne Mauszeiger. Desktop-Aktion
    „Scrolling Capture“ / „Lange Seite aufnehmen“. Exit 3, wenn der Nutzer die Freigabe im Portal verweigert (noch ohne
-   Rückfall auf Weg a, Karte #503).
+   Rückfall auf Weg a, Karte #503; überholt durch Nachtrag 6 Punkt 5).
 3. **Der Takt** liegt Gio-frei in `internal/scroll`; Aufnahme, Rollen und Plakette kommen über Schnittstellen, im
    Probe-Bau später fake_input statt Portal (Karte #504).
 
@@ -199,3 +199,30 @@ Untergrenze je Familie (`internal/stitch/zufallsprobe_test.go`).
    auch ohne Hover, und ist bis zu zweimal so breit nachsichtig; das kostet Fälle ohne Hover, und eine Hover-Fläche
    höher als das Band bleibt ungeschützt (Verify V-2, F-1625). F-1620 ist damit für eine Hover-Zeile im Band
    behoben, für höhere gemildert.
+
+## Nachtrag 6 (07.12.2026, Karte #503): Rückfall Weg a — der Nutzer rollt selbst
+
+Entschieden von Claude (Andi: „mach selbstständig weiter“), Umsetzung von Punkt 3.
+
+1. **Wann:** `[capture] scroll-input = manual` (Einstellungen → Capture → „Scrolling capture“: „Schnapp scrolls“ /
+   „I scroll myself“), oder der Nutzer lehnt den Dialog der Fernsteuerung ab (`portal.ErrAbgebrochen`), oder das Portal
+   fehlt (`portal.ErrKeinPortal`). Gewährt das Portal mehr als den Zeiger (`ErrZuVielFreigabe`), bleibt es beim Fehler
+   mit dem Rat, die Freigabe zu widerrufen — das ist ein Zustand, den der Nutzer bereinigen soll, kein Wunsch nach
+   Selbstrollen. Für das Archiv der Einstellungen ist der Schlüssel unbedenklich: Die Fernsteuerung gibt erst der
+   Dialog des Desktops frei.
+2. **Hinweis:** Mit `manual` sagt das Overlay schon bei der Bereichswahl „Then scroll the page yourself, slowly. Click
+   the badge or press Esc to stop.“ (`selection.ModusScrollSelbst`). Nach einer Ablehnung kennt Schnapp den Weg erst
+   nach der Wahl; dann zeigt nur die Plakette ihn: eine Maus mit Rad statt des Pfeils (`countdown.Optionen.Selbst`,
+   `ScrollPlaketteSelbst`), dazu eine Zeile auf stderr. Keine Desktop-Benachrichtigung: Schnapp kennt ihre Lage nicht,
+   sie stünde womöglich im Bereich und damit in jedem Einzelbild.
+3. **Takt** (`scroll.LaufeSelbst`): alle 250 ms aufnehmen (`Takt.SelbstAbstand`); ein Bild gleich dem zuletzt
+   aufgenommenen bringt nichts; sonst ohne Vermutung anhängen (der Nutzer rollt unterschiedlich weit) und ohne
+   Zeigerzeilen (der Zeiger ist der des Nutzers). Ende nach 2 s ohne neue Zeilen (`Takt.SelbstRuhe`, Ende
+   `Stillstand`), vor den ersten neuen Zeilen nach 10 s (`Takt.SelbstStart`, Zeit zum Ansetzen nach einem Dialog), per
+   Plakette, Esc, Kontext oder an den Grenzen. `MaxSchritte` gilt nicht, die Höhe begrenzt.
+4. **Zu schnell gerollt:** Findet ein Bild keine Überlappung mit dem zuletzt angehängten, bleibt das Ergebnis, und der
+   Lauf wartet weiter — rollt der Nutzer ein Stück zurück, passt ein späteres Bild wieder. Läuft die Ruhe in diesem
+   Zustand ab, endet er mit `KeineUeberlappung` und dem Hinweis, langsamer zu rollen.
+5. **Exit-Code:** Der Exit 3 bei verweigerter Freigabe aus Nachtrag 2 Punkt 2 entfällt; eine Ablehnung führt zum
+   Rückfall, das Ergebnis wird wie jede Aufnahme abgelegt (Exit 0). Abbrechen lässt sich der Rückfall mit Esc oder
+   einem Klick auf die Plakette wie jede Scroll-Aufnahme.

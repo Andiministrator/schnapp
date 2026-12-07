@@ -57,9 +57,10 @@ func (stilleAnzeige) Verbirg()         {}
 func (stilleAnzeige) Zeig()            {}
 func (stilleAnzeige) Close()           {}
 
-// scrollPlakette zeigt die Plakette der Scroll-Aufnahme außerhalb des Bereichs (countdown.ZeigeScroll).
-func scrollPlakette(z sichtbar.Ziel) (scrollAnzeige, error) {
-	a, err := sichtbar.ZeigeScroll(z, sichtbar.Optionen{Reduziert: sichtbar.BewegungReduziert(os.Getenv)})
+// scrollPlakette zeigt die Plakette der Scroll-Aufnahme außerhalb des Bereichs (countdown.ZeigeScroll); rollt der
+// Nutzer selbst, mit Maus statt Pfeil.
+func scrollPlakette(z sichtbar.Ziel, selbst bool) (scrollAnzeige, error) {
+	a, err := sichtbar.ZeigeScroll(z, sichtbar.Optionen{Reduziert: sichtbar.BewegungReduziert(os.Getenv), Selbst: selbst})
 	if err != nil {
 		return nil, err
 	}
@@ -85,33 +86,44 @@ var beruhigen = 200 * time.Millisecond
 // scrolle führt die Scroll-Aufnahme über dem gewählten Bereich aus (ADR-0073 Punkte 1, 2, 4, 5, 7, Nachtrag 1).
 func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string, groesse image.Point, skala float64,
 	e ui.OverlayErgebnis, t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
-	if an.rollen == nil {
-		fmt.Fprintln(fehler, i18n.T("Scrolling capture is not available."))
-		return exitFehler, nil
+	// Wer rollt (ADR-0073 Punkt 3, Nachtrag 6): Schnapp über das Portal, oder der Nutzer selbst — eingestellt
+	// ([capture] scroll-input = manual), nach abgelehntem Dialog oder ohne Portal.
+	selbst := t.SelbstRollen
+	var r scrollRoller
+	if !selbst {
+		if an.rollen == nil {
+			fmt.Fprintln(fehler, i18n.T("Scrolling capture is not available."))
+			return exitFehler, nil
+		}
+		var err error
+		r, err = an.rollen(ctx, fehler)
+		switch {
+		case errors.Is(err, portal.ErrAbgebrochen):
+			fmt.Fprintln(fehler, i18n.T("Remote control was not allowed: scroll the page yourself, slowly. Click the badge or press Esc to stop."))
+			selbst = true
+		case errors.Is(err, portal.ErrKeinPortal):
+			fmt.Fprintln(fehler, i18n.T("Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."))
+			selbst = true
+		case errors.Is(err, portal.ErrZuVielFreigabe):
+			fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
+			return exitFehler, nil
+		case err != nil:
+			diagnose(fehler, "Fernsteuerung: %v", err)
+			fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
+			return exitFehler, nil
+		}
 	}
-	r, err := an.rollen(ctx, fehler)
-	switch {
-	case errors.Is(err, portal.ErrAbgebrochen):
-		fmt.Fprintln(fehler, i18n.T("Scrolling was not allowed. Nothing was captured."))
-		return exitAbgebrochen, nil
-	case errors.Is(err, portal.ErrKeinPortal):
-		fmt.Fprintln(fehler, i18n.T("Scrolling capture needs the desktop portal for remote control (RemoteDesktop)."))
-		return exitFehler, nil
-	case errors.Is(err, portal.ErrZuVielFreigabe):
-		fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
-		return exitFehler, nil
-	case err != nil:
-		diagnose(fehler, "Fernsteuerung: %v", err)
-		fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
-		return exitFehler, nil
+	sitzungZu := func() {}
+	if r != nil {
+		sitzungZu = sync1(r.Schliesse)
+		defer sitzungZu()
 	}
-	sitzungZu := sync1(r.Schliesse)
-	defer sitzungZu()
 
 	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
-	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger.
+	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger. Rollt der Nutzer
+	// selbst, bleibt der Zeiger seiner.
 	takt := scrollTakt()
-	if e.ZeigerBekannt && skala > 0 {
+	if r != nil && e.ZeigerBekannt && skala > 0 {
 		mitte := image.Pt((e.Bereich.Min.X+e.Bereich.Max.X)/2, (e.Bereich.Min.Y+e.Bereich.Max.Y)/2)
 		dx, dy := float64(mitte.X-e.Zeiger.X)/skala, float64(mitte.Y-e.Zeiger.Y)/skala
 		if err := r.Bewege(ctx, dx, dy); err != nil {
@@ -123,7 +135,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 
 	var anzeige scrollAnzeige = stilleAnzeige{}
 	if an.plakette != nil {
-		if a, err := an.plakette(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}); err != nil {
+		if a, err := an.plakette(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}, selbst); err != nil {
 			diagnose(fehler, "Plakette: %v", err)
 		} else {
 			anzeige = a
@@ -152,13 +164,22 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
-	erg := scroll.Laufe(ctx, erstes, nimm, r, anzeige, takt)
+	var erg scroll.Ergebnis
+	if selbst {
+		erg = scroll.LaufeSelbst(ctx, erstes, nimm, anzeige, takt)
+	} else {
+		erg = scroll.Laufe(ctx, erstes, nimm, r, anzeige, takt)
+	}
 	plaketteZu()
 	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
 	diagnose(fehler, "Scroll-Aufnahme: Ende %d nach %d Schritten, Höhe %d, Fehler %v", erg.Ende, erg.Schritte,
 		erg.Bild.Rect.Dy(), erg.Fehler)
 	switch erg.Ende {
 	case scroll.KeineUeberlappung:
+		if selbst {
+			fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped: the page moved too far between two captures. Scroll more slowly next time. The result so far was kept."))
+			break
+		}
 		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped: the next part did not overlap with the previous one. The result so far was kept."))
 	case scroll.GrenzeErreicht:
 		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped at the size limit. The result so far was kept."))
