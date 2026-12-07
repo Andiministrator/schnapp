@@ -1,0 +1,204 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package main
+
+// Schnellweg der Mutationsprobe (ADR-0076, F-1634): Zuordnung Mutant → tötende Tests, Stufe 1 nur mit diesen Tests,
+// Auswahl der Mutanten geänderter Dateien.
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+	"syscall"
+)
+
+// zuordnungPfad ist die gitignorierte Zuordnung unter <wurzel>/tmp/mutanten.
+func zuordnungPfad(wurzel string) string {
+	return filepath.Join(wurzel, "tmp", "mutanten", "zuordnung.json")
+}
+
+// zuordnungSchluessel kennzeichnet einen Mutanten: Gruppe und Name lesbar, dahinter ein Hash über alles, was den
+// Testaufruf und die Änderung bestimmt. Ändert sich der Mutant, zählt der alte Eintrag nicht mehr.
+func zuordnungSchluessel(m Mutant) string {
+	h := sha256.New()
+	for _, s := range []string{m.Datei, m.Paket, m.Modul, m.Tags, m.Alt, m.Neu} {
+		h.Write([]byte(s))
+		h.Write([]byte{0})
+	}
+	return m.Gruppe + "/" + m.Name + "#" + hex.EncodeToString(h.Sum(nil))[:16]
+}
+
+// ladeZuordnung liest die Zuordnung; fehlt sie oder ist sie unlesbar, beginnt sie leer (sie kostet beim Verlust nur Zeit).
+func ladeZuordnung(pfad string) map[string][]string {
+	z := map[string][]string{}
+	if b, err := os.ReadFile(pfad); err == nil {
+		_ = json.Unmarshal(b, &z)
+	}
+	return z
+}
+
+// merkeTests trägt tests für den Schlüssel ein (leer: Eintrag löschen) und schreibt die Datei: unter flock, frisch
+// gelesen und zusammengeführt, per Umbenennen, damit parallele oder abgebrochene Läufe nichts zerreißen.
+func merkeTests(pfad, schluessel string, tests []string) error {
+	if err := os.MkdirAll(filepath.Dir(pfad), 0o755); err != nil {
+		return err
+	}
+	l, err := os.OpenFile(pfad+".lock", os.O_CREATE|os.O_RDWR, 0o644)
+	if err != nil {
+		return err
+	}
+	defer l.Close()
+	if err := syscall.Flock(int(l.Fd()), syscall.LOCK_EX); err != nil {
+		return err
+	}
+	defer syscall.Flock(int(l.Fd()), syscall.LOCK_UN)
+	z := ladeZuordnung(pfad)
+	if len(tests) == 0 {
+		if _, da := z[schluessel]; !da {
+			return nil
+		}
+		delete(z, schluessel)
+	} else {
+		z[schluessel] = tests
+	}
+	b, err := json.MarshalIndent(z, "", " ")
+	if err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(filepath.Dir(pfad), "zuordnung-*.tmp")
+	if err != nil {
+		return err
+	}
+	if _, err := f.Write(b); err != nil {
+		f.Close()
+		os.Remove(f.Name())
+		return err
+	}
+	if err := f.Close(); err != nil {
+		os.Remove(f.Name())
+		return err
+	}
+	return os.Rename(f.Name(), pfad)
+}
+
+// obersteTests macht aus Testnamen (auch Untertests „TestA/x“) die sortierten, eindeutigen Namen der obersten Ebene.
+func obersteTests(namen []string) []string {
+	gesehen := map[string]bool{}
+	var r []string
+	for _, n := range namen {
+		n, _, _ = strings.Cut(n, "/")
+		if n != "" && !gesehen[n] {
+			gesehen[n] = true
+			r = append(r, n)
+		}
+	}
+	sort.Strings(r)
+	return r
+}
+
+// runMuster baut das -run-Muster, das genau diese Tests der obersten Ebene trifft.
+func runMuster(tests []string) string {
+	q := make([]string, len(tests))
+	for i, t := range tests {
+		q[i] = regexp.QuoteMeta(t)
+	}
+	return "^(" + strings.Join(q, "|") + ")$"
+}
+
+// geaenderteDateien liefert die Dateien (relativ zur Wurzel, mit /), die sich seit rev geändert haben, Arbeitsbaum
+// eingeschlossen. Nur lesend.
+func geaenderteDateien(wurzel, rev string) (map[string]bool, error) {
+	cmd := exec.Command("git", "diff", "--name-only", rev, "--")
+	cmd.Dir = wurzel
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git diff --name-only %s: %w", rev, err)
+	}
+	r := map[string]bool{}
+	for _, z := range strings.Split(string(out), "\n") {
+		if z = strings.TrimSpace(z); z != "" {
+			r[z] = true
+		}
+	}
+	return r, nil
+}
+
+// nurGeaendert behält die Mutanten, deren Datei in geaendert steht.
+func nurGeaendert(ms []Mutant, geaendert map[string]bool) []Mutant {
+	var r []Mutant
+	for _, m := range ms {
+		if geaendert[filepath.ToSlash(filepath.Clean(filepath.FromSlash(m.Datei)))] {
+			r = append(r, m)
+		}
+	}
+	return r
+}
+
+// Stufen des Schnellwegs in der Ausgabe (ADR-0076 Punkt 2).
+const (
+	StufeMuster = "Muster"
+	StufeVoll   = "voll"
+)
+
+// pruefeMutant testet m zweistufig (ADR-0076): Stufe 1 nur mit den gemerkten Tests, wenn es welche gibt, m nicht als
+// äquivalent markiert ist und voll nicht gesetzt ist. ROT oder HÄNGT gilt dort nur, wenn derselbe Aufruf ohne Mutation
+// grün ist (Grundlauf je Muster, einmal je Lauf in grund gemerkt). Sonst Stufe 2 über das ganze Paket. Danach wird die
+// Zuordnung nachgeführt: tötende Tests eintragen, bei jedem anderen Ausgang den Eintrag löschen.
+//
+// ausgang liefert den Grund, wenn der volle Grundlauf des Pakets rot ist (sonst leer); er läuft erst vor Stufe 2. Ist er
+// rot, ist der Mutant FEHLER, und die Zuordnung bleibt unberührt.
+func pruefeMutant(baum, lauf, cache string, m Mutant, voll bool, zuPfad string, zu map[string][]string,
+	grund map[string]bool, ausgang func() string, aus io.Writer) (status string, rote []string, detail, stufe string) {
+	schluessel := zuordnungSchluessel(m)
+	status, stufe = "", StufeVoll
+	if tests := zu[schluessel]; !voll && !m.Aequivalent && len(tests) > 0 {
+		muster := runMuster(tests)
+		st, r, d := testeMutant(baum, lauf, cache, m, muster)
+		if st == Rot || st == Haengt {
+			gk := ausgangSchluessel(m) + "\x00" + muster
+			gruen, gesehen := grund[gk]
+			if !gesehen {
+				text, err := goTest(baum, lauf, cache, m, muster)
+				gruen = err == nil
+				grund[gk] = gruen
+				if !gruen {
+					fmt.Fprintf(aus, "Paket %s: Grundlauf mit -run %s rot (ohne Mutation), dort nur voll: %s\n", m.Paket,
+						muster, kurz(text))
+				}
+			}
+			if gruen {
+				status, rote, detail, stufe = st, r, d, StufeMuster
+			}
+		}
+	}
+	if status == "" {
+		if g := ausgang(); g != "" {
+			return Fehler, nil, g, StufeVoll
+		}
+		status, rote, detail = testeMutant(baum, lauf, cache, m, "")
+	}
+	var neu []string
+	if status == Rot || status == Haengt {
+		neu = obersteTests(rote)
+	}
+	alt, da := zu[schluessel]
+	if (len(neu) == 0 && da) || (len(neu) > 0 && strings.Join(neu, "\x00") != strings.Join(alt, "\x00")) {
+		if len(neu) == 0 {
+			delete(zu, schluessel)
+		} else {
+			zu[schluessel] = neu
+		}
+		if err := merkeTests(zuPfad, schluessel, neu); err != nil {
+			fmt.Fprintf(aus, "Zuordnung %s nicht geschrieben: %v\n", zuPfad, err)
+		}
+	}
+	return status, rote, detail, stufe
+}

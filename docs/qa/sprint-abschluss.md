@@ -38,6 +38,16 @@ Code-Änderung triagiert wurden (im Recap vermerken). Ein **zweiter** Durchlauf 
   Fassung von govulncheck selbst prüfen (`curl -s -A ci-check https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version`)
   und neuere Fassungen der direkt eingebundenen Module ansehen (`go list -m -u golang.org/x/image golang.org/x/sys
   github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Tag gehoben (Beispiel F-744).
+- Mutationsprobe (F-1634, ADR-0076):
+  - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
+  - Echt laufen mindestens die Mutanten der Produktdateien, die sich im Sprint geändert haben:
+    `go run . -wurzel ../.. -seit <letzter Tag>`. Das ist der Schnellweg mit Zuordnung. Beim ersten Mal auf einem
+    Rechner dauert es Stunden, danach Minuten.
+  - Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
+    äquivalent.
+  - Ein Volllauf über alle Gruppen (rund 4950 Mutanten) ist nicht Pflicht.
+  - Ergebnis eine Zeile im Recap, mit der Summenzeile und der Stufenzeile.
+  - Schwere Läufe nicht parallel zu anderen Prüfungen starten.
 - Übersprungene Tests (F-714): Der CI-Schritt „go test (Sprünge sichtbar)“ listet jeden Sprung; die Liste
   `scripts/testsprung/erlaubt.txt` enthält nur Messungen und Tests, die ein anderer Job fährt. Ein Eintrag dort braucht
   einen Grund.

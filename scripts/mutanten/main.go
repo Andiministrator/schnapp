@@ -283,8 +283,9 @@ func waehle(alle []Mutant, gruppe, nur string) []Mutant {
 	return r
 }
 
-// testeMutant wendet m auf die Kopie baum an, testet das Paket und stellt die Datei wieder her.
-func testeMutant(baum, lauf, cache string, m Mutant) (status string, rote []string, detail string) {
+// testeMutant wendet m auf die Kopie baum an, testet das Paket (mit -run muster, wenn nicht leer; ADR-0076) und stellt
+// die Datei wieder her.
+func testeMutant(baum, lauf, cache string, m Mutant, muster string) (status string, rote []string, detail string) {
 	datei := filepath.Join(baum, filepath.FromSlash(m.Datei))
 	orig, err := os.ReadFile(datei)
 	if err != nil {
@@ -299,7 +300,7 @@ func testeMutant(baum, lauf, cache string, m Mutant) (status string, rote []stri
 	}
 	defer os.WriteFile(datei, orig, 0o644)
 
-	text, runErr := goTest(baum, lauf, cache, m)
+	text, runErr := goTest(baum, lauf, cache, m, muster)
 	for _, z := range strings.Split(text, "\n") {
 		if strings.HasPrefix(z, "--- FAIL") {
 			if f := strings.Fields(z); len(f) >= 3 {
@@ -348,11 +349,15 @@ func haengendeTests(text string) []string {
 }
 
 // goTest testet das Paket des Mutanten m in der Kopie baum (im Unterordner m.Modul, wenn gesetzt) mit dem Build-Cache
-// cache (F-833).
-func goTest(baum, lauf, cache string, m Mutant) (string, error) {
-	args := []string{"test", "-count=1"}
+// cache (F-833). -failfast: ein roter Test genügt; -vet=off: die Tests urteilen, nicht vet (ADR-0076 Punkt 1). Ein
+// nicht leeres muster geht als -run mit (Stufe 1 und ihr Grundlauf, ADR-0076 Punkte 2 und 3).
+func goTest(baum, lauf, cache string, m Mutant, muster string) (string, error) {
+	args := []string{"test", "-count=1", "-failfast", "-vet=off"}
 	if m.Timeout != "" {
 		args = append(args, "-timeout", m.Timeout)
+	}
+	if muster != "" {
+		args = append(args, "-run", muster)
 	}
 	cmd := exec.Command("go", append(args, m.Paket)...)
 	cmd.Dir = filepath.Join(baum, filepath.FromSlash(m.Modul))
@@ -407,6 +412,8 @@ func lauf(args []string, aus io.Writer) int {
 	raeumen := fs.Bool("raeumen", false, "Laufordner unter tmp/mutanten entfernen, die älter als -raeumalter sind (mit -trocken nur auflisten)")
 	alter := fs.Duration("raeumalter", raeumAlter, "Mindestalter für -raeumen (ein laufender Lauf ist jünger; nicht unter 10 min)")
 	behalten := fs.Bool("behalten", false, "den eigenen Laufordner auch ohne Beanstandung behalten")
+	voll := fs.Bool("voll", false, "jeden Mutanten über das ganze Paket testen, ohne Stufe 1 mit gemerkten Tests (ADR-0076)")
+	seit := fs.String("seit", "", "nur Mutanten, deren datei sich seit dieser Revision geändert hat (git diff, mit Arbeitsbaum)")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -424,6 +431,18 @@ func lauf(args []string, aus io.Writer) int {
 		return 2
 	}
 	ms := waehle(alle, *gruppe, *nur)
+	if *seit != "" {
+		geaendert, err := geaenderteDateien(w, *seit)
+		if err != nil {
+			fmt.Fprintln(aus, "Fehler:", err)
+			return 2
+		}
+		ms = nurGeaendert(ms, geaendert)
+		fmt.Fprintf(aus, "Seit %s geänderte Dateien: %d, Mutanten darin: %d\n", *seit, len(geaendert), len(ms))
+		if len(ms) == 0 { // keine geänderte Datei trägt Mutanten: nichts zu prüfen, kein Fehler
+			return 0
+		}
+	}
 	if len(ms) == 0 {
 		fmt.Fprintln(aus, "Fehler: kein Mutant gewählt")
 		return 2
@@ -457,38 +476,42 @@ func lauf(args []string, aus io.Writer) int {
 
 	// Ausgangslage: Jeder Test-Aufruf (Paket und timeout) muss ohne Mutation grün sein, sonst gälte jeder Mutant als
 	// getötet (Sitzungs-QA, Q-3). Mit demselben timeout wie der Mutant: ein zu knapper timeout ließe sonst jeden Mutanten
-	// als HÄNGT (rot) durchgehen (F-489). Einmal je Kombination.
+	// als HÄNGT (rot) durchgehen (F-489). Einmal je Kombination, erst wenn ein Mutant voll laufen soll (ADR-0076: im
+	// Schnellweg sichert der Grundlauf je Muster ab; der volle Grundlauf kostet in internal/ui rund 50 s).
 	ausgangRot := map[string]string{}
-	if !*trocken {
-		for _, m := range ms {
-			k := ausgangSchluessel(m)
-			if _, gesehen := ausgangRot[k]; gesehen {
-				continue
-			}
-			ausgangRot[k] = ""
-			if text, err := goTest(baum, laufDir, cache, m); err != nil {
-				ausgangRot[k] = "Ausgangslage rot (ohne Mutation)"
-				if m.Timeout != "" {
-					ausgangRot[k] += " mit timeout " + m.Timeout
-					if strings.Contains(text, "panic: test timed out") {
-						ausgangRot[k] += " (TIMEOUT-ZU-KNAPP: timeout in der Gruppendatei erhöhen)"
-					}
-				}
-				ausgangRot[k] += ": " + kurz(text)
-				fmt.Fprintf(aus, "Paket %s: %s\n", m.Paket, ausgangRot[k])
-			}
+	ausgang := func(m Mutant) string {
+		k := ausgangSchluessel(m)
+		if grund, gesehen := ausgangRot[k]; gesehen {
+			return grund
 		}
+		ausgangRot[k] = ""
+		if text, err := goTest(baum, laufDir, cache, m, ""); err != nil {
+			ausgangRot[k] = "Ausgangslage rot (ohne Mutation)"
+			if m.Timeout != "" {
+				ausgangRot[k] += " mit timeout " + m.Timeout
+				if strings.Contains(text, "panic: test timed out") {
+					ausgangRot[k] += " (TIMEOUT-ZU-KNAPP: timeout in der Gruppendatei erhöhen)"
+				}
+			}
+			ausgangRot[k] += ": " + kurz(text)
+			fmt.Fprintf(aus, "Paket %s: %s\n", m.Paket, ausgangRot[k])
+		}
+		return ausgangRot[k]
 	}
 
 	zaehler := map[string]int{}
 	schlecht := 0
+	// Schnellweg (ADR-0076): Zuordnung aus früheren Läufen, Grundläufe je Muster (nur einmal je Lauf).
+	zuPfad := zuordnungPfad(w)
+	zu := ladeZuordnung(zuPfad)
+	grundMuster := map[string]bool{}
 	for i, m := range ms {
 		if !*trocken && i > 0 && i%cachePruefTakt == 0 { // auch während eines langen Laufs begrenzen (K-1)
 			sperre.frei()
 			cacheBegrenzen(cache, cacheGrenze, sperre, aus)
 			sperre.geteilt()
 		}
-		var status, detail string
+		var status, detail, stufe string
 		var rote []string
 		t := time.Now()
 		if *trocken {
@@ -500,10 +523,10 @@ func lauf(args []string, aus io.Writer) int {
 			} else {
 				status = "MUSTER OK"
 			}
-		} else if grund := ausgangRot[ausgangSchluessel(m)]; grund != "" {
-			status, detail = Fehler, grund
 		} else {
-			status, rote, detail = testeMutant(baum, laufDir, cache, m)
+			status, rote, detail, stufe = pruefeMutant(baum, laufDir, cache, m, *voll, zuPfad, zu, grundMuster,
+				func() string { return ausgang(m) }, aus)
+			zaehler[stufe]++
 		}
 		anzeige := status
 		switch {
@@ -523,6 +546,9 @@ func lauf(args []string, aus io.Writer) int {
 			zaehler[status]++
 		}
 		fmt.Fprintf(aus, "[%s] %s: %s", m.Gruppe, m.Name, anzeige)
+		if stufe != "" {
+			fmt.Fprintf(aus, " (%s)", stufe)
+		}
 		if !*trocken {
 			fmt.Fprintf(aus, " (%.0f s)", time.Since(t).Seconds())
 		}
@@ -539,6 +565,9 @@ func lauf(args []string, aus io.Writer) int {
 	}
 	fmt.Fprintf(aus, "Summe: %d Mutanten, %d ROT, %d HÄNGT (zählt als rot), %d ÜBERLEBT, %d FEHLER, %d ÄQUIVALENT; zu beanstanden: %d\n",
 		len(ms), zaehler[Rot], zaehler[Haengt], zaehler[Ueberlebt], zaehler[Fehler], zaehler[Aequivalen], schlecht)
+	if !*trocken {
+		fmt.Fprintf(aus, "Stufen: %d mit gemerkten Tests (Muster), %d über das ganze Paket (voll)\n", zaehler[StufeMuster], zaehler[StufeVoll])
+	}
 	if schlecht > 0 {
 		if laufDir != "" {
 			fmt.Fprintln(aus, "Laufordner bleibt zur Ansicht:", laufDir)

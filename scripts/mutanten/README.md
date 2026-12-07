@@ -12,6 +12,8 @@ go run . -wurzel ../..                   # alle Gruppen
 go run . -wurzel ../.. -gruppe capture   # eine Gruppe (Dateiname ohne .json)
 go run . -wurzel ../.. -nur "C1 NeuKWin ohne Präfix"
 go run . -wurzel ../.. -trocken          # nur prüfen, dass jedes Muster genau einmal vorkommt
+go run . -wurzel ../.. -seit v0.10.0     # nur Mutanten der seit dem Tag geänderten Dateien (Sprint-Abschluss)
+go run . -wurzel ../.. -gruppe ui -voll  # ohne Schnellweg, jeder Mutant über das ganze Paket
 ```
 
 Exit 0 nur, wenn jeder nicht als äquivalent markierte Mutant ROT ist; ÜBERLEBT und FEHLER (Muster nicht genau einmal
@@ -29,7 +31,24 @@ Kombination aus Paket und `timeout`; scheitert er am `timeout`, melden alle betr
 Das Programm arbeitet **nie im Arbeitsbaum**: Es kopiert die Wurzel (ohne `tmp/`, `.git/`, `.claude/` der obersten
 Ebene) nach `<wurzel>/tmp/mutanten/lauf-<Zeit>-<Zufall>/baum` (eindeutig auch bei zwei Läufen in derselben Sekunde, F-495), mutiert und testet dort mit `GOFLAGS=-trimpath -tags=novulkan,nox11`
 sowie `TMPDIR`/`GOTMPDIR` unter dem Laufordner und stellt die Datei in der Kopie nach jedem Mutanten wieder her. Alte
-Läufe bleiben (gitignoriert) liegen. Ein Lauf über alle Gruppen dauert einige Minuten.
+Läufe bleiben (gitignoriert) liegen.
+
+**Dauer:** Es gibt rund 4950 Mutanten (08.12.2026: 4957), davon 1846 in `./internal/ui`. Ein voller Lauf über
+`internal/ui` braucht je Mutant rund 21 s, weil der Testlauf rund 49 s dauert und `-failfast` ihn beim ersten roten
+Test abbricht. Mit dem Schnellweg braucht ein Mutant rund 1 s. Ein Lauf über alle Gruppen dauert also beim ersten Mal
+viele Stunden. Pflicht ist er nicht, die Regel für den Sprint-Abschluss steht in `docs/qa/sprint-abschluss.md`.
+
+**Schnellweg (ADR-0076, F-1634):**
+- `go test` läuft mit `-failfast -vet=off`.
+- Die gitignorierte Datei `<wurzel>/tmp/mutanten/zuordnung.json` merkt sich je Mutant die Tests, die ihn zuletzt
+  getötet haben. Der Schlüssel ist Gruppe/Name plus ein Hash über `datei`, `paket`, `modul`, `tags`, `alt` und
+  `neu`. Die Datei füllt sich selbst, von Hand wird nichts gepflegt.
+- Gibt es einen Eintrag, laufen zuerst nur diese Tests (`-run`, Ausgabe „(Muster)“). ROT oder HÄNGT gilt dort nur, wenn
+  derselbe Aufruf ohne Mutation grün ist (Grundlauf je Muster, einmal je Lauf). Sonst, und bei ÜBERLEBT oder FEHLER,
+  läuft das ganze Paket (Ausgabe „(voll)“).
+- Als äquivalent markierte Mutanten laufen immer voll, ebenso alle Mutanten mit `-voll`.
+- Der volle Grundlauf eines Pakets läuft erst vor dem ersten vollen Mutanten.
+- Die letzte Zeile zählt die Stufen. Fehlt die Zuordnung oder ist sie verloren, kostet das nur Zeit.
 
 **Build-Cache (F-833):** Gebaut wird in einen eigenen Cache `<wurzel>/tmp/mutanten/gocache`, nicht in den des Benutzers.
 `-trimpath` hält die Cache-Schlüssel über Läufe gleich (ohne trimpath stünde der wechselnde Laufordner in jedem
