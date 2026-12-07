@@ -1,0 +1,95 @@
+[
+  {
+    "name": "SC1 Plakette wird nicht gefragt",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tif a.Beendet() || ctx.Err() != nil {\n\t\t\treturn fertig(Beendet, schritte, nil)\n\t\t}\n\t\tif err := r.Rolle",
+    "neu": "\t\tif ctx.Err() != nil {\n\t\t\treturn fertig(Beendet, schritte, nil)\n\t\t}\n\t\tif err := r.Rolle"
+  },
+  {
+    "name": "SC2 Rollfehler verschluckt",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\t\treturn fertig(RollenGescheitert, schritte, err)",
+    "neu": "\t\t\t_ = err"
+  },
+  {
+    "name": "SC3 nicht gewartet bis das Bild steht",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tif letztes != nil && gleich(jetzt, letztes) && !gleich(jetzt, vorher) {",
+    "neu": "\t\tif letztes != nil || true {"
+  },
+  {
+    "name": "SC4 Bild vor dem Rollen gilt als ruhig",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tif letztes != nil && gleich(jetzt, letztes) && !gleich(jetzt, vorher) {",
+    "neu": "\t\tif letztes != nil && gleich(jetzt, letztes) {"
+  },
+  {
+    "name": "SC5 keine Frist",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tif !uhr.Jetzt().Before(frist) {",
+    "neu": "\t\tif !uhr.Jetzt().Before(frist) && false {",
+    "timeout": "60s"
+  },
+  {
+    "name": "SC6 Schrittweite nicht geregelt",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tstufen = naechsteStufen(stufen, sch.Versatz, proStufe, hoehe, maxStufen)\n",
+    "neu": "\t\t_ = naechsteStufen(stufen, sch.Versatz, proStufe, hoehe, maxStufen)\n"
+  },
+  {
+    "name": "SC7 Bereich 30–70 % falsch",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\tif versatz*100 >= 30*hoehe && versatz*100 <= 70*hoehe {",
+    "neu": "\tif versatz*100 >= 10*hoehe {"
+  },
+  {
+    "name": "SC8 keine Obergrenze der Rasten",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\treturn min(max(neu, 1), maxStufen)",
+    "neu": "\treturn max(neu, 1)"
+  },
+  {
+    "name": "SC9 Grenze als Fehler ohne Bild",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tcase errors.Is(err, stitch.ErrZuGross):\n\t\t\treturn fertig(GrenzeErreicht, schritte, nil)",
+    "neu": "\t\tcase errors.Is(err, stitch.ErrZuGross):\n\t\t\treturn Ergebnis{Ende: GrenzeErreicht}"
+  },
+  {
+    "name": "SC10 Höhe nicht gemeldet",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\ta.Hoehe(z.Hoehe())\n\t\tproStufe",
+    "neu": "\t\tproStufe"
+  },
+  {
+    "name": "SC11 vorher nicht nachgeführt",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tvorher = bild\n",
+    "neu": ""
+  },
+  {
+    "name": "SC12 Schritte ohne Grenze",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\tfor n := 0; n < t.MaxSchritte; n++ {",
+    "neu": "\tfor n := 0; ; n++ {",
+    "timeout": "60s"
+  },
+  {
+    "name": "SC13 Vermutung nicht weitergegeben",
+    "datei": "internal/scroll/scroll.go",
+    "paket": "./internal/scroll",
+    "alt": "\t\tsch, err := z.Haenge(bild, erwartet)",
+    "neu": "\t\tsch, err := z.Haenge(bild, 0*erwartet)"
+  }
+]
