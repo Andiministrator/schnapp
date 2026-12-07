@@ -33,6 +33,7 @@ BuildRequires:  pkgconfig(egl)
 BuildRequires:  pkgconfig(xkbcommon)
 BuildRequires:  desktop-file-utils
 
+Requires:       hicolor-icon-theme
 Recommends:     tesseract
 Recommends:     tesseract-langpack-eng
 Recommends:     sound-theme-freedesktop
@@ -70,6 +71,7 @@ sed -n '/^\[Desktop Entry\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|%{_bin
 install -Dm644 brand/logo/svg/schnapp-symbol-dunkel.svg \
   %{buildroot}%{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 install -d %{buildroot}%{_licensedir}/%{name}/schnapp-ocr
+install -pm644 LICENSE %{buildroot}%{_licensedir}/%{name}/LICENSE
 cp -p THIRD-PARTY-LICENSES/* %{buildroot}%{_licensedir}/%{name}/
 cp -p ocr/THIRD-PARTY-LICENSES/* %{buildroot}%{_licensedir}/%{name}/schnapp-ocr/
 
@@ -79,7 +81,6 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 ./schnapp-ocr --version | grep -qF %{version}
 
 %files
-%license LICENSE
 %{_licensedir}/%{name}/
 %{_bindir}/schnapp
 %{_bindir}/schnapp-ocr

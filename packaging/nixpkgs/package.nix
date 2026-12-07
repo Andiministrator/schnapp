@@ -111,7 +111,24 @@ buildGoModule (finalAttrs: {
     description = "Screenshot and annotation tool for KDE Plasma on Wayland";
     homepage = "https://github.com/Andiministrator/schnapp";
     changelog = "https://github.com/Andiministrator/schnapp/releases/tag/v${finalAttrs.version}";
-    license = lib.licenses.gpl3Plus;
+    # schnapp-ocr (installed alongside) embeds tesseract, leptonica and the emscripten runtime as prebuilt WebAssembly
+    # from a Go module; the other licences come from the compiled-in Go modules (upstream THIRD-PARTY-LICENSES).
+    license = with lib.licenses; [
+      gpl3Plus
+      asl20
+      bsd2
+      bsd3
+      mit
+      ijg
+      libpng2
+      zlib
+      ncsa
+      unlicense
+    ];
+    sourceProvenance = with lib.sourceTypes; [
+      fromSource
+      binaryBytecode
+    ];
     maintainers = with lib.maintainers; [ andiministrator ];
     # Upstream builds and tests on x86_64 only.
     platforms = [ "x86_64-linux" ];

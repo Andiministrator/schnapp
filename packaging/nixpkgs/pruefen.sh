@@ -9,7 +9,7 @@
 #
 #   packaging/nixpkgs/pruefen.sh [NIXPKGS-COMMIT]
 #
-# Arbeitsordner: tmp/nixpkgs/ im Repo (Tarball und Protokoll bleiben liegen; der Container arbeitet in seinem eigenen
+# Arbeitsordner: tmp/nixpkgs/ im Repo (Tarball und Bauprotokoll bau.log bleiben liegen; der Container arbeitet in seinem eigenen
 # Dateisystem). package.nix und maintainer.nix gehen nach nixpkgs und stehen dort unter MIT (nixpkgs/COPYING).
 set -euo pipefail
 
@@ -38,6 +38,7 @@ echo "nixpkgs $commit"
 docker run --rm \
 	-v "$hier:/paket:ro" \
 	-v "$tarball:/nixpkgs.tar.gz:ro" \
+	-v "$arbeit:/aus" \
 	nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 \
 	sh -c '
 set -eu
@@ -61,7 +62,7 @@ grep -q "^  $schluessel = {" maintainers/maintainer-list.nix
 nixfmt="$(nix-build --no-out-link -A nixfmt)/bin/nixfmt"
 "$nixfmt" --check pkgs/by-name/sc/schnapp/package.nix maintainers/maintainer-list.nix
 
-nix-build -A schnapp -o /ergebnis > bau.log 2>&1 || { tail -n 40 bau.log; exit 1; }
+nix-build -A schnapp -o /ergebnis > /aus/bau.log 2>&1 || { tail -n 40 /aus/bau.log; exit 1; }
 r=/ergebnis
 "$r/bin/schnapp" --version
 "$r/bin/schnapp-ocr" --version

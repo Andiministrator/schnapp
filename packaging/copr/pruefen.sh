@@ -43,6 +43,7 @@ if [ "$(. /etc/os-release; echo $ID)" = fedora ]; then
 	dnf -y -q install rpmlint >/dev/null
 	rpmlint /srpm/'"$srpm"' /aus/x86_64/schnapp-[0-9]*.rpm > /aus/rpmlint.log 2>&1 || true
 	tail -n 1 /aus/rpmlint.log
+	grep -q " 0 errors" /aus/rpmlint.log || { echo "rpmlint meldet Fehler" >&2; exit 1; }
 fi
 '
 	echo "== $ziel: Installation"

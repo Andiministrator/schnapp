@@ -99,3 +99,17 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
    empfiehlt einen `Assisted-by:`-Trailer bzw. einen Vorspann; die Spec trägt einen Satz im Kopf.
 5. **Andi** legt Konto, Projekt und Paket an und stößt je Tag den Bau an (`docs/betrieb.md`, Abschnitt „COPR“); keine
    Auto-Rebuilds per Webhook, weil jeder Push sonst dieselbe Version neu baute.
+
+## Nachtrag 4 (07.12.2026, Sitzungs-QA, Kritik A): Nachschärfungen
+
+1. **nixpkgs:** `uebertragen.sh` stellt im Fork die noreply-Identität ein und verweigert `master` (K-A1, K-A11);
+   `meta.license` nennt alle Lizenzen der eingebauten Teile, `meta.sourceProvenance` das vorgebaute WebAssembly von
+   schnapp-ocr (K-A9). Für das offizielle Debian- und Fedora-Paket ab v1.0 ist das WebAssembly ein Hindernis (dort
+   sind vorgebaute Binärteile verboten): schnapp-ocr entfällt dort oder entsteht aus Quellen.
+2. **COPR:** „make srpm“ läuft im Chroot der Fedora-Fassung des Builders, der Vendor-Schritt darf deshalb die
+   Go-Werkzeugkette nachladen (`GOTOOLCHAIN=auto`; geprüft unter Fedora 44 mit Go 1.26), der Bau bleibt bei
+   `GOTOOLCHAIN=local` (K-A2). `srpm.sh` prüft den Tarball gegen die Prüfsumme des PKGBUILD (K-A3), `pruefen.sh`
+   scheitert an rpmlint-Fehlern (K-A4), die Spec listet die Lizenzen einmal und verlangt `hicolor-icon-theme` (K-A10).
+   EPEL ist nur über CentOS Stream geprüft (K-A5, `docs/betrieb.md`).
+3. **AUR:** Module lädt `prepare()` (Go-Richtlinie von Arch), `build()` nimmt sie aus dem Cache (K-A12).
+

@@ -112,22 +112,26 @@ Modell an jedem Commit, `Co-authored-by` genügt nicht; die Offenlegung im PR-Te
 
 **Einmalig (Maintainer):**
 
-1. `package.nix` lesen, bis jede Zeile verständlich ist; Fragen an Claude vorher, nicht im PR.
+1. `package.nix` lesen, bis jede Zeile verständlich ist; Fragen an Claude vorher, nicht im PR. Die englischen
+   Kommentare darin stammen von Claude — beim Lesen in eigene Worte fassen oder streichen (Kritik K-A8).
 2. nixpkgs auf GitHub forken, flach klonen: `git clone --depth 1 git@github.com:Andiministrator/nixpkgs.git ~/nixpkgs`
    (bzw. über den SSH-Alias `github`), Zweig anlegen: `git -C ~/nixpkgs switch -c schnapp-init`.
-3. `packaging/nixpkgs/uebertragen.sh ~/nixpkgs` — legt das Paket nach `pkgs/by-name/sc/schnapp/` und trägt den
-   Maintainer alphabetisch ein.
+3. `packaging/nixpkgs/uebertragen.sh ~/nixpkgs` — legt das Paket nach `pkgs/by-name/sc/schnapp/`, trägt den
+   Maintainer alphabetisch ein und stellt die Git-Identität des Forks auf die noreply-Adresse (sonst stünde die globale,
+   womöglich private Adresse dauerhaft in nixpkgs). Auf `master` des Forks verweigert es die Arbeit.
 4. Zwei Commits, in dieser Reihenfolge (Rumpf leer oder selbst geschrieben):
    - `git -C ~/nixpkgs commit maintainers/maintainer-list.nix` mit Betreff `maintainers: add andiministrator`
    - `git -C ~/nixpkgs add pkgs/by-name/sc/schnapp && git -C ~/nixpkgs commit` mit Betreff `schnapp: init at 0.10.0`
 
    jeweils mit der Zeile `Assisted-by: Claude Code (Claude Opus 5.5)` am Ende.
 5. Pushen und den PR gegen `master` öffnen; Titel wie der Paket-Commit, Text und Vorlage-Haken selbst. Antworten auf
-   Reviews ebenfalls selbst.
+   Reviews ebenfalls selbst. Stützt sich die Prüfung auf `packaging/nixpkgs/pruefen.sh`, gehört dieses Skript in die
+   Offenlegung (die Policy verlangt, dass auch das Prüfwerkzeug genannt wird).
 
 **Nach jedem Tag:** Der Update-Bot von nixpkgs (r-ryantm) schlägt neue Versionen meist selbst vor (`updateScript`);
 Andi bestätigt als Maintainer im PR. `packaging/nixpkgs/package.nix` zieht Claude trotzdem mit nach (Version, Quell-Hash
-aus der Meldung „got:“ von `pruefen.sh`, `TestPaketstand` hält ihn gleich dem PKGBUILD).
+aus der Meldung „got:“ von `pruefen.sh`, ebenso die beiden `vendorHash` nach einem Modul-Update; `TestPaketstand`
+hält die Version gleich dem PKGBUILD).
 
 ## COPR (Fedora und EPEL, ADR-0075 Nachtrag 3)
 
@@ -140,7 +144,9 @@ selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefi
 1. Fedora-Konto anlegen (https://accounts.fedoraproject.org), damit auf https://copr.fedorainfracloud.org anmelden.
 2. „New Project“: Name `schnapp`; Chroots `fedora-45-x86_64`, `fedora-rawhide-x86_64`, `epel-9-x86_64`,
    `epel-10-x86_64` (Fedora 44 hat nur Go 1.26, Schnapp braucht 1.27.4); Beschreibung und Installationshinweis selbst
-   schreiben (`dnf copr enable andiministrator/schnapp`, dann `dnf install schnapp`).
+   schreiben (`dnf copr enable <Kontoname>/schnapp`, dann `dnf install schnapp`). Scheitert `epel-9` oder `epel-10`
+   daran, dass RHEL noch kein Go 1.27.4 hat (geprüft ist nur CentOS Stream), das Chroot abwählen oder
+   `centos-stream-9-x86_64` nehmen; das Ergebnis des ersten Baus in ADR-0075 Nachtrag 3 nachtragen.
 3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
    Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
    „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).

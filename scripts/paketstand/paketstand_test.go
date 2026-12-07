@@ -98,9 +98,15 @@ func TestPaketstand(t *testing.T) {
 	if v := einmal(t, spec, "schnapp.spec Version", regexp.MustCompile(`(?m)^Version:\s+(\S+)$`)); v != pkgver {
 		t.Errorf("packaging/copr/schnapp.spec Version %q, PKGBUILD pkgver %q", v, pkgver)
 	}
+	// Die Go-Mindestversion der Spec folgt go.mod (sonst bricht der COPR-Bau nach einem Heben, Kritik K-A7).
+	goMod := einmal(t, lies(t, "go.mod"), "go.mod go", regexp.MustCompile(`(?m)^go (\S+)$`))
+	if v := einmal(t, spec, "schnapp.spec golang", regexp.MustCompile(`(?m)^BuildRequires:\s+golang >= (\S+)$`)); v != goMod {
+		t.Errorf("schnapp.spec verlangt golang >= %s, go.mod sagt %s", v, goMod)
+	}
+	release := einmal(t, spec, "schnapp.spec Release", regexp.MustCompile(`(?m)^Release:\s+(\d+)%\{\?dist\}$`))
 	if i := strings.Index(spec, "\n%changelog\n"); i < 0 {
 		t.Errorf("schnapp.spec ohne %%changelog")
-	} else if kopf, _, _ := strings.Cut(spec[i+len("\n%changelog\n"):], "\n"); !strings.Contains(kopf, " - "+pkgver+"-") {
+	} else if kopf, _, _ := strings.Cut(spec[i+len("\n%changelog\n"):], "\n"); !strings.HasSuffix(kopf, " - "+pkgver+"-"+release) {
 		t.Errorf("schnapp.spec: jüngster %%changelog-Eintrag %q nennt nicht %s", kopf, pkgver)
 	}
 

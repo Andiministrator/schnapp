@@ -57,7 +57,7 @@ Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel
 `packaging/aur/pruefen.sh`, `packaging/nixpkgs/pruefen.sh` und `packaging/copr/pruefen.sh`
 (ADR-0071 Punkt 5); danach überträgt Andi die Dateien ins AUR (`packaging/aur/uebertragen.sh <AUR-Klon>`, dann eigener Commit und Push; `docs/betrieb.md` Abschnitt „AUR“) und stößt den COPR-Bau zum
 Tag an (Paket „Rebuild“, `docs/betrieb.md` Abschnitt „COPR“; ADR-0075 Nachtrag 3). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
-nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` untereinander stimmig. Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
+nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD, `.SRCINFO`, `package.nix` und die COPR-Spec untereinander stimmig (nach einem Modul-Update auch die `vendorHash` in `package.nix` heben, Meldung „got:“ von `packaging/nixpkgs/pruefen.sh`). Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
 `packaging/appimage/bauen.sh && packaging/appimage/pruefen.sh` (ADR-0072).
 Release (ADR-0074): Im Freigabe-Commit liegen die Notizen `docs/releases/vX.Y.Z.md` (englisch, erste Zeile ist der
 Einleitungssatz, Andi liest sie vor dem Tag), und die Abschnitte zu Paketen und AppImage in `README.md`/`README.de.md`
