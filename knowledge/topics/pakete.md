@@ -59,19 +59,30 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   `schnapp-ocr` im RPM dynamisch; Go braucht `-B gobuildid -compressdwarf=false` für debuginfo. Auf CentOS Stream
   braucht der Bau CRB. `desktopfile-without-binary` ist eine Fehlmeldung von rpmlint wegen des gequoteten `Exec=`.
 
-## Distributionen mit eigener grafischer Paketverwaltung (07.12.2026, Frage Andi zu Octopi)
+## Distributionen mit eigener grafischer Paketverwaltung (07.12.2026, Frage Andi zu Octopi; nachbelegt 08.12.)
 
-- **CachyOS (Octopi, pacman):** zeigt nur Pakete aus den eingetragenen Quellen (`core`, `extra`, `cachyos*`), das AUR nur
-  über einen Helfer. In die `cachyos`-Quellen kommt ein Paket per Wunsch im Tracker `github.com/CachyOS/distribution`
-  oder im Forum (Feedback → Repository), das PKGBUILD per PR an `CachyOS/CachyOS-PKGBUILDS`; Aufnahme liegt beim Team.
-  Kommt ein Paket nach Arch `[extra]`, hat es CachyOS ohnehin (spiegelt Arch).
-- **Arch `[extra]`:** nicht beantragbar; ein Package Maintainer übernimmt ein beliebtes, gut gepacktes AUR-Paket (Stimmen
-  zählen). Der Weg dahin führt also über das AUR (Karte #512).
-- **Manjaro (Pamac):** übernimmt Arch `[extra]` zeitversetzt; Pamac kann AUR und Flatpak (Flathub) anzeigen, wenn
-  eingeschaltet.
-- **Linux Mint (Anwendungsverwaltung):** deb aus Ubuntu/Mint plus Flathub; seit Mint 22 nur **verifizierte** Flatpaks
-  sichtbar. Für Mint führt der Weg über Flathub mit Verifizierung (ID `io.github.andiministrator.schnapp`, Nachweis über
-  das GitHub-Konto) oder langfristig über Debian → Ubuntu (ab v1.0).
+Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nur aus Suchergebnissen (Kritik 08.12. K-4).
+
+- **CachyOS:** Seit 26.04 ist **Shelly** die grafische Paketverwaltung, nicht mehr Octopi (CachyOS-Changelog 26.04,
+  Suchtreffer); Shelly verwaltet auch AUR, Flatpak und AppImage (Suchtreffer). `paru` ist seit 26.06 nicht mehr
+  vorinstalliert (Changelog, Suchtreffer). Octopi auf älteren Installationen zeigt nur die eingetragenen Quellen,
+  das AUR nur mit Helfer. Ein Paketwunsch für die `cachyos`-Quellen geht über den Tracker
+  `github.com/CachyOS/distribution` oder das Forum (Feedback → Repository) (Suchtreffer: Wiki-Seite
+  `support/submitting_package_requests`); ein PKGBUILD per Fork und PR an `CachyOS/CachyOS-PKGBUILDS` nach den Arch
+  Packaging Guidelines (**belegt**, README gelesen). Folgerung: Auf aktuellem CachyOS reichen AUR (Karte #512) oder
+  Flathub, damit Schnapp in der grafischen Verwaltung erscheint.
+- **Arch `[extra]`:** ein Package Maintainer übernimmt ein AUR-Paket; die Leitlinien nennen als Richtwert 1 % in
+  pkgstats oder 10 Stimmen im AUR (Suchtreffer zu den Package Maintainer guidelines; das ArchWiki war gesperrt).
+  Ein eigener Antrag ist nicht vorgesehen (Vermutung, keine Quelle).
+- **Manjaro (Pamac):** Pamac zeigt AUR und Flatpak nach dem Einschalten unter Einstellungen → Drittanbieter; Flatpak
+  braucht `libpamac-flatpak-plugin` (Manjaro-Wiki und -Forum, Suchtreffer). Dass Manjaro Arch `[extra]` zeitversetzt
+  übernimmt, ist **unbelegt** (Allgemeinwissen).
+- **Linux Mint (Anwendungsverwaltung):** deb aus Ubuntu/Mint plus Flathub; seit Mint 22 zeigt sie **in der
+  Voreinstellung** nur verifizierte Flatpaks, abschaltbar (omgubuntu, itsfoss, linuxiac 2024, Suchtreffer; spätere
+  Mint-Fassungen ungeprüft). Für Mint also Flathub mit Verifizierung; wie die Verifizierung für `io.github.*` läuft,
+  ist noch zu lesen. Die App-ID ist nicht festgelegt: ADR-0013 und `docs/flatpak-hinweise.md` schlagen
+  `io.github.andiministrator.Schnapp` vor, ein lokaler Testbau vom 07.12. lief als `io.github.andiministrator.schnapp`.
+  Ein deb über Debian → Ubuntu erst ab v1.0 (Karte Debian).
 
 ## Paketnamen (geprüft 06.12.2026)
 

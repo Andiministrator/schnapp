@@ -47,7 +47,8 @@ func neueAufnahmeArgumente(sek int) []string {
 }
 
 // neueLangeSeiteArgumente liefert die Argumente für „Scrolling capture“ im Menü Datei (ADR-0046 Nachtrag 5): wie Strg+N,
-// dazu --scroll; ohne Verzögerung, denn nach einem Countdown ist der Zeiger unbekannt (ADR-0073 Nachtrag 8).
+// dazu --scroll; ohne eigene Verzögerungsstufen — [capture] delay gilt wie bei der Desktop-Aktion (dann mit dem Hinweis,
+// den Zeiger während des Countdowns auf die Seite zu legen, ADR-0073 Nachtrag 8).
 func neueLangeSeiteArgumente() []string { return []string{NeueAufnahmeArgument, "--scroll"} }
 
 // neueAufnahmeStart startet programm abgelöst mit args und holt es nach dem Ende ab (kein Zombie); Naht für Tests.

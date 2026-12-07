@@ -56,7 +56,7 @@ Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtr
 
 ## Bandfehler-Schutz und Zeigerband (Karte #522, 07.12.2026)
 
-- Prüfstand `tmp/s17/p522/`: `alt/` HEAD, `neu/` über `neu_sync.sh` (mit Protokoll-Haken), `eigen/` (Generator aus
+- Prüfstand `tmp/s17/p522/` (lokal; am 08.12. gelöscht, Nachfolger `tmp/s17/p523/stand/`): `alt/` HEAD, `neu/` über `neu_sync.sh` (mit Protokoll-Haken), `eigen/` (Generator aus
   `zufallsprobe_test.go`, Zufallsquelle je Fall `PCG(saat, nr*7919+3)` — dieselbe wie in `TestBandregelnZufallsfaelle`),
   `gen/` (Verify #520), `folge/`; dazu der Gegen-Generator des Verify #522 in `tmp/s17/verify-522/stand/gegen/`.
 - **Drei Generatoren, nicht zwei.** Mit zwei Generatoren war die Regel „nur fehlerfreien Besten schützen“ ohne
@@ -79,7 +79,7 @@ Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtr
 - **„Fehlerfrei“ ist eine Mehrheitsaussage.** Ein Rollbalken weicht beim wahren Versatz in jeder Zeile ab; kommt eine
   schmale wechselnde Stelle dazu, kippt die Zeile, während ein im Raster verschobener falscher Versatz passt
   (F-1633). Generatoren brauchen deshalb Wiederholseiten mit Rollbalken plus wechselnde Teilbreiten-Stellen.
-- Prüfstand `tmp/s17/p523/stand/` (`sync.sh`: alt = HEAD, neu = Arbeitsfassung; `bin/vp`, `bin/vf`, `bin/folge`;
+- Prüfstand (lokal unter `tmp/`, nicht im Repo; Karte #526 macht ihn bei Bedarf zum Werkzeug) `tmp/s17/p523/stand/` (`sync.sh`: alt = HEAD, neu = Arbeitsfassung; `bin/vp`, `bin/vf`, `bin/folge`;
   Varianten in die Slots `qa/`, `quo/` legen und `-a neu -b qa` vergleichen); Verify-Generator in
   `tmp/s17/verify-523/` (`szene/`, `paar/`, `folge/`, `suche/`).
 

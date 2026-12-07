@@ -99,7 +99,8 @@ const (
 	aktNeueAufnahme3
 	aktNeueAufnahme5
 	aktNeueAufnahme10
-	// „Scrolling capture“ (Strg+Umschalt+N, ADR-0046 Nachtrag 5): wie aktNeueAufnahme mit --scroll, ohne Verzögerung.
+	// „Scrolling capture“ (Strg+Umschalt+N, ADR-0046 Nachtrag 5): wie aktNeueAufnahme mit --scroll, ohne eigene
+	// Verzögerungsstufen ([capture] delay gilt).
 	aktNeueLangeSeite
 	// „Include mouse pointer“ (ADR-0043 Nachtrag 1): Schalter für [capture] cursor, ohne Kürzel.
 	aktMauszeiger

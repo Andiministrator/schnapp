@@ -325,8 +325,10 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) (ok bool, ab int) {
 // Alles gilt nur gegen den jeweils laufenden Besten; der Vergleich ist nicht transitiv und hängt von der Reihenfolge
 // d = 1… ab (Verify W-2, F-1623).
 //
-// Die Regel „fehlerfrei vor Fehlzeilen“ ersetzt den Schutz aus Karte #522 (nur Leerraum mit Fehlzeilen gegen einen
-// fehlerfreien Besten, F-1626). Probe Karte #523 gegen die Fassung davor (je 3 × 20 000 Paare im eigenen, fremden und
+// Die Regel „fehlerfrei vor Fehlzeilen“ geht dem Schutz aus Karte #522 vor (nur Leerraum mit Fehlzeilen gegen einen
+// fehlerfreien Besten, F-1626), der für Fehlzeilen nur unter dem Zeiger bleibt. Sie ist einseitig: Beim laufenden
+// Besten zählt jede Fehlzeile, auch unter dem Zeiger (er ist nur geschützt, wenn er ganz fehlerfrei ist); beim
+// Kandidaten zählen nur die außerhalb. Probe Karte #523 gegen die Fassung davor (je 3 × 20 000 Paare im eigenen, fremden und
 // Gegen-Generator, dazu je 3 × 3000 Folgen im Gegen- und 3 × 3000 im fremden Generator): eigener 19 Gewinne/0
 // Rückschritte, fremder 444/6, Gegen-Generator 91/4, Folgen 177/0. Die Rückschritte sind vor allem kleine Bereiche
 // mit einem Hover über das Zeigerband hinaus (F-1625), die Gewinne meist letzte Schritte mit zu großer Vermutung. Nur
@@ -396,8 +398,8 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 				// Bandfehler gewinnt ein Versatz aus Leerraum mit Fehlzeilen aber nicht gegen einen fehlerfreien laufenden
 				// Besten (F-1626). Der Fall davor (F-1632) deckt Fehlzeilen außerhalb des Zeigerbands; dieser Schutz
 				// bleibt für Leerraum, dessen Fehlzeilen alle unter dem Zeiger liegen (Verify #523 V-1). Ein Versatz mit
-				// Inhalt gewinnt weiter über die Bänder (Liste mit hervorgehobenem Eintrag, Verify #522 V-1); fällt er
-				// hier durch, entscheiden Leerraum, Vermutung und Wertung.
+				// Inhalt gewinnt weiter über die Bänder (Liste mit hervorgehobenem Eintrag, Verify #522 V-1). Fällt der
+				// Leerraum-Versatz hier durch, entscheiden Leerraum, Vermutung und Wertung.
 				if mb > 0 {
 					continue
 				}

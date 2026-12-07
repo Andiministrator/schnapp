@@ -5,7 +5,9 @@
 #     „Mauszeiger aufnehmen“.
 #  02 Strg+Umschalt+N: Das Fenster minimiert sich (im virtuellen KWin bleibt es oft stehen) und die Fußzeile sagt
 #     „Neue Aufnahme startet …“. Ein zweiter Schnapp-Prozess startet mit --scroll; ohne Portal rollt der Nutzer selbst
-#     (Hinweis im Overlay). Er wird mit der Probe beendet.
+#     (Hinweis im Overlay). Belegt mit SCHNAPP_DEBUG=1 (08.12.2026): in der Ausgabe „Neue Aufnahme: … geschlossen“, der
+#     Hinweis „… selbst rollen …“ und „Scroll-Aufnahme: Ende … nach 0 Schritten“ — das Kind endet von selbst (niemand
+#     rollt), nach der Probe zählt `pgrep -x -c schnapp` 0.
 warte 800
 taste F10
 warte 300

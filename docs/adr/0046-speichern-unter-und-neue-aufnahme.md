@@ -193,11 +193,18 @@ Scroll-Aufnahme (Karte #519) wollte Andi sie auch aus dem Editor starten, nicht 
    Bibliothek.
 2. **Kürzel Strg+Umschalt+N**, als Gegenstück zu Strg+N (war frei). Wie „Export for web…“ steht es im Menü, nicht in
    der Übersicht F1: eine Zeile mehr rollte sie im Startfenster (F-705).
-3. **Keine Verzögerungs-Varianten:** Nach einem Countdown ist der Zeiger unbekannt und das Rollen über das Portal
-   fragt neu an oder fällt aufs Selbstrollen zurück (ADR-0073 Nachtrag 8). Wer warten will, nimmt `--scroll --delay`.
+3. **Keine eigenen Verzögerungsstufen:** Nach einem Countdown ist der Zeiger unbekannt; Schnapp rollt dann ohne
+   Zeigerband und bittet im Overlay, den Zeiger während des Countdowns auf die Seite zu legen (ADR-0073 Nachtrag 8
+   Punkt 2). Eine eingestellte Verzögerung (`[capture] delay`) gilt trotzdem, wie bei der Desktop-Aktion und bei Strg+N;
+   wer nur einmal warten will, nimmt `--scroll --delay`. *Berichtigt nach der Kritik 08.12. (K-2): Die erste Fassung
+   sagte „ohne Verzögerung“ und behauptete, das Portal frage nach einem Countdown neu an — beides stimmte nicht; die
+   Sitzung startet einmal vor der Bereichswahl und bleibt über den Countdown offen. Ob sie einen langen Countdown
+   übersteht, ist nur mit dem echten Portal prüfbar.*
 4. **Allowlist in `cmd/schnapp`:** `neueAufnahmeArgs` nimmt nach dem internen Argument genau ein `--delay=…` oder genau
    `--scroll` an; jede andere Liste bleibt unverändert und durchläuft die gewöhnliche Prüfung ohne das Schließen der
    geerbten Deskriptoren.
 5. **Prüfung:** `TestNeueAufnahmeArgs`, `TestNeueAufnahmeMitVerzoegerung` (Argumente und Grau),
    `TestMenueDateiReihenfolge`, Kürzeltabelle in `kuerzel_test.go`, Bibliotheksfreigabe in `bibliothek_test.go`;
-   Mutanten NA20 bis NA25 in `scripts/mutanten/speichern-unter.json`.
+   Mutanten NA20 bis NA25 in `scripts/mutanten/speichern-unter.json`. *Nach der Kritik 08.12. (K-1):* Die Pause nach
+   dem Minimieren kommt auch bei `--scroll` vor dem Weg zum Rollen und dem Overlay (`TestScrollPauseVorDemRollen` in
+   `cmd/schnapp/scroll_lauf_test.go`, Mutant NA26).

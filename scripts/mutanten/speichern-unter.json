@@ -392,5 +392,12 @@
     "paket": "./internal/ui",
     "alt": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: neueAufnahmeGrau() == \"\",",
     "neu": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: true,"
+  },
+  {
+    "name": "NA26 keine Pause bei --scroll aus dem Editor (ADR-0046 Nachtrag 5, Kritik 08.12. K-1)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif !vorher && an.nachMinimieren != nil {",
+    "neu": "\tif !vorher && an.nachMinimieren != nil && t.Modus != ModusScroll {"
   }
 ]

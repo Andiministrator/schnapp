@@ -385,6 +385,29 @@ func TestScrollSitzungVorDerBereichswahl(t *testing.T) {
 	}
 }
 
+// ADR-0046 Nachtrag 5, Kritik 08.12. K-1: Aus dem Editor (Datei → „Scrolling capture“) wartet die Scroll-Aufnahme erst
+// die Pause nach dem Minimieren ab, dann holt sie den Weg zum Rollen (Freigabedialog), dann das Overlay — sonst stünde
+// das halb ausgeblendete Editorfenster im ersten Bild oder unter dem Dialog.
+func TestScrollPauseVorDemRollen(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	var folge []string
+	rollen, overlay := l.an.rollen, l.an.overlay
+	l.an.nachMinimieren = func() { folge = append(folge, "pause") }
+	l.an.rollen = func(ctx context.Context, w io.Writer) (scrollRoller, error) {
+		folge = append(folge, "rollen")
+		return rollen(ctx, w)
+	}
+	warteNachDialog = func() { folge = append(folge, "warten") }
+	l.an.overlay = func(b []ui.MonitorBild, m selection.Modus, bei func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
+		folge = append(folge, "overlay")
+		return overlay(b, m, bei)
+	}
+	if code, _, fehler := l.fuehre(); code != exitOK || strings.Join(folge, ",") != "pause,rollen,warten,overlay" {
+		t.Fatalf("Code %d, fehler %q, Folge %v", code, fehler, folge)
+	}
+}
+
 // F-1619: Rollt nichts (der Zeiger stand nicht über dem Inhalt, oder die Seite ist zu Ende), sagt Schnapp es; das eine
 // Bild wird abgelegt. (Rollt der Nutzer selbst, endet LaufeSelbst nie mit Seitenende; dort gilt Nachtrag 6 Punkt 5.)
 func TestScrollHinweisNichtsGerollt(t *testing.T) {

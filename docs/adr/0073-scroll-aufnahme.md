@@ -257,7 +257,7 @@ hervorgehobene Listeneinträge, Folgen aus mehreren Schritten). Die Zahlen gelte
    Vergleich über eine Fehlquote mit 5 Prozentpunkten Spielraum (dort 2 statt 10 Gewinne je 5 × 20 000), über absolute
    Fehlzeilen oder nur außerhalb des Zeigerbands (Rückschritte beim Hover, der über das Band ragt), Schutz in beiden
    Richtungen (ohne Wirkung). Grenze: Liegt die Vermutung über dem wahren Versatz und trägt die kurze Überlappung Inhalt, gewinnt der
-   kurze weiter über die Vermutung, wie vorher (Verify #522 V-2, F-1632).
+   kurze weiter über die Vermutung, wie vorher (Verify #522 V-2, F-1632). *Seit Nachtrag 9 behoben.*
 2. **Zeigerband (F-1625):** bleibt bei jedem Lauf mit bekanntem Zeiger. Die Zeilen nur in einem zweiten Durchgang
    auszublenden (wenn ohne sie kein Versatz passt), verlor in Folgen 67 Fälle und gewann 40 je 6000, im Generator des
    Autors 205 gegen 8 je 40 000; nur der Generator des Verify #520 gewann (140 gegen 104). Die Widerlegungsbedingung
@@ -295,8 +295,9 @@ die Regel gebaute Familie). Die Zahlen gelten nur für diese Generatoren.
 
 1. **Regel (F-1632):** Unter gleich guten Versätzen (Toleranz nach Nachtrag 3) verliert ein Versatz mit Fehlzeilen
    außerhalb des Zeigerbands gegen einen fehlerfreien laufenden Besten — vor Bandfehlern, Leerraum, Vermutung und
-   Wertung, ob er Inhalt trägt oder nicht. Fehlzeilen unter dem Zeiger zählen dafür nicht (dort weicht auch der wahre
-   ab, hervorgehobener Eintrag). Der Schutz aus Nachtrag 7 Punkt 1 bleibt daneben: Leerraum, dessen Fehlzeilen alle
+   Wertung, ob er Inhalt trägt oder nicht. Beim Kandidaten zählen Fehlzeilen unter dem Zeiger dafür nicht (dort weicht
+   auch der wahre ab, hervorgehobener Eintrag); der Beste ist nur geschützt, wenn er ganz fehlerfrei ist, auch unter
+   dem Zeiger. Der Schutz aus Nachtrag 7 Punkt 1 bleibt daneben: Leerraum, dessen Fehlzeilen alle
    unter dem Zeiger liegen (Verify #523 V-1, Test `TestLeisteLeerraumFehlzeilenUnterZeiger`).
 2. **Probe gegen die Fassung davor:** je 3 × 20 000 Paare — Autor 19 Gewinne/0 Rückschritte, Verify #520 444/6,
    Gegen-Generator #522 91/4; Folgen 3 × 3000 je Generator: 177/0; Verify #523: Paare allgemein 299/7 (Lage
