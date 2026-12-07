@@ -4,7 +4,7 @@
 # (sha256sum des Tarballs von …/archive/refs/tags/v<pkgver>.tar.gz), pkgrel auf 1; Prüfung: packaging/aur/pruefen.sh.
 # Maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
 pkgname=schnapp
-pkgver=0.9.0
+pkgver=0.10.0
 pkgrel=1
 pkgdesc='Screenshot and annotation tool for KDE Plasma (Wayland)'
 arch=('x86_64')
@@ -20,7 +20,7 @@ optdepends=(
   'libcanberra: play the shutter sound'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('5922823fcfb68ee37f8af44c9f8a016c2a0d505c950f8e7a7ae316db7f1eeb63')
+sha256sums=('ac8e1748cc01f4ae79e0b09f653e5f92387ccf22df39aaae66cc3eabcff4149b')
 
 build() {
   cd "$pkgname-$pkgver"
