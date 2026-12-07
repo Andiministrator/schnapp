@@ -118,15 +118,15 @@ The shutter sound needs a sound player (`canberra-gtk-play`, `pw-play` or `papla
 
 ### Debian, Ubuntu, Fedora and Arch (openSUSE untested)
 
-Packages for these distributions are not published yet. You can build them yourself (needs Go, git and docker only for
-the checks): `packaging/bauen.sh` writes a `.deb`, an `.rpm` and an Arch package to `tmp/pakete/`, then install it
+Each release carries a `.deb`, an `.rpm` and an Arch package on the [release page](https://github.com/Andiministrator/schnapp/releases). You can also build them
+yourself (needs Go, git and docker only for the checks): `packaging/bauen.sh` writes a `.deb`, an `.rpm` and an Arch package to `tmp/pakete/`, then install it
 with `apt install ./schnapp_….deb`, `dnf install ./schnapp-….rpm` or `pacman -U schnapp-….pkg.tar.zst`. Arch users
 can also build `packaging/aur/PKGBUILD` with `makepkg -si`.
 
 ### AppImage
 
-For other distributions there is an AppImage (x86_64, glibc 2.34 or newer, Wayland desktop): `packaging/appimage/bauen.sh`
-builds it in a container (docker) into `tmp/appimage/`. It brings no libraries of its own; Wayland, EGL and xkbcommon
+For other distributions there is an AppImage (x86_64, glibc 2.34 or newer, Wayland desktop) on the
+[release page](https://github.com/Andiministrator/schnapp/releases); `packaging/appimage/bauen.sh` builds it in a container (docker) into `tmp/appimage/`. It brings no libraries of its own; Wayland, EGL and xkbcommon
 come from the system. Under KDE Plasma 6.7 and older the AppImage cannot take screenshots (KWin binds the permission to
 the path of an installed program); use a package or `install.sh` there.
 
@@ -189,7 +189,9 @@ are written in German.
 
 ## Status
 
-Version 0.9.0, for KDE Plasma only. It added delayed capture with a visible countdown, a shutter sound, an eyedropper
+Version 0.10.0, for KDE Plasma only. It is the first release with packages: deb, rpm, Arch and an AppImage on the
+[release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. A delayed capture of an area now keeps the rest of the monitor
+dimmed while it counts down. Version 0.9.0 before it added delayed capture with a visible countdown, a shutter sound, an eyedropper
 for the whole screen, the image size and margin dialogs, the print and export previews, GIF, WebP and PNG with a
 palette, and *Export for web*. Version 0.8.0 before it brought ellipses, polygons, freehand lines, the highlighter,
 arrow heads and line styles, stamps and spotlights; rotating, grouping, aligning, drop shadows and outlines; the area
@@ -197,7 +199,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Flatpak, and publishing the deb, rpm, Arch and AppImage builds (the flake for NixOS and the builds exist, see Install).
+- Packages: Flatpak; Schnapp in nixpkgs and the AUR.
 - Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
   labwc), COSMIC.
 - A stamp collection with search and your own stamps.

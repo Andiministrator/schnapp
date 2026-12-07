@@ -8,7 +8,7 @@ ADRs und Findings dazugehören, welche Tests, Mutanten und Sichtproben es gibt.
 mit Read und `offset` den einen Absatz. **Pflegen:** wer eine Funktion baut oder ändert, zieht ihren Eintrag hier
 nach (früher: „CLAUDE.md §Architektur“).
 
-Produktcode (Stand 06.12.2026, v0.9.0, Sprint 15 abgeschlossen): `capture`, `document`, `fileformat`, `library`, `settings`, `selection`,
+Produktcode (Stand 07.12.2026, v0.10.0, Sprint 16 abgeschlossen): `capture`, `document`, `fileformat`, `library`, `settings`, `selection`,
 `canvas`, `render` stehen mit Tests, dazu Overlay und Editor in `ui` (Tests für Sperre, Menü, Schließen und Tastenfilter ohne Fenster über `input.Router`; Zeichnen selbst ungetestet, Logik liegt in `selection`/`canvas`);
 Schnapp nimmt auf, legt in der Bibliothek ab und öffnet den Editor (Auswählen, Verschieben, Griffe, Zoom, Rückgängig,
 Speichern, Zeichenwerkzeuge Pfeil/Kasten/Text/Schritt-Nummer mit Farbwahl, ADR-0021; Schwärzen/Verpixeln ADR-0022;

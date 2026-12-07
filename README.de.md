@@ -124,15 +124,15 @@ Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play
 
 ### Debian, Ubuntu, Fedora und Arch (openSUSE ungeprüft)
 
-Pakete für diese Distributionen sind noch nicht veröffentlicht. Bauen lassen sie sich selbst (braucht Go, git und nur
-für die Prüfung docker): `packaging/bauen.sh` legt ein `.deb`, ein `.rpm` und ein Arch-Paket nach `tmp/pakete/`,
+Jede Version trägt ein `.deb`, ein `.rpm` und ein Arch-Paket auf der [Release-Seite](https://github.com/Andiministrator/schnapp/releases). Bauen lassen sie sich
+auch selbst (braucht Go, git und nur für die Prüfung docker): `packaging/bauen.sh` legt ein `.deb`, ein `.rpm` und ein Arch-Paket nach `tmp/pakete/`,
 installiert wird mit `apt install ./schnapp_….deb`, `dnf install ./schnapp-….rpm` oder
 `pacman -U schnapp-….pkg.tar.zst`. Unter Arch geht auch `makepkg -si` mit `packaging/aur/PKGBUILD`.
 
 ### AppImage
 
-Für andere Distributionen gibt es ein AppImage (x86_64, glibc ab 2.34, Wayland-Desktop): `packaging/appimage/bauen.sh`
-baut es in einem Container (docker) nach `tmp/appimage/`. Es bringt keine eigenen Bibliotheken mit; Wayland, EGL und
+Für andere Distributionen gibt es ein AppImage (x86_64, glibc ab 2.34, Wayland-Desktop) auf der
+[Release-Seite](https://github.com/Andiministrator/schnapp/releases); `packaging/appimage/bauen.sh` baut es in einem Container (docker) nach `tmp/appimage/`. Es bringt keine eigenen Bibliotheken mit; Wayland, EGL und
 xkbcommon kommen vom System. Unter KDE Plasma 6.7 und älter kann das AppImage nicht aufnehmen (KWin bindet die
 Berechtigung an den Pfad eines installierten Programms); dort ein Paket oder `install.sh` nehmen.
 
@@ -198,7 +198,9 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.9.0, nur für KDE Plasma. Sie brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,
+Version 0.10.0, nur für KDE Plasma. Sie ist die erste Version mit Paketen: deb, rpm, Arch und ein AppImage auf der
+[Release-Seite](https://github.com/Andiministrator/schnapp/releases), dazu ein Nix-Flake für NixOS. Eine verzögerte Aufnahme eines Bereichs lässt den Rest des
+Monitors beim Zählen abgedunkelt. Version 0.9.0 davor brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,
 Pipette für den ganzen Bildschirm, die Dialoge für Bildgröße und Rand, Druck- und Exportvorschau, GIF, WebP und PNG
 mit Palette sowie *Fürs Web exportieren*. Version 0.8.0 davor brachte Ellipsen, Vielecke, Freihand-Linien, den
 Textmarker, Pfeilspitzen und Stricharten, Stempel und Spotlights; Drehen, Gruppieren, Ausrichten, Schlagschatten und
@@ -206,7 +208,7 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Flatpak, dazu deb-, rpm-, Arch-Pakete und AppImage veröffentlichen (Flake für NixOS und die Bauwege gibt es schon, siehe Installation).
+- Pakete: Flatpak; Schnapp in nixpkgs und im AUR.
 - Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
   COSMIC.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.
