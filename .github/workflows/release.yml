@@ -1,8 +1,10 @@
 # Release bei einem v-Tag (ADR-0074): baut deb, rpm, Arch und AppImage, prüft sie in frischen Containern und legt
 # einen ENTWURF der Release mit Pre-release-Kennzeichen an. Veröffentlichen klickt Andi auf der Release-Seite.
 # Schreibrecht (contents: write) hat nur der letzte Job, über den GITHUB_TOKEN des Laufs; kein Token auf einem Rechner.
-# Probelauf (ADR-0074 Nachtrag 1, F-1603): Ein Push nach main, der Paketbau oder diesen Workflow ändert, fährt nur den
-# Job bauen mit der Version aus version.sh — ohne Tag-Prüfungen und ohne Release. So läuft der Workflow vor dem Tag.
+# Probelauf (ADR-0074 Nachträge 1 und 2, F-1603): Ein Push nach main, der etwas ändert, das der Paketbau liest, oder
+# der Start von Hand (workflow_dispatch) fährt nur den Job bauen mit der Version aus version.sh, ohne Tag-Prüfungen
+# und ohne Release; die Pakete liegen einen Tag als Artefakt. Die Tag-Prüfung probt man vor dem Tag mit
+# packaging/freigabe-pruefen.sh in einem Wegwerf-Klon (docs/qa/sprint-abschluss.md).
 name: release
 
 on:
@@ -11,9 +13,22 @@ on:
       - 'v*'
     branches:
       - main
+    # Alles, was Paketbau und Paketprüfung lesen (Verify S16 V-3), dazu die Notizen: so probt auch der Freigabe-Commit.
     paths:
       - 'packaging/**'
       - '.github/workflows/release.yml'
+      - 'docs/releases/**'
+      - 'data/**'
+      - 'brand/logo/svg/**'
+      - 'LICENSE'
+      - 'THIRD-PARTY-LICENSES/**'
+      - 'ocr/THIRD-PARTY-LICENSES/**'
+      - 'go.mod'
+      - 'go.sum'
+      - 'ocr/go.mod'
+      - 'ocr/go.sum'
+      - 'flake.nix'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -43,14 +58,7 @@ jobs:
       # des Tags (F-1602). Im Probelauf entfällt der Schritt.
       - name: Tag, Zweig, Notizen und Flake prüfen
         if: env.TAG != ''
-        run: |
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Tag $TAG ist kein vX.Y.Z"; exit 1; }
-          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::$TAG liegt nicht auf main"; exit 1; }
-          notizen="docs/releases/$TAG.md"
-          [ -s "$notizen" ] || { echo "::error::Notizen fehlen: $notizen"; exit 1; }
-          [ "$(packaging/version.sh)" = "${TAG#v}" ] || { echo "::error::version.sh nennt $(packaging/version.sh), nicht ${TAG#v}"; exit 1; }
-          grep -qxE "\s*basis = \"${TAG#v}\";" flake.nix && grep -qxE '\s*freigabe = true;' flake.nix \
-            || { echo "::error::flake.nix nicht auf ${TAG#v} mit freigabe = true (Freigabe-Commit, ADR-0070 Punkt 4)"; exit 1; }
+        run: packaging/freigabe-pruefen.sh "$TAG"
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
@@ -86,6 +94,18 @@ jobs:
           done
           (cd "$ANHANG" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           if [ -n "$TAG" ]; then cp -- "docs/releases/$TAG.md" "$NOTIZEN/notizen.md"; else echo "Probelauf $v" > "$NOTIZEN/notizen.md"; fi
+      # Im Probelauf die Abfrage aus veroeffentlichen lesend fahren (gleiche Zeile, nur Lesen), damit sie vor dem Tag
+      # einmal gelaufen ist (Verify S16 V-2). Der Job hat nur contents: read.
+      - name: Abfrage vorhandener Releases proben
+        if: env.TAG == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v0.0.0
+        run: |
+          vorhanden="$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.TAG) | .id')"
+          [ -z "$vorhanden" ] || { echo "::error::Abfrage fand eine Release zu $TAG"; exit 1; }
+          echo "Abfrage geht"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release
@@ -93,7 +113,8 @@ jobs:
             ${{ runner.temp }}/anhang
             ${{ runner.temp }}/notizen
           if-no-files-found: error
-          retention-days: 7
+          # Im Probelauf nur einen Tag (Pakete mit Version +git…, nur für Angemeldete abrufbar; Verify S16 V-4)
+          retention-days: ${{ env.TAG != '' && 7 || 1 }}
 
   veroeffentlichen:
     needs: bauen

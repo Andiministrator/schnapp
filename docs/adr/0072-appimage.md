@@ -25,7 +25,8 @@ System kommen (Grafiktreiber).
    seit 06.12.2026 prüft sie der Runner, ADR-0074 Punkt 5, F-1589 behoben). Die geladene Laufzeit wird beim Bau nicht ausgeführt. Ohne Aktualisierungsangabe und ohne Signatur des AppImage.
 4. **Prüfung** (`packaging/appimage/pruefen.sh`): Anfang gleich der Laufzeit, dahinter ein SquashFS; in ubuntu:22.04,
    debian:stable, fedora:latest und archlinux:latest auspacken (`unsquashfs -o <Versatz>`), ldd, `--version` beider
-   Programme, `desktop-file-validate`, glibc ≤ 2.35. Den Start über die Laufzeit (FUSE) und die Aufnahme prüft Andi.
+   Programme (gleich der Version aus `version.sh`, seit ADR-0074 Nachtrag 1), `desktop-file-validate`, glibc ≤ 2.34 (bis
+   07.12.2026: ≤ 2.35). Den Start über die Laufzeit (FUSE) und die Aufnahme prüft Andi.
 5. **Grenze unter Plasma 6.7 und älter:** Das AppImage läuft aus einem wechselnden Einhängepunkt
    (`/tmp/.mount_…/usr/bin/schnapp`); KWin bindet die Aufnahme-Berechtigung dort an den Programmpfad der installierten
    Desktop-Datei (`knowledge/topics/kwin-screenshot.md`). Unter Plasma ≥ 6.8 entfällt die Prüfung. Für ältere Plasma

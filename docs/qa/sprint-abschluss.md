@@ -59,7 +59,10 @@ nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD und `.SRCINFO` un
 Release (ADR-0074): Im Freigabe-Commit liegen die Notizen `docs/releases/vX.Y.Z.md` (englisch, erste Zeile ist der
 Einleitungssatz, Andi liest sie vor dem Tag), und die Abschnitte zu Paketen und AppImage in `README.md`/`README.de.md`
 verweisen auf die Release-Seite statt „noch nicht veröffentlicht“. Der CI-Job `appimage-laufzeit` ist grün (F-1589).
-Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
+Vor dem Tag: Der Lauf `release` (Probelauf) zum Freigabe-Commit ist grün (die Notizen unter `docs/releases/` lösen
+ihn aus), und die Tag-Prüfung ist geprobt: `git clone -q . tmp/<sprint>/freigabe && git -C tmp/<sprint>/freigabe tag vX.Y.Z
+&& tmp/<sprint>/freigabe/packaging/freigabe-pruefen.sh vX.Y.Z` → „Freigabe vX.Y.Z in Ordnung“ (der Tag entsteht nur im
+Wegwerf-Klon, ADR-0074 Nachtrag 2). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
 SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.

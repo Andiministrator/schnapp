@@ -89,3 +89,23 @@ Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des P
    - Offen sind ein Test für `version.sh` und die Kopplung an den Lauf von `test` desselben Commits. Der Release
      bleibt ein Entwurf, bis Andi ihn veröffentlicht; vorher den Lauf `test` zum Tag abfragen
      (`docs/qa/sprint-abschluss.md`).
+
+## Nachtrag 2 (07.12.2026, Verify der Nacharbeit zum Abschluss Sprint 16)
+**Status:** Akzeptiert (Claude Opus 5.5).
+
+1. **Tag-Prüfung als Skript (F-1609):** `packaging/freigabe-pruefen.sh vX.Y.Z` prüft Tag, `main`, Notizen,
+   `version.sh` und Flake (mit `grep -F`, Punkte sind keine Joker). Der Workflow ruft es auf. Vor dem Tag wird es in
+   einem Wegwerf-Klon unter `tmp/` mit einem dort lokal gesetzten Tag geprobt (`docs/qa/sprint-abschluss.md`). So ist
+   die Prüfung des Tag-Zweigs vor dem Tag gelaufen, ohne dass im Repo ein Tag entsteht.
+2. **Abfrage im Probelauf (F-1609):** Der Probelauf fährt die Release-Abfrage aus `veroeffentlichen` lesend mit
+   einem Tag, den es nicht gibt. Ungeprobt bleibt nur `gh release create` selbst. Scheitert es am Tag, bleibt der
+   Weg von Hand wie bis v0.9.0.
+3. **Auslöser (F-1610):** Der Probelauf läuft bei Änderungen an allem, was Paketbau und Paketprüfung lesen
+   (`packaging/**`, `data/**`, Symbol, Lizenztexte, `go.mod`/`go.sum` beider Module, `flake.nix`), an den Notizen
+   (`docs/releases/**`, so probt der Freigabe-Commit) und von Hand (`workflow_dispatch`).
+4. **Artefakt (F-1611):** Im Probelauf liegen die Pakete einen Tag als Artefakt, nur für Angemeldete abrufbar; am Tag
+   sieben Tage.
+5. **Flake mit Tags (F-1608):** Der CI-Job `wurzel` klont mit Tags (`fetch-depth: 0`). Damit prüft `TestPaketstand`
+   auch in der CI `freigabe` gegen den letzten Tag. Der git-freie Teil verlangt nur „Notizen ≤ basis“, weil
+   `freigabe = false` mit Notizen nach dem Tag ein gültiger Stand ist.
+
