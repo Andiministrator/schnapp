@@ -17,14 +17,14 @@ ziel="${1:-}"
 [ -n "$ziel" ] || { echo "Aufruf: $0 PFAD-ZUM-NIXPKGS-KLON" >&2; exit 2; }
 liste="$ziel/maintainers/maintainer-list.nix"
 [ -f "$liste" ] && [ -d "$ziel/pkgs/by-name" ] || { echo "uebertragen.sh: $ziel ist kein nixpkgs-Klon" >&2; exit 1; }
-zweig="$(git -C "$ziel" branch --show-current)"
-case "$zweig" in
-	master | main | staging | release-* | "") echo "uebertragen.sh: im Fork erst einen eigenen Zweig anlegen (jetzt: „$zweig“)" >&2; exit 1 ;;
-esac
 # Commits in nixpkgs bleiben dauerhaft öffentlich: Identität des Forks zuerst auf die noreply-Adresse (wie beim AUR),
 # auch wenn ein späterer Schritt scheitert (Verify V-4).
 git -C "$ziel" config user.name Andiministrator
 git -C "$ziel" config user.email 355946+Andiministrator@users.noreply.github.com
+zweig="$(git -C "$ziel" branch --show-current)"
+case "$zweig" in
+	master | main | staging | release-* | "") echo "uebertragen.sh: im Fork erst einen eigenen Zweig anlegen (jetzt: „$zweig“)" >&2; exit 1 ;;
+esac
 
 install -D -m 644 -- "$hier/package.nix" "$ziel/pkgs/by-name/sc/schnapp/package.nix"
 

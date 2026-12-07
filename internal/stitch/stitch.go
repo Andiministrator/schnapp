@@ -290,7 +290,9 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) bool {
 // Prozent der Überlappung lang ist. Unter den passenden entscheidet zuerst die Güte (weniger Fehlzeilen; gleich gut
 // innerhalb der Toleranz von gleichGut; Leerraum passt bei vielen Versätzen lange, aber nur beim richtigen ohne
 // Bruch), bei gleicher Güte die Vermutung (die ihr nächste; am Seitenende rollt der letzte Schritt weniger als vermutet,
-// Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz.
+// Kritik K-B4), dann die Wertung (Folge minus zehn je Fehlzeile), dann der kleinere Versatz. „Gleich gut“ gilt nur
+// gegen den jeweils laufenden Besten; der Vergleich ist nicht transitiv und hängt von der Reihenfolge d = 1… ab
+// (Verify W-2, F-1623).
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int) (int, bool) {
 	h := unten - oben
 	best, bestLauf, bestFalsch, bestUeber, bestWert := 0, 0, 0, 0, 0

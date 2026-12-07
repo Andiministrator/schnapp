@@ -137,9 +137,11 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    Bilds (K-B1).
 3. **Takt:** Die Rasten wachsen je Schritt höchstens auf das Doppelte (K-B7); die Fernsteuerung schließt direkt nach dem
    Lauf, vor dem Ablegen.
-4. **Grenze (Verify V-3):** Am Seitenende mit Leerraum und nur wenigen Zeilen Inhalt (dünne Linie) kann ein falscher
-   Versatz innerhalb der Toleranz gleich gut sein; dann gewinnt die Vermutung und die Linie steht doppelt. Ohne
-   Vermutung stimmt es (F-1620, Karte #520).
+4. **Grenzen (Verify V-3, W-1 bis W-3, F-1623):** Passt nahe einer zu großen Vermutung (Seitenende) eine kurze
+   Überlappung fast nur aus Leerraum, gilt sie innerhalb der Toleranz als gleich gut und gewinnt über die Vermutung;
+   der Inhalt steht dann doppelt. Ohne Vermutung stimmt es. Die Toleranz misst sich an der größeren Überlappung; die
+   kleinere würde einen Teil dieser Fälle retten (Probe des Verify), braucht aber eine eigene Prüfung. „Gleich gut“
+   gilt nur gegen den laufenden Besten (nicht transitiv). Karte #520.
 5. **Offen mit Karte:** Zeiger nach Portal-Dialog oder Countdown nicht mehr am Loslass-Punkt (F-1619), Hover-Zeile in
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
    Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503).
