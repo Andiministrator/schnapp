@@ -67,3 +67,14 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   dann nur per YAML-Parser und `bash -n` der `run:`-Blöcke vorprüfen, den Rest zeigt der CI-Lauf.
 - `gh release create` läuft im Runner mit `GH_TOKEN: ${{ github.token }}` und `GH_REPO` ohne Checkout; `--verify-tag`
   verhindert, dass gh einen Tag anlegt.
+- **GitHub Actions: Das `env` eines Schritts gilt schon in seinem eigenen `if`.** `if: env.TAG == ''` neben
+  `env: TAG: v0.0.0` im selben Schritt ist immer falsch, der Schritt steht still auf `skipped`, und der Lauf ist grün
+  (F-1613). Bedingungen über Kontexte wie `github.ref_type` formulieren und nach dem Lauf **den Schritt** ansehen,
+  nicht nur das Ergebnis des Laufs.
+- **Pfadfilter gelten nicht für Tag-Pushes.** Ein `push:` mit `tags` und `branches`+`paths` startet bei jedem Tag. So
+  läuft derselbe Workflow als Probelauf auf `main` (nur bei Änderungen am Paketbau) und als Release am Tag.
+- **Tag-Zweige vor dem Tag proben:** die Tag-Prüfung als Skript (`packaging/freigabe-pruefen.sh`) und im Wegwerf-Klon
+  unter `tmp/` mit lokal gesetztem Tag fahren. Der Klon sieht nur Committetes, also erst nach dem Freigabe-Commit.
+- **Arch-Paketname nach einem Tag** ist `<tag>.r<N>.g<hash>`, nicht `+git.<N>.g<hash>` wie bei deb und rpm.
+  Sammelmuster brauchen beide Formen.
+
