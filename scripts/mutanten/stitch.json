@@ -278,5 +278,63 @@
     "paket": "./internal/stitch",
     "alt": "} else if g, _ := passt(erste, &n[oben+i], &bewegt); !g {",
     "neu": "} else if *erste != n[oben+i] {"
+  },
+  {
+    "name": "ST40 Bandfehler je Zeile der ganzen Überlappung statt je passender Zeile (VM3 des Verify #520)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\tbestPasst, bestLeer = ueber-falsch, leer",
+    "neu": "\t\tbestPasst, bestLeer = ueber, leer"
+  },
+  {
+    "name": "ST41 Bandfehler-Regel ohne Rücksicht auf Fehlzeilen (F-1626)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb != 0:"
+  },
+  {
+    "name": "ST42 Schutz auch gegen einen Besten mit Fehlzeilen (in der Probe Karte #522 2 gegen 3 Fälle je 60 000, nur im fremden Generator; kein fester Fall gefunden)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (falsch == 0 || !leer):",
+    "aequivalent": true
+  },
+  {
+    "name": "ST44 Schutz mit Spielraum (bis 5 Fehlzeilen)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch <= 5 || !leer):"
+  },
+  {
+    "name": "ST43 Schutz auch gegen Inhalt (nicht nur Leerraum, Verify #522 V-1)",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0):"
+  },
+  {
+    "name": "ST46 Schutz auch für einen fehlerfreien Kandidaten",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || !leer):"
+  },
+  {
+    "name": "ST47 Schutz mit vertauschten Rollen",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb > 0, mb < 0 && (falsch > 0 || bestFalsch == 0 || !leer):"
+  },
+  {
+    "name": "ST48 Gesperrter Kandidat scheidet aus, statt zu Leerraum, Vermutung und Wertung durchzufallen (Verify #522 V-3) — in der Probe Karte #522 kein Unterschied je 120 000",
+    "datei": "internal/stitch/stitch.go",
+    "paket": "./internal/stitch",
+    "alt": "\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "neu": "\t\t\tcase mb < 0 && !(bestFalsch > 0 || falsch == 0 || !leer):\n\t\t\t\tcontinue\n\t\t\tcase mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):",
+    "aequivalent": true
   }
 ]

@@ -54,6 +54,19 @@ Stand 07.12.2026 (Karten #488, #520, #503, ADR-0073). Quellen: `knowledge/source
   Desktop-Benachrichtigung — Schnapp kennt ihre Lage nicht, sie stünde womöglich im Bereich und damit in jedem
   Einzelbild.
 
+## Bandfehler-Schutz und Zeigerband (Karte #522, 07.12.2026)
+
+- Prüfstand `tmp/s17/p522/`: `alt/` HEAD, `neu/` über `neu_sync.sh` (mit Protokoll-Haken), `eigen/` (Generator aus
+  `zufallsprobe_test.go`, Zufallsquelle je Fall `PCG(saat, nr*7919+3)` — dieselbe wie in `TestBandregelnZufallsfaelle`),
+  `gen/` (Verify #520), `folge/`; dazu der Gegen-Generator des Verify #522 in `tmp/s17/verify-522/stand/gegen/`.
+- **Drei Generatoren, nicht zwei.** Mit zwei Generatoren war die Regel „nur fehlerfreien Besten schützen“ ohne
+  Rückschritt; erst der Gegen-Generator des Verify (Listen, deren Eintrag unter dem Zeiger hervorgehoben ist) zeigte
+  24 Rückschritte. Ein neuer Verify-Lauf baut gezielt Gegenproben gegen die neue Regel, nicht nur Wiederholungen.
+- **Feste Testfälle per Suche:** Was nur ein Generator unter `tmp/` unterscheidet, gehört als fester Fall in den Test;
+  gefunden mit einer Suche über einfache Szenen (Höhe, Versatz, Raster, Leerraum, Leiste) gegen den Mutanten
+  (`tmp/s17/p522/liste3`, `suche3`). Mutanten ohne Unterschied in 120 000 Fällen sind als praktisch gleichwertig
+  markiert (ST42, ST48), mit Begründung im Namen.
+
 ## Probe im virtuellen KWin (Karte #504, 07.12.2026)
 
 - `scripts/drehbuecher/scroll-504.sh` (Aufruf im Kopf): Rollfläche 600×800 mit 4000 Zeilen, Ergebnis Pixel für Pixel

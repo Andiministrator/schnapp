@@ -100,7 +100,10 @@ func Neu(erstes image.Image, g Grenzen) *Zusammensetzer {
 // dieser Zeilen beim Abgleich ab (im neuen Bild oder im vorigen), bricht sie die zusammenhängende Folge nicht, zählt
 // aber als Fehlzeile; passt sie, zählt sie wie jede andere. Für bewegte Bänder und das Seitenende zählen die Zeilen
 // wie alle. Die Zeilen bleiben im Ergebnis. Ein leerer Bereich blendet nichts aus. Grenze: Die nachsichtige Zone ist
-// bis zu zweimal das Band breit; ein falscher Versatz kann so die Hälfte der Überlappung erreichen (Verify #520 V-2).
+// bis zu zweimal das Band breit; ein falscher Versatz kann so die Hälfte der Überlappung erreichen (Verify #520 V-2,
+// F-1625). Die Zeilen nur in einem zweiten Durchgang auszublenden (wenn ohne sie kein Versatz passt), war in der Probe
+// schlechter, über Folgen aus mehreren Schritten 67 Rückschritte gegen 40 Gewinne (Karte #522); sie gelten darum
+// immer.
 func (z *Zusammensetzer) Ausblenden(von, bis int) {
 	z.ausVon, z.ausBis = max(0, von), min(z.hoehe, bis)
 	if z.ausBis <= z.ausVon {
@@ -319,8 +322,12 @@ func passt(a, b *[Baender]uint64, bewegt *[Baender]bool) (ok bool, ab int) {
 // (alle passenden Zeilen gleich in der Mehrheit der bewegten Bänder, F-1623), dann die Vermutung (die ihr nächste; am
 // Seitenende rollt der letzte Schritt weniger als vermutet, Kritik K-B4), dann die Wertung (Folge minus zehn je
 // Fehlzeile), dann der kleinere Versatz. Alles gilt nur gegen den jeweils laufenden Besten; der Vergleich ist nicht
-// transitiv und hängt von der Reihenfolge d = 1… ab (Verify W-2, F-1623): Ein kurzer Versatz mit mehr Fehlzeilen
-// kann innerhalb der Toleranz über weniger Bandfehler gewinnen (Verify #520 V-4).
+// transitiv und hängt von der Reihenfolge d = 1… ab (Verify W-2, F-1623). Über weniger Bandfehler gewinnt ein Versatz
+// aus Leerraum mit Fehlzeilen nicht gegen einen fehlerfreien laufenden Besten (F-1626); geschützt ist nur der Beste
+// mit kleinerem d. Probe Karte #522 (je 3 × 20 000 Paare, eigener und fremder Generator, dazu der Gegen-Generator des
+// Verify #522 und Folgen): gegen die Fassung davor 6 Gewinne, 1 Rückschritt; ohne „Leerraum“ verlor die Liste mit
+// hervorgehobenem Eintrag (24 Rückschritte im Gegen-Generator), ohne „mit Fehlzeilen“ 8 Rückschritte im fremden, mit
+// 5 Prozentpunkten Spielraum der Fehlquote 2 statt 10 Gewinne im fremden; Schutz in beiden Richtungen ohne Wirkung.
 func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet int, aus ausblendung) (int, bool) {
 	h := unten - oben
 	best, bestLauf, bestFalsch, bestUeber, bestWert, bestBand := 0, 0, 0, 0, 0, 0
@@ -360,15 +367,20 @@ func versatz(p, n [][Baender]uint64, bewegt [Baender]bool, oben, unten, erwartet
 		// Fehlzeilen gegen den fehlerfreien (K-B1).
 		wert := lauf - 10*falsch
 		if bestLauf > 0 {
+			mb := mehrBaender(band, ueber-falsch, bestBand, bestPasst)
 			switch {
 			case !gleichGut(falsch, ueber, bestFalsch, bestUeber):
 				if falsch > bestFalsch {
 					continue
 				}
-			case mehrBaender(band, ueber-falsch, bestBand, bestPasst) != 0:
-				// Gleich viele Fehlzeilen, aber in den passenden Zeilen weichen merklich mehr Bänder ab: Ein Wiederholmuster
-				// in der Mehrheit der Bänder passt auch beim falschen Versatz, die übrigen Bänder nicht (F-1621).
-				if mehrBaender(band, ueber-falsch, bestBand, bestPasst) > 0 {
+			case mb > 0, mb < 0 && (bestFalsch > 0 || falsch == 0 || !leer):
+				// Gleich gut, aber in den passenden Zeilen weichen merklich mehr Bänder ab: Ein Wiederholmuster in der
+				// Mehrheit der Bänder passt auch beim falschen Versatz, die übrigen Bänder nicht (F-1621). Über weniger
+				// Bandfehler gewinnt ein Versatz aus Leerraum mit Fehlzeilen aber nicht gegen einen fehlerfreien laufenden
+				// Besten: Sonst schlüge ein kurzer am Seitenende mit Fehlzeilen innerhalb der Toleranz den wahren
+				// (F-1626). Ein Versatz mit Inhalt gewinnt weiter über die Bänder (Liste mit hervorgehobenem Eintrag,
+				// Verify #522 V-1); fällt er hier durch, entscheiden Leerraum, Vermutung und Wertung.
+				if mb > 0 {
 					continue
 				}
 			case leer != bestLeer:

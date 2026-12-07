@@ -241,3 +241,23 @@ Entschieden von Claude (Andi: „mach selbstständig weiter“), Umsetzung von P
    Exit 3 wie vor dem Rückfall — eine Ablehnung ohne Rollen ist ein Abbruch. Mit eingestelltem `manual` bleibt das
    Ergebnis aus einem Bild (der Nutzer hat das Selbstrollen gewählt). Der Overlay-Hinweis steht nach einer Ablehnung
    noch auf „Maus nicht bewegen“ (der Weg ist erst nach der Wahl bekannt); den Wechsel zeigt die Plakette.
+
+## Nachtrag 7 (07.12.2026, Karte #522, F-1625, F-1626): Bandfehler gegen einen fehlerfreien Versatz, Zeigerband bleibt
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), geprüft mit drei Generatoren: dem des Autors, dem des Verify
+#520 und einem Gegen-Generator des Verify #522 (beide Claude Fable 5.2: Prosa, Listen, Leisten, Hover-Arten,
+hervorgehobene Listeneinträge, Folgen aus mehreren Schritten). Die Zahlen gelten nur für diese Generatoren.
+
+1. **Bandfehler (F-1626):** Über weniger Bandfehler (Nachtrag 5 Punkt 2) gewinnt ein Versatz aus Leerraum mit
+   Fehlzeilen nicht mehr gegen einen fehlerfreien laufenden Besten; er fällt zu Leerraum, Vermutung und Wertung durch.
+   Ein Versatz mit Inhalt oder ohne Fehlzeilen gewinnt wie vorher. Gegen die Fassung davor je 3 × 20 000 Paare und
+   Folgen: 6 Gewinne, 1 Rückschritt (Gegen-Generator), Folgen +1. Verworfen: der Schutz auch gegen Inhalt (Listen mit
+   hervorgehobenem Eintrag unter dem Zeiger: 24 Rückschritte, Verify #522 V-1), ohne „mit Fehlzeilen“ (8 Rückschritte),
+   Vergleich über eine Fehlquote mit 5 Prozentpunkten Spielraum (2 statt 10 Gewinne), über absolute Fehlzeilen oder
+   nur außerhalb des Zeigerbands (Rückschritte beim Hover, der über das Band ragt), Schutz in beiden Richtungen (ohne
+   Wirkung). Grenze: Liegt die Vermutung über dem wahren Versatz und trägt die kurze Überlappung Inhalt, gewinnt der
+   kurze weiter über die Vermutung, wie vorher (Verify #522 V-2, F-1632).
+2. **Zeigerband (F-1625):** bleibt bei jedem Lauf mit bekanntem Zeiger. Die Zeilen nur in einem zweiten Durchgang
+   auszublenden (wenn ohne sie kein Versatz passt), verlor in Folgen 67 Fälle und gewann 40 je 6000, im Generator des
+   Autors 205 gegen 8 je 40 000; nur der Generator des Verify #520 gewann (140 gegen 104). Die Widerlegungsbedingung
+   des Befunds trifft zu; F-1625 ist akzeptiert.
