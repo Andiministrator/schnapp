@@ -138,7 +138,12 @@ func (e *editor) speichernUnterGewaehlt(r exportErgebnis) {
 		return
 	}
 	angehaengt := false
-	if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {
+	if imPortal := portal.UnterDokumentenPortal(pfad); imPortal {
+		// F-196, F-1604: Das Portal gewährt genau diese eine Datei; eine angehängte Endung hätte kein Schreibrecht.
+		if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {
+			diagnoseEditor("Speichern unter: Pfad unter dem Dokumenten-Portal, keine Endung angehängt")
+		}
+	} else if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {
 		pfad, angehaengt = pfad+arbeitsdateiEndung, true
 	}
 	// Der Dialog hat nur den Namen ohne Endung bestätigt: ein vorhandenes Ziel nicht still ersetzen (wie der Export, A-1).

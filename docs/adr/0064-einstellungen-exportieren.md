@@ -124,3 +124,5 @@ Punkten oben eine Form gibt.
    Benutzerdatenbank) gilt als eine Datei (`os.SameFile`); sie wird einmal gesichert und geschrieben.
 3. **Export bei nicht schreibbarer `tools.ini`:** Er exportiert den Stand der Platte und sagt im Fuß, dass der Stil je
    Werkzeug des Fensters nicht vorher gesichert werden konnte. Der Import bricht in diesem Fall weiter ab (er schreibt).
+
+4. **Unter dem Dokumenten-Portal** (Flatpak) hängt der Export keine `.json`-Endung an, der Pfad bleibt unverändert (F-1604, ADR-0025 Nachtrag 10).

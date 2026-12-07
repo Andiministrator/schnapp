@@ -220,7 +220,12 @@ func (e *editor) archivZielGesperrt(pfad string) string {
 // archivSchreibenNach packt die Einstellungen und schreibt sie nach pfad.
 func (e *editor) archivSchreibenNach(pfad string) {
 	t := &e.einst
-	if !strings.EqualFold(filepath.Ext(pfad), ".json") {
+	if portal.UnterDokumentenPortal(pfad) {
+		// F-196, F-1604: Das Portal gewährt genau diese eine Datei; eine angehängte Endung hätte kein Schreibrecht.
+		if !strings.EqualFold(filepath.Ext(pfad), ".json") {
+			diagnoseEditor("Einstellungs-Archiv: Pfad unter dem Dokumenten-Portal, keine Endung angehängt")
+		}
+	} else if !strings.EqualFold(filepath.Ext(pfad), ".json") {
 		pfad += ".json"
 		// Nur der Name ohne Endung war bestätigt: ein vorhandenes Ziel nicht still ersetzen (wie der Export, A-1).
 		if err := export.PruefeAngehaengt(pfad, true); err != nil {

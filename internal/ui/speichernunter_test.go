@@ -201,6 +201,37 @@ func TestSpeichernUnterEndungErsetztNichtStill(t *testing.T) {
 	}
 }
 
+// F-196, F-1604: Unter dem Dokumenten-Portal entsteht genau die gewählte Datei ohne Endung, keine mit .png;
+// außerhalb des Portals hängt „Speichern unter“ die Endung wie bisher an.
+func TestSpeichernUnterUnterDokumentenPortalOhneEndung(t *testing.T) {
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
+	laufdir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", laufdir)
+	ordner := filepath.Join(laufdir, "doc", "ab12cd34")
+	if err := os.MkdirAll(ordner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ziel := filepath.Join(ordner, "kopie")
+	mitUnterDialog(t, portal.Ergebnis{URI: "file://" + ziel}, nil)
+	l.taste("S", key.ModShortcut|key.ModShift)
+	l.unterFertig()
+	if g := liesArbeitsdatei(t, ziel); g.Fremd || l.e.meldung.Fehler {
+		t.Errorf("Portal: fremd %v, Meldung %q", g.Fremd, l.e.meldung.Text)
+	}
+	if _, err := os.Stat(ziel + arbeitsdateiEndung); err == nil {
+		t.Error("Endung wurde angehängt")
+	}
+	// Eine vorhandene Datei mit Endung daneben ist kein Grund zur Ablehnung: es wird nicht danach gesucht.
+	frei := filepath.Join(t.TempDir(), "kopie")
+	mitUnterDialog(t, portal.Ergebnis{URI: "file://" + frei}, nil)
+	l.taste("S", key.ModShortcut|key.ModShift)
+	l.unterFertig()
+	liesArbeitsdatei(t, frei+arbeitsdateiEndung)
+	if _, err := os.Stat(frei); err == nil {
+		t.Error("außerhalb des Portals ohne Endung geschrieben")
+	}
+}
+
 func TestSpeichernUnterAbbruchFehlerUndSchreibfehler(t *testing.T) {
 	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
 	mitUnterDialog(t, portal.Ergebnis{}, portal.ErrAbgebrochen)

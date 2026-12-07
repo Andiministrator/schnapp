@@ -1,0 +1,44 @@
+[
+  {
+    "name": "DR1 Speichern unter erkennt das Portal nie",
+    "datei": "internal/ui/speichernunter.go",
+    "paket": "./internal/ui",
+    "alt": "if imPortal := portal.UnterDokumentenPortal(pfad); imPortal {",
+    "neu": "if imPortal := portal.UnterDokumentenPortal(pfad); false && imPortal {"
+  },
+  {
+    "name": "DR2 Speichern unter hängt im Portal doch an",
+    "datei": "internal/ui/speichernunter.go",
+    "paket": "./internal/ui",
+    "alt": "\t} else if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {\n\t\tpfad, angehaengt",
+    "neu": "\t}\n\tif !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {\n\t\tpfad, angehaengt"
+  },
+  {
+    "name": "DR3 Speichern unter hängt außerhalb nie an",
+    "datei": "internal/ui/speichernunter.go",
+    "paket": "./internal/ui",
+    "alt": "\t} else if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {",
+    "neu": "\t} else if false {"
+  },
+  {
+    "name": "DR4 Archiv erkennt das Portal nie",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\tif portal.UnterDokumentenPortal(pfad) {\n\t\t// F-196, F-1604",
+    "neu": "\tif false && portal.UnterDokumentenPortal(pfad) {\n\t\t// F-196, F-1604"
+  },
+  {
+    "name": "DR5 Archiv hängt im Portal doch an",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t} else if !strings.EqualFold(filepath.Ext(pfad), \".json\") {",
+    "neu": "\t}\n\tif !strings.EqualFold(filepath.Ext(pfad), \".json\") {"
+  },
+  {
+    "name": "DR6 Archiv hängt außerhalb nie an",
+    "datei": "internal/ui/einstellungen_archiv.go",
+    "paket": "./internal/ui",
+    "alt": "\t} else if !strings.EqualFold(filepath.Ext(pfad), \".json\") {",
+    "neu": "\t} else if false {"
+  }
+]

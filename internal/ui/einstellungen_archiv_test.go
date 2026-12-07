@@ -99,6 +99,35 @@ func TestArchivExportPerKnopf(t *testing.T) {
 	}
 }
 
+// F-196, F-1604: Unter dem Dokumenten-Portal entsteht genau die gewählte Datei ohne .json; sonst hängt der Export an.
+func TestArchivExportUnterDokumentenPortalOhneEndung(t *testing.T) {
+	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")
+	laufdir := t.TempDir()
+	t.Setenv("XDG_RUNTIME_DIR", laufdir)
+	ordner := filepath.Join(laufdir, "doc", "ab12cd34")
+	if err := os.MkdirAll(ordner, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	l.ziel = filepath.Join(ordner, "mitnehmen")
+	l.e.archivExportStarten()
+	l.warteDialog(t)
+	if b, err := os.ReadFile(l.ziel); err != nil || !strings.Contains(string(b), settings.ArchivFormat) {
+		t.Fatalf("keine Datei ohne Endung: %v (Fehler %q)", err, l.e.einst.fehler)
+	}
+	if _, err := os.Stat(l.ziel + ".json"); err == nil {
+		t.Error("Endung wurde angehängt")
+	}
+	l.ziel = filepath.Join(t.TempDir(), "woanders")
+	l.e.archivExportStarten()
+	l.warteDialog(t)
+	if _, err := os.Stat(l.ziel + ".json"); err != nil {
+		t.Errorf("außerhalb des Portals ohne Endung: %v (Fehler %q)", err, l.e.einst.fehler)
+	}
+	if _, err := os.Stat(l.ziel); err == nil {
+		t.Error("außerhalb des Portals ohne Endung geschrieben")
+	}
+}
+
 // Ins Konfigurationsverzeichnis exportiert es nicht: dort ersetzte JSON eine Einstellungsdatei.
 func TestArchivExportNichtInDieEinstellungen(t *testing.T) {
 	l := neuerArchivLauf(t, "[capture]\ndelay = 3\n")

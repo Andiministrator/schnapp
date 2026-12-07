@@ -216,3 +216,16 @@ einen neuen Namen ohne Schreibrecht, und der Export scheiterte.
 
 **Grenze:** Der Rückfall aus Nachtrag 3 und 4 bleibt unverändert; ob er auf dem FUSE des Portals geht (Tausch per
 `rename`), prüft die Echtprobe. Ein Portal-Pfad ohne Endung mit Filter und Inhalt ohne Endung bleibt eine Datei ohne Endung.
+
+## Nachtrag 10 (07.12.2026, F-1604): Auch „Speichern unter“ und das Einstellungs-Archiv
+Zwei weitere Wege hängten unter dem Dokumenten-Portal noch eine Endung an (Rest von F-196): „Kopie speichern unter“
+(`internal/ui/speichernunter.go`, `.png`) und der Export des Einstellungs-Archivs (`internal/ui/einstellungen_archiv.go`,
+`.json`, ADR-0064).
+
+1. **Gleiche Regel wie Nachtrag 9:** Liegt der Pfad unter `portal.UnterDokumentenPortal`, bleibt er unverändert; es wird
+   keine Endung angehängt und `PruefeAngehaengt` entfällt (das Portal hat die Ersetzen-Rückfrage schon gestellt). Beide
+   Wege schreiben eine Diagnosezeile, wenn die Endung fehlt. Außerhalb des Portals bleibt alles wie bisher.
+2. **Unverändert:** Sperren (offene Datei, Ablage, Einstellungsordner) und Symlink-Prüfung laufen auf dem Portal-Pfad wie
+   auf jedem anderen.
+3. Tests `TestSpeichernUnterUnterDokumentenPortalOhneEndung`, `TestArchivExportUnterDokumentenPortalOhneEndung`, Mutanten
+   DR1–DR6 (`scripts/mutanten/dokumentenportal-rest.json`).
