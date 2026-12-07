@@ -78,6 +78,10 @@ Entschieden von Claude (Andi: „arbeite selbstständig“), nach dem Wortlaut v
 5. **Hinweis aus `pkgs/README.md`:** nixpkgs fragt, ob ein Paket „ready for general use“ ist, und merkt an, dass
    Einreichungen durch die Upstream-Entwickler selbst oft ein Zeichen zu kleiner Nutzerschaft seien („consider waiting
    for another user“). Das ist eine Empfehlung, kein Verbot; ob Andi vor v1.0 einreicht, entscheidet er (Karte #499).
+   **Entschieden 07.12.2026** (Andi: „ich folge deiner empfehlung“): Einreichung zurückgestellt, frühestens nach
+   Sprint 18 (erst dann nimmt Schnapp auch unter GNOME und wlroots auf), besser mit v1.0. Für NixOS gilt bis dahin die
+   Flake im Repo. `packaging/nixpkgs/package.nix` wird je Tag weiter nachgezogen. Karte #499 liegt im Backlog und
+   hängt an der Desktop-Erkennung (Sprint 18).
 
 ## Nachtrag 3 (07.12.2026, Karte #513): COPR — Spec, SRPM per „make srpm“, Ziele
 

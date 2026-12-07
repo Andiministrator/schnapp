@@ -103,6 +103,9 @@ Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jed
 
 ## nixpkgs (Paket `schnapp`, ADR-0075 Nachtrag 2)
 
+> **Zurückgestellt** (Andi, 07.12.2026): eingereicht wird frühestens nach Sprint 18, besser mit v1.0 (ADR-0075
+> Nachtrag 2 Punkt 5, Karte #499). Bis dahin nur `package.nix` je Tag nachziehen; die Schritte unten gelten dann.
+
 Claude hält `packaging/nixpkgs/package.nix` und `maintainer.nix` aktuell und prüft sie mit
 `packaging/nixpkgs/pruefen.sh` gegen nixpkgs master (nixfmt, `nix-build -A schnapp`, beide Programme starten).
 nixpkgs verlangt (CONTRIBUTING.md, „Automation/AI policy“): eine verantwortliche Person, die den Beitrag geprüft hat
