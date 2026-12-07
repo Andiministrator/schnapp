@@ -2429,7 +2429,7 @@ msgstr ""
 msgid "Mouse pointer"
 msgstr ""
 
-#: internal/ui/einstellungen_logik.go
+#: internal/ui/einstellungen_logik.go internal/ui/oberflaeche.go
 msgid "Scrolling capture"
 msgstr ""
 

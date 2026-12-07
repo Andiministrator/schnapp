@@ -461,6 +461,7 @@ func TestMenueDateiReihenfolge(t *testing.T) {
 		akt = append(akt, en.akt)
 	}
 	soll := []aktion{aktOeffnen, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10,
+		aktNeueLangeSeite,                                                                             // ADR-0046 Nachtrag 5
 		aktMauszeiger,                                                                                 // ADR-0043 Nachtrag 1
 		aktNeuAusZwischenablage, aktSpeichern, aktSpeichernUnter, aktExport, aktWebExport, aktDrucken, // Drucken: ADR-0057, fürs Web: ADR-0069
 		aktBildKopieren, aktEinstellungen, aktBibliothek, aktSchliessen}
@@ -803,8 +804,14 @@ func TestNeueAufnahmeMitVerzoegerung(t *testing.T) {
 	if s := neueAufnahmeStufen; s != [3]int{3, 5, 10} {
 		t.Errorf("Stufen %v", s)
 	}
+	// ADR-0046 Nachtrag 5: „Scrolling capture“ startet mit --scroll, ohne Verzögerung, über denselben Weg wie Strg+N.
+	l.e.neuGestartet = time.Time{}
+	l.e.fuehreAus(layout.Context{}, aktNeueLangeSeite, true)
+	if soll := []string{NeueAufnahmeArgument, "--scroll"}; len(neueAufnahmeGesehen) != 5 || !slices.Equal(neueAufnahmeGesehen[4], soll) {
+		t.Fatalf("lange Seite: Argumente %v, Soll %v", neueAufnahmeGesehen, soll)
+	}
 	t.Setenv("WAYLAND_SOCKET", "7")
-	for _, a := range []aktion{aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10} {
+	for _, a := range []aktion{aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktNeueLangeSeite} {
 		if en := eintragVon(l.e.menueEintraegeRoh(menueDatei), a); en.an || en.erklaerung == "" {
 			t.Errorf("%v mit geerbtem Socket: an %v, Erklärung %q", a, en.an, en.erklaerung)
 		}

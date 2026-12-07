@@ -69,11 +69,11 @@ func main() {
 
 // neueAufnahmeArgs: Mit ui.NeueAufnahmeArgument (Strg+N im Editor, ADR-0046 Punkt 7) schließt der neue Prozess
 // vor allem anderen die vom Editor ohne CLOEXEC geerbten Deskriptoren ab 3 (wie der Halter, F-189) und nimmt dann auf
-// wie ohne Argumente; folgt genau ein --delay=…, nimmt er damit auf (ADR-0042 Nachtrag 2, geprüft wie jede
-// Befehlszeile). Jede andere Liste bleibt, wie sie ist.
+// wie ohne Argumente; folgt genau ein --delay=… oder --scroll, nimmt er damit auf (ADR-0042 Nachtrag 2, ADR-0046
+// Nachtrag 5, geprüft wie jede Befehlszeile). Jede andere Liste bleibt, wie sie ist.
 func neueAufnahmeArgs(args []string, schliesse func(ab int) []int) (rest []string, ausEditor bool) {
 	if len(args) == 0 || args[0] != ui.NeueAufnahmeArgument ||
-		len(args) > 2 || len(args) == 2 && !strings.HasPrefix(args[1], "--delay=") {
+		len(args) > 2 || len(args) == 2 && !strings.HasPrefix(args[1], "--delay=") && args[1] != "--scroll" {
 		return args, false
 	}
 	zu := schliesse(3)

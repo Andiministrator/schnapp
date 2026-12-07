@@ -1,0 +1,21 @@
+# Sichtprobe ADR-0046 Nachtrag 5 (Karte #524): „Lange Seite aufnehmen“ im Menü Datei, Strg+Umschalt+N.
+# Aufruf: scripts/probe.sh --sprache de --ende 20 --drehbuch scripts/drehbuecher/lange-seite-524.txt --bild scripts/drehbuecher/testbild-1200x800.png --breite 1200 --hoehe 800
+# Erwartet:
+#  01 Menü Datei offen: unter „Neue Aufnahme in 10 s“ der Eintrag „Lange Seite aufnehmen“ mit Strg+Umschalt+N, danach
+#     „Mauszeiger aufnehmen“.
+#  02 Strg+Umschalt+N: Das Fenster minimiert sich (im virtuellen KWin bleibt es oft stehen) und die Fußzeile sagt
+#     „Neue Aufnahme startet …“. Ein zweiter Schnapp-Prozess startet mit --scroll; ohne Portal rollt der Nutzer selbst
+#     (Hinweis im Overlay). Er wird mit der Probe beendet.
+warte 800
+taste F10
+warte 300
+taste Runter
+warte 400
+foto 01-menue-datei
+taste Escape
+warte 200
+taste Escape
+warte 200
+taste Strg+Umschalt+N
+warte 2500
+foto 02-lange-seite-gestartet

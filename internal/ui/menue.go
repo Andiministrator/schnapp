@@ -401,10 +401,12 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktSpeichernUnter:
 		return func(layout.Context) { e.speichernUnterStarten() }
 	case aktNeueAufnahme:
-		return func(layout.Context) { e.neueAufnahme(0) }
+		return func(layout.Context) { e.neueAufnahme(neueAufnahmeArgumente(0)) }
 	case aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10:
 		sek := neueAufnahmeStufen[a-aktNeueAufnahme3]
-		return func(layout.Context) { e.neueAufnahme(sek) }
+		return func(layout.Context) { e.neueAufnahme(neueAufnahmeArgumente(sek)) }
+	case aktNeueLangeSeite:
+		return func(layout.Context) { e.neueAufnahme(neueLangeSeiteArgumente()) }
 	case aktMauszeiger:
 		return func(layout.Context) { e.schalteMauszeiger() }
 	case aktWerkzeugnamen:

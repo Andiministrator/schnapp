@@ -27,7 +27,14 @@ func TestNeueAufnahmeArgs(t *testing.T) {
 		!aus || !slices.Equal(ab, []int{3}) {
 		t.Errorf("mit Verzögerung: %v, geschlossen ab %v", got, ab)
 	}
-	for _, args := range [][]string{nil, {"--region"}, {ui.NeueAufnahmeArgument, "x"}, {"mcp"},
+	// ADR-0046 Nachtrag 5: genau ein --scroll danach ebenso (Menü Datei → „Scrolling capture“).
+	ab = nil
+	if got, aus := neueAufnahmeArgs([]string{ui.NeueAufnahmeArgument, "--scroll"}, schliesse); !slices.Equal(got, []string{"--scroll"}) ||
+		!aus || !slices.Equal(ab, []int{3}) {
+		t.Errorf("lange Seite: %v, geschlossen ab %v", got, ab)
+	}
+	for _, args := range [][]string{nil, {"--region"}, {ui.NeueAufnahmeArgument, "x"}, {"mcp"}, {ui.NeueAufnahmeArgument, "--scroll=1"},
+		{ui.NeueAufnahmeArgument, "--scroll", "--delay=3"}, {ui.NeueAufnahmeArgument, "--scrollx"},
 		{ui.NeueAufnahmeArgument, "--delay=5", "--window"}, {ui.NeueAufnahmeArgument, "--delay"}, {"--delay=5", ui.NeueAufnahmeArgument}} {
 		ab = nil
 		if got, aus := neueAufnahmeArgs(args, schliesse); !slices.Equal(got, args) || aus || ab != nil {

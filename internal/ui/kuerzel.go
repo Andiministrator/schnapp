@@ -99,6 +99,8 @@ const (
 	aktNeueAufnahme3
 	aktNeueAufnahme5
 	aktNeueAufnahme10
+	// „Scrolling capture“ (Strg+Umschalt+N, ADR-0046 Nachtrag 5): wie aktNeueAufnahme mit --scroll, ohne Verzögerung.
+	aktNeueLangeSeite
 	// „Include mouse pointer“ (ADR-0043 Nachtrag 1): Schalter für [capture] cursor, ohne Kürzel.
 	aktMauszeiger
 	// Menü Bild (ADR-0059 Punkt 3): „Add margin“ erweitert die Leinwand um einen Rand, „Canvas: …“ wechselt dessen Farbe
@@ -184,7 +186,9 @@ func tastenTabelle() []taste {
 		{filter: key.Filter{Name: "S", Required: key.ModShortcut | key.ModShift}, akt: aktSpeichernUnter},
 		strg("O", aktOeffnen),
 		strg("N", aktNeueAufnahme), // N allein ist das Werkzeug Schritt-Nummer (ADR-0046 Punkt 8)
-		strg("C", aktKopieren),     // mit Auswahl die Objekte, sonst das Bild (ADR-0045 Punkt 1)
+		{filter: key.Filter{Name: "N", Required: key.ModShortcut | key.ModShift}, akt: aktNeueLangeSeite,
+			ausnahme: "steht im Menü Datei, nicht in der Übersicht F1: eine Zeile mehr rollte sie im Startfenster (F-705, ADR-0046 Nachtrag 5)"},
+		strg("C", aktKopieren), // mit Auswahl die Objekte, sonst das Bild (ADR-0045 Punkt 1)
 		{filter: key.Filter{Name: "C", Required: key.ModShortcut | key.ModShift}, akt: aktBildKopieren},
 		strg("X", aktAusschneiden), // X allein ist Stauchen; Strg+X war frei (ADR-0045 Punkt 1)
 		strg("V", aktEinfuegen),    // V allein ist Auswählen; Strg+V war frei

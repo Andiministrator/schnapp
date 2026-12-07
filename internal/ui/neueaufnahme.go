@@ -46,6 +46,10 @@ func neueAufnahmeArgumente(sek int) []string {
 	return []string{NeueAufnahmeArgument}
 }
 
+// neueLangeSeiteArgumente liefert die Argumente für „Scrolling capture“ im Menü Datei (ADR-0046 Nachtrag 5): wie Strg+N,
+// dazu --scroll; ohne Verzögerung, denn nach einem Countdown ist der Zeiger unbekannt (ADR-0073 Nachtrag 8).
+func neueLangeSeiteArgumente() []string { return []string{NeueAufnahmeArgument, "--scroll"} }
+
 // neueAufnahmeStart startet programm abgelöst mit args und holt es nach dem Ende ab (kein Zombie); Naht für Tests.
 var neueAufnahmeStart = func(programm string, args []string) error {
 	c := exec.Command(programm, args...)
@@ -77,9 +81,9 @@ func neueAufnahmeGrau() string {
 	return ""
 }
 
-// neueAufnahme startet die neue Aufnahme, mit sek > 0 nach so vielen Sekunden (sonst nach [capture] delay); scheitert
-// der Start, sagt es die Fußzeile.
-func (e *editor) neueAufnahme(sek int) {
+// neueAufnahme startet die neue Aufnahme mit den Argumenten args (neueAufnahmeArgumente, neueLangeSeiteArgumente);
+// scheitert der Start, sagt es die Fußzeile.
+func (e *editor) neueAufnahme(args []string) {
 	if neueAufnahmeGrau() != "" || e.erzwungen || e.s.SignalVorgemerkt() {
 		return
 	}
@@ -95,7 +99,7 @@ func (e *editor) neueAufnahme(sek int) {
 		if minimiert {
 			e.minimieren()
 		}
-		err = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))
+		err = neueAufnahmeStart(programm, args)
 		if err == nil && !minimiert {
 			e.neuGestartet = time.Now()
 			e.meldeNebenbei(i18n.T("Starting a new capture…"), false)

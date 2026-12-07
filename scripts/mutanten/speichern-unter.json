@@ -110,8 +110,8 @@
     "name": "SU16 bei offener Ansicht grau",
     "datei": "internal/ui/bibliothek.go",
     "paket": "./internal/ui",
-    "alt": "\tcase aktSpeichern, aktSpeichernUnter, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktEinstellungen,",
-    "neu": "\tcase aktSpeichern, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktEinstellungen,"
+    "alt": "\tcase aktSpeichern, aktSpeichernUnter, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktNeueLangeSeite, aktEinstellungen,",
+    "neu": "\tcase aktSpeichern, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10, aktNeueLangeSeite, aktEinstellungen,"
   },
   {
     "name": "NA1 Strg+N fehlt",
@@ -124,7 +124,7 @@
     "name": "NA2 Start nicht aufgerufen",
     "datei": "internal/ui/neueaufnahme.go",
     "paket": "./internal/ui",
-    "alt": "\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))",
+    "alt": "\t\terr = neueAufnahmeStart(programm, args)",
     "neu": "\t\t_ = programm"
   },
   {
@@ -306,8 +306,8 @@
     "name": "NA13 Minimieren erst nach dem Start (Karte #395)",
     "datei": "internal/ui/neueaufnahme.go",
     "paket": "./internal/ui",
-    "alt": "\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n",
-    "neu": "\t\terr = neueAufnahmeStart(programm, neueAufnahmeArgumente(sek))\n\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n"
+    "alt": "\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n\t\terr = neueAufnahmeStart(programm, args)\n",
+    "neu": "\t\terr = neueAufnahmeStart(programm, args)\n\t\tif minimiert {\n\t\t\te.minimieren()\n\t\t}\n"
   },
   {
     "name": "NA14 Vollbild meldet Minimieren (Kritik 03.12. K-5)",
@@ -350,5 +350,47 @@
     "paket": "./cmd/schnapp",
     "alt": "an.nachMinimieren = func() { schlaf(minimierPause) }",
     "neu": "an.nachMinimieren = func() {}"
+  },
+  {
+    "name": "NA20 Strg+Umschalt+N fehlt (ADR-0046 Nachtrag 5)",
+    "datei": "internal/ui/kuerzel.go",
+    "paket": "./internal/ui",
+    "alt": "{filter: key.Filter{Name: \"N\", Required: key.ModShortcut | key.ModShift}, akt: aktNeueLangeSeite,",
+    "neu": "{filter: key.Filter{Name: \"N\", Required: key.ModShortcut | key.ModShift | key.ModAlt}, akt: aktNeueLangeSeite,"
+  },
+  {
+    "name": "NA21 lange Seite ohne --scroll (ADR-0046 Nachtrag 5)",
+    "datei": "internal/ui/neueaufnahme.go",
+    "paket": "./internal/ui",
+    "alt": "return []string{NeueAufnahmeArgument, \"--scroll\"}",
+    "neu": "return []string{NeueAufnahmeArgument}"
+  },
+  {
+    "name": "NA22 Allowlist ohne --scroll (ADR-0046 Nachtrag 5)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": " && args[1] != \"--scroll\" {",
+    "neu": " {"
+  },
+  {
+    "name": "NA23 Allowlist nimmt jedes --scroll… (ADR-0046 Nachtrag 5)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": " && args[1] != \"--scroll\" {",
+    "neu": " && !strings.HasPrefix(args[1], \"--scroll\") {"
+  },
+  {
+    "name": "NA24 lange Seite bei offener Bibliothek gesperrt (ADR-0046 Nachtrag 5)",
+    "datei": "internal/ui/bibliothek.go",
+    "paket": "./internal/ui",
+    "alt": "aktNeueAufnahme10, aktNeueLangeSeite, aktEinstellungen",
+    "neu": "aktNeueAufnahme10, aktEinstellungen"
+  },
+  {
+    "name": "NA25 lange Seite im Menü nicht grau (ADR-0046 Nachtrag 5)",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: neueAufnahmeGrau() == \"\",",
+    "neu": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: true,"
   }
 ]

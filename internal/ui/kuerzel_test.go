@@ -82,7 +82,7 @@ func TestMenueZeigtKuerzel(t *testing.T) {
 		aktBibliothek: "Ctrl+Shift+L", aktOeffnen: "Ctrl+O", aktAllesWaehlen: "Ctrl+A", aktGruppieren: "Ctrl+G",
 		aktGruppierungAufheben: "Ctrl+Shift+G", aktAusschneiden: "Ctrl+X", aktEinfuegen: "Ctrl+V",
 		aktBildKopieren: "Ctrl+Shift+C", aktNeuAusZwischenablage: "Ctrl+Shift+V",
-		aktSpeichernUnter: "Ctrl+Shift+S", aktNeueAufnahme: "Ctrl+N", aktBildschirmFarbe: "Ctrl+Shift+P",
+		aktSpeichernUnter: "Ctrl+Shift+S", aktNeueAufnahme: "Ctrl+N", aktNeueLangeSeite: "Ctrl+Shift+N", aktBildschirmFarbe: "Ctrl+Shift+P",
 		aktDrucken: "Ctrl+P", aktDrehenRechts: "Ctrl+R", aktDrehenLinks: "Ctrl+Alt+R"}
 	// Ausrichten und Verteilen (ADR-0039) haben kein Kürzel; die Nullwerte der Abbildung sagen das.
 	for i := 0; i < menueAnzahl; i++ {
