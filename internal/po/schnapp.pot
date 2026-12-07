@@ -3997,6 +3997,10 @@ msgstr ""
 msgid "Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"
 msgstr ""
 
+#: internal/ui/overlay.go
+msgid "While scrolling, do not move the mouse. Click the badge or press Esc to stop."
+msgstr ""
+
 #: internal/ui/pfeilform.go
 msgctxt "arrow head"
 msgid "None"

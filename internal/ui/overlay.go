@@ -452,18 +452,31 @@ func (f *overlayFenster) zeichneLupe(gtx layout.Context, p selection.Punkt) {
 	t2.Pop()
 }
 
-// zeichneHinweis: kurze Bedienhilfe oben in der Mitte.
-func (f *overlayFenster) zeichneHinweis(gtx layout.Context) {
-	var s string
-	if f.modus == selection.ModusMonitor {
-		s = i18n.T("Click a monitor or drag an area · Enter: monitor under the pointer · Esc or right-click: cancel")
-	} else {
-		s = i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel")
+// hinweisZeilen ist die Bedienhilfe je Modus, eine Zeile je Schild. Im Scroll-Modus folgt der Hinweis, die Maus
+// während des Rollens nicht zu bewegen (ADR-0073 Nachtrag 4): Er steht vor der ersten Aufnahme da, nie im Bild.
+func hinweisZeilen(m selection.Modus) []string {
+	switch m {
+	case selection.ModusMonitor:
+		return []string{i18n.T("Click a monitor or drag an area · Enter: monitor under the pointer · Esc or right-click: cancel")}
+	case selection.ModusScroll:
+		return []string{
+			i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"),
+			i18n.T("While scrolling, do not move the mouse. Click the badge or press Esc to stop."),
+		}
 	}
-	call, groesse := f.schild(gtx, s, false)
-	t := op.Offset(image.Pt((f.groesse.X-groesse.X)/2, gtx.Dp(16))).Push(gtx.Ops)
-	call.Add(gtx.Ops)
-	t.Pop()
+	return []string{i18n.T("Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel")}
+}
+
+// zeichneHinweis: kurze Bedienhilfe oben in der Mitte, die Schilder untereinander.
+func (f *overlayFenster) zeichneHinweis(gtx layout.Context) {
+	y := gtx.Dp(16)
+	for _, s := range hinweisZeilen(f.modus) {
+		call, groesse := f.schild(gtx, s, false)
+		t := op.Offset(image.Pt((f.groesse.X-groesse.X)/2, y)).Push(gtx.Ops)
+		call.Add(gtx.Ops)
+		t.Pop()
+		y += groesse.Y + gtx.Dp(4)
+	}
 }
 
 // schildUmriss ist der Umriss der Schild-Leiste: eckig, ohne Rundung (Karte #186, ADR-0021 Nachtrag 4, CD §5).

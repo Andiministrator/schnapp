@@ -146,3 +146,15 @@ Kopf), und Leerraum im ersten Paar wurde zu festem Kopf oder Fuß.
    der Mitte (F-1620), Mehrheit der Bänder bei Wiederholmuster (F-1621) und Tests für `cmd/schnapp/scroll.go` (F-1622).
    Die Einstellung `[capture] scroll-input` aus Punkt 2 kommt mit dem Rückfall Weg a (Karte #503).
 
+
+## Nachtrag 4 (07.12.2026, Karte #518, F-1617): Hinweis „Maus nicht bewegen“ im Overlay statt auf der Plakette
+
+Entschieden von Claude (Andi: „mach selbstständig weiter“). Nachtrag 1 Punkt 7 sah den Satz auf der Plakette vor.
+Dort passt er nicht: Die Plakette ist quadratisch, 64 bis 128 dp, und zeichnet Ziffern als Striche ohne Schrift; ein
+breites Schild bräuchte eine eigene Lage-Rechnung außerhalb des Bereichs. Eine Desktop-Benachrichtigung schied aus,
+weil Schnapp ihre Lage nicht kennt — sie läge womöglich im Bereich und stünde dann in jedem Einzelbild.
+
+1. **Ort:** Das Overlay der Bereichswahl hat einen eigenen Modus `selection.ModusScroll` (wählt wie `ModusBereich`)
+   und zeigt unter der Bedienhilfe ein zweites Schild „While scrolling, do not move the mouse. Click the badge or press
+   Esc to stop.“ Der Hinweis steht damit vor der ersten Aufnahme da, nie im Bild.
+2. **Die Plakette** bleibt bei Höhe und Pfeil; Klick und Esc beenden wie bisher.

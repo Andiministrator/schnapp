@@ -152,6 +152,9 @@ msgstr "Monitor anklicken oder Bereich aufziehen · Enter: Monitor unter dem Zei
 msgid "Drag an area · Enter: whole monitor under the pointer · Esc or right-click: cancel"
 msgstr "Bereich aufziehen · Enter: ganzer Monitor unter dem Zeiger · Esc oder Rechtsklick: abbrechen"
 
+msgid "While scrolling, do not move the mouse. Click the badge or press Esc to stop."
+msgstr "Während des Rollens die Maus nicht bewegen. Klick auf die Plakette oder Esc beendet."
+
 # settings/argumente: Härtung
 msgid "%s: the settings file is not a regular file; using the defaults."
 msgstr "%s: Die Einstellungsdatei ist keine gewöhnliche Datei; es gelten die Voreinstellungen."

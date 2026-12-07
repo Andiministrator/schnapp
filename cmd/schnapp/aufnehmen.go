@@ -342,8 +342,11 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 
 	// Overlay: --region (Bereich) oder --screen mit der Einstellung pick (Monitor per Klick).
 	modus := selection.ModusBereich
-	if t.Modus == ModusBildschirm {
+	switch t.Modus {
+	case ModusBildschirm:
 		modus = selection.ModusMonitor
+	case ModusScroll:
+		modus = selection.ModusScroll // Hinweis „Maus nicht bewegen“ (ADR-0073 Nachtrag 4)
 	}
 	monitore, err := an.monitore()
 	if err != nil {

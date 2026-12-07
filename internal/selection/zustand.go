@@ -16,6 +16,9 @@ const (
 	// ModusMonitor: Monitor per Klick wählen (`--screen` mit Voreinstellung `pick`, ADR-0017 Nachtrag 3). Ein Klick
 	// nimmt den ganzen Monitor, Ziehen wählt doch einen Bereich.
 	ModusMonitor
+	// ModusScroll: Bereich für die Scroll-Aufnahme (`--scroll`); wählt wie ModusBereich, das Overlay zeigt zusätzlich
+	// den Hinweis, die Maus während des Rollens nicht zu bewegen (ADR-0073 Nachtrag 4).
+	ModusScroll
 )
 
 // KlickSchwelle: Bewegt sich der Zeiger zwischen Drücken und Loslassen um weniger Fensterpixel, gilt es als Klick.

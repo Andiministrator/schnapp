@@ -141,7 +141,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 		quelle:   func() (capture.Quelle, error) { return l.w, nil },
 		monitore: func() ([]ui.Monitor, error) { return []ui.Monitor{{Name: "S", Breite: sMonB, Hoehe: sMonH}}, nil },
 		overlay: func(_ []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
-			if m != selection.ModusBereich {
+			if m != selection.ModusScroll {
 				t.Errorf("Overlay-Modus %v", m)
 			}
 			if beiErgebnis != nil {
