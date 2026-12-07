@@ -160,8 +160,8 @@ selbst aus dem GitHub-Repo (Quelltyp SCM, Methode „make srpm“, `.copr/Makefi
    `centos-stream+epel-next`-Chroots (COPR rät selbst zu `epel-*`). Unter „Other options“ Internetzugriff aus (die Spec
    baut mit vendorten Modulen), „Follow Fedora branching“ an. Beschreibung und Installationshinweis selbst schreiben
    (`dnf copr enable <Kontoname>/schnapp`, dann `dnf install schnapp`); als Kontakt die Issues-Seite, keine Mailadresse.
-   Scheitert `epel-9` an der Go-Version von RHEL 9, das Chroot abwählen — `centos-stream-9` bleibt. Das Ergebnis des
-   ersten Baus in ADR-0075 Nachtrag 3 nachtragen.
+   Scheitert `epel-9` künftig an der Go-Version von RHEL 9, das Chroot abwählen — `centos-stream-9` bleibt. Erster Bau
+   07.12.2026 (v0.10.0): alle fünf grün, ADR-0075 Nachtrag 3 Punkt 6. Projekt: `andiministrator/schnapp`.
 3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
    Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
    „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).

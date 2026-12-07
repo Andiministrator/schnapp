@@ -116,6 +116,18 @@ environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
 The shutter sound needs a sound player (`canberra-gtk-play`, `pw-play` or `paplay`) and a sound theme with
 `camera-shutter` (for example `sound-theme-freedesktop`) on the system; without them Schnapp stays silent.
 
+### Fedora, CentOS Stream, RHEL and derivatives (COPR)
+
+A [COPR repository](https://copr.fedorainfracloud.org/coprs/andiministrator/schnapp/) carries Schnapp for Fedora 45 and
+Rawhide, EPEL 9 and 10 (RHEL, AlmaLinux, Rocky) and CentOS Stream 9, x86_64 only:
+
+```sh
+sudo dnf copr enable andiministrator/schnapp
+sudo dnf install schnapp
+```
+
+Updates then come with `dnf upgrade`. On RHEL and its derivatives, enable EPEL first (`dnf install epel-release`).
+
 ### Debian, Ubuntu, Fedora and Arch (openSUSE untested)
 
 Each release carries a `.deb`, an `.rpm` and an Arch package on the [release page](https://github.com/Andiministrator/schnapp/releases). You can also build them
@@ -200,7 +212,8 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Schnapp in nixpkgs, the AUR and a Fedora COPR repository; Flatpak after support for other desktops.
+- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again); Flatpak and nixpkgs after support for
+  other desktops.
 - Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
   labwc), COSMIC.
 - A stamp collection with search and your own stamps.

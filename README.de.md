@@ -122,6 +122,19 @@ environment.systemPackages = [ inputs.schnapp.packages.x86_64-linux.default ];
 Das Auslösegeräusch braucht ein Abspielprogramm (`canberra-gtk-play`, `pw-play` oder `paplay`) und ein Klangthema mit
 `camera-shutter` (etwa `sound-theme-freedesktop`) im System; fehlen sie, bleibt Schnapp still.
 
+### Fedora, CentOS Stream, RHEL und Abkömmlinge (COPR)
+
+Ein [COPR-Repository](https://copr.fedorainfracloud.org/coprs/andiministrator/schnapp/) führt Schnapp für Fedora 45 und
+Rawhide, EPEL 9 und 10 (RHEL, AlmaLinux, Rocky) und CentOS Stream 9, nur x86_64:
+
+```sh
+sudo dnf copr enable andiministrator/schnapp
+sudo dnf install schnapp
+```
+
+Aktualisierungen kommen danach mit `dnf upgrade`. Unter RHEL und Abkömmlingen vorher EPEL einschalten
+(`dnf install epel-release`).
+
 ### Debian, Ubuntu, Fedora und Arch (openSUSE ungeprüft)
 
 Jede Version trägt ein `.deb`, ein `.rpm` und ein Arch-Paket auf der [Release-Seite](https://github.com/Andiministrator/schnapp/releases). Bauen lassen sie sich
@@ -209,8 +222,8 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Schnapp in nixpkgs, im AUR und in einem COPR-Repository für Fedora; Flatpak nach der Unterstützung weiterer
-  Desktops.
+- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt); Flatpak und nixpkgs nach der Unterstützung
+  weiterer Desktops.
 - Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
   COSMIC.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.

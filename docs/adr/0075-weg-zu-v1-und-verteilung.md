@@ -103,6 +103,10 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
    empfiehlt einen `Assisted-by:`-Trailer bzw. einen Vorspann; die Spec trägt einen Satz im Kopf.
 5. **Andi** legt Konto, Projekt und Paket an und stößt je Tag den Bau an (`docs/betrieb.md`, Abschnitt „COPR“); keine
    Auto-Rebuilds per Webhook, weil jeder Push sonst dieselbe Version neu baute.
+6. **Erster Bau (07.12.2026, COPR-Bau 11446680, v0.10.0):** Projekt `andiministrator/schnapp` mit den Chroots
+   `fedora-45`, `fedora-rawhide`, `epel-9` (baut gegen RHEL 9 + EPEL), `epel-10` (CentOS Stream 10 + EPEL) und
+   `centos-stream-9`, alle `x86_64` — alle fünf grün; RHEL 9 hat also Go ≥ 1.27.4. Gegenprobe: aus dem Repo in frischen
+   Containern `fedora:latest` und `centos:stream9` (mit EPEL) installiert, beide Programme melden 0.10.0.
 
 ## Nachtrag 4 (07.12.2026, Sitzungs-QA, Kritik A): Nachschärfungen
 
