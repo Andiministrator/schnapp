@@ -111,10 +111,11 @@ type tafelOption struct{ wert, text string }
 
 // tafel ist der Zustand der Einstellungstafel. Die Knöpfe (Gio) stehen mit darin, ihre Auswertung in einstellungen.go.
 type tafel struct {
-	offen   bool
-	reiter  tafelReiter
-	geladen settings.Einstellungen // Stand beim Öffnen; Save schreibt nur, was davon abweicht
-	wert    settings.Einstellungen // bearbeiteter Stand
+	textGezeigt map[int]string // zuletzt gezeigter Text der Textzeilen (mit „…“, F-1637), für Tests
+	offen       bool
+	reiter      tafelReiter
+	geladen     settings.Einstellungen // Stand beim Öffnen; Save schreibt nur, was davon abweicht
+	wert        settings.Einstellungen // bearbeiteter Stand
 	// Warnungen des Lesers (ADR-0034 Punkt 7): ungültige Zeilen (Zahl, mehr: es gab mehr als der Leser nennt) und eine
 	// Warnung zur ganzen Datei (unlesbar, zu groß …), die der Fuß wörtlich zeigt.
 	warnZeilen int

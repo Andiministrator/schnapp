@@ -93,8 +93,10 @@ Kamera- und Fotodaten eines geöffneten JPEG fallen weiter weg. Der Autor kommt 
 ## Nachtrag 2 (08.12.2026, Kritik zum Abschluss von Sprint 17)
 
 1. **Nur sichtbar wirksam (F-1639):** Der Schalter „Include metadata“ gilt weiter für das Fenster (Punkt 5). Ein
-   Export nimmt die Angaben aber nur mit, wenn das Kästchen beim Auslösen gezeichnet war. Fehlt die Fußzeile (kein
-   Platz, Vorschaufehler), gehen keine Angaben mit, auch wenn der Schalter an ist. Fällt das fokussierte Ziel weg,
+   Export nimmt die Angaben aber nur mit, wenn das Kästchen beim Auslösen gezeichnet war. Heute fehlt es nur bei einem
+   Vorschaufehler, und dann ist „Export…“ ohnehin gesperrt; die Prüfung am Aufrufort ist eine zweite Sicherung für
+   jeden künftigen Weg, auf dem das Kästchen wegfällt (Tests `TestExportOhneGezeichnetesKaestchen`,
+   `TestWebExportOhneGezeichnetesKaestchen`, F-1645). Fällt das fokussierte Ziel weg,
    wirken Enter und Leertaste nicht; der Fokus geht sichtbar zurück auf das Format. Tests
    `TestExporttafelFehlerVorMetadaten`, `TestWebTafelFehlerVorMetadaten`, `TestExportAngabenNurGezeigt`.
 2. **Grenze der Schlagworte (F-1640):** Die Schlagworte eines Exports sind auf 16 000 Byte begrenzt (je Schlagwort

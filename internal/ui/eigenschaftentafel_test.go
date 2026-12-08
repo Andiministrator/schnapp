@@ -353,3 +353,94 @@ func TestTafelTextEnde(t *testing.T) {
 		t.Errorf("Absatz: %q…", txt[:min(len(txt), 20)])
 	}
 }
+
+// F-1645: Ein an gebliebener Schalter schreibt nichts, wenn das Kästchen beim Auslösen nicht gezeichnet war (der
+// Aufrufort in der Exporttafel, nicht nur exportAngabenGezeigt selbst).
+func TestExportOhneGezeichnetesKaestchen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Titel: "geheimerTitel"}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.metadatenAn = true
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	ziel := filepath.Join(t.TempDir(), "aus.png")
+	alt := exportDialog
+	exportDialog = func(_ context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{URI: "file://" + ziel, Filter: int(export.PNG)}, nil
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	l.e.titel = "aufnahme.png"
+	l.e.ex.fokusAuf(ezExportieren)
+	l.e.ex.rahmen[ezMetadaten] = image.Rectangle{} // wie nach einem Bild ohne Kästchen
+	l.taste(key.NameReturn, 0)
+	ende := time.Now().Add(20 * time.Second)
+	for time.Now().Before(ende) {
+		l.bild()
+		if _, err := os.Stat(ziel); err == nil && !l.e.exportOffen {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	b, err := os.ReadFile(ziel)
+	if err != nil || bytes.Contains(b, []byte("geheimerTitel")) {
+		t.Errorf("Datei: %v, Titel drin %v", err, bytes.Contains(b, []byte("geheimerTitel")))
+	}
+}
+
+// F-1645 in der Web-Tafel: derselbe Aufrufort.
+func TestWebExportOhneGezeichnetesKaestchen(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(1200, 800), 160, 120)
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Titel: "geheimerTitel"}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.metadatenAn = true
+	ziel := filepath.Join(t.TempDir(), "aus.jpg")
+	alt := exportDialog
+	exportDialog = func(_ context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		return portal.Ergebnis{URI: "file://" + ziel, Filter: a.Aktuell}, nil
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	l.e.titel = "aufnahme.png"
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	warteWeb(t, l)
+	w := &l.e.web
+	w.fokusAuf(wzExportieren)
+	w.rahmen[wzMetadaten] = image.Rectangle{}
+	l.taste(key.NameReturn, 0)
+	ende := time.Now().Add(20 * time.Second)
+	for time.Now().Before(ende) {
+		l.bild()
+		if _, err := os.Stat(ziel); err == nil && !l.e.exportOffen {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	b, err := os.ReadFile(ziel)
+	if err != nil || bytes.Contains(b, []byte("geheimerTitel")) {
+		t.Errorf("Datei: %v, Titel drin %v", err, bytes.Contains(b, []byte("geheimerTitel")))
+	}
+}
+
+// F-1646: Die Tafel „Properties…“ und die Textzeilen der Einstellungen zeigen bei langem Text das Ende (Aufrufstellen
+// von tafelTextEnde, nicht nur die Funktion).
+func TestTafelnZeigenTextende(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	l.tippe(strings.Repeat("x", 150) + "TITELENDE")
+	l.setle()
+	if g := l.e.et.rahmen.gezeigt[eigTitel]; !strings.HasPrefix(g, "…") || !strings.HasSuffix(g, "TITELENDE") {
+		t.Errorf("Titel gezeigt %q", g)
+	}
+	l.taste(key.NameEscape, 0)
+	l.setle()
+	l.e.einstellungenOeffnen(l.gtx())
+	l.e.einst.reiter = reiterAllgemein
+	autor := slices.IndexFunc(tafelZeilen[:], func(z tafelZeile) bool { return z.schluessel == "author" })
+	l.e.einst.wert.Autor = strings.Repeat("y", 190) + "AUTORENDE"
+	l.setle()
+	if g := l.e.einst.textGezeigt[autor]; !strings.HasPrefix(g, "…") || !strings.HasSuffix(g, "AUTORENDE") {
+		t.Errorf("Autor gezeigt %q", g)
+	}
+}

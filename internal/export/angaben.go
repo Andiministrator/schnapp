@@ -54,8 +54,9 @@ func AngabenAus(e document.Eigenschaften, schlagworte []string) *Angaben {
 }
 
 // maxSchlagworte begrenzt die Schlagworte eines Exports (Byte, je Schlagwort zwei für das Trennzeichen „, “): Sie
-// gehen in GIF-Kommentar und PDF-/Keywords als ein Text, im PDF als Hex-String doppelt so lang; 16 000 Byte halten
-// diesen unter der üblichen Grenze von 32 767 Byte für PDF-Strings (F-1640, ADR-0077 Nachtrag 2).
+// gehen in GIF-Kommentar und PDF-/Keywords als ein Text, im PDF als UTF-16 (ASCII doppelt so viele Byte, im
+// Hex-String vierfach so viele Zeichen); 16 000 Byte halten den String unter der üblichen Grenze von 32 767 Byte für
+// PDF-Strings (F-1640, ADR-0077 Nachtrag 2).
 const maxSchlagworte = 16000
 
 // maxXMP begrenzt das XMP-Paket so, dass es in ein JPEG-Segment passt (65533 Byte Nutzlast abzüglich der Kennung).

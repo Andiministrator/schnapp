@@ -212,6 +212,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	} else {
 		erg = scrollLaufe(laufCtx, erstes, nimm, r, anzeige, takt)
 	}
+	durchSignal := laufCtx.Err() != nil && ctx.Err() == nil
 	signaleAb()
 	plaketteZu()
 	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
@@ -240,7 +241,13 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	}
 	bild := alsNRGBA(erg.Bild)
 	erg.Bild = nil
-	return an.speichere(bild, bild.Rect, t, aus, fehler)
+	code, ab := an.speichere(bild, bild.Rect, t, aus, fehler)
+	if durchSignal && code == exitOK {
+		// Wie die Signalwache (ADR-0030 Nachtrag 1): Das Bild ist abgelegt und sein Pfad genannt, der Aufruf endet
+		// trotzdem mit Exit 1, damit ein Skript das Signal sieht (ADR-0073 Nachtrag 11).
+		code = exitFehler
+	}
+	return code, ab
 }
 
 // alsNRGBA übergibt ein deckendes RGBA ohne Kopie als NRGBA (bei Alpha 255 sind beide Darstellungen gleich): Ein langes

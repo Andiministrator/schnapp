@@ -43,6 +43,7 @@ type eigenschaftenTafel struct {
 type etRahmen struct {
 	tafel, kreuz image.Rectangle
 	ziel         [eigAnzahl]image.Rectangle
+	gezeigt      [eigBeschreibung + 1]string // zuletzt gezeigter Text je Feld (mit „…“, F-1637)
 }
 
 // etHandlung ist, was eine Taste in der Tafel auslöst.

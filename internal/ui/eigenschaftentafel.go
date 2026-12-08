@@ -203,7 +203,8 @@ func (e *editor) zeichneEigenschaften(gtx layout.Context) {
 		if zeilen > 1 { // die letzten Zeilen zeigen, damit das Getippte sichtbar bleibt
 			text = letzteZeilen(text, zeilen)
 		}
-		s, _ := e.tafelTextEnde(gtx, text, unit.Sp(14), farbeText, r.Dx()-dp(16), zeilen)
+		s, gezeigt := e.tafelTextEnde(gtx, text, unit.Sp(14), farbeText, r.Dx()-dp(16), zeilen)
+		t.rahmen.gezeigt[z] = gezeigt
 		s.setze(gtx, image.Pt(r.Min.X+dp(8), r.Min.Y+(min(hoehe, zeile)-min(s.groesse.Y, zeile))/2))
 		if t.ziel == z {
 			ring(r)

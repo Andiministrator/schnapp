@@ -10,6 +10,7 @@ import (
 	"image/color"
 	"io"
 	"os"
+	"os/signal"
 	"slices"
 	"strings"
 	"syscall"
@@ -512,8 +513,8 @@ func TestScrollSignalBeendet(t *testing.T) {
 			abbrechen()
 		}
 	}
-	code, _, fehler := l.fuehre()
-	if code != exitOK || len(l.abgelegt) != 1 || len(l.w.rasten) != 2 || !abgemeldet {
+	code, aus, fehler := l.fuehre()
+	if code != exitFehler || aus != "/ablage/2026-12/lang.png\n" || len(l.abgelegt) != 1 || len(l.w.rasten) != 2 || !abgemeldet {
 		t.Fatalf("Code %d, fehler %q, %d abgelegt, %d Rollschritte, abgemeldet %v", code, fehler, len(l.abgelegt),
 			len(l.w.rasten), abgemeldet)
 	}
@@ -554,5 +555,20 @@ func TestAlsNRGBA(t *testing.T) {
 	n = alsNRGBA(b)
 	if &n.Pix[0] == &b.Pix[0] || n.NRGBAAt(0, 0) != (color.NRGBA{0x7f, 0x7f, 0x7f, 0x80}) {
 		t.Errorf("durchscheinend: %v", n.NRGBAAt(0, 0))
+	}
+}
+
+// F-1647: Schon ignorierte Signale (nohup) meldet scrollKontext nicht an, sie bleiben ignoriert; ohne ein anzumeldendes
+// Signal kommt der Kontext unverändert zurück (NotifyContext ohne Signale finge alle).
+func TestScrollKontextIgnoriert(t *testing.T) {
+	signal.Ignore(syscall.SIGUSR2)
+	t.Cleanup(func() { signal.Reset(syscall.SIGUSR2) })
+	ctx, ab := scrollKontext(context.Background(), syscall.SIGUSR2)
+	if ctx != context.Background() {
+		t.Error("ignoriertes Signal angemeldet")
+	}
+	ab()
+	if !signal.Ignored(syscall.SIGUSR2) {
+		t.Error("Ignorieren aufgehoben")
 	}
 }

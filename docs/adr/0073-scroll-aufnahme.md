@@ -334,3 +334,15 @@ Scroll-Aufnahme den Fall zeigt (Wiederholseite, Rollbalken und eine Uhr oder ein
 Seite als Generator. Die Szene hält `internal/stitch/liste_uhr_test.go` fest (`TestF1633GrenzeBekannt`, erwartet
 den falschen Versatz 163 statt 203). Prüfstand und Erzeuger der Varianten lagen nur lokal unter `tmp/` (nicht
 versioniert); die Varianten sind oben so beschrieben, dass sie sich nachbauen lassen (Kritik 08.12. K-11).
+
+## Nachtrag 11 (08.12.2026, Kritik und Verify zum Abschluss von Sprint 17, F-1636, F-1648)
+
+1. **Frist je Aufruf der Fernsteuerung:** Rollen und Zeiger-Bewegen warten höchstens 5 s (`rollFrist`). Antwortet das
+   Portal nicht, endet der Lauf mit „vorzeitig beendet“ und legt das Bild bis dahin ab (Exit 0). Der Aufbau der
+   Sitzung vor der Bereichswahl bleibt ohne Frist: Dort wartet ein Dialog auf den Nutzer, die Plakette hält die
+   Tastatur noch nicht.
+2. **Signale:** SIGTERM, SIGINT und SIGHUP beenden den Lauf wie Esc. Das Bild bis dahin wird abgelegt und sein Pfad
+   genannt; der Aufruf endet mit Exit 1, wie bei der Signalwache von `--output` (ADR-0030 Nachtrag 1), damit ein Skript
+   das Signal sieht. Schon ignorierte Signale (nohup) bleiben ignoriert. Nach dem Lauf, beim Ablegen, wirkt ein Signal
+   wie sonst. Tests `TestScrollPortalHaengt`, `TestScrollSignalBeendet`, `TestScrollKontextSignal`,
+   `TestScrollKontextIgnoriert`.
