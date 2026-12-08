@@ -83,6 +83,18 @@ Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtr
   Varianten in die Slots `qa/`, `quo/` legen und `-a neu -b qa` vergleichen); Verify-Generator in
   `tmp/s17/verify-523/` (`szene/`, `paar/`, `folge/`, `suche/`).
 
+## Grenze F-1633 akzeptiert (Karte #528, 08.12.2026)
+
+- **Eine Szene von Hand ist kein Generator.** Die Variante, die die Szene des Befunds löste (weniger Bandfehler über
+  die ganze Überlappung schlagen den fehlerfreien Besten), gewann im Generator, aus dem der Befund stammt, keinen
+  einzigen Fall. Vor jeder Regel prüfen, ob der Mechanismus der Handszene auch der der Generatorfälle ist: die
+  Rückschritte des Generators einzeln mit `-fall N` ansehen, nicht nur die Szene.
+- **Den Zweig treffen, in dem der Fall entschieden wird.** Die erste Fassung saß im Fehlzeilen-Vergleich außerhalb der
+  Toleranz. Laut Befund lag der Fall innerhalb der Toleranz und wurde von der Regel aus #523 gesperrt. Ein Protokoll
+  des Kandidaten (Prüfstand, `-fall N`) sagt, welcher `case` greift.
+- Die Varianten liegen als Erzeuger (Python-Einzeiler über `internal/stitch/stitch.go`) in `tmp/s17/p523/stand/v2.py`
+  und `v3.py`; sie schreiben in die Slots `qa/` (Prüfstand) und `nachmb/` (Verify #523).
+
 ## Probe im virtuellen KWin (Karte #504, 07.12.2026)
 
 - `scripts/drehbuecher/scroll-504.sh` (Aufruf im Kopf): Rollfläche 600×800 mit 4000 Zeilen, Ergebnis Pixel für Pixel

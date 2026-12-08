@@ -311,4 +311,25 @@ die Regel gebaute Familie). Die Zahlen gelten nur für diese Generatoren.
    Rollbalken oder Leiste kippt beim wahren Versatz eine Zeile, wenn eine schmale, wechselnde Stelle außerhalb des
    Zeigerbands (Uhr, Zähler, Teilbreiten-Hover) drei Bänder trifft; ein im Raster verschobener falscher Versatz bleibt
    fehlerfrei und gewinnt, auch bei genauer Vermutung. Vorher entschied die Vermutung. Im Generator des Verify #523
-   7 Rückschritte je 60 000 (gezielt 19), gegenüber 299 und 359 Gewinnen; offen, ob akzeptiert oder verfeinert.
+   7 Rückschritte je 60 000 (gezielt 19), gegenüber 299 und 359 Gewinnen; akzeptiert (Nachtrag 10).
+
+## Nachtrag 10 (08.12.2026, Karte #528, F-1633): Grenze aus Nachtrag 9 Punkt 4 akzeptiert
+
+Entschieden von Claude (Andi: „arbeite selbstständig“), nach der Probe alt gegen neu: je 3 × 20 000 Paare im
+Generator des Autors, im fremden Generator (Verify #520), im Gegen-Generator (Verify #522, allgemein und gezielt) und im
+Generator des Verify #523 (allgemein und gezielt). Der Zusammensetzer bleibt, wie er ist. Die drei Varianten:
+
+1. **Gleichstand zählt als passend** (eine Zeile, in der genau die Hälfte der bewegten Bänder abweicht): Das ist der
+   Mechanismus der Szene, denn Uhr und Rollbalken treffen zusammen vier von acht Bändern. Ergebnis: deutlich
+   schlechter, im Gegen-Generator 1348 Rückschritte gegen 149 Gewinne je 20 000. Verworfen.
+2. **Weniger Bandfehler über die ganze Überlappung** schlagen beim Fehlzeilen-Vergleich außerhalb der Toleranz:
+   Bei Schwelle 2 Bänder je Zeile ändert sich nichts. Bei 1,5 gibt es 6 Rückschritte und keinen Gewinn. Verworfen.
+3. **Dasselbe an der Regel aus Nachtrag 9** (F-1632-Fall): Ein Versatz mit Fehlzeilen schlägt einen fehlerfreien
+   Besten, wenn über die ganze Überlappung mindestens 1,5 Bänder je Zeile weniger abweichen. Das löst die Szene des
+   Befunds, über alle Generatoren aber 6 Rückschritte gegen 4 Gewinne. Im Generator des Verify #523, aus dem F-1633
+   stammt, gibt es keinen Gewinn. Bei Schwelle 1 sind es 14 Rückschritte gegen 4 Gewinne. Verworfen.
+
+Die Widerlegungsbedingung des Befunds trifft zu: F-1633 ist akzeptiert. Wieder öffnen, wenn eine echte
+Scroll-Aufnahme den Fall zeigt (Wiederholseite, Rollbalken und eine Uhr oder ein Zähler am Rand), dann mit dieser
+Seite als Generator. Prüfstand und Varianten: `tmp/s17/p523/stand/` (`v2.py`, `v3.py`), Szene als Test
+`tmp/s17/verify-523/nachmb/szene528_test.go`.
