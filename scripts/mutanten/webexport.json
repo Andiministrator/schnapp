@@ -73,8 +73,8 @@
     "name": "WE11 tafelOffen ohne Web-Tafel",
     "datei": "internal/ui/groessentafel.go",
     "paket": "./internal/ui",
-    "alt": "|| e.ex.offen || e.web.offen\n",
-    "neu": "|| e.ex.offen\n"
+    "alt": "|| e.ex.offen || e.web.offen || e.et.offen\n",
+    "neu": "|| e.ex.offen || e.et.offen\n"
   },
   {
     "name": "WE12 Zoom zum Zeiger verschiebt",
@@ -192,8 +192,8 @@
     "name": "WE28 Enter am Formatfeld der Web-Tafel exportiert",
     "datei": "internal/ui/webexport_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\tcase wzFormat:\n\t\t\treturn efListe\n\t\t}\n\t\tif !t.bereit() {",
-    "neu": "\t\t}\n\t\tif !t.bereit() {"
+    "alt": "\t\tcase wzFormat:\n\t\t\treturn efListe\n\t\tcase wzMetadaten:\n\t\t\treturn efMetadaten",
+    "neu": "\t\tcase wzMetadaten:\n\t\t\treturn efMetadaten"
   },
   {
     "name": "WE29 Hälften übereinander ohne zweite Mindesthöhe (F-1553)",

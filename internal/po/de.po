@@ -3534,3 +3534,35 @@ msgstr "Der Inhalt hat sich nicht gerollt, darum wurde nur ein Bild aufgenommen.
 
 msgid "During the countdown, put the pointer over the page, then do not move the mouse. Click the badge or press Esc to stop."
 msgstr "Während des Countdowns den Zeiger auf die Seite stellen, danach die Maus nicht bewegen. Klick auf die Plakette oder Esc beendet."
+
+msgid "Properties…"
+msgstr "Eigenschaften …"
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Copyright"
+msgstr "Copyright"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Saved with the image. Exports include them only with “Include metadata”."
+msgstr "Wird mit dem Bild gespeichert. Exporte enthalten die Angaben nur mit „Metadaten mitschreiben“."
+
+msgid "Properties changed"
+msgstr "Eigenschaften geändert"
+
+msgid "Include metadata"
+msgstr "Metadaten mitschreiben"
+
+
+
+msgid "Filled in for each new capture; File → Properties… changes them per image."
+msgstr "Für jede neue Aufnahme vorgegeben; Datei → Eigenschaften … ändert sie je Bild."

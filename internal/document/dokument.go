@@ -41,8 +41,10 @@ type Dokument struct {
 	leinwand   color.NRGBA // Farbe des Rands, Nullwert durchsichtig (ADR-0059 Punkt 2)
 	skala      Skala       // Ausgabeskala, Nullwert 100 % (ADR-0059 Nachtrag 3, Millionstel seit Nachtrag 6)
 	effekte    Bildeffekte // Rahmen, Ecken, Schatten um das ganze Bild (ADR-0060)
-	verlauf    verlauf
-	zug        *zug
+	// eigenschaften: Titel, Autor, Copyright, Beschreibung (ADR-0077 Punkt 1)
+	eigenschaften Eigenschaften
+	verlauf       verlauf
+	zug           *zug
 	// geschwaerzt zählt die wirksamen Schwärzungen seit Neu bzw. dem Laden (Rückgängig zieht ab); VergissVerlauf
 	// lässt ihn stehen (ADR-0022 Punkt 4).
 	geschwaerzt int

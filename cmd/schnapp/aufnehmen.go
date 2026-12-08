@@ -473,6 +473,11 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	if err := d.VorgabeKante(t.Kante); err != nil {
 		diagnose(fehler, "Kantenform %v nicht gesetzt: %v", t.Kante, err)
 	}
+	// Autor und Copyright aus [general] author/copyright (ADR-0077 Punkt 3), ohne Verlaufsschritt; ungültige Werte hat
+	// schon das Lesen der Einstellungen verworfen.
+	if err := d.LadeEigenschaften(t.Eigenschaften); err != nil {
+		diagnose(fehler, "Eigenschaften nicht gesetzt: %v", err)
+	}
 	if t.Ausgabe != "" {
 		// --output (ADR-0030 Punkt 2): statt in die Bibliothek an den angegebenen Ort; kein Editor, kein Aufräumen.
 		abs, err := schreibeBild(d, t.Ausgabe, true, false)

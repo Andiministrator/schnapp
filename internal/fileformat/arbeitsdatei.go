@@ -215,6 +215,9 @@ func LeseArbeitsdatei(r io.Reader) (_ *Gelesen, fehler error) {
 	if err := d.SetzeBildeffekte(in.effekte); err != nil { // ADR-0060
 		return nil, err
 	}
+	if err := d.LadeEigenschaften(in.eigenschaften); err != nil { // ADR-0077; ohne Verlaufsschritt
+		return nil, fmt.Errorf("%w: %v", ErrBeschaedigt, err)
+	}
 	if err := d.VergissVerlauf(); err != nil {
 		return nil, err
 	}

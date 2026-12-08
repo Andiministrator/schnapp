@@ -241,7 +241,8 @@ func schreibeKopie(d *document.Dokument, quelle, pfad string, ohneErsetzen bool)
 
 // kopieMetadaten liest Autor, Aufnahmezeit und Schlagworte der Datei quelle; ist sie keine lesbare Arbeitsdatei, ohne
 // Autor und Schlagworte mit der Zeit des Schreibens. Immer „bearbeitet“, nie ein Pfad, nie das Quellprogramm
-// (Kernprinzip 3: die Kopie geht nach außen; Kritik K-9).
+// (Kernprinzip 3: die Kopie geht nach außen; Kritik K-9). Den Autor schreibt seit ADR-0077 das Dokument selbst
+// (Eigenschaften), m.Autor zählt beim Schreiben nicht.
 func kopieMetadaten(quelle string) fileformat.Metadaten {
 	var m fileformat.Metadaten
 	if quelle != "" {

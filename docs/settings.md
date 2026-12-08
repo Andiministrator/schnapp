@@ -21,6 +21,8 @@ invalid line is reported once and ignored. `yes`/`no` also accept `true`/`false`
 | Section | Key | Values | Default | Meaning |
 |---|---|---|---|---|
 | `[general]` | `language` | `auto` or a language code such as `de`, `pt_BR` | `auto` | language of the interface; `auto` follows the system, otherwise English |
+| `[general]` | `author` | text, one line, at most 200 characters | empty | author of each new capture (*File → Properties…*); never taken from the user or login name |
+| `[general]` | `copyright` | text, one line, at most 200 characters | empty | copyright notice of each new capture (*File → Properties…*) |
 | `[capture]` | `screen` | `pick`, `pointer`, `all` | `pick` | `schnapp --screen`: click a monitor, take the one under the pointer, or all monitors as one image |
 | `[capture]` | `open-editor` | `true`, `false` | `true` | open the editor after a capture |
 | `[capture]` | `seam` | `tear`, `wave`, `zigzag` | `tear` | edge of a squeezed seam in new images |

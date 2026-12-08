@@ -424,6 +424,9 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 	if err := probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
 		return err
 	}
+	if err := probe.SetzeEigenschaften(a.Eigenschaften); err != nil { // Titel, Autor … (ADR-0077)
+		return err
+	}
 	if pruefe != nil {
 		if err := pruefe(probe); err != nil {
 			return err
@@ -434,6 +437,9 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 	// ins Sichtbare.
 	if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
 		return err // nicht erreichbar: am Abzug mit denselben Angaben gelungen
+	}
+	if err := d.SetzeEigenschaften(a.Eigenschaften); err != nil {
+		return err // nicht erreichbar: ebenso
 	}
 	for _, s := range liste {
 		if err := d.Schwaerzen(s.Bereich, s.Art); err != nil {

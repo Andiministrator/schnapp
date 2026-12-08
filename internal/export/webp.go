@@ -37,16 +37,24 @@ func WebPPasst(g image.Point, _ int) bool {
 }
 
 // kodiereWebP schreibt b als WebP; qualitaet 0 heißt verlustfrei, sonst 1 bis 100 (begrenzt).
-func kodiereWebP(w io.Writer, b image.Image, qualitaet int) error {
+// a: Angaben als XMP und EXIF (ADR-0077 Punkt 5); nil oder leer: keine.
+func kodiereWebP(w io.Writer, b image.Image, qualitaet int, a *Angaben) error {
 	if !WebPPasst(b.Bounds().Size(), qualitaet) {
 		return ErrWebPZuGross
 	}
-	return kodiereWebPOhneGrenze(w, b, qualitaet)
+	return kodiereWebPMit(w, b, qualitaet, a)
 }
 
 // kodiereWebPOhneGrenze kodiert ohne Prüfung der Größe (für die Messung TestWebPSpeicher).
 func kodiereWebPOhneGrenze(w io.Writer, b image.Image, qualitaet int) error {
+	return kodiereWebPMit(w, b, qualitaet, nil)
+}
+
+func kodiereWebPMit(w io.Writer, b image.Image, qualitaet int, a *Angaben) error {
 	o := webp.DefaultOptions()
+	if !a.Leer() {
+		o.XMP, o.EXIF = a.xmp(), a.exif()
+	}
 	if qualitaet <= 0 {
 		o.Lossless = true
 	} else {

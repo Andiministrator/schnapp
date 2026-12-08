@@ -146,7 +146,7 @@ func (e *editor) webTafelExportieren(gtx layout.Context) {
 		return
 	}
 	ev := t.v.exportVorgabe()
-	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: ev}
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: ev, angaben: e.exportAngabenWahl()}
 	e.webTafelSchliessen(gtx)
 	e.exportStartenMit(ev.format)
 	if e.exportOffen {
@@ -179,7 +179,7 @@ func (e *editor) webMasse() (halb, bild image.Point) {
 func (e *editor) webTafelAuswerten(gtx layout.Context) {
 	e.webTafelArbeit()
 	t := &e.web
-	if !t.offen {
+	if !t.offen || e.et.offen { // „Properties…“ liegt darüber (ADR-0077 Punkt 5)
 		return
 	}
 	t.roll.radLesen(gtx) // Mausrad außerhalb der Hälften rollt den Inhalt, wenn er nicht passt (F-1553)
@@ -208,6 +208,15 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 	}
 	if t.knopf[wzWert].Clicked(gtx) {
 		t.fokusAuf(wzWert)
+	}
+	if t.knopf[wzMetadaten].Clicked(gtx) { // „Include metadata“ (ADR-0077 Punkt 5)
+		t.fokusAuf(wzMetadaten)
+		e.metadatenAn = !e.metadatenAn
+	}
+	if t.knopf[wzEigenschaft].Clicked(gtx) {
+		t.fokusAuf(wzEigenschaft)
+		e.eigenschaftenOeffnen(gtx)
+		return
 	}
 	if t.knopf[wzDither].Clicked(gtx) {
 		t.fokusAuf(wzDither)
@@ -274,6 +283,11 @@ func (e *editor) webTafelAuswerten(gtx layout.Context) {
 				e.tafelWahlOeffnen(true)
 				e.webTafelArbeit()
 				return // die weiteren Tasten gehören der Liste (tasten)
+			case efMetadaten:
+				e.metadatenAn = !e.metadatenAn
+			case efEigenschaften:
+				e.eigenschaftenOeffnen(gtx)
+				return // die weiteren Tasten gehören der Tafel „Properties…“
 			}
 		}
 	}
@@ -550,8 +564,14 @@ func (e *editor) zeichneWebTafel(gtx layout.Context) {
 	default:
 		zustand = i18n.T("Drag to move both halves, Ctrl+wheel zooms.")
 	}
-	s := e.tafelText(gtx, zustand, unit.Sp(12), zc, max(0, abR.Min.X-dp(32)), 2, false)
-	s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
+	// links: „Include metadata“ und „Edit properties…“ (ADR-0077 Punkt 5), dahinter der Zustand, wenn Platz bleibt
+	x := e.zeichneFussMetadaten(gtx, image.Rect(dp(20), fy+(fuss-dp(32))/2, abR.Min.X-dp(12), fy+(fuss+dp(32))/2),
+		fenster, ring, &t.knopf[wzMetadaten], &t.knopf[wzEigenschaft], &t.rahmen[wzMetadaten], &t.rahmen[wzEigenschaft],
+		t.ziel == wzMetadaten, t.ziel == wzEigenschaft)
+	if rest := abR.Min.X - dp(12) - x; rest >= dp(80) {
+		s := e.tafelText(gtx, zustand, unit.Sp(12), zc, rest, 2, false)
+		s.setze(gtx, image.Pt(x, fy+(fuss-s.groesse.Y)/2))
+	}
 	rand.Pop()
 	off.Pop()
 }

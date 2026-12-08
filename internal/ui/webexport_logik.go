@@ -151,6 +151,8 @@ const (
 	wzWert
 	wzDither
 	wzZoom
+	wzMetadaten   // Kästchen „Include metadata“ in der Fußzeile (ADR-0077 Punkt 5)
+	wzEigenschaft // Knopf „Edit properties…“
 	wzAbbrechen
 	wzExportieren
 	wzAnzahl
@@ -290,11 +292,11 @@ func (t *webTafel) setzeV(v webVorgabe) {
 func (t *webTafel) ziele() []int {
 	switch {
 	case !t.v.format.mitRegler():
-		return []int{wzFormat, wzZoom, wzAbbrechen, wzExportieren}
+		return t.mitFuss(wzFormat, wzZoom)
 	case !t.v.format.mitPalette():
-		return []int{wzFormat, wzWert, wzZoom, wzAbbrechen, wzExportieren}
+		return t.mitFuss(wzFormat, wzWert, wzZoom)
 	}
-	return []int{wzFormat, wzWert, wzDither, wzZoom, wzAbbrechen, wzExportieren}
+	return t.mitFuss(wzFormat, wzWert, wzDither, wzZoom)
 }
 
 func (t *webTafel) fokusAuf(z int) {
@@ -382,6 +384,10 @@ func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) ex
 			return efSchliessen
 		case wzFormat:
 			return efListe
+		case wzMetadaten:
+			return efMetadaten
+		case wzEigenschaft:
+			return efEigenschaften
 		}
 		if !t.bereit() {
 			return efNichts // ungültiger Wert: nicht den letzten gültigen schreiben (Kritik A-4)
@@ -410,6 +416,10 @@ func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) ex
 			t.setzeV(v)
 		case wzZoom:
 			t.zoomStufe(1, halb, bild)
+		case wzMetadaten:
+			return efMetadaten
+		case wzEigenschaft:
+			return efEigenschaften
 		case wzAbbrechen:
 			return efSchliessen
 		case wzExportieren:
@@ -679,4 +689,14 @@ func anteilText(n, von int) string {
 		return strings.Replace(s, ".", i18n.TK("decimal separator", "."), 1) + " %"
 	}
 	return strconv.Itoa(int(math.Round(p))) + " %"
+}
+
+// mitFuss hängt die Ziele der Fußzeile an zs: „Include metadata“, „Properties…“ (nur wenn er zuletzt Platz hatte,
+// ADR-0077 Punkt 5), Abbrechen, Exportieren.
+func (t *webTafel) mitFuss(zs ...int) []int {
+	zs = append(zs, wzMetadaten)
+	if !t.rahmen[wzEigenschaft].Empty() {
+		zs = append(zs, wzEigenschaft)
+	}
+	return append(zs, wzAbbrechen, wzExportieren)
 }

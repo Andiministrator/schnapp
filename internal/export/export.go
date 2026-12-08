@@ -191,6 +191,9 @@ type Optionen struct {
 	// PaletteAus bekommt die berechnete Palette von GIF bzw. PNG mit Palette (die Vorschau zeigt sie; das wieder
 	// gelesene GIF trägt Fülleinträge bis zur nächsten Zweierpotenz, F-1538); nil: nicht gebraucht.
 	PaletteAus *color.Palette
+	// Angaben: Titel, Autor, Copyright, Beschreibung und Schlagworte, die der Export schreibt („Include metadata“,
+	// ADR-0077 Punkt 5); nil oder leer: keine Metadaten, Byte für Byte wie bisher.
+	Angaben *Angaben
 }
 
 // SchreibeMit ist Schreibe mit Optionen.
@@ -206,6 +209,25 @@ func schreibe(d *document.Dokument, f Format, w io.Writer, ohneGrenze bool) erro
 // Kodiere schreibt d im Format f nach w; b ist das schon gerenderte Bild (render.Bild von d) oder nil. SVG kommt
 // immer aus dem Dokument. Für die Vorschau des Exports, die einmal rendert und mehrfach kodiert.
 func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Optionen) error {
+	if !opt.Angaben.Leer() && f != WEBP && f != PDF { // WebP und PDF schreiben sie selbst
+		var buf bytes.Buffer
+		a := opt.Angaben
+		opt.Angaben = nil
+		if err := Kodiere(d, b, f, &buf, opt); err != nil {
+			return err
+		}
+		mit := map[Format]func([]byte, *Angaben) ([]byte, error){PNG: pngMitAngaben, JPG: jpegMitAngaben,
+			GIF: gifMitAngaben, SVG: svgMitAngaben}[f]
+		if mit == nil {
+			return errAngabenOrt
+		}
+		daten, err := mit(buf.Bytes(), a)
+		if err != nil {
+			return err
+		}
+		_, err = w.Write(daten)
+		return err
+	}
 	if f == SVG {
 		if opt.OhneGrenze {
 			return fileformat.ExportiereSVGOhneGrenze(w, d)
@@ -232,12 +254,17 @@ func Kodiere(d *document.Dokument, b image.Image, f Format, w io.Writer, opt Opt
 	case GIF:
 		return kodiereGIF(w, b, opt.GIF, opt.PaletteAus)
 	case WEBP:
-		return kodiereWebP(w, b, opt.WebPQualitaet)
+		return kodiereWebP(w, b, opt.WebPQualitaet, opt.Angaben)
 	case PDF:
 		// Seite in Bildgröße bei 96 dpi mal Faktor des Originals (ADR-0056 Punkt 3, Nachtrag 1): ein 4K-Bild mit Faktor 2
 		// so groß wie Full HD, auch zugeschnitten (d.KantenFaktor ist durch die Ansicht gedeckelt, Kritik f81ecde K-1).
 		// Mit Ausgabeskala wächst die Auflösung mit, die Seite bleibt so groß wie bei 100 % (ADR-0059 Nachtrag 3 Punkt 3).
-		return pdf.SchreibeBild(w, b, pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*d.AusgabeFaktor()))
+		seite := pdf.BildSeite(96 * float64(document.KantenFaktor(d.OriginalGroesse())) * d.AusgabeFaktor())
+		if a := opt.Angaben; !a.Leer() {
+			return pdf.SchreibeBildMit(w, b, seite, &pdf.Info{Titel: a.Titel, Autor: a.Autor, Thema: a.Beschreibung,
+				Schlagworte: strings.Join(a.Schlagworte, ", "), XMP: a.xmp()})
+		}
+		return pdf.SchreibeBild(w, b, seite)
 	}
 	if opt.PNGPalette != nil {
 		b = reduziere(b, *opt.PNGPalette, opt.PaletteAus)

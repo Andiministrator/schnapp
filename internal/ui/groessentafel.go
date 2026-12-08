@@ -443,7 +443,8 @@ func leinwandName(c color.NRGBA) string {
 	return fmt.Sprintf("#%02X%02X%02X", c.R, c.G, c.B)
 }
 
-// tafelOffen meldet, ob eine modale Tafel offen ist: Einstellungen, Größentafel, Druck-, Export- oder Web-Tafel.
+// tafelOffen meldet, ob eine modale Tafel offen ist: Einstellungen, Größentafel, Druck-, Export-, Web-Tafel oder
+// „Properties…“.
 func (e *editor) tafelOffen() bool {
-	return e.einst.offen || e.gt.offen || e.dt.offen || e.ex.offen || e.web.offen
+	return e.einst.offen || e.gt.offen || e.dt.offen || e.ex.offen || e.web.offen || e.et.offen
 }

@@ -380,7 +380,10 @@ func TestSetzeSchlagworte(t *testing.T) {
 	if _, err := d.Hinzufuegen(document.Kasten{Bereich: document.R(document.Pt(5, 5), document.Pt(20, 15)), Strich: document.Strich{Farbe: color.NRGBA{255, 0, 0, 255}, Breite: 2}}); err != nil {
 		t.Fatal(err)
 	}
-	m := fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z"), Quelle: "Fenster", Autor: "Tester"}
+	if err := d.LadeEigenschaften(document.Eigenschaften{Autor: "Tester"}); err != nil { // Autor im Dokument (ADR-0077)
+		t.Fatal(err)
+	}
+	m := fileformat.Metadaten{Erstellt: zeit("2026-11-19T12:35:12Z"), Quelle: "Fenster"}
 	e, err := b.Ablegen(d, d.Original(), m)
 	if err != nil {
 		t.Fatal(err)

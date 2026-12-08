@@ -275,10 +275,12 @@ func TestExporttafelPNGPalette(t *testing.T) {
 	if ex.v.format != export.PNG || ex.mitPalette() || ex.schalterAn() || ex.rahmen[ezSchalter].Empty() {
 		t.Fatalf("Start: %+v", ex.v)
 	}
-	if ex.rahmen[ezFarben] != (image.Rectangle{}) || ex.rahmen[ezDither] != (image.Rectangle{}) || len(ex.ziele()) != 4 {
+	if ex.rahmen[ezFarben] != (image.Rectangle{}) || ex.rahmen[ezDither] != (image.Rectangle{}) || len(ex.ziele()) != 6 { // mit Metadaten und Properties (ADR-0077)
 		t.Errorf("ohne Palette: Farben %v, Dithering %v, Ziele %v", ex.rahmen[ezFarben], ex.rahmen[ezDither], ex.ziele())
 	}
 	l.taste(key.NameTab, key.ModShift) // Abbrechen
+	l.taste(key.NameTab, key.ModShift) // Properties…
+	l.taste(key.NameTab, key.ModShift) // Include metadata
 	l.taste(key.NameTab, key.ModShift) // Kästchen
 	if ex.ziel != ezSchalter {
 		t.Fatalf("Ziel %d, Soll Kästchen", ex.ziel)
@@ -293,7 +295,7 @@ func TestExporttafelPNGPalette(t *testing.T) {
 	if ex.kodiert.palette == nil || len(ex.kodiert.palette) > 2 || ex.kodiert.klein == nil {
 		t.Errorf("PNG mit Palette: %d Farben", len(ex.kodiert.palette))
 	}
-	if len(ex.ziele()) != 7 {
+	if len(ex.ziele()) != 9 { // mit Metadaten und Properties (ADR-0077)
 		t.Errorf("Ziele %v", ex.ziele())
 	}
 	// Optionen des Auftrags tragen die Palette.

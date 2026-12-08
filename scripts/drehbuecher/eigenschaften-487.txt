@@ -1,0 +1,40 @@
+# Sichtprobe Karte #487 (ADR-0077 Punkte 4 und 5): „Include metadata“ und „Properties…“ in der Fußzeile der Export- und
+# der Web-Tafel, Tafel „Properties…“ über der Exporttafel. Aufruf (Bildschirm 1600×1000, Bild aus dem README-Werkzeug):
+#   go run ./scripts/readmebild tmp/probe/k487.png
+#   scripts/probe.sh --drehbuch scripts/drehbuecher/eigenschaften-487.txt --bild tmp/probe/k487.png
+warte 1500
+taste Strg+Umschalt+E
+warte 1500
+foto 01-exporttafel-fuss
+# Umschalt+Tab vom Knopf „Export…“: Cancel, Properties…, Include metadata
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Umschalt+Tab
+taste Leertaste
+warte 500
+foto 02-metadaten-an
+taste Tab
+taste Enter
+warte 800
+foto 03-eigenschaften-tafel
+schreibe example title
+taste Tab
+schreibe jo
+taste Tab
+schreibe c 2026 jo
+taste Tab
+schreibe line one
+taste Umschalt+Enter
+schreibe line two
+warte 500
+foto 04-eigenschaften-getippt
+taste Enter
+warte 800
+foto 05-zurueck-in-der-exporttafel
+taste Esc
+warte 300
+taste Strg+Alt+Umschalt+E
+warte 2500
+foto 06-webtafel-fuss
+taste Esc
+warte 300

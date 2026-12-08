@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package ui
+
+// ADR-0077 Punkte 4 und 5: Tafel „Properties…“, „Include metadata“ und „Edit properties…“ in Export- und Web-Tafel.
+
+import (
+	"image"
+	"slices"
+	"strings"
+	"testing"
+
+	"gioui.org/io/key"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/settings"
+)
+
+// Öffnen mit dem Stand des Dokuments, tippen, Tab, Umschalt+Enter in der Beschreibung, Enter übernimmt als ein Schritt.
+func TestEigenschaftentafelAblauf(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Autor: "Vorgabe"}); err != nil {
+		t.Fatal(err)
+	}
+	vor := l.e.s.D.Stand()
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	et := &l.e.et
+	if !et.offen || !l.fokus(et) || et.ziel != eigTitel || et.felder[eigAutor] != "Vorgabe" || !l.e.tafelOffen() {
+		t.Fatalf("offen %v, Fokus %v, Ziel %d, Felder %q", et.offen, l.fokus(et), et.ziel, et.felder)
+	}
+	l.tippe("Mein Titel")
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameDeleteBackward, 0)
+	l.tippe("X")
+	l.taste(key.NameTab, 0)
+	l.taste(key.NameTab, 0)
+	l.tippe("eins")
+	l.taste(key.NameReturn, key.ModShift)
+	l.tippe("zwei")
+	if !et.offen || l.e.s.D.Stand() != vor {
+		t.Fatal("vor Enter geschlossen oder schon gesetzt")
+	}
+	l.taste(key.NameReturn, 0)
+	soll := document.Eigenschaften{Titel: "Mein Titel", Autor: "VorgabX", Beschreibung: "eins\nzwei"}
+	if et.offen || l.e.s.D.Eigenschaften() != soll || l.e.s.D.Stand() == vor || l.e.meldung.Text == "" {
+		t.Fatalf("nach Enter: offen %v, %+v, Meldung %q", et.offen, l.e.s.D.Eigenschaften(), l.e.meldung.Text)
+	}
+	if !l.fokus(l.e) {
+		t.Error("Fokus nicht zurück an der Leinwand")
+	}
+	// Esc schließt ohne Änderung; Zeilenumbrüche und Steuerzeichen landen nicht in einer Zeile.
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	l.tippe("\n\x01neu")
+	if et.felder[eigTitel] != "Mein Titel neu" {
+		t.Errorf("Titel %q", et.felder[eigTitel])
+	}
+	l.taste(key.NameEscape, 0)
+	if et.offen || l.e.s.D.Eigenschaften() != soll {
+		t.Errorf("Esc: offen %v, %+v", et.offen, l.e.s.D.Eigenschaften())
+	}
+}
+
+// Die Felder begrenzen auf die Zeichenzahl des Formats; ein Klick auf ein Feld fokussiert es.
+func TestEigenschaftentafelGrenzeUndKlick(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	et := &l.e.et
+	l.tippe(strings.Repeat("ä", document.MaxEigenschaftZeile+5))
+	if n := len([]rune(et.felder[eigTitel])); n != document.MaxEigenschaftZeile {
+		t.Errorf("Titel %d Zeichen", n)
+	}
+	l.klick(mittenPunkt(et.rahmen.ziel[eigCopyright]))
+	if et.ziel != eigCopyright {
+		t.Errorf("Klick: Ziel %d", et.ziel)
+	}
+	l.klick(mittenPunkt(et.rahmen.ziel[eigOK]))
+	if et.offen || len([]rune(l.e.s.D.Eigenschaften().Titel)) != document.MaxEigenschaftZeile {
+		t.Errorf("Apply: offen %v", et.offen)
+	}
+}
+
+// Exporttafel: „Include metadata“ schaltet für das Fenster, „Edit properties…“ öffnet die Tafel darüber; nach Esc hat die
+// Exporttafel wieder den Fokus. Der Auftrag trägt Eigenschaften und Schlagworte der Datei.
+func TestExporttafelMetadaten(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	alt := leseSchlagworte
+	leseSchlagworte = func(string) []string { return []string{"rot", "blau"} }
+	t.Cleanup(func() { leseSchlagworte = alt })
+	l.e.pfad = func() string { return "aufnahme.png" }
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Titel: "T"}); err != nil {
+		t.Fatal(err)
+	}
+	if l.e.exportAngabenWahl() != nil {
+		t.Fatal("ohne Kästchen Angaben")
+	}
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	ex := &l.e.ex
+	if ex.rahmen[ezMetadaten].Empty() || ex.rahmen[ezEigenschaft].Empty() {
+		t.Fatalf("Kästchen %v, Knopf %v", ex.rahmen[ezMetadaten], ex.rahmen[ezEigenschaft])
+	}
+	l.klick(mittenPunkt(ex.rahmen[ezMetadaten]))
+	if !l.e.metadatenAn || ex.ziel != ezMetadaten {
+		t.Fatalf("Klick aufs Kästchen: an %v, Ziel %d", l.e.metadatenAn, ex.ziel)
+	}
+	l.taste(key.NameSpace, 0)
+	l.taste(key.NameSpace, 0)
+	if !l.e.metadatenAn {
+		t.Fatal("Leertaste schaltet nicht zweimal")
+	}
+	a := l.e.exportAngabenWahl()
+	if a == nil || a.Titel != "T" || strings.Join(a.Schlagworte, ",") != "rot,blau" {
+		t.Fatalf("Angaben %+v", a)
+	}
+	if o := (&exportAuftrag{v: ex.v, angaben: a}).optionen(export.PNG, false); o.Angaben != a {
+		t.Error("optionen ohne Angaben")
+	}
+	l.klick(mittenPunkt(ex.rahmen[ezEigenschaft]))
+	l.setle()
+	if !l.e.et.offen || !ex.offen || !l.fokus(&l.e.et) {
+		t.Fatalf("Edit: Eigenschaften %v, Export %v, Fokus %v", l.e.et.offen, ex.offen, l.fokus(&l.e.et))
+	}
+	l.tippe("2")
+	l.taste(key.NameReturn, 0) // nur die obere Tafel übernimmt und schließt
+	l.setle()
+	if l.e.et.offen || !ex.offen || !l.fokus(ex) || l.e.s.D.Eigenschaften().Titel != "T2" {
+		t.Fatalf("nach Apply: Eigenschaften %v, Export %v, Fokus %v, Titel %q", l.e.et.offen, ex.offen, l.fokus(ex),
+			l.e.s.D.Eigenschaften().Titel)
+	}
+	if a := l.e.exportAngabenWahl(); a.Titel != "T2" {
+		t.Errorf("Angaben nach Edit: %+v", a)
+	}
+	l.taste(key.NameEscape, 0)
+	if ex.offen {
+		t.Error("Esc schließt die Exporttafel nicht")
+	}
+}
+
+// Web-Tafel: Kästchen und Knopf in der Fußzeile.
+func TestWebTafelMetadaten(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(1200, 800), 160, 120)
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	warteWeb(t, l)
+	w := &l.e.web
+	if w.rahmen[wzMetadaten].Empty() || w.rahmen[wzEigenschaft].Empty() {
+		t.Fatalf("Kästchen %v, Knopf %v", w.rahmen[wzMetadaten], w.rahmen[wzEigenschaft])
+	}
+	l.klick(mittenPunkt(w.rahmen[wzMetadaten]))
+	if !l.e.metadatenAn {
+		t.Fatal("Klick schaltet nicht")
+	}
+	w.fokusAuf(wzEigenschaft)
+	l.taste(key.NameReturn, 0)
+	l.setle()
+	if !l.e.et.offen || !w.offen {
+		t.Fatalf("Enter auf „Edit properties…“: %v %v", l.e.et.offen, w.offen)
+	}
+	l.taste(key.NameEscape, 0)
+	l.setle()
+	if l.e.et.offen || !w.offen || !l.fokus(w) {
+		t.Errorf("Esc: Eigenschaften %v, Web %v, Fokus %v", l.e.et.offen, w.offen, l.fokus(w))
+	}
+}
+
+// Einstellungstafel: [general] author und copyright als Textzeilen im Reiter General (ADR-0077 Punkt 3): tippen ohne
+// Steuerzeichen, Rücktaste, Grenze; geschrieben wird nur, was sich geändert hat.
+func TestEinstellungenAutorTextzeile(t *testing.T) {
+	testEditor(t)
+	tf := &tafel{}
+	tf.oeffne(settings.Voreinstellungen(), nil, "", tafelSprachen())
+	autor := slices.IndexFunc(tafelZeilen[:], func(z tafelZeile) bool { return z.schluessel == "author" })
+	if autor < 0 || tafelZeilen[autor].reiter != reiterAllgemein || zeileTitel(autor) == "" {
+		t.Fatalf("Zeile author: %d", autor)
+	}
+	tf.fokusAuf(autor)
+	tf.tippe("Erika\x01 Musterx\n")
+	tf.taste(key.NameDeleteBackward, 0)
+	tf.taste(key.NameDeleteBackward, 0)
+	if tf.wert.Autor != "Erika Muster" {
+		t.Errorf("Autor %q", tf.wert.Autor)
+	}
+	tf.tippe(strings.Repeat("ä", document.MaxEigenschaftZeile))
+	if n := len([]rune(tf.wert.Autor)); n != document.MaxEigenschaftZeile {
+		t.Errorf("Grenze: %d", n)
+	}
+	u := settings.Unterschiede(tf.geladen, tf.wert)
+	if len(u) != 1 || u[0].Schluessel != "author" {
+		t.Errorf("Unterschiede %v", u)
+	}
+	copyright := slices.IndexFunc(tafelZeilen[:], func(z tafelZeile) bool { return z.schluessel == "copyright" })
+	tf.fokusAuf(copyright)
+	tf.tippe("© 2026")
+	if tf.wert.Copyright != "© 2026" || zeileErklaerung(copyright) == "" {
+		t.Errorf("Copyright %q", tf.wert.Copyright)
+	}
+}

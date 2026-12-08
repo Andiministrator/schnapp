@@ -132,6 +132,8 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 				erklaerung: e.neuGrau()},
 			{akt: aktSpeichern, text: i18n.T("Save"), an: true, gruppe: true},
 			{akt: aktSpeichernUnter, text: i18n.T("Save As…"), an: !e.unter.laeuft && !e.dateidialogOffen()},
+			// Angaben zum Bild (ADR-0077 Punkt 4); nicht in F1, wie „Export for web…“ (F-705).
+			{akt: aktEigenschaften, text: i18n.T("Properties…"), an: s.KannEigenschaftenSetzen(), nichtInHilfe: true},
 			{akt: aktExport, text: i18n.T("Export…"), an: !e.dateidialogOffen(), gruppe: true},
 			// Die Übersicht F1 übergeht den Eintrag: eine Zeile mehr rollte sie im Startfenster (F-705); das Kürzel steht im Menü.
 			{akt: aktWebExport, text: i18n.T("Export for web…"), an: e.exportGrau() == "", erklaerung: e.exportGrau(), nichtInHilfe: true},

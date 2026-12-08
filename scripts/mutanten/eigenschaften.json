@@ -1,0 +1,188 @@
+[
+  {
+    "name": "E1 Bereinige ohne TrimSpace",
+    "datei": "internal/document/eigenschaften.go",
+    "paket": "./internal/fileformat",
+    "alt": "\treturn strings.TrimSpace(s)\n}",
+    "neu": "\treturn s\n}"
+  },
+  {
+    "name": "E2 Grenze um eins zu weit",
+    "datei": "internal/document/eigenschaften.go",
+    "paket": "./internal/fileformat",
+    "alt": "n > f.max {",
+    "neu": "n > f.max+1 {"
+  },
+  {
+    "name": "E3 Version 15 nicht gehoben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\tv = max(v, versionEigenschaften)\n",
+    "neu": "\t\tv = max(v, versionEffekte)\n"
+  },
+  {
+    "name": "E4 neue Attribute auch vor Version 15",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tif version >= versionEigenschaften {",
+    "neu": "\t\t\t\tif version >= 1 {"
+  },
+  {
+    "name": "E5 Titel nicht geschrieben",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\ts.attr(\"s:titel\", e.Titel)",
+    "neu": ""
+  },
+  {
+    "name": "E6 Autor aus den Metadaten statt aus dem Dokument",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\ts.attr(\"s:autor\", e.Autor)",
+    "neu": "\t\ts.attr(\"s:autor\", m.Autor)"
+  },
+  {
+    "name": "E7 Eigenschaften beim Laden nicht geprüft",
+    "datei": "internal/fileformat/svg.go",
+    "paket": "./internal/fileformat",
+    "alt": "\t\t\t\tif err := document.PruefeEigenschaften(in.eigenschaften); err != nil {",
+    "neu": "\t\t\t\tif err := error(nil); err != nil {"
+  },
+  {
+    "name": "E8 leere Angaben ändern den Export",
+    "datei": "internal/export/export.go",
+    "paket": "./internal/export",
+    "alt": "\tif !opt.Angaben.Leer() && f != WEBP && f != PDF {",
+    "neu": "\tif opt.Angaben != nil && f != WEBP && f != PDF {"
+  },
+  {
+    "name": "E9 PNG ohne XMP",
+    "datei": "internal/export/angaben.go",
+    "paket": "./internal/export",
+    "alt": "\titxt(\"XML:com.adobe.xmp\", a.xmp())\n",
+    "neu": ""
+  },
+  {
+    "name": "E10 JPEG ohne EXIF",
+    "datei": "internal/export/angaben.go",
+    "paket": "./internal/export",
+    "alt": "\t\tapp1(append([]byte(\"Exif\\x00\\x00\"), e...))",
+    "neu": ""
+  },
+  {
+    "name": "E11 GIF-Kommentar hinter der Farbtabelle vergessen",
+    "datei": "internal/export/angaben.go",
+    "paket": "./internal/export",
+    "alt": "\t\tort += 3 << ((f & 7) + 1)",
+    "neu": ""
+  },
+  {
+    "name": "E12 PDF ohne Info im Trailer",
+    "datei": "internal/pdf/pdf.go",
+    "paket": "./internal/export",
+    "alt": "\t\tinfoRef = fmt.Sprintf(\" /Info %d 0 R\", infoNr)",
+    "neu": ""
+  },
+  {
+    "name": "E13 SVG ohne title",
+    "datei": "internal/export/angaben.go",
+    "paket": "./internal/export",
+    "alt": "\t\txml.EscapeText(&ein, []byte(a.Titel))",
+    "neu": ""
+  },
+  {
+    "name": "E14 WebP ohne XMP",
+    "datei": "internal/export/webp.go",
+    "paket": "./internal/export",
+    "alt": "\t\to.XMP, o.EXIF = a.xmp(), a.exif()",
+    "neu": "\t\to.EXIF = a.exif()"
+  },
+  {
+    "name": "E15 leere Schlagworte bleiben",
+    "datei": "internal/export/angaben.go",
+    "paket": "./internal/export",
+    "alt": "\t\tif s = (document.Eigenschaften{Titel: s}).Bereinige().Titel; s != \"\" {",
+    "neu": "\t\tif s = (document.Eigenschaften{Titel: s}).Bereinige().Titel; true {"
+  },
+  {
+    "name": "E16 Aufnahme ohne Vorgaben",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif err := d.LadeEigenschaften(t.Eigenschaften); err != nil {",
+    "neu": "\tif err := error(nil); err != nil {"
+  },
+  {
+    "name": "E17 author ohne Prüfung",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tif v.Bereinige() == v && document.PruefeEigenschaften(v) == nil {",
+    "neu": "\t\t\tif v == v {"
+  },
+  {
+    "name": "E18 Fokus nach Edit nicht zurück an die Exporttafel",
+    "datei": "internal/ui/eigenschaftentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tcase e.ex.offen:\n\t\tgtx.Execute(key.FocusCmd{Tag: &e.ex})",
+    "neu": "\tcase false:\n\t\tgtx.Execute(key.FocusCmd{Tag: &e.ex})",
+    "aequivalent": true,
+    "grund": "exportTafelAuswerten holt den Fokus im nächsten Bild selbst (gtx.Focused, FocusCmd); der Fall in eigenschaftenSchliessen spart nur dieses Bild"
+  },
+  {
+    "name": "E19 Optionen ohne Angaben",
+    "datei": "internal/ui/exportvorschau_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\to.Angaben = a.angaben\n",
+    "neu": ""
+  },
+  {
+    "name": "E20 Angaben ohne Kästchen",
+    "datei": "internal/ui/metadatenwahl.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !e.metadatenAn {\n\t\treturn nil\n\t}",
+    "neu": ""
+  },
+  {
+    "name": "E21 Umbruch auch im Titel",
+    "datei": "internal/ui/eigenschaftentafel_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif f == eigBeschreibung {\n\t\t\t\tb.WriteRune('\\n')",
+    "neu": "\t\t\tif true {\n\t\t\t\tb.WriteRune('\\n')"
+  },
+  {
+    "name": "E22 Kästchen der Web-Tafel schaltet nicht",
+    "datei": "internal/ui/webexport.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tt.fokusAuf(wzMetadaten)\n\t\te.metadatenAn = !e.metadatenAn",
+    "neu": "\t\tt.fokusAuf(wzMetadaten)"
+  },
+  {
+    "name": "E23 Apply ohne Setzen",
+    "datei": "internal/ui/eigenschaftentafel.go",
+    "paket": "./internal/ui",
+    "alt": "\tif e.s.SetzeEigenschaften(e.et.angaben()) {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "E24 Sitzung ohne Prüfung des Zugs",
+    "datei": "internal/canvas/eigenschaften.go",
+    "paket": "./internal/canvas",
+    "alt": "\tif s.D.SetzeEigenschaften(e) != nil {\n\t\treturn false\n\t}\n\ts.merkeAenderung(vor)",
+    "neu": "\t_ = s.D.SetzeEigenschaften(e)\n\ts.merkeAenderung(vor)",
+    "aequivalent": true,
+    "grund": "lehnt document.SetzeEigenschaften ab, bleibt der Stand gleich; merkeAenderung(vor) tut dann nichts, und die Rückgabe vergleicht den Stand"
+  },
+  {
+    "name": "E25 Copyright der Tafel schreibt in den Autor",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif tafelZeilen[z].schluessel == \"copyright\" {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "E26 Rettungskopie ohne Eigenschaften",
+    "datei": "internal/rescue/rescue.go",
+    "paket": "./internal/rescue",
+    "alt": "\tif err := d.SetzeEigenschaften(a.Eigenschaften); err != nil {\n\t\treturn err // nicht erreichbar: ebenso\n\t}\n",
+    "neu": ""
+  }
+]

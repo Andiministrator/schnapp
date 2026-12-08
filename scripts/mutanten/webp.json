@@ -31,7 +31,7 @@
     "name": "WP5 WebP kodiert als PNG",
     "datei": "internal/export/export.go",
     "paket": "./internal/export",
-    "alt": "\tcase WEBP:\n\t\treturn kodiereWebP(w, b, opt.WebPQualitaet)\n",
+    "alt": "\tcase WEBP:\n\t\treturn kodiereWebP(w, b, opt.WebPQualitaet, opt.Angaben)\n",
     "neu": ""
   },
   {

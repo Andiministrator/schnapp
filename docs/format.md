@@ -1,6 +1,6 @@
 # Schnapp working file format
 
-**Format version: 14**
+**Format version: 15**
 
 This document specifies the working file written and read by Schnapp: a PNG image that looks like a finished
 screenshot in every viewer and carries all editable layers (annotations, crop and squeeze, the unmodified original) in
@@ -182,10 +182,18 @@ informative only.
 
 | Attribute | Value |
 |---|---|
-| `s:autor` | free text; written only if the user configured an author |
+| `s:titel` | title of the image, free text in one line, at most 200 characters (format version 15) |
+| `s:autor` | free text in one line, at most 200 characters; written only if the user set an author |
+| `s:copyright` | copyright notice, free text in one line, at most 200 characters (format version 15) |
+| `s:beschreibung` | description, free text of at most 2000 characters; line breaks are written as `&#xA;` (format version 15) |
 | `s:erstellt` | creation time, RFC 3339, UTC with second resolution, e.g. `2026-01-02T03:04:05Z`; omitted if unknown |
 | `s:quelle` | name of the application whose window was captured, if known (not the program that wrote the file); omitted if unknown |
 | `s:bearbeitet` | `true` if the file was edited after capture; writers MUST emit it |
+
+Characters are counted as Unicode code points. `s:titel`, `s:autor` and `s:copyright` contain no control characters;
+`s:beschreibung` contains none except the line feed (U+000A). None of the four starts or ends with white space. A
+value that breaks these rules makes the file **damaged**. Readers ignore `s:titel`, `s:copyright` and `s:beschreibung` in a
+file with `s:format` below 15. Writers write the four only when they are not empty.
 
 Child elements `s:schlagwort` hold one keyword each as character data (leading and trailing white space is part of
 the keyword). Order is preserved.
@@ -842,7 +850,7 @@ value here and to the code must happen in the same commit.
 
 | Key | Value | Meaning |
 |---|---|---|
-| `format_version` | 14 | highest value of `s:format` read and written by this version (`14` only with an `s:skala` with decimals, 7.5; `13` only with a `vieleck`, 8.13; `12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
+| `format_version` | 15 | highest value of `s:format` read and written by this version (`15` only with an `s:titel`, `s:copyright` or `s:beschreibung`, section 6; `14` only with an `s:skala` with decimals, 7.5; `13` only with a `vieleck`, 8.13; `12` only with an `s:flaeche`, 8.9; `11` only with an `s:drehung`, 8.12; `10` only with an `s:rand`, 8.11; `9` only with a text with `s:umbruch` greater than `0`, 8.3; `8` only with an `s:rahmen`, `s:ecken` or `s:bildschatten`, 7.6; `7` only with an `s:skala`, 7.5; `6` only with a crop beyond the original, 7.4, or an `s:leinwand`; `5` only with a box with `s:aussen`, 8.2; `4` only with a `stempel`, 8.10; `3` only with a `freihand`, 8.9; `2` only with a `lupe`, an `s:spitze`, an arrow head other than the defaults, an `s:strichart`, an `s:form`, an `s:schatten`, an `s:gruppe` or an `s:mischung`, section 12) |
 | `namespace` | `urn:x-schnapp:1` | Schnapp XML namespace |
 | `chunk_svg` | `snAP` | chunk with the compressed SVG |
 | `chunk_orig` | `snAO` | chunk with the original PNG |
@@ -910,7 +918,8 @@ Original width and height are at least 1.
 5. Write objects in stacking order, bottom first.
 6. A program that stores a changed view of the file SHOULD rewrite all of it (visible image, `snAP`, `snAO`) rather
    than patch single chunks.
-7. Write the lowest format version that carries the content: `s:format="14"` if and only if `s:skala` has decimals
+7. Write the lowest format version that carries the content: `s:format="15"` if and only if `s:meta` carries
+   `s:titel`, `s:copyright` or `s:beschreibung` (section 6); otherwise `s:format="14"` if and only if `s:skala` has decimals
    (7.5); otherwise `s:format="13"` if and only if the document contains a
    `vieleck` (8.13); otherwise `s:format="12"` if and only if a `freihand` carries
    `s:flaeche="true"` (8.9); otherwise `s:format="11"` if and only if an object carries
@@ -936,7 +945,8 @@ Original width and height are at least 1.
   and only when known.
 * No history: undo information, the rescue copy (a separate file in the user's state directory) and the object
   identifiers are not part of the file.
-* Exports are different files: a flat PNG or JPG carries only pixels, and the SVG export contains no `s:` attributes
+* Exports are different files: a flat PNG or JPG carries only pixels (unless the user asks to include the title, author,
+  copyright, description and keywords; then they are written in the usual form of the format and nothing else), and the SVG export contains no `s:` attributes
   and no namespace of Schnapp at all.
 
 ### 13.1 Annotations on the clipboard (informative)
@@ -976,6 +986,7 @@ screenshots). For each there is the working file `NAME.png` and the decompressed
 | `spotlight` | format version 5: two spotlights (`s:aussen="true"`, 8.2): a rounded one darkening with black at 50 % and an elliptic one at 30 % with a white outline |
 | `canvas` | format version 6: the crop reaches beyond the original on all sides (7.4), margin colour white, a box reaching into the margin |
 | `scale` | format version 7: output scale 50 % (`s:skala`, 7.5), the visible image is 32 x 24 pixels; one box |
+| `properties` | format version 15: title, author, copyright and a description with a line break in `s:meta` (section 6), keywords; no objects |
 | `scale-exact` | format version 14: output scale 62.5 % (`s:skala` with a decimal, 7.5) for an output 40 pixels wide, the visible image is 40 x 30 pixels; one box |
 | `border` | format version 10: a curved arrow with a white outline of automatic width, a dashed line with a translucent black outline 3 pixels wide, a text label with a yellow outline and a step number with a dark outline (`s:rand`, 8.11) |
 | `polygon` | format version 13: a red polygon with a translucent blue fill and a sharp corner that is bevelled, and a dotted outline without fill (`vieleck`, 8.13) |

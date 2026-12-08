@@ -501,7 +501,10 @@ func TestArchivSicherheitsSchluessel(t *testing.T) {
 		"capture.seam": true, "capture.delay": true, "capture.cursor": true,
 		"capture.sound": true, // Auslösegeräusch: nur Ton, keine Freigabe (ADR-0066)
 		// Wer rollt: Die Fernsteuerung gibt erst der Dialog des Desktops frei, nicht die Einstellung (ADR-0073 Punkt 3).
-		"capture.scroll-input": true}
+		"capture.scroll-input": true,
+		// Vorgaben für Autor und Copyright neuer Aufnahmen: sichtbar in „Properties…“, in einen Export nur mit
+		// „Include metadata“ (ADR-0077 Punkt 3), keine Freigabe.
+		"general.author": true, "general.copyright": true}
 	for _, w := range Werte(Voreinstellungen()) {
 		k := w.Abschnitt + "." + w.Schluessel
 		if w.Abschnitt == "agents" || w.Abschnitt == "library" || w.Abschnitt == "toolbar" {

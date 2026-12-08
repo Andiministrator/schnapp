@@ -22,6 +22,8 @@ type Angaben struct {
 	Skala     document.Skala       // Ausgabeskala (ADR-0059 Nachtrag 3 und 6); fehlt s:skala, 100 %
 	Effekte   document.Bildeffekte // Bildeffekte (ADR-0060); fehlen die Attribute, keine
 	Objekte   []document.Objekt
+	// Eigenschaften: Titel, Autor, Copyright, Beschreibung aus s:meta (ADR-0077); die Rettungskopie trägt sie mit.
+	Eigenschaften document.Eigenschaften
 }
 
 // AngabenSVG schreibt die Angaben von d als SVG wie den Block snAP, ohne Metadaten. Es liest keine Pixel. Ein laufender
@@ -41,7 +43,7 @@ func LeseAngaben(r io.Reader) (_ *Angaben, fehler error) {
 		return nil, err
 	}
 	return &Angaben{Groesse: g, Zuschnitt: in.zuschnitt, Streifen: in.streifen, Kante: in.kante, Leinwand: in.leinwand,
-		Skala: in.skala, Effekte: in.effekte, Objekte: in.objekte}, nil
+		Skala: in.skala, Effekte: in.effekte, Objekte: in.objekte, Eigenschaften: in.eigenschaften}, nil
 }
 
 // LeseObjekte liest Objekte aus der Zwischenablage (AngabenSVG eines Dokuments ohne Pixel, ADR-0045 Punkt 2) mit den

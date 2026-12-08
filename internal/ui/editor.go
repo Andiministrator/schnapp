@@ -457,11 +457,15 @@ type editor struct {
 	hilfeRoll rollZustand
 	// einst: Einstellungstafel (Menü Datei → „Settings…“, Strg+,; ADR-0034, einstellungen.go).
 	einst tafel
-	gt    groessenTafel // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
-	dt    druckTafel    // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
-	ex    exportTafel   // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
-	web   webTafel      // Tafel „Export for web“ (ADR-0069)
-	vl    vorschauLauf  // ein Vorschau-Rendern zugleich für beide Tafeln (ADR-0057 Nachtrag 4)
+	gt    groessenTafel      // Dialoge „Image size…“ und „Margin…“ (ADR-0059 Nachtrag 6)
+	et    eigenschaftenTafel // Tafel „Properties…“ (ADR-0077 Punkt 4)
+	// metadatenAn: „Include metadata“ in Export- und Web-Tafel, für die Sitzung gemerkt, nicht in settings.ini
+	// (ADR-0077 Punkt 5; Voreinstellung aus).
+	metadatenAn bool
+	dt          druckTafel   // Drucktafel „Print“ mit Vorschau (ADR-0057 Nachtrag 2)
+	ex          exportTafel  // Exporttafel „Export“ mit Vorschau (ADR-0025 Nachtrag 5)
+	web         webTafel     // Tafel „Export for web“ (ADR-0069)
+	vl          vorschauLauf // ein Vorschau-Rendern zugleich für beide Tafeln (ADR-0057 Nachtrag 4)
 	// kodierLaeufe zählt die laufenden Kodierungen der Export- und Web-Tafel (Vorschau, Größe des Originals): höchstens
 	// eine zugleich im ganzen Fenster (das Schreiben nach dem Dateidialog läuft in der Ereignisschleife daneben), auch über das Schließen einer Tafel hinaus (F-1571, ADR-0057 Nachtrag 4). Die
 	// Goroutine zählt herunter, bevor sie ihr Ergebnis abgibt und weckt.
@@ -1555,7 +1559,7 @@ func (e *editor) exportFertig(r exportErgebnis) {
 		// Datei (F-1564, wie F-1541 beim erneuten Öffnen der Tafel).
 		v := auftrag.v
 		v.gif.fest, v.gif.weg = nil, nil
-		auftrag = &exportAuftrag{v: v}
+		auftrag = &exportAuftrag{v: v, angaben: auftrag.angaben}
 	}
 	if auftrag != nil && auftrag.d != nil {
 		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {
@@ -1752,7 +1756,9 @@ func (e *editor) frame(gtx layout.Context) {
 	e.kopierenAbholen(gtx)
 	e.einfuegenAbholen() // Lesen der Zwischenablage (ADR-0045), nach dem Kopieren
 	e.ocrAbholen()       // Suche und Texterkennung (ADR-0035), nach dem Kopieren
-	// Vor allen anderen: Klicks und Tasten der offenen Einstellungstafel (ADR-0034).
+	// Vor allen anderen: die Tafel „Properties…“, auch über Export- und Web-Tafel (ADR-0077 Punkt 4), dann die
+	// Einstellungstafel (ADR-0034).
+	e.eigenschaftenAuswerten(gtx)
 	e.einstellungenAuswerten(gtx)
 	e.groessenAuswerten(gtx)    // ebenso die Größentafel (ADR-0059 Nachtrag 6)
 	e.druckTafelAuswerten(gtx)  // und die Drucktafel (ADR-0057 Nachtrag 2)
@@ -1815,8 +1821,9 @@ func (e *editor) frame(gtx layout.Context) {
 	e.zeichneDruckTafel(gtx)
 	e.zeichneExportTafel(gtx)
 	e.zeichneWebTafel(gtx)
-	e.zeichneMenue(gtx)     // über allem, unter dem Titel des offenen Menüs
-	e.zeichneFeldWache(gtx) // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
+	e.zeichneEigenschaften(gtx) // über Export- und Web-Tafel („Edit…“)
+	e.zeichneMenue(gtx)         // über allem, unter dem Titel des offenen Menüs
+	e.zeichneFeldWache(gtx)     // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }
 
 // --- Leinwand ---

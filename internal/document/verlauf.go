@@ -199,6 +199,7 @@ func (d *Dokument) Abzug() (*Dokument, error) {
 		leinwand:          d.leinwand,
 		skala:             d.skala,
 		effekte:           d.effekte,
+		eigenschaften:     d.eigenschaften,
 		geschwaerzt:       d.geschwaerzt,
 		schwaerzStand:     d.schwaerzStand,
 		schwaerzKennungen: d.schwaerzKennungen,

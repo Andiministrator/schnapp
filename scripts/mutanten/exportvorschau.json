@@ -115,8 +115,8 @@
     "name": "EV17 Enter am Formatfeld exportiert",
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\tcase ezFormat:\n\t\t\treturn efListe\n\t\t}\n\t\treturn efExportieren",
-    "neu": "\t\t}\n\t\treturn efExportieren"
+    "alt": "\t\tcase ezFormat:\n\t\t\treturn efListe\n\t\tcase ezMetadaten:\n\t\t\treturn efMetadaten",
+    "neu": "\t\tcase ezMetadaten:\n\t\t\treturn efMetadaten"
   },
   {
     "name": "EV18 Alt+↓ öffnet die Liste nicht",
@@ -213,7 +213,7 @@
     "name": "EV31 uebernimm lässt die Liste offen (F-1566)",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\te.tafelWahlZu()           // auch eine offene Liste der Formate (F-1566)\n",
+    "alt": "\te.tafelWahlZu()             // auch eine offene Liste der Formate (F-1566)\n",
     "neu": "\n"
   },
   {

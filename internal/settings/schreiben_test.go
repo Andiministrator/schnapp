@@ -118,6 +118,7 @@ func TestWerteDeckenParse(t *testing.T) {
 
 	anders := Voreinstellungen()
 	anders.Sprache = "pt_BR"
+	anders.Autor, anders.Copyright = "Erika Muster", "© 2026 Erika Muster"
 	anders.Bildschirm = WahlAlle
 	anders.Editor = false
 	anders.Kante = 2

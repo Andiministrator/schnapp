@@ -45,6 +45,7 @@ const (
 	artAuswahl tafelArt = iota
 	artSchalter
 	artZahl
+	artText // freier Text in einer Zeile ([general] author, copyright; ADR-0077 Punkt 3)
 )
 
 // tafelZeile ist eine Zeile der Tafel; Abschnitt und Schlüssel wie in settings.ini.
@@ -84,6 +85,9 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAllgemein, "toolbar", "open-crop", artSchalter},
 	// Scroll-Aufnahme (ADR-0073 Punkt 3): nach den Werkzeuggruppen, im Reiter Capture unter den übrigen Zeilen.
 	{reiterAufnahme, "capture", "scroll-input", artAuswahl},
+	// Vorgaben für neue Aufnahmen (ADR-0077 Punkt 3): am Ende, im Reiter General.
+	{reiterAllgemein, "general", "author", artText},
+	{reiterAllgemein, "general", "copyright", artText},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -496,6 +500,13 @@ func (t *tafel) taste(n key.Name, m key.Modifiers) tafelFolge {
 			t.listeZeile = z
 			return folgeListe
 		}
+	case z >= 0 && tafelZeilen[z].art == artText:
+		if n == key.NameDeleteBackward {
+			if p := t.textWert(z); *p != "" {
+				r := []rune(*p)
+				*p = string(r[:len(r)-1])
+			}
+		}
 	case z >= 0 && tafelZeilen[z].art == artZahl:
 		switch n {
 		case key.NameUpArrow, "+":
@@ -514,6 +525,22 @@ func (t *tafel) tippe(s string) {
 	if z := t.ziel(); z >= 0 && tafelZeilen[z].art == artZahl {
 		t.zahlTippe(s)
 	}
+	if z := t.ziel(); z >= 0 && tafelZeilen[z].art == artText {
+		// eine Zeile wie in „Properties…“: Steuerzeichen fallen weg, über der Grenze wird abgeschnitten
+		p := t.textWert(z)
+		var et eigenschaftenTafel
+		et.felder[eigTitel] = *p
+		et.tippe(s)
+		*p = et.felder[eigTitel]
+	}
+}
+
+// textWert ist der Wert der Textzeile z (Autor oder Copyright).
+func (t *tafel) textWert(z int) *string {
+	if tafelZeilen[z].schluessel == "copyright" {
+		return &t.wert.Copyright
+	}
+	return &t.wert.Autor
 }
 
 // errKeinOrt: Es gibt keinen Ort für die Einstellungsdatei (settings.Pfad scheiterte ohne Grund).
@@ -644,6 +671,10 @@ func zeileTitel(z int) string {
 	switch tafelZeilen[z].abschnitt + "." + tafelZeilen[z].schluessel {
 	case "general.language":
 		return i18n.T("Language")
+	case "general.author":
+		return i18n.T("Author")
+	case "general.copyright":
+		return i18n.T("Copyright")
 	case "toolbar.names":
 		return i18n.T("Tool names")
 	case "capture.screen", "agents.capture":
@@ -707,6 +738,8 @@ func zeileErklaerung(z int) string {
 	switch tafelZeilen[z].abschnitt + "." + tafelZeilen[z].schluessel {
 	case "general.language":
 		return i18n.T("Applies after Schnapp restarts.")
+	case "general.copyright":
+		return i18n.T("Filled in for each new capture; File → Properties… changes them per image.")
 	case "toolbar.names":
 		return i18n.T("Also View → Tool names and «/» below the tools.")
 	case "toolbar.open-crop":

@@ -115,8 +115,8 @@
     "name": "SK17 Angaben ohne Skala",
     "datei": "internal/fileformat/angaben.go",
     "paket": "./internal/fileformat",
-    "alt": "Skala: in.skala, Effekte: in.effekte, Objekte: in.objekte}",
-    "neu": "Effekte: in.effekte, Objekte: in.objekte}"
+    "alt": "Skala: in.skala, Effekte: in.effekte, Objekte: in.objekte, Eigenschaften: in.eigenschaften}",
+    "neu": "Effekte: in.effekte, Objekte: in.objekte, Eigenschaften: in.eigenschaften}"
   },
   {
     "name": "SK18 SVG-Export width der Ansicht",
@@ -220,8 +220,8 @@
     "name": "SK35 PDF ohne Skala",
     "datei": "internal/export/export.go",
     "paket": "./internal/export",
-    "alt": "*d.AusgabeFaktor()))",
-    "neu": "))"
+    "alt": " * d.AusgabeFaktor())",
+    "neu": ")"
   },
   {
     "name": "SK36 Meldung fehlt (Original size)",
@@ -472,7 +472,7 @@
     "name": "SK80 Tafel überlebt den Wechsel (Kritik B-2)",
     "datei": "internal/ui/wechsel.go",
     "paket": "./internal/ui",
-    "alt": "\te.gt = groessenTafel{}    //",
+    "alt": "\te.gt = groessenTafel{}      //",
     "neu": "\t//"
   },
   {

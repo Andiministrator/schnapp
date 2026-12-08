@@ -516,6 +516,16 @@ func (e *editor) zeichneEinstellungen(gtx layout.Context) {
 			s := e.tafelText(gtx, t.zahlAnzeige(), unit.Sp(14), farbeText, wr.Dx()-dp(16), 1, false)
 			s.setze(gtx, image.Pt(wr.Min.X+dp(10), y+(fh-s.groesse.Y)/2))
 			r = wr
+		case artText: // eine Zeile freier Text (ADR-0077 Punkt 3), Einfügemarke am Ende
+			r.Max.X = max(r.Max.X, W-dp(24))
+			paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
+			paint.FillShape(gtx.Ops, farbeLinie, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(dp(1))}.Op())
+			s := e.tafelText(gtx, *t.textWert(z), unit.Sp(14), farbeText, r.Dx()-dp(20), 1, false)
+			s.setze(gtx, image.Pt(r.Min.X+dp(10), y+(fh-s.groesse.Y)/2))
+			if ziel == z {
+				cx := min(r.Max.X-dp(4), r.Min.X+dp(10)+s.groesse.X+dp(1))
+				paint.FillShape(gtx.Ops, farbeText, clip.Rect(image.Rect(cx, y+dp(6), cx+dp(1), y+fh-dp(6))).Op())
+			}
 		}
 		if ziel == z && tafelZeilen[z].art != artSchalter {
 			ring(r)

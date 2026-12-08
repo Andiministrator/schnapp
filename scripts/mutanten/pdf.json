@@ -108,8 +108,8 @@
     "name": "PD17 Trailer /Size falsch (Kritik K-2)",
     "datei": "internal/pdf/pdf.go",
     "paket": "./internal/pdf",
-    "alt": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte)+1, xref)",
-    "neu": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte), xref)"
+    "alt": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R%s >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte)+1, infoRef, xref)",
+    "neu": "fmt.Fprintf(pw, \"trailer\\n<< /Size %d /Root 1 0 R%s >>\\nstartxref\\n%d\\n%%%%EOF\\n\", len(orte), infoRef, xref)"
   },
   {
     "name": "PD18 Eintrag 0 nicht frei (Kritik K-2)",
@@ -185,8 +185,8 @@
     "name": "PD28 Seite nach gedeckeltem Faktor (Kritik K-1)",
     "datei": "internal/export/export.go",
     "paket": "./internal/export",
-    "alt": "pdf.BildSeite(96*float64(document.KantenFaktor(d.OriginalGroesse()))*",
-    "neu": "pdf.BildSeite(96*float64(d.KantenFaktor())*"
+    "alt": "pdf.BildSeite(96 * float64(document.KantenFaktor(d.OriginalGroesse())) *",
+    "neu": "pdf.BildSeite(96 * float64(d.KantenFaktor()) *"
   },
   {
     "name": "PD29 Editor ohne PDF-Filter (Kritik K-2)",

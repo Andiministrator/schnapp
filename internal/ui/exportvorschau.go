@@ -131,7 +131,7 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 		e.meldeNebenbei(i18n.T("Finish the current action first."), false)
 		return
 	}
-	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v}
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v, angaben: e.exportAngabenWahl()}
 	e.exportTafelSchliessen(gtx)
 	e.exportStarten()
 	if e.exportOffen {
@@ -155,7 +155,7 @@ func (e *editor) exportFilter() []event.Filter {
 func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 	e.exportTafelArbeit()
 	t := &e.ex
-	if !t.offen {
+	if !t.offen || e.et.offen { // „Properties…“ liegt darüber und hat Tasten und Klicks (ADR-0077 Punkt 5)
 		return
 	}
 	t.roll.radLesen(gtx) // Mausrad über dem Inhalt rollt ihn (F-1543)
@@ -187,6 +187,15 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 	}
 	if t.knopf[ezQualitaet].Clicked(gtx) {
 		t.fokusAuf(ezQualitaet)
+	}
+	if t.knopf[ezMetadaten].Clicked(gtx) { // „Include metadata“ (ADR-0077 Punkt 5)
+		t.fokusAuf(ezMetadaten)
+		e.metadatenAn = !e.metadatenAn
+	}
+	if t.knopf[ezEigenschaft].Clicked(gtx) {
+		t.fokusAuf(ezEigenschaft)
+		e.eigenschaftenOeffnen(gtx)
+		return
 	}
 	if t.knopf[ezFarben].Clicked(gtx) {
 		t.fokusAuf(ezFarben)
@@ -244,6 +253,11 @@ func (e *editor) exportTafelAuswerten(gtx layout.Context) {
 				e.tafelWahlOeffnen(true)
 				e.exportTafelArbeit()
 				return // die weiteren Tasten gehören der Liste (tasten)
+			case efMetadaten:
+				e.metadatenAn = !e.metadatenAn
+			case efEigenschaften:
+				e.eigenschaftenOeffnen(gtx)
+				return // die weiteren Tasten gehören der Tafel „Properties…“
 			}
 		}
 	}
@@ -463,9 +477,13 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	case t.vorlage.err != nil:
 		zustand, zc = fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.vorlage.err, "")), farbeRot
 	}
-	if zustand != "" {
-		s := e.tafelText(gtx, zustand, unit.Sp(12), zc, abR.Min.X-dp(32), 2, false)
-		s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
+	// links: „Include metadata“ und „Properties…“ (ADR-0077 Punkt 5), dahinter der Zustand, wenn Platz bleibt
+	x := e.zeichneFussMetadaten(gtx, image.Rect(dp(20), fy+(fuss-dp(32))/2, abR.Min.X-dp(12), fy+(fuss+dp(32))/2),
+		fenster, ring, &t.knopf[ezMetadaten], &t.knopf[ezEigenschaft], &t.rahmen[ezMetadaten], &t.rahmen[ezEigenschaft],
+		t.ziel == ezMetadaten, t.ziel == ezEigenschaft)
+	if rest := abR.Min.X - dp(12) - x; zustand != "" && rest >= dp(80) {
+		s := e.tafelText(gtx, zustand, unit.Sp(12), zc, rest, 2, false)
+		s.setze(gtx, image.Pt(x, fy+(fuss-s.groesse.Y)/2))
 	}
 	rand.Pop()
 	off.Pop()

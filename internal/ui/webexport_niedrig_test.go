@@ -43,7 +43,7 @@ func TestWebTafelNiedrigeFensterBehaltenHaelften(t *testing.T) {
 				w.fokusAuf(z)
 				l.setle()
 				if r := w.rahmen[z]; r.Empty() || (!r.In(sicht) && !r.In(w.tafelR)) ||
-					(z < wzAbbrechen && !r.In(sicht)) {
+					(z < wzMetadaten && !r.In(sicht)) { // ab wzMetadaten: Fußzeile (ADR-0077 Punkt 5)
 					t.Errorf("Ziel %d: %v nicht im sichtbaren Inhalt %v (rollen %d von %d)", z, r, sicht, w.roll.rollen, w.roll.rollMax)
 				}
 			}

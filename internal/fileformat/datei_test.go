@@ -73,6 +73,14 @@ var meta = Metadaten{Autor: "Jo <Test> & \"Co\"", Erstellt: time.Date(2026, 11, 
 
 func schreibe(t *testing.T, d *document.Dokument, m Metadaten) []byte {
 	t.Helper()
+	// Der Autor kommt seit ADR-0077 aus dem Dokument; die Tests geben ihn wie früher über m.Autor vor.
+	if m.Autor != "" {
+		e := d.Eigenschaften()
+		e.Autor = m.Autor
+		if err := d.SetzeEigenschaften(e); err != nil {
+			t.Fatal(err)
+		}
+	}
 	var buf bytes.Buffer
 	if err := SchreibeArbeitsdatei(&buf, d, d.Ansichtsbild(), m); err != nil {
 		t.Fatal(err)

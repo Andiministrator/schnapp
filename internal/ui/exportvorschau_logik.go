@@ -36,6 +36,8 @@ const (
 	ezFarben
 	ezDither
 	ezPalette
+	ezMetadaten   // Kästchen „Include metadata“ (ADR-0077 Punkt 5), in jedem Format
+	ezEigenschaft // Knopf „Edit properties…“ öffnet die Tafel „Properties…“
 	ezAbbrechen
 	ezExportieren
 	ezAnzahl
@@ -67,6 +69,9 @@ type exportAuftrag struct {
 	d    *document.Dokument
 	bild image.Image
 	v    exportVorgabe
+	// angaben: Titel, Autor, Copyright, Beschreibung und Schlagworte, wenn „Include metadata“ gesetzt war (ADR-0077
+	// Punkt 5); nil: keine.
+	angaben *export.Angaben
 }
 
 // optionen sind die Optionen des Schreibens: Qualität nur, wenn die Tafel JPEG zeigte.
@@ -74,6 +79,9 @@ type exportAuftrag struct {
 // Tafel): GIF bekommt immer die Palette der Tafel, PNG sie, wenn dort „Colors“ gesetzt ist (F-1544, ADR-0068 Punkt 1).
 func (a *exportAuftrag) optionen(f export.Format, ohneGrenze bool) export.Optionen {
 	o := export.Optionen{OhneGrenze: ohneGrenze}
+	if a != nil {
+		o.Angaben = a.angaben
+	}
 	if a != nil && a.v.format == export.JPG {
 		o.Qualitaet = a.v.qualitaet
 	}
@@ -222,6 +230,10 @@ func (t *exportTafel) ziele() []int {
 		if len(t.gifFelder()) > 0 {
 			zs = append(zs, ezPalette)
 		}
+	}
+	zs = append(zs, ezMetadaten) // Fußzeile (ADR-0077 Punkt 5); „Properties…“ nur, wenn er zuletzt Platz hatte
+	if !t.rahmen[ezEigenschaft].Empty() {
+		zs = append(zs, ezEigenschaft)
 	}
 	return append(zs, ezAbbrechen, ezExportieren)
 }
@@ -381,7 +393,9 @@ const (
 	efNichts exportFolge = iota
 	efSchliessen
 	efExportieren
-	efListe // die Auswahlliste des Formats öffnen (ADR-0025 Nachtrag 8 Punkt 1)
+	efListe         // die Auswahlliste des Formats öffnen (ADR-0025 Nachtrag 8 Punkt 1)
+	efMetadaten     // „Include metadata“ umschalten (ADR-0077 Punkt 5; der Schalter gehört dem Fenster)
+	efEigenschaften // die Tafel „Properties…“ öffnen
 )
 
 // taste verarbeitet eine gedrückte Taste.
@@ -404,6 +418,10 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 			return efSchliessen
 		case ezFormat:
 			return efListe
+		case ezMetadaten:
+			return efMetadaten
+		case ezEigenschaft:
+			return efEigenschaften
 		}
 		return efExportieren
 	case key.NameTab:
@@ -425,6 +443,10 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 			return efListe
 		case ezSchalter:
 			t.schalte()
+		case ezMetadaten:
+			return efMetadaten
+		case ezEigenschaft:
+			return efEigenschaften
 		case ezAbbrechen:
 			return efSchliessen
 		case ezExportieren:

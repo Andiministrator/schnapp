@@ -454,6 +454,9 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktBildgroesse:
 		// Dialog der Bildgröße (ADR-0059 Nachtrag 6 Punkt 5): Pixel, Prozent, Regler.
 		return func(gtx layout.Context) { e.groessenOeffnen(gtx, gtBild) }
+	case aktEigenschaften:
+		// Angaben zum Bild (ADR-0077 Punkt 4).
+		return func(gtx layout.Context) { e.eigenschaftenOeffnen(gtx) }
 	case aktRandDialog:
 		// Dialog des Rands je Seite und der Leinwandfarbe (ADR-0059 Nachtrag 6 Punkt 7).
 		return func(gtx layout.Context) { e.groessenOeffnen(gtx, gtRand) }

@@ -461,9 +461,9 @@ func TestMenueDateiReihenfolge(t *testing.T) {
 		akt = append(akt, en.akt)
 	}
 	soll := []aktion{aktOeffnen, aktNeueAufnahme, aktNeueAufnahme3, aktNeueAufnahme5, aktNeueAufnahme10,
-		aktNeueLangeSeite,                                                                             // ADR-0046 Nachtrag 5
-		aktMauszeiger,                                                                                 // ADR-0043 Nachtrag 1
-		aktNeuAusZwischenablage, aktSpeichern, aktSpeichernUnter, aktExport, aktWebExport, aktDrucken, // Drucken: ADR-0057, fürs Web: ADR-0069
+		aktNeueLangeSeite,                                                                                               // ADR-0046 Nachtrag 5
+		aktMauszeiger,                                                                                                   // ADR-0043 Nachtrag 1
+		aktNeuAusZwischenablage, aktSpeichern, aktSpeichernUnter, aktEigenschaften, aktExport, aktWebExport, aktDrucken, // Drucken: ADR-0057, fürs Web: ADR-0069, Eigenschaften: ADR-0077
 		aktBildKopieren, aktEinstellungen, aktBibliothek, aktSchliessen}
 	if len(akt) != len(soll) {
 		t.Fatalf("Datei: %v", akt)
@@ -500,6 +500,9 @@ func TestWechselSpeichernUnterOffenBeimAbholen(t *testing.T) {
 func TestKopieMetadatenAusQuelle(t *testing.T) {
 	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 8, 6)))
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.LadeEigenschaften(document.Eigenschaften{Autor: "Jo"}); err != nil { // der Autor steht im Dokument (ADR-0077)
 		t.Fatal(err)
 	}
 	quelle := filepath.Join(t.TempDir(), "quelle.png")

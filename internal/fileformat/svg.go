@@ -28,9 +28,10 @@ import (
 // versionRand in rand.go), 11 nur mit einem gedrehten Objekt (ADR-0062 Nachtrag 1, versionDrehung in drehwinkel.go), 12
 // nur mit einer Freihand-Fläche (ADR-0063 Nachtrag 4, versionFlaeche in flaeche.go), 13 nur mit einem
 // Vieleck (ADR-0065 Punkt 6, versionVieleck in vieleck.go), 14 nur mit einer Ausgabeskala mit Nachkommastellen (ADR-0059
-// Nachtrag 6, versionSkalaGenau);
+// Nachtrag 6, versionSkalaGenau), 15 nur mit Titel, Copyright oder Beschreibung in s:meta (ADR-0077 Punkt 2,
+// versionEigenschaften);
 // die vollständige Liste steht an den Konstanten darunter und in docs/format.md §12 Regel 7.
-const FormatVersion = 14
+const FormatVersion = 15
 
 // versionLupe ist die erste Formatversion mit dem Objekttyp „lupe“ (ADR-0033 Punkt 5); versionSpitze die erste mit
 // dem Attribut s:spitze am Text (ADR-0021 Nachtrag 13 Punkt 7); versionPfeilKoepfe die erste mit s:ende/s:anfang am
@@ -63,6 +64,8 @@ const (
 	versionUmbruch     = 9
 	// versionSkalaGenau ist die erste, in der s:skala Nachkommastellen tragen darf (ADR-0059 Nachtrag 6 Punkt 3).
 	versionSkalaGenau = 14
+	// versionEigenschaften ist die erste mit s:titel, s:copyright und s:beschreibung an s:meta (ADR-0077 Punkt 2).
+	versionEigenschaften = 15
 )
 
 // dokumentVersion ist die Version, die der Schreiber für d angibt: die der Objekte (schreibVersion), mit Rand oder
@@ -81,6 +84,9 @@ func dokumentVersion(d *document.Dokument) int {
 	}
 	if !d.BildeffekteOhneZug().Leer() { // ein laufender Zug zählt nicht (ADR-0060 Nachtrag 7 Punkt 4)
 		v = max(v, versionEffekte)
+	}
+	if e := d.Eigenschaften(); e.Titel != "" || e.Copyright != "" || e.Beschreibung != "" { // s:autor gibt es seit 1
+		v = max(v, versionEigenschaften)
 	}
 	return v
 }
@@ -781,8 +787,19 @@ func svgArbeitsdatei(d *document.Dokument, m Metadaten) []byte {
 	s.attr("height", strconv.Itoa(o.Dy()))
 	s.attr("viewBox", fmt.Sprintf("0 0 %d %d", o.Dx(), o.Dy()))
 	s.WriteString(`><metadata><s:meta`)
-	if m.Autor != "" {
-		s.attr("s:autor", m.Autor)
+	// Titel, Autor, Copyright, Beschreibung kommen aus dem Dokument (ADR-0077 Punkt 2); m.Autor zählt nicht.
+	e := d.Eigenschaften()
+	if e.Titel != "" {
+		s.attr("s:titel", e.Titel)
+	}
+	if e.Autor != "" {
+		s.attr("s:autor", e.Autor)
+	}
+	if e.Copyright != "" {
+		s.attr("s:copyright", e.Copyright)
+	}
+	if e.Beschreibung != "" {
+		s.attr("s:beschreibung", e.Beschreibung)
 	}
 	if !m.Erstellt.IsZero() {
 		s.attr("s:erstellt", m.Erstellt.UTC().Truncate(time.Second).Format(time.RFC3339))
@@ -841,6 +858,8 @@ type inhalt struct {
 	effekte       document.Bildeffekte // s:rahmen, s:ecken, s:bildschatten ab Version 8; ungültig: nicht gesetzt (ADR-0060)
 	objekte       []document.Objekt
 	meta          Metadaten
+	// eigenschaften aus s:meta: s:autor immer, s:titel, s:copyright, s:beschreibung ab Version 15 (ADR-0077 Punkt 2)
+	eigenschaften document.Eigenschaften
 }
 
 func attrs(e xml.StartElement) map[string]string {
@@ -1244,6 +1263,14 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 				return nil, fmt.Errorf("%w: Wurzel ist kein svg", ErrBeschaedigt)
 			case t.Name.Space == ns && t.Name.Local == "meta":
 				in.meta = Metadaten{Autor: l.a["autor"], Quelle: l.a["quelle"], Bearbeitet: l.a["bearbeitet"] == "true"}
+				in.eigenschaften = document.Eigenschaften{Autor: l.a["autor"]}
+				if version >= versionEigenschaften {
+					in.eigenschaften.Titel, in.eigenschaften.Copyright = l.a["titel"], l.a["copyright"]
+					in.eigenschaften.Beschreibung = l.a["beschreibung"]
+				}
+				if err := document.PruefeEigenschaften(in.eigenschaften); err != nil {
+					l.fehler("%v", err)
+				}
 				if e := l.a["erstellt"]; e != "" {
 					zeit, err := time.Parse(time.RFC3339, e)
 					if err != nil {

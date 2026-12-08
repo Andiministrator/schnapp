@@ -111,6 +111,8 @@ const (
 	// Menü Bild (ADR-0059 Nachtrag 6): Dialoge „Image size…“ und „Margin…“, Ausgabeskala zurück auf 100 %; ohne Kürzel.
 	aktBildgroesse
 	aktRandDialog
+	// Menü Datei (ADR-0077 Punkt 4): Tafel „Properties…“ mit Titel, Autor, Copyright und Beschreibung; ohne Kürzel.
+	aktEigenschaften
 	aktOriginalgroesse
 	// Menü Bild (ADR-0060 Punkt 10): Bildeffekte Rahmen, abgerundete Ecken, Schlagschatten als Schalter; ohne Kürzel.
 	aktBildRahmen

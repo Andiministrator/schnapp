@@ -532,7 +532,7 @@ func TestRollweise(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Rollen, warn)
 		}
 	}
-	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-1]; w.Schluessel != "scroll-input" || w.Wert != "portal" {
+	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-3]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright
 		t.Errorf("leerer Wert schreibt %+v, erwartet portal", w)
 	}
 }

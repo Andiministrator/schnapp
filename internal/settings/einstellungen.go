@@ -105,9 +105,12 @@ func sprachcode(w string) bool {
 type Einstellungen struct {
 	// Sprache ist [general] language: leer bei „auto“ (Sprache aus der Umgebung), sonst ein Sprachcode wie „de“ oder
 	// „pt_BR“ (ADR-0018 Nachtrag 2, ADR-0014 Nachtrag 2). Gibt es die Sprache nicht, gilt die Umgebung.
-	Sprache    string
-	Bildschirm Bildschirmwahl // [capture] screen
-	Editor     bool           // [capture] open-editor: Editor nach der Aufnahme öffnen (ADR-0020)
+	Sprache string
+	// Autor und Copyright sind [general] author und [general] copyright: Vorgaben für die Eigenschaften einer neuen
+	// Aufnahme (ADR-0077 Punkt 3); leer: keine. Nie aus Benutzer- oder Anmeldenamen.
+	Autor, Copyright string
+	Bildschirm       Bildschirmwahl // [capture] screen
+	Editor           bool           // [capture] open-editor: Editor nach der Aufnahme öffnen (ADR-0020)
 	// Kante ist [capture] seam: Form der Stauch-Kante neuer Dokumente (Aufnahme, Öffnen eines einfachen PNG/JPEG),
 	// tear (Voreinstellung), wave oder zigzag (ADR-0023 Nachtrag 6, ADR-0018 Nachtrag 3).
 	Kante document.Kante
@@ -352,6 +355,17 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 				e.Sprache, gueltig = "", true
 			} else if sprachcode(wert) {
 				e.Sprache, gueltig = wert, true
+			}
+		case "general.author", "general.copyright":
+			bekannterSchluessel = true
+			v := document.Eigenschaften{Autor: wert}
+			if v.Bereinige() == v && document.PruefeEigenschaften(v) == nil {
+				gueltig = true
+				if schluessel == "author" {
+					e.Autor = wert
+				} else {
+					e.Copyright = wert
+				}
 			}
 		case "capture.screen":
 			bekannterSchluessel = true

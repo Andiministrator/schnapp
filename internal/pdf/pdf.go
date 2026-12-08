@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 // Package pdf schreibt ein PDF mit genau einer Seite und einem Rasterbild (ADR-0056): ohne Fremdpaket, ohne Metadaten
-// (kein /Info, kein XMP, keine /ID, kein Datum), bei gleichem Bild bytegleich. Grundlage für Export und Drucken.
+// (kein /Info, kein XMP, keine /ID, kein Datum), bei gleichem Bild bytegleich. Grundlage für Export und Drucken. Nur
+// SchreibeBildMit schreibt die Angaben, die der Nutzer mitgeben will, in /Info und XMP (ADR-0077 Punkt 5).
 package pdf
 
 import (
@@ -14,6 +15,8 @@ import (
 	"io"
 	"math"
 	"strconv"
+	"strings"
+	"unicode/utf16"
 
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 )
@@ -83,6 +86,35 @@ func (s Seite) pruefe() error {
 // SchreibeBild schreibt bild als einseitiges PDF nach w. Ein nicht ganz deckendes Bild bekommt eine Maske (SMask).
 func SchreibeBild(w io.Writer, bild image.Image, s Seite) (fehler error) {
 	defer errprefix.Defer("pdf", &fehler)
+	return schreibeBild(w, bild, s, nil)
+}
+
+// Info sind die Angaben, die SchreibeBildMit in /Info und als XMP-Strom /Metadata schreibt (ADR-0077 Punkt 5; nur
+// wenn der Nutzer sie mitgeben will, sonst bleibt es bei ADR-0056 Punkt 2). Leere Felder fallen weg; kein Producer,
+// kein Datum, keine /ID.
+type Info struct {
+	Titel, Autor, Thema, Schlagworte string
+	XMP                              []byte // XMP-Paket (UTF-8); nil: kein /Metadata
+}
+
+// SchreibeBildMit ist SchreibeBild mit Angaben; info nil schreibt dasselbe wie SchreibeBild.
+func SchreibeBildMit(w io.Writer, bild image.Image, s Seite, info *Info) (fehler error) {
+	defer errprefix.Defer("pdf", &fehler)
+	return schreibeBild(w, bild, s, info)
+}
+
+// textString kodiert t als PDF-Textstring UTF-16BE mit BOM in Hex-Form (ISO 32000-1 7.9.2.2).
+func textString(t string) string {
+	var b strings.Builder
+	b.WriteString("<FEFF")
+	for _, e := range utf16.Encode([]rune(t)) {
+		fmt.Fprintf(&b, "%04X", e)
+	}
+	b.WriteString(">")
+	return b.String()
+}
+
+func schreibeBild(w io.Writer, bild image.Image, s Seite, info *Info) error {
 	r := bild.Bounds()
 	if r.Dx() <= 0 || r.Dy() <= 0 {
 		return fmt.Errorf("leeres Bild %v", r)
@@ -110,7 +142,32 @@ func SchreibeBild(w io.Writer, bild image.Image, s Seite) (fehler error) {
 		pw.Write([]byte("\nendobj\n"))
 	}
 	pw.Write([]byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n")) // Binärkennung (ISO 32000-1 7.5.2)
-	objekt("<< /Type /Catalog /Pages 2 0 R >>", nil)
+	// Nummern der Objekte hinter Bild und Maske: zuerst /Metadata, dann /Info (nur mit info).
+	naechste := 6
+	if maske != nil {
+		naechste = 7
+	}
+	metaNr, infoNr := 0, 0
+	if info != nil && info.XMP != nil {
+		metaNr, naechste = naechste, naechste+1
+	}
+	var infoDict strings.Builder
+	if info != nil {
+		for _, f := range []struct{ name, wert string }{{"Title", info.Titel}, {"Author", info.Autor},
+			{"Subject", info.Thema}, {"Keywords", info.Schlagworte}} {
+			if f.wert != "" {
+				fmt.Fprintf(&infoDict, " /%s %s", f.name, textString(f.wert))
+			}
+		}
+		if infoDict.Len() > 0 {
+			infoNr = naechste
+		}
+	}
+	katalog := "<< /Type /Catalog /Pages 2 0 R >>"
+	if metaNr > 0 {
+		katalog = fmt.Sprintf("<< /Type /Catalog /Pages 2 0 R /Metadata %d 0 R >>", metaNr)
+	}
+	objekt(katalog, nil)
 	objekt("<< /Type /Pages /Kids [3 0 R] /Count 1 >>", nil)
 	objekt(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 %s %s] /Resources << /XObject << /Bild 5 0 R >> >> /Contents 4 0 R >>",
 		zahl(sb), zahl(sh)), nil)
@@ -125,12 +182,22 @@ func SchreibeBild(w io.Writer, bild image.Image, s Seite) (fehler error) {
 		objekt(fmt.Sprintf("<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /FlateDecode /Length %d >>",
 			r.Dx(), r.Dy(), len(maske)), maske)
 	}
+	if metaNr > 0 {
+		objekt(fmt.Sprintf("<< /Type /Metadata /Subtype /XML /Length %d >>", len(info.XMP)), info.XMP)
+	}
+	if infoNr > 0 {
+		objekt("<<"+infoDict.String()+" >>", nil)
+	}
 	xref := pw.n
 	fmt.Fprintf(pw, "xref\n0 %d\n0000000000 65535 f \n", len(orte)+1)
 	for _, o := range orte {
 		fmt.Fprintf(pw, "%010d 00000 n \n", o)
 	}
-	fmt.Fprintf(pw, "trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n", len(orte)+1, xref)
+	infoRef := ""
+	if infoNr > 0 {
+		infoRef = fmt.Sprintf(" /Info %d 0 R", infoNr)
+	}
+	fmt.Fprintf(pw, "trailer\n<< /Size %d /Root 1 0 R%s >>\nstartxref\n%d\n%%%%EOF\n", len(orte)+1, infoRef, xref)
 	if pw.err != nil {
 		return pw.err
 	}

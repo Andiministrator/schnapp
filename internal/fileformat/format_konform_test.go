@@ -64,6 +64,14 @@ func beispielMeta() Metadaten {
 		Quelle: "Example App", Schlagworte: []string{"example", "format spec"}, Bearbeitet: true}
 }
 
+// eigenschaften setzt die Angaben zum Bild (ADR-0077).
+func eigenschaften(t *testing.T, d *document.Dokument, e document.Eigenschaften) {
+	t.Helper()
+	if err := d.SetzeEigenschaften(e); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func beispielDok(t *testing.T, b, h int) *document.Dokument {
 	t.Helper()
 	d, err := document.Neu(beispielBild(b, h))
@@ -98,6 +106,13 @@ func beispiele() []beispiel {
 				document.Text{Ort: document.Pt(34, 26), Inhalt: "Line <1> & \"2\"\nTab\there", Schriftgrad: 8,
 					Farbe: color.NRGBA{0, 0, 0, 255}, Hintergrund: color.NRGBA{255, 255, 255, 200}},
 				document.Nummer{Mitte: document.Pt(52, 10), Wert: 3, Radius: 7, Farbe: beispielBlau})
+			eigenschaften(t, d, document.Eigenschaften{Autor: beispielMeta().Autor}) // s:autor ohne Version 15
+			return d
+		}, beispielMeta(), false},
+		{"properties", func(t *testing.T) *document.Dokument { // Titel, Copyright, Beschreibung, Version 15 (ADR-0077)
+			d := beispielDok(t, 32, 24)
+			eigenschaften(t, d, document.Eigenschaften{Titel: "Example title", Autor: "Example Author",
+				Copyright: "(c) 2026 Example Author", Beschreibung: "First line\nsecond line"})
 			return d
 		}, beispielMeta(), false},
 		{"view", func(t *testing.T) *document.Dokument {
@@ -968,7 +983,7 @@ func TestFormatSpezifikationAttribute(t *testing.T) {
 		"kante",
 		"streifen", "zeilen", "von", "bis", "ebene", "typ", "a", "b", "k", "strich", "bereich", "fuellung", "eckradius",
 		"ort", "inhalt", "grad", "farbe", "hintergrund", "umbruch", "rand", "schrift", "stil", "ausrichtung", "spitze", "mitte", "wert", "radius",
-		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten", "drehung", "flaeche"}
+		"name", "ausgeblendet", "gesperrt", "deckkraft", "ziel", "ende", "anfang", "strichart", "schatten", "gruppe", "form", "mischung", "punkte", "grund", "zeichen", "aussen", "leinwand", "skala", "rahmen", "ecken", "bildschatten", "drehung", "flaeche", "titel", "copyright", "beschreibung"}
 	for _, w := range wortliste {
 		if !gesehen[w] {
 			t.Errorf("Beispiele enthalten s:%s nicht (Beispielabdeckung)", w)
