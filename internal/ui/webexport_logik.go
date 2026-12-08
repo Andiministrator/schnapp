@@ -12,6 +12,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -373,6 +374,10 @@ func (t *webTafel) taste(n key.Name, m key.Modifiers, halb, bild image.Point) ex
 		if n == key.NameDownArrow && t.ziel == wzFormat {
 			return efListe
 		}
+		return efNichts
+	}
+	if (n == key.NameReturn || n == key.NameEnter || n == key.NameSpace) && !slices.Contains(t.ziele(), t.ziel) {
+		t.fokusAuf(wzFormat) // Ziel weggefallen: sichtbar zurück, Taste wirkt nicht (F-1639, wie die Exporttafel)
 		return efNichts
 	}
 	switch n {

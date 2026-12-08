@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -138,10 +139,27 @@ func geaenderteDateien(wurzel, rev string) (map[string]bool, error) {
 	return r, nil
 }
 
+// gruppenOrdnerIn nennt den Ordner der Gruppendateien relativ zu wurzel (für den Abgleich mit git); geht das nicht
+// (anderes Laufwerk, Fehler), einen Namen, den git nie meldet.
+func gruppenOrdnerIn(wurzel, ordner string) string {
+	w, err1 := filepath.Abs(wurzel)
+	o, err2 := filepath.Abs(ordner)
+	if err1 != nil || err2 != nil {
+		return "\x00"
+	}
+	r, err := filepath.Rel(w, o)
+	if err != nil {
+		return "\x00"
+	}
+	return filepath.ToSlash(r)
+}
+
 // nurGeaendert behält die Mutanten, deren Datei in geaendert steht oder in deren Ordner sich eine Testdatei
 // (*_test.go) geändert hat: Ein geschwächter Test lässt die Mutanten der unveränderten Datei überleben (Kritik
-// 08.12. K-4).
-func nurGeaendert(ms []Mutant, geaendert map[string]bool) []Mutant {
+// 08.12. K-4). Dazu alle Mutanten einer geänderten Gruppendatei: Ein neuer oder geänderter Mutant einer unveränderten
+// Datei liefe sonst vor dem Release nie echt (F-1642). gruppenOrdner ist der Ordner der *.json relativ zur Wurzel,
+// wie git ihn nennt (Schrägstriche).
+func nurGeaendert(ms []Mutant, geaendert map[string]bool, gruppenOrdner string) []Mutant {
 	testOrdner := map[string]bool{}
 	for d := range geaendert {
 		if strings.HasSuffix(d, "_test.go") {
@@ -151,7 +169,8 @@ func nurGeaendert(ms []Mutant, geaendert map[string]bool) []Mutant {
 	var r []Mutant
 	for _, m := range ms {
 		d := filepath.ToSlash(filepath.Clean(filepath.FromSlash(m.Datei)))
-		if geaendert[d] || testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] {
+		if geaendert[d] || testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] ||
+			geaendert[path.Join(gruppenOrdner, m.Gruppe+".json")] {
 			r = append(r, m)
 		}
 	}

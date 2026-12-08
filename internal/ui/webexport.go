@@ -146,7 +146,7 @@ func (e *editor) webTafelExportieren(gtx layout.Context) {
 		return
 	}
 	ev := t.v.exportVorgabe()
-	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: ev, angaben: e.exportAngabenWahl()}
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: ev, angaben: e.exportAngabenGezeigt(!t.rahmen[wzMetadaten].Empty())}
 	e.webTafelSchliessen(gtx)
 	e.exportStartenMit(ev.format)
 	if e.exportOffen {

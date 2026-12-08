@@ -212,4 +212,13 @@ func TestAngabenXMPGrenze(t *testing.T) {
 	if _, err := jpeg.Decode(bytes.NewReader(kodiereMit(t, JPG, a))); err != nil {
 		t.Errorf("JPG mit vielen Schlagworten: %v", err)
 	}
+	// F-1640: auch GIF-Kommentar, PDF-/Keywords und SVG bleiben begrenzt (vorher rund 210 KB bzw. 800 KB)
+	if n := len(strings.Join(a.Schlagworte, ", ")); n > maxSchlagworte || n < maxSchlagworte-100 {
+		t.Errorf("Schlagworte %d Byte, Grenze %d", n, maxSchlagworte)
+	}
+	for _, f := range []Format{GIF, PDF, SVG} {
+		if d := len(kodiereMit(t, f, a)) - len(kodiereMit(t, f, nil)); d > 2*maxSchlagworte+maxXMP+20000 {
+			t.Errorf("%v: %d Byte Angaben", f, d)
+		}
+	}
 }

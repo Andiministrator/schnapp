@@ -21,6 +21,8 @@ needs to go. Schnapp is also a simple image editor.
 **Capture**
 - Area (the default, on the **Print** key), a monitor, all monitors as one image, a window, or the last area again.
 - A delay with a visible countdown over the chosen area, the mouse pointer if you want it, a shutter sound.
+- A long page as one image (*Scrolling capture*): Schnapp scrolls the chosen area and joins the parts, or you scroll
+  yourself while it keeps capturing.
 - Every screenshot lands in a library (`~/Pictures/schnapp/YYYY-MM/`) with previews, keywords, search and a bar of
   recent captures in the editor.
 
@@ -48,6 +50,8 @@ needs to go. Schnapp is also a simple image editor.
 - Export as PNG, JPEG, SVG, PDF, GIF or WebP with a preview of the result and its file size; *Export for web* shows
   the original and the compressed image side by side.
 - Print with a page preview, drag a screenshot into a file manager, a mail or a chat.
+- Give an image a title, author, copyright and description (*Properties…*); an export carries them, with the
+  library's keywords, only if you tick *Include metadata*.
 
 ![Export for web: the original PNG of 109 kB on the left, a PNG with a palette of 32 colours of 23 kB on the right, with format, dithering and a colour slider below](docs/images/export-for-web.png)
 

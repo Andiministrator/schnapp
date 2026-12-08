@@ -14,6 +14,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"strings"
 
 	"gioui.org/f32"
 	"gioui.org/font"
@@ -84,6 +85,28 @@ func (e *editor) tafelText(gtx layout.Context, s string, sp unit.Sp, c color.NRG
 	m := op.Record(gtx.Ops)
 	d := lbl.Layout(g)
 	return schreiber{call: m.Stop(), groesse: d.Size}
+}
+
+// tafelTextEnde ist tafelText für ein Eingabefeld: Passt s nicht in zeilen Zeilen der breite, zeigt es das Ende mit „…“
+// davor statt des Anfangs, damit das Getippte sichtbar bleibt (F-1637). Zurück kommt auch der gezeigte Text.
+func (e *editor) tafelTextEnde(gtx layout.Context, s string, sp unit.Sp, c color.NRGBA, breite, zeilen int) (schreiber, string) {
+	zeilen = max(1, zeilen)
+	soll := e.tafelText(gtx, strings.Repeat("Ag\n", zeilen-1)+"Ag", sp, c, breite, 0, false).groesse.Y
+	passt := func(t string) bool { return e.tafelText(gtx, t, sp, c, breite, 0, false).groesse.Y <= soll }
+	if passt(s) {
+		return e.tafelText(gtx, s, sp, c, breite, zeilen, false), s
+	}
+	rs := []rune(s)
+	lo, hi := 1, len(rs) // gesucht: der kleinste Anfang k, ab dem „…“ und der Rest passen (bei k = len(rs) nur „…“)
+	for lo < hi {
+		if m := (lo + hi) / 2; passt("…" + string(rs[m:])) {
+			hi = m
+		} else {
+			lo = m + 1
+		}
+	}
+	t := "…" + string(rs[lo:])
+	return e.tafelText(gtx, t, sp, c, breite, zeilen, false), t
 }
 
 // tafelKnopf meldet c auf r an (Zeiger, Klick); den Fokusring zeichnet die Tafel selbst.
@@ -520,7 +543,7 @@ func (e *editor) zeichneEinstellungen(gtx layout.Context) {
 			r.Max.X = max(r.Max.X, W-dp(24))
 			paint.FillShape(gtx.Ops, farbeGrund, clip.Rect(r).Op())
 			paint.FillShape(gtx.Ops, farbeLinie, clip.Stroke{Path: clip.Rect(r).Path(), Width: float32(dp(1))}.Op())
-			s := e.tafelText(gtx, *t.textWert(z), unit.Sp(14), farbeText, r.Dx()-dp(20), 1, false)
+			s, _ := e.tafelTextEnde(gtx, *t.textWert(z), unit.Sp(14), farbeText, r.Dx()-dp(20), 1)
 			s.setze(gtx, image.Pt(r.Min.X+dp(10), y+(fh-s.groesse.Y)/2))
 			if ziel == z {
 				cx := min(r.Max.X-dp(4), r.Min.X+dp(10)+s.groesse.X+dp(1))

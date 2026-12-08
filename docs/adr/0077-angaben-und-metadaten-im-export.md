@@ -65,8 +65,8 @@ Kamera- und Fotodaten eines geöffneten JPEG fallen weiter weg. Der Autor kommt 
      - **SVG:** `<title>`, `<desc>` und `<metadata>` mit RDF/Dublin Core. Der Namensraum von Schnapp bleibt draußen.
    - Im XMP stehen nur `dc:title`, `dc:creator`, `dc:rights`, `dc:description` und `dc:subject`, ohne `xmp:CreatorTool`
      und ohne Zeiten.
-6. **Nicht jetzt:** Metadaten bei `--export` und im MCP-Werkzeug, Zwischenablage, Schlagworte in der Tafel und Fremd-
-   Metadaten aus geöffneten Dateien. Diese bleiben weg wie bisher.
+6. **Nicht jetzt:** Metadaten bei `--export` und im MCP-Werkzeug, Zwischenablage, Export mehrerer Aufnahmen aus der
+   Bibliothek (Nachtrag 2), Schlagworte in der Tafel und Fremd-Metadaten aus geöffneten Dateien. Diese bleiben weg wie bisher.
 
 ## Folgen
 - Eine Arbeitsdatei mit Titel, Copyright oder Beschreibung ist Format 15. Die Beispiele unter `testdata/format/` und
@@ -89,3 +89,19 @@ Kamera- und Fotodaten eines geöffneten JPEG fallen weiter weg. Der Autor kommt 
    Knopf fallen dann weg, auch aus der Tab-Folge.
 6. **MCP (K-10 a):** Auch Aufnahmen über das MCP-Werkzeug bekommen `[general] author/copyright`.
 7. **Leertaste (K-10 b):** Auf „Cancel“ und „Apply“ der Tafel löst die Leertaste aus (sie kommt nur als getippter Text).
+
+## Nachtrag 2 (08.12.2026, Kritik zum Abschluss von Sprint 17)
+
+1. **Nur sichtbar wirksam (F-1639):** Der Schalter „Include metadata“ gilt weiter für das Fenster (Punkt 5). Ein
+   Export nimmt die Angaben aber nur mit, wenn das Kästchen beim Auslösen gezeichnet war. Fehlt die Fußzeile (kein
+   Platz, Vorschaufehler), gehen keine Angaben mit, auch wenn der Schalter an ist. Fällt das fokussierte Ziel weg,
+   wirken Enter und Leertaste nicht; der Fokus geht sichtbar zurück auf das Format. Tests
+   `TestExporttafelFehlerVorMetadaten`, `TestWebTafelFehlerVorMetadaten`, `TestExportAngabenNurGezeigt`.
+2. **Grenze der Schlagworte (F-1640):** Die Schlagworte eines Exports sind auf 16 000 Byte begrenzt (je Schlagwort
+   zwei Byte für „, “ mitgezählt), in jedem Format dieselben; was darüber hinausgeht, fällt weg. Im XMP gilt zusätzlich
+   die Segmentgrenze aus Punkt 5. In GIF-Kommentar und PDF-`/Keywords` stehen die Schlagworte als ein Text mit „, “
+   dazwischen; ein Komma in einem Schlagwort ist dort nicht von der Trennung zu unterscheiden. Das bleibt so, weil
+   beide Formate nur einen Text kennen; XMP und SVG tragen jedes Schlagwort einzeln. Test `TestAngabenXMPGrenze`.
+3. **Leerraum (F-1641):** `docs/format.md` Abschnitt 6 nennt die Zeichen, die als Leerraum am Rand gelten (Unicode
+   White_Space), und wie Leser ein altes `s:autor` bereinigen (Tab und Umbruch werden zum Leerzeichen).
+4. **Punkt 6 ergänzt (F-1644):** Auch der Export mehrerer Aufnahmen aus der Bibliothek schreibt keine Metadaten.

@@ -13,6 +13,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -410,6 +411,12 @@ func (t *exportTafel) taste(n key.Name, m key.Modifiers) exportFolge {
 		return efNichts
 	}
 	if n != key.NameTab && n != key.NameEscape && n != key.NameReturn && n != key.NameEnter && t.gifTaste(n, m) {
+		return efNichts
+	}
+	if (n == key.NameReturn || n == key.NameEnter || n == key.NameSpace) && !slices.Contains(t.ziele(), t.ziel) {
+		// Das Ziel ist weggefallen (Vorschaufehler, kein Platz für die Fußzeile): sichtbar zurück aufs Format, die
+		// Taste wirkt nicht — sonst schaltete sie „Include metadata“ ungesehen um (F-1639).
+		t.fokusAuf(ezFormat)
 		return efNichts
 	}
 	switch n {

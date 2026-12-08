@@ -21,7 +21,9 @@ Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin di
 | `schnapp --annotate=list.json FILE` | Adds the arrows, highlighter and freehand strokes, rectangles, ellipses, polygons, text, step numbers, stamps, spotlights and redactions from `list.json` (`-` reads standard input) to FILE and saves as the editor does — see [Annotating and redacting](#annotating-and-redacting) |
 | `schnapp --version --json` | Prints the version |
 
-Without `--output`, a capture is stored in the library (`~/Pictures/schnapp/YYYY-MM/…`, see the [user guide](guide.md)) and the
+Without `--output`, a capture is stored in the library (`~/Pictures/schnapp/YYYY-MM/…`, see the [user guide](guide.md)); like a
+capture from the MCP server, it gets `[general] author` and `copyright` from `settings.ini` as its author and copyright
+(they stay inside the working file; `--export` and the MCP export write no metadata). The
 editor opens unless `--no-editor` is given or the setting `[capture] open-editor` is off. `--cursor`/`--no-cursor` include the mouse pointer or not (`[capture] cursor`). `--delay=SEC` (0 to 60) waits
 before capturing. With `--region`, `--repeat`, `--screen=NAME` and `--screen` with `pick`, the area or monitor is chosen
 first; the countdown then runs visibly on top of it (a badge with the remaining seconds, plus a frame around the area),

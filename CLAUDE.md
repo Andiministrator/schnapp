@@ -125,7 +125,7 @@ Alle Programmpakete liegen unter `internal/` (ADR-0027, Modulpfad `github.com/An
 - **ui** — Gio: Overlay, Editor (`oberflaeche.go`, Menüs `kuerzel.go`, Leisten, Tafeln), Bibliothek; Gio gepatcht in `third_party/gio` (ADR-0015).
 - **library**/**libview** — Ablage, Index, Vorschauen, Suche, Papierkorb (ADR-0016, ADR-0036); **settings** — `settings.ini`, `tools.ini`, `styles.ini`, `colors.ini` (ADR-0018).
 - **rescue** — Rettungskopie (ADR-0029); **wlclip** — Halter der Zwischenablage (ADR-0024); **portal** — Desktop-Portal (Dateidialoge, Drucken, Übergabe); **mcp** + `cmd/schnapp` — Agenten-Schnittstelle, `--annotate`/`--export` (ADR-0030, `docs/agents.md`).
-- Weitere: `internal/fonts`, `internal/icons`, `internal/ocr`, `internal/countdown`, `internal/sound`, `internal/wlwire`, `internal/wloutputs`, `internal/saveprogress`, `internal/notify`, `internal/probeguard`, `internal/annotate`.
+- Weitere: `internal/fonts`, `internal/icons`, `internal/ocr`, `internal/countdown`, `internal/sound`, `internal/wlwire`, `internal/wloutputs`, `internal/saveprogress`, `internal/notify`, `internal/probeguard`, `internal/annotate`, `internal/scroll` (Ablauf der Scroll-Aufnahme), `internal/stitch` (Zusammensetzen, ADR-0073).
 
 ## Entwicklungsstand
 
@@ -144,7 +144,7 @@ Alle Programmpakete liegen unter `internal/` (ADR-0027, Modulpfad `github.com/An
   (der Normalbau sieht `cmd/schnapp-fernbedienung` und `cmd/schnapp/probe_test.go` nicht); Programm `go build -trimpath -o schnapp
   ./cmd/schnapp`. Pakete: `i18n` (Sprachwahl, PO-Leser, `i18n.T/TK/N`), `po` (eingebettete `internal/po/*.po`, ADR-0014
   Nachtrag 1), `ui` (Schicht zu Gio; `Starte` hält die Gio-Hauptschleife, `Overlay` je Monitor),
-  `cmd/schnapp` (Argumente `--region` [Voreinstellung], `mcp` (nur genau so, ADR-0030 Nachtrag 2), `--screen[=NAME]`, `--list-screens`, `--window`, `--repeat`,
+  `cmd/schnapp` (Argumente `--region` [Voreinstellung], `mcp` (nur genau so, ADR-0030 Nachtrag 2), `--screen[=NAME]`, `--list-screens`, `--window`, `--repeat`, `--scroll` (ADR-0073, `scroll.go`),
   `--no-editor`, `DATEI`, `--ignore-limit DATEI`, `--version`, `--help`; für Skripte und Agenten `--json`,
   `--output=DATEI` (statt Bibliothek, ohne Editor) und `--export=ZIEL DATEI` in `agenten.go`, ADR-0030, `docs/agents.md`; geschrieben wird unter der Signalwache `cmd/schnapp/signalwache.go`: Signal vor dem ersten Byte bricht ab und lässt keine `.schnapp-export-*` liegen, danach gilt die Datei als vollständig (Ergebniszeile, Exit 1), ein zweites Signal räumt auf, geerbtes Ignorieren bleibt (ADR-0030 Nachtrag 1, F-396, F-441 bis F-443); der Editor fängt SIGTERM/SIGINT/SIGHUP bis zur
   Rückkehr ab und speichert im Hintergrund (ADR-0020 Nachträge 2, 6 und 7: Fristen 15 s / 2 min / 10 s in `internal/ui/editor.go`); bleiben Änderungen ungesichert, endet Schnapp mit Fehler, auch nach einer Aufnahme (`ungesichert` in `cmd/schnapp/editor.go`, Nachtrag 8), Strg+C-Proben nur im eigenen Terminal; `aufnehmen.go` nimmt auf und legt in der Bibliothek ab, Pfad auf

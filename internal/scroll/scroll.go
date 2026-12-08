@@ -71,7 +71,7 @@ type Ende int
 
 const (
 	Seitenende          Ende = iota // das Bild ändert sich nach einem Schritt nicht mehr
-	Beendet                         // der Nutzer hat beendet (Plakette, Esc) oder ctx ist abgelaufen
+	Beendet                         // der Nutzer hat beendet (Plakette, Esc) oder ctx endete (Signal, F-1636)
 	GrenzeErreicht                  // Höhe, Pixel oder Zahl der Schritte
 	KeineUeberlappung               // Schritt ohne gefundene Überlappung; das bisherige Bild bleibt (Nachtrag 1 Punkt 6)
 	RollenGescheitert               // das Rollen scheiterte oder die Sitzung ist zu (Nachtrag 1 Punkt 10)

@@ -131,7 +131,7 @@ func (e *editor) exportTafelExportieren(gtx layout.Context) {
 		e.meldeNebenbei(i18n.T("Finish the current action first."), false)
 		return
 	}
-	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v, angaben: e.exportAngabenWahl()}
+	auftrag := &exportAuftrag{d: t.d, bild: t.vorlage.bild, v: v, angaben: e.exportAngabenGezeigt(!t.rahmen[ezMetadaten].Empty())}
 	e.exportTafelSchliessen(gtx)
 	e.exportStarten()
 	if e.exportOffen {

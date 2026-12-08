@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+	"gioui.org/unit"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
@@ -255,10 +256,55 @@ func TestExporttafelFehlerVorMetadaten(t *testing.T) {
 	l.taste("E", key.ModShortcut|key.ModShift)
 	warteExport(t, l)
 	ex := &l.e.ex
+	ex.fokusAuf(ezMetadaten)
 	ex.vorlage.err = errors.New("kaputt")
 	l.setle()
 	if !ex.rahmen[ezMetadaten].Empty() || !ex.rahmen[ezEigenschaft].Empty() || slices.Contains(ex.ziele(), ezMetadaten) {
 		t.Errorf("Rahmen %v %v, Ziele %v", ex.rahmen[ezMetadaten], ex.rahmen[ezEigenschaft], ex.ziele())
+	}
+	// F-1639: Der Fokus stand auf dem weggefallenen Kästchen; Enter und Leertaste schalten es nicht ungesehen um.
+	for _, n := range []key.Name{key.NameReturn, key.NameSpace} {
+		l.taste(n, 0)
+		if l.e.metadatenAn || ex.ziel == ezMetadaten || !ex.offen {
+			t.Fatalf("%s auf verborgenem Kästchen: an %v, Ziel %d, offen %v", n, l.e.metadatenAn, ex.ziel, ex.offen)
+		}
+		ex.fokusAuf(ezMetadaten)
+	}
+}
+
+// F-1639: Ein an gebliebener Schalter wirkt nur, wenn das Kästchen gezeichnet war.
+func TestExportAngabenNurGezeigt(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Titel: "T"}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.metadatenAn = true
+	if a := l.e.exportAngabenGezeigt(false); a != nil {
+		t.Errorf("ohne gezeigtes Kästchen Angaben %+v", a)
+	}
+	if a := l.e.exportAngabenGezeigt(true); a == nil || a.Titel != "T" {
+		t.Errorf("mit gezeigtem Kästchen Angaben %+v", a)
+	}
+}
+
+// F-1639 in der Web-Tafel: Fokus auf dem Kästchen, Vorschaufehler, Enter schaltet nicht um.
+func TestWebTafelFehlerVorMetadaten(t *testing.T) {
+	l := neuerWebLauf(t, image.Pt(1200, 800), 160, 120)
+	l.taste("E", key.ModShortcut|key.ModShift|key.ModAlt)
+	warteWeb(t, l)
+	w := &l.e.web
+	w.fokusAuf(wzMetadaten)
+	w.vorlage.err = errors.New("kaputt")
+	l.setle()
+	if !w.rahmen[wzMetadaten].Empty() || slices.Contains(w.ziele(), wzMetadaten) {
+		t.Fatalf("Rahmen %v, Ziele %v", w.rahmen[wzMetadaten], w.ziele())
+	}
+	for _, n := range []key.Name{key.NameReturn, key.NameSpace} {
+		l.taste(n, 0)
+		if l.e.metadatenAn || w.ziel == wzMetadaten || !w.offen {
+			t.Fatalf("%s auf verborgenem Kästchen: an %v, Ziel %d, offen %v", n, l.e.metadatenAn, w.ziel, w.offen)
+		}
+		w.fokusAuf(wzMetadaten)
 	}
 }
 
@@ -280,5 +326,30 @@ func TestEigenschaftentafelLeertasteAufKnoepfen(t *testing.T) {
 	l.tippe(" ")
 	if l.e.et.offen || l.e.s.D.Eigenschaften().Titel != "T" {
 		t.Errorf("Leertaste auf Cancel: offen %v, %+v", l.e.et.offen, l.e.s.D.Eigenschaften())
+	}
+}
+
+// F-1637: Ein langer Text zeigt im Feld sein Ende mit „…“ davor; ein kurzer bleibt, wie er ist.
+func TestTafelTextEnde(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	g := l.gtx()
+	breite := g.Dp(200)
+	if _, txt := l.e.tafelTextEnde(g, "kurz", unit.Sp(14), farbeText, breite, 1); txt != "kurz" {
+		t.Errorf("kurz: %q", txt)
+	}
+	lang := strings.Repeat("x", 149) + "Z"
+	s, txt := l.e.tafelTextEnde(g, lang, unit.Sp(14), farbeText, breite, 1)
+	if !strings.HasPrefix(txt, "…") || !strings.HasSuffix(txt, "xZ") || len([]rune(txt)) >= len(lang) {
+		t.Errorf("lang: %q", txt)
+	}
+	eine := l.e.tafelText(g, "Ag", unit.Sp(14), farbeText, breite, 0, false).groesse.Y
+	if s.groesse.Y > eine || s.groesse.X > breite {
+		t.Errorf("Größe %v, Breite %d, eine Zeile %d", s.groesse, breite, eine)
+	}
+	// Beschreibung: ein langer Absatz ohne Umbruch in vier Zeilen
+	absatz := strings.Repeat("wort ", 300) + "ENDE"
+	_, txt = l.e.tafelTextEnde(g, absatz, unit.Sp(14), farbeText, breite, 4)
+	if !strings.HasPrefix(txt, "…") || !strings.HasSuffix(txt, "ENDE") {
+		t.Errorf("Absatz: %q…", txt[:min(len(txt), 20)])
 	}
 }

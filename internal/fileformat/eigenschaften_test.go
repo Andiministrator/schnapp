@@ -94,7 +94,8 @@ func TestEigenschaftenLesen(t *testing.T) {
 		t.Errorf("alter Autor: %v", err)
 	}
 	lang := strings.Repeat("x", document.MaxEigenschaftZeile+1)
-	for _, meta := range []string{`<s:meta s:titel="` + lang + `"`, `<s:meta s:titel="a&#x1;b"`, `<s:meta s:autor=" a"`} {
+	for _, meta := range []string{`<s:meta s:titel="` + lang + `"`, `<s:meta s:titel="a&#x1;b"`, `<s:meta s:autor=" a"`,
+		`<s:meta s:titel="Titel&#xA0;"`, `<s:meta s:copyright="&#x3000;C"`} { // Leerraum nach Unicode (F-1641, format.md 6)
 		if _, err := lies("15", meta); !errors.Is(err, ErrBeschaedigt) {
 			t.Errorf("%s: Fehler %v, will beschädigt", meta[:min(len(meta), 30)], err)
 		}

@@ -28,6 +28,16 @@ func (e *editor) exportAngabenWahl() *export.Angaben {
 	return export.AngabenAus(e.s.D.Eigenschaften(), e.dateiSchlagworte())
 }
 
+// exportAngabenGezeigt ist exportAngabenWahl, aber nur, wenn das Kästchen „Include metadata“ zuletzt gezeichnet war:
+// Der Schalter gilt für das Fenster (ADR-0077 Punkt 5); fehlt die Fußzeile (kein Platz, Vorschaufehler), sähe niemand,
+// dass er an ist, und Beschreibung oder Schlagworte gingen ungesehen mit (F-1639).
+func (e *editor) exportAngabenGezeigt(gezeigt bool) *export.Angaben {
+	if !gezeigt {
+		return nil
+	}
+	return e.exportAngabenWahl()
+}
+
 // leseSchlagworte liest die Schlagworte der Arbeitsdatei pfad (nur die Angaben, ohne Pixel); Naht für Tests.
 var leseSchlagworte = func(pfad string) []string {
 	f, err := os.Open(pfad)

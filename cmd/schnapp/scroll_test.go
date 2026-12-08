@@ -9,7 +9,10 @@ import (
 	"image"
 	"image/color"
 	"io"
+	"os"
+	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -58,9 +61,11 @@ type scrollWelt struct {
 	aufnahmen  int
 	sprungNach int // vor dieser Aufnahme rollt der Nutzer einmal um sprung Pixel (zu weit)
 	sprung     int
-	skalaAb    int   // ab dieser Aufnahme meldet der Monitor Skala 1 statt 2 (Monitor geändert)
-	fehlerAb   int   // ab dieser Aufnahme scheitert sie
-	bewegeErr  error // Bewege scheitert
+	skalaAb    int               // ab dieser Aufnahme meldet der Monitor Skala 1 statt 2 (Monitor geändert)
+	fehlerAb   int               // ab dieser Aufnahme scheitert sie
+	bewegeErr  error             // Bewege scheitert
+	haengtAb   int               // ab diesem Rollschritt (1 = erster) wartet Rolle, bis ctx endet (hängendes Portal, F-1636)
+	nachRolle  func(schritt int) // nach jedem Rollschritt (Signal mitten im Lauf, F-1636)
 }
 
 func neueScrollWelt() *scrollWelt {
@@ -121,7 +126,14 @@ func (w *scrollWelt) Fenster(context.Context, capture.Optionen) (*capture.Bild, 
 }
 func (w *scrollWelt) Close() error { return nil }
 
-func (w *scrollWelt) Rolle(_ context.Context, stufen int) error {
+func (w *scrollWelt) Rolle(ctx context.Context, stufen int) error {
+	if w.haengtAb > 0 && len(w.rasten)+1 >= w.haengtAb {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	if w.nachRolle != nil {
+		defer w.nachRolle(len(w.rasten))
+	}
 	w.rasten = append(w.rasten, stufen)
 	w.off = min(w.off+stufen*sProRasteTest, w.seite.Rect.Dy()-sBereich.Dy())
 	return nil
@@ -450,5 +462,97 @@ func TestPlakettenOptionen(t *testing.T) {
 	leer := func(string) string { return "" }
 	if !plakettenOptionen(true, leer).Selbst || plakettenOptionen(false, leer).Selbst {
 		t.Error("Selbst nicht weitergereicht")
+	}
+}
+
+// F-1636: Hängt das Portal beim Rollen, endet der Lauf nach rollFrist und legt das Bild bis dahin ab.
+func TestScrollPortalHaengt(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	alt := rollFrist
+	rollFrist = 50 * time.Millisecond
+	t.Cleanup(func() { rollFrist = alt })
+	l.w.haengtAb = 3
+	fertig := make(chan struct{})
+	var code int
+	var fehler string
+	go func() {
+		defer close(fertig)
+		code, _, fehler = l.fuehre()
+	}()
+	select {
+	case <-fertig:
+	case <-time.After(20 * time.Second):
+		t.Fatal("Lauf hängt mit dem Portal")
+	}
+	if code != exitOK || !strings.Contains(fehler, "stopped early") || len(l.abgelegt) != 1 || len(l.w.rasten) != 2 {
+		t.Fatalf("Code %d, fehler %q, %d abgelegt, %d Rollschritte", code, fehler, len(l.abgelegt), len(l.w.rasten))
+	}
+	if h := l.abgelegt[0].Original().Bounds().Dy(); h <= sBereich.Dy() || h >= sSeite {
+		t.Errorf("Höhe %d: erwartet das Bild bis zum Hängen", h)
+	}
+}
+
+// F-1636: Ein Signal während des Laufs beendet ihn wie Esc; das Bild bis dahin wird abgelegt.
+func TestScrollSignalBeendet(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	alt := scrollKontext
+	t.Cleanup(func() { scrollKontext = alt })
+	var abbrechen context.CancelFunc
+	var angemeldet []os.Signal
+	abgemeldet := false
+	scrollKontext = func(ctx context.Context, s ...os.Signal) (context.Context, func()) {
+		angemeldet = s
+		ctx, abbrechen = context.WithCancel(ctx)
+		return ctx, func() { abgemeldet = true }
+	}
+	l.w.nachRolle = func(schritt int) {
+		if schritt == 1 {
+			abbrechen()
+		}
+	}
+	code, _, fehler := l.fuehre()
+	if code != exitOK || len(l.abgelegt) != 1 || len(l.w.rasten) != 2 || !abgemeldet {
+		t.Fatalf("Code %d, fehler %q, %d abgelegt, %d Rollschritte, abgemeldet %v", code, fehler, len(l.abgelegt),
+			len(l.w.rasten), abgemeldet)
+	}
+	if h := l.abgelegt[0].Original().Bounds().Dy(); h <= sBereich.Dy() || h >= sSeite {
+		t.Errorf("Höhe %d: erwartet das Bild bis zum Signal", h)
+	}
+	if !slices.Equal(angemeldet, signaleDerWache) {
+		t.Errorf("Signale %v", angemeldet)
+	}
+}
+
+// F-1636: scrollKontext endet mit einem angemeldeten Signal (SIGUSR1 an den eigenen Testprozess).
+func TestScrollKontextSignal(t *testing.T) {
+	ctx, ab := scrollKontext(context.Background(), syscall.SIGUSR1)
+	defer ab()
+	if err := syscall.Kill(os.Getpid(), syscall.SIGUSR1); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ctx.Done():
+	case <-time.After(5 * time.Second):
+		t.Fatal("Kontext endet nicht mit dem Signal")
+	}
+}
+
+// F-1643: Ein deckendes Ergebnis geht ohne Kopie weiter; ein durchscheinendes wird richtig umgerechnet.
+func TestAlsNRGBA(t *testing.T) {
+	b := image.NewRGBA(image.Rect(0, 0, 3, 2))
+	for i := range b.Pix {
+		b.Pix[i] = 0xff
+	}
+	b.Pix[0], b.Pix[1] = 10, 20
+	n := alsNRGBA(b)
+	if &n.Pix[0] != &b.Pix[0] || n.Rect != b.Rect || n.NRGBAAt(0, 0) != (color.NRGBA{10, 20, 255, 255}) {
+		t.Fatalf("deckend: geteilt %v, %v", &n.Pix[0] == &b.Pix[0], n.NRGBAAt(0, 0))
+	}
+	b.Pix[3], b.Pix[0], b.Pix[1], b.Pix[2] = 0x80, 0x40, 0x40, 0x40 // vormultipliziert: halbe Deckkraft, Grau 0x80
+	n = alsNRGBA(b)
+	if &n.Pix[0] == &b.Pix[0] || n.NRGBAAt(0, 0) != (color.NRGBA{0x7f, 0x7f, 0x7f, 0x80}) {
+		t.Errorf("durchscheinend: %v", n.NRGBAAt(0, 0))
 	}
 }

@@ -72,3 +72,9 @@ beim nächsten Mal zuerst allein laufen lassen.
 2. Ein Tippfehler in `-gruppe` oder `-nur` ist auch mit `-seit` ein Fehler (Exit 2); nur eine leere Auswahl durch
    `-seit` selbst endet mit Exit 0.
 3. Eine Zuordnung mit dem Inhalt `null` beginnt leer statt abzustürzen.
+
+## Nachtrag 2 (08.12.2026, Kritik zum Abschluss von Sprint 17, F-1642)
+
+`-seit` wählt zusätzlich alle Mutanten einer Gruppe, deren Datei `scripts/mutanten/<gruppe>.json` sich seit der
+Revision geändert hat. Sonst liefe ein neuer oder geänderter Mutant einer unveränderten Produktdatei vor dem Release
+nie echt. Test `TestNurGeaendert`.

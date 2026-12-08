@@ -37,16 +37,26 @@ func (a *Angaben) Leer() bool {
 }
 
 // AngabenAus bildet die Angaben aus den Eigenschaften eines Dokuments und den Schlagworten seiner Arbeitsdatei.
-// Eigenschaften werden bereinigt (Steuerzeichen, Rand), Schlagworte ohne Steuerzeichen und ohne leere.
+// Eigenschaften werden bereinigt (Steuerzeichen, Rand), Schlagworte ohne Steuerzeichen und ohne leere; Schlagworte,
+// die über maxSchlagworte hinausgingen, fallen weg (in jedem Format dieselben, F-1640).
 func AngabenAus(e document.Eigenschaften, schlagworte []string) *Angaben {
 	a := &Angaben{Eigenschaften: e.Bereinige()}
+	summe := 0
 	for _, s := range schlagworte {
 		if s = (document.Eigenschaften{Titel: s}).Bereinige().Titel; s != "" {
+			if summe += len(s) + 2; summe > maxSchlagworte {
+				break
+			}
 			a.Schlagworte = append(a.Schlagworte, s)
 		}
 	}
 	return a
 }
+
+// maxSchlagworte begrenzt die Schlagworte eines Exports (Byte, je Schlagwort zwei für das Trennzeichen „, “): Sie
+// gehen in GIF-Kommentar und PDF-/Keywords als ein Text, im PDF als Hex-String doppelt so lang; 16 000 Byte halten
+// diesen unter der üblichen Grenze von 32 767 Byte für PDF-Strings (F-1640, ADR-0077 Nachtrag 2).
+const maxSchlagworte = 16000
 
 // maxXMP begrenzt das XMP-Paket so, dass es in ein JPEG-Segment passt (65533 Byte Nutzlast abzüglich der Kennung).
 // Schlagworte, die nicht mehr passen, fallen weg; die vier Eigenschaften passen immer (höchstens rund 10 000 Byte).

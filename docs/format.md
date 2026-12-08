@@ -192,10 +192,12 @@ informative only.
 
 Characters are counted as Unicode code points. `s:titel`, `s:autor` and `s:copyright` contain no control characters;
 `s:beschreibung` contains none except the line feed (U+000A). Control characters here are U+0000–U+001F, U+007F–U+009F,
-U+2028 and U+2029. None of the four starts or ends with white space. A
-value that breaks these rules makes the file **damaged**, except `s:autor` in a file with `s:format` below 15: there it
-was free text, so readers remove control characters (U+0000–U+001F, U+007F–U+009F, U+2028, U+2029) and invalid UTF-8,
-trim white space and cut it to 200 characters. Readers ignore `s:titel`, `s:copyright` and `s:beschreibung` in a
+U+2028 and U+2029. None of the four starts or ends with white space; white space here is every code point with the
+Unicode property White_Space: U+0009–U+000D, U+0020, U+0085, U+00A0, U+1680, U+2000–U+200A, U+2028, U+2029, U+202F,
+U+205F and U+3000. A value that breaks these rules makes the file **damaged**, except `s:autor` in a file with
+`s:format` below 15: there it was free text, so readers turn tab and line breaks (U+0009, U+000A, U+000D) into a space,
+remove the other control characters (U+0000–U+001F, U+007F–U+009F, U+2028, U+2029) and invalid UTF-8, trim white
+space and cut it to 200 characters. Readers ignore `s:titel`, `s:copyright` and `s:beschreibung` in a
 file with `s:format` below 15. Writers write the four only when they are not empty.
 
 Child elements `s:schlagwort` hold one keyword each as character data (leading and trailing white space is part of

@@ -441,7 +441,7 @@ func lauf(args []string, aus io.Writer) int {
 			fmt.Fprintln(aus, "Fehler:", err)
 			return 2
 		}
-		ms = nurGeaendert(ms, geaendert)
+		ms = nurGeaendert(ms, geaendert, gruppenOrdnerIn(w, *dir))
 		fmt.Fprintf(aus, "Seit %s geänderte Dateien: %d, Mutanten darin: %d\n", *seit, len(geaendert), len(ms))
 		if len(ms) == 0 { // keine geänderte Datei trägt Mutanten: nichts zu prüfen, kein Fehler
 			return 0

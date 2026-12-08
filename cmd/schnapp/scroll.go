@@ -15,6 +15,7 @@ import (
 	"image/draw"
 	"io"
 	"os"
+	"os/signal"
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
@@ -47,7 +48,7 @@ type scrollAnzeige interface {
 }
 
 // stilleAnzeige ersetzt eine Plakette, die nicht zu zeigen ist (kein layer-shell): Der Lauf endet dann am
-// Seitenende, an einer Grenze oder mit Strg+C.
+// Seitenende, an einer Grenze oder mit Strg+C (SIGINT beendet den Lauf, das Bild bis dahin bleibt, F-1636).
 type stilleAnzeige struct{}
 
 func (stilleAnzeige) Hoehe(int)        {}
@@ -149,6 +150,9 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	// rueckfall: Der Nutzer rollt selbst, ohne es eingestellt zu haben; rollt er dann nicht, wird nichts abgelegt (Exit 3
 	// wie vor dem Rückfall, Kritik K-1).
 	selbst, rueckfall, r, sitzungZu := rs.selbst, rs.rueckfall, rs.r, rs.zu // auf Fehlerpfaden schließt aufnehmen
+	if r != nil {
+		r = fristRoller{r} // kein Portal-Aufruf wartet ewig, während die Plakette die Tastatur hält (F-1636)
+	}
 
 	// Zeiger relativ in die Mitte des Bereichs: vom Loslass-Punkt aus, in logischen Pixeln (ADR-0073 Punkt 2). Nach
 	// Enter (ganzer Monitor) ist der Zeiger unbekannt; dann rollt das Fenster unter dem Zeiger. Rollt der Nutzer
@@ -199,12 +203,16 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
+	// SIGTERM, SIGINT und SIGHUP beenden den Lauf wie Esc; das Bild bis dahin wird abgelegt (F-1636). Ein weiteres
+	// Signal nach dem Lauf (beim Ablegen) beendet den Prozess wie sonst.
+	laufCtx, signaleAb := scrollKontext(ctx, signaleDerWache...)
 	var erg scroll.Ergebnis
 	if selbst {
-		erg = scrollLaufeSelbst(ctx, erstes, nimm, anzeige, takt)
+		erg = scrollLaufeSelbst(laufCtx, erstes, nimm, anzeige, takt)
 	} else {
-		erg = scrollLaufe(ctx, erstes, nimm, r, anzeige, takt)
+		erg = scrollLaufe(laufCtx, erstes, nimm, r, anzeige, takt)
 	}
+	signaleAb()
 	plaketteZu()
 	sitzungZu() // die Fernsteuerung endet mit der Aufnahme, nicht erst nach dem Ablegen (ADR-0073 Punkt 2)
 	diagnose(fehler, "Scroll-Aufnahme: Ende %d nach %d Schritten, Höhe %d, Fehler %v", erg.Ende, erg.Schritte,
@@ -230,9 +238,62 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	case scroll.RollenGescheitert, scroll.AufnahmeGescheitert:
 		fmt.Fprintln(fehler, i18n.T("Scrolling capture stopped early. The result so far was kept."))
 	}
-	bild := image.NewNRGBA(erg.Bild.Rect)
-	draw.Draw(bild, bild.Rect, erg.Bild, image.Point{}, draw.Src)
+	bild := alsNRGBA(erg.Bild)
+	erg.Bild = nil
 	return an.speichere(bild, bild.Rect, t, aus, fehler)
+}
+
+// alsNRGBA übergibt ein deckendes RGBA ohne Kopie als NRGBA (bei Alpha 255 sind beide Darstellungen gleich): Ein langes
+// Ergebnis läge sonst ein weiteres Mal im Speicher (F-1643). Mit durchscheinenden Pixeln wird umgerechnet.
+func alsNRGBA(b *image.RGBA) *image.NRGBA {
+	deckend := true
+	for i := 3; i < len(b.Pix); i += 4 {
+		if b.Pix[i] != 0xff {
+			deckend = false
+			break
+		}
+	}
+	if deckend {
+		return &image.NRGBA{Pix: b.Pix, Stride: b.Stride, Rect: b.Rect}
+	}
+	n := image.NewNRGBA(b.Rect)
+	draw.Draw(n, n.Rect, b, b.Rect.Min, draw.Src)
+	return n
+}
+
+// rollFrist begrenzt jeden Aufruf der Fernsteuerung (Rollen, Zeiger bewegen): Hängt das Portal-Backend, endet der
+// Lauf mit RollenGescheitert und legt das Bild bis dahin ab, statt mit exklusiv gehaltener Tastatur zu warten (F-1636).
+// Eine Variable für Tests.
+var rollFrist = 5 * time.Second
+
+// fristRoller gibt jedem Rolle und Bewege die rollFrist.
+type fristRoller struct{ scrollRoller }
+
+func (f fristRoller) Rolle(ctx context.Context, stufen int) error {
+	ctx, ab := context.WithTimeout(ctx, rollFrist)
+	defer ab()
+	return f.scrollRoller.Rolle(ctx, stufen)
+}
+
+func (f fristRoller) Bewege(ctx context.Context, dx, dy float64) error {
+	ctx, ab := context.WithTimeout(ctx, rollFrist)
+	defer ab()
+	return f.scrollRoller.Bewege(ctx, dx, dy)
+}
+
+// scrollKontext liefert einen Kontext, der mit einem der Signale endet, und die Abmeldung. Schon ignorierte Signale
+// (etwa SIGHUP unter nohup) meldet er nicht an, wie die Signalwache (F-443). Eine Variable für Tests.
+var scrollKontext = func(ctx context.Context, signale ...os.Signal) (context.Context, func()) {
+	var fangen []os.Signal
+	for _, s := range signale {
+		if !signal.Ignored(s) {
+			fangen = append(fangen, s)
+		}
+	}
+	if len(fangen) == 0 { // NotifyContext ohne Signale finge alle
+		return ctx, func() {}
+	}
+	return signal.NotifyContext(ctx, fangen...)
 }
 
 // zeigerHalb ist die halbe Höhe der Zeilen unter dem Zeiger, die beim Zusammensetzen nicht gegen einen Versatz zählen

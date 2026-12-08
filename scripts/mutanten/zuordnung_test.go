@@ -219,3 +219,24 @@ func TestZuordnungNull(t *testing.T) {
 		t.Errorf("%v", z)
 	}
 }
+
+// nurGeaendert: geänderte Produktdatei, Testdatei im Ordner, geänderte Gruppendatei (F-1642), sonst nichts.
+func TestNurGeaendert(t *testing.T) {
+	ms := []Mutant{
+		{Name: "a", Gruppe: "x", Datei: "internal/a/a.go"},
+		{Name: "b", Gruppe: "y", Datei: "internal/b/b.go"},
+		{Name: "c", Gruppe: "z", Datei: "internal/c/c.go"},
+		{Name: "d", Gruppe: "w", Datei: "internal/d/d.go"},
+	}
+	geaendert := map[string]bool{"internal/a/a.go": true, "internal/b/b_test.go": true, "scripts/mutanten/z.json": true}
+	var namen []string
+	for _, m := range nurGeaendert(ms, geaendert, "scripts/mutanten") {
+		namen = append(namen, m.Name)
+	}
+	if strings.Join(namen, ",") != "a,b,c" {
+		t.Errorf("gewählt %v, will a,b,c", namen)
+	}
+	if g := gruppenOrdnerIn("../..", "."); g != "scripts/mutanten" {
+		t.Errorf("gruppenOrdnerIn = %q", g)
+	}
+}
