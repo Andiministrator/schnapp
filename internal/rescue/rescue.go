@@ -421,10 +421,9 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 	if err != nil {
 		return err
 	}
-	if err := probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
-		return err
-	}
-	if err := probe.SetzeEigenschaften(a.Eigenschaften); err != nil { // Titel, Autor … (ADR-0077)
+	// Mit den Eigenschaften (ADR-0077) im selben Rückgängig-Schritt (Kritik 08.12. K-6).
+	if err := probe.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte,
+		a.Eigenschaften); err != nil {
 		return err
 	}
 	if pruefe != nil {
@@ -435,11 +434,9 @@ func Anwenden(d *document.Dokument, kp *Kopie, pruefe func(*document.Dokument) e
 	// Erst die Angaben, dann die Schwärzungen: Weichzeichnen teilt seinen Bereich an den Streifen, die dann gelten
 	// (ADR-0058 Nachtrag 1, F-1198) — so läuft auch im wiederhergestellten Stand nichts aus einem verborgenen Streifen
 	// ins Sichtbare.
-	if err := d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte); err != nil {
+	if err := d.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte,
+		a.Eigenschaften); err != nil {
 		return err // nicht erreichbar: am Abzug mit denselben Angaben gelungen
-	}
-	if err := d.SetzeEigenschaften(a.Eigenschaften); err != nil {
-		return err // nicht erreichbar: ebenso
 	}
 	for _, s := range liste {
 		if err := d.Schwaerzen(s.Bereich, s.Art); err != nil {

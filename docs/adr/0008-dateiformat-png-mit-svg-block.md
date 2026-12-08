@@ -73,3 +73,9 @@ man überall verschicken kann und die in Schnapp voll bearbeitbar bleibt.
 
 - Die normative Beschreibung für Außenstehende steht in `docs/format.md` (Englisch, ohne deutsche Fassung) mit Beispieldateien unter `testdata/format/`. Diese ADR bleibt die Entscheidung; die Spezifikation beschreibt, was der Code tut.
 - Spezifikation und `FormatVersion` ändern sich immer im selben Commit. Der Konformitätstest (`internal/fileformat/format_konform_test.go`) erzeugt die Beispiele mit dem Schreiber (`-update`), liest sie mit dem Leser und gleicht die Konstanten der Tabelle „Limits and constants“ mit dem Code ab.
+
+## Nachtrag 4 (08.12.2026, ADR-0077, QA Q-1): Angaben zum Bild in `s:meta`, Format 15
+
+Titel, Copyright und Beschreibung stehen seit ADR-0077 als `s:titel`, `s:copyright`, `s:beschreibung` an `s:meta`
+(Format 15, nur wenn eines davon gesetzt ist); `s:autor` schreibt der Schreiber aus dem Dokument. Einzelheiten und
+Grenzen: ADR-0077 Punkt 2 und `docs/format.md` Abschnitt 6.

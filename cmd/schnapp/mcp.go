@@ -780,6 +780,10 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	if err := d.VorgabeKante(e.Kante); err != nil {
 		diagnose(an.fehler, "Kantenform %v nicht gesetzt: %v", e.Kante, err)
 	}
+	// Vorgaben für Autor und Copyright wie bei jeder neuen Aufnahme (ADR-0077 Punkt 3, Kritik 08.12. K-10 a).
+	if err := d.LadeEigenschaften(document.Eigenschaften{Autor: e.Autor, Copyright: e.Copyright}); err != nil {
+		diagnose(an.fehler, "Eigenschaften nicht gesetzt: %v", err)
+	}
 	// Erst der Hinweis, dann die Ablage: Scheitert er, bleibt vom Bild nichts zurück (Punkt 8).
 	id, err := an.melde(ctx, i18n.T("Schnapp captured the screen for an agent"), a.zielText())
 	if err != nil {

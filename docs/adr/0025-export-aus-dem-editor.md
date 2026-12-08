@@ -229,3 +229,9 @@ Zwei weitere Wege hängten unter dem Dokumenten-Portal noch eine Endung an (Rest
    auf jedem anderen.
 3. Tests `TestSpeichernUnterUnterDokumentenPortalOhneEndung`, `TestArchivExportUnterDokumentenPortalOhneEndung`, Mutanten
    DR1–DR6 (`scripts/mutanten/dokumentenportal-rest.json`).
+
+## Nachtrag 11 (08.12.2026, ADR-0077, QA Q-1): Metadaten nur mit „Include metadata“
+
+Exporte aus Export- und Web-Tafel schreiben Titel, Autor, Copyright, Beschreibung und Schlagworte, wenn das Kästchen
+„Include metadata“ gesetzt ist (Voreinstellung aus); ohne Kästchen bleibt jeder Export Byte für Byte wie bisher. Formen
+je Format und Grenzen: ADR-0077 Punkt 5.

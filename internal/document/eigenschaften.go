@@ -50,12 +50,20 @@ func bereinigeZeile(s string, umbruch bool) string {
 			return r
 		case r == '\n' || r == '\t':
 			return ' '
-		case unicode.IsControl(r), r == ' ', r == ' ':
+		case unicode.IsControl(r), r == '\u2028', r == '\u2029':
 			return -1
 		}
 		return r
 	}, s)
 	return strings.TrimSpace(s)
+}
+
+// KuerzeZeile kürzt s auf MaxEigenschaftZeile Zeichen (Leerraum am neuen Ende fällt weg).
+func KuerzeZeile(s string) string {
+	if utf8.RuneCountInString(s) <= MaxEigenschaftZeile {
+		return s
+	}
+	return strings.TrimSpace(string([]rune(s)[:MaxEigenschaftZeile]))
 }
 
 // PruefeEigenschaften prüft e gegen die Grenzen: bereinigt (Bereinige ändert nichts) und nicht zu lang.

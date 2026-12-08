@@ -152,7 +152,7 @@ const (
 	wzDither
 	wzZoom
 	wzMetadaten   // Kästchen „Include metadata“ in der Fußzeile (ADR-0077 Punkt 5)
-	wzEigenschaft // Knopf „Edit properties…“
+	wzEigenschaft // Knopf „Properties…“
 	wzAbbrechen
 	wzExportieren
 	wzAnzahl
@@ -691,10 +691,12 @@ func anteilText(n, von int) string {
 	return strconv.Itoa(int(math.Round(p))) + " %"
 }
 
-// mitFuss hängt die Ziele der Fußzeile an zs: „Include metadata“, „Properties…“ (nur wenn er zuletzt Platz hatte,
+// mitFuss hängt die Ziele der Fußzeile an zs: „Include metadata“, „Properties…“ (nur wenn zuletzt gezeichnet,
 // ADR-0077 Punkt 5), Abbrechen, Exportieren.
 func (t *webTafel) mitFuss(zs ...int) []int {
-	zs = append(zs, wzMetadaten)
+	if !t.rahmen[wzMetadaten].Empty() {
+		zs = append(zs, wzMetadaten)
+	}
 	if !t.rahmen[wzEigenschaft].Empty() {
 		zs = append(zs, wzEigenschaft)
 	}

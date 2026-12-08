@@ -53,13 +53,14 @@ func (d *Dokument) ObjekteOhneZug() []Objekt {
 }
 
 type angabenSetzen struct {
-	altO, neuO   []Objekt
-	altZ, neuZ   image.Rectangle
-	altSt, neuSt []Streifen
-	altK, neuK   Kante
-	altL, neuL   color.NRGBA
-	altS, neuS   Skala
-	altE, neuE   Bildeffekte
+	altO, neuO     []Objekt
+	altZ, neuZ     image.Rectangle
+	altSt, neuSt   []Streifen
+	altK, neuK     Kante
+	altL, neuL     color.NRGBA
+	altS, neuS     Skala
+	altE, neuE     Bildeffekte
+	altEig, neuEig Eigenschaften // ADR-0077: im selben Schritt (Rettungskopie, Kritik 08.12. K-6)
 }
 
 func (b angabenSetzen) ausfuehren(d *Dokument) {
@@ -69,6 +70,7 @@ func (b angabenSetzen) ausfuehren(d *Dokument) {
 	d.leinwand = b.neuL
 	d.skala = b.neuS
 	d.effekte = b.neuE
+	d.eigenschaften = b.neuEig
 }
 
 func (b angabenSetzen) zuruecknehmen(d *Dokument) {
@@ -78,6 +80,7 @@ func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 	d.leinwand = b.altL
 	d.skala = b.altS
 	d.effekte = b.altE
+	d.eigenschaften = b.altEig
 }
 
 // SetzeAngaben ersetzt Objekte, Zuschnitt, Streifen, Kantenform, Leinwandfarbe, Ausgabeskala und Bildeffekte in einem
@@ -87,6 +90,13 @@ func (b angabenSetzen) zuruecknehmen(d *Dokument) {
 // SetzeKante, SetzeSkala und SetzeBildeffekte.
 func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA, skala Skala,
 	e Bildeffekte) error {
+	return d.SetzeAngabenMit(objekte, z, st, k, l, skala, e, d.eigenschaften)
+}
+
+// SetzeAngabenMit ist SetzeAngaben samt den Eigenschaften (ADR-0077), alles in einem Rückgängig-Schritt; eig wird wie
+// bei SetzeEigenschaften bereinigt und geprüft.
+func (d *Dokument) SetzeAngabenMit(objekte []Objekt, z image.Rectangle, st []Streifen, k Kante, l color.NRGBA,
+	skala Skala, e Bildeffekte, eig Eigenschaften) error {
 	if d.zug != nil {
 		return ErrZugLaeuft
 	}
@@ -103,6 +113,10 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		return err
 	}
 	if err := PruefeBildeffekte(e); err != nil {
+		return err
+	}
+	eig = eig.Bereinige()
+	if err := PruefeEigenschaften(eig); err != nil {
 		return err
 	}
 	z, st = z.Canon(), sortiert(st)
@@ -130,6 +144,7 @@ func (d *Dokument) SetzeAngaben(objekte []Objekt, z image.Rectangle, st []Streif
 		altL: d.leinwand, neuL: leinwandNorm(l),
 		altS: d.skala, neuS: skala,
 		altE: d.effekte, neuE: e.norm(),
+		altEig: d.eigenschaften, neuEig: eig,
 	})
 	return nil
 }

@@ -92,7 +92,8 @@ Stand 07.12.2026 (Karten #488, #520, #503, #504, #522, #519, ADR-0073 bis Nachtr
 - **Den Zweig treffen, in dem der Fall entschieden wird.** Die erste Fassung saß im Fehlzeilen-Vergleich außerhalb der
   Toleranz. Laut Befund lag der Fall innerhalb der Toleranz und wurde von der Regel aus #523 gesperrt. Ein Protokoll
   des Kandidaten (Prüfstand, `-fall N`) sagt, welcher `case` greift.
-- Die Varianten liegen als Erzeuger (Python-Einzeiler über `internal/stitch/stitch.go`) in `tmp/s17/p523/stand/v2.py`
+- Die Szene des Befunds steht als `TestF1633GrenzeBekannt` in `internal/stitch/liste_uhr_test.go`. Die Varianten
+  lagen lokal (nicht versioniert) als Erzeuger (Python-Einzeiler über `internal/stitch/stitch.go`) in `tmp/s17/p523/stand/v2.py`
   und `v3.py`; sie schreiben in die Slots `qa/` (Prüfstand) und `nachmb/` (Verify #523).
 
 ## Probe im virtuellen KWin (Karte #504, 07.12.2026)

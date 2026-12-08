@@ -477,7 +477,17 @@ func (e *editor) zeichneExportTafel(gtx layout.Context) {
 	case t.vorlage.err != nil:
 		zustand, zc = fmt.Sprintf(i18n.T("Could not export: %v"), exportFehlerText(t.vorlage.err, "")), farbeRot
 	}
-	// links: „Include metadata“ und „Properties…“ (ADR-0077 Punkt 5), dahinter der Zustand, wenn Platz bleibt
+	// links: „Include metadata“ und „Properties…“ (ADR-0077 Punkt 5), dahinter der Zustand, wenn Platz bleibt. Ein
+	// Fehler der Vorschau hat Vorrang und bekommt die ganze Breite; ohne Vorschau gibt es nichts zu exportieren, also
+	// auch keine Angaben (Kritik 08.12. K-8).
+	if t.vorlage != nil && t.vorlage.err != nil {
+		t.rahmen[ezMetadaten], t.rahmen[ezEigenschaft] = image.Rectangle{}, image.Rectangle{}
+		s := e.tafelText(gtx, zustand, unit.Sp(12), zc, abR.Min.X-dp(32), 2, false)
+		s.setze(gtx, image.Pt(dp(20), fy+(fuss-s.groesse.Y)/2))
+		rand.Pop()
+		off.Pop()
+		return
+	}
 	x := e.zeichneFussMetadaten(gtx, image.Rect(dp(20), fy+(fuss-dp(32))/2, abR.Min.X-dp(12), fy+(fuss+dp(32))/2),
 		fenster, ring, &t.knopf[ezMetadaten], &t.knopf[ezEigenschaft], &t.rahmen[ezMetadaten], &t.rahmen[ezEigenschaft],
 		t.ziel == ezMetadaten, t.ziel == ezEigenschaft)

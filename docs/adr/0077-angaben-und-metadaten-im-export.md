@@ -46,8 +46,9 @@ Kamera- und Fotodaten eines geöffneten JPEG fallen weiter weg. Der Autor kommt 
    aus, für das Fenster gemerkt, nicht in `settings.ini`) und der Knopf „Properties…“. In der Fußzeile verändern sie
    die Höhe des Inhalts nicht, sonst rollte die Exporttafel schon in einem 900 dp hohen Fenster. Ist die Tafel zu
    schmal für den Knopf, fällt er weg; die Tab-Folge übergeht ihn, und das Menü Datei bleibt. Der Knopf öffnet die
-   Tafel aus Punkt 4 über der Exporttafel; danach hat die Exporttafel wieder den Fokus. Der Export nimmt die Angaben im Moment des Exportierens, auch die gerade bearbeiteten. Die Größenangabe der
-   Vorschau zählt sie nicht mit (wenige hundert Byte).
+   Tafel aus Punkt 4 über der Exporttafel; danach hat die Exporttafel wieder den Fokus. Der Export nimmt die Angaben beim Schreiben der Datei, auch solche, die während des Dateidialogs geändert
+   wurden (Nachtrag 1). Die Größenangabe der Vorschau zählt sie nicht mit: meist wenige hundert Byte, mit langer
+   Beschreibung (sie steht je nach Format zweimal in der Datei) und vielen Schlagworten bis rund 70 KB.
    - Ist das Kästchen aus oder sind alle Angaben und Schlagworte leer, ist der Export Byte für Byte wie bisher.
    - Ist es an, schreibt der Export nur diese fünf Angaben. Nie stehen dort Pfade, Rechner-, Benutzer- oder
      Programmnamen, Zeiten oder Geräte (Kernprinzip 3, `docs/format.md` Abschnitt 13).
@@ -73,3 +74,18 @@ Kamera- und Fotodaten eines geöffneten JPEG fallen weiter weg. Der Autor kommt 
 - Wer das Kästchen anhakt, gibt bewusst Angaben weiter. Ohne Haken bleibt alles wie vorher.
 - Die Schreiber je Format sind eigener Code ohne neue Fremdpakete. Ihre Ausgabe prüfen Tests: wieder lesen und dabei
   Pfade und Namen ausschließen.
+
+## Nachtrag 1 (08.12.2026, QA und Kritik der Sitzung)
+
+1. **Schlagworte sichtbar (K-1):** Der Hinweis der Tafel „Properties…“ sagt, dass Exporte mit „Include metadata“ auch
+   die Schlagworte der Aufnahme enthalten. Bewusste Entscheidung bleibt Punkt 1 (Pflege in der Bibliothek).
+2. **Angaben beim Schreiben (K-2):** Die Eigenschaften kommen beim Schreiben frisch aus dem Dokument; die Schlagworte
+   bleiben die vom Klick. Test `TestExportAngabenBeimSchreiben`.
+3. **Alter `s:autor` (K-5):** Unter Version 15 war `s:autor` freier Text. Leser bereinigen und kürzen ihn dort, statt
+   die Datei als beschädigt abzulehnen (`docs/format.md` Abschnitt 6).
+4. **Rettungskopie ein Schritt (K-6):** `document.SetzeAngabenMit` nimmt die Eigenschaften in den einen
+   Rückgängig-Schritt des Wiederherstellens (ADR-0029 Punkt 6).
+5. **Fehler der Vorschau (K-8):** Hat die Vorschau einen Fehler, bekommt sein Text die ganze Fußzeile; Kästchen und
+   Knopf fallen dann weg, auch aus der Tab-Folge.
+6. **MCP (K-10 a):** Auch Aufnahmen über das MCP-Werkzeug bekommen `[general] author/copyright`.
+7. **Leertaste (K-10 b):** Auf „Cancel“ und „Apply“ der Tafel löst die Leertaste aus (sie kommt nur als getippter Text).

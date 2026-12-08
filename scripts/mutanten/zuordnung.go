@@ -42,6 +42,9 @@ func ladeZuordnung(pfad string) map[string][]string {
 	if b, err := os.ReadFile(pfad); err == nil {
 		_ = json.Unmarshal(b, &z)
 	}
+	if z == nil { // Inhalt „null“ (Kritik 08.12. K-10 c)
+		z = map[string][]string{}
+	}
 	return z
 }
 
@@ -114,28 +117,41 @@ func runMuster(tests []string) string {
 }
 
 // geaenderteDateien liefert die Dateien (relativ zur Wurzel, mit /), die sich seit rev geändert haben, Arbeitsbaum
-// eingeschlossen. Nur lesend.
+// und neue, noch nicht versionierte Dateien eingeschlossen (Kritik 08.12. K-4). --relative: Pfade relativ zu wurzel,
+// auch wenn wurzel nicht die git-Wurzel ist (K-3); -z: Namen ohne Anführungszeichen. Nur lesend.
 func geaenderteDateien(wurzel, rev string) (map[string]bool, error) {
-	cmd := exec.Command("git", "diff", "--name-only", rev, "--")
-	cmd.Dir = wurzel
-	out, err := cmd.Output()
-	if err != nil {
-		return nil, fmt.Errorf("git diff --name-only %s: %w", rev, err)
-	}
 	r := map[string]bool{}
-	for _, z := range strings.Split(string(out), "\n") {
-		if z = strings.TrimSpace(z); z != "" {
-			r[z] = true
+	for _, args := range [][]string{{"diff", "--name-only", "--relative", "-z", rev, "--"},
+		{"ls-files", "--others", "--exclude-standard", "-z"}} {
+		cmd := exec.Command("git", args...)
+		cmd.Dir = wurzel
+		out, err := cmd.Output()
+		if err != nil {
+			return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
+		}
+		for _, z := range strings.Split(string(out), "\x00") {
+			if z != "" {
+				r[z] = true
+			}
 		}
 	}
 	return r, nil
 }
 
-// nurGeaendert behält die Mutanten, deren Datei in geaendert steht.
+// nurGeaendert behält die Mutanten, deren Datei in geaendert steht oder in deren Ordner sich eine Testdatei
+// (*_test.go) geändert hat: Ein geschwächter Test lässt die Mutanten der unveränderten Datei überleben (Kritik
+// 08.12. K-4).
 func nurGeaendert(ms []Mutant, geaendert map[string]bool) []Mutant {
+	testOrdner := map[string]bool{}
+	for d := range geaendert {
+		if strings.HasSuffix(d, "_test.go") {
+			testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] = true
+		}
+	}
 	var r []Mutant
 	for _, m := range ms {
-		if geaendert[filepath.ToSlash(filepath.Clean(filepath.FromSlash(m.Datei)))] {
+		d := filepath.ToSlash(filepath.Clean(filepath.FromSlash(m.Datei)))
+		if geaendert[d] || testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] {
 			r = append(r, m)
 		}
 	}

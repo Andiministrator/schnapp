@@ -37,7 +37,7 @@ const (
 	ezDither
 	ezPalette
 	ezMetadaten   // Kästchen „Include metadata“ (ADR-0077 Punkt 5), in jedem Format
-	ezEigenschaft // Knopf „Edit properties…“ öffnet die Tafel „Properties…“
+	ezEigenschaft // Knopf „Properties…“ öffnet die gleichnamige Tafel
 	ezAbbrechen
 	ezExportieren
 	ezAnzahl
@@ -231,7 +231,10 @@ func (t *exportTafel) ziele() []int {
 			zs = append(zs, ezPalette)
 		}
 	}
-	zs = append(zs, ezMetadaten) // Fußzeile (ADR-0077 Punkt 5); „Properties…“ nur, wenn er zuletzt Platz hatte
+	// Fußzeile (ADR-0077 Punkt 5): beide nur, wenn sie zuletzt gezeichnet waren (Platz, kein Vorschaufehler)
+	if !t.rahmen[ezMetadaten].Empty() {
+		zs = append(zs, ezMetadaten)
+	}
 	if !t.rahmen[ezEigenschaft].Empty() {
 		zs = append(zs, ezEigenschaft)
 	}

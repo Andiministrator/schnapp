@@ -173,6 +173,18 @@ func TestSeitWaehltGeaenderteDateien(t *testing.T) {
 	if code, s = laufe(t, q, "-seit", "gibtsnicht", "-trocken"); code != 2 {
 		t.Errorf("unbekannte Revision: Exit %d:\n%s", code, s)
 	}
+	// Tippfehler in -gruppe ist auch mit -seit ein Fehler (Kritik 08.12. K-3).
+	if code, s = laufe(t, q, "-seit", "HEAD", "-gruppe", "gibtsnicht", "-trocken"); code != 2 {
+		t.Errorf("unbekannte Gruppe: Exit %d:\n%s", code, s)
+	}
+	// Eine geänderte Testdatei wählt die Mutanten ihres Ordners, eine neue Datei zählt mit (K-4).
+	git("add", ".")
+	git("commit", "-q", "-m", "b")
+	schreibe(t, filepath.Join(q, "q", "q_test.go"), "package q\n")
+	code, s = laufe(t, q, "-seit", "HEAD", "-trocken")
+	if code != 0 || !strings.Contains(s, "[g] q: MUSTER OK") || strings.Contains(s, "[g] p:") {
+		t.Errorf("neue Testdatei in q: Exit %d:\n%s", code, s)
+	}
 }
 
 // Der volle Grundlauf läuft erst vor einem vollen Lauf (ADR-0076 Punkt 3): Töten die gemerkten Tests den Mutanten und
@@ -190,5 +202,20 @@ func TestSchnellwegVollerGrundlaufNurBeiBedarf(t *testing.T) {
 	code, s = laufe(t, q, "-voll")
 	if code == 0 || !strings.Contains(s, "rot: FEHLER (voll)") || !strings.Contains(s, "Ausgangslage rot") {
 		t.Errorf("-voll: Exit %d, erwartet FEHLER mit roter Ausgangslage:\n%s", code, s)
+	}
+}
+
+// Eine Zuordnung mit Inhalt „null“ beginnt leer, statt beim Merken abzustürzen (Kritik 08.12. K-10 c).
+func TestZuordnungNull(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "zuordnung.json")
+	schreibe(t, p, "null")
+	if z := ladeZuordnung(p); z == nil {
+		t.Fatal("nil")
+	}
+	if err := merkeTests(p, "k", []string{"TestA"}); err != nil {
+		t.Fatal(err)
+	}
+	if z := ladeZuordnung(p); len(z["k"]) != 1 {
+		t.Errorf("%v", z)
 	}
 }

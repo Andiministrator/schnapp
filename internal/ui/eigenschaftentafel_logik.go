@@ -33,8 +33,6 @@ type eigenschaftenTafel struct {
 	ziel  int
 	// felder: Text der vier Felder (Stelle eigTitel … eigBeschreibung)
 	felder [eigBeschreibung + 1]string
-	// nachher: nach „OK“ wieder die Export- bzw. Web-Tafel zeigen, wenn sie über „Edit…“ geöffnet wurde.
-	nachher func()
 
 	knopf  [eigAnzahl]widget.Clickable
 	kreuz  widget.Clickable
@@ -94,7 +92,7 @@ func (t *eigenschaftenTafel) tippe(s string) {
 			}
 		case r == '\t':
 			b.WriteRune(' ')
-		case r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r == ' ' || r == ' ':
+		case r < 0x20 || r == 0x7f || r >= 0x80 && r < 0xa0 || r == '\u2028' || r == '\u2029':
 		default:
 			b.WriteRune(r)
 		}

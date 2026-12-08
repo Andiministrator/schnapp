@@ -3,7 +3,7 @@
 package ui
 
 // Tafel „Properties…“ (ADR-0077 Punkt 4): Titel, Autor, Copyright und Beschreibung des Bilds. Modal wie die
-// Größentafel; auch über der Export- und der Web-Tafel („Edit…“), nach dem Schließen hat die Tafel darunter wieder den
+// Größentafel; auch über der Export- und der Web-Tafel (Knopf „Properties…“), nach dem Schließen hat die Tafel darunter wieder den
 // Fokus. Logik in eigenschaftentafel_logik.go.
 
 import (
@@ -113,6 +113,15 @@ func (e *editor) eigenschaftenAuswerten(gtx layout.Context) {
 		}
 		switch ev := ev.(type) {
 		case key.EditEvent:
+			// Die Leertaste kommt nur als getippter Text: auf „Cancel“ und „Apply“ löst sie aus (Kritik 08.12. K-10 b).
+			if ev.Text == " " && t.ziel == eigAbbrechen {
+				e.eigenschaftenSchliessen(gtx)
+				return
+			}
+			if ev.Text == " " && t.ziel == eigOK {
+				e.eigenschaftenAnwenden(gtx)
+				return
+			}
 			t.tippe(ev.Text)
 		case key.Event:
 			if ev.State != key.Press {
@@ -211,7 +220,7 @@ func (e *editor) zeichneEigenschaften(gtx layout.Context) {
 	feld(eigAutor, i18n.T("Author"), zeile, 1)
 	feld(eigCopyright, i18n.T("Copyright"), zeile, 1)
 	feld(eigBeschreibung, i18n.T("Description"), dp(etBeschreibungDp), 4)
-	hinweis := e.tafelText(gtx, i18n.T("Saved with the image. Exports include them only with “Include metadata”."),
+	hinweis := e.tafelText(gtx, i18n.T("Saved with the image. Exports include them and the keywords of the capture only with “Include metadata”."),
 		unit.Sp(12), farbeNebentext, W-2*x0, 2, false)
 	hinweis.setze(gtx, image.Pt(x0, y))
 	ic.Pop()

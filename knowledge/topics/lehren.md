@@ -2599,3 +2599,17 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
   #524, 07.12.2026): Die Erweiterung einer `case`-Liste in `internal/ui/bibliothek.go` verschob das Muster von VM12 in
   `verzoegerung-menue.json`; die eigene Gruppe war sauber, die CI (Job `wurzel`, Schritt `scripts/mutanten`) wurde
   rot, und die Annotation sagte nur „exit code 1“. Vor dem Push: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
+- **Mutantennamen sind nur innerhalb einer Gruppe eindeutig** (08.12.2026): Ein Skript, das Mutanten über alle
+  `*.json` am Namensanfang („E26“) ändert, traf auch `ebenen.json` und `einrasten.json`. Gruppen gezielt ansprechen
+  (Dateiname plus voller Name) und danach `git diff --stat -- scripts/mutanten/*.json` lesen.
+- **Das Write-Werkzeug macht aus `﻿`, ` ` in Go-Quelltext echte Zeichen** (08.12.2026): Ein BOM in einem
+  Stringliteral ist ein Baufehler („illegal byte order mark“), U+2028 baut, ist aber unsichtbar. Unsichtbare Zeichen
+  danach per `sed` als Escape schreiben und mit `grep -n 'u2028'` nachsehen.
+- **Gio liefert jede Taste doppelt: als `key.Event` (nur mit passendem Filter) und als `key.EditEvent` mit dem Text**
+  (08.12.2026, `third_party/gio/app/internal/xkb/xkb_unix.go`): Eine Tafel mit Textfeldern meldet die Leertaste nicht
+  als Taste an, sonst kommen Knopfdruck und Leerzeichen zugleich; Knöpfe reagieren dann auf das `EditEvent` „ “.
+- **Ein Feld im Dokument statt in den Dateiangaben trägt Rückgängig, Rettungskopie und Abzug von selbst** (Karte #487):
+  Aber jeder Weg, der Angaben gesammelt setzt (`SetzeAngaben` beim Wiederherstellen), muss das neue Feld in denselben
+  Schritt nehmen (Kritik K-6), und jeder Test, der den Autor über `Metadaten` vorgab, gibt ihn jetzt über das Dokument.
+- **Leere Auswahl ist nur dann Erfolg, wenn der Filter selbst sie leert** (Kritik K-3): `-seit` mit Tippfehler in
+  `-gruppe` meldete Exit 0. Erst die Eingaben prüfen, dann filtern.

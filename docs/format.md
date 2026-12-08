@@ -122,10 +122,10 @@ entities).
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="urn:x-schnapp:1" s:format="1"
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:s="urn:x-schnapp:1" s:format="15"
      width="64" height="48" viewBox="0 0 64 48">
   <metadata>
-    <s:meta s:autor="..." s:erstellt="..." s:quelle="..." s:bearbeitet="true">
+    <s:meta s:titel="..." s:autor="..." s:copyright="..." s:beschreibung="..." s:erstellt="..." s:quelle="..." s:bearbeitet="true">
       <s:schlagwort>keyword</s:schlagwort>
     </s:meta>
     <s:ansicht s:zuschnitt="0 0 64 48" s:kante="tear">
@@ -191,8 +191,11 @@ informative only.
 | `s:bearbeitet` | `true` if the file was edited after capture; writers MUST emit it |
 
 Characters are counted as Unicode code points. `s:titel`, `s:autor` and `s:copyright` contain no control characters;
-`s:beschreibung` contains none except the line feed (U+000A). None of the four starts or ends with white space. A
-value that breaks these rules makes the file **damaged**. Readers ignore `s:titel`, `s:copyright` and `s:beschreibung` in a
+`s:beschreibung` contains none except the line feed (U+000A). Control characters here are U+0000–U+001F, U+007F–U+009F,
+U+2028 and U+2029. None of the four starts or ends with white space. A
+value that breaks these rules makes the file **damaged**, except `s:autor` in a file with `s:format` below 15: there it
+was free text, so readers remove control characters (U+0000–U+001F, U+007F–U+009F, U+2028, U+2029) and invalid UTF-8,
+trim white space and cut it to 200 characters. Readers ignore `s:titel`, `s:copyright` and `s:beschreibung` in a
 file with `s:format` below 15. Writers write the four only when they are not empty.
 
 Child elements `s:schlagwort` hold one keyword each as character data (leading and trailing white space is part of

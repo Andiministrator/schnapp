@@ -2077,7 +2077,7 @@ msgid "Description"
 msgstr ""
 
 #: internal/ui/eigenschaftentafel.go
-msgid "Saved with the image. Exports include them only with “Include metadata”."
+msgid "Saved with the image. Exports include them and the keywords of the capture only with “Include metadata”."
 msgstr ""
 
 #: internal/ui/eigenschaftentafel.go internal/ui/groessentafel.go

@@ -51,12 +51,24 @@ beim nächsten Mal zuerst allein laufen lassen.
 
 ## Folgen
 - Messung am 08.12.2026 mit der Gruppe `ui-fehlergruende` (6 Mutanten):
-  - Erster Lauf (voll, mit `-failfast`): 168 s, also rund 21 s je Mutant statt rund 50 s vorher.
+  - Erster Lauf (voll, mit `-failfast`): 168 s, darin der volle Grundlauf des Pakets (rund 50 s); also rund 20 s je
+    Mutant statt rund 50 s vorher.
   - Zweiter Lauf (Stufe 1): 6 s, der Grundlauf je Muster eingeschlossen.
 - Neue Mutanten und der erste Lauf auf einem Rechner laufen voll; sie profitieren nur von `-failfast`.
 - `-seit v0.10.0` wählte am 08.12.2026 502 der 4957 Mutanten aus.
 - Ein Mutant, den in Stufe 1 die gemerkten Tests töten, wird nicht mehr gegen die übrigen Tests geprüft. Für die Probe
   genügt das, denn sie fragt nur, ob irgendein Test ihn bemerkt.
 - Ein Test, der geschwächt wurde, fällt im Schnellweg erst auf, wenn die gemerkten Tests ihn nicht mehr töten. Dann
-  greift die volle Stufe 2. Die Probe wird dadurch nicht blind.
+  greift die volle Stufe 2; der Schnellweg macht die Probe nicht blind. Die Auswahl `-seit` sähe einen geschwächten
+  Test einer unveränderten Datei nicht — darum nimmt sie seit Nachtrag 1 auch die Mutanten von Ordnern mit geänderter
+  Testdatei.
 - Die Zuordnung liegt unter `tmp/`. Geht sie verloren, kostet das nur Zeit.
+
+## Nachtrag 1 (08.12.2026, Kritik der Sitzung, K-3, K-4, K-10 c)
+
+1. `-seit` wählt zusätzlich die Mutanten, in deren Ordner sich eine `*_test.go` geändert hat, und zählt neue, noch
+   nicht versionierte Dateien mit (`git ls-files --others --exclude-standard`). Pfade kommen mit `--relative` (auch
+   wenn `-wurzel` nicht die git-Wurzel ist) und `-z` (Namen ohne Anführungszeichen).
+2. Ein Tippfehler in `-gruppe` oder `-nur` ist auch mit `-seit` ein Fehler (Exit 2); nur eine leere Auswahl durch
+   `-seit` selbst endet mit Exit 0.
+3. Eine Zuordnung mit dem Inhalt `null` beginnt leer statt abzustürzen.

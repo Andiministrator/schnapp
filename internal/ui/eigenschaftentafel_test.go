@@ -2,18 +2,25 @@
 
 package ui
 
-// ADR-0077 Punkte 4 und 5: Tafel „Properties…“, „Include metadata“ und „Edit properties…“ in Export- und Web-Tafel.
+// ADR-0077 Punkte 4 und 5: Tafel „Properties…“, „Include metadata“ und „Properties…“ in Export- und Web-Tafel.
 
 import (
+	"bytes"
+	"context"
+	"errors"
 	"image"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"gioui.org/io/key"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/export"
+	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
 
@@ -83,7 +90,7 @@ func TestEigenschaftentafelGrenzeUndKlick(t *testing.T) {
 	}
 }
 
-// Exporttafel: „Include metadata“ schaltet für das Fenster, „Edit properties…“ öffnet die Tafel darüber; nach Esc hat die
+// Exporttafel: „Include metadata“ schaltet für das Fenster, „Properties…“ öffnet die Tafel darüber; nach Esc hat die
 // Exporttafel wieder den Fokus. Der Auftrag trägt Eigenschaften und Schlagworte der Datei.
 func TestExporttafelMetadaten(t *testing.T) {
 	l := neuerMenueLauf(t, image.Pt(1200, 800))
@@ -157,7 +164,7 @@ func TestWebTafelMetadaten(t *testing.T) {
 	l.taste(key.NameReturn, 0)
 	l.setle()
 	if !l.e.et.offen || !w.offen {
-		t.Fatalf("Enter auf „Edit properties…“: %v %v", l.e.et.offen, w.offen)
+		t.Fatalf("Enter auf „Properties…“: %v %v", l.e.et.offen, w.offen)
 	}
 	l.taste(key.NameEscape, 0)
 	l.setle()
@@ -196,5 +203,82 @@ func TestEinstellungenAutorTextzeile(t *testing.T) {
 	tf.tippe("© 2026")
 	if tf.wert.Copyright != "© 2026" || zeileErklaerung(copyright) == "" {
 		t.Errorf("Copyright %q", tf.wert.Copyright)
+	}
+}
+
+// Kritik 08.12. K-2: Die Angaben gelten beim Schreiben, nicht beim Klick — wer während des Dateidialogs „Properties…“
+// ändert, bekommt die neuen in die Datei.
+func TestExportAngabenBeimSchreiben(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	if err := l.e.s.D.LadeEigenschaften(document.Eigenschaften{Titel: "alterTitel"}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.metadatenAn = true
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	ziel := filepath.Join(t.TempDir(), "aus.png")
+	weiter := make(chan struct{})
+	alt := exportDialog
+	exportDialog = func(_ context.Context, a portal.Anfrage) (portal.Ergebnis, error) {
+		<-weiter
+		return portal.Ergebnis{URI: "file://" + ziel, Filter: int(export.PNG)}, nil
+	}
+	t.Cleanup(func() { exportDialog = alt })
+	l.e.titel = "aufnahme.png"
+	l.e.ex.fokusAuf(ezExportieren)
+	l.taste(key.NameReturn, 0)
+	if !l.e.exportOffen {
+		t.Fatal("kein Dialog")
+	}
+	if !l.e.s.SetzeEigenschaften(document.Eigenschaften{Titel: "neuerTitel"}) {
+		t.Fatal("Setzen")
+	}
+	close(weiter)
+	ende := time.Now().Add(20 * time.Second)
+	for time.Now().Before(ende) {
+		l.bild()
+		if _, err := os.Stat(ziel); err == nil && !l.e.exportOffen {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	b, err := os.ReadFile(ziel)
+	if err != nil || !bytes.Contains(b, []byte("neuerTitel")) || bytes.Contains(b, []byte("alterTitel")) {
+		t.Errorf("Datei: %v, neu %v, alt %v", err, bytes.Contains(b, []byte("neuerTitel")), bytes.Contains(b, []byte("alterTitel")))
+	}
+}
+
+// Kritik 08.12. K-8: Ein Fehler der Vorschau bekommt die ganze Fußzeile; Kästchen und Knopf fallen weg, auch aus der
+// Tab-Folge.
+func TestExporttafelFehlerVorMetadaten(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.taste("E", key.ModShortcut|key.ModShift)
+	warteExport(t, l)
+	ex := &l.e.ex
+	ex.vorlage.err = errors.New("kaputt")
+	l.setle()
+	if !ex.rahmen[ezMetadaten].Empty() || !ex.rahmen[ezEigenschaft].Empty() || slices.Contains(ex.ziele(), ezMetadaten) {
+		t.Errorf("Rahmen %v %v, Ziele %v", ex.rahmen[ezMetadaten], ex.rahmen[ezEigenschaft], ex.ziele())
+	}
+}
+
+// Kritik 08.12. K-10 b: Die Leertaste (kommt nur als getippter Text) löst „Cancel“ und „Apply“ aus.
+func TestEigenschaftentafelLeertasteAufKnoepfen(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	l.tippe("T")
+	l.e.et.ziel = eigOK
+	l.tippe(" ")
+	if l.e.et.offen || l.e.s.D.Eigenschaften().Titel != "T" {
+		t.Fatalf("Leertaste auf Apply: offen %v, %+v", l.e.et.offen, l.e.s.D.Eigenschaften())
+	}
+	l.e.fuehreAus(l.gtx(), aktEigenschaften, true)
+	l.setle()
+	l.tippe("x")
+	l.e.et.ziel = eigAbbrechen
+	l.tippe(" ")
+	if l.e.et.offen || l.e.s.D.Eigenschaften().Titel != "T" {
+		t.Errorf("Leertaste auf Cancel: offen %v, %+v", l.e.et.offen, l.e.s.D.Eigenschaften())
 	}
 }

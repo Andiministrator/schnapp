@@ -70,3 +70,9 @@ Hat das Dokument eine Ausgabeskala, trägt das PDF das skalierte Bild, und die A
 
 Mit Bildeffekten (Rahmen, Schlagschatten) gilt die Effektgröße statt der Ansicht, siehe ADR-0060 Punkte 4 bis 6 und
 Nachtrag 1.
+
+## Nachtrag 2 (08.12.2026, ADR-0077, QA Q-1): `/Info` und XMP nur mit „Include metadata“
+
+Punkt 2 gilt weiter für jedes PDF ohne das Kästchen „Include metadata“ (Drucken, `--export`, MCP, Export ohne Haken).
+Mit dem Kästchen schreibt `pdf.SchreibeBildMit` `/Info` (Titel, Autor, Thema, Schlagworte) und einen XMP-Strom
+`/Metadata`, weiterhin ohne Producer, Datum und `/ID` (ADR-0077 Punkt 5).

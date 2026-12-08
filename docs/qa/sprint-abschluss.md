@@ -40,7 +40,8 @@ Code-Änderung triagiert wurden (im Recap vermerken). Ein **zweiter** Durchlauf 
   github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Tag gehoben (Beispiel F-744).
 - Mutationsprobe (F-1634, ADR-0076):
   - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
-  - Echt laufen mindestens die Mutanten der Produktdateien, die sich im Sprint geändert haben:
+  - Echt laufen mindestens die Mutanten der Produktdateien, die sich im Sprint geändert haben, und die der Ordner mit
+    geänderter Testdatei (ADR-0076 Nachtrag 1):
     `go run . -wurzel ../.. -seit <letzter Tag>`. Das ist der Schnellweg mit Zuordnung. Beim ersten Mal auf einem
     Rechner dauert es Stunden, danach Minuten.
   - Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als

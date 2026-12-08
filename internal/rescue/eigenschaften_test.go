@@ -44,4 +44,8 @@ func TestRundlaufEigenschaften(t *testing.T) {
 	if neu.Eigenschaften() != e {
 		t.Errorf("nach Anwenden %+v", neu.Eigenschaften())
 	}
+	// Ein Rückgängig nimmt Angaben und Eigenschaften zusammen zurück (Kritik 08.12. K-6).
+	if err := neu.Rueckgaengig(); err != nil || !neu.Eigenschaften().Leer() || neu.KannRueckgaengig() {
+		t.Errorf("Rückgängig: %v, %+v, weiterer Schritt %v", err, neu.Eigenschaften(), neu.KannRueckgaengig())
+	}
 }

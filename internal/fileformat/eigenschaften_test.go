@@ -87,6 +87,12 @@ func TestEigenschaftenLesen(t *testing.T) {
 	if g, err := lies("14", `<s:meta s:titel="alt"`); err != nil || g.Dokument.Eigenschaften().Titel != "" {
 		t.Errorf("Version 14 mit s:titel: %v", err)
 	}
+	// Vor Version 15 war s:autor ohne Grenze: bereinigt und gekürzt, nicht beschädigt (Kritik 08.12. K-5).
+	if g, err := lies("14", `<s:meta s:autor=" Jo&#x9;`+strings.Repeat("y", document.MaxEigenschaftZeile)+`"`); err != nil ||
+		len([]rune(g.Dokument.Eigenschaften().Autor)) != document.MaxEigenschaftZeile ||
+		!strings.HasPrefix(g.Dokument.Eigenschaften().Autor, "Jo y") {
+		t.Errorf("alter Autor: %v", err)
+	}
 	lang := strings.Repeat("x", document.MaxEigenschaftZeile+1)
 	for _, meta := range []string{`<s:meta s:titel="` + lang + `"`, `<s:meta s:titel="a&#x1;b"`, `<s:meta s:autor=" a"`} {
 		if _, err := lies("15", meta); !errors.Is(err, ErrBeschaedigt) {

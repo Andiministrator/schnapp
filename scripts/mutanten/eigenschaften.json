@@ -182,7 +182,7 @@
     "name": "E26 Rettungskopie ohne Eigenschaften",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "\tif err := d.SetzeEigenschaften(a.Eigenschaften); err != nil {\n\t\treturn err // nicht erreichbar: ebenso\n\t}\n",
-    "neu": ""
+    "alt": "\t\ta.Eigenschaften); err != nil {\n\t\treturn err // nicht erreichbar",
+    "neu": "\t\td.Eigenschaften()); err != nil {\n\t\treturn err // nicht erreichbar"
   }
 ]

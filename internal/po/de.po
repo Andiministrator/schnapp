@@ -3553,15 +3553,14 @@ msgstr "Copyright"
 msgid "Description"
 msgstr "Beschreibung"
 
-msgid "Saved with the image. Exports include them only with “Include metadata”."
-msgstr "Wird mit dem Bild gespeichert. Exporte enthalten die Angaben nur mit „Metadaten mitschreiben“."
+msgid "Saved with the image. Exports include them and the keywords of the capture only with “Include metadata”."
+msgstr "Wird mit dem Bild gespeichert. Exporte enthalten die Angaben und die Schlagworte der Aufnahme nur mit „Metadaten mitschreiben“."
 
 msgid "Properties changed"
 msgstr "Eigenschaften geändert"
 
 msgid "Include metadata"
 msgstr "Metadaten mitschreiben"
-
 
 
 msgid "Filled in for each new capture; File → Properties… changes them per image."

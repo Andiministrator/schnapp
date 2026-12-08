@@ -346,8 +346,8 @@
     "name": "BE50 Rettung ohne Effekte",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte)",
-    "neu": "d.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{})"
+    "alt": "d.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte,\n\t\ta.Eigenschaften)",
+    "neu": "d.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{},\n\t\ta.Eigenschaften)"
   },
   {
     "name": "BE51 Skalieren an der Ansicht (KM1)",
@@ -367,8 +367,8 @@
     "name": "BE53 Rettung prüft ohne Effekte (KM10)",
     "datei": "internal/rescue/rescue.go",
     "paket": "./internal/rescue",
-    "alt": "probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte)",
-    "neu": "probe.SetzeAngaben(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{})"
+    "alt": "probe.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, a.Effekte,\n\t\ta.Eigenschaften)",
+    "neu": "probe.SetzeAngabenMit(a.Objekte, a.Zuschnitt, a.Streifen, a.Kante, a.Leinwand, a.Skala, document.Bildeffekte{},\n\t\ta.Eigenschaften)"
   },
   {
     "name": "BE54 Vorschau ohne innere Kontur (KM7)",

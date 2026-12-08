@@ -2,7 +2,7 @@
 
 package ui
 
-// „Include metadata“ und „Edit properties…“ in Export- und Web-Tafel (ADR-0077 Punkt 5).
+// „Include metadata“ und „Properties…“ in Export- und Web-Tafel (ADR-0077 Punkt 5).
 
 import (
 	"image"
@@ -20,7 +20,7 @@ import (
 )
 
 // exportAngabenWahl liefert die Angaben für einen Export: nil ohne „Include metadata“, sonst die Eigenschaften des
-// Dokuments (jetziger Stand, auch nach „Edit properties…“ bei offener Tafel) und die Schlagworte der Arbeitsdatei.
+// Dokuments (jetziger Stand, auch nach „Properties…“ bei offener Tafel) und die Schlagworte der Arbeitsdatei.
 func (e *editor) exportAngabenWahl() *export.Angaben {
 	if !e.metadatenAn {
 		return nil

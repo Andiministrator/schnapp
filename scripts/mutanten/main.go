@@ -431,6 +431,10 @@ func lauf(args []string, aus io.Writer) int {
 		return 2
 	}
 	ms := waehle(alle, *gruppe, *nur)
+	if len(ms) == 0 { // auch mit -seit: ein Tippfehler in -gruppe/-nur ist kein Erfolg (Kritik 08.12. K-3)
+		fmt.Fprintln(aus, "Fehler: kein Mutant gewählt")
+		return 2
+	}
 	if *seit != "" {
 		geaendert, err := geaenderteDateien(w, *seit)
 		if err != nil {

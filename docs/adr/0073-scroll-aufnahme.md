@@ -331,5 +331,6 @@ Generator des Verify #523 (allgemein und gezielt). Der Zusammensetzer bleibt, wi
 
 Die Widerlegungsbedingung des Befunds trifft zu: F-1633 ist akzeptiert. Wieder öffnen, wenn eine echte
 Scroll-Aufnahme den Fall zeigt (Wiederholseite, Rollbalken und eine Uhr oder ein Zähler am Rand), dann mit dieser
-Seite als Generator. Prüfstand und Varianten: `tmp/s17/p523/stand/` (`v2.py`, `v3.py`), Szene als Test
-`tmp/s17/verify-523/nachmb/szene528_test.go`.
+Seite als Generator. Die Szene hält `internal/stitch/liste_uhr_test.go` fest (`TestF1633GrenzeBekannt`, erwartet
+den falschen Versatz 163 statt 203). Prüfstand und Erzeuger der Varianten lagen nur lokal unter `tmp/` (nicht
+versioniert); die Varianten sind oben so beschrieben, dass sie sich nachbauen lassen (Kritik 08.12. K-11).

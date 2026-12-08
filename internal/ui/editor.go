@@ -1561,6 +1561,11 @@ func (e *editor) exportFertig(r exportErgebnis) {
 		v.gif.fest, v.gif.weg = nil, nil
 		auftrag = &exportAuftrag{v: v, angaben: auftrag.angaben}
 	}
+	// Die Angaben gelten zum Zeitpunkt des Schreibens: Während der Dateidialog offen war, kann „Properties…“ sie
+	// geändert haben (Kritik 08.12. K-2). Die Schlagworte bleiben die vom Klick.
+	if auftrag != nil && auftrag.angaben != nil {
+		auftrag.angaben = export.AngabenAus(e.s.D.Eigenschaften(), auftrag.angaben.Schlagworte)
+	}
 	if auftrag != nil && auftrag.d != nil {
 		schreibeDok = func(_ *document.Dokument, f export.Format, w io.Writer) error {
 			var b image.Image = auftrag.bild
@@ -1821,7 +1826,7 @@ func (e *editor) frame(gtx layout.Context) {
 	e.zeichneDruckTafel(gtx)
 	e.zeichneExportTafel(gtx)
 	e.zeichneWebTafel(gtx)
-	e.zeichneEigenschaften(gtx) // über Export- und Web-Tafel („Edit…“)
+	e.zeichneEigenschaften(gtx) // über Export- und Web-Tafel (Knopf „Properties…“)
 	e.zeichneMenue(gtx)         // über allem, unter dem Titel des offenen Menüs
 	e.zeichneFeldWache(gtx)     // durchlässig über allem: Klick woanders übernimmt eine Feldeingabe (A-2)
 }

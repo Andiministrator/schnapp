@@ -1267,6 +1267,10 @@ func leseSVG(r io.Reader) (*inhalt, error) {
 				if version >= versionEigenschaften {
 					in.eigenschaften.Titel, in.eigenschaften.Copyright = l.a["titel"], l.a["copyright"]
 					in.eigenschaften.Beschreibung = l.a["beschreibung"]
+				} else {
+					// Vor Version 15 war s:autor freier Text ohne Grenze: bereinigen und kürzen statt „beschädigt“
+					// (Kritik 08.12. K-5, docs/format.md Abschnitt 6).
+					in.eigenschaften.Autor = document.KuerzeZeile(in.eigenschaften.Bereinige().Autor)
 				}
 				if err := document.PruefeEigenschaften(in.eigenschaften); err != nil {
 					l.fehler("%v", err)
