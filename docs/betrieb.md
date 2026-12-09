@@ -78,7 +78,7 @@ Versionen nach SemVer mit `v`-Präfix (ADR-0006). Release-gebundene Arbeit läuf
 Konto und Upload gehören dem Maintainer; Claude hält `packaging/aur/` nach jedem Tag aktuell und prüft es mit
 `packaging/aur/pruefen.sh`.
 
-> **Wartet** (Stand 07.12.2026): Das AUR nimmt derzeit keine neuen Konten an (Registrierung geschlossen, Ankündigung
+> **Wartet** (Stand 09.12.2026, nachgeprüft; zuvor 07.12.): Das AUR nimmt derzeit keine neuen Konten an (Registrierung geschlossen, Ankündigung
 > der Öffnung auf aur-general und in den Arch-News; ADR-0075 Nachtrag 1 Punkt 5, Karte #512). Bis dahin nur
 > `packaging/aur/` je Tag nachziehen; die Schritte unten gelten dann.
 
