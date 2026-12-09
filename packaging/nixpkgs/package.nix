@@ -21,13 +21,13 @@ let
 in
 buildGoModule (finalAttrs: {
   pname = "schnapp";
-  version = "0.10.0";
+  version = "0.11.0";
 
   src = fetchFromGitHub {
     owner = "Andiministrator";
     repo = "schnapp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-OqfsVXAREnnQ8Y/LvTAzS5uOPUHEA7vtxBUoRq6iDAs=";
+    hash = "sha256-1K9AF+fKs6MSUUMEczNkbsdafdA1TXEM+/HeGZdDqso=";
   };
 
   vendorHash = "sha256-n1O6pecp1MwVM57Wk8uuz3Tr4epkpFWkk6CwPHFEaBA=";

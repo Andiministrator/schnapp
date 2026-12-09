@@ -10,7 +10,7 @@
 %global goldflags -B gobuildid -compressdwarf=false -linkmode=external
 
 Name:           schnapp
-Version:        0.10.0
+Version:        0.11.0
 Release:        1%{?dist}
 Summary:        Screenshot and annotation tool for KDE Plasma (Wayland)
 
@@ -88,5 +88,8 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 
 %changelog
+* Wed Dec 09 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.11.0-1
+- Scrolling capture, image properties and export metadata
+
 * Mon Dec 07 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.10.0-1
 - First COPR build

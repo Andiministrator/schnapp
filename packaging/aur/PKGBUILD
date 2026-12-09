@@ -5,7 +5,7 @@
 # packaging/aur/ and checks it with packaging/aur/pruefen.sh (makepkg in a clean Arch container).
 # This PKGBUILD was written with the help of an AI assistant (Claude by Anthropic) and reviewed by the maintainer.
 pkgname=schnapp
-pkgver=0.10.0
+pkgver=0.11.0
 pkgrel=1
 pkgdesc='Screenshot and annotation tool for KDE Plasma (Wayland)'
 arch=('x86_64')
@@ -21,7 +21,7 @@ optdepends=(
   'libcanberra: play the shutter sound'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('ac8e1748cc01f4ae79e0b09f653e5f92387ccf22df39aaae66cc3eabcff4149b')
+sha256sums=('201d344a3043f797b10205b6fe98046d92d4d25ab6cc1654ffb6c378b7bdedd2')
 
 prepare() {
   cd "$pkgname-$pkgver"
