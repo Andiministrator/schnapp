@@ -218,9 +218,10 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.10.0, nur für KDE Plasma. Sie ist die erste Version mit Paketen: deb, rpm, Arch und ein AppImage auf der
-[Release-Seite](https://github.com/Andiministrator/schnapp/releases), dazu ein Nix-Flake für NixOS. Eine verzögerte Aufnahme eines Bereichs lässt den Rest des
-Monitors beim Zählen abgedunkelt. Version 0.9.0 davor brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,
+Version 0.11.0, nur für KDE Plasma. Sie nimmt lange Seiten durch Rollen auf, gibt Bildern Titel, Autor, Copyright und
+Beschreibung, die ein Export nur mit *Metadaten mitschreiben* enthält, und bringt ein COPR-Repository für Fedora und RHEL.
+Version 0.10.0 davor war die erste Version mit Paketen: deb, rpm, Arch und ein AppImage auf der
+[Release-Seite](https://github.com/Andiministrator/schnapp/releases), dazu ein Nix-Flake für NixOS. Version 0.9.0 brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,
 Pipette für den ganzen Bildschirm, die Dialoge für Bildgröße und Rand, Druck- und Exportvorschau, GIF, WebP und PNG
 mit Palette sowie *Fürs Web exportieren*. Version 0.8.0 davor brachte Ellipsen, Vielecke, Freihand-Linien, den
 Textmarker, Pfeilspitzen und Stricharten, Stempel und Spotlights; Drehen, Gruppieren, Ausrichten, Schlagschatten und

@@ -27,8 +27,8 @@
       # Versionsangabe (ADR-0070 Punkt 4): basis ist die letzte Freigabe. Zwischen zwei Releases trägt das Paket den
       # Commit dazu (SemVer-Baumetadaten, wie install.sh mit git describe). Im Release-Commit basis auf die Tag-Version
       # und freigabe = true setzen, im ersten Commit danach freigabe wieder false (docs/qa/sprint-abschluss.md).
-      basis = "0.10.0";
-      freigabe = false;
+      basis = "0.11.0";
+      freigabe = true;
       version = if freigabe then basis else "${basis}+git.${self.shortRev or "dirty"}";
 
       # Nur die eingecheckten Quellen, ohne Board, tmp/ und Doku-Bilder.

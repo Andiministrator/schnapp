@@ -208,9 +208,10 @@ are written in German.
 
 ## Status
 
-Version 0.10.0, for KDE Plasma only. It is the first release with packages: deb, rpm, Arch and an AppImage on the
-[release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. A delayed capture of an area now keeps the rest of the monitor
-dimmed while it counts down. Version 0.9.0 before it added delayed capture with a visible countdown, a shutter sound, an eyedropper
+Version 0.11.0, for KDE Plasma only. It captures long pages by scrolling, gives images a title, author, copyright and
+description that an export writes only with *Include metadata*, and brings a COPR repository for Fedora and RHEL.
+Version 0.10.0 before it was the first release with packages: deb, rpm, Arch and an AppImage on the
+[release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. Version 0.9.0 added delayed capture with a visible countdown, a shutter sound, an eyedropper
 for the whole screen, the image size and margin dialogs, the print and export previews, GIF, WebP and PNG with a
 palette, and *Export for web*. Version 0.8.0 before it brought ellipses, polygons, freehand lines, the highlighter,
 arrow heads and line styles, stamps and spotlights; rotating, grouping, aligning, drop shadows and outlines; the area
