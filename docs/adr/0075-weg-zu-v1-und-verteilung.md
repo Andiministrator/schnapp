@@ -76,7 +76,7 @@ Entschieden von Claude (Andi: „arbeite selbstständig“), nach dem Wortlaut v
    master): nixfmt, `nix-build -A schnapp`, Programme, Desktop-Datei, tesseract-Pfad; `TestPaketstand` hält die Version
    gleich dem PKGBUILD. Die nixpkgs-eigene CI (nixpkgs-vet u. a.) läuft erst am PR.
 4. **Einreichung macht Andi** (`docs/betrieb.md`, Abschnitt „nixpkgs“): `uebertragen.sh` in seinen Fork, zwei Commits
-   (`maintainers: add andiministrator`, `schnapp: init at 0.10.0`) mit `Assisted-by:`-Trailer, Rumpf und PR-Text von
+   (`maintainers: add andiministrator`, `schnapp: init at <Version>`, die jeweils aktuelle aus `package.nix`; Nachtrag 09.12.2026) mit `Assisted-by:`-Trailer, Rumpf und PR-Text von
    ihm. Claude entwirft weder Rumpf noch PR-Text noch Review-Antworten (F-1615).
 5. **Hinweis aus `pkgs/README.md`:** nixpkgs fragt, ob ein Paket „ready for general use“ ist, und merkt an, dass
    Einreichungen durch die Upstream-Entwickler selbst oft ein Zeichen zu kleiner Nutzerschaft seien („consider waiting

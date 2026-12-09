@@ -2613,3 +2613,32 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
   Schritt nehmen (Kritik K-6), und jeder Test, der den Autor über `Metadaten` vorgab, gibt ihn jetzt über das Dokument.
 - **Leere Auswahl ist nur dann Erfolg, wenn der Filter selbst sie leert** (Kritik K-3): `-seit` mit Tippfehler in
   `-gruppe` meldete Exit 0. Erst die Eingaben prüfen, dann filtern.
+
+## Sprint-Abschluss 17 und Release v0.11.0 (08./09.12.2026, F-1636 bis F-1651)
+
+- **Den zweiten Verify nach dem Diff bestimmen, nicht nach dem Typ des Findings** (Sitzungskritik K-2, F-1650): Eine
+  als `[D]` eingetragene Behebung änderte den Exit-Code auf dem Signalpfad eines `[K]`-Findings. Der zweite Durchlauf
+  entfiel mit der Begründung „am [K]-Pfad nur ein Test“, und genau dort öffnete sich nach einem Signal der Editor.
+  Regel jetzt in `docs/qa/sprint-abschluss.md` Phase 2b.
+- **Ein neuer Rückgabewert braucht einen Blick auf jeden Aufrufer** (F-1650): `scrolle` gab nach einem Signal Exit 1
+  und die Ablage zurück; der Aufrufer fragte nur die Ablage ab und startete den Editor. Wer „Abbruch“ meldet, gibt nichts
+  zum Weiterarbeiten zurück.
+- **Der erste Mutantenlauf mit leerer Zuordnung dauert fast einen Tag** (4487 Mutanten, 4441 über das ganze Paket):
+  vor einem Abschluss mit Termin einplanen oder auslagern (Karte #539). Danach ist `tmp/mutanten/zuordnung.json`
+  gefüllt und wertvoll — nie mit aufräumen; `go run . -raeumen` entfernt nur `lauf-*`.
+- **Der Trockenlauf prüft das Muster, nicht den Bau** (F-1651): Vier Mutanten bauten nach Typänderungen nicht mehr und
+  galten als „MUSTER OK“. Nach einer Änderung an Signaturen oder Typen die betroffenen Gruppen einzeln echt fahren.
+- **„Alte Lücke“ erst nach einem Blick in alte Läufe behaupten** (K-3): MU17 und PU8 waren früher ROT; die Testwirkung
+  ging durch spätere Codeänderungen verloren. Alte Ausgaben unter `tmp/` mit `grep -rh 'NAME: ROT' tmp` suchen.
+- **Ein Test, der auf dem Tag-Commit läuft, sieht den Tag** (TestPaketstand): Auf dem getaggten HEAD mit schon
+  zurückgesetztem `freigabe = false` ist er rot, nach dem Commit grün. Tests vor einem Commit immer mit `&&` in die
+  Kette, damit Rot den Commit verhindert, statt danach zu erklären.
+- **Eine Befehlskette darf nie auf Eingabe warten** (`cat >> /dev/null` ohne Umleitung hing 20 Minuten): Hintergrund-
+  befehle ohne stdin-Bedarf schreiben; hängt ein Lauf ohne Ausgabe, zuerst den eigenen Befehl lesen.
+- **Ausnahme für ein `[B]` ist Andis Einzelentscheidung, kein Pfad** (Q-2, K-4): Frage mit Varianten und Antwort wörtlich
+  ins Finding, gilt für genau einen Release (`docs/qa/sprint-abschluss.md` „Einzelentscheidung für ein [B]“).
+- **Öffentliche Wissensdateien neutral halten** (Q-3): Anlass einer Recherche nicht als „Kontaktanfrage an Andi“,
+  fremde Projekte nur mit Beobachtbarem beschreiben.
+- **`go build ./cmd/schnapp` legt die Programmdatei `schnapp` in die Wurzel** (gitignoriert): zum Prüfen, ob es baut,
+  `go build -o /dev/null ./cmd/schnapp` oder `go vet` nehmen.
+

@@ -217,7 +217,7 @@ msgstr ""
 msgid "Cannot annotate %s: the result would have too many or too large annotations to be opened again."
 msgstr ""
 
-#: cmd/schnapp/beschriften.go cmd/schnapp/signalwache.go
+#: cmd/schnapp/beschriften.go cmd/schnapp/scroll.go cmd/schnapp/signalwache.go
 msgid "Interrupted by a signal after %s was written completely."
 msgstr ""
 

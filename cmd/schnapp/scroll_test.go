@@ -165,6 +165,7 @@ type scrollLauf struct {
 	selbst   bool // [capture] scroll-input = manual
 	// verzoegert: der Auftrag hat --delay (Overlay-Modus ModusScrollVerzoegert)
 	verzoegert bool
+	editor     bool // Auftrag mit Editor nach der Aufnahme (F-1650)
 	// zuBeimAblegen: War die Sitzung beim Ablegen schon zu (ADR-0073 Punkt 2, Kritik A-1)?
 	zuBeimAblegen []bool
 	gewartet      int // Aufrufe von warteNachDialog
@@ -233,7 +234,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 
 func (l *scrollLauf) fuehre() (int, string, string) {
 	var aus, fehler bytes.Buffer
-	code := l.an.Ausfuehren(Auftrag{Modus: ModusScroll, Klang: true, SelbstRollen: l.selbst}, &aus, &fehler)
+	code := l.an.Ausfuehren(Auftrag{Modus: ModusScroll, Klang: true, SelbstRollen: l.selbst, Editor: l.editor}, &aus, &fehler)
 	return code, aus.String(), fehler.String()
 }
 
@@ -570,5 +571,31 @@ func TestScrollKontextIgnoriert(t *testing.T) {
 	ab()
 	if !signal.Ignored(syscall.SIGUSR2) {
 		t.Error("Ignorieren aufgehoben")
+	}
+}
+
+// F-1650 (Sitzungskritik 09.12. K-1, K-5): Nach einem Signal öffnet sich kein Editor, und stderr nennt das Signal.
+func TestScrollSignalOhneEditor(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerScrollLauf(t)
+	alt := scrollKontext
+	t.Cleanup(func() { scrollKontext = alt })
+	var abbrechen context.CancelFunc
+	scrollKontext = func(ctx context.Context, _ ...os.Signal) (context.Context, func()) {
+		ctx, abbrechen = context.WithCancel(ctx)
+		return ctx, func() {}
+	}
+	l.w.nachRolle = func(schritt int) {
+		if schritt == 1 {
+			abbrechen()
+		}
+	}
+	geoeffnet := 0
+	l.an.bearbeiten = func(abgelegt) error { geoeffnet++; return nil }
+	l.editor = true
+	code, aus, fehler := l.fuehre()
+	if code != exitFehler || geoeffnet != 0 || aus != "/ablage/2026-12/lang.png\n" ||
+		!strings.Contains(fehler, "Interrupted by a signal after /ablage/2026-12/lang.png") {
+		t.Fatalf("Code %d, Editor %d-mal, aus %q, fehler %q", code, geoeffnet, aus, fehler)
 	}
 }

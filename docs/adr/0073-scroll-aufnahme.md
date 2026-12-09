@@ -342,7 +342,12 @@ versioniert); die Varianten sind oben so beschrieben, dass sie sich nachbauen la
    Sitzung vor der Bereichswahl bleibt ohne Frist: Dort wartet ein Dialog auf den Nutzer, die Plakette hält die
    Tastatur noch nicht.
 2. **Signale:** SIGTERM, SIGINT und SIGHUP beenden den Lauf wie Esc. Das Bild bis dahin wird abgelegt und sein Pfad
-   genannt; der Aufruf endet mit Exit 1, wie bei der Signalwache von `--output` (ADR-0030 Nachtrag 1), damit ein Skript
-   das Signal sieht. Schon ignorierte Signale (nohup) bleiben ignoriert. Nach dem Lauf, beim Ablegen, wirkt ein Signal
+   genannt; der Aufruf endet mit Exit 1 und der Meldung „Interrupted by a signal after … was written completely.“,
+   wie bei der Signalwache von `--output` (ADR-0030 Nachtrag 1), damit ein Skript das Signal sieht. Ein Editor öffnet
+   sich danach nicht (Sitzungskritik 09.12. K-1, F-1650, Test `TestScrollSignalOhneEditor`). Im Rückfall „selbst
+   rollen“ ohne einen gerollten Schritt gilt weiter: nichts abgelegt, Exit 3 (nur im Rückfall; mit
+   `[capture] scroll-input = manual` wird auch ohne Schritt abgelegt). Bei `--output` nennt die Meldung den Pfad, wie
+   er übergeben wurde, wie die Signalwache (`cmd/schnapp/signalwache.go`); stdout nennt den absoluten (zweiter Verify
+   09.12.2026, bewusst gleich). Schon ignorierte Signale (nohup) bleiben ignoriert. Nach dem Lauf, beim Ablegen, wirkt ein Signal
    wie sonst. Tests `TestScrollPortalHaengt`, `TestScrollSignalBeendet`, `TestScrollKontextSignal`,
    `TestScrollKontextIgnoriert`.

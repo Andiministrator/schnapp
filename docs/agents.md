@@ -38,8 +38,9 @@ ends, a size limit is reached or the user clicks the badge or presses Esc; the p
 with the mouse pointer. If permission is refused, there is no portal, or `[capture] scroll-input = manual` is set, the
 user scrolls themselves, slowly. The result goes where any capture goes (`--output`, `--json` with the joined size, or
 the library). A run that stops early keeps the result so far and says so on standard error. SIGTERM, SIGINT or SIGHUP
-during the run ends it like Esc: the result so far is stored and its path printed, and the exit code is 1, as for
-`--output`. A remote-control call that does not answer within 5 seconds ends the run the same way, with exit code 0. If nothing scrolls, one
+during the run ends it like Esc: the result so far is stored and its path printed, standard error says it was
+interrupted, no editor opens, and the exit code is 1, as for `--output` (if Schnapp had fallen back to you scrolling and nothing
+was scrolled yet, nothing is stored and the exit code is 3). A remote-control call that does not answer within 5 seconds ends the run the same way, with exit code 0. If nothing scrolls, one
 image is captured (exit code 0) with a note on standard error — compare the height in `--json` with the area. If
 Schnapp fell back to the user scrolling (refused permission, no portal) and nothing was scrolled, nothing is captured
 (exit code 3).

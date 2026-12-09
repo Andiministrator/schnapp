@@ -29,7 +29,10 @@ Nachdem die Kritiker-Findings behoben sind: ein zweiter Sub-Agent mit **frischem
 die Nacharbeit gemacht hat) prüft **nur den Nacharbeits-Diff** — und ob Commit-Message, Findings-Status und
 Kartenkommentare vom Code gedeckt sind. Entfällt, wenn der Kritiker nichts gefunden hat oder alle Findings ohne
 Code-Änderung triagiert wurden (im Recap vermerken). Ein **zweiter** Durchlauf ist Pflicht, wenn die Behebung der
-2b-Findings einen `[S]`- oder `[K]`-Pfad anfasst — sonst nicht.
+2b-Findings einen `[S]`- oder `[K]`-Pfad anfasst — sonst nicht. Ob ein Pfad `[S]` oder `[K]` ist, entscheidet der Diff,
+nicht der Typ des Findings: Eine `[D]`-Behebung, die Verhalten auf dem Pfad eines `[K]`-Findings ändert (Exit-Code,
+Signalbehandlung), verlangt den zweiten Durchlauf (Sitzungskritik 09.12.2026 K-2: im Abschluss von Sprint 17
+ausgelassen, der Fehler F-1650 steckte genau dort).
 
 ## Phase 3 — Aufräumen & Triage
 - `tmp/` aufgeräumt (nur ausgeschriebene Pfade), Knowledge und Glossar aktuell.
@@ -104,6 +107,14 @@ Sprint-Release nicht, wenn ALLE Bedingungen erfüllt sind:
 3. Der Recap nennt das Finding und den Nachweis aus Punkt 1 ausdrücklich.
 
 Sobald der erste Aufrufer kommt, gilt die normale Regel wieder. `[S]` und `[B]` sind davon nie erfasst.
+
+## Einzelentscheidung für ein `[B]`
+
+Einen eigenen Ausnahmepfad für `[B]` gibt es nicht. Ein offenes `[B]` darf einen Release nur mit Andis ausdrücklicher
+Entscheidung für genau diesen Release passieren. Dann steht im Finding: die gestellte Frage mit ihren Varianten,
+Andis Antwort wörtlich mit Datum, der Release, für den sie gilt, und die Karte, die es vor dem nächsten Release
+behebt. Ein weiterer Release vorher, auch ein Hotfix, braucht eine neue Entscheidung. Der Recap nennt das Finding unter
+„Einzelentscheidung [B]“. Bisher einziger Fall: F-1638 für v0.11.0 (Sitzungs-QA 09.12.2026 Q-2, Kritik K-4).
 
 ## Ausnahmepfad für `[S]` P2/P3
 

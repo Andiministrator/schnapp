@@ -128,7 +128,7 @@ Modell an jedem Commit, `Co-authored-by` genügt nicht; die Offenlegung im PR-Te
    womöglich private Adresse dauerhaft in nixpkgs). Auf `master` des Forks verweigert es die Arbeit.
 4. Zwei Commits, in dieser Reihenfolge (Rumpf leer oder selbst geschrieben):
    - `git -C ~/nixpkgs commit maintainers/maintainer-list.nix` mit Betreff `maintainers: add andiministrator`
-   - `git -C ~/nixpkgs add pkgs/by-name/sc/schnapp && git -C ~/nixpkgs commit` mit Betreff `schnapp: init at 0.10.0`
+   - `git -C ~/nixpkgs add pkgs/by-name/sc/schnapp && git -C ~/nixpkgs commit` mit Betreff `schnapp: init at <Version>` (die `version` aus `packaging/nixpkgs/package.nix`, seit 09.12.2026 0.11.0)
 
    jeweils mit der Zeile `Assisted-by: Claude Code (Claude Opus 5.5)` am Ende.
 5. Pushen und den PR gegen `master` öffnen; Titel wie der Paket-Commit, Text und Vorlage-Haken selbst. Antworten auf

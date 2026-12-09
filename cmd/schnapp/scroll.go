@@ -244,8 +244,14 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	code, ab := an.speichere(bild, bild.Rect, t, aus, fehler)
 	if durchSignal && code == exitOK {
 		// Wie die Signalwache (ADR-0030 Nachtrag 1): Das Bild ist abgelegt und sein Pfad genannt, der Aufruf endet
-		// trotzdem mit Exit 1, damit ein Skript das Signal sieht (ADR-0073 Nachtrag 11).
-		code = exitFehler
+		// trotzdem mit Exit 1 und einer Meldung, damit ein Skript das Signal sieht, und ohne Editor: Wer abbricht, will
+		// kein Fenster (ADR-0073 Nachtrag 11 Punkt 2, F-1650).
+		ziel := t.Ausgabe
+		if ab != nil {
+			ziel = ab.pfad
+		}
+		fmt.Fprintf(fehler, i18n.T("Interrupted by a signal after %s was written completely.")+"\n", ziel)
+		return exitFehler, nil
 	}
 	return code, ab
 }
