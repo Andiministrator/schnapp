@@ -32,7 +32,7 @@
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
     "alt": "\tif e.knoepfe.fussZoom.Clicked(gtx) && an() {",
-    "neu": "\tif e.knoepfe.fussZoom.Clicked(gtx) && false {"
+    "neu": "\tif e.knoepfe.fussZoom.Clicked(gtx) && an() && false {"
   },
   {
     "name": "O6 Zeigerort bleibt nach Verlassen (ADR-0031)",

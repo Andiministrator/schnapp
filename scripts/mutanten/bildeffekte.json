@@ -116,7 +116,7 @@
     "datei": "internal/document/skala.go",
     "paket": "./internal/document",
     "alt": "\tif g.X <= 0 || g.Y <= 0 {\n\t\treturn g\n\t}",
-    "neu": "\tif p == 100 || g.X <= 0 || g.Y <= 0 {\n\t\treturn g\n\t}"
+    "neu": "\tif s.Eins() || g.X <= 0 || g.Y <= 0 {\n\t\treturn g\n\t}"
   },
   {
     "name": "BE18 Abzug ohne Effekte",
@@ -305,7 +305,7 @@
     "datei": "internal/canvas/fusszeile.go",
     "paket": "./internal/canvas",
     "alt": "\tif a := s.D.AusgabeGroesse(); a != s.D.Groesse() {",
-    "neu": "\tif a := s.D.AusgabeGroesse(); s.D.Skala() != 100 {"
+    "neu": "\tif a := s.D.AusgabeGroesse(); !s.D.Skala().Eins() {"
   },
   {
     "name": "BE45 Effektfläche beim Zuschneiden",

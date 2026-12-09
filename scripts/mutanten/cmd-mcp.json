@@ -404,7 +404,7 @@
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
     "alt": "also unsere.\n\t\t\treturn an.verwirfAusgabe(pfad)",
-    "neu": "also unsere.\n\t\t\treturn ergebnisMitBild(pfad, sichtbar, false)"
+    "neu": "also unsere.\n\t\t\treturn ergebnisMitBild(pfad, sichtbar, 0, false)"
   },
   {
     "name": "M60 export nach Signal meldet Schreibfehler (F-482)",
