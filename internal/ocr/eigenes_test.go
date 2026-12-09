@@ -20,6 +20,13 @@ import (
 // skript legt ein ausführbares Shell-Skript name in ordner an.
 func skript(t *testing.T, ordner, name, inhalt string) string {
 	t.Helper()
+	// t.TempDir legt seine Unterordner mit 0777 an. Gewöhnlich macht die umask 0755 daraus, unter einer
+	// Standard-ACL (etwa Projektordner mit gemeinsamer Gruppe) gilt die umask nicht, und der Ordner ist für die Gruppe
+	// beschreibbar. nachbarVertraut lehnt ihn dann zu Recht ab. Die Tests nehmen deshalb ausdrücklich einen privaten
+	// Ordner; wer andere Rechte prüfen will, setzt sie danach (Probe auf einem NixOS-Rechner, 09.12.2026).
+	if err := os.Chmod(ordner, 0o700); err != nil {
+		t.Fatal(err)
+	}
 	p := filepath.Join(ordner, name)
 	if err := os.WriteFile(p, []byte("#!/bin/sh\n"+inhalt), 0o700); err != nil {
 		t.Fatal(err)

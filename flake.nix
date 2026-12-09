@@ -161,6 +161,9 @@
           pkgs.dejavu_fonts # Schrift der CI-nahen Läufe (FONTCONFIG_FILE)
           pkgs.git
         ];
+        # Rendern in Software wie in der CI (llvmpipe): Ohne Zugriff auf die GPU (Sandbox) wählt Mesa sonst einen Weg,
+        # unter dem TestEditorZeichnetRand scheitert (Probe auf einem NixOS-Rechner, 09.12.2026).
+        LIBGL_ALWAYS_SOFTWARE = "1";
       };
 
       formatter.${system} = pkgs.nixfmt;

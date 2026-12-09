@@ -74,3 +74,9 @@ Anlass: Schnapp soll auf einem Rechner mit NixOS weiterentwickelt werden (Andi 0
    Ob in der Umgebung `go test ./...` und `scripts/probe.sh` so laufen wie auf dem bisherigen Rechner, zeigt erst die
    Probe auf dem Zielrechner (sie gehört zum Umzug, nicht zu dieser Karte).
 4. Die Umgebung kommt mit dem nächsten Tag hinaus; davor gilt sie nur für `main`.
+5. **Probe auf dem Zielrechner (09.12.2026, framework):** `nix develop` startet dort aus der Sandbox, Bau und `go vet`
+   ohne Befund. Zwei Testpakete scheiterten, beides behoben: `internal/ocr`, weil `t.TempDir` unter einer Standard-ACL
+   gruppenbeschreibbare Ordner anlegt (die Tests setzen ihren Ordner jetzt ausdrücklich auf 0700; die Prüfung selbst
+   bleibt, ein gruppenbeschreibbarer Ordner ist dort wirklich nicht privat), und `internal/ui`
+   (`TestEditorZeichnetRand`) ohne Software-Rendern: Die Umgebung setzt `LIBGL_ALWAYS_SOFTWARE=1`. `scripts/probe.sh`
+   mit `kwin_wayland --virtual` prüft die erste Sitzung nach dem Umzug.
