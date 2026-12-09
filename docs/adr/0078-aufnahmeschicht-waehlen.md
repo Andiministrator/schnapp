@@ -61,18 +61,22 @@ Dinge, bevor die erste davon gebaut wird:
    Tastenkürzel wirkt dann nicht). Auf der Kommandozeile endet der Aufruf vor der Aufnahme mit einer Meldung, die die fehlende
    Fähigkeit nennt, und Exit 1. Desktop-Aktionen in `schnapp.desktop` lassen sich nicht je Desktop ein- und
    ausblenden; sie rufen die Kommandozeile auf und enden mit derselben Meldung. Weil ein Aufruf aus dem Menü kein
-   Terminal hat, zeigt Schnapp diese Meldung zusätzlich als Benachrichtigung, wenn stderr kein Terminal ist. Das ist
+   Terminal hat, zeigt Schnapp diese Meldung zusätzlich als Benachrichtigung, wenn stderr kein Terminal ist (geprüft
+   per TCGETS, `/dev/null` zählt nicht als Terminal), aus dem Editor gestartet (Strg+N) immer, bei Agenten-Aufrufen mit
+   `--json` oder `--output` nie (Kritik Abschluss S18 K-1). Das ist
    neu und gilt nur für die fehlende Fähigkeit und die fehlende Schicht; die übrigen Fehler gehen bis v0.11.0 nur
    nach stderr.
 7. **Erkennung einmal je Lauf**, vor der ersten Aufnahme, mit einer Frist von 2 s je Prüfung. Eine Prüfung, die in
    der Frist nicht antwortet, gilt als „nicht da“, und die nächste Schicht wird geprüft. Der Editor erkennt beim
    Öffnen des Menüs nicht neu; er übernimmt das Ergebnis der Aufnahme, die ihn geöffnet hat, oder erkennt einmal beim
    Start, wenn er ohne Aufnahme geöffnet wurde.
-8. **Diagnose:** Mit `SCHNAPP_DEBUG=1` schreibt Schnapp eine Zeile `[capture] backend=<schicht> erzwungen=<ja/nein>`
+8. **Diagnose:** Mit `SCHNAPP_DEBUG=1` schreibt Schnapp eine Zeile `[capture] backend=<schicht> erzwungen=<true/false>`
    mit den erkannten Fähigkeiten und dem Fehler der Erkennung.
 9. **Unbekannt ist nicht nein** (Kritik Abschluss S18 K-3): Ist die Wayland-Registry nicht lesbar, gilt `Ebenen` als
    vorhanden; gesperrt wird nur, was sicher fehlt. Scheitert die Erkennung vor einem Editor ohne Aufnahme, übernimmt
-   der Editor nichts; die neue Aufnahme meldet den Grund selbst.
+   der Editor nichts; die neue Aufnahme meldet den Grund selbst. Ausnahme: Eine automatisch erkannte, aber noch nicht
+   gebaute Schicht (etwa das Portal unter GNOME) hat bekannte Fähigkeiten; die übernimmt der Editor und graut danach
+   aus (Verify Abschluss S18 N-2).
 10. **Ausnahme `schnapp mcp`** (Kritik Abschluss S18 D-1): Der Agenten-Server nimmt bis #460/#461 weiter direkt über
     KWin auf und wertet `[capture] backend` nicht aus. Ihn an die Erkennung zu hängen, gehört zum Bau der ersten
     weiteren Schicht (F-1654).

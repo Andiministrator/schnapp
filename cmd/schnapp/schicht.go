@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +12,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
+	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/notify"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
@@ -53,7 +55,9 @@ func (an anschluesse) schichtFuerEditor(t Auftrag, fehler io.Writer) {
 	}
 	e, err := an.erkenne(t.Schicht)
 	diagnose(fehler, "[capture] backend=%s erzwungen=%v %+v (Editor): %v", e.Schicht, e.Erzwungen, e.Kann, err)
-	if err == nil {
+	// Erkannt, aber nicht gebaut (automatisch gewählt): die Fähigkeiten sind bekannt, der Editor graut danach aus
+	// (Verify Abschluss S18 N-2). Nur Fehlschläge ohne verlässliche Fähigkeiten übergeben nichts.
+	if err == nil || errors.Is(err, capture.ErrSchichtNichtGebaut) && !e.Erzwungen {
 		uebergebeSchicht(e)
 	}
 }

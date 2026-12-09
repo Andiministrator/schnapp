@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -184,5 +185,20 @@ func TestSchichtFuerEditor(t *testing.T) {
 	an.schichtFuerEditor(Auftrag{}, &fehler)
 	if len(uebergeben) != 1 || uebergeben[0] != kwinMitEbenen {
 		t.Errorf("übergeben %+v", uebergeben)
+	}
+	// Verify Abschluss S18 N-2: automatisch erkannt, aber nicht gebaut (GNOME): Fähigkeiten übergeben, damit
+	// „Scrolling capture“ grau ist; erzwungen und nicht gebaut: nichts.
+	portal := capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Alle: true, Farbe: true}}
+	an.erkenne = func(capture.Schicht) (capture.Erkannt, error) {
+		return portal, fmt.Errorf("x: %w", capture.ErrSchichtNichtGebaut)
+	}
+	an.schichtFuerEditor(Auftrag{}, &fehler)
+	if len(uebergeben) != 2 || uebergeben[1] != portal {
+		t.Errorf("nicht gebaut, automatisch: übergeben %+v", uebergeben)
+	}
+	portal.Erzwungen = true
+	an.schichtFuerEditor(Auftrag{}, &fehler)
+	if len(uebergeben) != 2 {
+		t.Errorf("nicht gebaut, erzwungen: übergeben %+v", uebergeben)
 	}
 }
