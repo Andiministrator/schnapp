@@ -58,3 +58,19 @@ Wrapper; beides passt nicht zusammen, und zeigte `Exec=` auf `.schnapp-wrapped`,
 - Jede Änderung an `go.mod`/`go.sum` eines der beiden Module braucht einen neuen `vendorHash`; die CI meldet es.
 - Bei jedem Release ein Schritt mehr (Punkt 4).
 - Andere Architekturen (aarch64-linux) bleiben außen vor, bis sie jemand prüft.
+
+## Nachtrag 1 (09.12.2026, Karte #543): Entwicklungsumgebung `devShells.default`
+
+Anlass: Schnapp soll auf einem Rechner mit NixOS weiterentwickelt werden (Andi 09.12.2026). NixOS kennt keine
+`-dev`-Pakete; ohne Umgebung fehlen dort die cgo-Bibliotheken und die Werkzeuge der Tests.
+
+1. **`devShells.x86_64-linux.default`** über `pkgs.mkShell`: `inputsFrom = [ schnapp ]` bringt Go, pkg-config,
+   `wayland`, `libGL` und `libxkbcommon` genau wie beim Paket. Dazu die Werkzeuge der CI und von `scripts/probe.sh`:
+   tesseract mit deu und eng (dasselbe wie im Paket), `librsvg` (rsvg-convert), `libwebp` (dwebp), `poppler-utils`
+   (pdftoppm), `qpdf`, `govulncheck`, `dbus`, `kdePackages.kwin` (`kwin_wayland --virtual`), `wl-clipboard`, `jq`,
+   `dejavu_fonts` und `git`.
+2. **Nicht im Paket:** Die Umgebung ändert weder `packages` noch `apps`. Wer Schnapp nur benutzt, lädt nichts davon.
+3. **Prüfung:** `nix flake check` baut die Umgebung mit, der Job `nix` lädt damit auch KWin und seine Abhängigkeiten.
+   Ob in der Umgebung `go test ./...` und `scripts/probe.sh` so laufen wie auf dem bisherigen Rechner, zeigt erst die
+   Probe auf dem Zielrechner (sie gehört zum Umzug, nicht zu dieser Karte).
+4. Die Umgebung kommt mit dem nächsten Tag hinaus; davor gilt sie nur für `main`.

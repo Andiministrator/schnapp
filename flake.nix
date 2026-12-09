@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Nix-Flake für Schnapp (ADR-0070): Paket und App für x86_64-linux.
+# Nix-Flake für Schnapp (ADR-0070): Paket, App und Entwicklungsumgebung für x86_64-linux.
 #
 #   nix build github:Andiministrator/schnapp      # Paket bauen (main; fest: …/schnapp/<tag> oder …/<commit>)
 #   nix run   github:Andiministrator/schnapp      # Bereich aufnehmen
+#   nix develop                                   # im Arbeitsbaum: Go, cgo-Bibliotheken und Testwerkzeuge
 #
 # Als Eingabe einer NixOS-Konfiguration (der erste Tag mit Flake ist v0.10.0):
 #   inputs.schnapp.url = "github:Andiministrator/schnapp/<tag>";
@@ -138,6 +139,28 @@
           grep -qF '${schnapp.passthru.tesseract}/bin/tesseract' texte
           touch $out
         '';
+      };
+
+      # Entwicklungsumgebung (ADR-0070 Nachtrag 1): Go, cgo-Bibliotheken und alle Werkzeuge, die die Tests der CI und
+      # scripts/probe.sh brauchen, für Rechner ohne -dev-Pakete (NixOS). Nicht Teil des Pakets.
+      #   nix develop   # dann: export GOFLAGS=-tags=novulkan,nox11; go test ./...
+      devShells.${system}.default = pkgs.mkShell {
+        # go, pkg-config, wayland, libGL, libxkbcommon wie beim Paket
+        inputsFrom = [ schnapp ];
+        packages = [
+          tesseract # Texterkennung mit deu und eng (internal/ocr, CI)
+          pkgs.librsvg # rsvg-convert (SVG-Vergleiche)
+          pkgs.libwebp # dwebp (TestWebPMitDwebp)
+          pkgs.poppler-utils # pdftoppm (PDF-Export)
+          pkgs.qpdf # PDF-Prüfungen
+          pkgs.govulncheck # Job govulncheck
+          pkgs.dbus # dbus-daemon, dbus-run-session (Tests auf eigenem Bus, probe.sh)
+          pkgs.kdePackages.kwin # kwin_wayland --virtual für scripts/probe.sh
+          pkgs.wl-clipboard # wl-copy, wl-paste (Drehbücher)
+          pkgs.jq # probe.sh, CI-Abfrage
+          pkgs.dejavu_fonts # Schrift der CI-nahen Läufe (FONTCONFIG_FILE)
+          pkgs.git
+        ];
       };
 
       formatter.${system} = pkgs.nixfmt;
