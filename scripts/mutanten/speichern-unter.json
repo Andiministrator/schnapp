@@ -390,7 +390,7 @@
     "name": "NA25 lange Seite im Menü nicht grau (ADR-0046 Nachtrag 5)",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: neueAufnahmeGrau() == \"\",",
+    "alt": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: langeSeiteGrau() == \"\",",
     "neu": "{akt: aktNeueLangeSeite, text: i18n.T(\"Scrolling capture\"), an: true,"
   },
   {
