@@ -15,6 +15,7 @@ type prueferAttrappe struct {
 	k, p       bool
 	gl         map[string]bool
 	kwinFrist  bool // kwin wartet auf das Ende der Frist und meldet dann nein
+	unlesbar   bool // die Registry antwortet nicht (globale liefert nil)
 	kwinRufe   int
 	portalRufe int
 }
@@ -29,7 +30,15 @@ func (a *prueferAttrappe) kwin(ctx context.Context) bool {
 }
 
 func (a *prueferAttrappe) portal(context.Context) bool { a.portalRufe++; return a.p }
-func (a *prueferAttrappe) globale() map[string]bool    { return a.gl }
+func (a *prueferAttrappe) globale() map[string]bool {
+	if a.unlesbar {
+		return nil
+	}
+	if a.gl == nil {
+		return map[string]bool{}
+	}
+	return a.gl
+}
 
 func TestErkenneReihenfolge(t *testing.T) {
 	alles := map[string]bool{globalExtKopie: true, globalLayerShell: true}
@@ -51,6 +60,8 @@ func TestErkenneReihenfolge(t *testing.T) {
 		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, ErrSchichtNichtGebaut, false},
 		{"kwin erzwungen, fehlt", prueferAttrappe{p: true}, SchichtKWin, SchichtKWin, ErrSchichtFehlt, false},
 		{"wlroots erzwungen, fehlt", prueferAttrappe{k: true}, SchichtWlroots, SchichtWlroots, ErrSchichtFehlt, false},
+		// Kritik Abschluss S18 K-3 b: unlesbare Registry ist „unbekannt“, nicht „kein layer-shell“.
+		{"Registry unlesbar", prueferAttrappe{k: true, unlesbar: true}, SchichtAuto, SchichtKWin, nil, true},
 	}
 	for _, f := range faelle {
 		t.Run(f.name, func(t *testing.T) {
@@ -126,6 +137,8 @@ func TestSchichtMeldungen(t *testing.T) {
 		{&schichtFehler{sentinel: ErrKeineSchicht}, "No supported way"},
 		{&schichtFehler{sentinel: ErrSchichtFehlt, schicht: SchichtWlroots}, `"wlroots"`},
 		{&schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: SchichtPortal}, `"portal"`},
+		// Kritik Abschluss S18 K-2: erzwungen nennt die Einstellung und den Ausweg, nicht „needs KDE Plasma“.
+		{&schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: SchichtPortal, erzwungen: true}, "[capture] backend"},
 	}
 	for _, f := range faelle {
 		if !strings.Contains(f.err.Error(), f.enthält) {
@@ -156,5 +169,17 @@ func TestOhneScroll(t *testing.T) {
 	}
 	if g := (Erkannt{Schicht: SchichtWlroots}).OhneFenster(); !strings.Contains(g, `"wlroots"`) {
 		t.Errorf("wlroots: %q", g)
+	}
+}
+
+// Eine erzwungene, nicht gebaute Schicht meldet die Einstellung (Kritik Abschluss S18 K-2).
+func TestErzwungenNichtGebautNenntEinstellung(t *testing.T) {
+	_, err := erkenne(context.Background(), SchichtPortal, &prueferAttrappe{k: true, p: true})
+	if !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), "Set it to auto or kwin") {
+		t.Errorf("erzwungen: %v", err)
+	}
+	_, err = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{p: true})
+	if strings.Contains(err.Error(), "settings.ini") {
+		t.Errorf("automatisch nennt die Einstellung: %v", err)
 	}
 }

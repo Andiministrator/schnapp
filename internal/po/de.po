@@ -3588,14 +3588,17 @@ msgctxt "capture backend"
 msgid "Automatic"
 msgstr "Automatisch"
 
-msgid "wlroots protocols"
-msgstr "wlroots-Protokolle"
+msgid "wlroots protocols (not supported yet)"
+msgstr "wlroots-Protokolle (noch nicht unterstützt)"
 
-msgid "Desktop portal"
-msgstr "Desktop-Portal"
+msgid "Desktop portal (not supported yet)"
+msgstr "Desktop-Portal (noch nicht unterstützt)"
 
 msgid "Capture backend"
 msgstr "Aufnahmeschicht"
 
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture."
-msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet: zuerst KWin, dann die wlroots-Protokolle, dann das Desktop-Portal. Gilt ab der nächsten Aufnahme."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture."
+msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet. Diese Fassung nimmt nur über KWin auf, andere Desktops folgen später. Gilt ab der nächsten Aufnahme."
+
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."
+msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) kann diese Fassung von Schnapp noch nicht. Stelle sie auf auto oder kwin (Einstellungen → Aufnahme)."

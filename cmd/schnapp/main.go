@@ -95,6 +95,11 @@ const minimierPause = 600 * time.Millisecond
 func mitPause(an anschluesse, ausEditor bool, schlaf func(time.Duration)) anschluesse {
 	if ausEditor {
 		an.nachMinimieren = func() { schlaf(minimierPause) }
+		// Aus dem Editor gestartet: stderr liest niemand, das Editorfenster ist minimiert. Eine fehlende Schicht
+		// meldet deshalb immer eine Benachrichtigung (Kritik Abschluss S18 K-1).
+		if an.melde != nil {
+			an.melde = func(text string) { zeigeMeldung(text) }
+		}
 	}
 	return an
 }

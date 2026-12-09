@@ -4,6 +4,7 @@ package ui
 
 import (
 	"image"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -69,5 +70,38 @@ func TestLangeSeiteGrau(t *testing.T) {
 	l.e.fuehreAus(layout.Context{}, aktNeueLangeSeite, true)
 	if len(neueAufnahmeGesehen) != 1 {
 		t.Fatalf("kwin: nicht gestartet: %v", neueAufnahmeGesehen)
+	}
+}
+
+// Kritik Abschluss S18 K-2: Die Tafel bietet nur an, was diese Fassung kann (auto, kwin). Ein anderer Wert aus der
+// Datei bleibt sichtbar und wählbar, mit dem Zusatz „not supported yet“.
+func TestTafelAufnahmeschicht(t *testing.T) {
+	z := -1
+	for i, zeile := range tafelZeilen {
+		if zeile.abschnitt == "capture" && zeile.schluessel == "backend" {
+			z = i
+		}
+	}
+	if z < 0 {
+		t.Fatal("keine Zeile capture.backend")
+	}
+	var tf tafel
+	tf.wert.Schicht = "auto"
+	werte := func() []string {
+		var r []string
+		for _, o := range tf.optionen(z) {
+			r = append(r, o.wert)
+		}
+		return r
+	}
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin"}) {
+		t.Errorf("Optionen %v, erwartet [auto kwin]", w)
+	}
+	tf.wert.Schicht = "portal"
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
+		t.Errorf("mit portal aus der Datei: %v", w)
+	}
+	if txt := tf.optionText(z); !strings.Contains(txt, "not supported yet") {
+		t.Errorf("Text %q", txt)
 	}
 }

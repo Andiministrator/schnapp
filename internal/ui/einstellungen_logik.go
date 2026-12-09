@@ -354,8 +354,16 @@ func (t *tafel) optionen(z int) []tafelOption {
 		}
 		return o
 	case "backend":
-		return []tafelOption{{"auto", i18n.TK("capture backend", "Automatic")}, {"kwin", "KWin"},
-			{"wlroots", i18n.T("wlroots protocols")}, {"portal", i18n.T("Desktop portal")}}
+		// Angeboten wird nur, was diese Fassung kann (Kritik Abschluss S18 K-2). Ein anderer Wert aus der Datei bleibt
+		// sichtbar und wählbar, damit die Tafel ihn nicht stillschweigend ändert.
+		o := []tafelOption{{"auto", i18n.TK("capture backend", "Automatic")}, {"kwin", "KWin"}}
+		switch t.wert.Schicht {
+		case "wlroots":
+			o = append(o, tafelOption{"wlroots", i18n.T("wlroots protocols (not supported yet)")})
+		case "portal":
+			o = append(o, tafelOption{"portal", i18n.T("Desktop portal (not supported yet)")})
+		}
+		return o
 	case "scroll-input":
 		return []tafelOption{{string(settings.RollenPortal), i18n.T("Schnapp scrolls")},
 			{string(settings.RollenManuell), i18n.T("I scroll myself")}}
@@ -761,7 +769,7 @@ func zeileErklaerung(z int) string {
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
 	case "capture.backend":
-		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture.")
+		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture.")
 	case "capture.scroll-input":
 		return i18n.T("Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing.")
 	case "capture.sound":

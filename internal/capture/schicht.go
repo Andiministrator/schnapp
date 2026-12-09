@@ -63,8 +63,9 @@ var (
 
 // schichtFehler trägt die betroffene Schicht in die Meldung.
 type schichtFehler struct {
-	sentinel error
-	schicht  Schicht
+	sentinel  error
+	schicht   Schicht
+	erzwungen bool // [capture] backend nennt die Schicht: die Meldung nennt die Einstellung
 }
 
 func (f *schichtFehler) Error() string {
@@ -72,6 +73,9 @@ func (f *schichtFehler) Error() string {
 	case ErrSchichtFehlt:
 		return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."), string(f.schicht))
 	case ErrSchichtNichtGebaut:
+		if f.erzwungen {
+			return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."), string(f.schicht))
+		}
 		return fmt.Sprintf(i18n.T("This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."), string(f.schicht))
 	default:
 		return i18n.T("No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal).")
@@ -124,10 +128,12 @@ func erkenne(ctx context.Context, wahl Schicht, p pruefer) (Erkannt, error) {
 	}
 	ergebnis := func(s Schicht, erzwungen bool) (Erkannt, error) {
 		k := faehigkeitenJe[s]
-		k.Ebenen = gl[globalLayerShell]
+		// Unlesbare Registry heißt „unbekannt“, nicht „kein layer-shell“: dann nichts sperren, was bis v0.11.0 lief
+		// (Kritik Abschluss S18 K-3 b). Fehlt layer-shell wirklich, scheitert das Overlay selbst mit Meldung.
+		k.Ebenen = gl == nil || gl[globalLayerShell]
 		e := Erkannt{Schicht: s, Erzwungen: erzwungen, Kann: k}
 		if s != SchichtKWin {
-			return e, &schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: s}
+			return e, &schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: s, erzwungen: erzwungen}
 		}
 		return e, nil
 	}
@@ -170,10 +176,12 @@ func (e Erkannt) OhneFenster() string {
 type echterPruefer struct{}
 
 func (echterPruefer) kwin(ctx context.Context) bool {
-	t, err := verbindeTransport()
+	// Auch der Verbindungsaufbau (Auth, Hello) steht unter der Frist (Kritik Abschluss S18 K-4).
+	c, err := dbus.ConnectSessionBus(dbus.WithContext(ctx))
 	if err != nil {
 		return false
 	}
+	t := &dbusTransport{conn: c}
 	defer t.Close()
 	for _, s := range []schnittstelle{schnittstelle3, schnittstelle2} {
 		if _, err := t.version(ctx, s); err == nil {
@@ -184,7 +192,7 @@ func (echterPruefer) kwin(ctx context.Context) bool {
 }
 
 func (echterPruefer) portal(ctx context.Context) bool {
-	c, err := dbus.ConnectSessionBus()
+	c, err := dbus.ConnectSessionBus(dbus.WithContext(ctx))
 	if err != nil {
 		return false
 	}

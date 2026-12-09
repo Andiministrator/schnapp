@@ -124,8 +124,8 @@ type Einstellungen struct {
 	Klang bool
 	// Rollen ist [capture] scroll-input: portal (Voreinstellung) oder manual (ADR-0073 Punkt 3).
 	Rollen Rollweise
-	// Schicht ist [capture] backend: auto (Voreinstellung), kwin, wlroots oder portal (ADR-0078 Punkt 3). Nur in der
-	// Datei, nicht in der Einstellungstafel; ein unbekannter Wert gilt als auto.
+	// Schicht ist [capture] backend: auto (Voreinstellung), kwin, wlroots oder portal (ADR-0078 Punkt 3). Die Tafel
+	// bietet nur auto und kwin an, solange es keine andere Schicht gibt; ein unbekannter Wert gilt als auto.
 	Schicht    string
 	Bibliothek library.Einstellung // [library] cleanup, cleanup-days
 	// Leiste ist [library] bar: die Leiste der letzten Aufnahmen unter dem Bild (ADR-0036 Punkt 2, ADR-0018 Nachtrag 6),

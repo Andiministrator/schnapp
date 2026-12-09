@@ -775,6 +775,10 @@ msgid "The capture backend %q set in settings.ini ([capture] backend) is not ava
 msgstr ""
 
 #: internal/capture/schicht.go
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."
+msgstr ""
+
+#: internal/capture/schicht.go
 msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."
 msgstr ""
 
@@ -2388,11 +2392,11 @@ msgid "Automatic"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "wlroots protocols"
+msgid "wlroots protocols (not supported yet)"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Desktop portal"
+msgid "Desktop portal (not supported yet)"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2603,7 +2607,7 @@ msgid "--cursor and --no-cursor override it for one capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

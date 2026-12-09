@@ -143,7 +143,7 @@
 
       # Entwicklungsumgebung (ADR-0070 Nachtrag 1): Go, cgo-Bibliotheken und alle Werkzeuge, die die Tests der CI und
       # scripts/probe.sh brauchen, für Rechner ohne -dev-Pakete (NixOS). Nicht Teil des Pakets.
-      #   nix develop   # dann: export GOFLAGS=-tags=novulkan,nox11; go test ./...
+      #   nix develop   # dann: go test ./...  (GOFLAGS mit den Gio-Tags ist gesetzt)
       devShells.${system}.default = pkgs.mkShell {
         # go, pkg-config, wayland, libGL, libxkbcommon wie beim Paket
         inputsFrom = [ schnapp ];
@@ -164,6 +164,8 @@
         # Rendern in Software wie in der CI (llvmpipe): Ohne Zugriff auf die GPU (Sandbox) wählt Mesa sonst einen Weg,
         # unter dem TestEditorZeichnetRand scheitert (Probe auf einem NixOS-Rechner, 09.12.2026).
         LIBGL_ALWAYS_SOFTWARE = "1";
+        # Gio braucht diese Tags (CLAUDE.md); für Probe-Läufe „,probe“ anhängen.
+        GOFLAGS = "-tags=novulkan,nox11";
       };
 
       formatter.${system} = pkgs.nixfmt;

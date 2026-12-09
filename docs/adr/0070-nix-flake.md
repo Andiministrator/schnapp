@@ -68,7 +68,9 @@ Anlass: Schnapp soll auf einem Rechner mit NixOS weiterentwickelt werden (Andi 0
    `wayland`, `libGL` und `libxkbcommon` genau wie beim Paket. Dazu die Werkzeuge der CI und von `scripts/probe.sh`:
    tesseract mit deu und eng (dasselbe wie im Paket), `librsvg` (rsvg-convert), `libwebp` (dwebp), `poppler-utils`
    (pdftoppm), `qpdf`, `govulncheck`, `dbus`, `kdePackages.kwin` (`kwin_wayland --virtual`), `wl-clipboard`, `jq`,
-   `dejavu_fonts` und `git`.
+   `dejavu_fonts` und `git`. Gesetzt sind `GOFLAGS=-tags=novulkan,nox11` und `LIBGL_ALWAYS_SOFTWARE=1`. Nicht enthalten
+   sind, was nur einzelne CI-Jobs brauchen: Open Sans 3.003 SemiBold für `TestSVGWieEingecheckt` (die CI lädt sie
+   per Prüfsumme), ImageMagick für `brand/werkzeug` und qemu-user für den Job `webp-fremd`.
 2. **Nicht im Paket:** Die Umgebung ändert weder `packages` noch `apps`. Wer Schnapp nur benutzt, lädt nichts davon.
 3. **Prüfung:** `nix flake check` baut die Umgebung mit, der Job `nix` lädt damit auch KWin und seine Abhängigkeiten.
    Ob in der Umgebung `go test ./...` und `scripts/probe.sh` so laufen wie auf dem bisherigen Rechner, zeigt erst die

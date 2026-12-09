@@ -3,11 +3,15 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/settings"
@@ -107,5 +111,78 @@ func TestPlaneSchicht(t *testing.T) {
 	e.Schicht = "portal"
 	if s := plane(Aufruf{Modus: ModusBereich}, e).Schicht; s != capture.SchichtPortal {
 		t.Errorf("Schicht %q", s)
+	}
+}
+
+// Kritik Abschluss S18 K-1: Ohne Terminal (auch /dev/null) kommt die Benachrichtigung, mit Terminal nicht.
+func TestMeldeOhneTerminal(t *testing.T) {
+	altT, altZ := istTerminal, zeigeMeldung
+	t.Cleanup(func() { istTerminal, zeigeMeldung = altT, altZ })
+	var gezeigt []string
+	zeigeMeldung = func(s string) { gezeigt = append(gezeigt, s) }
+	istTerminal = func(int) bool { return true }
+	meldeOhneTerminal("a")
+	istTerminal = func(int) bool { return false }
+	meldeOhneTerminal("b")
+	if len(gezeigt) != 1 || gezeigt[0] != "b" {
+		t.Errorf("gezeigt %q, erwartet [b]", gezeigt)
+	}
+	// /dev/null ist ein Zeichengerät, aber kein Terminal.
+	f, err := os.OpenFile(os.DevNull, os.O_WRONLY, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if altT(int(f.Fd())) {
+		t.Error("/dev/null gilt als Terminal")
+	}
+}
+
+// Aus dem Editor gestartet (Strg+N), meldet eine fehlende Schicht immer eine Benachrichtigung (K-1).
+func TestMitPauseMeldetImmer(t *testing.T) {
+	alt := zeigeMeldung
+	t.Cleanup(func() { zeigeMeldung = alt })
+	var gezeigt []string
+	zeigeMeldung = func(s string) { gezeigt = append(gezeigt, s) }
+	an := mitPause(anschluesse{melde: func(string) { t.Error("alte Meldung gerufen") }}, true, func(time.Duration) {})
+	an.melde("x")
+	if len(gezeigt) != 1 {
+		t.Errorf("gezeigt %q", gezeigt)
+	}
+	if an := mitPause(anschluesse{}, true, func(time.Duration) {}); an.melde != nil {
+		t.Error("ohne Melder (Tests) bleibt melde nil")
+	}
+}
+
+// Agenten-Aufrufe (--json, --output) lesen ihr Ergebnis selbst: keine Benachrichtigung (K-1).
+func TestSchichtAgentenOhneBenachrichtigung(t *testing.T) {
+	for _, a := range []Auftrag{{Modus: ModusBereich, JSON: true}, {Modus: ModusBereich, Ausgabe: filepath.Join(t.TempDir(), "x.png")}} {
+		l := neuerLauf(t)
+		_, gemeldet := l.mitErkennung(capture.Erkannt{}, errors.New("No supported way"))
+		if code, _, _ := l.fuehre(a); code != exitFehler || len(*gemeldet) != 0 {
+			t.Errorf("%+v: Exit %d, Benachrichtigungen %q", a, code, *gemeldet)
+		}
+	}
+}
+
+// Kritik Abschluss S18 K-3 a: Scheitert die Erkennung vor dem Editor, übernimmt der Editor nichts (keine falsche
+// Begründung am grauen Eintrag); gelingt sie, übernimmt er das Ergebnis.
+func TestSchichtFuerEditor(t *testing.T) {
+	alt := uebergebeSchicht
+	t.Cleanup(func() { uebergebeSchicht = alt })
+	var uebergeben []capture.Erkannt
+	uebergebeSchicht = func(e capture.Erkannt) { uebergeben = append(uebergeben, e) }
+	var fehler bytes.Buffer
+	an := anschluesse{erkenne: func(capture.Schicht) (capture.Erkannt, error) {
+		return capture.Erkannt{Schicht: capture.SchichtWlroots, Erzwungen: true}, errors.New("fehlt")
+	}}
+	an.schichtFuerEditor(Auftrag{}, &fehler)
+	if len(uebergeben) != 0 {
+		t.Fatalf("bei Fehler übergeben: %+v", uebergeben)
+	}
+	an.erkenne = func(capture.Schicht) (capture.Erkannt, error) { return kwinMitEbenen, nil }
+	an.schichtFuerEditor(Auftrag{}, &fehler)
+	if len(uebergeben) != 1 || uebergeben[0] != kwinMitEbenen {
+		t.Errorf("übergeben %+v", uebergeben)
 	}
 }

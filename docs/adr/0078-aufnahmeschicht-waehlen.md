@@ -34,7 +34,10 @@ Dinge, bevor die erste davon gebaut wird:
    Ein unbekannter Wert gilt als `auto` (wie bei den übrigen Aufzählungen, ADR-0018). Eine erzwungene Schicht, die
    nicht da ist, ist ein Fehler mit Meldung, kein stiller Rückfall: Wer erzwingt, will wissen, dass es nicht geht.
    Die Einstellung hat wie jeder Schlüssel eine Zeile in der Einstellungstafel (ADR-0034 Punkt 2), als letzte Zeile
-   im Reiter Capture („Capture backend“: Automatic, KWin, wlroots protocols, Desktop portal), und steht in
+   im Reiter Capture („Capture backend“). Angeboten werden nur die Werte, die die Fassung kann: bis #460/#461
+   „Automatic“ und „KWin“. Steht in der Datei `wlroots` oder `portal`, zeigt die Tafel ihn mit „(not supported yet)“,
+   damit sie ihn nicht stillschweigend ändert (Kritik Abschluss S18 K-2). Eine erzwungene, nicht gebaute Schicht meldet
+   die Einstellung und den Ausweg („Set it to auto or kwin“). Die Einstellung steht auch in
    `docs/settings.md`. Im Archiv der Einstellungen (ADR-0064) gilt sie als unbedenklich: Sie wählt nur den Weg zum
    Bild und gibt nichts frei.
 4. **Keine Schicht da:** Meldung „No supported way to take screenshots on this desktop (KWin, wlroots protocols or
@@ -47,15 +50,15 @@ Dinge, bevor die erste davon gebaut wird:
    |---|---|---|---|
    | `Still`: Aufnahme ohne Dialog, Blitz oder Ton des Desktops, auch im Takt (Scroll-Aufnahme) | ja | ja | nein |
    | `Fenster`: Fenster per Klick wählen | ja | nein (offen in #461) | nein (offen in #460) |
-   | `Alle`: alle Monitore als ein Bild | ab ScreenShot2 v3 | ja (zusammensetzen) | ja |
+   | `Alle`: alle Monitore als ein Bild | ja (bei ScreenShot2 vor v3 Fehler beim Aufruf) | ja (zusammensetzen) | ja |
    | `Mauszeiger` wählbar | ja | ja | nein |
-   | `Farbe`: Farbwähler des Compositors (ADR-0054) | wenn der Effekt läuft | nein | ja (`PickColor`) |
+   | `Farbe`: Farbwähler des Compositors (ADR-0054) | ja (ohne Effekt Fehler beim Aufruf) | nein | ja (`PickColor`) |
 
    Dazu eine Fähigkeit des Compositors, nicht der Aufnahmeschicht: **`Ebenen`**, ob die Registry `zwlr_layer_shell_v1`
    meldet (Overlay, Countdown und Plakette über allen Fenstern). Sie wird getrennt erkannt, weil sie bei jeder
    Aufnahmeschicht fehlen kann (GNOME hat kein layer-shell).
-6. **Was die Schicht nicht trägt, ist grau mit Erklärung** (Menü und Werkzeugleiste des Editors, wie
-   `neueAufnahmeGrau`). Auf der Kommandozeile endet der Aufruf vor der Aufnahme mit einer Meldung, die die fehlende
+6. **Was die Schicht nicht trägt, ist grau mit Erklärung** (Menü des Editors, wie `neueAufnahmeGrau`; das
+   Tastenkürzel wirkt dann nicht). Auf der Kommandozeile endet der Aufruf vor der Aufnahme mit einer Meldung, die die fehlende
    Fähigkeit nennt, und Exit 1. Desktop-Aktionen in `schnapp.desktop` lassen sich nicht je Desktop ein- und
    ausblenden; sie rufen die Kommandozeile auf und enden mit derselben Meldung. Weil ein Aufruf aus dem Menü kein
    Terminal hat, zeigt Schnapp diese Meldung zusätzlich als Benachrichtigung, wenn stderr kein Terminal ist. Das ist
@@ -65,8 +68,14 @@ Dinge, bevor die erste davon gebaut wird:
    der Frist nicht antwortet, gilt als „nicht da“, und die nächste Schicht wird geprüft. Der Editor erkennt beim
    Öffnen des Menüs nicht neu; er übernimmt das Ergebnis der Aufnahme, die ihn geöffnet hat, oder erkennt einmal beim
    Start, wenn er ohne Aufnahme geöffnet wurde.
-8. **Diagnose:** Mit `SCHNAPP_DEBUG=1` schreibt Schnapp eine Zeile `[capture] backend=… (auto|forced)` und die
-   erkannten Fähigkeiten.
+8. **Diagnose:** Mit `SCHNAPP_DEBUG=1` schreibt Schnapp eine Zeile `[capture] backend=<schicht> erzwungen=<ja/nein>`
+   mit den erkannten Fähigkeiten und dem Fehler der Erkennung.
+9. **Unbekannt ist nicht nein** (Kritik Abschluss S18 K-3): Ist die Wayland-Registry nicht lesbar, gilt `Ebenen` als
+   vorhanden; gesperrt wird nur, was sicher fehlt. Scheitert die Erkennung vor einem Editor ohne Aufnahme, übernimmt
+   der Editor nichts; die neue Aufnahme meldet den Grund selbst.
+10. **Ausnahme `schnapp mcp`** (Kritik Abschluss S18 D-1): Der Agenten-Server nimmt bis #460/#461 weiter direkt über
+    KWin auf und wertet `[capture] backend` nicht aus. Ihn an die Erkennung zu hängen, gehört zum Bau der ersten
+    weiteren Schicht (F-1654).
 
 ## Folgen
 - Bis #460/#461 ändert sich für Nutzer unter KDE nichts. Unter anderen Desktops kommt statt „no screenshot interface“
@@ -80,5 +89,6 @@ Dinge, bevor die erste davon gebaut wird:
   Terminal, Ausgrauen der Scroll-Aufnahme (Editor und Kommandozeile) und Ablehnen von `--window` ohne Fensterwahl.
   Noch nicht nach der Fähigkeit ausgegraut sind der Farbwähler im Editor und der Schalter „Include mouse pointer“:
   Unter KWin, der einzigen gebauten Schicht, sind beide immer da. Das ziehen #460 und #461 mit ihrer Schicht nach.
-- Probe im virtuellen KWin (09.12.2026): erkannt `kwin` mit `Ebenen`, Aufnahme wie bisher; `backend = portal` und
-  `backend = wlroots` enden dort mit „gibt es auf diesem Desktop nicht“ und Exit 1.
+- Probe im virtuellen KWin (09.12.2026, Skript nicht versioniert; versioniert ist nur das Drehbuch der Tafelzeile
+  `scripts/drehbuecher/aufnahmeschicht-462.txt`): erkannt `kwin` mit `Ebenen`, Aufnahme wie bisher; `backend =
+  portal` und `backend = wlroots` enden dort mit „gibt es auf diesem Desktop nicht“ und Exit 1.
