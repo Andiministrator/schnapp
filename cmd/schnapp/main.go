@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
@@ -199,6 +200,8 @@ type Auftrag struct {
 	Klang bool
 	// SelbstRollen: Scroll-Aufnahme, bei der der Nutzer selbst rollt ([capture] scroll-input = manual, ADR-0073 Punkt 3).
 	SelbstRollen bool
+	// Schicht: [capture] backend, die gewünschte Aufnahmeschicht (ADR-0078 Punkt 3).
+	Schicht capture.Schicht
 	// Eigenschaften: Vorgaben für Autor und Copyright einer neuen Aufnahme aus [general] author/copyright (ADR-0077
 	// Punkt 3); eine geöffnete Datei behält ihre eigenen.
 	Eigenschaften document.Eigenschaften
@@ -215,7 +218,7 @@ type Bildschirmziel struct {
 func plane(a Aufruf, e settings.Einstellungen) Auftrag {
 	t := Auftrag{Modus: a.Modus, Aufraeumen: e.Bibliothek,
 		Editor: a.Modus.Aufnahme() && e.Editor && !a.OhneEditor && a.Ausgabe == "",
-		Datei:  a.Datei, OhneGrenze: a.OhneGrenze, Ausgabe: a.Ausgabe, JSON: a.JSON, Kante: e.Kante,
+		Datei:  a.Datei, OhneGrenze: a.OhneGrenze, Ausgabe: a.Ausgabe, JSON: a.JSON, Kante: e.Kante, Schicht: capture.Schicht(e.Schicht),
 		Eigenschaften: document.Eigenschaften{Autor: e.Autor, Copyright: e.Copyright}}
 	if a.Modus.Aufnahme() {
 		t.Verzoegerung = e.Verzoegerung

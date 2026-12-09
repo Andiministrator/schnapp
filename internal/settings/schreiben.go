@@ -81,6 +81,12 @@ func Werte(e Einstellungen) []Aenderung {
 	r = append(r, Aenderung{"capture", "scroll-input", string(rollen)})
 	// [general] author und copyright am Ende: Die Stellen der übrigen Zeilen bleiben (ADR-0077 Punkt 3).
 	r = append(r, Aenderung{"general", "author", e.Autor}, Aenderung{"general", "copyright", e.Copyright})
+	// [capture] backend am Ende (ADR-0078 Punkt 3): Die Stellen der übrigen Zeilen bleiben.
+	schicht := e.Schicht
+	if schicht == "" {
+		schicht = "auto"
+	}
+	r = append(r, Aenderung{"capture", "backend", schicht})
 	return r
 }
 

@@ -406,7 +406,11 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		sek := neueAufnahmeStufen[a-aktNeueAufnahme3]
 		return func(layout.Context) { e.neueAufnahme(neueAufnahmeArgumente(sek)) }
 	case aktNeueLangeSeite:
-		return func(layout.Context) { e.neueAufnahme(neueLangeSeiteArgumente()) }
+		return func(layout.Context) {
+			if langeSeiteGrau() == "" { // auch über Strg+Umschalt+N (ADR-0073 Nachtrag 12)
+				e.neueAufnahme(neueLangeSeiteArgumente())
+			}
+		}
 	case aktMauszeiger:
 		return func(layout.Context) { e.schalteMauszeiger() }
 	case aktWerkzeugnamen:

@@ -64,7 +64,8 @@ the format is specified in [`docs/format.md`](docs/format.md).
 
 ## Requirements
 
-- Linux with **KDE Plasma 6** on Wayland (KWin captures the screen). Other desktops are planned.
+- Linux with **KDE Plasma 6** on Wayland (KWin captures the screen). Other desktops are planned; there Schnapp says
+  which way of capturing it found and that it does not support it yet (`[capture] backend` in [`docs/settings.md`](docs/settings.md)).
 - To build: Go 1.27 or newer, a C compiler and the development files of `libwayland`, `libegl` and `libxkbcommon`
   (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Optional: `tesseract` with the language data you need for *Copy text from image*; without it Schnapp uses its own

@@ -1,0 +1,30 @@
+# Sichtprobe ADR-0078 Punkt 3 (Karte #462): Zeile „Capture backend“ als letzte im Reiter Capture der Einstellungstafel.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/aufnahmeschicht-462.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Erwartet:
+#  01 Reiter „Capture“: acht Zeilen, die letzte „Capture backend“ = „Automatic“ mit grauer Erklärung (KWin first, then
+#     the wlroots protocols, then the desktop portal). Passt sie nicht, rollt die Tafel (F-709).
+#  02 Fokus nach sieben Tab auf „Capture backend“, Leertaste: Liste mit Automatic, KWin, wlroots protocols, Desktop
+#     portal; „Automatic“ markiert.
+#  03 Esc schließt die Liste, Esc die Tafel; nichts gespeichert.
+warte 1500
+taste Strg+,
+warte 500
+taste Strg+Bildab
+warte 300
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+taste Tab
+warte 300
+foto 01-zeile
+taste Leertaste
+warte 300
+foto 02-liste
+taste Esc
+warte 200
+taste Esc
+warte 300
+foto 03-zu

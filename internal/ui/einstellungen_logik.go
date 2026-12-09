@@ -88,6 +88,8 @@ var tafelZeilen = [...]tafelZeile{
 	// Vorgaben für neue Aufnahmen (ADR-0077 Punkt 3): am Ende, im Reiter General.
 	{reiterAllgemein, "general", "author", artText},
 	{reiterAllgemein, "general", "copyright", artText},
+	// Aufnahmeschicht (ADR-0078 Punkt 3): am Ende, im Reiter Capture.
+	{reiterAufnahme, "capture", "backend", artAuswahl},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -351,6 +353,9 @@ func (t *tafel) optionen(z int) []tafelOption {
 			o = append(o, tafelOption{k.Name(), kantenName(k)})
 		}
 		return o
+	case "backend":
+		return []tafelOption{{"auto", i18n.TK("capture backend", "Automatic")}, {"kwin", "KWin"},
+			{"wlroots", i18n.T("wlroots protocols")}, {"portal", i18n.T("Desktop portal")}}
 	case "scroll-input":
 		return []tafelOption{{string(settings.RollenPortal), i18n.T("Schnapp scrolls")},
 			{string(settings.RollenManuell), i18n.T("I scroll myself")}}
@@ -400,6 +405,8 @@ func (t *tafel) waehle(z, i int) {
 		}
 	case "scroll-input":
 		t.wert.Rollen = settings.Rollweise(w)
+	case "backend":
+		t.wert.Schicht = w
 	}
 }
 
@@ -690,6 +697,8 @@ func zeileTitel(z int) string {
 		return i18n.T("Mouse pointer")
 	case "capture.scroll-input":
 		return i18n.T("Scrolling capture")
+	case "capture.backend":
+		return i18n.T("Capture backend")
 	case "capture.sound":
 		return i18n.T("Shutter sound")
 	case "library.bar":
@@ -751,6 +760,8 @@ func zeileErklaerung(z int) string {
 		return i18n.T("Applies to new captures and opened images; a working file keeps its edge.")
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
+	case "capture.backend":
+		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture.")
 	case "capture.scroll-input":
 		return i18n.T("Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing.")
 	case "capture.sound":

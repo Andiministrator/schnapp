@@ -351,3 +351,23 @@ versioniert); die Varianten sind oben so beschrieben, dass sie sich nachbauen la
    09.12.2026, bewusst gleich). Schon ignorierte Signale (nohup) bleiben ignoriert. Nach dem Lauf, beim Ablegen, wirkt ein Signal
    wie sonst. Tests `TestScrollPortalHaengt`, `TestScrollSignalBeendet`, `TestScrollKontextSignal`,
    `TestScrollKontextIgnoriert`.
+
+## Nachtrag 12 (09.12.2026, Karte #531, F-1638): Scroll-Aufnahme je Desktop
+
+Grundlage ist ADR-0078 (Aufnahmeschicht wählen, Fähigkeiten je Schicht).
+
+1. **Die Scroll-Aufnahme braucht zwei Fähigkeiten:** `Still` (die Aufnahmeschicht nimmt im Takt ohne Dialog, Blitz
+   oder Ton auf) und `Ebenen` (der Compositor bietet layer-shell für Overlay und Plakette). Fehlt eine, wird die
+   Scroll-Aufnahme nicht angeboten. Getragen heißt nach ADR-0078 Punkt 5 heute: KWin ja; wlroots- und
+   Smithay-Compositoren mit layer-shell ja, sobald #461 die Schicht baut; GNOME über das Portal nein (jede
+   Einzelaufnahme fragte oder blitzte, eine Plakette zum Beenden fehlte).
+2. **Ausgrauen statt Scheitern:** Im Editor ist „Scrolling capture“ (Menü Datei, Strg+Umschalt+N) grau, mit der
+   Erklärung, welche Fähigkeit fehlt. `--scroll` endet vor der Bereichswahl mit dieser Meldung und Exit 1; ohne
+   Terminal zusätzlich als Benachrichtigung (ADR-0078 Punkt 6). Die Desktop-Aktion „Scrolling Capture“ bleibt in
+   `schnapp.desktop`, weil sie sich nicht je Desktop ausblenden lässt; sie endet mit derselben Meldung.
+3. **Rollen je Desktop:** Schnapp rollt weiter nur über das Portal RemoteDesktop (Punkt 2). Wo das Portal fehlt
+   (etwa xdg-desktop-portal-wlr, das RemoteDesktop nicht anbietet), gilt der Rückfall aus Nachtrag 6: Der Nutzer
+   rollt selbst. Das ist kein Grund zum Ausgrauen.
+4. **Die stille Plakette bleibt** (`stilleAnzeige`): Sie fängt den Fall, dass layer-shell gemeldet wird, die Plakette
+   aber zur Laufzeit nicht aufgeht. Sie ist kein Weg für Compositoren ohne layer-shell.
+5. **Tests:** `TestScrollOhneStill`, `TestScrollOhneEbenen` (Kommandozeile), `TestLangeSeiteGrau` (Menü).

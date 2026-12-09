@@ -1,0 +1,160 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+)
+
+// prueferAttrappe meldet feste Antworten; zaehlt die Aufrufe.
+type prueferAttrappe struct {
+	k, p       bool
+	gl         map[string]bool
+	kwinFrist  bool // kwin wartet auf das Ende der Frist und meldet dann nein
+	kwinRufe   int
+	portalRufe int
+}
+
+func (a *prueferAttrappe) kwin(ctx context.Context) bool {
+	a.kwinRufe++
+	if a.kwinFrist {
+		<-ctx.Done()
+		return false
+	}
+	return a.k
+}
+
+func (a *prueferAttrappe) portal(context.Context) bool { a.portalRufe++; return a.p }
+func (a *prueferAttrappe) globale() map[string]bool    { return a.gl }
+
+func TestErkenneReihenfolge(t *testing.T) {
+	alles := map[string]bool{globalExtKopie: true, globalLayerShell: true}
+	faelle := []struct {
+		name    string
+		a       prueferAttrappe
+		wahl    Schicht
+		schicht Schicht
+		fehler  error
+		ebenen  bool
+	}{
+		{"kwin vor allem", prueferAttrappe{k: true, p: true, gl: alles}, SchichtAuto, SchichtKWin, nil, true},
+		{"wlroots vor portal", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true},
+		{"wlr-screencopy reicht", prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, false},
+		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, ErrSchichtNichtGebaut, false},
+		{"nichts", prueferAttrappe{}, SchichtAuto, "", ErrKeineSchicht, false},
+		{"unbekannt gilt als auto", prueferAttrappe{k: true}, "xyz", SchichtKWin, nil, false},
+		{"leer gilt als auto", prueferAttrappe{k: true}, "", SchichtKWin, nil, false},
+		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, ErrSchichtNichtGebaut, false},
+		{"kwin erzwungen, fehlt", prueferAttrappe{p: true}, SchichtKWin, SchichtKWin, ErrSchichtFehlt, false},
+		{"wlroots erzwungen, fehlt", prueferAttrappe{k: true}, SchichtWlroots, SchichtWlroots, ErrSchichtFehlt, false},
+	}
+	for _, f := range faelle {
+		t.Run(f.name, func(t *testing.T) {
+			e, err := erkenne(context.Background(), f.wahl, &f.a)
+			if f.fehler == nil && err != nil || f.fehler != nil && !errors.Is(err, f.fehler) {
+				t.Fatalf("Fehler %v, erwartet %v", err, f.fehler)
+			}
+			if e.Schicht != f.schicht {
+				t.Errorf("Schicht %q, erwartet %q", e.Schicht, f.schicht)
+			}
+			erzwungen := f.wahl == SchichtKWin || f.wahl == SchichtWlroots || f.wahl == SchichtPortal
+			if e.Schicht != "" && e.Erzwungen != erzwungen {
+				t.Errorf("Erzwungen %v, erwartet %v", e.Erzwungen, erzwungen)
+			}
+			if e.Kann.Ebenen != f.ebenen {
+				t.Errorf("Ebenen %v, erwartet %v", e.Kann.Ebenen, f.ebenen)
+			}
+		})
+	}
+}
+
+// Die Fähigkeiten folgen der Tabelle in ADR-0078 Punkt 5; die Scroll-Aufnahme hängt an Still (ADR-0073 Nachtrag 12).
+func TestErkenneFaehigkeiten(t *testing.T) {
+	e, err := erkenne(context.Background(), SchichtAuto, &prueferAttrappe{k: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := (Faehigkeiten{Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true}); e.Kann != want {
+		t.Errorf("kwin: %+v, erwartet %+v", e.Kann, want)
+	}
+	e, _ = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{p: true})
+	if e.Kann.Still || e.Kann.Fenster || e.Kann.Mauszeiger {
+		t.Errorf("portal: %+v — weder still noch Fenster noch Mauszeiger", e.Kann)
+	}
+	e, _ = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}})
+	if !e.Kann.Still || e.Kann.Fenster {
+		t.Errorf("wlroots: %+v — still, ohne Fensterwahl", e.Kann)
+	}
+}
+
+// Eine Prüfung, die nicht antwortet, gilt nach der Frist als „nicht da“; die nächste Schicht wird geprüft.
+func TestErkenneFrist(t *testing.T) {
+	alt := erkennFrist
+	erkennFrist = 50 * time.Millisecond
+	t.Cleanup(func() { erkennFrist = alt })
+	a := &prueferAttrappe{kwinFrist: true, p: true}
+	start := time.Now()
+	e, err := erkenne(context.Background(), SchichtAuto, a)
+	if d := time.Since(start); d < erkennFrist || d > erkennFrist+time.Second {
+		t.Errorf("Dauer %v, erwartet etwa %v", d, erkennFrist)
+	}
+	if e.Schicht != SchichtPortal || !errors.Is(err, ErrSchichtNichtGebaut) {
+		t.Errorf("Schicht %q, Fehler %v — erwartet portal", e.Schicht, err)
+	}
+}
+
+// Die automatische Wahl prüft nur so weit wie nötig: Mit KWin wird das Portal nicht gefragt.
+func TestErkenneNurBisZumTreffer(t *testing.T) {
+	a := &prueferAttrappe{k: true, p: true}
+	if _, err := erkenne(context.Background(), SchichtAuto, a); err != nil {
+		t.Fatal(err)
+	}
+	if a.portalRufe != 0 {
+		t.Errorf("Portal %d-mal gefragt, erwartet 0", a.portalRufe)
+	}
+}
+
+func TestSchichtMeldungen(t *testing.T) {
+	faelle := []struct {
+		err     error
+		enthält string
+	}{
+		{&schichtFehler{sentinel: ErrKeineSchicht}, "No supported way"},
+		{&schichtFehler{sentinel: ErrSchichtFehlt, schicht: SchichtWlroots}, `"wlroots"`},
+		{&schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: SchichtPortal}, `"portal"`},
+	}
+	for _, f := range faelle {
+		if !strings.Contains(f.err.Error(), f.enthält) {
+			t.Errorf("%q enthält nicht %q", f.err.Error(), f.enthält)
+		}
+	}
+}
+
+// ADR-0073 Nachtrag 12: Die Scroll-Aufnahme braucht Still und Ebenen; die Begründung nennt, was fehlt.
+func TestOhneScroll(t *testing.T) {
+	faelle := []struct {
+		e       Erkannt
+		enthält string
+	}{
+		{Erkannt{Schicht: SchichtKWin, Kann: Faehigkeiten{Still: true, Ebenen: true}}, ""},
+		{Erkannt{Schicht: SchichtPortal, Kann: Faehigkeiten{Ebenen: true}}, `"portal"`},
+		{Erkannt{Schicht: SchichtPortal}, `"portal"`},
+		{Erkannt{Schicht: SchichtWlroots, Kann: Faehigkeiten{Still: true}}, "layer-shell"},
+	}
+	for _, f := range faelle {
+		g := f.e.OhneScroll()
+		if f.enthält == "" && g != "" || f.enthält != "" && !strings.Contains(g, f.enthält) {
+			t.Errorf("%+v: %q, erwartet mit %q", f.e, g, f.enthält)
+		}
+	}
+	if g := (Erkannt{Schicht: SchichtKWin, Kann: Faehigkeiten{Fenster: true}}).OhneFenster(); g != "" {
+		t.Errorf("kwin: %q", g)
+	}
+	if g := (Erkannt{Schicht: SchichtWlroots}).OhneFenster(); !strings.Contains(g, `"wlroots"`) {
+		t.Errorf("wlroots: %q", g)
+	}
+}

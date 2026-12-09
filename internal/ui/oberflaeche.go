@@ -124,7 +124,7 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			{akt: aktNeueAufnahme10, text: fmt.Sprintf(i18n.T("New capture in %d s"), neueAufnahmeStufen[2]),
 				an: neueAufnahmeGrau() == "", erklaerung: neueAufnahmeGrau()},
 			// Wie die Desktop-Aktion „Scrolling Capture“ (ADR-0046 Nachtrag 5); nicht in F1 (F-705).
-			{akt: aktNeueLangeSeite, text: i18n.T("Scrolling capture"), an: neueAufnahmeGrau() == "", erklaerung: neueAufnahmeGrau(),
+			{akt: aktNeueLangeSeite, text: i18n.T("Scrolling capture"), an: langeSeiteGrau() == "", erklaerung: langeSeiteGrau(),
 				nichtInHilfe: true},
 			// Gilt für jede nächste Aufnahme, auch die per Tastenkürzel des Systems: nie grau (ADR-0043 Nachtrag 1).
 			{akt: aktMauszeiger, text: i18n.T("Include mouse pointer"), an: true, aktiv: e.mauszeiger},

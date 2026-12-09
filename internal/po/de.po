@@ -3565,3 +3565,37 @@ msgstr "Metadaten mitschreiben"
 
 msgid "Filled in for each new capture; File → Properties… changes them per image."
 msgstr "Für jede neue Aufnahme vorgegeben; Datei → Eigenschaften … ändert sie je Bild."
+
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."
+msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) gibt es auf diesem Desktop nicht."
+
+msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."
+msgstr "Dieser Desktop bietet die Aufnahmeschicht %q an, die diese Fassung von Schnapp noch nicht kann. Sie braucht KDE Plasma unter Wayland."
+
+msgid "No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal)."
+msgstr "Auf diesem Desktop gibt es keinen unterstützten Weg für Bildschirmfotos (KWin, wlroots-Protokolle oder Desktop-Portal)."
+
+msgid "Not available: the capture backend %q cannot take screenshots without asking, which a scrolling capture needs."
+msgstr "Nicht verfügbar: Die Aufnahmeschicht %q kann nicht ohne Rückfrage aufnehmen, und das braucht eine lange Seite."
+
+msgid "Not available: this desktop cannot show the badge above all windows (no layer-shell), which a scrolling capture needs."
+msgstr "Nicht verfügbar: Dieser Desktop kann die Plakette nicht über allen Fenstern zeigen (kein layer-shell), und das braucht eine lange Seite."
+
+msgid "Not available: the capture backend %q cannot pick a window."
+msgstr "Nicht verfügbar: Mit der Aufnahmeschicht %q lässt sich kein Fenster wählen."
+
+msgctxt "capture backend"
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "wlroots protocols"
+msgstr "wlroots-Protokolle"
+
+msgid "Desktop portal"
+msgstr "Desktop-Portal"
+
+msgid "Capture backend"
+msgstr "Aufnahmeschicht"
+
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture."
+msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet: zuerst KWin, dann die wlroots-Protokolle, dann das Desktop-Portal. Gilt ab der nächsten Aufnahme."

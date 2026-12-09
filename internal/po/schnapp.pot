@@ -770,6 +770,30 @@ msgstr ""
 msgid "KWin offers no screenshot interface. Schnapp needs KDE Plasma on Wayland."
 msgstr ""
 
+#: internal/capture/schicht.go
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."
+msgstr ""
+
+#: internal/capture/schicht.go
+msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."
+msgstr ""
+
+#: internal/capture/schicht.go
+msgid "No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal)."
+msgstr ""
+
+#: internal/capture/schicht.go
+msgid "Not available: the capture backend %q cannot take screenshots without asking, which a scrolling capture needs."
+msgstr ""
+
+#: internal/capture/schicht.go
+msgid "Not available: this desktop cannot show the badge above all windows (no layer-shell), which a scrolling capture needs."
+msgstr ""
+
+#: internal/capture/schicht.go
+msgid "Not available: the capture backend %q cannot pick a window."
+msgstr ""
+
 #: internal/i18n/formate_test.go
 msgctxt "status bar"
 msgid "%d × %d · %d%%"
@@ -2359,6 +2383,19 @@ msgid "All monitors"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgctxt "capture backend"
+msgid "Automatic"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "wlroots protocols"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Desktop portal"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Schnapp scrolls"
 msgstr ""
 
@@ -2466,6 +2503,10 @@ msgid "Scrolling capture"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Capture backend"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Shutter sound"
 msgstr ""
 
@@ -2559,6 +2600,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "--cursor and --no-cursor override it for one capture."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers: KWin first, then the wlroots protocols, then the desktop portal. Applies from the next capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

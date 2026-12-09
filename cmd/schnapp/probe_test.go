@@ -22,6 +22,9 @@ func echteAusfuehrungOhneAufnahme(t *testing.T) (an anschluesse, quelleGerufen, 
 	an = echteAnschluesse()
 	quelleGerufen, editorGerufen = new(int), new(int)
 	an.quelle = func() (capture.Quelle, error) { *quelleGerufen++; return nil, errors.New("Attrappe") }
+	// Die Erkennung fragte sonst den Bus und den Compositor der Umgebung (ADR-0078); sie zählt zur Aufnahmeschicht.
+	an.erkenne = func(capture.Schicht) (capture.Erkannt, error) { *quelleGerufen++; return kwinMitEbenen, nil }
+	an.melde = nil
 	an.editor = func(string, bool, document.Kante) error { *editorGerufen++; return nil }
 	an.bearbeiten = func(abgelegt) error { *editorGerufen++; return nil }
 	return an, quelleGerufen, editorGerufen
@@ -79,8 +82,8 @@ func TestProbeBuildImVirtuellenKWinLaeuft(t *testing.T) {
 	an, q, _ := echteAusfuehrungOhneAufnahme(t)
 	var aus, fehler bytes.Buffer
 	_ = an.Ausfuehren(Auftrag{Modus: ModusBereich}, &aus, &fehler)
-	if *q != 1 {
-		t.Errorf("Aufnahmeschicht %d-mal gerufen, erwartet 1", *q)
+	if *q != 2 { // Erkennung und Quelle
+		t.Errorf("Aufnahmeschicht %d-mal gerufen, erwartet 2 (Erkennung, Quelle)", *q)
 	}
 }
 

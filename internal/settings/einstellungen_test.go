@@ -81,7 +81,7 @@ func TestGueltigeDateiMitKommentaren(t *testing.T) {
 	schreibe(t, pfad, "\xef\xbb\xbf# Kommentar\r\n; noch einer\n\n  [capture]  \n   # eingerückt\n  screen   =   pointer  \nopen-editor = false\n\n"+
 		"[library]\ncleanup=false\n\tcleanup-days =\t30\r\n")
 	e, warn := Lade()
-	want := Einstellungen{Bildschirm: WahlZeiger, Editor: false, Bibliothek: library.Einstellung{An: false, Tage: 30}, Leiste: true, Klang: true, Rollen: RollenPortal, Agenten: Voreinstellungen().Agenten,
+	want := Einstellungen{Bildschirm: WahlZeiger, Editor: false, Bibliothek: library.Einstellung{An: false, Tage: 30}, Leiste: true, Klang: true, Rollen: RollenPortal, Schicht: "auto", Agenten: Voreinstellungen().Agenten,
 		Werkzeugleiste: Voreinstellungen().Werkzeugleiste}
 	if e != want || len(warn) != 0 {
 		t.Errorf("%+v, Warnungen %q; erwartet %+v ohne Warnung", e, warn, want)
@@ -179,7 +179,7 @@ func TestUnbekanntes(t *testing.T) {
 	schreibe(t, pfad, "[capture]\nscreen = all\nfarbe = rot\n[quatsch]\na = 1\nb = 2\n[library]\ncleanup-days = 7\nfrist = 3\n")
 	e, warn := Lade()
 	want := Einstellungen{Bildschirm: WahlAlle, Editor: true, Bibliothek: library.Einstellung{An: true, Tage: 7}, Leiste: true, Klang: true,
-		Rollen: RollenPortal, Agenten: Voreinstellungen().Agenten,
+		Rollen: RollenPortal, Schicht: "auto", Agenten: Voreinstellungen().Agenten,
 		Werkzeugleiste: Voreinstellungen().Werkzeugleiste}
 	if e != want {
 		t.Errorf("Werte %+v, erwartet %+v", e, want)
@@ -532,7 +532,28 @@ func TestRollweise(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Rollen, warn)
 		}
 	}
-	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-3]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright
+	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-4]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright, backend
 		t.Errorf("leerer Wert schreibt %+v, erwartet portal", w)
+	}
+}
+
+// ADR-0078 Punkt 3: [capture] backend kennt auto, kwin, wlroots und portal; anderes warnt und lässt auto. Werte schreibt
+// ihn am Ende.
+func TestAufnahmeschicht(t *testing.T) {
+	if s := Voreinstellungen().Schicht; s != "auto" {
+		t.Errorf("Voreinstellung %q, erwartet auto", s)
+	}
+	for _, f := range []struct {
+		wert, soll string
+		warnt      bool
+	}{{"auto", "auto", false}, {"kwin", "kwin", false}, {"wlroots", "wlroots", false}, {"portal", "portal", false},
+		{"KWin", "auto", true}, {"gnome", "auto", true}, {"", "auto", true}} {
+		e, warn := Parse("", "[capture]\nbackend = "+f.wert+"\n")
+		if e.Schicht != f.soll || (len(warn) > 0) != f.warnt {
+			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Schicht, warn)
+		}
+	}
+	if w := Werte(Einstellungen{}); w[len(w)-1] != (Aenderung{"capture", "backend", "auto"}) {
+		t.Errorf("leerer Wert schreibt %+v, erwartet capture.backend = auto am Ende", w[len(w)-1])
 	}
 }

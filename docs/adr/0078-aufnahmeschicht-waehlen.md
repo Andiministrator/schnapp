@@ -1,0 +1,84 @@
+# ADR-0078: Aufnahmeschicht wählen und Fähigkeiten je Schicht
+
+## Status
+Akzeptiert (Claude Opus 5.5, 09.12.2026, Karte #462; Andi 09.12.2026: „ich folge euren Empfehlungen“ zur Reihenfolge
+#462 → #531 → Tag). Ergänzt ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0018 (Einstellungen). Grundlage für
+#460 (GNOME über das Portal), #461 (wlroots- und Smithay-Compositoren) und #531 (F-1638, Scroll-Aufnahme je Desktop,
+ADR-0073 Nachtrag 12).
+
+## Kontext
+Bis v0.11.0 gibt es genau eine Aufnahmeschicht: KWin über D-Bus (ScreenShot3, sonst ScreenShot2). Fehlt KWin,
+scheitert jede Aufnahme mit „no screenshot interface“. Sprint 18 bringt weitere Schichten. Dafür braucht es drei
+Dinge, bevor die erste davon gebaut wird:
+1. eine Regel, welche Schicht gilt, wenn mehrere da sind,
+2. eine Einstellung, um eine Schicht zu erzwingen,
+3. eine Beschreibung dessen, was eine Schicht kann. Oberfläche und Kommandozeile graut aus oder lehnt ab, was die
+   gewählte Schicht nicht trägt, statt mitten im Ablauf zu scheitern (F-1638: Die Scroll-Aufnahme braucht Aufnahmen
+   im Takt ohne Dialog und eine Plakette über layer-shell).
+
+## Entscheidung
+1. **Drei Schichten:** `kwin` (D-Bus `org.kde.KWin.ScreenShot3`/`ScreenShot2`), `wlroots` (Wayland-Protokolle
+   `ext_image_copy_capture_manager_v1` oder `zwlr_screencopy_manager_v1`; gilt auch für Smithay-Compositoren wie
+   COSMIC und niri, der Name steht für den Weg, nicht für die Bibliothek), `portal`
+   (`org.freedesktop.portal.Screenshot`).
+2. **Erkennung nach Angebot, nie nach Namen.** Weder `XDG_CURRENT_DESKTOP` noch der Prozessname des Compositors
+   entscheiden. Geprüft wird in dieser Reihenfolge, die erste vorhandene gilt:
+   1. `kwin`: Die Eigenschaft `Version` von ScreenShot3 oder ScreenShot2 ist lesbar.
+   2. `wlroots`: Die Wayland-Registry meldet eines der beiden Aufnahme-Protokolle.
+   3. `portal`: Der Dienst `org.freedesktop.portal.Desktop` ist auf dem Sitzungsbus da und meldet die Schnittstelle
+      `Screenshot` (Eigenschaft `version` lesbar).
+
+   KWin steht vorn, weil es ohne Dialog, mit Fensterwahl und Farbwähler aufnimmt. wlroots steht vor dem Portal, weil
+   die Protokolle ohne Dialog aufnehmen; das Portal ist der Weg, der überall geht, aber fragt.
+3. **Einstellung `[capture] backend`** in `settings.ini`: `auto` (Voreinstellung), `kwin`, `wlroots`, `portal`.
+   Ein unbekannter Wert gilt als `auto` (wie bei den übrigen Aufzählungen, ADR-0018). Eine erzwungene Schicht, die
+   nicht da ist, ist ein Fehler mit Meldung, kein stiller Rückfall: Wer erzwingt, will wissen, dass es nicht geht.
+   Die Einstellung hat wie jeder Schlüssel eine Zeile in der Einstellungstafel (ADR-0034 Punkt 2), als letzte Zeile
+   im Reiter Capture („Capture backend“: Automatic, KWin, wlroots protocols, Desktop portal), und steht in
+   `docs/settings.md`. Im Archiv der Einstellungen (ADR-0064) gilt sie als unbedenklich: Sie wählt nur den Weg zum
+   Bild und gibt nichts frei.
+4. **Keine Schicht da:** Meldung „No supported way to take screenshots on this desktop (KWin, wlroots protocols or
+   desktop portal).“ und Exit 1. Ist eine Schicht erkannt, aber in dieser Fassung noch nicht gebaut (bis #460/#461:
+   `wlroots`, `portal`), sagt die Meldung das mit dem Namen der Schicht, statt „nichts gefunden“ zu behaupten.
+5. **Fähigkeiten** (`capture.Faehigkeiten`) beschreiben, was die gewählte Schicht kann. Werte für die drei
+   Schichten, soweit heute bekannt; #460 und #461 legen ihre Spalte beim Bau fest:
+
+   | Fähigkeit | kwin | wlroots | portal |
+   |---|---|---|---|
+   | `Still`: Aufnahme ohne Dialog, Blitz oder Ton des Desktops, auch im Takt (Scroll-Aufnahme) | ja | ja | nein |
+   | `Fenster`: Fenster per Klick wählen | ja | nein (offen in #461) | nein (offen in #460) |
+   | `Alle`: alle Monitore als ein Bild | ab ScreenShot2 v3 | ja (zusammensetzen) | ja |
+   | `Mauszeiger` wählbar | ja | ja | nein |
+   | `Farbe`: Farbwähler des Compositors (ADR-0054) | wenn der Effekt läuft | nein | ja (`PickColor`) |
+
+   Dazu eine Fähigkeit des Compositors, nicht der Aufnahmeschicht: **`Ebenen`**, ob die Registry `zwlr_layer_shell_v1`
+   meldet (Overlay, Countdown und Plakette über allen Fenstern). Sie wird getrennt erkannt, weil sie bei jeder
+   Aufnahmeschicht fehlen kann (GNOME hat kein layer-shell).
+6. **Was die Schicht nicht trägt, ist grau mit Erklärung** (Menü und Werkzeugleiste des Editors, wie
+   `neueAufnahmeGrau`). Auf der Kommandozeile endet der Aufruf vor der Aufnahme mit einer Meldung, die die fehlende
+   Fähigkeit nennt, und Exit 1. Desktop-Aktionen in `schnapp.desktop` lassen sich nicht je Desktop ein- und
+   ausblenden; sie rufen die Kommandozeile auf und enden mit derselben Meldung. Weil ein Aufruf aus dem Menü kein
+   Terminal hat, zeigt Schnapp diese Meldung zusätzlich als Benachrichtigung, wenn stderr kein Terminal ist. Das ist
+   neu und gilt nur für die fehlende Fähigkeit und die fehlende Schicht; die übrigen Fehler gehen bis v0.11.0 nur
+   nach stderr.
+7. **Erkennung einmal je Lauf**, vor der ersten Aufnahme, mit einer Frist von 2 s je Prüfung. Eine Prüfung, die in
+   der Frist nicht antwortet, gilt als „nicht da“, und die nächste Schicht wird geprüft. Der Editor erkennt beim
+   Öffnen des Menüs nicht neu; er übernimmt das Ergebnis der Aufnahme, die ihn geöffnet hat, oder erkennt einmal beim
+   Start, wenn er ohne Aufnahme geöffnet wurde.
+8. **Diagnose:** Mit `SCHNAPP_DEBUG=1` schreibt Schnapp eine Zeile `[capture] backend=… (auto|forced)` und die
+   erkannten Fähigkeiten.
+
+## Folgen
+- Bis #460/#461 ändert sich für Nutzer unter KDE nichts. Unter anderen Desktops kommt statt „no screenshot interface“
+  eine Meldung, die den erkannten Weg nennt.
+- Jede neue Schicht trägt ihre Spalte der Tabelle als Wert in `Faehigkeiten` ein; Oberfläche und Kommandozeile
+  fragen nur die Fähigkeit ab, nie den Namen der Schicht.
+- F-1638 wird mit ADR-0073 Nachtrag 12 über `Still` und `Ebenen` gelöst.
+- Die Werte der Spalten `wlroots` und `portal` sind Annahmen aus den Protokoll-Beschreibungen, nicht gemessen. Sie
+  gelten erst, wenn #461 bzw. #460 sie im echten Compositor bestätigt.
+- Umgesetzt mit Karte #462 (09.12.2026): Erkennung, Einstellung samt Tafelzeile, Meldungen, Benachrichtigung ohne
+  Terminal, Ausgrauen der Scroll-Aufnahme (Editor und Kommandozeile) und Ablehnen von `--window` ohne Fensterwahl.
+  Noch nicht nach der Fähigkeit ausgegraut sind der Farbwähler im Editor und der Schalter „Include mouse pointer“:
+  Unter KWin, der einzigen gebauten Schicht, sind beide immer da. Das ziehen #460 und #461 mit ihrer Schicht nach.
+- Probe im virtuellen KWin (09.12.2026): erkannt `kwin` mit `Ebenen`, Aufnahme wie bisher; `backend = portal` und
+  `backend = wlroots` enden dort mit „gibt es auf diesem Desktop nicht“ und Exit 1.

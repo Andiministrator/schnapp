@@ -34,7 +34,13 @@ type Ausfuehrung func(t Auftrag, aus, fehler io.Writer) int
 // anschluesse sind die Außenanschlüsse eines Aufnahme-Laufs. Das Programm nimmt die echten (echteAnschluesse),
 // Tests ihre Attrappen: keine echte Aufnahme, kein Fenster, keine Datei außerhalb von t.TempDir().
 type anschluesse struct {
-	quelle   func() (capture.Quelle, error)
+	quelle func() (capture.Quelle, error)
+	// erkenne wählt die Aufnahmeschicht nach [capture] backend (ADR-0078), einmal je Lauf vor der ersten Aufnahme und
+	// vor einem Editor ohne Aufnahme; nil = nicht erkennen (Tests mit Attrappen-Quelle).
+	erkenne func(wahl capture.Schicht) (capture.Erkannt, error)
+	// melde zeigt eine Meldung zusätzlich als Benachrichtigung, wenn stderr kein Terminal ist (Desktop-Aktion,
+	// ADR-0078 Punkt 6); nil = nur stderr.
+	melde    func(text string)
 	monitore func() ([]ui.Monitor, error)
 	overlay  func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error)
 	// ablegen liefert den absoluten Pfad der Datei und ihren Stand unmittelbar nach dem Schreiben (F-110: Ändert sie
@@ -82,6 +88,10 @@ var ohneKlang = false
 func echteAnschluesse() anschluesse {
 	return anschluesse{
 		quelle: func() (capture.Quelle, error) { return capture.NeuKWin() },
+		erkenne: func(wahl capture.Schicht) (capture.Erkannt, error) {
+			return capture.Erkenne(context.Background(), wahl)
+		},
+		melde: meldeOhneTerminal,
 		klang: func(fehler io.Writer) {
 			if ohneKlang { // Probe-Build: der virtuelle KWin teilt sich den Ton mit der echten Sitzung
 				diagnose(fehler, "Auslösegeräusch: im Probe-Build still")
@@ -198,6 +208,7 @@ func (an anschluesse) Ausfuehren(t Auftrag, aus, fehler io.Writer) int {
 		if an.editor == nil {
 			return exitFehler
 		}
+		an.schichtFuerEditor(t, fehler)
 		if err := an.editor(t.Datei, t.OhneGrenze, t.Kante); err != nil {
 			diagnoseUrsache(fehler, err)
 			if ungesichert(err) {
@@ -243,6 +254,10 @@ type abgelegt struct {
 // aufnehmen nimmt auf und legt in der Bibliothek ab. Zurück kommen der Exit-Code und bei Erfolg die abgelegte
 // Aufnahme. Alles, was die Aufnahme braucht (Verbindung zu KWin, Bilder aller Monitore), lebt nur bis zur Rückkehr.
 func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
+	// Vor Countdown und Bereichswahl: Was die Schicht nicht trägt, endet sofort (ADR-0078 Punkte 4 und 6).
+	if code, ok := an.pruefeSchicht(t, fehler); !ok {
+		return code, nil
+	}
 	var aufraeumen []func() // Anzeige des Countdowns, nach der Aufnahme
 	defer func() {
 		for _, f := range aufraeumen {

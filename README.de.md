@@ -70,7 +70,9 @@ zeigt sie also an. Das Format ist in [`docs/format.md`](docs/format.md) (englisc
 
 ## Voraussetzungen
 
-- Linux mit **KDE Plasma 6** unter Wayland (KWin nimmt den Bildschirm auf). Andere Desktops sind geplant.
+- Linux mit **KDE Plasma 6** unter Wayland (KWin nimmt den Bildschirm auf). Andere Desktops sind geplant; dort sagt
+  Schnapp, welchen Aufnahmeweg es gefunden hat und dass es ihn noch nicht kann (`[capture] backend` in
+  [`docs/settings.md`](docs/settings.md), englisch).
 - Zum Bauen: Go 1.27 oder neuer, ein C-Compiler und die Entwicklungsdateien von `libwayland`, `libegl` und
   `libxkbcommon` (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Wahlweise `tesseract` mit den nötigen Sprachdaten für *Text aus dem Bild kopieren*; ohne nimmt Schnapp sein eigenes,
