@@ -37,6 +37,7 @@ Quelle: https://gioui.org/doc/contribute, am 21.11.2026 geöffnet und gelesen (Z
   pull-requests.“
 - **Sign-off ist Pflicht**, auch für Pull Requests („signing the commits with --signoff is still required“, DCO,
   Kompatibilität mit MIT und UNLICENSE). Der Sign-off läuft unter Andis GitHub-Namen; eingereicht wird nur mit seiner Zustimmung (siehe unten).
+- **Bitte des Betreuers (PR #205, Ende November 2026):** Elias Naur schrieb nach der Offenlegung im ersten Beitrag: „Please leave out Co-Authored-By trailers and mention of tooling use.“ Seitdem: keine `Co-Authored-By`-Zeilen in Gio-Commits und keine Erwähnung von KI-Werkzeugen in Antworten und Beschreibungen bei Gio. Die Offenlegung ist mit #205 einmal erfolgt (F-375 geschlossen 09.12.2026). Antworten dort schlicht schreiben: kurze Sätze, keine Semikolons oder Gedankenstriche (Andi 09.12.2026).
 - **Zu KI-erzeugtem Code sagt die Seite nichts.** Offenlegung im Anschreiben ist trotzdem der ehrliche Weg
   (eigene Abwägung, keine Gio-Regel).
 - ⚠️ unbelegt (nur Suchtreffer, Newsletter nicht geöffnet): Gio v0.10.3 ist die aktuelle Fassung (September 2026).

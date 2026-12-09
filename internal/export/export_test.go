@@ -128,8 +128,8 @@ func TestSchreibeAtomarNeueDatei(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Mode().Perm() != 0o640 {
-		t.Errorf("Rechte %v, soll 0640 (0666 ohne die umask 027)", st.Mode().Perm())
+	if soll := rechteNeuerDatei(t); st.Mode().Perm() != soll {
+		t.Errorf("Rechte %v, soll %v (0666 ohne die umask 027, wie jede neue Datei dort)", st.Mode().Perm(), soll)
 	}
 	if b, _ := os.ReadFile(ziel); string(b) != "inhalt" {
 		t.Errorf("Inhalt %q", b)
@@ -228,9 +228,28 @@ func TestSchreibeAtomarNeueDateiFolgtUmask(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if st.Mode().Perm() != 0o600 {
-		t.Errorf("Rechte %v, soll 0600 (umask 077)", st.Mode().Perm())
+	if soll := rechteNeuerDatei(t); st.Mode().Perm() != soll {
+		t.Errorf("Rechte %v, soll %v (umask 077, wie jede neue Datei dort)", st.Mode().Perm(), soll)
 	}
+}
+
+// rechteNeuerDatei liefert die Rechte, die eine gewöhnlich mit 0666 angelegte Datei in einem frischen Testordner unter
+// der aktuellen umask bekommt. Gewöhnlich ist das 0666 ohne die umask. Unter einer Standard-ACL des Ordners gilt die
+// umask nicht, dann bestimmt die ACL die Rechte; SchreibeAtomar soll sich dort wie jedes andere Programm verhalten
+// (Probe auf einem NixOS-Rechner mit ACL auf den Projektordnern, 09.12.2026).
+func rechteNeuerDatei(t *testing.T) os.FileMode {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "vergleich")
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_WRONLY, 0o666)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Close()
+	st, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return st.Mode().Perm()
 }
 
 // Hängt Waehle die Endung an und das Ziel gibt es schon, wird nichts geschrieben (A-1).

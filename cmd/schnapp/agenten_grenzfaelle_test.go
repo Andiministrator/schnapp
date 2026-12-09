@@ -102,19 +102,33 @@ func TestAusgabeRechte(t *testing.T) {
 	if err := os.WriteFile(vorhanden, []byte("alt"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// Unter einer Standard-ACL des Ordners hat die Datei schon vorher andere Rechte als 0644; sie sollen bleiben.
+	vorher, err := os.Stat(vorhanden)
+	if err != nil {
+		t.Fatal(err)
+	}
 	if code, _, fehler := neuerLauf(t).fuehre(Auftrag{Modus: ModusFenster, Ausgabe: vorhanden}); code != exitOK {
 		t.Fatalf("Code %d, %q", code, fehler)
 	}
-	if st, err := os.Stat(vorhanden); err != nil || st.Mode().Perm() != 0o644 {
-		t.Errorf("vorhandene Datei: %v, %v; Soll 0644", st.Mode().Perm(), err)
+	if st, err := os.Stat(vorhanden); err != nil || st.Mode().Perm() != vorher.Mode().Perm() {
+		t.Errorf("vorhandene Datei: %v, %v; Soll %v wie vorher", st.Mode().Perm(), err, vorher.Mode().Perm())
 	}
 	quelle, _ := arbeitsdatei(t, dir)
 	ex := filepath.Join(dir, "export.png")
 	if code, _, fehler := fuehre(t, keineMonitore, "--export="+ex, quelle); code != exitOK {
 		t.Fatalf("--export: Code %d, %q", code, fehler)
 	}
-	if st, err := os.Stat(ex); err != nil || st.Mode().Perm() != 0o644 {
-		t.Errorf("neue Datei von --export: %v, %v; Soll 0644 (umask)", st.Mode().Perm(), err)
+	// Soll: wie jede neue Datei dort (0644 unter umask 022; unter einer Standard-ACL bestimmt sie die ACL).
+	ref := filepath.Join(t.TempDir(), "vergleich")
+	if err := os.WriteFile(ref, nil, 0o666); err != nil {
+		t.Fatal(err)
+	}
+	soll, err := os.Stat(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st, err := os.Stat(ex); err != nil || st.Mode().Perm() != soll.Mode().Perm() {
+		t.Errorf("neue Datei von --export: %v, %v; Soll %v (umask)", st.Mode().Perm(), err, soll.Mode().Perm())
 	}
 }
 
