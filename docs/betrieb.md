@@ -176,6 +176,34 @@ Chroot):**
 **Je Tag:** Nach dem Tag hebt Claude `Version` und `%changelog` der Spec (im selben Commit wie PKGBUILD und
 `package.nix`) und lässt `packaging/copr/pruefen.sh` laufen; danach klickt Andi beim Paket „Rebuild“.
 
+## openSUSE Build Service (Arch, ADR-0075 Nachtrag 5)
+
+> **Geplant** (Stand 10.12.2026): `packaging/obs/` und das Vendor-Asset im Release-Workflow baut Claude (eigene
+> Karte). Danach legt Andi auf build.opensuse.org ein Konto und ein Projekt mit dem Repo `Arch_Extra` (Architektur
+> `x86_64`) an und lädt `_service` und `PKGBUILD` hoch; OBS signiert mit dem Schlüssel des Projekts. Die Schritte im
+> Einzelnen folgen mit der Karte.
+
+## CachyOS (Paketwunsch, ADR-0075 Nachtrag 5 Punkt 5)
+
+> **Wartet auf das AUR-Paket** (Karte #512): CachyOS übernimmt bevorzugt Pakete, die es im AUR gibt.
+
+Andi stellt die Anfrage im Forum, Kategorie „Feedback → Repository“ (https://discuss.cachyos.org/c/feedback/repository/11),
+Titel und Text (englisch, nach Belieben kürzen):
+
+> **[Package Request] schnapp — screenshot and annotation tool for Wayland**
+>
+> Hi! Could you consider adding `schnapp` to the CachyOS repositories? It is a screenshot and annotation tool for
+> Wayland (KDE Plasma first, also wlroots compositors and the desktop portal): region capture with one shortcut,
+> arrows, boxes, step numbers, redaction that really removes the pixels, and a small image library. GPL-3.0-or-later,
+> written in Go, few runtime dependencies (glibc, wayland, libxkbcommon, libglvnd).
+>
+> - AUR: https://aur.archlinux.org/packages/schnapp (maintained by me, updated with every release)
+> - Upstream: https://github.com/Andiministrator/schnapp
+>
+> Disclosure: I am the upstream author, and the code and the PKGBUILD were written with an AI assistant.
+
+Vor dem Abschicken prüfen: AUR-Link erreichbar, Versionsstand im AUR gleich dem letzten Tag.
+
 ## Zuständigkeiten
 
 | Was | Wer |

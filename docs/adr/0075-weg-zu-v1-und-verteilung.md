@@ -128,3 +128,42 @@ Abschnitte „SCM“ und „Webhooks“) und der Fedora-Richtlinie „AI-Assiste
    Nachtrag 3 Punkt 6 grün; installiert ist unter AlmaLinux und Rocky geprüft, unter RHEL nicht.
 3. **AUR:** Module lädt `prepare()` (Go-Richtlinie von Arch), `build()` nimmt sie aus dem Cache (K-A12).
 
+
+## Nachtrag 5 (10.12.2026, Karte #542): Arch-Abkömmlinge ohne AUR — openSUSE Build Service, CachyOS
+
+Entschieden von Claude (Andi: „arbeite selbstständig“). Anlass: Das AUR nimmt keine Konten an (Nachtrag 1 Punkt 5);
+Arch, CachyOS, Manjaro und EndeavourOS sollen Schnapp trotzdem mit `pacman -Syu` aktuell halten. Quellen in
+`knowledge/sources-visited.md` (10.12.2026).
+
+1. **openSUSE Build Service (OBS) taugt.** Er baut Arch-Pakete aus einem PKGBUILD gegen das Projekt `Arch:Extra` (die
+   laufende Arch-Basis) und veröffentlicht ein pacman-Repo unter `download.opensuse.org/repositories/<Projekt>/Arch_Extra/`
+   (Repo-Name im Projekt frei, üblich `Arch_Extra` oder `Arch`). **Signiert wird mit einem Schlüssel je Projekt, den OBS
+   hält:** Pakete (`.pkg.tar.zst.sig`) und Datenbank (`.db.sig`), der öffentliche Schlüssel liegt als `.key` daneben.
+   Andi braucht also keinen eigenen Schlüssel, wie bei COPR. Belegt an drei Projekten aus der ArchWiki-Liste
+   „Unofficial user repositories“, alle mit frischen, signierten Paketen und Datenbanken (22.11. bis 09.12.2026).
+   Die Störungen mit `%PGPSIG%` aus 2016 und 2019 (Mailingliste, Forum) sind damit überholt.
+2. **Ohne Netz im Bau, wie bei COPR (Nachtrag 3 Punkt 1).** OBS baut offline. Das AUR-PKGBUILD lädt die Module in
+   `prepare()` (Nachtrag 4 Punkt 3) und taugt dafür nicht. Weg: Der Release-Workflow hängt je Tag ein reproduzierbares
+   `schnapp-X.Y.Z-vendor.tar.gz` an (Inhalt wie Source1 von COPR, `packaging/copr/srpm.sh`), ein eigenes
+   `packaging/obs/PKGBUILD` nennt Tarball und Vendor-Archiv in `source=()` und baut mit `-mod=vendor`, `GOPROXY=off`.
+   Die Quellen holt der OBS-Dienst `download_files` (`_service`); er liest auch PKGBUILD samt `name::url` (belegt im
+   Quelltext des Dienstes, Repo openSUSE/obs-service-download_files). Prüfung lokal mit `makepkg` im Container mit
+   `--network none` für den Bau.
+3. **Einbinden beim Nutzer** (Text für `docs/guide.md` und `docs/betrieb.md`, sobald das Repo steht): Schlüssel holen,
+   `pacman-key --add` und `pacman-key --lsign-key <Fingerabdruck>`, dann in `/etc/pacman.conf` ein Abschnitt mit
+   `Server = https://download.opensuse.org/repositories/home:/<Konto>/Arch_Extra/$arch`. Nur `x86_64`.
+4. **Grenzen:** Gebaut wird gegen das laufende Arch. Manjaro hält seine stabile Linie Wochen hinter Arch (Allgemeinwissen, unbelegt); ein Paket,
+   das gegen neuere Bibliotheken gelinkt ist, kann dort ein Teil-Update verlangen. Schnapp hängt nur an glibc,
+   wayland, libxkbcommon und libglvnd, das Risiko ist klein, aber ungeprüft. EndeavourOS folgt Arch direkt.
+5. **CachyOS:** Die Wiki-Seite „Submitting package requests“ ist seit 29.10.2025 entfernt (Commit c90e7614 im
+   Repo CachyOS/wiki). Neue Pakete wünscht man im Forum, Kategorie Feedback → Repository (discuss.cachyos.org); der
+   Tracker CachyOS/distribution nimmt per Vorlage nur Fehler, Verbesserungen ohne Paketbezug und Paket-Updates.
+   Beobachtet: Das Team übernimmt bevorzugt Pakete, die es im AUR schon gibt und nach denen gefragt wird; ein Paket
+   ohne AUR hat wenig Aussicht. Die Repos von CachyOS sind laut ihrer Repository-Richtlinie nur für CachyOS und Arch,
+   Manjaro und EndeavourOS ausdrücklich nicht. Ein PR an CachyOS/CachyOS-PKGBUILDS (README: Fork, PR, Arch-Richtlinien)
+   bleibt möglich, ersetzt die Anfrage aber nicht. **Folge:** Der Paketwunsch kommt erst, wenn das AUR-Paket steht
+   (Karte #512); Andi schickt ihn ab, Text in `docs/betrieb.md` (Abschnitt CachyOS).
+6. **Wer was tut:** Konto und Projekt auf build.opensuse.org legt Andi an (Repo `Arch_Extra`, Architektur `x86_64`);
+   Claude baut `packaging/obs/`, das Vendor-Asset im Release-Workflow und die Prüfung (eigene Karte). Taugt der Weg
+   beim ersten echten Bau nicht, bleibt als Ersatz ein eigenes signiertes pacman-Repo (Schlüssel bei Andi, Signatur in
+   der CI) — mehr Pflege, deshalb nur als Rückfall.

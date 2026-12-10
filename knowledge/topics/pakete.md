@@ -69,9 +69,11 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
 - **CachyOS:** Seit 26.04 ist **Shelly** die grafische Paketverwaltung, nicht mehr Octopi (CachyOS-Changelog 26.04,
   Suchtreffer); Shelly verwaltet auch AUR, Flatpak und AppImage (Suchtreffer). `paru` ist seit 26.06 nicht mehr
   vorinstalliert (Changelog, Suchtreffer). Octopi auf älteren Installationen zeigt nur die eingetragenen Quellen,
-  das AUR nur mit Helfer. Ein Paketwunsch für die `cachyos`-Quellen geht über den Tracker
-  `github.com/CachyOS/distribution` oder das Forum (Feedback → Repository) (Suchtreffer: Wiki-Seite
-  `support/submitting_package_requests`); ein PKGBUILD per Fork und PR an `CachyOS/CachyOS-PKGBUILDS` nach den Arch
+  das AUR nur mit Helfer. Ein Paketwunsch für die `cachyos`-Quellen geht über das Forum (Feedback → Repository);
+  die Wiki-Seite `support/submitting_package_requests` ist seit 29.10.2025 entfernt (**belegt**, Commit c90e7614 in
+  CachyOS/wiki), der Tracker CachyOS/distribution nimmt per Vorlage keine neuen Pakete (**belegt**). Das Team übernimmt
+  bevorzugt AUR-Pakete mit Nachfrage (Forum, 10.12.2026); die Repos gelten nur für CachyOS und Arch, nicht Manjaro
+  oder EndeavourOS (**belegt**, Repository-Richtlinie); ein PKGBUILD per Fork und PR an `CachyOS/CachyOS-PKGBUILDS` nach den Arch
   Packaging Guidelines (**belegt**, README gelesen). Folgerung: Auf aktuellem CachyOS reichen AUR (Karte #512) oder
   Flathub, damit Schnapp in der grafischen Verwaltung erscheint.
 - **Arch `[extra]`:** ein Package Maintainer übernimmt ein AUR-Paket; die Leitlinien nennen als Richtwert 1 % in
@@ -86,6 +88,17 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
   ist noch zu lesen. Die App-ID ist nicht festgelegt: ADR-0013 und `docs/flatpak-hinweise.md` schlagen
   `io.github.andiministrator.Schnapp` vor, ein lokaler Testbau vom 07.12. lief als `io.github.andiministrator.schnapp`.
   Ein deb über Debian → Ubuntu erst ab v1.0 (Karte Debian).
+
+## openSUSE Build Service für Arch (10.12.2026, Karte #542, ADR-0075 Nachtrag 5)
+
+- **OBS baut Arch-Pakete** gegen `Arch:Extra` und signiert Pakete und Datenbank mit einem Schlüssel je Projekt
+  (**belegt**: drei Repos aus der ArchWiki-Liste, Stand 22.11. bis 09.12.2026, je `.sig` und `.key`). Kein eigener
+  Schlüssel nötig.
+- **Bau ohne Netz:** Module als Vendor-Archiv in `source=()`; `download_files` liest PKGBUILD samt `name::url`
+  (**belegt**, Quelltext des Dienstes). Das AUR-PKGBUILD (`go mod download` in `prepare()`) baut dort nicht.
+- **ArchWiki im Rohtext** lädt per `index.php?title=<Seite>&action=raw` (die Webansicht war früher gesperrt).
+- **CachyOS-Wiki** liegt im Repo CachyOS/wiki, Zweig `next`, unter `src/content/docs/`; gelöschte Seiten findet man
+  über die Commits zum Pfad (GitHub-API `commits?path=`).
 
 ## Void Linux und Alpine (10.12.2026, Frage Andi)
 
