@@ -12,9 +12,10 @@
 #    dem Rechner (vgl. F-1663). Ablage: tmp/obs/lauf.XXXXXX im Projekt (bleibt liegen).
 # 3. Ohne Netz (--network none): makepkg als einfacher Benutzer mit beiden Quellen, Installation, beide Programme starten.
 #
-# Steht im PKGBUILD als zweite Prüfsumme noch VENDOR_SUMME (vor dem ersten Tag mit Release-Asset), setzt der Lauf die
-# Summe des eben gebauten Archivs in eine Kopie ein; sonst muss sie gleich sein (reproduzierbares Archiv). Nach einem
-# Tag gilt die Summe des Release-Assets (sha256sum der heruntergeladenen Datei), nicht die eines lokalen Baus.
+# Steht im PKGBUILD als zweite Prüfsumme noch VENDOR_SUMME (vor dem ersten Tag mit Release-Asset), baut der Lauf mit
+# einem lokalen Nachbau und setzt dessen Summe in eine Kopie ein. Mit echter Summe lädt er das Release-Asset, prüft es
+# gegen das PKGBUILD und baut damit, wie OBS; ein abweichender lokaler Nachbau ist dann nur ein Hinweis. Das Asset ist
+# erst ladbar, wenn Andi die Release veröffentlicht hat (vorher ist sie ein Entwurf).
 set -euo pipefail
 
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -34,31 +35,42 @@ DOCKERFILE
 
 mkdir -p "$wurzel/tmp/obs"
 lauf="$(mktemp -d "$wurzel/tmp/obs/lauf.XXXXXX")"
-docker run --rm -i -v "$wurzel/packaging:/packaging:ro" -e PKGVER="$pkgver" -e SUMME="$summe" schnapp-obs-pruefen:lokal sh -c '
+# Im Container entsteht immer ein lokaler Nachbau (lokal-vendor.tar.gz); mit echter Summe im PKGBUILD lädt er zusätzlich
+# das Release-Asset, wie OBS es tut (Kritik 10.12. K-1).
+docker run --rm -i -v "$wurzel/packaging:/packaging:ro" -e PKGVER="$pkgver" -e SUMME="$summe" -e VSUMME="$vsumme" \
+	schnapp-obs-pruefen:lokal sh -c '
 set -e
 cd /tmp
-curl -fsSL -o "schnapp-$PKGVER.tar.gz" "https://github.com/Andiministrator/schnapp/archive/refs/tags/v$PKGVER.tar.gz"
+url=https://github.com/Andiministrator/schnapp
+curl -fsSL -o "schnapp-$PKGVER.tar.gz" "$url/archive/refs/tags/v$PKGVER.tar.gz"
 echo "$SUMME  schnapp-$PKGVER.tar.gz" | sha256sum -c --quiet - >&2
 mkdir baum && tar -xzf "schnapp-$PKGVER.tar.gz" -C baum --strip-components=1
-GOFLAGS=-mod=mod sh /packaging/vendor-archiv.sh baum "schnapp-$PKGVER-vendor.tar.gz" >&2
-tar -cf - "schnapp-$PKGVER.tar.gz" "schnapp-$PKGVER-vendor.tar.gz"
+GOFLAGS=-mod=mod sh /packaging/vendor-archiv.sh baum lokal-vendor.tar.gz >&2
+dateien="schnapp-$PKGVER.tar.gz lokal-vendor.tar.gz"
+if [ "$VSUMME" != VENDOR_SUMME ]; then
+	curl -fsSL -o "schnapp-$PKGVER-vendor.tar.gz" "$url/releases/download/v$PKGVER/schnapp-$PKGVER-vendor.tar.gz"
+	echo "$VSUMME  schnapp-$PKGVER-vendor.tar.gz" | sha256sum -c --quiet - >&2
+	dateien="$dateien schnapp-$PKGVER-vendor.tar.gz"
+fi
+tar -cf - $dateien
 ' | tar -xf - -C "$lauf"
 
-neu="$(cd "$lauf" && sha256sum "schnapp-$pkgver-vendor.tar.gz" | cut -d' ' -f1)"
-# Das PKGBUILD des Laufs: mit Platzhalter die eben gebaute Summe eingesetzt (es gibt noch kein Release-Asset),
-# sonst unverändert und die Summe muss stimmen.
+lokal="$(cd "$lauf" && sha256sum lokal-vendor.tar.gz | cut -d' ' -f1)"
 if [ "$vsumme" = "VENDOR_SUMME" ]; then
-	echo "pruefen.sh: PKGBUILD ohne Vendor-Summe; der Lauf nimmt die lokale $neu (nach dem nächsten Tag die des Assets eintragen)"
-	sed "s/VENDOR_SUMME/$neu/" "$hier/PKGBUILD" >"$lauf/PKGBUILD"
+	# Vor dem ersten Tag mit Asset: der lokale Nachbau steht für das Asset.
+	echo "pruefen.sh: PKGBUILD ohne Vendor-Summe; der Lauf nimmt den lokalen Nachbau $lokal (nach dem nächsten Tag die Summe des Assets eintragen)"
+	cp "$lauf/lokal-vendor.tar.gz" "$lauf/schnapp-$pkgver-vendor.tar.gz"
+	sed "s/VENDOR_SUMME/$lokal/" "$hier/PKGBUILD" >"$lauf/PKGBUILD"
 else
-	[ "$neu" = "$vsumme" ] || { echo "pruefen.sh: Vendor-Archiv hat $neu, das PKGBUILD nennt $vsumme" >&2; exit 1; }
+	# Das Asset ist geladen und gegen das PKGBUILD geprüft; ein abweichender Nachbau ist nur ein Hinweis (Go-Fassung).
+	[ "$lokal" = "$vsumme" ] || echo "pruefen.sh: Hinweis: lokaler Nachbau $lokal weicht vom Asset ab (andere Go-Fassung?)"
 	cp "$hier/PKGBUILD" "$lauf/PKGBUILD"
 fi
 
-docker run --rm --network none -v "$lauf:/quellen:ro" schnapp-obs-pruefen:lokal sh -c '
+docker run --rm --network none -v "$lauf:/quellen:ro" -e PKGVER="$pkgver" schnapp-obs-pruefen:lokal sh -c '
 set -e
 install -d -o bauer /home/bauer/schnapp
-cp /quellen/PKGBUILD /quellen/*.tar.gz /home/bauer/schnapp/
+cp /quellen/PKGBUILD "/quellen/schnapp-$PKGVER.tar.gz" "/quellen/schnapp-$PKGVER-vendor.tar.gz" /home/bauer/schnapp/
 chown bauer /home/bauer/schnapp/*
 cd /home/bauer/schnapp
 su bauer -c "makepkg --noconfirm" > /tmp/makepkg.log 2>&1 || { tail -n 40 /tmp/makepkg.log >&2; exit 1; }

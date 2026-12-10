@@ -183,7 +183,7 @@ Chroot):**
 > Asset nicht, OBS beginnt also mit dem nächsten Tag.
 
 Claude hält `packaging/obs/PKGBUILD` nach jedem Tag aktuell (im selben Schritt wie `packaging/aur/PKGBUILD`: Version,
-Tarball-Summe und die Summe des Vendor-Assets, `sha256sum` der von der Release-Seite geladenen Datei) und prüft es mit
+Tarball-Summe und die Summe des Vendor-Assets, `sha256sum` der von der Release-Seite geladenen Datei — erst nach dem Veröffentlichen der Release, ein Entwurf liefert das Asset nicht) und prüft es mit
 `packaging/obs/pruefen.sh` (makepkg im Arch-Container, Bau mit `--network none`).
 
 **Einmalig (Maintainer):**
@@ -200,7 +200,7 @@ Tarball-Summe und die Summe des Vendor-Assets, `sha256sum` der von der Release-S
    `https://download.opensuse.org/repositories/home:/<Konto>/Arch_Extra/x86_64/` liegen Pakete, `.db` und
    `home_<Konto>_Arch_Extra.key`. Claude schreibt daraus die Anleitung zum Einbinden (`docs/guide.md`, `.de.md`).
 
-**Je Tag:** Claude hebt `packaging/obs/PKGBUILD`; Andi lädt die neue Datei hoch (die alte ersetzen). OBS baut neu.
+**Je Tag:** Andi veröffentlicht die Release; danach hebt Claude `packaging/obs/PKGBUILD`, und Andi lädt die neue Datei hoch (die alte ersetzen). OBS baut neu.
 
 ## CachyOS (Paketwunsch, ADR-0075 Nachtrag 5 Punkt 5)
 

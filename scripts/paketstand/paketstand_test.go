@@ -103,7 +103,11 @@ func TestPaketstand(t *testing.T) {
 	if v := einmal(t, obs, "obs/PKGBUILD Tarball-Summe", regexp.MustCompile(`(?m)^sha256sums=\('([0-9a-f]{64})'$`)); v != summe {
 		t.Errorf("packaging/obs/PKGBUILD Tarball-Summe %s, AUR-PKGBUILD %s", v, summe)
 	}
-	einmal(t, obs, "obs/PKGBUILD Vendor-Summe", regexp.MustCompile(`(?m)^ {12}'([0-9a-f]{64}|VENDOR_SUMME)'\)$`))
+	// Den Platzhalter gibt es nur für 0.12.0 (vor dem ersten Release-Asset); ein gehobenes pkgver braucht die echte Summe
+	// (Kritik 10.12. K-5).
+	if v := einmal(t, obs, "obs/PKGBUILD Vendor-Summe", regexp.MustCompile(`(?m)^ {12}'([0-9a-f]{64}|VENDOR_SUMME)'\)$`)); v == "VENDOR_SUMME" && pkgver != "0.12.0" {
+		t.Errorf("packaging/obs/PKGBUILD: Vendor-Summe fehlt für %s (sha256sum des Release-Assets schnapp-%s-vendor.tar.gz)", pkgver, pkgver)
+	}
 
 	// RPM-Spec für COPR (ADR-0075 Nachtrag 3): Version wie das PKGBUILD, der jüngste %changelog-Eintrag nennt sie.
 	spec := lies(t, "packaging/copr/schnapp.spec")

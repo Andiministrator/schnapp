@@ -68,11 +68,11 @@ Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-
 Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
 `…/archive/refs/tags/vX.Y.Z.tar.gz`, `.SRCINFO` per `makepkg --printsrcinfo`; in `packaging/nixpkgs/package.nix` `version` und Quell-`hash` aus der Meldung „got:“ von
 `packaging/nixpkgs/pruefen.sh`; in `packaging/copr/schnapp.spec` `Version` und ein neuer `%changelog`-Eintrag; in
-`packaging/obs/PKGBUILD` `pkgver`, beide `sha256sums`, die zweite aus dem Release-Asset `schnapp-X.Y.Z-vendor.tar.gz`; ab dem ersten Tag mit Asset steht dort kein `VENDOR_SUMME` mehr),
+`packaging/obs/PKGBUILD` `pkgver`, beide `sha256sums`, die zweite aus dem Release-Asset `schnapp-X.Y.Z-vendor.tar.gz` — erst, nachdem Andi die Release veröffentlicht hat, vorher ist sie ein Entwurf und das Asset nicht ladbar; ab dem ersten Tag mit Asset steht dort kein `VENDOR_SUMME` mehr),
 dann `packaging/aur/pruefen.sh`, `packaging/nixpkgs/pruefen.sh`, `packaging/copr/pruefen.sh` und
 `packaging/obs/pruefen.sh` (ADR-0071 Punkt 5, ADR-0075 Nachtrag 5; die OBS-Datei lädt Andi hoch); danach überträgt Andi die Dateien ins AUR (`packaging/aur/uebertragen.sh <AUR-Klon>`, dann eigener Commit und Push; `docs/betrieb.md` Abschnitt „AUR“) und stößt den COPR-Bau zum
 Tag an (Paket „Rebuild“, `docs/betrieb.md` Abschnitt „COPR“; ADR-0075 Nachtrag 3). Der Baum des Tags selbst trägt deshalb immer das PKGBUILD der Vorversion (die Prüfsumme gibt es erst
-nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD, `.SRCINFO`, `package.nix` und die COPR-Spec untereinander stimmig (nach einem Modul-Update auch die `vendorHash` in `package.nix` heben, Meldung „got:“ von `packaging/nixpkgs/pruefen.sh`). Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
+nach dem Tag); der Test `TestPaketstand` hält Flake, PKGBUILD, `.SRCINFO`, `package.nix`, die COPR-Spec und das OBS-PKGBUILD untereinander stimmig (nach einem Modul-Update oder einer Änderung unter `third_party/gio` auch die `vendorHash` in `package.nix` heben, Meldung „got:“ von `packaging/nixpkgs/pruefen.sh`). Vor dem Tag `packaging/bauen.sh && packaging/pruefen.sh` (alle vier Container grün) und
 `packaging/appimage/bauen.sh && packaging/appimage/pruefen.sh` (ADR-0072).
 Release (ADR-0074): Im Freigabe-Commit liegen die Notizen `docs/releases/vX.Y.Z.md` (englisch, erste Zeile ist der
 Einleitungssatz, Andi liest sie vor dem Tag), und die Abschnitte zu Paketen und AppImage in `README.md`/`README.de.md`

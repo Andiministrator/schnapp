@@ -55,7 +55,9 @@ func TestWechselKeinExportWaehrendLaden(t *testing.T) {
 		t.Error("Export-Dialog während des Ladens geöffnet")
 	}
 	// Das Kürzel öffnet heute zuerst die Tafel (ADR-0025 Nachtrag 5); den Dialog öffnen Export- und Web-Tafel über
-	// exportStartenMit. Auch dieser Weg öffnet während des Ladens nichts (F-1649, Mutant WS1).
+	// exportStartenMit. Auch dieser Weg öffnet während des Ladens nichts (F-1649, Mutant WS1). Die Tafeln prüfen das
+	// Laden schon selbst (webexport.go); geprüft wird hier die zweite Sicherung im Dialogweg, damit sie für künftige
+	// Aufrufer hält (Kritik 10.12. K-8).
 	l.e.exportStartenMit(export.PNG)
 	if l.e.exportOffen || l.e.exportAntwort != nil {
 		t.Error("Export-Dialog über exportStartenMit während des Ladens geöffnet")

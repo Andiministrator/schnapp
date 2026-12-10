@@ -123,9 +123,7 @@
     "datei": "internal/ui/farbwaehler.go",
     "paket": "./internal/ui",
     "alt": "fw.zieht != reglerKeiner || !e.seiteAn() {",
-    "neu": "fw.zieht != reglerKeiner {",
-    "aequivalent": true,
-    "grund": "Die Übersicht ist modal (F-707): zeichneHilfe legt ein Zeigerziel über das ganze Fenster, das jeden Druck nimmt und die Tafel schließt; ein Druck auf einen Regler kommt bei offener Übersicht nicht an (TestFarbwaehlerUnterHilfe). Ein Ziehen, das vor dem Öffnen begann, hat schon fw.zieht gesetzt. Der Weg über die Tastatur, den seiteAn sperrt, ist in TestSchriftstilHinterUebersicht geprüft (QA-A8). Die Prüfung !e.seiteAn() beim Druck ist ein zweiter Schutz; beim Speichern hält BeginneFarbZug selbst an (F-1649)."
+    "neu": "fw.zieht != reglerKeiner {"
   },
   {
     "name": "F189-20 Loslassen schließt den Farbzug nicht",

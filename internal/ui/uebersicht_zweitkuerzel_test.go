@@ -2,14 +2,16 @@
 
 package ui
 
-// Tests zu F-1649: Überlebende der Mutationsprobe an der Übersicht (QA-A8, T190-22; U8 äquivalent).
+// Übersicht F1: zweite Taste in der Liste, Leiste dahinter gesperrt (F-1649: QA-A8, T190-22, F189-19; U8 äquivalent).
 
 import (
 	"image"
 	"strings"
 	"testing"
 
+	"gioui.org/f32"
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 
 	"github.com/Andiministrator/schnapp/internal/document"
 )
@@ -60,5 +62,33 @@ func TestSchriftstilHinterUebersicht(t *testing.T) {
 	leertaste()
 	if fett() == vor {
 		t.Error("Gegenprobe: Leertaste auf „Bold“ schaltet ohne Übersicht nicht")
+	}
+}
+
+// Kritik 10.12. K-7 (Mutant F189-19): F1 und ein Druck auf die Farbfläche im selben Bild. Die Tasten werden vor der
+// Leiste ausgewertet; die Übersicht ist dann schon offen, ihr Zeigerziel aber erst im nächsten Bild angemeldet. Der
+// Druck beginnt keinen Farbzug (seiteAn), die Farbe bleibt.
+func TestFarbflaecheMitF1ImSelbenBild(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 900))
+	fw := &l.e.seite.fw
+	l.fokusiere(l.e)
+	farbe, stand := l.e.s.Stil.Farbe, l.e.s.D.Stand()
+	p := lageIn(fw.flaeche, 0.8, 0.2)
+	pos := f32.Pt(float32(p.X), float32(p.Y))
+	l.r.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: pos})
+	l.bild()
+	l.r.Queue(key.Event{Name: key.NameF1, State: key.Press})
+	l.r.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: pos})
+	l.bild()
+	if !l.e.hilfeOffen {
+		t.Fatal("Aufbau: F1 hat die Übersicht nicht geöffnet")
+	}
+	if fw.zieht != reglerKeiner {
+		t.Errorf("Druck im selben Bild wie F1 beginnt einen Farbzug (%v)", fw.zieht)
+	}
+	l.r.Queue(pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: pos})
+	l.setle()
+	if l.e.s.Stil.Farbe != farbe || l.e.s.D.Stand() != stand {
+		t.Error("Farbe hinter der eben geöffneten Übersicht geändert")
 	}
 }

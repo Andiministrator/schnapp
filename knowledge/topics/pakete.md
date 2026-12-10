@@ -14,7 +14,7 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   Mit `path:` fehlt `self.shortRev` (Version `+git.dirty`).
 - **`vendorHash`:** erst `sha256-AAAA…` eintragen, bauen, den `got:`-Wert übernehmen; je Go-Modul einer. Jede Änderung
   an `go.sum` macht ihn ungültig — der CI-Job `nix` meldet das. **Auch jede Änderung unter `third_party/gio`** (das
-  `replace` auf einen lokalen Pfad wird mitvendort; 80df93bd änderte den Gio-Patch, der Job war bis zum Nachtrag rot,
+  `replace` auf einen lokalen Pfad wird mitvendort; 80df93bd änderte den Gio-Patch, der Job war bis zur Berichtigung 49bb1a58 rot,
   10.12.2026). Lokal nachstellen: denselben `docker run` wie die CI auf einem sauberen Klon unter `tmp/` (im
   Arbeitsbaum bricht `path:/src` an Sockets aus Proben ab, „file … has an unsupported type“).
 - **`buildGoModule` benennt das Programm nach dem Ordner:** `modRoot = "ocr"` ergibt `bin/ocr`, nicht `schnapp-ocr`.

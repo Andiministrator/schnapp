@@ -22,8 +22,10 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12.: Mutanten-Überlebende schli
   `ebenen_f1649_test.go`), und vor dem Push `go test ./...` ganz fahren: `TestRepoRegelnSPDXUndTestnamen` in
   `cmd/schnapp` fängt den Namen erst dort (dritter Fall, CI in c8506832 rot).
 - **Äquivalent heißt: kein beobachtbarer Unterschied, mit Weg.** Der Grund nennt die zweite Sicherung und den Test, der
-  sie hält (F189-19: die modale Übersicht fängt jeden Druck; der Tastaturweg ist in QA-A8 geprüft). Bleibt ein
-  Wettlauffenster (WE3), steht im Grund, was darin höchstens geschieht.
+  sie hält. Bleibt ein Wettlauffenster (WE3), steht im Grund, was darin höchstens geschieht. **Vor „äquivalent“ nach
+  dem Ein-Bild-Fenster fragen:** F189-19 galt als äquivalent („die modale Übersicht fängt jeden Druck“), aber Tasten
+  werden vor der Leiste ausgewertet, und das Zeigerziel der Übersicht steht erst im nächsten Bild — F1 und ein Druck im
+  selben Bild trafen den Regler (Kritik 10.12. K-7, jetzt TestFarbflaecheMitF1ImSelbenBild).
 
 
 ## Kopie des Portals, wlroots-Quelle (10.12.2026, Karten #549, #461)
