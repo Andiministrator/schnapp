@@ -279,3 +279,13 @@ Nachgetragen in Sprint 13 (F-723); die Einzelheiten stehen in den genannten ADRs
 - **Frage:** Soll Schnapp eigene Angaben (Titel, Autor, Copyright, Beschreibung, Schlagworte) pflegen und wahlweise in Exporte schreiben, und wie verhält es sich mit fremden Metadaten?
 - **Entscheidung:** (1) Angaben je Bild in der Arbeitsdatei, Tafel „Properties…“ im Menü Datei; (2) in Export- und Web-Tafel ein Kästchen „Include metadata“, Voreinstellung aus (wie bisher nichts), Knopf „Edit…“ zur Tafel; (3) je Format in der üblichen Form (PNG iTXt, JPEG EXIF+XMP, WebP XMP/EXIF, PDF /Info+XMP, GIF Kommentar, SVG `<metadata>`), nie Pfade, Rechner- oder Programmnamen (Kernprinzip 3); (4) Vorgaben für Autor und Copyright in `settings.ini`. Kamera- und Fotodaten eines geöffneten JPEG (Datum, Kamera, GPS) fallen beim Öffnen weiter weg; der Autor kommt nur aus der Einstellung, nie aus dem Benutzer- oder Anmeldenamen.
 - **Weiter:** ADR, dann Umsetzung (Karte #487).
+
+## E-30: Datei des Desktop-Portals nach dem Lesen löschen? — OFFEN (Frage an Andi, 10.12.2026; ADR-0079 Punkt 6)
+- **Frage:** Bei jeder Aufnahme über das Desktop-Portal (GNOME; KDE mit `backend = portal`) legt der Desktop selbst
+  eine Kopie in den Bilderordner (`Screenshot.png` bzw. `Screenshot_JJJJMMTT_hhmmss.png`). Soll Schnapp sie nach dem
+  Lesen löschen?
+- **Vorschlag Claude:** löschen, nur wenn alles zutrifft: `file://`-URI, reguläre Datei ohne Symlink, angelegt nach
+  dem Beginn der Anfrage, nicht unter der Bibliothek, Lesen gelungen. Grund: Schwärzen ist endgültig (Kernprinzip 2);
+  eine ungeschwärzte Kopie neben Schnapps Ablage widerspräche dem, und doppelte Bilder sind lästig.
+- **Gegenposition:** Schnapp löscht dann Dateien außerhalb seiner Ablage, die ein anderes Programm angelegt hat.
+- **Bis zur Entscheidung:** Die Datei bleibt liegen; Anleitung und `docs/settings.md` sagen es.

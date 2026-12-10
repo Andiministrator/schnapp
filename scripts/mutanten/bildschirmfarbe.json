@@ -115,8 +115,8 @@
     "name": "BF18 Menüeintrag während der Wahl an",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "an: !e.bfarbe.laeuft},",
-    "neu": "an: true},"
+    "alt": "an: !e.bfarbe.laeuft && farbeGrau() == \"\",",
+    "neu": "an: farbeGrau() == \"\","
   },
   {
     "name": "BF19 Kürzel fehlt",

@@ -3,7 +3,9 @@
 package ui
 
 import (
+	"context"
 	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"testing"
@@ -99,24 +101,77 @@ func TestTafelAufnahmeschicht(t *testing.T) {
 		}
 		return r
 	}
-	if w := werte(); !slices.Equal(w, []string{"auto", "kwin"}) {
-		t.Errorf("Optionen %v, erwartet [auto kwin]", w)
-	}
-	tf.geladen.Schicht, tf.wert.Schicht = "portal", "portal"
 	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
-		t.Errorf("mit portal aus der Datei: %v", w)
+		t.Errorf("Optionen %v, erwartet [auto kwin portal]", w)
 	}
-	if txt := tf.optionText(z); !strings.Contains(txt, "not supported yet") || !strings.Contains(txt, "Desktop portal") {
+	tf.geladen.Schicht, tf.wert.Schicht = "wlroots", "wlroots"
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "wlroots", "portal"}) {
+		t.Errorf("mit wlroots aus der Datei: %v", w)
+	}
+	if txt := tf.optionText(z); !strings.Contains(txt, "not supported yet") || !strings.Contains(txt, "wlroots protocols") {
 		t.Errorf("Text %q", txt)
 	}
 	// ADR-0078 Nachtrag 1 Punkt 3: maßgeblich ist der Wert beim Öffnen; wer auf auto wechselt, kann zurück.
 	tf.wert.Schicht = "auto"
-	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "wlroots", "portal"}) {
 		t.Errorf("nach Wechsel auf auto: %v", w)
 	}
 	// Ein eben gewählter, nicht gebauter Wert ohne Datei-Herkunft kommt nicht hinzu.
 	tf.geladen.Schicht, tf.wert.Schicht = "auto", "wlroots"
-	if w := werte(); !slices.Equal(w, []string{"auto", "kwin"}) {
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
 		t.Errorf("wlroots nicht aus der Datei: %v", w)
 	}
 }
+
+// ADR-0079 Punkt 4: Über das Portal wählt PickColor die Farbe; „Include mouse pointer“ ist grau, sein Kürzel nennt
+// den Grund. Unter KWin und ohne Erkennung bleibt alles wie bisher.
+func TestPortalFarbeUndMauszeiger(t *testing.T) {
+	altP, altK := farbePortal, farbeKWin
+	t.Cleanup(func() { farbePortal, farbeKWin = altP, altK })
+	var gerufen []string
+	farbePortal = func(context.Context) (color.NRGBA, error) {
+		gerufen = append(gerufen, "portal")
+		return color.NRGBA{}, nil
+	}
+	farbeKWin = func(context.Context) (color.NRGBA, error) {
+		gerufen = append(gerufen, "kwin")
+		return color.NRGBA{}, nil
+	}
+	l := neuerLeistenLauf(t, image.Pt(1200, 800), 2)
+
+	_, _ = farbeJeSchicht(context.Background()) // ohne Erkennung: KWin
+	if g := mauszeigerGrau(); g != "" {
+		t.Errorf("ohne Erkennung grau: %q", g)
+	}
+	mitSchicht(t, capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Fenster: true, Alle: true, Farbe: true}})
+	_, _ = farbeJeSchicht(context.Background())
+	if !slices.Equal(gerufen, []string{"kwin", "portal"}) {
+		t.Errorf("Farbwähler %v", gerufen)
+	}
+	en := eintragVon(l.e.menueEintraegeRoh(menueDatei), aktMauszeiger)
+	if en.an || !strings.Contains(en.erklaerung, `"portal"`) {
+		t.Errorf("Mauszeiger an %v, Erklärung %q", en.an, en.erklaerung)
+	}
+	vorher := l.e.mauszeiger
+	l.e.fuehreAus(layout.Context{}, aktMauszeiger, true)
+	if l.e.mauszeiger != vorher || l.e.meldung.Text != en.erklaerung {
+		t.Errorf("Kürzel auf grauem Mauszeiger: umgeschaltet %v, Fußzeile %q", l.e.mauszeiger != vorher, l.e.meldung.Text)
+	}
+	if g := farbeGrau(); g != "" {
+		t.Errorf("Portal mit Farbe grau: %q", g)
+	}
+	// Eine Schicht ohne Farbwähler (wlroots, ADR-0078 Punkt 5): grau, Kürzel nennt den Grund.
+	mitSchicht(t, capture.Erkannt{Schicht: capture.SchichtWlroots, Kann: capture.Faehigkeiten{Still: true, Mauszeiger: true}})
+	l.e.meldung.Text = ""
+	l.e.fuehreAus(layout.Context{}, aktBildschirmFarbe, true)
+	if g := farbeGrau(); g == "" || l.e.meldung.Text != g || l.e.bfarbe.laeuft {
+		t.Errorf("wlroots: grau %q, Fußzeile %q, läuft %v", g, l.e.meldung.Text, l.e.bfarbe.laeuft)
+	}
+	mitSchicht(t, kwinFuerTest)
+	if mauszeigerGrau() != "" || farbeGrau() != "" {
+		t.Errorf("KWin grau: %q %q", mauszeigerGrau(), farbeGrau())
+	}
+}
+
+var kwinFuerTest = capture.Erkannt{Schicht: capture.SchichtKWin,
+	Kann: capture.Faehigkeiten{Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true, Ebenen: true}}

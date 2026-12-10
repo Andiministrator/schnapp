@@ -24,7 +24,7 @@
     "name": "AS4 alles gilt als gebaut",
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
-    "alt": "func Gebaut(s Schicht) bool { return s == SchichtKWin }",
+    "alt": "func Gebaut(s Schicht) bool { return s == SchichtKWin || s == SchichtPortal }",
     "neu": "func Gebaut(s Schicht) bool { return true }"
   },
   {
@@ -230,8 +230,8 @@
     "name": "AS42 Kürzel auf grauem Eintrag still",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\t\te.melde(g, false)\n",
-    "neu": "\t\t\t\t_ = g\n"
+    "alt": "\t\t\tif g := langeSeiteGrau(); g != \"\" {\n\t\t\t\te.melde(g, false)\n",
+    "neu": "\t\t\tif g := langeSeiteGrau(); g != \"\" {\n\t\t\t\t_ = g\n"
   },
   {
     "name": "AS43 Tafel nach dem eben gewählten Wert",
@@ -253,5 +253,139 @@
     "paket": "./internal/settings",
     "alt": "if _, ok := capture.GueltigeSchicht(wert); ok {",
     "neu": "if _, ok := capture.GueltigeSchicht(wert); ok || true {"
+  },
+  {
+    "name": "AP1 Screenshot nie interaktiv",
+    "datei": "internal/portal/bildschirmfoto.go",
+    "paket": "./internal/portal",
+    "alt": "\"interactive\":  dbus.MakeVariant(interaktiv),",
+    "neu": "\"interactive\":  dbus.MakeVariant(false),"
+  },
+  {
+    "name": "AP2 Farbe außerhalb 0…1 angenommen",
+    "datei": "internal/portal/bildschirmfoto.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif !(w >= 0 && w <= 1) { // auch NaN",
+    "neu": "\t\tif false { // auch NaN"
+  },
+  {
+    "name": "AP3 leere uri angenommen",
+    "datei": "internal/portal/bildschirmfoto.go",
+    "paket": "./internal/portal",
+    "alt": "if s, ok := v.Value().(string); ok && s != \"\" {",
+    "neu": "if s, ok := v.Value().(string); ok {"
+  },
+  {
+    "name": "AP4 Auswahl nicht interaktiv",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\tb, err := p.foto(ctx, true)",
+    "neu": "\tb, err := p.foto(ctx, false)"
+  },
+  {
+    "name": "AP5 Bild des Desktops ohne Merkdauer",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "if p.bild != nil && p.jetzt().Sub(p.bildAm) < portalMerkDauer {",
+    "neu": "if p.bild != nil {"
+  },
+  {
+    "name": "AP6 Monitorname erst nach der Aufnahme",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\tif !slices.ContainsFunc(ls, func(l wloutputs.Lage) bool { return l.Name == name }) {",
+    "neu": "\tif false && !slices.ContainsFunc(ls, func(l wloutputs.Lage) bool { return l.Name == name }) {"
+  },
+  {
+    "name": "AP7 Portal-Datei folgt Symlink",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "os.O_RDONLY|nofollow",
+    "neu": "os.O_RDONLY"
+  },
+  {
+    "name": "AP8 fremder Rechner in der URI",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "(u.Host != \"\" && u.Host != \"localhost\")",
+    "neu": "false"
+  },
+  {
+    "name": "AP9 Faktor x und y nicht verglichen",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\tif math.Abs(fx-fy) > 0.02*fx {",
+    "neu": "\tif false && math.Abs(fx-fy) > 0.02*fx {"
+  },
+  {
+    "name": "AP10 Portal-Aufnahme ohne Frist",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\tctx, ende := context.WithTimeout(ctx, portalAufnahmeFrist)",
+    "neu": "\tctx, ende := context.WithCancel(ctx)",
+    "timeout": "90s"
+  },
+  {
+    "name": "AP11 Abbruch im Portal kein Abbruch",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\turi, err := p.d.Bildschirmfoto(ctx, interaktiv)\n\tif errors.Is(err, portal.ErrAbgebrochen) {",
+    "neu": "\turi, err := p.d.Bildschirmfoto(ctx, interaktiv)\n\tif false && errors.Is(err, portal.ErrAbgebrochen) {"
+  },
+  {
+    "name": "AP12 Farbe nicht gerundet",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "return uint8(math.Round(w * 255))",
+    "neu": "return uint8(w * 255)"
+  },
+  {
+    "name": "AP13 ohne Ebenen trotzdem Overlay",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tohneEbenen := erkannt.Schicht != \"\" && !erkannt.Kann.Ebenen",
+    "neu": "\tohneEbenen := false && erkannt.Schicht != \"\" && !erkannt.Kann.Ebenen"
+  },
+  {
+    "name": "AP14 Countdown über dem Ziel ohne Ebenen",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "&& hatZiel(t) && !ohneEbenen",
+    "neu": "&& hatZiel(t)"
+  },
+  {
+    "name": "AP15 Farbwähler immer über KWin",
+    "datei": "internal/ui/aufnahmeschicht.go",
+    "paket": "./internal/ui",
+    "alt": "\tif portal {\n\t\treturn farbePortal(ctx)",
+    "neu": "\tif false && portal {\n\t\treturn farbePortal(ctx)"
+  },
+  {
+    "name": "AP16 Kürzel schaltet grauen Mauszeiger",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "if g := mauszeigerGrau(); g != \"\" {",
+    "neu": "if g := mauszeigerGrau(); false && g != \"\" {"
+  },
+  {
+    "name": "AP17 Mauszeiger-Eintrag nie grau",
+    "datei": "internal/ui/oberflaeche.go",
+    "paket": "./internal/ui",
+    "alt": "an: mauszeigerGrau() == \"\", aktiv: e.mauszeiger,",
+    "neu": "an: true, aktiv: e.mauszeiger,"
+  },
+  {
+    "name": "AP18 Kürzel startet grauen Farbwähler",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "if g := farbeGrau(); g != \"\" {",
+    "neu": "if g := farbeGrau(); false && g != \"\" {"
+  },
+  {
+    "name": "AP19 logische Lage ignoriert",
+    "datei": "internal/wloutputs/skalen.go",
+    "paket": "./internal/wloutputs",
+    "alt": "\t\t\t\t\ta.logX, a.logY = x, y",
+    "neu": "\t\t\t\t\t_, _ = x, y"
   }
 ]

@@ -33,8 +33,8 @@ var Schichten = []Schicht{SchichtAuto, SchichtKWin, SchichtWlroots, SchichtPorta
 // erkennReihenfolge ist die Reihenfolge der automatischen Wahl (ADR-0078 Punkt 2).
 var erkennReihenfolge = []Schicht{SchichtKWin, SchichtWlroots, SchichtPortal}
 
-// Gebaut sagt, ob diese Fassung über die Schicht aufnehmen kann (bis #460/#461 nur kwin).
-func Gebaut(s Schicht) bool { return s == SchichtKWin }
+// Gebaut sagt, ob diese Fassung über die Schicht aufnehmen kann (kwin, portal seit ADR-0079; wlroots mit #461).
+func Gebaut(s Schicht) bool { return s == SchichtKWin || s == SchichtPortal }
 
 // GueltigeSchicht prüft einen Wert von [capture] backend.
 func GueltigeSchicht(w string) (Schicht, bool) {
@@ -72,7 +72,7 @@ type Erkannt struct {
 var faehigkeitenJe = map[Schicht]Faehigkeiten{
 	SchichtKWin:    {Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true},
 	SchichtWlroots: {Still: true, Alle: true, Mauszeiger: true},
-	SchichtPortal:  {Alle: true, Farbe: true},
+	SchichtPortal:  {Fenster: true, Alle: true, Farbe: true}, // ADR-0079 Punkt 4: Fenster und Bereich im Dialog des Desktops
 }
 
 // Erkennbare Fehler der Erkennung (mit errors.Is prüfen); ihre Meldungen sind für Nutzer.
@@ -98,7 +98,7 @@ func (f *schichtFehler) Error() string {
 		return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."), string(f.schicht))
 	case ErrSchichtNichtGebaut:
 		if f.erzwungen {
-			return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."), string(f.schicht))
+			return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto (Settings → Capture)."), string(f.schicht))
 		}
 		return fmt.Sprintf(i18n.T("This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."), string(f.schicht))
 	default:
@@ -198,6 +198,8 @@ func Oeffne(e Erkannt) (Quelle, error) {
 	switch e.Schicht {
 	case "", SchichtKWin:
 		return NeuKWin()
+	case SchichtPortal:
+		return NeuPortal()
 	}
 	return nil, &schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: e.Schicht, erzwungen: e.Erzwungen}
 }

@@ -271,8 +271,11 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			f()
 		}
 	}()
+	// Ohne layer-shell gibt es weder Overlay noch Countdown über dem Ziel; gewählt wird dann im Dialog des Desktops
+	// (ADR-0079 Punkte 2 und 5). Unbekannt (keine Erkennung) gilt als vorhanden.
+	ohneEbenen := erkannt.Schicht != "" && !erkannt.Kann.Ebenen
 	// Mit Ziel wird erst gewählt, dann gewartet, dann frisch aufgenommen (ADR-0042 Nachtrag 3 Punkt 1).
-	nachWahl := t.Verzoegerung > 0 && an.warteZiel != nil && hatZiel(t)
+	nachWahl := t.Verzoegerung > 0 && an.warteZiel != nil && hatZiel(t) && !ohneEbenen
 	vorher := t.Verzoegerung > 0 && !nachWahl
 	if vorher && an.warte != nil {
 		// vor der Verbindung zu KWin: das Bild entsteht erst nach dem Warten
@@ -363,6 +366,15 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
 	}
 
+	// Ohne Overlay wählt der Nutzer im Dialog des Desktops (ADR-0079 Punkt 2); die Scroll-Aufnahme ist dort schon
+	// vorher abgelehnt (OhneScroll).
+	if aw, ok := q.(capture.Auswaehler); ok && ohneEbenen && t.Modus != ModusScroll {
+		b, err := aw.Auswahl(ctx, opt)
+		if err != nil {
+			return meldeFehler(fehler, err), nil
+		}
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+	}
 	// Overlay: --region (Bereich) oder --screen mit der Einstellung pick (Monitor per Klick).
 	modus := selection.ModusBereich
 	switch t.Modus {

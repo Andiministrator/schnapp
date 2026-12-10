@@ -416,7 +416,13 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 			e.neueAufnahme(neueLangeSeiteArgumente())
 		}
 	case aktMauszeiger:
-		return func(layout.Context) { e.schalteMauszeiger() }
+		return func(layout.Context) {
+			if g := mauszeigerGrau(); g != "" { // ADR-0079 Punkt 4
+				e.melde(g, false)
+				return
+			}
+			e.schalteMauszeiger()
+		}
 	case aktWerkzeugnamen:
 		return func(layout.Context) { e.schalteWerkzeugnamen() }
 	case aktRueckgaengig:
@@ -500,7 +506,13 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 	case aktTextKopieren:
 		return func(layout.Context) { e.ocrBeginnen() }
 	case aktBildschirmFarbe:
-		return func(layout.Context) { e.bildschirmFarbeStarten() }
+		return func(layout.Context) {
+			if g := farbeGrau(); g != "" { // Kürzel auf grauem Eintrag: Grund in der Fußzeile (ADR-0079 Punkt 4)
+				e.melde(g, false)
+				return
+			}
+			e.bildschirmFarbeStarten()
+		}
 	case aktUeber:
 		return func(layout.Context) {
 			e.melde(fmt.Sprintf(i18n.T("Schnapp %s — screenshots and annotations for Linux. Free software under the GPL 3.0 or later."),

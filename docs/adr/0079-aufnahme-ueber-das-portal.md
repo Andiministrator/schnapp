@@ -1,8 +1,8 @@
 # ADR-0079: Aufnahme über das Desktop-Portal (GNOME und überall ohne KWin)
 
 ## Status
-Vorgeschlagen (Claude Opus 5.5, 10.12.2026, Karte #460). Punkt 6 (Datei des Portals) wartet auf Andis Entscheidung;
-die übrigen Punkte sind Grundlage der Umsetzung. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
+Akzeptiert bis auf Punkt 6 (Claude Opus 5.5, 10.12.2026, Karte #460; umgesetzt mit Karte #548). Punkt 6 (Datei des
+Portals) wartet auf Andis Entscheidung; bis dahin bleibt die Datei liegen. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
 (Schicht wählen, Fähigkeiten; Nachtrag 1: Naht) auf.
 
 ## Kontext
@@ -42,7 +42,11 @@ Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
 3. **Bildschirm und alle Monitore** nehmen nicht interaktiv den ganzen Desktop auf. Ein einzelner Monitor
    (`--screen NAME`, „Monitor unter dem Zeiger“) und `--repeat` schneiden daraus über die logische Lage der Monitore
    aus `internal/wloutputs` aus; der Maßstab ist Bildbreite durch logische Gesamtbreite. Ob GNOME bei gemischter
-   Skalierung so rendert, ist nicht gemessen; bis zur Echtprobe gilt der Zuschnitt als Annahme.
+   Skalierung so rendert, ist nicht gemessen; bis zur Echtprobe gilt der Zuschnitt als Annahme. Weichen die Faktoren
+   in Breite und Höhe um mehr als 2 % ab, schneidet Schnapp nicht und meldet es. Der Name wird vor der Aufnahme
+   geprüft. „Monitor unter dem Zeiger“ ist bei einem Monitor dieser; bei mehreren verrät das Portal nicht, wo der
+   Zeiger steht, und Schnapp meldet das, statt zu raten. Ein Bild des ganzen Desktops gilt für weitere Aufrufe derselben
+   Aufnahme 2 s lang (die Bereichswahl fragt je Monitor, das soll eine Portal-Aufnahme bleiben).
 4. **Fähigkeiten** (Spalte `portal` in ADR-0078 Punkt 5, ersetzt die Annahme dort): `Still` nein, `Fenster` ja (Wahl im
    Dialog des Desktops), `Alle` ja, `Mauszeiger` nein (die Wahl liegt im Dialog, Schnapps Schalter wirkt nicht und
    wird grau), `Farbe` ja (`PickColor`; der Farbwähler des Editors fragt die Schicht statt fest KWin). Die
@@ -62,8 +66,18 @@ Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
    `xdg-desktop-portal-kde`, soweit `scripts/probe.sh` das Portal starten kann; **Echtprobe unter GNOME macht Andi**
    (eigene Sitzung oder VM), gebündelt mit einer Anleitung.
 
+9. **Frist:** Jede Aufnahme über das Portal endet nach 5 Minuten (wie die Fensterwahl über KWin). Auch die nicht
+   interaktive kann auf den Nutzer warten (Rückfrage oder Berechtigung).
+
 ## Folgen
 - Unter GNOME nimmt Schnapp auf, aber mit der Oberfläche des Desktops statt der eigenen Bereichswahl; Pfeile,
   Schwärzen, Bibliothek und Export sind gleich.
 - Einige Einträge sind auf dem Portal grau (Scroll-Aufnahme, Mauszeiger).
-- Die Umsetzung läuft auf einer eigenen Karte; diese Karte (#460) liefert Recherche und ADR.
+- Die Umsetzung läuft auf einer eigenen Karte (#548); Karte #460 lieferte Recherche und ADR.
+- Probe im virtuellen KWin (10.12.2026, Skript nicht versioniert) mit `backend = portal` über `xdg-desktop-portal-kde`,
+  Aktivierung auf dem privaten Bus: Ohne gespeicherte Berechtigung `screenshot` (Tabelle `screenshot`, App-Kennung leer
+  für Programme ohne Flatpak) wartete die nicht interaktive Aufnahme auf eine Rückfrage, die niemand beantwortete;
+  daraus Punkt 9. Mit Berechtigung: `--screen` (ein Monitor), `--screen=NAME` bei zwei Monitoren mit Skala 1,5 (je
+  2400×1500, Zuschnitt stimmt), `--region` über das eigene Overlay, `--scroll` mit der Meldung „nicht ohne
+  Rückfrage“; ein falscher Name endet ohne Aufnahme. Je Aufnahme lag danach eine `Screenshot_…png` im Bilderordner
+  (Punkt 6). Nicht geprobt: interaktive Auswahl (Dialog des Desktops) und GNOME; das macht Andi.

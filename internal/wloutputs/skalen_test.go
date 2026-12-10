@@ -5,6 +5,7 @@ package wloutputs
 import (
 	"errors"
 	"fmt"
+	"image"
 	"net"
 	"os"
 	"syscall"
@@ -93,6 +94,8 @@ func compositor(t *testing.T, s *wlwire.Verbindung, monitore []monitor, mitManag
 			xdg[id] = i
 			m := monitore[i]
 			offen = append(offen, func() {
+				// Lage im logischen Raum: aus dem Index abgeleitet (Monitor i bei x = 10000·i, y = i).
+				s.Sende(id, 0 /* zxdg_output_v1.logical_position */, new(wlwire.Nachricht).U32(uint32(10000*i)).U32(uint32(i)))
 				s.Sende(id, 1 /* zxdg_output_v1.logical_size */, new(wlwire.Nachricht).U32(u(m.logBreite)).U32(u(m.logHoehe)))
 				s.Sende(id, 3 /* zxdg_output_v1.name */, new(wlwire.Nachricht).Str(m.name))
 			})
@@ -204,5 +207,35 @@ func TestSkalaUndProzent(t *testing.T) {
 	}
 	if p := Prozent(1.75); p != 175 {
 		t.Errorf("Prozent(1,75) = %d", p)
+	}
+}
+
+// ADR-0079 Punkt 3: Lagen liefert Ort und logische Größe jedes eindeutig benannten Monitors, dazu die Skala.
+func TestLagen(t *testing.T) {
+	c, s := paar(t)
+	monitore := []monitor{
+		{4, "DP-1", 3840, 2160, 2560, 1440},
+		{4, "HDMI-A-1", 1920, 1080, 1536, 864},
+		{4, "DP-2", 1920, 1080, 0, 0},           // ohne logische Größe: fehlt
+		{4, "HDMI-A-1", 1920, 1080, 1920, 1080}, // doppelter Name: beide fehlen
+	}
+	go compositor(t, s, monitore, true, nil)
+	as, err := liesAusgaben(c, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := lagenAus(as)
+	want := []Lage{{Name: "DP-1", Bereich: image.Rect(0, 0, 2560, 1440), Skala: 1.5}}
+	if len(got) != len(want) || got[0] != want[0] {
+		t.Fatalf("Lagen %+v, erwartet %+v", got, want)
+	}
+	c2, s2 := paar(t)
+	go compositor(t, s2, monitore[:2], true, nil)
+	as, err = liesAusgaben(c2, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := lagenAus(as); len(got) != 2 || got[1].Bereich != image.Rect(10000, 1, 11536, 865) || got[1].Skala != 1.25 {
+		t.Errorf("zweiter Monitor %+v", got)
 	}
 }

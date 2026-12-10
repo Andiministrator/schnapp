@@ -3603,8 +3603,26 @@ msgstr "Nicht verfügbar: Die Aufnahmeschicht %q kann nicht alle Monitore als ei
 msgid "Capture backend"
 msgstr "Aufnahmeschicht"
 
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture."
-msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet. Diese Fassung nimmt nur über KWin auf, andere Desktops folgen später. Gilt ab der nächsten Aufnahme."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
+msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet. Diese Fassung nimmt über KWin oder das Desktop-Portal auf (GNOME und andere); beim Portal wählst du im Dialog des Desktops. Gilt ab der nächsten Aufnahme."
 
-msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."
-msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) kann diese Fassung von Schnapp noch nicht. Stelle sie auf auto oder kwin (Einstellungen → Aufnahme)."
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto (Settings → Capture)."
+msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) kann diese Fassung von Schnapp noch nicht. Stelle sie auf auto (Einstellungen → Aufnahme)."
+
+msgid "Not available: the capture backend %q has no color picker."
+msgstr "Nicht verfügbar: Die Aufnahmeschicht %q hat keinen Farbwähler."
+
+msgid "Not available: with the capture backend %q the desktop decides whether the mouse pointer is included."
+msgstr "Nicht verfügbar: Mit der Aufnahmeschicht %q entscheidet der Desktop, ob der Mauszeiger mit ins Bild kommt."
+
+msgid "The desktop does not report this screen."
+msgstr "Diesen Monitor meldet der Desktop nicht."
+
+msgid "The desktop portal cannot tell which screen is active. Name a screen or capture all screens."
+msgstr "Das Desktop-Portal verrät nicht, welcher Monitor aktiv ist. Nenne einen Monitor oder nimm alle Monitore auf."
+
+msgid "The desktop portal returned no readable image."
+msgstr "Das Desktop-Portal hat kein lesbares Bild geliefert."
+
+msgid "The monitor layout does not match the screenshot of the desktop portal. Capture all screens instead."
+msgstr "Die Anordnung der Monitore passt nicht zum Bild des Desktop-Portals. Nimm stattdessen alle Monitore auf."

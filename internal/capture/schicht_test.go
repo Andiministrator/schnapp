@@ -53,11 +53,12 @@ func TestErkenneReihenfolge(t *testing.T) {
 		{"kwin vor allem", prueferAttrappe{k: true, p: true, gl: alles}, SchichtAuto, SchichtKWin, nil, true},
 		{"wlroots vor portal", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true},
 		{"wlr-screencopy reicht", prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, false},
-		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, ErrSchichtNichtGebaut, false},
+		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, nil, false},
 		{"nichts", prueferAttrappe{}, SchichtAuto, "", ErrKeineSchicht, false},
 		{"unbekannt gilt als auto", prueferAttrappe{k: true}, "xyz", SchichtKWin, nil, false},
 		{"leer gilt als auto", prueferAttrappe{k: true}, "", SchichtKWin, nil, false},
-		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, ErrSchichtNichtGebaut, false},
+		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, nil, false},
+		{"wlroots erzwungen trotz kwin", prueferAttrappe{k: true, gl: alles}, SchichtWlroots, SchichtWlroots, ErrSchichtNichtGebaut, true},
 		{"kwin erzwungen, fehlt", prueferAttrappe{p: true}, SchichtKWin, SchichtKWin, ErrSchichtFehlt, false},
 		{"wlroots erzwungen, fehlt", prueferAttrappe{k: true}, SchichtWlroots, SchichtWlroots, ErrSchichtFehlt, false},
 		// Kritik Abschluss S18 K-3 b: unlesbare Registry ist „unbekannt“, nicht „kein layer-shell“.
@@ -93,8 +94,9 @@ func TestErkenneFaehigkeiten(t *testing.T) {
 		t.Errorf("kwin: %+v, erwartet %+v", e.Kann, want)
 	}
 	e, _ = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{p: true})
-	if e.Kann.Still || e.Kann.Fenster || e.Kann.Mauszeiger {
-		t.Errorf("portal: %+v — weder still noch Fenster noch Mauszeiger", e.Kann)
+	// ADR-0079 Punkt 4: Fenster über den Dialog des Desktops, weder still noch Mauszeiger.
+	if e.Kann != (Faehigkeiten{Fenster: true, Alle: true, Farbe: true}) {
+		t.Errorf("portal: %+v", e.Kann)
 	}
 	e, _ = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}})
 	if !e.Kann.Still || e.Kann.Fenster {
@@ -113,7 +115,7 @@ func TestErkenneFrist(t *testing.T) {
 	if d := time.Since(start); d < erkennFrist || d > erkennFrist+time.Second {
 		t.Errorf("Dauer %v, erwartet etwa %v", d, erkennFrist)
 	}
-	if e.Schicht != SchichtPortal || !errors.Is(err, ErrSchichtNichtGebaut) {
+	if e.Schicht != SchichtPortal || err != nil {
 		t.Errorf("Schicht %q, Fehler %v — erwartet portal", e.Schicht, err)
 	}
 }
@@ -174,11 +176,12 @@ func TestOhneScroll(t *testing.T) {
 
 // Eine erzwungene, nicht gebaute Schicht meldet die Einstellung (Kritik Abschluss S18 K-2).
 func TestErzwungenNichtGebautNenntEinstellung(t *testing.T) {
-	_, err := erkenne(context.Background(), SchichtPortal, &prueferAttrappe{k: true, p: true})
-	if !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), "Set it to auto or kwin") {
+	wlr := map[string]bool{globalWlrKopie: true}
+	_, err := erkenne(context.Background(), SchichtWlroots, &prueferAttrappe{k: true, gl: wlr})
+	if !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), "Set it to auto") {
 		t.Errorf("erzwungen: %v", err)
 	}
-	_, err = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{p: true})
+	_, err = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{gl: wlr})
 	if strings.Contains(err.Error(), "settings.ini") {
 		t.Errorf("automatisch nennt die Einstellung: %v", err)
 	}
@@ -231,7 +234,7 @@ func (a *portalZeit) portal(ctx context.Context) bool {
 // ADR-0078 Nachtrag 1 Punkt 8: Die Prüfung portal bekommt die längere Frist (Aktivierung), kwin die kurze.
 func TestPortalFrist(t *testing.T) {
 	a := &portalZeit{}
-	if _, err := erkenne(context.Background(), SchichtAuto, a); !errors.Is(err, ErrSchichtNichtGebaut) {
+	if _, err := erkenne(context.Background(), SchichtAuto, a); err != nil {
 		t.Fatal(err)
 	}
 	if a.frist <= ErkennFrist || a.frist > PortalFrist {
@@ -239,7 +242,7 @@ func TestPortalFrist(t *testing.T) {
 	}
 }
 
-// ADR-0078 Nachtrag 1 Punkt 3: eine Werteliste; gebaut ist bis #460/#461 nur kwin.
+// ADR-0078 Nachtrag 1 Punkt 3: eine Werteliste; gebaut sind kwin und portal (ADR-0079), wlroots folgt mit #461.
 func TestWerteliste(t *testing.T) {
 	for _, w := range []string{"auto", "kwin", "wlroots", "portal"} {
 		if s, ok := GueltigeSchicht(w); !ok || string(s) != w {
@@ -252,7 +255,7 @@ func TestWerteliste(t *testing.T) {
 		}
 	}
 	for _, s := range Schichten {
-		if Gebaut(s) != (s == SchichtKWin) {
+		if Gebaut(s) != (s == SchichtKWin || s == SchichtPortal) {
 			t.Errorf("Gebaut(%q) = %v", s, Gebaut(s))
 		}
 	}
@@ -261,13 +264,13 @@ func TestWerteliste(t *testing.T) {
 // ADR-0078 Nachtrag 1 Punkt 2: Oeffne öffnet nur, was gebaut ist; die übrigen melden ErrSchichtNichtGebaut mit dem
 // Namen der Schicht, erzwungen mit der Einstellung.
 func TestOeffne(t *testing.T) {
-	for _, s := range []Schicht{SchichtWlroots, SchichtPortal} {
+	for _, s := range []Schicht{SchichtWlroots} {
 		q, err := Oeffne(Erkannt{Schicht: s})
 		if q != nil || !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), string(s)) {
 			t.Errorf("%s: %v, %v", s, q, err)
 		}
 	}
-	if _, err := Oeffne(Erkannt{Schicht: SchichtPortal, Erzwungen: true}); err == nil || !strings.Contains(err.Error(), "[capture] backend") {
+	if _, err := Oeffne(Erkannt{Schicht: SchichtWlroots, Erzwungen: true}); err == nil || !strings.Contains(err.Error(), "[capture] backend") {
 		t.Errorf("erzwungen: %v", err)
 	}
 	// kwin (und der Nullwert) gehen über die Naht verbindeTransport.

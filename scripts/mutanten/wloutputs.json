@@ -24,8 +24,8 @@
     "name": "W4 kein Rückgriff auf den xdg-Namen",
     "datei": "internal/wloutputs/skalen.go",
     "paket": "./internal/wloutputs",
-    "alt": "\t\tif a.name != \"\" {\n\t\t\treturn a.name\n\t\t}\n\t\treturn a.xdgName",
-    "neu": "\t\tif a.name != \"\" {\n\t\t\treturn a.name\n\t\t}\n\t\treturn \"\""
+    "alt": "\tif a.name != \"\" {\n\t\treturn a.name\n\t}\n\treturn a.xdgName",
+    "neu": "\tif a.name != \"\" {\n\t\treturn a.name\n\t}\n\treturn \"\""
   },
   {
     "name": "W5 fehlender Manager ist kein Fehler",
@@ -66,15 +66,15 @@
     "name": "W10 falscher Opcode zxdg_output_v1.logical_size",
     "datei": "internal/wloutputs/skalen.go",
     "paket": "./internal/wloutputs",
-    "alt": "evXdgLogicalSize = 1 ",
-    "neu": "evXdgLogicalSize = 0 "
+    "alt": "evXdgLogicalSize     = 1 ",
+    "neu": "evXdgLogicalSize     = 0 "
   },
   {
     "name": "W11 falscher Opcode zxdg_output_v1.name",
     "datei": "internal/wloutputs/skalen.go",
     "paket": "./internal/wloutputs",
-    "alt": "evXdgName        = 3 ",
-    "neu": "evXdgName        = 4 "
+    "alt": "evXdgName            = 3 ",
+    "neu": "evXdgName            = 4 "
   },
   {
     "name": "W12 wl_output in zu hoher Version gebunden",

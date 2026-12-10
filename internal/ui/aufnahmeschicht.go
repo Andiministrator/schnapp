@@ -3,6 +3,9 @@
 package ui
 
 import (
+	"context"
+	"fmt"
+	"image/color"
 	"sync"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
@@ -50,4 +53,46 @@ func schichtName(s capture.Schicht) string {
 		return i18n.T("Desktop portal")
 	}
 	return string(s)
+}
+
+// farbeJeSchicht wählt den Farbwähler der erkannten Schicht: über das Portal (PickColor), sonst über KWin wie bis
+// v0.12.0 (ADR-0079 Punkt 4). Unbekannt bleibt es bei KWin.
+func farbeJeSchicht(ctx context.Context) (color.NRGBA, error) {
+	schicht.mu.Lock()
+	portal := schicht.bekannt && schicht.e.Schicht == capture.SchichtPortal
+	schicht.mu.Unlock()
+	if portal {
+		return farbePortal(ctx)
+	}
+	return farbeKWin(ctx)
+}
+
+// farbePortal und farbeKWin sind die beiden Farbwähler; Tests ersetzen sie.
+var (
+	farbePortal = capture.FarbeUeberPortal
+	farbeKWin   = capture.FarbeVomBildschirm
+)
+
+// faehigkeitGrau ist leer, solange keine Schicht bekannt ist oder sie die Fähigkeit hat; sonst text mit dem Namen der
+// Schicht.
+func faehigkeitGrau(hat func(capture.Faehigkeiten) bool, text string) string {
+	schicht.mu.Lock()
+	defer schicht.mu.Unlock()
+	if !schicht.bekannt || hat(schicht.e.Kann) {
+		return ""
+	}
+	return fmt.Sprintf(text, string(schicht.e.Schicht))
+}
+
+// farbeGrau sagt, warum „Pick color from screen“ grau ist (ADR-0079 Punkt 4).
+func farbeGrau() string {
+	return faehigkeitGrau(func(k capture.Faehigkeiten) bool { return k.Farbe },
+		i18n.T("Not available: the capture backend %q has no color picker."))
+}
+
+// mauszeigerGrau sagt, warum „Include mouse pointer“ grau ist: Über das Portal entscheidet der Dialog des Desktops
+// (ADR-0079 Punkt 4).
+func mauszeigerGrau() string {
+	return faehigkeitGrau(func(k capture.Faehigkeiten) bool { return k.Mauszeiger },
+		i18n.T("Not available: with the capture backend %q the desktop decides whether the mouse pointer is included."))
 }

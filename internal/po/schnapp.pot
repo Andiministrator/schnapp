@@ -770,12 +770,28 @@ msgstr ""
 msgid "KWin offers no screenshot interface. Schnapp needs KDE Plasma on Wayland."
 msgstr ""
 
+#: internal/capture/portalquelle.go
+msgid "The desktop portal cannot tell which screen is active. Name a screen or capture all screens."
+msgstr ""
+
+#: internal/capture/portalquelle.go
+msgid "The monitor layout does not match the screenshot of the desktop portal. Capture all screens instead."
+msgstr ""
+
+#: internal/capture/portalquelle.go
+msgid "The desktop does not report this screen."
+msgstr ""
+
+#: internal/capture/portalquelle.go
+msgid "The desktop portal returned no readable image."
+msgstr ""
+
 #: internal/capture/schicht.go
 msgid "The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."
 msgstr ""
 
 #: internal/capture/schicht.go
-msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto or kwin (Settings → Capture)."
+msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto (Settings → Capture)."
 msgstr ""
 
 #: internal/capture/schicht.go
@@ -1128,6 +1144,14 @@ msgstr ""
 
 #: internal/ui/aufnahmeschicht.go
 msgid "Desktop portal"
+msgstr ""
+
+#: internal/ui/aufnahmeschicht.go
+msgid "Not available: the capture backend %q has no color picker."
+msgstr ""
+
+#: internal/ui/aufnahmeschicht.go
+msgid "Not available: with the capture backend %q the desktop decides whether the mouse pointer is included."
 msgstr ""
 
 #: internal/ui/bereich.go
@@ -2615,7 +2639,7 @@ msgid "--cursor and --no-cursor override it for one capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"image"
 	"io"
 	"os"
 	"path/filepath"
@@ -15,8 +16,10 @@ import (
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
+	sichtbar "github.com/Andiministrator/schnapp/internal/countdown"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/settings"
+	"github.com/Andiministrator/schnapp/internal/ui"
 )
 
 // kwinMitEbenen ist die Erkennung unter KDE: alles da.
@@ -299,5 +302,71 @@ func TestEditorWartetNichtAufErkennung(t *testing.T) {
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("Dauer %v", d)
+	}
+}
+
+// auswahlQuelle ist eine Quelle mit Auswahl im Dialog des Desktops (wie capture.Portal).
+type auswahlQuelle struct {
+	*quelleAttrappe
+	auswahl int
+	err     error
+}
+
+func (q *auswahlQuelle) Auswahl(context.Context, capture.Optionen) (*capture.Bild, error) {
+	q.auswahl++
+	if q.err != nil {
+		return nil, q.err
+	}
+	return &capture.Bild{Pixel: testbild(7, 5, 9), Skala: 1}, nil
+}
+
+// ADR-0079 Punkt 2: Ohne layer-shell wählt der Nutzer Bereich und Monitor im Dialog des Desktops, nicht im Overlay;
+// ein Abbruch dort endet wie Esc. Mit layer-shell bleibt es beim Overlay, auch über das Portal.
+func TestAuswahlOhneEbenen(t *testing.T) {
+	portal := capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Fenster: true, Alle: true, Farbe: true}}
+	for _, a := range []Auftrag{{Modus: ModusBereich}, {Modus: ModusBildschirm, Ziel: Bildschirmziel{Wahl: settings.WahlKlick}}} {
+		l := neuerLauf(t)
+		l.mitErkennung(portal, nil)
+		q := &auswahlQuelle{quelleAttrappe: l.q}
+		l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+		code, aus, fehler := l.fuehre(a)
+		if code != exitOK || q.auswahl != 1 || len(l.overlayMod) != 0 || len(l.abgelegt) != 1 || aus == "" {
+			t.Fatalf("%+v: Exit %d, Auswahl %d, Overlay %v, abgelegt %d, stderr %q", a, code, q.auswahl, l.overlayMod, len(l.abgelegt), fehler)
+		}
+		if b := l.abgelegt[0].Original().Bounds(); b.Dx() != 7 || b.Dy() != 5 {
+			t.Errorf("abgelegt %v, erwartet das Bild der Auswahl", b)
+		}
+		q.err = fmt.Errorf("x: %w", capture.ErrAbgebrochen)
+		if code, _, _ := l.fuehre(a); code != exitAbgebrochen {
+			t.Errorf("Abbruch: Exit %d", code)
+		}
+	}
+	l := neuerLauf(t)
+	mitEbenen := portal
+	mitEbenen.Kann.Ebenen = true
+	l.mitErkennung(mitEbenen, nil)
+	l.overlayErg = ui.OverlayErgebnis{Monitor: 1, Bereich: image.Rect(1, 1, 4, 3)}
+	q := &auswahlQuelle{quelleAttrappe: l.q}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBereich}); code != exitOK || q.auswahl != 0 || len(l.overlayMod) != 1 {
+		t.Errorf("mit Ebenen: Exit %d, Auswahl %d, Overlay %v, stderr %q", code, q.auswahl, l.overlayMod, fehler)
+	}
+}
+
+// ADR-0079 Punkt 5: Ohne layer-shell gibt es keinen Countdown über dem Ziel; gewartet wird vorher (Benachrichtigung).
+func TestVerzoegerungOhneEbenen(t *testing.T) {
+	l := neuerLauf(t)
+	l.mitErkennung(capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Fenster: true, Alle: true}}, nil)
+	var folge []string
+	l.an.warte = func(int, io.Writer) bool { folge = append(folge, "warte"); return false }
+	l.an.warteZiel = func(int, sichtbar.Ziel, io.Writer) (bool, func()) {
+		folge = append(folge, "warteZiel")
+		return false, func() {}
+	}
+	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBildschirm, Ziel: Bildschirmziel{Name: "A"}, Verzoegerung: 3}); code != exitOK {
+		t.Fatalf("Exit %d, stderr %q", code, fehler)
+	}
+	if len(folge) != 1 || folge[0] != "warte" {
+		t.Errorf("Folge %v, erwartet [warte]", folge)
 	}
 }

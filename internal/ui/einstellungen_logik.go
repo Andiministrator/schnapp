@@ -775,7 +775,7 @@ func zeileErklaerung(z int) string {
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
 	case "capture.backend":
-		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures only through KWin; other desktops follow later. Applies from the next capture.")
+		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture.")
 	case "capture.scroll-input":
 		return i18n.T("Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing.")
 	case "capture.sound":

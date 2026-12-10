@@ -17,8 +17,8 @@ import (
 // die Pipette (seit Nachtrag 2; Umschalt+Klick nimmt das genaue Pixel aus dem Bild). KWin zeigt sein Fadenkreuz, der
 // Aufruf läuft in einer Goroutine, die Antwort holt das nächste Bild ab (bildschirmFarbeAbholen).
 
-// farbeVomBildschirm ist capture.FarbeVomBildschirm; Tests ersetzen es.
-var farbeVomBildschirm = capture.FarbeVomBildschirm
+// farbeVomBildschirm ist der Farbwähler der erkannten Schicht (farbeJeSchicht, ADR-0079 Punkt 4); Tests ersetzen es.
+var farbeVomBildschirm = farbeJeSchicht
 
 type bildschirmFarbeErgebnis struct {
 	farbe color.NRGBA

@@ -8,6 +8,7 @@ package wloutputs
 
 import (
 	"errors"
+	"image"
 	"math"
 	"time"
 
@@ -21,8 +22,9 @@ const (
 
 	opManagerGetXdgOutput = 1 // zxdg_output_manager_v1.get_xdg_output(new_id, output)
 
-	evXdgLogicalSize = 1 // zxdg_output_v1.logical_size(width, height)
-	evXdgName        = 3 // zxdg_output_v1.name(name), ab Version 2
+	evXdgLogicalPosition = 0 // zxdg_output_v1.logical_position(x, y)
+	evXdgLogicalSize     = 1 // zxdg_output_v1.logical_size(width, height)
+	evXdgName            = 3 // zxdg_output_v1.name(name), ab Version 2
 
 	modusAktuell = 1 // wl_output.mode flags: current
 )
@@ -57,6 +59,7 @@ type ausgabe struct {
 	id, xdg             uint32
 	name, xdgName       string
 	breite, hoehe       int32 // aktueller Modus, physische Pixel
+	logX, logY          int32
 	logBreite, logHoehe int32
 }
 
@@ -65,8 +68,66 @@ type global struct {
 	schnitt       string
 }
 
+// Lage ist ein Monitor im logischen Koordinatenraum des Compositors (xdg_output): Ort und Größe, dazu die Skala
+// (ADR-0079 Punkt 3: Zuschnitt eines einzelnen Monitors aus dem Bild des ganzen Desktops).
+type Lage struct {
+	Name    string
+	Bereich image.Rectangle // logisch
+	Skala   float64         // 0, wenn unbekannt
+}
+
+// Lagen verbindet sich mit dem Compositor der Sitzung und liefert die Lage jedes eindeutig benannten Monitors mit
+// bekannter logischer Größe.
+func Lagen() ([]Lage, error) {
+	v, err := wlwire.Verbinde()
+	if err != nil {
+		return nil, err
+	}
+	defer v.Close()
+	as, err := liesAusgaben(v, Frist)
+	if err != nil {
+		return nil, err
+	}
+	return lagenAus(as), nil
+}
+
+// lagenAus wählt die eindeutig benannten Ausgaben mit logischer Größe.
+func lagenAus(as []*ausgabe) []Lage {
+	anzahl := map[string]int{}
+	for _, a := range as {
+		anzahl[a.anzeigename()]++
+	}
+	var r []Lage
+	for _, a := range as {
+		n := a.anzeigename()
+		if n == "" || anzahl[n] > 1 || a.logBreite <= 0 || a.logHoehe <= 0 {
+			continue
+		}
+		s, _ := Skala(a.breite, a.hoehe, a.logBreite, a.logHoehe)
+		r = append(r, Lage{Name: n, Bereich: image.Rect(int(a.logX), int(a.logY), int(a.logX+a.logBreite), int(a.logY+a.logHoehe)), Skala: s})
+	}
+	return r
+}
+
+// anzeigename ist der Name aus wl_output, sonst aus xdg_output.
+func (a *ausgabe) anzeigename() string {
+	if a.name != "" {
+		return a.name
+	}
+	return a.xdgName
+}
+
 // lies fragt über v ab (im Test ein nachgebauter Compositor).
 func lies(v *wlwire.Verbindung, frist time.Duration) (map[string]float64, error) {
+	ausgaben, err := liesAusgaben(v, frist)
+	if err != nil {
+		return nil, err
+	}
+	return skalenAus(ausgaben), nil
+}
+
+// liesAusgaben liest alle Ausgaben mit Modus, Namen und logischer Lage.
+func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error) {
 	// Schreiben hat sonst keine Frist: Liest der Compositor nicht mehr, blockierte Sende bei vollem Puffer für immer.
 	// Zwei Rundläufe plus Schreiben bleiben so in drei Fristen (C-2).
 	if err := v.SetWriteDeadline(time.Now().Add(3 * frist)); err != nil {
@@ -143,6 +204,11 @@ func lies(v *wlwire.Verbindung, frist time.Duration) (map[string]float64, error)
 				if s := l.Str(); l.Err == nil {
 					a.name = s
 				}
+			case e.Obj == a.xdg && e.Op == evXdgLogicalPosition:
+				x, y := int32(l.U32()), int32(l.U32())
+				if l.Err == nil {
+					a.logX, a.logY = x, y
+				}
 			case e.Obj == a.xdg && e.Op == evXdgLogicalSize:
 				b, h := int32(l.U32()), int32(l.U32())
 				if l.Err == nil {
@@ -159,12 +225,12 @@ func lies(v *wlwire.Verbindung, frist time.Duration) (map[string]float64, error)
 	if err != nil {
 		return nil, err
 	}
-	name := func(a *ausgabe) string {
-		if a.name != "" {
-			return a.name
-		}
-		return a.xdgName
-	}
+	return ausgaben, nil
+}
+
+// skalenAus ordnet jedem eindeutig benannten Monitor seine Skala zu.
+func skalenAus(ausgaben []*ausgabe) map[string]float64 {
+	name := (*ausgabe).anzeigename
 	anzahl := map[string]int{}
 	for _, a := range ausgaben {
 		anzahl[name(a)]++
@@ -180,7 +246,7 @@ func lies(v *wlwire.Verbindung, frist time.Duration) (map[string]float64, error)
 			res[n] = s
 		}
 	}
-	return res, nil
+	return res
 }
 
 // Skala ist die längere physische Seite durch die längere logische Seite, auf Hundertstel gerundet. Der Vergleich der

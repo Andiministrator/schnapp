@@ -126,8 +126,10 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			// Wie die Desktop-Aktion „Scrolling Capture“ (ADR-0046 Nachtrag 5); nicht in F1 (F-705).
 			{akt: aktNeueLangeSeite, text: i18n.T("Scrolling capture"), an: langeSeiteGrau() == "", erklaerung: langeSeiteGrau(),
 				nichtInHilfe: true},
-			// Gilt für jede nächste Aufnahme, auch die per Tastenkürzel des Systems: nie grau (ADR-0043 Nachtrag 1).
-			{akt: aktMauszeiger, text: i18n.T("Include mouse pointer"), an: true, aktiv: e.mauszeiger},
+			// Gilt für jede nächste Aufnahme, auch die per Tastenkürzel des Systems (ADR-0043 Nachtrag 1); grau nur, wenn die
+			// Schicht den Mauszeiger dem Dialog des Desktops überlässt (ADR-0079 Punkt 4).
+			{akt: aktMauszeiger, text: i18n.T("Include mouse pointer"), an: mauszeigerGrau() == "", aktiv: e.mauszeiger,
+				erklaerung: mauszeigerGrau()},
 			{akt: aktNeuAusZwischenablage, text: i18n.T("New from clipboard"), an: e.neuGrau() == "" && !e.einf.laeuft,
 				erklaerung: e.neuGrau()},
 			{akt: aktSpeichern, text: i18n.T("Save"), an: true, gruppe: true},
@@ -157,7 +159,8 @@ func (e *editor) menueEintraegeRoh(i int) []menueEintrag {
 			e.ausschnittEintrag(),                 // Ausschnitt, Strg+D (Teil c); ohne Bereich grau ohne Erklärung
 			{akt: aktAllesWaehlen, text: i18n.T("Select all"), an: s.KannAlleWaehlen()},
 			{akt: aktFarbenTauschen, text: i18n.T("Swap colors"), an: s.KannTauschen(), gruppe: true},
-			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft},
+			{akt: aktBildschirmFarbe, text: i18n.T("Pick color from screen"), an: !e.bfarbe.laeuft && farbeGrau() == "",
+				erklaerung: farbeGrau()},
 			e.bereichOder(menueEintrag{akt: aktTextKopieren, text: i18n.T("Copy text from image"), an: e.ocrGrau() == "",
 				erklaerung: e.ocrGrau(), gruppe: true}),
 		}

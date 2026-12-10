@@ -136,22 +136,22 @@
     "name": "MZ20 Haken ohne Zustand",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "an: true, aktiv: e.mauszeiger}",
-    "neu": "an: true}"
+    "alt": "aktiv: e.mauszeiger,\n\t\t\t\terklaerung: mauszeigerGrau()}",
+    "neu": "\n\t\t\t\terklaerung: mauszeigerGrau()}"
   },
   {
     "name": "MZ21 Eintrag grau",
     "datei": "internal/ui/oberflaeche.go",
     "paket": "./internal/ui",
-    "alt": "text: i18n.T(\"Include mouse pointer\"), an: true,",
+    "alt": "text: i18n.T(\"Include mouse pointer\"), an: mauszeigerGrau() == \"\",",
     "neu": "text: i18n.T(\"Include mouse pointer\"), an: false,"
   },
   {
     "name": "MZ22 Menüeintrag ohne Wirkung",
     "datei": "internal/ui/menue.go",
     "paket": "./internal/ui",
-    "alt": "\t\treturn func(layout.Context) { e.schalteMauszeiger() }\n",
-    "neu": "\t\treturn func(layout.Context) {}\n"
+    "alt": "\t\t\te.schalteMauszeiger()\n",
+    "neu": ""
   },
   {
     "name": "MZ23 in der Bibliothek gesperrt",
