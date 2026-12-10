@@ -123,7 +123,9 @@
     "datei": "internal/ui/hilfe.go",
     "paket": "./internal/ui",
     "alt": "k = strings.Join(alleKuerzel(en.akt), \", \")",
-    "neu": "k = strings.Join(alleKuerzel(en.akt)[:min(1, len(alleKuerzel(en.akt)))], \", \")"
+    "neu": "k = strings.Join(alleKuerzel(en.akt)[:min(1, len(alleKuerzel(en.akt)))], \", \")",
+    "aequivalent": true,
+    "grund": "In der Tastentabelle haben nur aktLoeschen, aktWiederholen und aktEnter zwei Tasten. Löschen und Wiederholen stehen in der Übersicht nur als zweites Glied eines Paars (Duplicate / delete, Undo / redo), und dieser Weg nimmt alle Tasten (alleKuerzel(p.zweite)); aktEnter hat keinen Menüeintrag. Die mutierte Zeile gilt ersten Gliedern und Einträgen ohne Paar, die heute nur eine Taste haben. Geprüft in TestHilfeNenntZweiteTaste; wird eine Taste an ein erstes Glied gehängt, wird der Mutant wieder wirksam (F-1649)."
   },
   {
     "name": "U9 Hinweis am Werkzeugknopf ohne Kürzel",

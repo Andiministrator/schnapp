@@ -24,6 +24,7 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/canvas"
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/export"
 	"github.com/Andiministrator/schnapp/internal/libview"
 )
 
@@ -52,6 +53,12 @@ func TestWechselKeinExportWaehrendLaden(t *testing.T) {
 	l.taste("E", key.ModShortcut|key.ModShift)
 	if l.e.exportOffen || l.e.exportAntwort != nil {
 		t.Error("Export-Dialog während des Ladens geöffnet")
+	}
+	// Das Kürzel öffnet heute zuerst die Tafel (ADR-0025 Nachtrag 5); den Dialog öffnen Export- und Web-Tafel über
+	// exportStartenMit. Auch dieser Weg öffnet während des Ladens nichts (F-1649, Mutant WS1).
+	l.e.exportStartenMit(export.PNG)
+	if l.e.exportOffen || l.e.exportAntwort != nil {
+		t.Error("Export-Dialog über exportStartenMit während des Ladens geöffnet")
 	}
 	close(l.tor)
 	l.ruhig()

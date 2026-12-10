@@ -18,7 +18,9 @@
     "datei": "internal/ui/webexport.go",
     "paket": "./internal/ui",
     "alt": "if t.laeuft || !t.veraltet()",
-    "neu": "if !t.veraltet()"
+    "neu": "if !t.veraltet()",
+    "aequivalent": true,
+    "grund": "Die Drossel „höchstens eins zugleich“ (ADR-0069 Punkt 5) hält der Zähler kodierLaeufe: Er steht über 0, solange ein Kodieren rechnet. t.laeuft entscheidet nur in einem Fenster weniger Anweisungen: Das Ergebnis kommt nebenläufig zwischen dem select und der Prüfung an (nach zahl.Add(-1), vor ch <- k). Dann begänne ein zweites Kodieren derselben Einstellungen, nachdem das erste fertig gerechnet hat; nie zwei zugleich, kein anderes Ergebnis. Im Test nicht erreichbar (F-1649; einzeln ohne Last nachgefahren 10.12.2026: überlebt)."
   },
   {
     "name": "WE4 überholtes Ergebnis nicht gezeigt",

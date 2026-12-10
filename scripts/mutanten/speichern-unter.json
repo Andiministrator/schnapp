@@ -215,8 +215,8 @@
     "name": "SU26 große Endung bekommt .png angehängt",
     "datei": "internal/ui/speichernunter.go",
     "paket": "./internal/ui",
-    "alt": "\tif !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {",
-    "neu": "\tif filepath.Ext(pfad) != arbeitsdateiEndung {"
+    "alt": "} else if !strings.EqualFold(filepath.Ext(pfad), arbeitsdateiEndung) {",
+    "neu": "} else if filepath.Ext(pfad) != arbeitsdateiEndung {"
   },
   {
     "name": "NA6 Mehrfachstart",

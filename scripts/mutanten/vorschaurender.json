@@ -39,7 +39,9 @@
     "datei": "internal/ui/exportvorschau_logik.go",
     "paket": "./internal/ui",
     "alt": "\tt.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil",
-    "neu": "\tt.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil\n\tt.ergebnis, t.laeuft = nil, false"
+    "neu": "\tt.offen, t.d, t.vorlage, t.vv, t.kodiert = false, nil, nil, tafelVorschau{}, nil\n\tt.ergebnis, t.laeuft = nil, false",
+    "aequivalent": true,
+    "grund": "Seit F-1571 (kodierLaeufe, ADR-0057 Nachtrag 4) startet ein neues Kodieren erst, wenn kein anderes mehr rechnet; das Ergebnis eines vor dem Schließen begonnenen trägt eine alte Nummer und fiele beim Abholen ohnehin weg. Ohne die gemerkten ergebnis/laeuft geht es in einen verwaisten Kanal (Puffer 1, die Goroutine endet), und das nächste Kodieren beginnt höchstens ein Bild früher. Sichtbar gleich, nie zwei zugleich (F-1649; einzeln ohne Last nachgefahren 10.12.2026: überlebt)."
   },
   {
     "name": "VR7 Tafel breiter als das Fenster",

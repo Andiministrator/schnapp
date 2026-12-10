@@ -101,6 +101,11 @@ func TestSchriftlisteSchliesstOhnePlatzUnterDemFeld(t *testing.T) {
 	if feld.Intersect(l.e.seite.roll.sicht).Empty() || unten-feld.Max.Y >= l.gtx().Dp(26) {
 		t.Fatalf("Kontrolle: Feld %v, Sicht %v, Fußzeile ab %d: kein Fall ohne Platz unter dem Feld", feld, l.e.seite.roll.sicht, unten)
 	}
+	// Beim Verkleinern lag das Feld zuerst außerhalb der Sicht, und dieser Fall hat die Liste schon geschlossen (F-1649,
+	// Mutant KU235-3). Jetzt, mit dem Feld in der Sicht, noch einmal öffnen: Erst so trifft der Test den fehlenden Platz.
+	if !sw.offen {
+		l.klick(mitte(feld))
+	}
 	if sw.offen && sw.rahmen.Empty() {
 		t.Errorf("Liste offen, aber nicht gezeichnet (Feld %v, Fußzeile ab %d)", feld, unten)
 	}
