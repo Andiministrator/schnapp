@@ -26,9 +26,13 @@ ersetzt (laut GamingOnLinux und Linuxiac; Wortlaut vor einer Einreichung in Flat
   Abschnitt „Generative AI policy“, Stand 04.10.2026): „Flathub manifests must not contain AI-generated or AI-assisted
   content. Disclosure does not exempt manifests from this restriction.“ Erlaubt ist KI „only for research,
   discussion, or debugging“, wenn nichts Erzeugtes in App oder Paketierung landet.
-- **Folge für die Zusammenarbeit (Karte #514):** Claude schreibt keine Manifest- oder Metainfo-Zeilen, auch nicht als
+- **Folge für die Zusammenarbeit (Karte #514):** Claude schreibt keine Manifest-Zeilen, auch nicht als
   Vorschlag zum Umschreiben (das wäre „AI-assisted“). Claude darf erklären, auf Doku zeigen, Fakten über Schnapp
   liefern (`docs/flatpak-hinweise.md`), Fragen beantworten und Fehlermeldungen deuten; formulieren muss Andi.
+- **Metainfo ist kein Manifest** (Wortlaut geprüft am 10.12.2026, `requirements`): Das Verbot nennt nur „Flathub
+  manifests“; die Metainfo „must be integrated in the upstream project“ und fällt als Teil der App unter die
+  Offenlegung. Sie liegt in `data/io.github.andiministrator.Schnapp.metainfo.xml`. Claude hat das leere XML-Gerüst
+  angelegt, die Inhalte schreibt Andi. In der Offenlegung nennen.
 **Folge:** Flathub bleibt möglich, aber nur mit Andis Handarbeit an Manifest und Einreichung und ohne Garantie.
 Alternative: eigenes Flatpak-Repo oder Pakete (AUR, eigene Releases).
 
