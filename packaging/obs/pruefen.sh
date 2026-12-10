@@ -37,7 +37,7 @@ mkdir -p "$wurzel/tmp/obs"
 lauf="$(mktemp -d "$wurzel/tmp/obs/lauf.XXXXXX")"
 # Im Container entsteht immer ein lokaler Nachbau (lokal-vendor.tar.gz); mit echter Summe im PKGBUILD lädt er zusätzlich
 # das Release-Asset, wie OBS es tut (Kritik 10.12. K-1).
-docker run --rm -i -v "$wurzel/packaging:/packaging:ro" -e PKGVER="$pkgver" -e SUMME="$summe" -e VSUMME="$vsumme" \
+docker run --rm -i -v "$wurzel/packaging:/packaging:ro,z" -e PKGVER="$pkgver" -e SUMME="$summe" -e VSUMME="$vsumme" \
 	schnapp-obs-pruefen:lokal sh -c '
 set -e
 cd /tmp
@@ -67,7 +67,7 @@ else
 	cp "$hier/PKGBUILD" "$lauf/PKGBUILD"
 fi
 
-docker run --rm --network none -v "$lauf:/quellen:ro" -e PKGVER="$pkgver" schnapp-obs-pruefen:lokal sh -c '
+docker run --rm --network none -v "$lauf:/quellen:ro,z" -e PKGVER="$pkgver" schnapp-obs-pruefen:lokal sh -c '
 set -e
 install -d -o bauer /home/bauer/schnapp
 cp /quellen/PKGBUILD "/quellen/schnapp-$PKGVER.tar.gz" "/quellen/schnapp-$PKGVER-vendor.tar.gz" /home/bauer/schnapp/

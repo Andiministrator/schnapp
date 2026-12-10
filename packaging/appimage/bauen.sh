@@ -51,7 +51,7 @@ echo "Version $version, Ausgabe $AUSGABE, Bau $bau"
 # Im Container: Quellen nur lesend, Ergebnis in /aus; was der Container anlegt, gehört am Ende — auch nach einem
 # Fehlschlag (Falle EXIT, Kritik A-2) — wieder dem aufrufenden Benutzer.
 docker run --rm \
-	-v "$wurzel:/src:ro" -v "$werkzeug:/werkzeug:ro" -v "$AUSGABE:/aus" \
+	-v "$wurzel:/src:ro,z" -v "$werkzeug:/werkzeug:ro,z" -v "$AUSGABE:/aus:z" \
 	-e VERSION="$version" -e UID_GID="$(id -u):$(id -g)" -e BAU="/aus/$(basename -- "$bau")" \
 	-e GO_ARCHIV="$GO_ARCHIV" -e LAUFZEIT_DATEI="$LAUFZEIT_DATEI" \
 	"$BILD" bash -euo pipefail -c '

@@ -37,12 +37,15 @@ fi
 echo "nixpkgs $commit"
 
 docker run --rm \
-	-v "$hier:/paket:ro" \
-	-v "$tarball:/nixpkgs.tar.gz:ro" \
-	-v "$arbeit:/aus" \
+	-v "$hier:/paket:ro,z" \
+	-v "$tarball:/nixpkgs.tar.gz:ro,z" \
+	-v "$arbeit:/aus:z" \
+	-e EIGNER="$(id -u):$(id -g)" \
 	nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 \
 	sh -c '
 set -eu
+# bau.log gehört sonst root (wie F-1663)
+trap "chown \"\$EIGNER\" /aus/bau.log 2>/dev/null || true" EXIT
 echo "experimental-features = nix-command" >> /etc/nix/nix.conf
 mkdir /w && cd /w
 tar -xzf /nixpkgs.tar.gz --strip-components=1

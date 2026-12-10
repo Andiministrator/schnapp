@@ -40,7 +40,7 @@ echo PAKET-OK
 pruefe() {
 	local bild="$1" installieren="$2"
 	echo "== $bild"
-	docker run --rm -v "$AUSGABE:/pakete:ro" -e VERSION="$VERSION" "$bild" sh -c "$installieren
+	docker run --rm -v "$AUSGABE:/pakete:ro,z" -e VERSION="$VERSION" "$bild" sh -c "$installieren
 $gemeinsam"
 }
 

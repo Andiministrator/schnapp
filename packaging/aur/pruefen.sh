@@ -12,7 +12,7 @@ set -euo pipefail
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
 
-docker run --rm -v "$hier:/aur:ro" archlinux:latest sh -c '
+docker run --rm -v "$hier:/aur:ro,z" archlinux:latest sh -c '
 set -e
 # Laufzeit-Abhängigkeiten vorab: makepkg läuft ohne sudo und kann sie nicht selbst holen.
 pacman -Syu --noconfirm --needed base-devel go desktop-file-utils glibc libglvnd libxkbcommon wayland reuse >/dev/null

@@ -19,7 +19,8 @@
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
-  outputs = { self, nixpkgs }:
+  outputs =
+    { self, nixpkgs }:
     let
       system = "x86_64-linux";
       pkgs = nixpkgs.legacyPackages.${system};
@@ -48,7 +49,12 @@
         ];
       };
 
-      tesseract = pkgs.tesseract.override { enableLanguages = [ "deu" "eng" ]; };
+      tesseract = pkgs.tesseract.override {
+        enableLanguages = [
+          "deu"
+          "eng"
+        ];
+      };
 
       schnapp-ocr = pkgs.buildGoModule {
         pname = "schnapp-ocr";
@@ -56,7 +62,11 @@
         modRoot = "ocr";
         vendorHash = "sha256-saTojp+5Gpc3j+o7YJajzvyHcDaPSkJUkx8TjrhY+eE=";
         env.CGO_ENABLED = "0";
-        ldflags = [ "-s" "-w" "-X main.version=${version}" ];
+        ldflags = [
+          "-s"
+          "-w"
+          "-X main.version=${version}"
+        ];
         # Die Tests erkennen echten Text (einige Sekunden); sie laufen in der CI.
         doCheck = false;
         # buildGoModule benennt das Programm nach dem Ordner (ocr).
@@ -73,7 +83,10 @@
         inherit version src;
         vendorHash = "sha256-dXYL5bIPBHOvAGhyxXqjbLKXi+gxHssxUUsyHDTQJWU=";
         subPackages = [ "cmd/schnapp" ];
-        tags = [ "novulkan" "nox11" ];
+        tags = [
+          "novulkan"
+          "nox11"
+        ];
         ldflags = [
           "-s"
           "-w"
@@ -81,7 +94,11 @@
           "-X github.com/Andiministrator/schnapp/internal/ocr.paketTesseract=${tesseract}/bin/tesseract"
         ];
         nativeBuildInputs = [ pkgs.pkg-config ];
-        buildInputs = [ pkgs.wayland pkgs.libGL pkgs.libxkbcommon ];
+        buildInputs = [
+          pkgs.wayland
+          pkgs.libGL
+          pkgs.libxkbcommon
+        ];
         # Die Tests brauchen D-Bus, Schriften und Werkzeuge der CI (.github/workflows/test.yml); sie laufen dort.
         doCheck = false;
 

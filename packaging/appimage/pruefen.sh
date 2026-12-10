@@ -35,7 +35,7 @@ VERSION="${VERSION:-$("$wurzel/packaging/version.sh")}"
 pruefe() {
 	local img="$1" vorbereiten="$2"
 	echo "== $img"
-	docker run --rm -v "$AUSGABE:/aus:ro" -e NAME="$name" -e VERSATZ="$versatz" -e VERSION="$VERSION" "$img" sh -c "set -e
+	docker run --rm -v "$AUSGABE:/aus:ro,z" -e NAME="$name" -e VERSATZ="$versatz" -e VERSION="$VERSION" "$img" sh -c "set -e
 $vorbereiten
 unsquashfs -q -o \"\$VERSATZ\" -d /app \"/aus/\$NAME\" >/dev/null
 test \"\$(readlink /app/AppRun)\" = usr/bin/schnapp

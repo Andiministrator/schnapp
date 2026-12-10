@@ -195,6 +195,12 @@ jobs:
           docker run --rm -v "$PWD:/src:ro" \
             nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 \
             sh -c 'echo "experimental-features = nix-command flakes" >> /etc/nix/nix.conf && nix flake check -L --no-update-lock-file path:/src'
+      # nixfmt (der formatter der Flake) auf flake.nix und package.nix: nixpkgs verlangt die Form (F-1590)
+      - name: nixfmt
+        run: |
+          docker run --rm -v "$PWD:/src:ro" \
+            nixos/nix@sha256:746280551ddc1c72177d1a597c05eacac86dfaa18d5d649bf86411278bcd5470 \
+            sh -c 'echo "experimental-features = nix-command flakes" >> /etc/nix/nix.conf && f="$(nix build --no-link --print-out-paths --no-update-lock-file "path:/src#formatter.x86_64-linux")" && "$f/bin/nixfmt" --check /src/flake.nix /src/packaging/nixpkgs/package.nix'
 
   # Signatur der AppImage-Laufzeit (ADR-0074 Punkt 5, F-1589): gpgv gegen den festgelegten Schlüssel des
   # AppImage-Projekts, nur im Runner (auf dem Rechner des Maintainers ist gpg für Sitzungen tabu). Der Fingerabdruck
