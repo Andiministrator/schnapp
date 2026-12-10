@@ -757,8 +757,8 @@
     "name": "S19-11 Helfer überhört die Rücknahme (F-1674)",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "case <-h.stopp:",
-    "neu": "case <-make(chan os.Signal):"
+    "alt": "\t\tcase <-h.stopp: // der MCP-Server nimmt die Frage",
+    "neu": "\t\tcase <-make(chan os.Signal): // der MCP-Server nimmt die Frage"
   },
   {
     "name": "S19-12 nach Abbruch der Wartezeit keine erneute Frage (F-1674)",
@@ -843,5 +843,33 @@
     "paket": "./cmd/schnapp",
     "alt": "\treturn true // es war etwas offen",
     "neu": "\treturn an.schliesse != nil // es war etwas offen"
+  },
+  {
+    "name": "S19-24 Rücknahme wertet den Ausgang des Helfers nicht (F-1700)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "func() bool { return helferErfolg(cmd.ProcessState) }",
+    "neu": "func() bool { return true }"
+  },
+  {
+    "name": "S19-25 fehlender Prozesszustand gilt als Erfolg (F-1701)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return ps != nil && ps.Success()",
+    "neu": "return ps == nil || ps.Success()"
+  },
+  {
+    "name": "S19-26 Meldung „Copy not deleted“ nicht geschlossen (F-1702)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif h.schliesse(zctx, id) != nil {\n\t\treturn exitFehler",
+    "neu": "\tif false && h.schliesse(zctx, id) != nil {\n\t\treturn exitFehler"
+  },
+  {
+    "name": "S19-27 Meldung „Copy not deleted“ überhört die Rücknahme (F-1702)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tselect {\n\tcase <-h.stopp:\n\tcase <-time.After(h.anzeige):\n\t}",
+    "neu": "\t<-time.After(h.anzeige)"
   }
 ]

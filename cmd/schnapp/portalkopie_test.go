@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -259,6 +260,7 @@ type helferAttrappe struct {
 	zu        []uint32 // zurückgenommene Benachrichtigungen
 	zuErr     error    // Schließen scheitert (Dienst lehnt ab oder hängt)
 	stopp     chan os.Signal
+	anzeige   time.Duration // Standzeit von „Copy not deleted“
 	// ohneKnoepfe: Dienst ohne Fähigkeit actions; knoepfeErr: Abfrage scheitert (F-1672)
 	ohneKnoepfe bool
 	knoepfeErr  error
@@ -292,8 +294,9 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 			h.geloescht = append(h.geloescht, k.Pfad)
 			return nil
 		},
-		frist: frist,
-		stopp: h.stopp,
+		frist:   frist,
+		stopp:   h.stopp,
+		anzeige: h.anzeige,
 	}
 }
 
@@ -366,6 +369,23 @@ func TestKopieHelferRuecknahmeMeldetSchliessen(t *testing.T) {
 		var m meldungPuffer
 		if code := h.helfer(frist).lauf(uebergabe(t, u), &m); code != f.code || len(h.zu) != 1 || len(h.ablagen) != 0 {
 			t.Errorf("%s: Exit %d (erwartet %d), zurückgenommen %v, gelöscht %v", f.name, code, f.code, h.zu, h.ablagen)
+		}
+	}
+}
+
+// Verify 5 Abschluss S19 Fund 2: Ohne Prozesszustand gilt der Ausgang als unklar, nicht als Panik.
+func TestHelferErfolg(t *testing.T) {
+	if helferErfolg(nil) {
+		t.Error("nil gilt als Erfolg")
+	}
+	for _, f := range []struct {
+		prog string
+		want bool
+	}{{"true", true}, {"false", false}} {
+		c := exec.Command(f.prog)
+		_ = c.Run()
+		if got := helferErfolg(c.ProcessState); got != f.want {
+			t.Errorf("%s: %v", f.prog, got)
 		}
 	}
 }
@@ -489,13 +509,36 @@ func TestKopieHelfer(t *testing.T) {
 		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert}
 		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
 		var m meldungPuffer
-		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitFehler {
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
 			t.Errorf("Exit %d", code)
 		}
 		if len(h.gezeigt) != 1 || !strings.Contains(h.gezeigt[0], "Screenshot_1.png") {
 			t.Errorf("Meldung %v", h.gezeigt)
 		}
+		// Verify 5 Abschluss S19 Fund 3: Die Meldung nennt Dateinamen; der Helfer schließt sie nach ihrer Standzeit selbst.
+		if len(h.zu) != 1 || h.zu[0] != 1 {
+			t.Errorf("geschlossen %v, erwartet die Meldung [1]", h.zu)
+		}
 	})
+	// Die Rücknahme des Servers schließt auch diese Meldung sofort; scheitert das Schließen, endet der Helfer mit Fehler.
+	for _, f := range []struct {
+		name  string
+		zuErr error
+		code  int
+	}{{"Meldung zurückgenommen", nil, exitOK}, {"Meldung nicht schließbar", errors.New("Dienst hängt"), exitFehler}} {
+		h := &helferAttrappe{loeschErr: capture.ErrKopieGeaendert, stopp: make(chan os.Signal, 1), anzeige: time.Hour, zuErr: f.zuErr}
+		h.stopp <- syscall.SIGTERM
+		ergebnis := make(chan int, 1)
+		go func() { ergebnis <- h.helfer(time.Minute).loescheAlle(testKopien[:1], u.Ablage) }()
+		select {
+		case code := <-ergebnis:
+			if code != f.code || len(h.zu) != 1 || h.zu[0] != 1 {
+				t.Errorf("%s: Exit %d, geschlossen %v", f.name, code, h.zu)
+			}
+		case <-time.After(5 * time.Second):
+			t.Fatalf("%s: Meldung nicht auf die Rücknahme geschlossen", f.name)
+		}
+	}
 	for name, f := range map[string]struct {
 		h     *helferAttrappe
 		ein   string

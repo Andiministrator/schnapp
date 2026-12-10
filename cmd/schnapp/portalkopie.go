@@ -43,6 +43,8 @@ const (
 	kopieMeldeFrist = 12 * time.Second
 	// kopieAufbau begrenzt das Anmelden des Helfers für die Klicks beim Bus.
 	kopieAufbau = 5 * time.Second
+	// kopieMeldungAnzeige: so lange steht „Copy not deleted“ (der Dienst zeigt Hinweise 8 s), dann schließt der Helfer.
+	kopieMeldungAnzeige = 9 * time.Second
 	// Schlüssel der Knöpfe.
 	aktionKopieLoeschen  = "delete"
 	aktionKopieBehalten  = "keep"
@@ -237,8 +239,13 @@ func starteKopieHelfer(u kopieUebergabe) (helferLauf, error) {
 	// keinen fremden Prozess mit derselben Nummer. ProcessState ist nach dem Schließen von fertig gesetzt.
 	return helferLauf{id: id, zurueck: func(ctx context.Context) bool {
 		return warteHelferEnde(ctx, func() error { return cmd.Process.Signal(syscall.SIGTERM) }, fertig,
-			func() bool { return cmd.ProcessState.Success() }, helferEndeFrist)
+			func() bool { return helferErfolg(cmd.ProcessState) }, helferEndeFrist)
 	}}, nil
+}
+
+// helferErfolg: Exit 0. Ohne Zustand (Wait scheiterte) unklar, also nein (Verify 5 Abschluss S19 Fund 2).
+func helferErfolg(ps *os.ProcessState) bool {
+	return ps != nil && ps.Success()
 }
 
 // helferEndeFrist: Der Helfer schließt mit bis zu kopieAufbau; eine Sekunde mehr, damit ein langsames Schließen nicht als
@@ -304,11 +311,13 @@ type kopieHelfer struct {
 	// stopp meldet SIGTERM des MCP-Servers vor seiner nächsten Aufnahme: Der Helfer schließt die eigene Frage und endet
 	// ohne zu löschen (F-1674). nil (Tests): nie.
 	stopp <-chan os.Signal
+	// anzeige ist, wie lange die Meldung „Copy not deleted“ steht, bevor der Helfer sie selbst schließt (Tests: 0).
+	anzeige time.Duration
 }
 
 func echterKopieHelfer() kopieHelfer {
 	return kopieHelfer{frage: notify.Frage, knoepfe: notify.KannKnoepfe, aktionen: notify.Aktionen, zeige: notify.Zeige,
-		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist}
+		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist, anzeige: kopieMeldungAnzeige}
 }
 
 // kopieHelferEinstieg startet den Helfer, wenn args genau portalKopieArgument ist (ADR-0079 Nachtrag 1 Punkt 3): erst
@@ -419,9 +428,24 @@ func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string) int {
 		return exitOK
 	}
 	ctx, ende := context.WithTimeout(context.Background(), kopieAufbau)
-	defer ende()
-	_, _ = h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.T("Schnapp did not delete %s because the file changed, lies in the library or could not be removed."), namen(geblieben)))
-	return exitFehler
+	id, err := h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.T("Schnapp did not delete %s because the file changed, lies in the library or could not be removed."), namen(geblieben)))
+	ende()
+	if err != nil {
+		return exitOK // nichts gezeigt, nichts offen
+	}
+	// Die Meldung nennt Dateinamen: Sie gehört wie die Frage zur Rücknahme vor der nächsten Aufnahme des MCP-Servers
+	// (Verify 5 Abschluss S19 Fund 3). Der Helfer bleibt, bis sie abgelaufen ist oder der Server sie zurücknimmt, und
+	// schließt sie dann selbst; Exit 0 nur, wenn das gelang.
+	select {
+	case <-h.stopp:
+	case <-time.After(h.anzeige):
+	}
+	zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
+	defer zende()
+	if h.schliesse(zctx, id) != nil {
+		return exitFehler
+	}
+	return exitOK
 }
 
 // kopieText ist der Text der Benachrichtigung: welche Dateien in welchem Ordner (nicht jedes Portal legt in den

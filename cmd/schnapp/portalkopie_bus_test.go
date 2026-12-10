@@ -4,11 +4,13 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"syscall"
 	"testing"
 	"time"
@@ -73,6 +75,8 @@ type hinweisDienst struct {
 	n     uint32
 	notiz chan []string // Titel, Text, Aktionen …
 	zu    chan []string // Absender, Kennung
+	// ablehnen: CloseNotification scheitert (ein Dienst, der fremdes oder jedes Schließen ablehnt)
+	ablehnen atomic.Bool
 }
 
 func (d *hinweisDienst) Notify(_ string, _ uint32, _, titel, text string, aktionen []string, _ map[string]dbus.Variant,
@@ -86,6 +90,9 @@ func (d *hinweisDienst) CloseNotification(absender dbus.Sender, id uint32) *dbus
 	select {
 	case d.zu <- []string{string(absender), strconv.FormatUint(uint64(id), 10)}:
 	default:
+	}
+	if d.ablehnen.Load() {
+		return dbus.MakeFailedError(errors.New("abgelehnt"))
 	}
 	return nil
 }
@@ -213,6 +220,23 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 	start = time.Now()
 	if !h.zurueck(t.Context()) || time.Since(start) > time.Second {
 		t.Error("Rücknahme an einen sauber beendeten Helfer nicht sofort als gelungen gemeldet")
+	}
+
+	// Verify 5 Abschluss S19 Fund 1: Lehnt der Dienst das Schließen ab, endet der echte Helfer mit Fehler, und die
+	// Rücknahme meldet „nicht geschlossen“ (der Server schließt dann selbst).
+	d.ablehnen.Store(true)
+	k1 := testKopieDatei(t)
+	h1, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k1}})
+	if err != nil {
+		t.Fatalf("Ablehnung: Helfer: %v", err)
+	}
+	warteNotiz()
+	if h1.zurueck(t.Context()) {
+		t.Error("Ablehnung: Rücknahme als gelungen gemeldet")
+	}
+	d.ablehnen.Store(false)
+	for len(d.zu) > 0 {
+		<-d.zu
 	}
 
 	// Ohne Dienst: kein ok, der Start scheitert, die Datei bleibt.
