@@ -8,7 +8,8 @@ import (
 )
 
 // data/schnapp.desktop ist die Vorlage data/schnapp.desktop.in ab [Desktop Entry] mit @EXEC@ = schnapp, für Pakete,
-// in denen das Programm im PATH liegt (Flatpak, Karte #514). Drei Kopfzeilen (Lizenz, Herkunft, Hinweis) davor.
+// in denen das Programm im PATH liegt (Flatpak, Karte #514). Davor nur Kommentarzeilen, die erste ist die
+// SPDX-Kennung.
 func TestDesktopDateiWieVorlage(t *testing.T) {
 	vorlage := lies(t, "data/schnapp.desktop.in")
 	i := strings.Index(vorlage, "\n[Desktop Entry]\n")
@@ -17,6 +18,9 @@ func TestDesktopDateiWieVorlage(t *testing.T) {
 	}
 	will := strings.ReplaceAll(vorlage[i+1:], "@EXEC@", "schnapp")
 	ist := lies(t, "data/schnapp.desktop")
+	if !strings.HasPrefix(ist, "# SPDX-License-Identifier: GPL-3.0-or-later\n") {
+		t.Error("data/schnapp.desktop beginnt nicht mit der SPDX-Kennung")
+	}
 	j := strings.Index(ist, "[Desktop Entry]\n")
 	if j < 0 {
 		t.Fatal("data/schnapp.desktop ohne [Desktop Entry]")

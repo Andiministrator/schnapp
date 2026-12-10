@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Erzeugt aus data/schnapp.desktop.in mit @EXEC@ = schnapp (Programm im PATH, etwa im Flatpak unter /app/bin).
 # Nicht von Hand ändern: TestDesktopDateiWieVorlage (scripts/paketstand) vergleicht mit der Vorlage.
+# Grenze: KWin bis Plasma 6.7 bindet die Aufnahme an den absoluten Programmpfad; dort die Vorlage mit Pfad nehmen.
 [Desktop Entry]
 Type=Application
 Name=Schnapp

@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
+# Grenze (F-1670): Was der Container anlegt, gibt er per chown an den Aufrufer zurück; unter rootlosem Docker/Podman
+# wäre das falsch. Geprobt ist nur root-Docker.
+#
 # Baut Schnapp als AppImage (ADR-0072): in ubuntu:22.04 (glibc 2.35, damit es auf älteren Systemen läuft) mit dem
 # offiziellen Go und der type2-Laufzeit, beide fest auf Fassung und Prüfsumme. Ein AppImage (Typ 2) ist die Laufzeit,
 # direkt gefolgt von einem SquashFS des AppDir; das SquashFS baut mksquashfs aus dem Ubuntu-Paket. Die geladene

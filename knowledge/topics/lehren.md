@@ -8,6 +8,11 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12. abends: Mutanten in der CI, 
 - **Eine Matrix teilt sich die Runner des Kontos.** Der Plan Free erlaubt 20 gleichzeitige Jobs für alle Workflows
   zusammen. 20 Mutanten-Teile belegten alles, und `test` und `release` warteten stundenlang. Deshalb gilt
   `max-parallel` unter der Grenze, mit Platz für die übrige CI.
+- **`restore-keys` nimmt das erste Präfix mit Treffer.** Ein Rückfall „sonst irgendein Teil“ hinter dem eigenen Teil
+  greift nie, sobald jeder Teil einen eigenen Cache hat. Eine Matrix mit wandernden Gruppen braucht einen gemeinsamen
+  Stand: Artefakt je Teil, ein Abschluss-Job vereinigt (`jq -s add`) und sichert einmal (Kritik 2, K2-1).
+- **Hyprland nie verschachtelt starten:** Es versucht zuerst DRM über logind, also die laufende Sitzung zu übernehmen.
+  Neue Compositoren vor dem ersten Start auf ihr Backend-Verhalten prüfen (ADR-0080 Nachtrag 4).
 - **Ersetzungen im Test brauchen den eindeutigen Kontext.** `strings.Replace(gut, "freigabe = true;\n", …, 1)` traf die
   Kommentarzeile des Beispiels. Der Fall bestand zufällig oder scheiterte aus dem falschen Grund. Deshalb mit
   Einrückung ersetzen und prüfen, dass jeder Fall das Beispiel wirklich ändert.

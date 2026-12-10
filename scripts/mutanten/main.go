@@ -70,7 +70,7 @@ func wende(text string, m Mutant) (string, error) {
 // Flathub-Manifests samt Bau-Cache von flatpak-builder, Karte #514).
 var ausgelassen = map[string]bool{"tmp": true, ".git": true, ".claude": true, "flathub": true}
 
-// kopiereBaum kopiert quelle nach ziel (neu anzulegen). Auf oberster Ebene fallen tmp, .git, .claude weg.
+// kopiereBaum kopiert quelle nach ziel (neu anzulegen). Auf oberster Ebene fallen tmp, .git, .claude, flathub weg.
 func kopiereBaum(quelle, ziel string) error {
 	if err := os.MkdirAll(ziel, 0o755); err != nil {
 		return err

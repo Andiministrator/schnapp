@@ -50,7 +50,7 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
 - Mutationsprobe (F-1634, ADR-0076 Nachtrag 3):
   - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
   - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Es zählt nur der
-    jüngste **abgeschlossene volle** Lauf (Plan oder Push, nicht ein Start von Hand mit `seit`, Sitzungskritik 10.12.
+    jüngste **abgeschlossene volle** Lauf (Plan oder Push; ein Start von Hand zählt nicht, auch ohne `seit`, Sitzungskritik 10.12.
     K-4). Er muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode
     enthalten. Abfrage:
     `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push")][0] | .head_sha+" "+.conclusion'`,

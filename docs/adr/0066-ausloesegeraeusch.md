@@ -114,11 +114,11 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    nächste aus der Liste (`pw-play`, dann `paplay`). So ein Programm ist etwa eine alte `pw-play`-Fassung ohne `--raw`,
    oder PipeWire läuft nicht. Die Obergrenze `WeckDauer` gilt für alle Programme zusammen. Endet ein Programm erst
    später oder nach Stopp, gibt es keinen Rückfall. Tests: `TestWeckeRueckfallWennProgrammSofortEndet`,
-   `TestWeckeRueckfallInnerhalbDerFrist`.
+   `TestWeckeRueckfallInnerhalbDerFrist`, `TestWeckeKeinRueckfallNachStopp`, `TestWeckeGemeinsameFrist`.
 2. **Countdown (Kritik B-6):** Vor jedem Countdown beginnt der Weckstrom neu. Das gilt mit Ziel (nach dem Overlay,
    `--repeat`, `--screen=NAME`) und ohne Ziel (vor der Aufnahme, etwa beim Fenster). Der alte Strom endet vorher, die
    90 s zählen ab dem Countdown. Eine lange Auswahl plus 60-s-Countdown lässt die Ausgabe nicht mehr einschlafen. Es
    läuft höchstens ein Strom. Tests: `TestKlangNachDemCountdown` (genaue Folge), `TestCountdownOhneZielWeckt`.
 3. **Ohne Countdown kein Wecken auf den direkten Wegen** (Fenster, benannter Monitor, alle Monitore, `--repeat`): Dort
    folgt das Geräusch unmittelbar auf die Aufnahme, und ein Weckstrom hätte keinen Vorlauf. Das bleibt so.
-4. Mutanten: KL24 und KL25 auf die neue Form gebracht, neu KL28 bis KL33 (Gruppe `sound`, 32 von 32 rot).
+4. Mutanten: KL24 und KL25 auf die neue Form gebracht, neu KL28 bis KL35 (Gruppe `sound`, 34 von 34 rot).

@@ -61,15 +61,14 @@ jobs:
       # Ohne sie sprängen Tests, und Mutanten in ihrem Bereich überlebten.
       - name: Bibliotheken und Werkzeuge der Tests
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf webp
-      # Ein eigener Schlüssel je Lauf (Caches sind unveränderlich), geladen wird der jüngste des Teils.
+      # Eine gemeinsame Zuordnung für alle Teile (Kritik 2 vom 10.12., K2-1): geladen wird der jüngste Stand, den der Job
+      # zuordnung am Ende eines Laufs sichert. Je Teil einen eigenen Cache zu führen half nicht, weil eine Gruppe beim
+      # Wechsel in einen anderen Teil ihre gemerkten Tests verlor.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: tmp/mutanten/zuordnung.json
-          key: mutanten-zuordnung-${{ matrix.teil }}-${{ github.run_id }}-${{ github.run_attempt }}
-          # Zuerst der eigene Teil, sonst irgendein Teil: Die Verteilung verschiebt sich, wenn eine Gruppe wächst.
-          restore-keys: |
-            mutanten-zuordnung-${{ matrix.teil }}-
-            mutanten-zuordnung-
+          key: mutanten-zuordnung-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mutanten-zuordnung-
       - name: Mutanten Teil ${{ matrix.teil }}/20
         working-directory: scripts/mutanten
         env:
@@ -84,9 +83,43 @@ jobs:
         if: always()
         run: |
           { echo "### Mutanten Teil ${{ matrix.teil }}/20"; grep -E '^(Teil|Seit|Summe|Stufen|Paket .*Ausgangslage)' "$RUNNER_TEMP/mutanten.txt" || true; } >> "$GITHUB_STEP_SUMMARY"
-      # Auch nach Beanstandungen sichern: das Gelernte des Laufs soll den nächsten beschleunigen.
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # Auch nach Beanstandungen weitergeben: Der Job zuordnung vereinigt die Teile und sichert einmal.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && hashFiles('tmp/mutanten/zuordnung.json') != ''
         with:
+          name: zuordnung-${{ matrix.teil }}
           path: tmp/mutanten/zuordnung.json
-          key: mutanten-zuordnung-${{ matrix.teil }}-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 1
+          overwrite: true
+
+  # Vereinigt den vorigen Stand mit den Zuordnungen aller Teile (spätere Teile gewinnen bei gleichem Schlüssel; die
+  # Schlüssel enthalten Gruppe und Hash des Mutanten) und sichert das Ergebnis als einen Cache.
+  zuordnung:
+    needs: teil
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vorher/zuordnung.json
+          key: mutanten-zuordnung-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: mutanten-zuordnung-
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: zuordnung-*
+          path: ${{ runner.temp }}/teile
+      - name: Vereinigen
+        run: |
+          mkdir -p tmp/mutanten
+          dateien=()
+          if [ -s "$RUNNER_TEMP/vorher/zuordnung.json" ]; then dateien+=("$RUNNER_TEMP/vorher/zuordnung.json"); fi
+          while IFS= read -r -d '' f; do dateien+=("$f"); done < <(find "$RUNNER_TEMP/teile" -name zuordnung.json -print0 2>/dev/null | sort -z)
+          if [ "${#dateien[@]}" -eq 0 ]; then echo "keine Zuordnung"; exit 0; fi
+          jq -s 'map(select(type == "object")) | add // {}' "${dateien[@]}" > tmp/mutanten/zuordnung.json
+          echo "Zuordnung: $(jq length tmp/mutanten/zuordnung.json) Einträge aus ${#dateien[@]} Dateien" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: hashFiles('tmp/mutanten/zuordnung.json') != ''
+        with:
+          path: tmp/mutanten/zuordnung.json
+          key: mutanten-zuordnung-${{ github.run_id }}-${{ github.run_attempt }}

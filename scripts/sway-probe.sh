@@ -4,8 +4,8 @@
 # Laufzeitordner unter tmp/probe/. sway startet das innere Skript selbst und beendet sich danach (swaymsg exit);
 # timeout ist die harte Grenze für sway und alles, was es startet (nur der eigene Kindprozess, keine Suche nach Namen).
 # Aufruf aus der Wurzel des Repos: scripts/sway-probe.sh [DREHBUCH] (Voreinstellung scripts/drehbuecher/wlroots-461.sh;
-# Ergebnis in tmp/probe/sway/ergebnis-<Drehbuch>.txt, Fotos daneben). Weitere Drehbücher: cosmic-550.sh (COSMIC
-# verschachtelt in sway, Karte #550).
+# Ergebnis in tmp/probe/sway/ergebnis-<Drehbuch>.txt, Fotos daneben). Weiteres Drehbuch: verschachtelt-550.sh
+# mit KOMPOSITOR=cosmic|labwc|niri|wayfire (Compositor verschachtelt in sway, Karte #550; nie Hyprland).
 # Vorher bauen: GOFLAGS= go build -trimpath -tags novulkan,nox11 -o tmp/probe/schnapp-normal ./cmd/schnapp
 #               GOFLAGS= go build -trimpath -tags novulkan,nox11,probe -o tmp/probe/schnapp ./cmd/schnapp
 set -u

@@ -145,7 +145,8 @@ jobs:
           for i in $(seq 1 45); do
             # Ein einzelner Fehler der API (5xx, Ratenlimit) beendet das Warten nicht (Sitzungskritik 10.12. K-8).
             st="$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&per_page=20" \
-              --jq '[.workflow_runs[] | .conclusion // "laeuft"] | join(" ")')" || { sleep 60; continue; }
+              --jq '[.workflow_runs[] | .conclusion // "laeuft"] | join(" ")')" \
+              || { echo "API-Fehler bei Versuch $i, warte"; sleep 60; continue; }
             case " $st " in
               *" success "*) echo "Workflow test grün für $GITHUB_SHA"; exit 0 ;;
               *" laeuft "* | "  ") ;;

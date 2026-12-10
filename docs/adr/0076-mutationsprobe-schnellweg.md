@@ -93,13 +93,14 @@ Die Mutationsprobe läuft in der CI, nicht mehr auf Andis Rechner.
 2. **`-teil K/N`** wählt ganze Gruppen. Die Gruppen werden der Größe nach absteigend immer dem bisher kleinsten Teil
    zugeschlagen. Am 10.12.2026 ergab das für 5109 Mutanten 255 bis 257 je Teil. Der erste Lauf ohne Zuordnung braucht
    je Teil höchstens rund 3,5 Stunden.
-3. **Zuordnung im Actions-Cache:** Jeder Teil lädt den jüngsten Cache seines Teils (`actions/cache/restore`) und
-   sichert danach auch nach Beanstandungen (`actions/cache/save` mit `if: always()`). GitHub entfernt Einträge ohne
-   Zugriff nach 7 Tagen, darum gibt es zwei Läufe je Woche. Die Verteilung verschiebt sich schon, wenn eine Gruppe
-   wächst oder schrumpft (Sitzungskritik 10.12. K-3: 6 Mutanten weniger in einer Gruppe verschoben 73 von 155
-   Gruppen). Darum fällt die Wiederherstellung auf den jüngsten Cache irgendeines Teils zurück
-   (`restore-keys` ohne Teilnummer); was dort fehlt, läuft einmal voll. Der Schlüssel trägt auch den Versuch
-   (`run_attempt`), sonst ginge bei einem erneuten Versuch das Gelernte verloren.
+3. **Zuordnung im Actions-Cache, eine für alle Teile:** Jeder Teil lädt den jüngsten Cache `mutanten-zuordnung-…`
+   (`actions/cache/restore`) und gibt seine Zuordnung danach als Artefakt weiter, auch nach Beanstandungen. Der Job
+   `zuordnung` vereinigt den vorigen Stand mit allen Teilen (`jq -s add`) und sichert einmal, Schlüssel mit `run_id` und
+   `run_attempt`. Anfangs hatte jeder Teil einen eigenen Cache. Das half nicht: Die Verteilung verschiebt sich, sobald
+   eine Gruppe wächst oder schrumpft (6 Mutanten weniger verschoben 73 von 155 Gruppen), und `restore-keys` nimmt das
+   erste Präfix mit Treffer, also immer den eigenen Teil (Kritik 2 vom 10.12., K2-1). Einträge, die ein Teil löscht
+   (der Mutant überlebt jetzt), hält der vorige Stand fest. Das kostet höchstens einen Lauf der Stufe 1, dann folgt
+   der volle Lauf. GitHub entfernt Caches ohne Zugriff nach 7 Tagen, darum gibt es zwei Läufe je Woche.
 4. **`-annotationen`** gibt jeden Mutanten mit ÜBERLEBT oder FEHLER zusätzlich als `::error` an seiner Produktdatei aus.
    Ein als äquivalent markierter Mutant, der rot wird, erscheint als `::warning`. Annotationen sind ohne Anmeldung
    lesbar, das Protokoll nicht (F-1489).

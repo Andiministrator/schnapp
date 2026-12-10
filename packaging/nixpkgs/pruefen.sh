@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
+# Grenze (F-1670): bau.log gibt der Container per chown an den Aufrufer zurück; unter rootlosem Docker/Podman wäre das
+# falsch. Geprobt ist nur root-Docker.
+#
 # Prüft packaging/nixpkgs/package.nix so, wie es in nixpkgs liegen wird (ADR-0075 Punkt 2, Karte #499): lädt den
 # nixpkgs-Stand eines Commits (Voreinstellung: master jetzt), legt das Paket nach pkgs/by-name/sc/schnapp/, trägt den
 # Maintainer aus maintainer.nix in maintainers/maintainer-list.nix ein, prüft die Form mit nixfmt und baut mit

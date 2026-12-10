@@ -94,8 +94,9 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
 
 ## Nachtrag 3 (10.12.2026, Claude Opus 5.5, Karte #550): Probe unter COSMIC
 
-1. **COSMIC (cosmic-comp 1.12.0, Paket der Distribution) verschachtelt in sway:** `scripts/sway-probe.sh
-   scripts/drehbuecher/cosmic-550.sh`. Das Drehbuch startet cosmic-comp als eigenes Kind ohne `DISPLAY` (sonst greift
+1. **COSMIC (cosmic-comp 1.12.0, Paket der Distribution) verschachtelt in sway:** `KOMPOSITOR=cosmic
+   scripts/sway-probe.sh scripts/drehbuecher/verschachtelt-550.sh` (anfangs ein eigenes `cosmic-550.sh`, seit
+   Nachtrag 4 im allgemeinen Drehbuch aufgegangen). Das Drehbuch startet cosmic-comp als eigenes Kind ohne `DISPLAY` (sonst greift
    cosmic-comp zum X11-Backend über sways Xwayland) und erkennt den neuen Socket am Zeitstempel (ein liegengebliebener
    Socket wird wiederverwendet). cosmic-comp läuft im Backend winit mit einem Monitor `WINIT-0`.
 2. **Ergebnis:** Die Erkennung wählt `wlroots` mit `Ebenen` (layer-shell). Die Aufnahme über ext
@@ -124,7 +125,7 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
    das Wayland-Backend: Mit pixman fehlt linux-dmabuf, mit gles2 „no allocator available“. Solche Läufe gibt es nicht
    wieder, und das Drehbuch kennt Hyprland nicht. Hyprland und GNOME bleiben für eine Echtprobe in einer echten
    Sitzung offen (Andi).
-4. **Auf Rechnern mit Nix (Abstimmung mit dem Betreiber, 10.12.2026):** Dort wird nichts installiert. Die Sitzung
+4. **Auf Rechnern mit Nix:** Dort wird nichts installiert. Die Sitzung
    holt die Compositoren nur für den Lauf, gepinnt auf das nixpkgs der Flake:
-   `nix shell --inputs-from . nixpkgs#labwc nixpkgs#niri nixpkgs#wayfire nixpkgs#sway`. Es gibt keine GPU in der
-   Sandbox (Software-Rendern), und der Lauf startet nicht neben einem langen KI-Lauf. Nur kopflos und verschachtelt.
+   `nix shell --inputs-from . nixpkgs#labwc nixpkgs#niri nixpkgs#wayfire nixpkgs#sway`. Nur kopflos und
+   verschachtelt, mit Software-Rendern.

@@ -33,8 +33,7 @@ ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
   scripts/drehbuecher/verschachtelt-550.sh` (wlroots-Compositoren mit `WLR_BACKENDS=wayland`). **Hyprland nie
   verschachtelt starten:** Es versucht zuerst DRM über logind, also die laufende Sitzung zu übernehmen (ADR-0080
   Nachtrag 4). Auf Rechnern mit Nix nur `nix shell --inputs-from . nixpkgs#…`, nichts installieren.
-- Andere Compositoren verschachtelt im kopflosen sway: `scripts/sway-probe.sh scripts/drehbuecher/cosmic-550.sh`
-  (10.12.2026). cosmic-comp ohne `DISPLAY` starten, sonst versucht es X11 über sways Xwayland. Den neuen Socket am
+- Andere Compositoren verschachtelt im kopflosen sway (10.12.2026): cosmic-comp ohne `DISPLAY` starten, sonst versucht es X11 über sways Xwayland. Den neuen Socket am
   Zeitstempel erkennen, weil ein liegengebliebener `wayland-N` wiederverwendet wird. cosmic-comp läuft so im Backend
   winit (Monitor `WINIT-0`), mit ext und layer-shell, ohne wlr-screencopy (ADR-0080 Nachtrag 3).
 - Probe: sway kopflos (`WLR_BACKENDS=headless WLR_RENDERER=pixman`), `scripts/sway-probe.sh` (eigener D-Bus, HOME und
