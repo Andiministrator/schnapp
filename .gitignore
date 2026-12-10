@@ -66,5 +66,5 @@ aboard-sync.chat-tail.*
 # Interne Angaben (F-1): nie versionieren
 CLAUDE.local.md
 
-# Claude-Memory im Projektordner (13 Pro, Umzug Dezember 2026): privat, nie versionieren (öffentliches Repo)
+# Claude-Memory im Projektordner: privat, nie versionieren (öffentliches Repo)
 /memory/
