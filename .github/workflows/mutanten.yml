@@ -42,6 +42,9 @@ jobs:
     timeout-minutes: 345
     strategy:
       fail-fast: false
+      # Free-Plan: 20 Jobs gleichzeitig je Konto. Mit 20 Teilen auf einmal wartete jeder Lauf von test und release
+      # stundenlang (10.12.2026); 12 lassen 8 Plätze für die übrige CI.
+      max-parallel: 12
       matrix:
         teil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
     env:

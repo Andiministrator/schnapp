@@ -85,7 +85,8 @@ Die Mutationsprobe läuft in der CI, nicht mehr auf Andis Rechner.
 
 1. **Workflow `.github/workflows/mutanten.yml`:** montags und donnerstags um 02:17 UTC, von Hand
    (`workflow_dispatch`, wahlweise mit `seit` und `voll`) und bei einem Push auf `main`, der das Werkzeug
-   (`scripts/mutanten/*.go`) oder den Workflow ändert. 20 Matrix-Jobs auf `ubuntu-latest`, jeder mit
+   (`scripts/mutanten/*.go`) oder den Workflow ändert. Höchstens 12 Teile laufen gleichzeitig (`max-parallel`):
+   Im Plan Free teilen sich alle Workflows 20 Plätze, und mit 20 Teilen wartete die übrige CI stundenlang. 20 Matrix-Jobs auf `ubuntu-latest`, jeder mit
    `-teil K/20`. Standard-Runner sind für öffentliche Repos kostenlos (4 CPU, 16 GB). Ein Job darf 6 Stunden laufen,
    eine Matrix hat höchstens 256 Jobs, im Plan Free laufen 20 Jobs gleichzeitig. Quelle:
    `knowledge/sources/github-actions-grenzen.md`.
