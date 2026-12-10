@@ -185,11 +185,16 @@ func TestAktionAus(t *testing.T) {
 	if a, ok := aktionAus(gut); !ok || a != (Aktion{ID: 7, Schluessel: "cancel"}) {
 		t.Errorf("gut: %v %v", a, ok)
 	}
+	zu := &dbus.Signal{Name: dienst + ".NotificationClosed", Body: []any{uint32(7), uint32(2)}}
+	if a, ok := aktionAus(zu); !ok || a != (Aktion{ID: 7, Geschlossen: true}) {
+		t.Errorf("geschlossen: %v %v", a, ok)
+	}
 	for name, sig := range map[string]*dbus.Signal{
-		"nil":          nil,
-		"anderes":      {Name: dienst + ".NotificationClosed", Body: []any{uint32(7), "cancel"}},
-		"kurz":         {Name: dienst + ".ActionInvoked", Body: []any{uint32(7)}},
-		"falscher Typ": {Name: dienst + ".ActionInvoked", Body: []any{int32(7), "cancel"}},
+		"nil":             nil,
+		"Closed mit Text": {Name: dienst + ".NotificationClosed", Body: []any{uint32(7), "cancel"}},
+		"anderes":         {Name: dienst + ".Irgendwas", Body: []any{uint32(7), "cancel"}},
+		"kurz":            {Name: dienst + ".ActionInvoked", Body: []any{uint32(7)}},
+		"falscher Typ":    {Name: dienst + ".ActionInvoked", Body: []any{int32(7), "cancel"}},
 	} {
 		if _, ok := aktionAus(sig); ok {
 			t.Errorf("%s angenommen", name)

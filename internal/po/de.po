@@ -3603,8 +3603,8 @@ msgstr "Nicht verfügbar: Die Aufnahmeschicht %q kann nicht alle Monitore als ei
 msgid "Capture backend"
 msgstr "Aufnahmeschicht"
 
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
-msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet. Diese Fassung nimmt über KWin oder das Desktop-Portal auf (GNOME und andere); beim Portal wählst du im Dialog des Desktops. Gilt ab der nächsten Aufnahme."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin, the Wayland protocols of wlroots desktops (Sway, Hyprland, Labwc) or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
+msgstr "Wie Schnapp Bildschirmfotos aufnimmt. Automatisch nimmt, was der Desktop anbietet. Diese Fassung nimmt über KWin, die Wayland-Protokolle der wlroots-Desktops (Sway, Hyprland, Labwc) oder das Desktop-Portal auf (GNOME und andere); beim Portal wählst du im Dialog des Desktops. Gilt ab der nächsten Aufnahme."
 
 msgid "The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto (Settings → Capture)."
 msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) kann diese Fassung von Schnapp noch nicht. Stelle sie auf auto (Einstellungen → Aufnahme)."
@@ -3654,13 +3654,13 @@ msgstr "Kopie des Portals"
 msgid "The desktop portal saves its own copy of each screenshot in your Pictures folder, without your redactions. Ask shows a notification with Delete copy and Keep."
 msgstr "Das Desktop-Portal legt von jeder Aufnahme eine eigene Kopie in deinen Bilderordner, ohne deine Schwärzungen. „Fragen“ zeigt eine Benachrichtigung mit „Kopie löschen“ und „Behalten“."
 
-msgid "Copy in your Pictures folder"
-msgstr "Kopie im Bilderordner"
+msgid "Copy of the screenshot"
+msgstr "Kopie der Aufnahme"
 
-msgid "The desktop saved %d copy of the screenshot in your Pictures folder: %s."
-msgid_plural "The desktop saved %d copies of the screenshot in your Pictures folder: %s."
-msgstr[0] "Der Desktop hat %d Kopie der Aufnahme in den Bilderordner gelegt: %s."
-msgstr[1] "Der Desktop hat %d Kopien der Aufnahme in den Bilderordner gelegt: %s."
+msgid "The desktop saved %d copy of the screenshot in %s: %s."
+msgid_plural "The desktop saved %d copies of the screenshot in %s: %s."
+msgstr[0] "Der Desktop hat %d Kopie der Aufnahme in %s abgelegt: %s."
+msgstr[1] "Der Desktop hat %d Kopien der Aufnahme in %s abgelegt: %s."
 
 msgid "It does not contain your annotations or redactions."
 msgstr "Ohne Beschriftungen und ohne Schwärzungen."
@@ -3674,11 +3674,17 @@ msgstr "Behalten"
 msgid "Copy not deleted"
 msgstr "Kopie nicht gelöscht"
 
-msgid "Schnapp did not delete %s because the file changed or lies in the library."
-msgstr "Schnapp hat %s nicht gelöscht, weil sich die Datei geändert hat oder in der Bibliothek liegt."
+msgid "Schnapp did not delete %s because the file changed, lies in the library or could not be removed."
+msgstr "Schnapp hat %s nicht gelöscht, weil sich die Datei geändert hat, in der Bibliothek liegt oder sich nicht entfernen ließ."
 
-msgid "The copy of the desktop portal was not deleted because it changed or lies in the library: %s"
-msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sie sich geändert hat oder in der Bibliothek liegt: %s"
+msgid "The copy of the desktop portal was not deleted because the file changed: %s"
+msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sich die Datei geändert hat: %s"
+
+msgid "The copy of the desktop portal was not deleted because it lies in the library: %s"
+msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sie in der Bibliothek liegt: %s"
+
+msgid "The copy of the desktop portal could not be deleted (%v): %s"
+msgstr "Die Kopie des Desktop-Portals ließ sich nicht löschen (%v): %s"
 
 msgid "The desktop portal also saved a copy of the screenshot: %s"
 msgstr "Das Desktop-Portal hat außerdem eine Kopie der Aufnahme abgelegt: %s"

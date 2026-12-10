@@ -108,8 +108,8 @@
     "name": "W16 Abbruch ohne Frist wirkungslos",
     "datei": "internal/capture/wlroots.go",
     "paket": "./internal/capture",
-    "alt": "stopp := context.AfterFunc(ctx, func() { _ = w.v.SetDeadline(time.Unix(1, 0)) })",
-    "neu": "stopp := func() bool { return false }"
+    "alt": "stopp := context.AfterFunc(ctx, func() { _ = w.v.SetDeadline(time.Unix(1, 0)); close(gelaufen) })",
+    "neu": "stopp := func() bool { close(gelaufen); return false }"
   },
   {
     "name": "W17 Alle in Skala 1",
@@ -122,7 +122,7 @@
     "name": "W18 kleinere Skala nicht hochgerechnet",
     "datei": "internal/capture/wlroots.go",
     "paket": "./internal/capture",
-    "alt": "\t\tif dort.Size() == b.Rect.Size() {\n",
+    "alt": "\t\tif a.Skala == skala || dort.Size() == b.Rect.Size() {\n",
     "neu": "\t\tif true {\n"
   },
   {
@@ -180,5 +180,26 @@
     "paket": "./internal/capture",
     "alt": "\t\tcase evSitzungGestoppt:\n\t\t\treturn false, &wlrootsFehler",
     "neu": "\t\tcase evSitzungGestoppt + 100:\n\t\t\treturn false, &wlrootsFehler"
+  },
+  {
+    "name": "W27 gleiche gebrochene Skala umgerechnet",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "if a.Skala == skala || dort.Size()",
+    "neu": "if dort.Size()"
+  },
+  {
+    "name": "W28 abgebrochener Context vorab nicht geprüft",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif err := ctx.Err(); err != nil { // schon abgebrochen",
+    "neu": "\tif err := ctx.Err(); false && err != nil { // schon abgebrochen"
+  },
+  {
+    "name": "W29 einziger Ausgang nur über den Namen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif len(w.ausgaben) == 1 {\n\t\treturn w.einziger(ctx, opt)\n\t}\n\tif w.lageErr",
+    "neu": "\tif w.lageErr"
   }
 ]

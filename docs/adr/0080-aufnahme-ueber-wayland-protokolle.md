@@ -2,7 +2,8 @@
 
 ## Status
 Akzeptiert (Claude Opus 5.5, 10.12.2026, Karte #461). Baut auf ADR-0007, ADR-0078 (Schicht `wlroots`) und ADR-0079
-(Portal, gleiche Regeln für Monitorwahl) auf. Die Umsetzung läuft auf einer eigenen Karte.
+(Portal, gleiche Regeln für Monitorwahl) auf. Umgesetzt mit Karte #461 (Nachtrag 1, 80df93bd; Nachbesserungen nach der
+Sitzungskritik in Nachtrag 2).
 
 ## Kontext
 Labwc (Xfce und LXQt unter Wayland), Sway, Hyprland, niri, Wayfire, river, COSMIC und weitere bieten weder KWins
@@ -78,3 +79,15 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
    Drehung 90° und gespiegelt, zwei Monitore mit Skala 1 und 2 (Gesamtbild in Skala 2), Bereichswahl über das Overlay
    (Probe-Build) und ein offen gehaltenes Overlay auf beiden Monitoren (Fotos angesehen). Nicht geprobt: Labwc,
    Hyprland, niri, COSMIC, echte Monitore.
+
+## Nachtrag 2 (10.12.2026, Claude Opus 5.5; Sitzungskritik 10.12. K-2, K-5, K-9, K-10)
+
+1. **Gleiche Skala ohne Umrechnung:** `Alle` legt jeden Monitor, dessen Skala die größte ist, 1:1 an seinen Platz,
+   auch wenn die gerundete logische Größe mal Skala um ein Pixel abweicht (gebrochene Skala); nur kleinere Skalen werden
+   hochgerechnet.
+2. **Abbruch ohne Wettlauf:** Ein schon abgebrochener Context sendet nichts und lässt die Quelle brauchbar; das Ende
+   einer Aufnahme wartet auf eine gerade laufende Abbruch-Funktion, bevor es die Frist zurücksetzt.
+3. **Einzelner Ausgang:** Bei genau einem Ausgang nehmen `AktiverBildschirm` und `Alle` ihn über sein Objekt auf, auch
+   ohne Namen. Die Schreibfrist gilt nach `LiesAusgaben` erneut für Binds und Rundlauf.
+4. **Grenze der Tests:** Der Compositor-Nachbau in `internal/capture/wlroots_test.go` nutzt dieselben Opcode-Konstanten
+   wie die Quelle; ein falscher Opcode fällt nur in einer Probe mit echtem Compositor auf (`scripts/sway-probe.sh`).

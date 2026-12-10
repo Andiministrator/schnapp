@@ -116,6 +116,17 @@ type mcpAnschluesse struct {
 	// kopie verfährt mit der Kopie des Desktop-Portals (ADR-0079 Nachtrag 1 Punkt 6); die Ablage kommt aus orte.
 	// starteHelfer nil: Kopien bleiben unbehandelt (Tests mit Attrappen-Quelle).
 	kopie kopieAnbieter
+	// kopieOffen ist die offene Frage nach Kopien (Kennung der Benachrichtigung, Kopien). Vor der nächsten Aufnahme
+	// nimmt der Server sie zurück (sonst stünde sie im Bild) und fragt danach für alle noch vorhandenen zusammen:
+	// höchstens eine Frage, wie oft ein Agent auch aufnimmt (ADR-0079 Nachtrag 2, Kritik 10.12. K-4). Ein Zeiger wie
+	// hinweis; nil schaltet das ab.
+	kopieOffen *offeneKopien
+}
+
+// offeneKopien ist die zuletzt gestellte Frage nach Kopien des Portals.
+type offeneKopien struct {
+	id uint32
+	ks []capture.Kopie
 }
 
 func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
@@ -128,6 +139,7 @@ func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
 		melde:         notify.Zeige,
 		schliesse:     notify.Schliesse,
 		hinweis:       new(letzterHinweis),
+		kopieOffen:    new(offeneKopien),
 		kopie:         kopieAnbieter{loesche: capture.LoescheKopie, starteHelfer: starteKopieHelfer},
 		warte: func(ctx context.Context, d time.Duration) error {
 			select {
@@ -774,6 +786,7 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	if err != nil {
 		return mcp.FehlerErgebnis("Cancelled; nothing was captured.")
 	}
+	an.frageZuruecknehmen(ctx)
 	b, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)
 	// Die Kopie des Portals liegt nach jeder Aufnahme da, auch wenn das Bild danach verworfen wird: Jedes Ergebnis ab
 	// hier nennt sie (ADR-0079 Nachtrag 1 Punkt 6, F-1668).
@@ -854,7 +867,19 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 
 // bieteKopie verfährt mit den Kopien des Portals nach [capture] portal-copy; die Ablage ist die dieses Servers.
 func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl) kopieAusgang {
-	if len(ks) == 0 || an.kopie.starteHelfer == nil {
+	if an.kopie.starteHelfer == nil {
+		return kopieKeine
+	}
+	neu := len(ks) > 0
+	if an.kopieOffen != nil { // die zurückgenommene Frage: Kopien, die noch da sind, kommen mit
+		for _, k := range an.kopieOffen.ks {
+			if _, err := os.Lstat(k.Pfad); err == nil {
+				ks = append(ks, k)
+			}
+		}
+		*an.kopieOffen = offeneKopien{}
+	}
+	if len(ks) == 0 {
 		return kopieKeine
 	}
 	k := an.kopie
@@ -865,7 +890,26 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 		o, err := an.orte()
 		return o.Ablage, err
 	}
-	return k.biete(ks, wahl, an.fehler)
+	aus, id := k.bieteMitKennung(ks, wahl, an.fehler)
+	if aus == kopieGefragt && an.kopieOffen != nil {
+		*an.kopieOffen = offeneKopien{id: id, ks: ks}
+	}
+	if !neu { // nur alte Kopien erneut gefragt: dem Agenten nichts Neues
+		return kopieKeine
+	}
+	return aus
+}
+
+// frageZuruecknehmen schließt die offene Frage nach Kopien vor der nächsten Aufnahme; ihr Helfer endet ohne zu löschen
+// (NotificationClosed), bieteKopie fragt danach erneut.
+func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) {
+	if an.kopieOffen == nil || an.kopieOffen.id == 0 || an.schliesse == nil {
+		return
+	}
+	if err := an.schliesse(ctx, an.kopieOffen.id); err != nil {
+		diagnose(an.fehler, "Frage nach der Kopie nicht zurückgenommen: %v", err)
+	}
+	an.kopieOffen.id = 0
 }
 
 // nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, und die Kopien, die das Portal

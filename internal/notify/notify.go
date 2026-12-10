@@ -102,10 +102,12 @@ func Schliesse(ctx context.Context, id uint32) (fehler error) {
 	return err
 }
 
-// Aktion ist ein gemeldeter Klick auf einen Knopf eines Hinweises (Signal ActionInvoked).
+// Aktion ist ein gemeldeter Klick auf einen Knopf eines Hinweises (Signal ActionInvoked) oder, mit Geschlossen, das
+// Ende eines Hinweises (Signal NotificationClosed: abgelaufen, weggeklickt, zurückgenommen); Schluessel ist dann leer.
 type Aktion struct {
-	ID         uint32
-	Schluessel string
+	ID          uint32
+	Schluessel  string
+	Geschlossen bool
 }
 
 // abonniere ist die Naht für Tests: meldet ActionInvoked auf aus, bis ctx endet; der Aufbau hat höchstens aufbau.
@@ -141,7 +143,7 @@ func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion)
 	// des Namens (F-1054). Ein an diese Verbindung gerichtetes Signal stellt der Bus aber ohne Regel zu; deshalb
 	// vergleicht die Goroutine den Absender selbst mit dem Inhaber (F-1058).
 	regel := []dbus.MatchOption{dbus.WithMatchSender(dienst), dbus.WithMatchObjectPath(pfad),
-		dbus.WithMatchInterface(dienst), dbus.WithMatchMember("ActionInvoked")}
+		dbus.WithMatchInterface(dienst)} // ActionInvoked und NotificationClosed (ADR-0079 Nachtrag 2); aktionAus filtert
 	abmelden := func() {
 		actx, aende := context.WithTimeout(context.Background(), aufraeumFrist)
 		_ = c.RemoveMatchSignalContext(actx, regel...)
@@ -196,8 +198,17 @@ func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion)
 	return nil
 }
 
-// aktionAus liest ein Signal ActionInvoked (Kennung uint32, Schlüssel string); alles andere zählt nicht.
+// aktionAus liest ein Signal ActionInvoked (Kennung uint32, Schlüssel string) oder NotificationClosed (Kennung uint32,
+// Grund uint32); alles andere zählt nicht.
 func aktionAus(sig *dbus.Signal) (Aktion, bool) {
+	if sig != nil && sig.Name == dienst+".NotificationClosed" && len(sig.Body) == 2 {
+		id, ok1 := sig.Body[0].(uint32)
+		_, ok2 := sig.Body[1].(uint32)
+		if ok1 && ok2 {
+			return Aktion{ID: id, Geschlossen: true}, true
+		}
+		return Aktion{}, false
+	}
 	if sig == nil || sig.Name != dienst+".ActionInvoked" || len(sig.Body) != 2 {
 		return Aktion{}, false
 	}

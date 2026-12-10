@@ -69,8 +69,7 @@ func TestPortalMerktKopie(t *testing.T) {
 	}
 }
 
-// Grenze der Änderungszeit: Eine Datei aus derselben Sekunde wie der Anfragebeginn zählt, eine aus der Sekunde davor
-// nicht.
+// Grenze der Änderungszeit: Eine Datei aus derselben und der vorigen Sekunde zählt, eine aus zwei Sekunden davor nicht.
 func TestKopieAusZeitgrenze(t *testing.T) {
 	pfad := schreibeBild(t, 2, 2)
 	st, err := os.Stat(pfad)
@@ -81,8 +80,12 @@ func TestKopieAusZeitgrenze(t *testing.T) {
 	if kopieAus(pfad, st, m.Truncate(time.Second).Add(999*time.Millisecond)) == nil {
 		t.Error("Datei aus derselben Sekunde wie der Anfragebeginn nicht gemerkt")
 	}
-	if kopieAus(pfad, st, m.Truncate(time.Second).Add(time.Second)) != nil {
-		t.Error("Datei aus der Sekunde vor dem Anfragebeginn gemerkt")
+	// Eine Sekunde Spielraum (FAT und exFAT speichern gerade Sekunden, Kritik 10.12. K-8 Punkt 3).
+	if kopieAus(pfad, st, m.Truncate(time.Second).Add(time.Second)) == nil {
+		t.Error("Datei aus der Sekunde vor dem Anfragebeginn nicht gemerkt")
+	}
+	if kopieAus(pfad, st, m.Truncate(time.Second).Add(2*time.Second)) != nil {
+		t.Error("Datei aus zwei Sekunden vor dem Anfragebeginn gemerkt")
 	}
 }
 
@@ -217,6 +220,29 @@ func TestLoescheKopie(t *testing.T) {
 		}
 		if err := LoescheKopie(kopieVon(t, p), ablage); !errors.Is(err, ErrKopieInBibliothek) || !besteht(p) {
 			t.Errorf("„..daten“ in der Ablage: %v", err)
+		}
+	})
+	t.Run("Ablage leer oder relativ", func(t *testing.T) {
+		p := schreibeBild(t, 3, 3)
+		for _, ab := range []string{"", "schnapp"} {
+			if err := LoescheKopie(kopieVon(t, p), ab); !errors.Is(err, ErrKopieInBibliothek) || !besteht(p) {
+				t.Errorf("Ablage %q: %v", ab, err)
+			}
+		}
+	})
+	t.Run("leerer Ordner gleichen Namens", func(t *testing.T) {
+		// Ein Verzeichnis unter dem Namen der Kopie wird nie entfernt (unlinkat ohne rmdir).
+		d := filepath.Join(t.TempDir(), "Screenshot.png")
+		if err := os.Mkdir(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+		st, err := os.Stat(d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		k := *kopieAus(d, st, time.Time{})
+		if err := LoescheKopie(k, ablage); !errors.Is(err, ErrKopieGeaendert) || !besteht(d) {
+			t.Errorf("Ordner: %v", err)
 		}
 	})
 	t.Run("relativ", func(t *testing.T) {

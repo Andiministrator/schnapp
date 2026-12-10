@@ -787,7 +787,7 @@ func zeileErklaerung(z int) string {
 	case "capture.cursor":
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
 	case "capture.backend":
-		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture.")
+		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin, the Wayland protocols of wlroots desktops (Sway, Hyprland, Labwc) or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture.")
 	case "capture.portal-copy":
 		return i18n.T("The desktop portal saves its own copy of each screenshot in your Pictures folder, without your redactions. Ask shows a notification with Delete copy and Keep.")
 	case "capture.scroll-input":

@@ -49,11 +49,11 @@
     "neu": "k.Ebenen = gl[globalLayerShell]"
   },
   {
-    "name": "AS8 Oeffne öffnet jede Schicht über KWin",
+    "name": "AS8 Oeffne kennt kwin nicht mehr",
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
     "alt": "\tcase \"\", SchichtKWin:\n\t\treturn NeuKWin()",
-    "neu": "\tdefault:\n\t\treturn NeuKWin()"
+    "neu": "\tcase \"\":\n\t\treturn NeuKWin()"
   },
   {
     "name": "AS9 OhneAlle immer leer",
@@ -442,15 +442,15 @@
     "name": "AK1 Kopie ohne Zeitprüfung",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "if !ok || st.ModTime().Before(seit.Truncate(time.Second)) {",
+    "alt": "if !ok || st.ModTime().Before(seit.Truncate(time.Second).Add(-time.Second)) {",
     "neu": "if !ok {"
   },
   {
     "name": "AK2 Zeitgrenze nicht abgerundet",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "st.ModTime().Before(seit.Truncate(time.Second))",
-    "neu": "st.ModTime().Before(seit)"
+    "alt": "seit.Truncate(time.Second).Add(-time.Second)",
+    "neu": "seit.Truncate(time.Second)"
   },
   {
     "name": "AK3 Kopie nicht gemerkt",
@@ -470,28 +470,28 @@
     "name": "AK5 Löschen ohne Inode-Vergleich",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "uint64(sys.Ino) != k.Inode ||",
+    "alt": "uint64(st.Ino) != k.Inode ||",
     "neu": "false ||"
   },
   {
     "name": "AK6 Löschen ohne Größenvergleich",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "st.Size() != k.Groesse ||",
+    "alt": "st.Size != k.Groesse ||",
     "neu": "false ||"
   },
   {
     "name": "AK7 Löschen ohne Zeitvergleich",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "st.ModTime().UnixNano() != k.Zeit {",
+    "alt": "time.Unix(st.Mtim.Sec, st.Mtim.Nsec).UnixNano() != k.Zeit {",
     "neu": "false {"
   },
   {
     "name": "AK8 aufgelöster Ordner der Bibliothek nicht geprüft",
     "datei": "internal/capture/portalkopie.go",
     "paket": "./internal/capture",
-    "alt": "|| unter(aufgeloest(filepath.Dir(k.Pfad)), aufgeloest(ablage))",
+    "alt": "|| unter(aufgeloest(ordner), aufgeloest(ablage))",
     "neu": "|| false"
   },
   {
@@ -526,8 +526,8 @@
     "name": "AK13 ohne Ablage trotzdem gefragt",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht\n\t\t}\n\t\treturn kopieNichtGefragt\n\t}",
-    "neu": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht\n\t\t}\n\t}"
+    "alt": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, 0\n\t\t}\n\t\treturn kopieNichtGefragt, 0\n\t}",
+    "neu": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, 0\n\t\t}\n\t}"
   },
   {
     "name": "AK14 Helfer folgt fremder Kennung",
@@ -561,14 +561,14 @@
     "name": "AK18 Aufnahme übergibt keine Kopien",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "an.kopie(kq.Kopien(), t.PortalKopie, fehler)",
-    "neu": "an.kopie(nil, t.PortalKopie, fehler)\n\t\t\t_ = kq"
+    "alt": "if aus := an.kopie(ks, t.PortalKopie, fehler);",
+    "neu": "if aus := an.kopie(nil, t.PortalKopie, fehler);"
   },
   {
     "name": "AK19 Helfer meldet Fehler statt ok",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tmelde(kopieMeldungOK)\n",
+    "alt": "\tmelde(kopieMeldungOK + \" \" + strconv.FormatUint(uint64(id), 10))\n",
     "neu": "\tmelde(kopieMeldungFehler)\n"
   },
   {
@@ -626,5 +626,61 @@
     "paket": "./internal/capture",
     "alt": "\t_ \"image/jpeg\" // das Portal darf JPEG liefern\n",
     "neu": ""
+  },
+  {
+    "name": "AK28 Helfer endet nicht beim Schließen",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tif a.Geschlossen { //",
+    "neu": "\t\t\tif false && a.Geschlossen { //"
+  },
+  {
+    "name": "AK29 Frage beim Ablauf nicht zurückgenommen",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\t_ = h.schliesse(zctx, id)\n",
+    "neu": "\t\t\t_ = zctx\n"
+  },
+  {
+    "name": "AK30 MCP nimmt die Frage vor der Aufnahme nicht zurück",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tan.frageZuruecknehmen(ctx)\n",
+    "neu": ""
+  },
+  {
+    "name": "AK31 MCP fragt noch vorhandene Kopien nicht erneut",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tif _, err := os.Lstat(k.Pfad); err == nil {\n",
+    "neu": "\t\t\tif _, err := os.Lstat(k.Pfad); err != nil {\n"
+  },
+  {
+    "name": "AK32 leere Ablage angenommen",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "\tif !filepath.IsAbs(ablage) { // ohne Ablage",
+    "neu": "\tif false && !filepath.IsAbs(ablage) { // ohne Ablage"
+  },
+  {
+    "name": "AK33 Helfereinstieg schließt die Meldung",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tschliesse(4)\n",
+    "neu": "\tschliesse(3)\n"
+  },
+  {
+    "name": "AK34 NotificationClosed nicht erkannt",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "\tif sig != nil && sig.Name == dienst+\".NotificationClosed\" && len(sig.Body) == 2 {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AK35 Zeitspielraum zu groß",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "seit.Truncate(time.Second).Add(-time.Second)",
+    "neu": "seit.Truncate(time.Second).Add(-2 * time.Second)"
   }
 ]

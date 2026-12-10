@@ -139,6 +139,10 @@ msgstr ""
 msgid "The editor could not be opened or saved: %v"
 msgstr ""
 
+#: cmd/schnapp/aufnehmen.go cmd/schnapp/portalkopie.go
+msgid "The desktop portal also saved a copy of the screenshot: %s"
+msgstr ""
+
 #: cmd/schnapp/aufnehmen.go
 msgid "No state directory (HOME is not set), so there is no last area to repeat."
 msgstr ""
@@ -574,15 +578,19 @@ msgid "Allow"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "The copy of the desktop portal was not deleted because it changed or lies in the library: %s"
+msgid "The copy of the desktop portal was not deleted because the file changed: %s"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "The desktop portal also saved a copy of the screenshot: %s"
+msgid "The copy of the desktop portal was not deleted because it lies in the library: %s"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "Copy in your Pictures folder"
+msgid "The copy of the desktop portal could not be deleted (%v): %s"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Copy of the screenshot"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
@@ -598,12 +606,12 @@ msgid "Copy not deleted"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "Schnapp did not delete %s because the file changed or lies in the library."
+msgid "Schnapp did not delete %s because the file changed, lies in the library or could not be removed."
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "The desktop saved %d copy of the screenshot in your Pictures folder: %s."
-msgid_plural "The desktop saved %d copies of the screenshot in your Pictures folder: %s."
+msgid "The desktop saved %d copy of the screenshot in %s: %s."
+msgid_plural "The desktop saved %d copies of the screenshot in %s: %s."
 msgstr[0] ""
 msgstr[1] ""
 
@@ -2724,7 +2732,7 @@ msgid "--cursor and --no-cursor override it for one capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
+msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin, the Wayland protocols of wlroots desktops (Sway, Hyprland, Labwc) or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

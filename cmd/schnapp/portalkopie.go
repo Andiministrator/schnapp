@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -35,8 +36,10 @@ const portalKopieArgument = "--internal-portal-copy"
 const (
 	// kopieFragFrist: So lange wartet der Helfer auf einen Klick; danach endet er, ohne zu löschen.
 	kopieFragFrist = 30 * time.Minute
-	// kopieMeldeFrist: So lange wartet Schnapp auf die Meldung des Helfers, dass die Benachrichtigung steht.
-	kopieMeldeFrist = 5 * time.Second
+	// kopieMeldeFrist: So lange wartet Schnapp auf die Meldung des Helfers, dass die Benachrichtigung steht. Länger
+	// als Abonnement (kopieAufbau) und Notify (Frist in internal/notify) zusammen, sonst stünde eine Benachrichtigung,
+	// deren Helfer schon beendet ist (tote Knöpfe, Kritik 10.12. K-1).
+	kopieMeldeFrist = 12 * time.Second
 	// kopieAufbau begrenzt das Anmelden des Helfers für die Klicks beim Bus.
 	kopieAufbau = 5 * time.Second
 	// Schlüssel der Knöpfe.
@@ -88,7 +91,7 @@ func (a kopieAusgang) agentText() string {
 type kopieAnbieter struct {
 	ablage       func() (string, error)                     // Ablage der Bibliothek, unter der nie gelöscht wird
 	loesche      func(k capture.Kopie, ablage string) error // capture.LoescheKopie
-	starteHelfer func(u kopieUebergabe) error               // startet den Helfer und wartet auf seine Meldung
+	starteHelfer func(u kopieUebergabe) (uint32, error)     // startet den Helfer und wartet auf seine Meldung
 }
 
 func echterKopieAnbieter() kopieAnbieter {
@@ -106,12 +109,19 @@ func ablageAusUmgebung() (string, error) {
 
 // biete verfährt mit den Kopien nach wahl ([capture] portal-copy) und meldet auf fehler, was der Nutzer wissen muss.
 func (a kopieAnbieter) biete(ks []capture.Kopie, wahl settings.Kopiewahl, fehler io.Writer) kopieAusgang {
+	aus, _ := a.bieteMitKennung(ks, wahl, fehler)
+	return aus
+}
+
+// bieteMitKennung ist biete und liefert dazu die Kennung der Benachrichtigung des Helfers (0 ohne): Der MCP-Server
+// nimmt sie vor der nächsten Aufnahme zurück und fragt danach für alle Kopien zusammen (Kritik 10.12. K-4).
+func (a kopieAnbieter) bieteMitKennung(ks []capture.Kopie, wahl settings.Kopiewahl, fehler io.Writer) (kopieAusgang, uint32) {
 	if len(ks) == 0 {
-		return kopieKeine
+		return kopieKeine, 0
 	}
 	if wahl == settings.KopieBehalten {
 		diagnose(fehler, "Kopie des Portals behalten: %d Datei(en)", len(ks))
-		return kopieBehalten
+		return kopieBehalten, 0
 	}
 	// Ohne Ablage ist „nicht in der Bibliothek“ nicht zu prüfen: dann weder löschen noch anbieten (Ausfall in Richtung
 	// Nichtstun).
@@ -120,27 +130,39 @@ func (a kopieAnbieter) biete(ks []capture.Kopie, wahl settings.Kopiewahl, fehler
 		diagnose(fehler, "Ablage unbekannt, Kopie bleibt: %v", err)
 		meldeKopien(ks, fehler)
 		if wahl == settings.KopieLoeschen {
-			return kopieNichtGeloescht
+			return kopieNichtGeloescht, 0
 		}
-		return kopieNichtGefragt
+		return kopieNichtGefragt, 0
 	}
 	if wahl == settings.KopieLoeschen {
 		aus := kopieGeloescht
 		for _, k := range ks {
 			if err := a.loesche(k, ablage); err != nil {
 				diagnose(fehler, "Kopie nicht gelöscht: %v", err)
-				fmt.Fprintf(fehler, i18n.T("The copy of the desktop portal was not deleted because it changed or lies in the library: %s")+"\n", k.Pfad)
+				fmt.Fprintln(fehler, nichtGeloeschtText(k.Pfad, err))
 				aus = kopieNichtGeloescht
 			}
 		}
-		return aus
+		return aus, 0
 	}
-	if err := a.starteHelfer(kopieUebergabe{Ablage: ablage, Kopien: ks}); err != nil {
+	id, err := a.starteHelfer(kopieUebergabe{Ablage: ablage, Kopien: ks})
+	if err != nil {
 		diagnose(fehler, "Helfer für die Kopie des Portals: %v", err)
 		meldeKopien(ks, fehler)
-		return kopieNichtGefragt
+		return kopieNichtGefragt, 0
 	}
-	return kopieGefragt
+	return kopieGefragt, id
+}
+
+// nichtGeloeschtText sagt, warum die Kopie pfad bleibt (Kritik 10.12. K-8 Punkt 4).
+func nichtGeloeschtText(pfad string, err error) string {
+	switch {
+	case errors.Is(err, capture.ErrKopieGeaendert):
+		return fmt.Sprintf(i18n.T("The copy of the desktop portal was not deleted because the file changed: %s"), pfad)
+	case errors.Is(err, capture.ErrKopieInBibliothek):
+		return fmt.Sprintf(i18n.T("The copy of the desktop portal was not deleted because it lies in the library: %s"), pfad)
+	}
+	return fmt.Sprintf(i18n.T("The copy of the desktop portal could not be deleted (%v): %s"), err, pfad)
 }
 
 // meldeKopien nennt jede Kopie auf fehler, wenn Schnapp nicht fragen oder löschen konnte.
@@ -153,18 +175,18 @@ func meldeKopien(ks []capture.Kopie, fehler io.Writer) {
 // starteKopieHelfer startet Schnapp mit portalKopieArgument als abgelösten Prozess (eigene Sitzung, Arbeitsordner /,
 // ohne Terminal-Ausgaben), übergibt die Kopien und wartet bis kopieMeldeFrist auf seine Meldung. Meldet er nicht
 // „ok“, beendet starteKopieHelfer den eigenen Kindprozess (Ziel steht beim Start fest) und liefert den Fehler.
-func starteKopieHelfer(u kopieUebergabe) error {
+func starteKopieHelfer(u kopieUebergabe) (uint32, error) {
 	programm, err := os.Executable()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	daten, err := json.Marshal(u)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	r, w, err := os.Pipe()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer r.Close()
 	cmd := exec.Command(programm, portalKopieArgument)
@@ -175,38 +197,44 @@ func starteKopieHelfer(u kopieUebergabe) error {
 	err = cmd.Start()
 	w.Close()
 	if err != nil {
-		return err
+		return 0, err
 	}
 	fertig := make(chan struct{})
 	go func() { // holt das Kind ab, sobald es endet (kein Zombie im MCP-Server)
 		_ = cmd.Wait()
 		close(fertig)
 	}()
-	if err := liesKopieMeldung(r, kopieMeldeFrist); err != nil {
+	id, err := liesKopieMeldung(r, kopieMeldeFrist)
+	if err != nil {
 		_ = cmd.Process.Kill() // eigenes Kind; ist es schon beendet, schlägt Kill fehl (ignoriert)
 		<-fertig
-		return err
+		return 0, err
 	}
-	return nil
+	return id, nil
 }
 
-// liesKopieMeldung liest die Meldung des Helfers bis EOF, höchstens frist lang: nil bei „ok“.
-func liesKopieMeldung(r *os.File, frist time.Duration) error {
+// liesKopieMeldung liest die Meldung des Helfers bis EOF, höchstens frist lang: bei „ok KENNUNG“ die Kennung der
+// Benachrichtigung.
+func liesKopieMeldung(r *os.File, frist time.Duration) (uint32, error) {
 	if err := r.SetReadDeadline(time.Now().Add(frist)); err != nil {
-		return err
+		return 0, err
 	}
 	b, err := io.ReadAll(io.LimitReader(r, kopieMeldungMaxBytes))
 	if err != nil {
-		return err
+		return 0, err
 	}
 	text := strings.TrimSpace(string(b))
-	switch {
-	case text == kopieMeldungOK:
-		return nil
-	case text == "":
-		return errors.New("Helfer ohne Meldung beendet")
+	if wort, rest, _ := strings.Cut(text, " "); wort == kopieMeldungOK {
+		id, err := strconv.ParseUint(rest, 10, 32)
+		if err != nil || id == 0 {
+			return 0, fmt.Errorf("Helfer meldet keine Kennung: %q", text)
+		}
+		return uint32(id), nil
 	}
-	return errors.New(strings.TrimPrefix(text, kopieMeldungFehler))
+	if text == "" {
+		return 0, errors.New("Helfer ohne Meldung beendet")
+	}
+	return 0, errors.New(strings.TrimPrefix(text, kopieMeldungFehler))
 }
 
 // kopieHelfer ist der Helfer selbst: Benachrichtigung zeigen, auf den Klick warten, bei „Delete copy“ löschen.
@@ -214,13 +242,27 @@ type kopieHelfer struct {
 	frage    func(ctx context.Context, titel, text string, aktionen ...string) (uint32, error)
 	aktionen func(ctx context.Context, aufbau time.Duration) (<-chan notify.Aktion, error)
 	zeige    func(ctx context.Context, titel, text string) (uint32, error) // Meldung, wenn das Löschen scheitert
-	loesche  func(k capture.Kopie, ablage string) error
-	frist    time.Duration
+	// schliesse nimmt die eigene Benachrichtigung zurück, wenn der Helfer ohne Klick endet: Sonst stünden Knöpfe, auf
+	// die niemand mehr hört (Kritik 10.12. K-1).
+	schliesse func(ctx context.Context, id uint32) error
+	loesche   func(k capture.Kopie, ablage string) error
+	frist     time.Duration
 }
 
 func echterKopieHelfer() kopieHelfer {
 	return kopieHelfer{frage: notify.Frage, aktionen: notify.Aktionen, zeige: notify.Zeige,
-		loesche: capture.LoescheKopie, frist: kopieFragFrist}
+		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist}
+}
+
+// kopieHelferEinstieg startet den Helfer, wenn args genau portalKopieArgument ist (ADR-0079 Nachtrag 1 Punkt 3): erst
+// alle geerbten Deskriptoren ab 4 schließen (3 ist die Meldung an den Aufrufer; Geerbtes ohne CLOEXEC, F-189), dann
+// laufen. ok false: kein Helferaufruf.
+func kopieHelferEinstieg(args []string, schliesse func(ab int) []int, lauf func() int) (code int, ok bool) {
+	if len(args) != 1 || args[0] != portalKopieArgument {
+		return 0, false
+	}
+	schliesse(4)
+	return lauf(), true
 }
 
 // laufeKopieHelfer ist der Einstieg mit portalKopieArgument: Deskriptor 3 trägt die Meldung.
@@ -253,20 +295,27 @@ func (h kopieHelfer) lauf(ein io.Reader, meldung io.WriteCloser) int {
 		melde(kopieMeldungFehler + err.Error())
 		return exitFehler
 	}
-	id, err := h.frage(ctx, i18n.T("Copy in your Pictures folder"), kopieText(ks),
+	id, err := h.frage(ctx, i18n.T("Copy of the screenshot"), kopieText(ks),
 		aktionKopieLoeschen, i18n.T("Delete copy"), aktionKopieBehalten, i18n.T("Keep"))
 	if err != nil {
 		melde(kopieMeldungFehler + err.Error())
 		return exitFehler
 	}
-	melde(kopieMeldungOK)
+	melde(kopieMeldungOK + " " + strconv.FormatUint(uint64(id), 10))
 	for {
 		select {
 		case <-ctx.Done():
+			// Frist abgelaufen: die Benachrichtigung zurücknehmen, mit frischem Context (der eigene ist abgelaufen).
+			zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
+			_ = h.schliesse(zctx, id)
+			zende()
 			return exitOK
 		case a := <-klicks:
 			if a.ID != id {
 				continue
+			}
+			if a.Geschlossen { // weggeklickt oder zurückgenommen (MCP vor der nächsten Aufnahme): nichts löschen
+				return exitOK
 			}
 			switch a.Schluessel {
 			case aktionKopieBehalten:
@@ -291,14 +340,15 @@ func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string) int {
 	}
 	ctx, ende := context.WithTimeout(context.Background(), kopieAufbau)
 	defer ende()
-	_, _ = h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.T("Schnapp did not delete %s because the file changed or lies in the library."), namen(geblieben)))
+	_, _ = h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.T("Schnapp did not delete %s because the file changed, lies in the library or could not be removed."), namen(geblieben)))
 	return exitFehler
 }
 
-// kopieText ist der Text der Benachrichtigung: welche Dateien, und dass sie ohne Schwärzungen sind.
+// kopieText ist der Text der Benachrichtigung: welche Dateien in welchem Ordner (nicht jedes Portal legt in den
+// Bilderordner, Kritik 10.12. K-8 Punkt 5), und dass sie ohne Schwärzungen sind.
 func kopieText(ks []capture.Kopie) string {
-	return fmt.Sprintf(i18n.N("The desktop saved %d copy of the screenshot in your Pictures folder: %s.",
-		"The desktop saved %d copies of the screenshot in your Pictures folder: %s.", len(ks)), len(ks), namen(ks)) +
+	return fmt.Sprintf(i18n.N("The desktop saved %d copy of the screenshot in %s: %s.",
+		"The desktop saved %d copies of the screenshot in %s: %s.", len(ks)), len(ks), filepath.Dir(ks[0].Pfad), namen(ks)) +
 		" " + i18n.T("It does not contain your annotations or redactions.")
 }
 

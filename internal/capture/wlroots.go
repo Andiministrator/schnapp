@@ -150,6 +150,10 @@ func oeffneWlroots(v *wlwire.Verbindung, frist time.Duration) (*Wlroots, error) 
 	if err != nil {
 		return nil, fmt.Errorf("capture: %w", err)
 	}
+	// LiesAusgaben setzt die Schreibfrist am Ende zurück; Binds und Rundlauf hier brauchen sie wieder (Kritik K-10).
+	if err := v.SetWriteDeadline(time.Now().Add(3 * frist)); err != nil {
+		return nil, err
+	}
 	finde := func(schnitt string) *wloutputs.Global {
 		for i := range gl {
 			if gl[i].Schnitt == schnitt {
@@ -238,7 +242,21 @@ func (w *Wlroots) AktiverBildschirm(ctx context.Context, opt Optionen) (*Bild, e
 	if len(w.ausgaben) != 1 {
 		return nil, &wlrootsFehler{sentinel: ErrKeinAktiverBildschirm}
 	}
-	return w.Bildschirm(ctx, w.ausgaben[0].Name, opt)
+	return w.einziger(ctx, opt)
+}
+
+// einziger nimmt den einzigen Ausgang über sein Objekt auf, auch ohne Namen (Kritik 10.12. K-10).
+func (w *Wlroots) einziger(ctx context.Context, opt Optionen) (*Bild, error) {
+	a := w.ausgaben[0]
+	b, err := w.nimm(ctx, a, opt)
+	if err != nil {
+		return nil, err
+	}
+	skala := a.Skala
+	if skala <= 0 {
+		skala = 1
+	}
+	return &Bild{Pixel: b, Skala: skala, Bildschirm: a.Name}, nil
 }
 
 // Fenster gibt es über diese Schicht nicht (ADR-0080 Punkt 5); die Aufrufer grauen den Eintrag vorher aus.
@@ -248,11 +266,11 @@ func (w *Wlroots) Fenster(context.Context, Optionen) (*Bild, error) {
 
 // Alle setzt alle Ausgänge an ihrer logischen Lage zusammen, in der größten Skala (wie KWins CaptureWorkspace).
 func (w *Wlroots) Alle(ctx context.Context, opt Optionen) (*Bild, error) {
+	if len(w.ausgaben) == 1 {
+		return w.einziger(ctx, opt)
+	}
 	if w.lageErr != nil || len(w.ausgaben) == 0 {
 		return nil, &wlrootsFehler{sentinel: ErrLageUnpassend, ursache: w.lageErr}
-	}
-	if len(w.ausgaben) == 1 {
-		return w.Bildschirm(ctx, w.ausgaben[0].Name, opt)
 	}
 	huelle := w.ausgaben[0].Bereich
 	skala := 1.0
@@ -272,8 +290,10 @@ func (w *Wlroots) Alle(ctx context.Context, opt Optionen) (*Bild, error) {
 		}
 		r := a.Bereich.Sub(huelle.Min)
 		dort := image.Rect(pix(r.Min.X), pix(r.Min.Y), pix(r.Max.X), pix(r.Max.Y))
-		if dort.Size() == b.Rect.Size() {
-			draw.Draw(ziel, dort, b, image.Point{}, draw.Src)
+		// Gleiche Skala: 1:1 an seinen Platz, auch wenn die gerundete logische Größe mal Skala um ein Pixel abweicht
+		// (gebrochene Skala, Kritik 10.12. K-2); nur eine kleinere Skala wird hochgerechnet.
+		if a.Skala == skala || dort.Size() == b.Rect.Size() {
+			draw.Draw(ziel, image.Rectangle{Min: dort.Min, Max: dort.Min.Add(b.Rect.Size())}, b, image.Point{}, draw.Src)
 		} else { // kleinere Skala: hochrechnen wie KWin
 			xdraw.CatmullRom.Scale(ziel, dort, b, b.Rect, xdraw.Src, nil)
 		}
@@ -301,6 +321,9 @@ func (w *Wlroots) nimm(ctx context.Context, a wloutputs.Ausgabe, opt Optionen) (
 	if w.kaputt != nil {
 		return nil, w.kaputt
 	}
+	if err := ctx.Err(); err != nil { // schon abgebrochen: nichts gesendet, die Verbindung bleibt brauchbar (K-5)
+		return nil, err
+	}
 	frist := time.Now().Add(zeitgrenze)
 	if d, ok := ctx.Deadline(); ok && d.Before(frist) {
 		frist = d
@@ -308,9 +331,16 @@ func (w *Wlroots) nimm(ctx context.Context, a wloutputs.Ausgabe, opt Optionen) (
 	if err := w.v.SetDeadline(frist); err != nil {
 		return nil, err
 	}
-	defer w.v.SetDeadline(time.Time{})
-	stopp := context.AfterFunc(ctx, func() { _ = w.v.SetDeadline(time.Unix(1, 0)) })
-	defer stopp()
+	gelaufen := make(chan struct{})
+	stopp := context.AfterFunc(ctx, func() { _ = w.v.SetDeadline(time.Unix(1, 0)); close(gelaufen) })
+	defer func() {
+		// Läuft die AfterFunc schon, erst auf sie warten: sonst setzte sie die Frist nach dem Zurücksetzen und träfe
+		// den nächsten Aufruf (Kritik 10.12. K-5).
+		if !stopp() {
+			<-gelaufen
+		}
+		_ = w.v.SetDeadline(time.Time{})
+	}()
 	var b *image.NRGBA
 	var err error
 	if w.ext {

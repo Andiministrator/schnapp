@@ -151,3 +151,14 @@ F-1665). Beide weiteren Schichten brauchen dieselbe Naht; sie wird vorher geschl
    also `portal`). Nur wenn keine gebaute folgt, meldet Schnapp die erste nicht gebaute; die Meldung nennt
    `backend = portal` als Ausweg statt „needs KDE Plasma“. Ergänzt Punkt 2.
 
+
+## Nachtrag 3 (10.12.2026, Claude Opus 5.5, Karte #461; Sitzungs-QA 10.12. Q-1): Stand nach ADR-0080
+
+1. **Gebaut sind alle drei Schichten** (`kwin`, `wlroots`, `portal`); die Tafel bietet sie ohne Zusatz an. Der Weg
+   „erkannt, nicht gebaut“ (Nachtrag 2 Punkt 3) bleibt im Code für spätere Schichten; Tests prüfen ihn, indem sie eine
+   Schicht aus der Tabelle `gebaut` nehmen.
+2. **Erkennung `wlroots`** (ändert Punkt 2.2): ext-image-copy-capture zählt nur, wenn auch
+   `ext_output_image_capture_source_manager_v1` da ist; sonst genügt `zwlr_screencopy_manager_v1`.
+3. **Spalte `wlroots` in Punkt 5 bestätigt** (ADR-0080 Punkt 5, Probe in sway 1.12): `Still`, `Alle`, `Mauszeiger`
+   ja; `Fenster` und `Farbe` nein. Damit gilt `auto` auf wlroots-Desktops wieder in der Reihenfolge von Punkt 2
+   (KWin, wlroots, Portal); Nachtrag 2 Punkt 3 greift dort nicht mehr.

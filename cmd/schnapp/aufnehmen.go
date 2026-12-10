@@ -307,7 +307,14 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	// (ADR-0079 Nachtrag 1). Läuft nach q.Close; die Liste hängt nicht an der Verbindung.
 	defer func() {
 		if kq, ok := q.(capture.KopienQuelle); ok && an.kopie != nil {
-			an.kopie(kq.Kopien(), t.PortalKopie, fehler)
+			ks := kq.Kopien()
+			// Ohne Frage liegt die Kopie still da; stderr liest etwa nach Strg+N niemand: dann zusätzlich als
+			// Benachrichtigung, soweit es geht (Kritik 10.12. K-8 Punkt 2).
+			if aus := an.kopie(ks, t.PortalKopie, fehler); (aus == kopieNichtGefragt || aus == kopieNichtGeloescht) && an.melde != nil {
+				for _, k := range ks {
+					an.melde(fmt.Sprintf(i18n.T("The desktop portal also saved a copy of the screenshot: %s"), k.Pfad))
+				}
+			}
 		}
 	}()
 	defer q.Close()

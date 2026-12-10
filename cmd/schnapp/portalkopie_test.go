@@ -9,6 +9,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -50,7 +53,10 @@ func (a *anbieterAttrappe) anbieter() kopieAnbieter {
 			a.geloescht = append(a.geloescht, k.Pfad)
 			return nil
 		},
-		starteHelfer: func(u kopieUebergabe) error { a.uebergeben = append(a.uebergeben, u); return a.helferErr },
+		starteHelfer: func(u kopieUebergabe) (uint32, error) {
+			a.uebergeben = append(a.uebergeben, u)
+			return uint32(100 + len(a.uebergeben)), a.helferErr // eigene Kennungen, nicht die der Hinweise (1, 2 …)
+		},
 	}
 }
 
@@ -241,6 +247,7 @@ type helferAttrappe struct {
 	frageErr  error
 	aboErr    error
 	reihe     []string
+	zu        []uint32 // zurückgenommene Benachrichtigungen
 }
 
 func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
@@ -254,6 +261,7 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 			h.fragen = append(h.fragen, titel+"|"+text+"|"+strings.Join(aktionen, ","))
 			return 42, h.frageErr
 		},
+		schliesse: func(_ context.Context, id uint32) error { h.zu = append(h.zu, id); return nil },
 		zeige: func(_ context.Context, titel, text string) (uint32, error) {
 			h.gezeigt = append(h.gezeigt, titel+"|"+text)
 			return 1, nil
@@ -301,7 +309,7 @@ func TestKopieHelfer(t *testing.T) {
 		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK {
 			t.Fatalf("Exit %d", code)
 		}
-		if strings.TrimSpace(m.String()) != kopieMeldungOK || m.zu != 1 {
+		if strings.TrimSpace(m.String()) != kopieMeldungOK+" 42" || m.zu != 1 {
 			t.Errorf("Meldung %q, %d-mal geschlossen", m.String(), m.zu)
 		}
 		if strings.Join(h.reihe, ",") != "abo,frage" {
@@ -310,7 +318,7 @@ func TestKopieHelfer(t *testing.T) {
 		if len(h.geloescht) != 2 || h.ablagen[0] != "/bilder/schnapp" {
 			t.Errorf("gelöscht %v mit %v", h.geloescht, h.ablagen)
 		}
-		if f := h.fragen[0]; !strings.Contains(f, "Screenshot_1.png, Screenshot_2.png") || strings.Contains(f, "/bilder") ||
+		if f := h.fragen[0]; !strings.Contains(f, "in /bilder: Screenshot_1.png, Screenshot_2.png") ||
 			!strings.HasSuffix(f, "|delete,Delete copy,keep,Keep") || !strings.Contains(f, "2 copies") {
 			t.Errorf("Frage %q", f)
 		}
@@ -322,6 +330,16 @@ func TestKopieHelfer(t *testing.T) {
 		var m meldungPuffer
 		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 {
 			t.Errorf("Exit %d, gelöscht %v", code, h.ablagen)
+		}
+	})
+	t.Run("geschlossen", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 2)}
+		h.klicks <- notify.Aktion{ID: 41, Geschlossen: true} // eine fremde
+		h.klicks <- notify.Aktion{ID: 42, Geschlossen: true}
+		var m meldungPuffer
+		start := time.Now()
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 || time.Since(start) > 5*time.Second {
+			t.Errorf("Exit %d, gelöscht %v, Dauer %v", code, h.ablagen, time.Since(start))
 		}
 	})
 	t.Run("behalten", func(t *testing.T) {
@@ -338,6 +356,9 @@ func TestKopieHelfer(t *testing.T) {
 		start := time.Now()
 		if code := h.helfer(20*time.Millisecond).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 {
 			t.Errorf("Exit %d, gelöscht %v", code, h.ablagen)
+		}
+		if len(h.zu) != 1 || h.zu[0] != 42 { // keine toten Knöpfe (Kritik 10.12. K-1)
+			t.Errorf("zurückgenommen %v, erwartet [42]", h.zu)
 		}
 		if d := time.Since(start); d > 5*time.Second {
 			t.Errorf("Dauer %v", d)
@@ -377,5 +398,69 @@ func TestKopieHelfer(t *testing.T) {
 				t.Error("gelöscht")
 			}
 		})
+	}
+}
+
+// Kritik 10.12. K-4: Der MCP-Server stellt höchstens eine Frage. Vor der nächsten Aufnahme nimmt er die offene zurück
+// (sonst stünde sie im Bild) und fragt danach für alle noch vorhandenen Kopien zusammen.
+func TestMcpEineFrageFuerAlleKopien(t *testing.T) {
+	ordner := t.TempDir()
+	datei := func(name string) capture.Kopie {
+		p := filepath.Join(ordner, name)
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		return capture.Kopie{Pfad: p}
+	}
+	l := neuerMcpLauf(t)
+	q := &kopienQuelle{quelleAttrappe: l.q, ks: []capture.Kopie{datei("eins.png")}}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		l.schritte = append(l.schritte, "aufnahme")
+		return q, nil
+	}
+	a := &anbieterAttrappe{}
+	l.an.kopie = a.anbieter()
+	l.an.kopieOffen = new(offeneKopien)
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("erste Aufnahme: %q", text(r))
+	}
+	q.ks = []capture.Kopie{datei("zwei.png")}
+	l.schritte = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler || !strings.Contains(text(r), "own copy") {
+		t.Fatalf("zweite Aufnahme: %q", text(r))
+	}
+	if i, j := slices.Index(l.schritte, "schliesse:101"), slices.Index(l.schritte, "aufnahme"); i < 0 || i > j {
+		t.Errorf("Schritte %v: erste Frage nicht vor der Aufnahme zurückgenommen", l.schritte)
+	}
+	if len(a.uebergeben) != 2 || len(a.uebergeben[1].Kopien) != 2 {
+		t.Fatalf("Übergaben %+v, erwartet zweite mit beiden Kopien", a.uebergeben)
+	}
+	// Eine inzwischen gelöschte Kopie wird nicht erneut angeboten; ohne neue Kopie erfährt der Agent nichts.
+	if err := os.Remove(a.uebergeben[1].Kopien[0].Pfad); err != nil {
+		t.Fatal(err)
+	}
+	q.ks = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler || strings.Contains(text(r), "own copy") {
+		t.Fatalf("dritte Aufnahme: %q", text(r))
+	}
+	if len(a.uebergeben) != 3 || len(a.uebergeben[2].Kopien) != 1 {
+		t.Errorf("dritte Übergabe %+v, erwartet nur die verbliebene Kopie", a.uebergeben[2:])
+	}
+}
+
+// Kritik 10.12. K-9: Nur genau das Helferargument startet den Helfer, und vorher schließt er Geerbtes ab 4 (3 bleibt
+// die Meldung an den Aufrufer).
+func TestKopieHelferEinstieg(t *testing.T) {
+	var ab []int
+	schliesse := func(n int) []int { ab = append(ab, n); return nil }
+	lauf := func() int { return 7 }
+	if code, ok := kopieHelferEinstieg([]string{portalKopieArgument}, schliesse, lauf); !ok || code != 7 || len(ab) != 1 || ab[0] != 4 {
+		t.Errorf("Helfer: %d %v, geschlossen ab %v", code, ok, ab)
+	}
+	for _, args := range [][]string{nil, {"--region"}, {portalKopieArgument, "x"}} {
+		ab = nil
+		if _, ok := kopieHelferEinstieg(args, schliesse, lauf); ok || len(ab) != 0 {
+			t.Errorf("%q: als Helfer gestartet", args)
+		}
 	}
 }

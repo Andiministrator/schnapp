@@ -550,8 +550,8 @@
     "name": "B1-3 Abbruch im Warten nach dem Schließen verschluckt (Sitzungs-QA B-7)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif err != nil {\n\t\treturn mcp.FehlerErgebnis(\"Cancelled; nothing was captured.\")\n\t}\n\tb, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)",
-    "neu": "\t_ = err\n\tb, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)"
+    "alt": "\tif err != nil {\n\t\treturn mcp.FehlerErgebnis(\"Cancelled; nothing was captured.\")\n\t}\n\tan.frageZuruecknehmen(ctx)",
+    "neu": "\t_ = err\n\tan.frageZuruecknehmen(ctx)"
   },
   {
     "name": "B1-4 wiedergezeigter Hinweis nicht gemerkt (Sitzungs-QA B-1)",

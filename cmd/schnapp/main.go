@@ -50,9 +50,8 @@ func main() {
 		os.Exit(code)
 	}
 	starteSprache(settings.Lade)
-	if len(args) == 1 && args[0] == portalKopieArgument { // Kopie des Portals (ADR-0079 Nachtrag 1 Punkt 3)
-		wlclip.SchliesseGeerbteAb(4) // 3 ist die Meldung an den Aufrufer; Geerbtes ohne CLOEXEC zu (F-189)
-		os.Exit(laufeKopieHelfer())
+	if code, ok := kopieHelferEinstieg(args, wlclip.SchliesseGeerbteAb, laufeKopieHelfer); ok {
+		os.Exit(code)
 	}
 	ui.Version = versionsText() // „Über Schnapp“ im Menü Hilfe (ADR-0031)
 	// Gio braucht die Hauptschleife auf dem Haupt-Goroutine, sobald das Overlay ein Fenster öffnet.

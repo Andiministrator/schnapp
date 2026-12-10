@@ -104,7 +104,7 @@ entschieden:
    abgelösten Helfer (dasselbe Programm mit dem internen Argument `--internal-portal-copy`, wie der Halter der
    Zwischenablage, ADR-0024). Er zeigt eine Benachrichtigung ohne Ablaufzeit mit dem Dateinamen und den Knöpfen
    „Delete copy“ und „Keep“ und wartet auf einen Klick, höchstens 30 Minuten; danach, bei „Keep“ und wenn der Nutzer
-   die Benachrichtigung schließt, endet er, ohne zu löschen. Grund: Mit `--no-editor`, `--output` und nach einem
+   die Benachrichtigung schließt, endet er, ohne zu löschen (das Schließen bemerkt er seit Nachtrag 2). Grund: Mit `--no-editor`, `--output` und nach einem
    Abbruch endet Schnapp sofort, und der Editor soll nicht auf die Antwort warten. Ein Hinweis im Editor erreichte
    diese Wege nicht. Meldet der Helfer nicht binnen 5 s, dass die Benachrichtigung steht (kein
    Benachrichtigungsdienst), schreibt Schnapp den Pfad der Kopie auf stderr und lässt sie liegen.
@@ -120,3 +120,22 @@ entschieden:
    it“, „it was deleted“ oder „it was kept“). Damit meldet „discarded“ nichts Falsches mehr (F-1668).
 7. **Prüfung:** Tests mit Attrappen für Portal, Benachrichtigung und Helferstart; das Löschen in eigenen Ordnern unter
    `t.TempDir()` mit vertauschter, ersetzter und verlinkter Datei; Mutanten in der Gruppe `aufnahmeschicht`.
+
+## Nachtrag 2 (10.12.2026, Claude Opus 5.5; Sitzungskritik 10.12. K-1, K-3, K-4, K-6, K-8; Sitzungs-QA Q-3, Q-10)
+
+1. **Keine toten Knöpfe:** Der Helfer endet, wenn der Nutzer die Benachrichtigung schließt (`NotificationClosed`), und
+   nimmt sie beim Ablauf seiner 30 Minuten selbst zurück. Schnapp wartet 12 s auf seine Meldung (länger als Abonnement
+   und Notify zusammen), damit keine Benachrichtigung stehen bleibt, deren Helfer schon beendet ist.
+2. **Eine Frage im MCP-Server:** Vor jeder Aufnahme nimmt `schnapp mcp` seine offene Frage zurück (sonst stünde sie im
+   Bild) und fragt danach einmal für alle Kopien, die noch da sind, samt der neuen. Wer „Keep“ gewählt hat, wird bei der
+   nächsten Aufnahme desselben Servers noch einmal gefragt. Auf der Kommandozeile startet jede Aufnahme ihren eigenen
+   Helfer; eine dort stehende Frage kann in einer gleich folgenden Aufnahme zu sehen sein.
+3. **Löschen relativ zum Ordner:** Prüfen und Löschen laufen über den einmal geöffneten Ordner (`fstatat` ohne
+   Symlink, `unlinkat` ohne `rmdir`); eine leere oder relative Ablage lehnt `LoescheKopie` ab.
+4. **Zeitgrenze mit einer Sekunde Spielraum** unter der abgerundeten Sekunde des Anfragebeginns (FAT und exFAT
+   speichern gerade Sekunden). Die Identität prüft das Löschen ohnehin erneut.
+5. **Texte:** Die Benachrichtigung nennt den Ordner der Kopie (nicht jedes Portal legt in den Bilderordner) und die
+   Gründe für ein Liegenbleiben getrennt (geändert, in der Bibliothek, nicht entfernbar). Kommt keine Frage zustande,
+   meldet die Kommandozeile den Pfad zusätzlich über `melde` (Benachrichtigung, wenn stderr kein Terminal ist).
+6. **Bekannte Grenze:** Scheitert das Lesen der Datei (zu groß, kein Bild), merkt Schnapp sie nicht als Kopie: Es
+   weiß dann nicht sicher, ob sie die des Portals ist. Der Nutzer sieht den Aufnahmefehler.

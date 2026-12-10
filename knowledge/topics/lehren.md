@@ -22,6 +22,19 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12.: Kopie des Portals; davor 07
   ausdrücklichem `Close`. Ein neuer Socket-Test läuft vor dem Commit mit `-count=100`.
 - **sway trennt in `exec` an `;`** und wendet ein vor dem Einblenden angefordertes Vollbild erst nach dem ersten Puffer
   an (erste Konfiguration 0×0): Gio brauchte dafür zwei Korrekturen (ADR-0080 Nachtrag 1).
+- **Ein Knopf, auf den niemand mehr hört, ist schlimmer als kein Knopf** (Kritik K-1): Wer eine Benachrichtigung ohne
+  Ablaufzeit zeigt, nimmt sie zurück, wenn er selbst endet, und wartet als Aufrufer länger, als der Helfer für
+  Abonnement und Anzeige braucht. Der ADR versprach „endet beim Schließen“, abonniert war nur `ActionInvoked`: ADR-Sätze
+  über Verhalten gegen den Code lesen, nicht gegen die Absicht.
+- **Je Aufnahme eine stehende Frage vervielfacht sich** (K-4): Ein Agent nimmt in Schleife auf. Eine offene Frage
+  wird vor der nächsten Aufnahme zurückgenommen (sonst steht sie im Bild) und danach für alles Offene neu gestellt.
+- **Gebrochene Skala rundet:** logische Größe mal Skala trifft die Pufferpixel nicht immer (135 × 1,5). Gleiche Skala
+  1:1 zeichnen, nur kleinere hochrechnen (K-2). Testmonitore mit gebrochener Skala gehören in jeden Lage-Test.
+- **`strings.Replace` auf einen Kommentaranfang trifft den ersten Treffer**, nicht den gemeinten: „// LoescheKopie
+  löscht“ stand schon im Kommentar von `Kopie`, ein Bereichsersatz löschte alles dazwischen. Anker eindeutig machen
+  (`s.count(a) == 1` prüfen) und nach jedem Skript-Umbau `git diff --stat` ansehen.
+- **ADR-Gegenrichtung gilt auch für Nachbar-ADRs:** #461 änderte Verhalten, das ADR-0078 festschrieb (gebaut, Erkennung);
+  nur ADR-0080 war nachgezogen (QA Q-1).
 - **Eine Lage, aus der ein Monitor herausfällt, ist keine Lage.** Doppelt benannte Monitore fielen still weg, die Hülle
   wurde zu klein und der Zuschnitt traf die falsche Stelle; `wloutputs.Lagen` meldet das jetzt (F-1669).
 

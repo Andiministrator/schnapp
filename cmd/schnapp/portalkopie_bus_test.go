@@ -139,10 +139,14 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 		bleibt bool
 	}{{aktionKopieLoeschen, false}, {aktionKopieBehalten, true}} {
 		k := testKopieDatei(t)
-		if err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err != nil {
+		id, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}})
+		if err != nil {
 			t.Fatalf("%s: Helfer: %v", f.knopf, err)
 		}
 		n := warteNotiz()
+		if strconv.FormatUint(uint64(id), 10) != n[2] {
+			t.Errorf("gemeldete Kennung %d, Benachrichtigung %s", id, n[2])
+		}
 		if !strings.Contains(n[1], filepath.Base(k.Pfad)) || strings.Join(n[3:], ",") != "delete,Delete copy,keep,Keep" {
 			t.Fatalf("Benachrichtigung %q", n)
 		}
@@ -172,7 +176,7 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 	}
 	k := testKopieDatei(t)
 	start := time.Now()
-	if err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err == nil {
+	if _, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err == nil {
 		t.Error("ohne Benachrichtigungsdienst: kein Fehler")
 	}
 	if d := time.Since(start); d > kopieMeldeFrist+2*time.Second {

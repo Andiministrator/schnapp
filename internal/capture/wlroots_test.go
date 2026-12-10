@@ -607,3 +607,57 @@ func TestWlrootsOhneProtokoll(t *testing.T) {
 		t.Errorf("ohne Protokoll: %v", err)
 	}
 }
+
+// Kritik 10.12. K-2: Bei gleicher, gebrochener Skala liegt jeder Monitor 1:1 im Gesamtbild, ohne Umrechnung (logisch
+// 135 bei Skala 1,5 ergäbe gerundet 203 statt der 202 Pufferpixel).
+func TestWlrootsAlleGebrocheneSkala(t *testing.T) {
+	m := []wlMonitor{
+		{name: "A", breite: 202, hoehe: 8, x: 0, y: 0, lb: 135, lh: 5, kennung: 1},
+		{name: "B", breite: 202, hoehe: 8, x: 135, y: 0, lb: 135, lh: 5, kennung: 2},
+	}
+	w := starteNachbau(t, &wlNachbau{monitore: m, ext: true})
+	b, err := w.Alle(context.Background(), Optionen{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Skala != 1.5 {
+		t.Fatalf("Skala %v", b.Skala)
+	}
+	for x := range 202 { // jede Spalte von A unverändert: R = x
+		if c := b.Pixel.NRGBAAt(x, 3); c.R != uint8(x) || c.B != 1 {
+			t.Fatalf("A Spalte %d: %v (umgerechnet?)", x, c)
+		}
+	}
+	// B beginnt bei gerundet 202,5 → 203 und trägt ebenfalls unverändert R = x.
+	if c := b.Pixel.NRGBAAt(203+10, 3); c.R != 10 || c.B != 2 {
+		t.Errorf("B Spalte 10: %v", c)
+	}
+}
+
+// Kritik 10.12. K-5: Ein schon abgebrochener Context sendet nichts und lässt die Quelle brauchbar.
+func TestWlrootsAbgebrochenVorher(t *testing.T) {
+	w := starteNachbau(t, &wlNachbau{monitore: zweiWl[1:], ext: true})
+	ctx, abbruch := context.WithCancel(context.Background())
+	abbruch()
+	if _, err := w.Bildschirm(ctx, "HDMI-A-1", Optionen{}); !errors.Is(err, context.Canceled) {
+		t.Errorf("abgebrochen: %v", err)
+	}
+	if _, err := w.Bildschirm(context.Background(), "HDMI-A-1", Optionen{}); err != nil {
+		t.Errorf("danach: %v", err)
+	}
+}
+
+// Kritik 10.12. K-10: Ein einzelner Ausgang ohne Namen ist für den aktiven Bildschirm und Alle trotzdem aufnehmbar.
+func TestWlrootsEinzigerOhneNamen(t *testing.T) {
+	m := []wlMonitor{zweiWl[1]} // Kopie: zweiWl teilen sich alle Tests
+	m[0].name = ""
+	w := starteNachbau(t, &wlNachbau{monitore: m, ext: true})
+	for name, f := range map[string]func() (*Bild, error){
+		"aktiv": func() (*Bild, error) { return w.AktiverBildschirm(context.Background(), Optionen{}) },
+		"alle":  func() (*Bild, error) { return w.Alle(context.Background(), Optionen{}) },
+	} {
+		if b, err := f(); err != nil || b.Pixel.Rect != image.Rect(0, 0, 5, 4) {
+			t.Errorf("%s: %v, %v", name, b, err)
+		}
+	}
+}
