@@ -859,17 +859,10 @@
     "neu": "return ps == nil || ps.Success()"
   },
   {
-    "name": "S19-26 Meldung „Copy not deleted“ nicht geschlossen (F-1702)",
+    "name": "S19-26 Meldung „Copy not deleted“ nennt Dateinamen (F-1704)",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif h.schliesse(zctx, id) != nil {\n\t\treturn exitFehler",
-    "neu": "\tif false && h.schliesse(zctx, id) != nil {\n\t\treturn exitFehler"
-  },
-  {
-    "name": "S19-27 Meldung „Copy not deleted“ überhört die Rücknahme (F-1702)",
-    "datei": "cmd/schnapp/portalkopie.go",
-    "paket": "./cmd/schnapp",
-    "alt": "\tselect {\n\tcase <-h.stopp:\n\tcase <-time.After(h.anzeige):\n\t}",
-    "neu": "\t<-time.After(h.anzeige)"
+    "alt": "len(geblieben)), len(geblieben)))",
+    "neu": "len(geblieben)), namen(geblieben)))"
   }
 ]

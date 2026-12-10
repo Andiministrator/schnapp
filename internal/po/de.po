@@ -3674,8 +3674,10 @@ msgstr "Behalten"
 msgid "Copy not deleted"
 msgstr "Kopie nicht gelöscht"
 
-msgid "Schnapp did not delete %s because the file changed, lies in the library or could not be removed."
-msgstr "Schnapp hat %s nicht gelöscht, weil sich die Datei geändert hat, in der Bibliothek liegt oder sich nicht entfernen ließ."
+msgid "Schnapp did not delete %d copy of the screenshot because the file changed, lies in the library or could not be removed."
+msgid_plural "Schnapp did not delete %d copies of the screenshot because the files changed, lie in the library or could not be removed."
+msgstr[0] "Schnapp hat %d Kopie der Aufnahme nicht gelöscht, weil sich die Datei geändert hat, in der Bibliothek liegt oder sich nicht entfernen ließ."
+msgstr[1] "Schnapp hat %d Kopien der Aufnahme nicht gelöscht, weil sich die Dateien geändert haben, in der Bibliothek liegen oder sich nicht entfernen ließen."
 
 msgid "The copy of the desktop portal was not deleted because the file changed: %s"
 msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sich die Datei geändert hat: %s"

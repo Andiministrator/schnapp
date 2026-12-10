@@ -43,8 +43,6 @@ const (
 	kopieMeldeFrist = 12 * time.Second
 	// kopieAufbau begrenzt das Anmelden des Helfers für die Klicks beim Bus.
 	kopieAufbau = 5 * time.Second
-	// kopieMeldungAnzeige: so lange steht „Copy not deleted“ (der Dienst zeigt Hinweise 8 s), dann schließt der Helfer.
-	kopieMeldungAnzeige = 9 * time.Second
 	// Schlüssel der Knöpfe.
 	aktionKopieLoeschen  = "delete"
 	aktionKopieBehalten  = "keep"
@@ -311,13 +309,11 @@ type kopieHelfer struct {
 	// stopp meldet SIGTERM des MCP-Servers vor seiner nächsten Aufnahme: Der Helfer schließt die eigene Frage und endet
 	// ohne zu löschen (F-1674). nil (Tests): nie.
 	stopp <-chan os.Signal
-	// anzeige ist, wie lange die Meldung „Copy not deleted“ steht, bevor der Helfer sie selbst schließt (Tests: 0).
-	anzeige time.Duration
 }
 
 func echterKopieHelfer() kopieHelfer {
 	return kopieHelfer{frage: notify.Frage, knoepfe: notify.KannKnoepfe, aktionen: notify.Aktionen, zeige: notify.Zeige,
-		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist, anzeige: kopieMeldungAnzeige}
+		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist}
 }
 
 // kopieHelferEinstieg startet den Helfer, wenn args genau portalKopieArgument ist (ADR-0079 Nachtrag 1 Punkt 3): erst
@@ -427,24 +423,13 @@ func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string) int {
 	if len(geblieben) == 0 {
 		return exitOK
 	}
+	// Ohne Ordner und Dateinamen (Verify 5 und 6 Abschluss S19, F-1702, F-1704): Die Meldung kann im nächsten Bild eines
+	// Agenten stehen, gehört aber nicht zur Rücknahme. Welche Kopie gemeint ist, weiß der Nutzer aus der Frage, auf die
+	// er eben geklickt hat. Sie bleibt beim Dienst, wie lange der sie zeigt (F-1705). Exit 0: Nichts mit Pfad ist offen.
 	ctx, ende := context.WithTimeout(context.Background(), kopieAufbau)
-	id, err := h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.T("Schnapp did not delete %s because the file changed, lies in the library or could not be removed."), namen(geblieben)))
-	ende()
-	if err != nil {
-		return exitOK // nichts gezeigt, nichts offen
-	}
-	// Die Meldung nennt Dateinamen: Sie gehört wie die Frage zur Rücknahme vor der nächsten Aufnahme des MCP-Servers
-	// (Verify 5 Abschluss S19 Fund 3). Der Helfer bleibt, bis sie abgelaufen ist oder der Server sie zurücknimmt, und
-	// schließt sie dann selbst; Exit 0 nur, wenn das gelang.
-	select {
-	case <-h.stopp:
-	case <-time.After(h.anzeige):
-	}
-	zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
-	defer zende()
-	if h.schliesse(zctx, id) != nil {
-		return exitFehler
-	}
+	defer ende()
+	_, _ = h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.N("Schnapp did not delete %d copy of the screenshot because the file changed, lies in the library or could not be removed.",
+		"Schnapp did not delete %d copies of the screenshot because the files changed, lie in the library or could not be removed.", len(geblieben)), len(geblieben)))
 	return exitOK
 }
 

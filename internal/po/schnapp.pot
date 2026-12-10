@@ -606,8 +606,10 @@ msgid "Copy not deleted"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "Schnapp did not delete %s because the file changed, lies in the library or could not be removed."
-msgstr ""
+msgid "Schnapp did not delete %d copy of the screenshot because the file changed, lies in the library or could not be removed."
+msgid_plural "Schnapp did not delete %d copies of the screenshot because the files changed, lie in the library or could not be removed."
+msgstr[0] ""
+msgstr[1] ""
 
 #: cmd/schnapp/portalkopie.go
 msgid "The desktop saved %d copy of the screenshot in %s: %s."
