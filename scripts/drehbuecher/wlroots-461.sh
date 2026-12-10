@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Läuft in sway (über exec der Konfiguration von scripts/sway-probe.sh, nie direkt). Ausgabe nach tmp/probe/sway/ergebnis.txt.
+# Läuft in sway (über exec der Konfiguration von scripts/sway-probe.sh, nie direkt). Ausgabe nach tmp/probe/sway/ergebnis-wlroots-461.txt.
 set -u
 w="$SCHNAPP_WURZEL"
 p="$w/tmp/probe"

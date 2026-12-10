@@ -91,3 +91,21 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
    ohne Namen. Die Schreibfrist gilt nach `LiesAusgaben` erneut für Binds und Rundlauf.
 4. **Grenze der Tests:** Der Compositor-Nachbau in `internal/capture/wlroots_test.go` nutzt dieselben Opcode-Konstanten
    wie die Quelle; ein falscher Opcode fällt nur in einer Probe mit echtem Compositor auf (`scripts/sway-probe.sh`).
+
+## Nachtrag 3 (10.12.2026, Claude Opus 5.5, Karte #550): Probe unter COSMIC
+
+1. **COSMIC (cosmic-comp 1.12.0, Paket der Distribution) verschachtelt in sway:** `scripts/sway-probe.sh
+   scripts/drehbuecher/cosmic-550.sh`. Das Drehbuch startet cosmic-comp als eigenes Kind ohne `DISPLAY` (sonst greift
+   cosmic-comp zum X11-Backend über sways Xwayland) und erkennt den neuen Socket am Zeitstempel (ein liegengebliebener
+   Socket wird wiederverwendet). cosmic-comp läuft im Backend winit mit einem Monitor `WINIT-0`.
+2. **Ergebnis:** Die Erkennung wählt `wlroots` mit `Ebenen` (layer-shell). Die Aufnahme über ext
+   (`--screen`, auch mit `--cursor`) liefert 1276 × 771, die Größe des Fensters. Das Overlay des Normalbaus erscheint
+   über layer-shell mit Hinweisleiste. wlr-screencopy bietet COSMIC nicht an; der Probe-Schalter
+   `SCHNAPP_WLR_SCREENCOPY=1` endet dort erwartungsgemäß mit „gibt es auf diesem Desktop nicht“. Die Meldung nennt dabei
+   settings.ini, weil sie für den Fall der erzwungenen Schicht geschrieben ist. Ohne den Probe-Schalter ist der Weg
+   nicht erreichbar, denn Erkennung und Öffnen prüfen dieselben Schnittstellen.
+3. **Grenzen:** Der verschachtelte Compositor hat weder Panel noch Hintergrundbild. Im Bild mit `--cursor` war kein
+   Zeiger zu sehen, weil der Zeiger des äußeren sway nicht über dem Fenster von cosmic-comp stand. Mehrere Monitore,
+   Drehung und Skala sind so nicht prüfbar.
+4. **Offen (Karte #550):** Labwc, Hyprland, niri und Wayfire sind auf dem Prüfrechner nicht installiert. GNOME gibt es dort
+   nicht. Ein installierter Compositor mit Wayland-Backend lässt sich nach demselben Muster verschachtelt proben.

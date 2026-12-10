@@ -29,6 +29,10 @@ ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
 - **wlr-layer-shell** haben alle außer Mutter und Weston: eigenes Overlay und Countdown gehen dort.
 - Die XML-Dateien bei freedesktop.org lagen am 10.12. hinter einer Bot-Sperre; wayland.app erzeugt seine Seiten aus
   ihnen.
+- Andere Compositoren verschachtelt im kopflosen sway: `scripts/sway-probe.sh scripts/drehbuecher/cosmic-550.sh`
+  (10.12.2026). cosmic-comp ohne `DISPLAY` starten, sonst versucht es X11 über sways Xwayland. Den neuen Socket am
+  Zeitstempel erkennen, weil ein liegengebliebener `wayland-N` wiederverwendet wird. cosmic-comp läuft so im Backend
+  winit (Monitor `WINIT-0`), mit ext und layer-shell, ohne wlr-screencopy (ADR-0080 Nachtrag 3).
 - Probe: sway kopflos (`WLR_BACKENDS=headless WLR_RENDERER=pixman`), `scripts/sway-probe.sh` (eigener D-Bus, HOME und
   Laufzeitordner unter `tmp/probe/`; sway startet das innere Skript und endet mit `swaymsg exit`). In der sway-Konfig
   trennt `;` Befehle: `exec sh -c '…; swaymsg exit'`. `swaymsg create_output` legt einen zweiten Ausgang an,
