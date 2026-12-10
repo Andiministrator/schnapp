@@ -172,3 +172,27 @@ func TestFreihandPunkteAufHundertsteln(t *testing.T) {
 		t.Errorf("Verschoben: %v", p)
 	}
 }
+
+// F-1036, F-1649 (Mutant FH51): Verschieben rundet zuerst d, dann jede Lage. Ein d genau auf der Mitte zwischen zwei
+// Hundertsteln (0,005) verschiebt so jeden Punkt um denselben Betrag; ohne die Rundung von d fiele die Rundung je
+// Punkt im Gleitkomma mal nach oben, mal nach unten aus, und der Strich verzöge sich.
+func TestFreihandVerschobenStarr(t *testing.T) {
+	var pts []Punkt
+	for i := 0; i < 400; i++ {
+		pts = append(pts, Pt(float64(i)*0.37, float64(i%97)*1.13))
+	}
+	a := NeuerFreihand(pts, Strich{Farbe: color.NRGBA{A: 255}, Breite: 2})
+	for _, d := range []Punkt{Pt(0.005, 0.005), Pt(-0.005, 0.015), Pt(0.125, -0.335)} {
+		b := a.Verschoben(d)
+		pa, pb := a.Punkte(), b.Punkte()
+		v := pb[0].Minus(pa[0])
+		for i := range pa {
+			if w := pb[i].Minus(pa[i]); math.Abs(w.X-v.X) > 1e-9 || math.Abs(w.Y-v.Y) > 1e-9 {
+				t.Fatalf("d %v: Punkt %d um %v verschoben, Punkt 0 um %v — nicht starr", d, i, w, v)
+			}
+		}
+	}
+	if b := a.Verschoben(Pt(0.004, -0.004)); !Gleich(a, b) {
+		t.Error("Verschieben um weniger als ein halbes Hundertstel ändert den Strich")
+	}
+}

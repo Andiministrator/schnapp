@@ -153,3 +153,24 @@ func TestTextfeldGrenzfallTextwerkzeugBearbeitetAmRand(t *testing.T) {
 		t.Error("Auswählen: der Seitengriff am breiten Text greift nicht")
 	}
 }
+
+// F-1649 (Mutant TF7): Ein verlorenes Loslassen nach dem Setzen eines Texts lässt das Aufziehen nicht weiterlaufen. Ein
+// Druck mit der Pipette neben das Bild nimmt keine Farbe und lässt die Eingabe laufen; ein Ziehen danach macht kein
+// Textfeld aus dem Text.
+func TestTextfeldDruckBeendetAufziehen(t *testing.T) {
+	s, _, _ := sitzung(t)
+	s.SetzeWerkzeug(WerkzeugText)
+	s.Druecken(f(60, 60), TastePrimaer) // kein Loslassen (Zeiger-Cancel ohne Ereignis)
+	s.Tippe("abc")
+	if !s.SchaltePipette() {
+		t.Fatal("Pipette nicht einschaltbar")
+	}
+	s.Druecken(f(2, 2), TastePrimaer) // neben dem Bild: keine Farbe, die Eingabe bleibt
+	if !s.TextLaeuft() {
+		t.Fatal("Eingabe beendet; der Test braucht sie laufend")
+	}
+	s.Ziehen(f(180, 90))
+	if tx := textIn(t, s); tx.BreiteGrenze != 0 {
+		t.Errorf("Ziehen nach neuem Druck macht ein Textfeld (Breite %v, Ort %v)", tx.BreiteGrenze, tx.Ort)
+	}
+}

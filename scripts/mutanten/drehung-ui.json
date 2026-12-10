@@ -827,7 +827,9 @@
     "datei": "internal/canvas/drehung.go",
     "paket": "./internal/canvas",
     "alt": "if s.AnzahlGewaehlt() != 1 || s.Werkzeug != WerkzeugAuswahl {",
-    "neu": "if s.AnzahlGewaehlt() != 1 {"
+    "neu": "if s.AnzahlGewaehlt() != 1 {",
+    "aequivalent": true,
+    "grund": "drehgriffRahmen prüft im Zweig für mehrere und Punkt-Objekte selbst noch einmal s.Werkzeug != WerkzeugAuswahl, und der Weg daneben (drehgriffObjekt) lehnt ein anderes Werkzeug und jedes Objekt ohne Winkel ebenso ab; beginneDrehen setzt einen Treffer auf den Drehgriff voraus. Mit einem Zeichenwerkzeug gibt es in beiden Fassungen keinen Drehgriff (geprüft in TestVerifyWerkzeugwechsel). Der Werkzeugvergleich in punktObjektEinzeln ist ein zweiter Schutz (F-1649)."
   },
   {
     "name": "DP10 Zeile Rotation auch mit Zeichenwerkzeug (Kritik #446 K-4)",

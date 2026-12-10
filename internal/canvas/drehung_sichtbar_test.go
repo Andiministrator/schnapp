@@ -380,6 +380,10 @@ func TestDreheGesperrt(t *testing.T) {
 	if s.Drehe(90) || document.WinkelVon(objektVon(t, s, id)) != 0 {
 		t.Error("gesperrte Ebene gedreht")
 	}
+	// Die Leiste zeigt die Zeile „Rotation“, aber grau (F-1649, Mutant DC10).
+	if i := s.Seitenleiste(); !i.Drehung || i.DrehungAn {
+		t.Errorf("Leiste an gesperrter Ebene: gezeigt %v, bedienbar %v (Soll gezeigt, grau)", i.Drehung, i.DrehungAn)
+	}
 }
 
 // F-1390 (M11): In der Texteingabe gibt es keinen Drehgriff.

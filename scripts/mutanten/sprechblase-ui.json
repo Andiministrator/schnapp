@@ -228,7 +228,9 @@
     "datei": "internal/canvas/schnellstile.go",
     "paket": "./internal/canvas",
     "alt": "art = SchnellSprechblase",
-    "neu": "art = SchnellText"
+    "neu": "art = SchnellText",
+    "aequivalent": true,
+    "grund": "objektStand hat einen Aufrufer, stand(a), und der überschreibt die Art gleich danach mit a (st.Art = a, F-1444: die Art ist die des Werkzeugs, das stilObjekt für a gewählt hat). Die Art, die objektStandOhneSchatten für einen Text mit Spitze setzt, wird nirgends gelesen; die übrigen Felder sind für Text und Sprechblase gleich (F-1649)."
   },
   {
     "name": "UB35 Stil der Sprechblase setzt die Schrift des Werkzeugs nicht",

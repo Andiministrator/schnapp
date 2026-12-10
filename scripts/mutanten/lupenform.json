@@ -139,7 +139,9 @@
     "datei": "internal/canvas/lupenform.go",
     "paket": "./internal/canvas",
     "alt": "\t}\n\treturn o, false\n}",
-    "neu": "\t}\n\treturn o, true\n}"
+    "neu": "\t}\n\treturn o, true\n}",
+    "aequivalent": true,
+    "grund": "Ein Objekt ohne Form kommt mit true unverändert in setzeMehrere: merkeWerkzeuge ruft merke nur für Lupe und Spotlight wirksam (formWerkzeug), MitFesterEcke(o, o) ist o, drehungSichtbar(o, o) ist immer wahr, und ErsetzeMehrere übergeht Objekte, die Gleich dem Bestand sind. Ohne Lupe oder Spotlight bleibt der Stand gleich, und setzeMehrere meldet false (Stand-Vergleich). Das false in mitForm spart nur diesen Leerlauf (F-1649)."
   },
   {
     "name": "LF21 Gemischt kennt die Form nicht",

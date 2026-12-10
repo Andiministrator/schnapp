@@ -247,6 +247,16 @@ func TestSchattenFeldEndetBeimWerkzeugwechsel(t *testing.T) {
 	if s.AktivesFeld() != FeldVordergrund {
 		t.Errorf("nach dem Wechsel zum Text: Feld %v", s.AktivesFeld())
 	}
+	// Auch mit Schatten am neuen Werkzeug und zurück zum Kasten bleibt der Vordergrund: Das Feld endet beim Wechsel,
+	// nicht nur, weil das neue Werkzeug keinen Schatten hat (F-1649, Mutant SH59).
+	s.SchalteSchatten()
+	if s.AktivesFeld() != FeldVordergrund {
+		t.Errorf("Text mit Schatten: Feld %v", s.AktivesFeld())
+	}
+	s.SetzeWerkzeug(WerkzeugKasten)
+	if !s.Schatten().An || s.AktivesFeld() != FeldVordergrund {
+		t.Errorf("zurück zum Kasten (Schatten an %v): Feld %v", s.Schatten().An, s.AktivesFeld())
+	}
 }
 
 // Kritik K-1 #363b: In der Texteingabe wirken die Regler als Teil der Eingabe (kein eigener Schritt); ein Abbruch

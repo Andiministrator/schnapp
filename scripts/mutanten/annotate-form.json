@@ -156,7 +156,7 @@
   {
     "name": "AF24 Aufwand zählt nur Kanten, nicht Zeilen (F-1439)",
     "datei": "internal/document/vieleck.go",
-    "paket": "./internal/annotate",
+    "paket": "./internal/document",
     "alt": "\t\t\ta += int64(math.Abs(q.Y-p.Y)) + 1",
     "neu": "\t\t\ta += 1"
   },

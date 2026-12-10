@@ -136,6 +136,18 @@ func TestGewaehltPrueftHauptauswahl(t *testing.T) {
 	if s.KannAusrichten() || s.IstGewaehlt(1) {
 		t.Errorf("gesperrte Hauptauswahl mit weiteren: %v", s.Gewaehlt())
 	}
+	// Ein Rahmen, mit Esc abgebrochen, stellt die Auswahl davor her: die gesperrte Hauptauswahl allein. Die weiteren
+	// leben auch nicht wieder auf, wenn die Hauptauswahl danach wieder frei wird (F-1649, Mutant MA29: weitere ohne
+	// Prüfung der Hauptauswahl).
+	s.Druecken(f(100, 70), TastePrimaer)
+	s.Ziehen(f(110, 80))
+	s.Esc()
+	o, _ = s.D.Objekt(3)
+	e.Gesperrt = false
+	if err := s.D.Ersetzen(document.MitEbene(o, e)); err != nil {
+		t.Fatal(err)
+	}
+	pruefeGewaehlt(t, s, "Rahmen abgebrochen, Hauptauswahl wieder frei", []int{3}, 3)
 }
 
 // F-897: Verteilen lässt das Objekt mit der kleinsten linken und das mit der größten rechten Kante stehen; dazwischen
@@ -202,6 +214,12 @@ func TestDirekteZuweisungLoestAuf(t *testing.T) {
 	waehleDrei(s)
 	s.Auswahl = 1
 	pruefeGewaehlt(t, s, "direkt zugewiesen", []int{1}, 1)
+	// Auch das Bereinigen nach einer Änderung (hier Sperren eines anderen) holt die hinfälligen weiteren nicht zurück
+	// (F-1649, Mutant MA8: weitereRoh ohne den Vergleich mit fuer).
+	if !s.SchalteGesperrt(3) {
+		t.Fatal("Sperren")
+	}
+	pruefeGewaehlt(t, s, "nach dem Bereinigen", []int{1}, 1)
 }
 
 // F-898: Strg+A wählt nie in Zuschneiden und Stauchen und nicht während der Texteingabe; ein Zeichenwerkzeug wechselt
