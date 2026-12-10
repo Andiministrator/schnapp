@@ -127,6 +127,8 @@ type mcpAnschluesse struct {
 type offeneKopien struct {
 	id uint32
 	ks []capture.Kopie
+	// zurueck nimmt die Frage über den Helfer zurück, dem sie gehört (F-1674); nil beim eigenen Hinweis des Servers.
+	zurueck func(ctx context.Context)
 }
 
 func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
@@ -680,8 +682,12 @@ type letzterHinweis struct {
 // ausgeblendet hat (F-490). Zurück kommt der geschlossene Hinweis (Kennung 0: keiner): Folgt kein neuer, zeigt
 // hinweisZurueck ihn wieder (Sitzungs-QA B-1). Scheitert das Schließen, geht es weiter: Der alte Hinweis steht dann im
 // Bild, verborgen wird nichts. Fehler nur bei Abbruch während des Wartens.
-func (an mcpAnschluesse) vorigenHinweisSchliessen(ctx context.Context) (letzterHinweis, error) {
+// kopieZu: eben wurde die Frage nach Kopien zurückgenommen; dann wird auch ohne eigenen Hinweis gewartet.
+func (an mcpAnschluesse) vorigenHinweisSchliessen(ctx context.Context, kopieZu bool) (letzterHinweis, error) {
 	if an.hinweis == nil || an.hinweis.id == 0 || an.schliesse == nil {
+		if kopieZu {
+			return letzterHinweis{}, an.warte(ctx, hinweisWeg)
+		}
 		return letzterHinweis{}, nil
 	}
 	alt := *an.hinweis
@@ -776,7 +782,9 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	}
 	// Der Hinweis der vorigen Aufnahme stünde sonst in diesem Bild (F-490, Echtlauf 23.11.2026). Erst nach dem Dialog,
 	// damit eine Ablehnung ihn nicht verschwinden lässt; endet die Aufnahme ohne neuen Hinweis, kommt er wieder (B-1).
-	alt, err := an.vorigenHinweisSchliessen(ctx)
+	// Die Frage nach Kopien (mit Ordner und Dateinamen) zuerst: Die Wartezeit danach gilt für beide (F-1674).
+	kopieZu := an.frageZuruecknehmen(ctx)
+	alt, err := an.vorigenHinweisSchliessen(ctx, kopieZu)
 	neuerHinweis := false
 	defer func() {
 		if !neuerHinweis {
@@ -784,9 +792,9 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 		}
 	}()
 	if err != nil {
+		an.bieteKopie(nil, e.PortalKopie) // die zurückgenommene Frage kommt wieder, dem Agenten nichts Neues
 		return mcp.FehlerErgebnis("Cancelled; nothing was captured.")
 	}
-	an.frageZuruecknehmen(ctx)
 	b, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)
 	// Die Kopie des Portals liegt nach jeder Aufnahme da, auch wenn das Bild danach verworfen wird: Jedes Ergebnis ab
 	// hier nennt sie (ADR-0079 Nachtrag 1 Punkt 6, F-1668).
@@ -871,12 +879,9 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 		return kopieKeine
 	}
 	neu := len(ks) > 0
+	neueKopien := slices.Clone(ks)
 	if an.kopieOffen != nil { // die zurückgenommene Frage: Kopien, die noch da sind, kommen mit
-		for _, k := range an.kopieOffen.ks {
-			if _, err := os.Lstat(k.Pfad); err == nil {
-				ks = append(ks, k)
-			}
-		}
+		ks = append(neueKopien[:len(neueKopien):len(neueKopien)], nochDa(an.kopieOffen.ks)...)
 		*an.kopieOffen = offeneKopien{}
 	}
 	if len(ks) == 0 {
@@ -890,22 +895,31 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 		o, err := an.orte()
 		return o.Ablage, err
 	}
-	aus, id := k.bieteMitKennung(ks, wahl, an.fehler)
-	// Nicht gefragt (Dienst ohne Knöpfe, Helfer gescheitert, Ablage unbekannt): Der Nutzer erfährt Ordner und Dateinamen
-	// wie im CLI-Weg aus einer Benachrichtigung; der Agent bekommt den Pfad nicht. Sie wird wie die Frage vor der nächsten
-	// Aufnahme zurückgenommen (F-490) und dann erneut gezeigt (Verify Abschluss S19 N-3, F-1684).
-	if (aus == kopieNichtGefragt || aus == kopieNichtGeloescht) && an.melde != nil {
-		c, ende := context.WithTimeout(context.Background(), kopieAufbau)
-		hid, err := an.melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
-		ende()
-		if err != nil {
-			diagnose(an.fehler, "Hinweis auf die Kopie gescheitert: %v", err)
-		} else {
-			id = hid
+	aus, h := k.bieteMitKennung(ks, wahl, an.fehler)
+	id := h.id
+	// Nicht gefragt (Dienst ohne Knöpfe, Helfer gescheitert, Ablage unbekannt) oder nicht alle gelöscht: Der Nutzer
+	// erfährt Ordner und Dateinamen der liegen gebliebenen Kopien wie im CLI-Weg aus einer Benachrichtigung; der Agent
+	// bekommt den Pfad nicht. Sie wird wie die Frage vor der nächsten Aufnahme zurückgenommen (F-490) und dann erneut
+	// gezeigt (Verify Abschluss S19 N-3, F-1684). Gelöschte nennt sie nicht (Verify 2 N2-1).
+	if aus == kopieNichtGefragt || aus == kopieNichtGeloescht {
+		ks = nochDa(ks)
+		// Sind alle neuen Kopien gelöscht und nur alte geblieben, erfährt der Agent „gelöscht“ (N2-1).
+		if aus == kopieNichtGeloescht && neu && len(nochDa(neueKopien)) == 0 {
+			aus = kopieGeloescht
+		}
+		if len(ks) > 0 && an.melde != nil {
+			c, ende := context.WithTimeout(context.Background(), kopieAufbau)
+			hid, err := an.melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
+			ende()
+			if err != nil {
+				diagnose(an.fehler, "Hinweis auf die Kopie gescheitert: %v", err)
+			} else {
+				id = hid
+			}
 		}
 	}
 	if (aus == kopieGefragt || id != 0) && an.kopieOffen != nil {
-		*an.kopieOffen = offeneKopien{id: id, ks: ks}
+		*an.kopieOffen = offeneKopien{id: id, ks: ks, zurueck: h.zurueck}
 	}
 	if !neu { // nur alte Kopien erneut gefragt: dem Agenten nichts Neues
 		return kopieKeine
@@ -914,15 +928,25 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 }
 
 // frageZuruecknehmen schließt die offene Frage nach Kopien vor der nächsten Aufnahme; ihr Helfer endet ohne zu löschen
-// (NotificationClosed), bieteKopie fragt danach erneut.
-func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) {
-	if an.kopieOffen == nil || an.kopieOffen.id == 0 || an.schliesse == nil {
-		return
+// (NotificationClosed), bieteKopie fragt danach erneut. Die Frage des Helfers schließt der Helfer über seine eigene
+// Verbindung (F-1674), den eigenen Hinweis der Server. true: es war etwas offen, die Wartezeit danach gilt ihm.
+func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
+	if an.kopieOffen == nil || an.kopieOffen.id == 0 {
+		return false
 	}
-	if err := an.schliesse(ctx, an.kopieOffen.id); err != nil {
-		diagnose(an.fehler, "Frage nach der Kopie nicht zurückgenommen: %v", err)
+	switch {
+	case an.kopieOffen.zurueck != nil:
+		an.kopieOffen.zurueck(ctx)
+	case an.schliesse != nil:
+		if err := an.schliesse(ctx, an.kopieOffen.id); err != nil {
+			diagnose(an.fehler, "Hinweis auf die Kopie nicht zurückgenommen: %v", err)
+		}
+	default:
+		return false
 	}
 	an.kopieOffen.id = 0
+	an.kopieOffen.zurueck = nil
+	return true
 }
 
 // nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, und die Kopien, die das Portal

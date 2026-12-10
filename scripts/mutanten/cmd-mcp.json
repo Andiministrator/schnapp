@@ -508,7 +508,7 @@
     "name": "H490-1 voriger Hinweis wird nicht geschlossen (F-490)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "\talt, err := an.vorigenHinweisSchliessen(ctx)\n",
+    "alt": "\talt, err := an.vorigenHinweisSchliessen(ctx, kopieZu)\n",
     "neu": "\talt, err := letzterHinweis{}, error(nil)\n"
   },
   {
@@ -550,8 +550,8 @@
     "name": "B1-3 Abbruch im Warten nach dem Schließen verschluckt (Sitzungs-QA B-7)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif err != nil {\n\t\treturn mcp.FehlerErgebnis(\"Cancelled; nothing was captured.\")\n\t}\n\tan.frageZuruecknehmen(ctx)",
-    "neu": "\t_ = err\n\tan.frageZuruecknehmen(ctx)"
+    "alt": "\tif err != nil {\n\t\tan.bieteKopie(nil, e.PortalKopie) // die zurückgenommene Frage kommt wieder, dem Agenten nichts Neues\n\t\treturn mcp.FehlerErgebnis(\"Cancelled; nothing was captured.\")\n\t}",
+    "neu": "\t_ = err"
   },
   {
     "name": "B1-4 wiedergezeigter Hinweis nicht gemerkt (Sitzungs-QA B-1)",

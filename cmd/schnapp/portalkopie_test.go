@@ -37,6 +37,7 @@ type anbieterAttrappe struct {
 	geloescht  []string
 	ablagen    []string
 	uebergeben []kopieUebergabe
+	schritte   *[]string // nimmt „zurueck:KENNUNG“ auf, wenn der Server die Frage über den Helfer zurücknimmt
 	loeschErr  error
 	helferErr  error
 	ablageErr  error
@@ -53,9 +54,14 @@ func (a *anbieterAttrappe) anbieter() kopieAnbieter {
 			a.geloescht = append(a.geloescht, k.Pfad)
 			return nil
 		},
-		starteHelfer: func(u kopieUebergabe) (uint32, error) {
+		starteHelfer: func(u kopieUebergabe) (helferLauf, error) {
 			a.uebergeben = append(a.uebergeben, u)
-			return uint32(100 + len(a.uebergeben)), a.helferErr // eigene Kennungen, nicht die der Hinweise (1, 2 …)
+			id := uint32(100 + len(a.uebergeben)) // eigene Kennungen, nicht die der Hinweise (1, 2 …)
+			return helferLauf{id: id, zurueck: func(context.Context) {
+				if a.schritte != nil {
+					*a.schritte = append(*a.schritte, fmt.Sprintf("zurueck:%d", id))
+				}
+			}}, a.helferErr
 		},
 	}
 }
@@ -454,9 +460,10 @@ func TestMcpEineFrageFuerAlleKopien(t *testing.T) {
 		l.schritte = append(l.schritte, "aufnahme")
 		return q, nil
 	}
-	a := &anbieterAttrappe{}
+	a := &anbieterAttrappe{schritte: &l.schritte}
 	l.an.kopie = a.anbieter()
 	l.an.kopieOffen = new(offeneKopien)
+	l.an.hinweis = nil // ohne eigenen Hinweis: die Wartezeit gilt allein der Frage
 	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
 		t.Fatalf("erste Aufnahme: %q", text(r))
 	}
@@ -465,8 +472,13 @@ func TestMcpEineFrageFuerAlleKopien(t *testing.T) {
 	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler || !strings.Contains(text(r), "own copy") {
 		t.Fatalf("zweite Aufnahme: %q", text(r))
 	}
-	if i, j := slices.Index(l.schritte, "schliesse:101"), slices.Index(l.schritte, "aufnahme"); i < 0 || i > j {
-		t.Errorf("Schritte %v: erste Frage nicht vor der Aufnahme zurückgenommen", l.schritte)
+	// F-1674: über den Helfer zurückgenommen (nicht über die Verbindung des Servers), dann die Wartezeit, dann die
+	// Aufnahme: Das ausblendende Popup mit Ordner und Dateinamen steht nicht im Bild.
+	if i := slices.Index(l.schritte, "zurueck:101"); i < 0 || !slices.Equal(l.schritte[i:min(i+3, len(l.schritte))], []string{"zurueck:101", "warte-hinweis", "aufnahme"}) {
+		t.Errorf("Schritte %v: erwartet zurueck:101, warte-hinweis, aufnahme", l.schritte)
+	}
+	if slices.Contains(l.schritte, "schliesse:101") {
+		t.Errorf("Schritte %v: Frage des Helfers über die Verbindung des Servers geschlossen", l.schritte)
 	}
 	if len(a.uebergeben) != 2 || len(a.uebergeben[1].Kopien) != 2 {
 		t.Fatalf("Übergaben %+v, erwartet zweite mit beiden Kopien", a.uebergeben)
@@ -518,8 +530,114 @@ func TestMcpKopieOhneFrageMitHinweis(t *testing.T) {
 	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
 		t.Fatalf("zweite Aufnahme: %q", text(r))
 	}
-	if i, j := slices.Index(l.schritte, fmt.Sprintf("schliesse:%d", id)), slices.Index(l.schritte, "aufnahme"); i < 0 || i > j {
-		t.Errorf("Schritte %v: Hinweis auf die Kopie nicht vor der Aufnahme zurückgenommen", l.schritte)
+	// F-1674: Der Hinweis nennt Ordner und Dateinamen; er wird vor der Wartezeit geschlossen, nicht erst danach.
+	i, w, j := slices.Index(l.schritte, fmt.Sprintf("schliesse:%d", id)), slices.Index(l.schritte, "warte-hinweis"), slices.Index(l.schritte, "aufnahme")
+	if i < 0 || w < 0 || !(i < w && w < j) {
+		t.Errorf("Schritte %v: Hinweis auf die Kopie nicht vor der Wartezeit zurückgenommen", l.schritte)
+	}
+}
+
+// F-1674: Bricht die Wartezeit nach der Rücknahme ab, kommt die Frage wieder: Sonst stünde die Kopie bis zur nächsten
+// Aufnahme ohne Hinweis da.
+func TestMcpKopieFrageNachAbbruchWieder(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "eins.png")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l := neuerMcpLauf(t)
+	q := &kopienQuelle{quelleAttrappe: l.q, ks: []capture.Kopie{{Pfad: p}}}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+	a := &anbieterAttrappe{schritte: &l.schritte}
+	l.an.kopie = a.anbieter()
+	l.an.kopieOffen = new(offeneKopien)
+	l.an.hinweis = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("erste Aufnahme: %q", text(r))
+	}
+	q.ks = nil
+	l.an.warte = func(_ context.Context, d time.Duration) error {
+		if d == hinweisWeg {
+			return context.Canceled
+		}
+		return nil
+	}
+	r := l.rufe(t, "capture_screen", `{"all":true}`)
+	if !r.Fehler || !strings.Contains(text(r), "Cancelled") || strings.Contains(text(r), "own copy") {
+		t.Fatalf("abgebrochene Aufnahme: %q", text(r))
+	}
+	if len(a.uebergeben) != 2 || len(a.uebergeben[1].Kopien) != 1 || l.an.kopieOffen.id != 102 {
+		t.Errorf("Übergaben %+v, offen %+v: Frage nach dem Abbruch nicht erneut gestellt", a.uebergeben, *l.an.kopieOffen)
+	}
+}
+
+// Verify 2 Abschluss S19 N2-1, N2-2: portal-copy = delete, eine alte Kopie ließ sich nicht löschen. Bei der nächsten
+// Aufnahme wird die neue gelöscht: Der Agent erfährt „gelöscht“, der Hinweis nennt nur die geblieben alte. Bleibt auch
+// die neue liegen, erfährt er „still there“ und der Hinweis nennt beide.
+func TestMcpKopieLoeschenNenntNurGebliebene(t *testing.T) {
+	for _, f := range []struct {
+		name      string
+		neuBleibt bool
+		teil      string
+		namen     []string
+	}{
+		{"neue gelöscht", false, "it was deleted", []string{"alt.png"}},
+		{"neue geblieben", true, "it is still there", []string{"neu.png", "alt.png"}},
+	} {
+		t.Run(f.name, func(t *testing.T) {
+			ordner := t.TempDir()
+			datei := func(name string) capture.Kopie {
+				p := filepath.Join(ordner, name)
+				if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				return capture.Kopie{Pfad: p}
+			}
+			l := neuerMcpLauf(t)
+			q := &kopienQuelle{quelleAttrappe: l.q, ks: []capture.Kopie{datei("alt.png")}}
+			l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+			lade := l.an.lade
+			l.an.lade = func() (settings.Einstellungen, []string) {
+				e, w := lade()
+				e.PortalKopie = settings.KopieLoeschen
+				return e, w
+			}
+			l.an.kopie = kopieAnbieter{
+				loesche: func(k capture.Kopie, _ string) error {
+					if b := filepath.Base(k.Pfad); b == "alt.png" || (f.neuBleibt && b == "neu.png") {
+						return capture.ErrKopieGeaendert
+					}
+					return os.Remove(k.Pfad)
+				},
+				starteHelfer: func(kopieUebergabe) (helferLauf, error) {
+					t.Error("delete startet keinen Helfer")
+					return helferLauf{}, errors.New("nein")
+				},
+			}
+			l.an.kopieOffen = new(offeneKopien)
+			if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler || !strings.Contains(text(r), "it is still there") {
+				t.Fatalf("erste Aufnahme: %q", text(r))
+			}
+			q.ks = []capture.Kopie{datei("neu.png")}
+			l.schritte = nil
+			r := l.rufe(t, "capture_screen", `{"all":true}`)
+			if r.Fehler || !strings.Contains(text(r), f.teil) || strings.Contains(text(r), "alt.png") || strings.Contains(text(r), "neu.png") {
+				t.Fatalf("zweite Aufnahme: %q, erwartet %q ohne Dateinamen", text(r), f.teil)
+			}
+			var hinweis string
+			for _, s := range l.schritte {
+				if strings.HasPrefix(s, "hinweis:") && strings.Contains(s, ordner) {
+					hinweis = s
+				}
+			}
+			for _, n := range []string{"alt.png", "neu.png"} {
+				if soll := slices.Contains(f.namen, n); strings.Contains(hinweis, n) != soll {
+					t.Errorf("Hinweis %q: %s genannt = %v, erwartet %v", hinweis, n, !soll, soll)
+				}
+			}
+			if len(l.an.kopieOffen.ks) != len(f.namen) {
+				t.Errorf("gemerkt %+v, erwartet %v", l.an.kopieOffen.ks, f.namen)
+			}
+		})
 	}
 }
 
@@ -537,5 +655,37 @@ func TestKopieHelferEinstieg(t *testing.T) {
 		if _, ok := kopieHelferEinstieg(args, schliesse, lauf); ok || len(ab) != 0 {
 			t.Errorf("%q: als Helfer gestartet", args)
 		}
+	}
+}
+
+// Verify 2 Abschluss S19 N2-1, Kommandozeile: Nach „delete“ nennt die Benachrichtigung nur die Kopie, die geblieben ist.
+func TestAufnahmeKopieMeldetNurGebliebene(t *testing.T) {
+	ordner := t.TempDir()
+	var ks []capture.Kopie
+	for _, n := range []string{"weg.png", "da.png"} {
+		p := filepath.Join(ordner, n)
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		ks = append(ks, capture.Kopie{Pfad: p})
+	}
+	l := neuerLauf(t)
+	q := &kopienQuelle{quelleAttrappe: l.q, ks: ks}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+	l.an.kopie = func(ks []capture.Kopie, _ settings.Kopiewahl, _ io.Writer) kopieAusgang {
+		if err := os.Remove(ks[0].Pfad); err != nil {
+			t.Fatal(err)
+		}
+		return kopieNichtGeloescht
+	}
+	var gemeldet []string
+	l.an.melde = func(text string) { gemeldet = append(gemeldet, text) }
+	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBildschirm, Ziel: Bildschirmziel{Wahl: settings.WahlAlle},
+		PortalKopie: settings.KopieLoeschen}); code != exitOK {
+		t.Fatalf("Exit %d, stderr %q", code, fehler)
+	}
+	alle := strings.Join(gemeldet, "\n")
+	if strings.Contains(alle, "weg.png") || !strings.Contains(alle, "da.png") {
+		t.Errorf("gemeldet %q, erwartet nur da.png", gemeldet)
 	}
 }

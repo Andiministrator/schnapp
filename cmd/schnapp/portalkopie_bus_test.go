@@ -68,10 +68,11 @@ func eigenerKopieBus(t *testing.T) {
 	}
 }
 
-// hinweisDienst ist eine Attrappe von org.freedesktop.Notifications: meldet jeden Notify-Aufruf.
+// hinweisDienst ist eine Attrappe von org.freedesktop.Notifications: meldet jeden Notify- und CloseNotification-Aufruf.
 type hinweisDienst struct {
 	n     uint32
 	notiz chan []string // Titel, Text, Aktionen …
+	zu    chan []string // Absender, Kennung
 }
 
 func (d *hinweisDienst) Notify(_ string, _ uint32, _, titel, text string, aktionen []string, _ map[string]dbus.Variant,
@@ -81,7 +82,13 @@ func (d *hinweisDienst) Notify(_ string, _ uint32, _, titel, text string, aktion
 	return d.n, nil
 }
 
-func (d *hinweisDienst) CloseNotification(uint32) *dbus.Error { return nil }
+func (d *hinweisDienst) CloseNotification(absender dbus.Sender, id uint32) *dbus.Error {
+	select {
+	case d.zu <- []string{string(absender), strconv.FormatUint(uint64(id), 10)}:
+	default:
+	}
+	return nil
+}
 
 // GetCapabilities: Knöpfe kann die Attrappe (F-1672).
 func (d *hinweisDienst) GetCapabilities() ([]string, *dbus.Error) {
@@ -113,7 +120,7 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = dienstVerb.Close() })
-	d := &hinweisDienst{notiz: make(chan []string, 4)}
+	d := &hinweisDienst{notiz: make(chan []string, 4), zu: make(chan []string, 4)}
 	if err := dienstVerb.Export(d, "/org/freedesktop/Notifications", "org.freedesktop.Notifications"); err != nil {
 		t.Fatal(err)
 	}
@@ -144,10 +151,11 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 		bleibt bool
 	}{{aktionKopieLoeschen, false}, {aktionKopieBehalten, true}} {
 		k := testKopieDatei(t)
-		id, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}})
+		h, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}})
 		if err != nil {
 			t.Fatalf("%s: Helfer: %v", f.knopf, err)
 		}
+		id := h.id
 		n := warteNotiz()
 		if strconv.FormatUint(uint64(id), 10) != n[2] {
 			t.Errorf("gemeldete Kennung %d, Benachrichtigung %s", id, n[2])
@@ -175,12 +183,38 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 		}
 	}
 
+	// F-1674: Vor der nächsten Aufnahme nimmt der MCP-Server die Frage über den Helfer zurück. Der Helfer schließt sie
+	// über seine eigene Verbindung (nicht die des Servers), endet ohne zu löschen, und zurueck wartet auf sein Ende.
+	k0 := testKopieDatei(t)
+	h, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k0}})
+	if err != nil {
+		t.Fatalf("Rücknahme: Helfer: %v", err)
+	}
+	n := warteNotiz()
+	start := time.Now()
+	h.zurueck(t.Context())
+	if d := time.Since(start); d >= kopieAufbau {
+		t.Errorf("Rücknahme wartete %v: Helfer nicht beendet", d)
+	}
+	select {
+	case z := <-d.zu:
+		if z[1] != n[2] || z[0] == "" || z[0] == dienstVerb.Names()[0] {
+			t.Errorf("geschlossen %q, erwartet Kennung %s von der Verbindung des Helfers", z, n[2])
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Rücknahme: keine CloseNotification")
+	}
+	if _, err := os.Lstat(k0.Pfad); err != nil {
+		t.Errorf("Rücknahme: Datei weg: %v", err)
+	}
+	h.zurueck(t.Context()) // ein zweites Mal trifft keinen Prozess mehr und kehrt sofort zurück
+
 	// Ohne Dienst: kein ok, der Start scheitert, die Datei bleibt.
 	if _, err := dienstVerb.ReleaseName("org.freedesktop.Notifications"); err != nil {
 		t.Fatal(err)
 	}
 	k := testKopieDatei(t)
-	start := time.Now()
+	start = time.Now()
 	if _, err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err == nil {
 		t.Error("ohne Benachrichtigungsdienst: kein Fehler")
 	}

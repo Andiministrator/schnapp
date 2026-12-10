@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -91,7 +92,15 @@ func (a kopieAusgang) agentText() string {
 type kopieAnbieter struct {
 	ablage       func() (string, error)                     // Ablage der Bibliothek, unter der nie gelöscht wird
 	loesche      func(k capture.Kopie, ablage string) error // capture.LoescheKopie
-	starteHelfer func(u kopieUebergabe) (uint32, error)     // startet den Helfer und wartet auf seine Meldung
+	starteHelfer func(u kopieUebergabe) (helferLauf, error) // startet den Helfer und wartet auf seine Meldung
+}
+
+// helferLauf ist ein laufender Helfer: die Kennung seiner Benachrichtigung und wie sie zurückgenommen wird. Die
+// Benachrichtigung gehört der Verbindung des Helfers; ein Dienst darf das Schließen von einer fremden Verbindung
+// ablehnen (F-1674). Deshalb schließt der Helfer selbst: zurueck schickt ihm SIGTERM und wartet, bis er endet.
+type helferLauf struct {
+	id      uint32
+	zurueck func(ctx context.Context)
 }
 
 func echterKopieAnbieter() kopieAnbieter {
@@ -113,15 +122,15 @@ func (a kopieAnbieter) biete(ks []capture.Kopie, wahl settings.Kopiewahl, fehler
 	return aus
 }
 
-// bieteMitKennung ist biete und liefert dazu die Kennung der Benachrichtigung des Helfers (0 ohne): Der MCP-Server
-// nimmt sie vor der nächsten Aufnahme zurück und fragt danach für alle Kopien zusammen (Kritik 10.12. K-4).
-func (a kopieAnbieter) bieteMitKennung(ks []capture.Kopie, wahl settings.Kopiewahl, fehler io.Writer) (kopieAusgang, uint32) {
+// bieteMitKennung ist biete und liefert dazu den laufenden Helfer (Kennung 0: keiner): Der MCP-Server nimmt seine
+// Frage vor der nächsten Aufnahme zurück und fragt danach für alle Kopien zusammen (Kritik 10.12. K-4).
+func (a kopieAnbieter) bieteMitKennung(ks []capture.Kopie, wahl settings.Kopiewahl, fehler io.Writer) (kopieAusgang, helferLauf) {
 	if len(ks) == 0 {
-		return kopieKeine, 0
+		return kopieKeine, helferLauf{}
 	}
 	if wahl == settings.KopieBehalten {
 		diagnose(fehler, "Kopie des Portals behalten: %d Datei(en)", len(ks))
-		return kopieBehalten, 0
+		return kopieBehalten, helferLauf{}
 	}
 	// Ohne Ablage ist „nicht in der Bibliothek“ nicht zu prüfen: dann weder löschen noch anbieten (Ausfall in Richtung
 	// Nichtstun).
@@ -130,9 +139,9 @@ func (a kopieAnbieter) bieteMitKennung(ks []capture.Kopie, wahl settings.Kopiewa
 		diagnose(fehler, "Ablage unbekannt, Kopie bleibt: %v", err)
 		meldeKopien(ks, fehler)
 		if wahl == settings.KopieLoeschen {
-			return kopieNichtGeloescht, 0
+			return kopieNichtGeloescht, helferLauf{}
 		}
-		return kopieNichtGefragt, 0
+		return kopieNichtGefragt, helferLauf{}
 	}
 	if wahl == settings.KopieLoeschen {
 		aus := kopieGeloescht
@@ -143,15 +152,27 @@ func (a kopieAnbieter) bieteMitKennung(ks []capture.Kopie, wahl settings.Kopiewa
 				aus = kopieNichtGeloescht
 			}
 		}
-		return aus, 0
+		return aus, helferLauf{}
 	}
-	id, err := a.starteHelfer(kopieUebergabe{Ablage: ablage, Kopien: ks})
+	h, err := a.starteHelfer(kopieUebergabe{Ablage: ablage, Kopien: ks})
 	if err != nil {
 		diagnose(fehler, "Helfer für die Kopie des Portals: %v", err)
 		meldeKopien(ks, fehler)
-		return kopieNichtGefragt, 0
+		return kopieNichtGefragt, helferLauf{}
 	}
-	return kopieGefragt, id
+	return kopieGefragt, h
+}
+
+// nochDa sind die Kopien, deren Datei noch liegt: Nach „delete“ nennt ein Hinweis nur, was geblieben ist (Verify 2
+// Abschluss S19 N2-1).
+func nochDa(ks []capture.Kopie) []capture.Kopie {
+	var da []capture.Kopie
+	for _, k := range ks {
+		if _, err := os.Lstat(k.Pfad); err == nil {
+			da = append(da, k)
+		}
+	}
+	return da
 }
 
 // nichtGeloeschtText sagt, warum die Kopie pfad bleibt (Kritik 10.12. K-8 Punkt 4).
@@ -175,18 +196,18 @@ func meldeKopien(ks []capture.Kopie, fehler io.Writer) {
 // starteKopieHelfer startet Schnapp mit portalKopieArgument als abgelösten Prozess (eigene Sitzung, Arbeitsordner /,
 // ohne Terminal-Ausgaben), übergibt die Kopien und wartet bis kopieMeldeFrist auf seine Meldung. Meldet er nicht
 // „ok“, beendet starteKopieHelfer den eigenen Kindprozess (Ziel steht beim Start fest) und liefert den Fehler.
-func starteKopieHelfer(u kopieUebergabe) (uint32, error) {
+func starteKopieHelfer(u kopieUebergabe) (helferLauf, error) {
 	programm, err := os.Executable()
 	if err != nil {
-		return 0, err
+		return helferLauf{}, err
 	}
 	daten, err := json.Marshal(u)
 	if err != nil {
-		return 0, err
+		return helferLauf{}, err
 	}
 	r, w, err := os.Pipe()
 	if err != nil {
-		return 0, err
+		return helferLauf{}, err
 	}
 	defer r.Close()
 	cmd := exec.Command(programm, portalKopieArgument)
@@ -197,7 +218,7 @@ func starteKopieHelfer(u kopieUebergabe) (uint32, error) {
 	err = cmd.Start()
 	w.Close()
 	if err != nil {
-		return 0, err
+		return helferLauf{}, err
 	}
 	fertig := make(chan struct{})
 	go func() { // holt das Kind ab, sobald es endet (kein Zombie im MCP-Server)
@@ -208,9 +229,20 @@ func starteKopieHelfer(u kopieUebergabe) (uint32, error) {
 	if err != nil {
 		_ = cmd.Process.Kill() // eigenes Kind; ist es schon beendet, schlägt Kill fehl (ignoriert)
 		<-fertig
-		return 0, err
+		return helferLauf{}, err
 	}
-	return id, nil
+	// Das Ziel steht fest: das eigene Kind über cmd.Process. Nach seinem Ende liefert Signal os.ErrProcessDone und trifft
+	// keinen fremden Prozess mit derselben Nummer.
+	return helferLauf{id: id, zurueck: func(ctx context.Context) {
+		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
+			return
+		}
+		select {
+		case <-fertig:
+		case <-ctx.Done():
+		case <-time.After(kopieAufbau):
+		}
+	}}, nil
 }
 
 // liesKopieMeldung liest die Meldung des Helfers bis EOF, höchstens frist lang: bei „ok KENNUNG“ die Kennung der
@@ -249,6 +281,9 @@ type kopieHelfer struct {
 	schliesse func(ctx context.Context, id uint32) error
 	loesche   func(k capture.Kopie, ablage string) error
 	frist     time.Duration
+	// stopp meldet SIGTERM des MCP-Servers vor seiner nächsten Aufnahme: Der Helfer schließt die eigene Frage und endet
+	// ohne zu löschen (F-1674). nil (Tests): nie.
+	stopp <-chan os.Signal
 }
 
 func echterKopieHelfer() kopieHelfer {
@@ -273,7 +308,12 @@ func laufeKopieHelfer() int {
 	if meldung == nil {
 		return exitFehler
 	}
-	return echterKopieHelfer().lauf(os.Stdin, meldung)
+	h := echterKopieHelfer()
+	// Vor der Meldung „ok“ abonnieren: Erst danach kann der Server das Signal schicken.
+	stopp := make(chan os.Signal, 1)
+	signal.Notify(stopp, syscall.SIGTERM)
+	h.stopp = stopp
+	return h.lauf(os.Stdin, meldung)
 }
 
 // lauf liest die Kopien von ein, zeigt die Benachrichtigung, meldet „ok“ auf meldung (und schließt sie) und wartet
@@ -314,14 +354,19 @@ func (h kopieHelfer) lauf(ein io.Reader, meldung io.WriteCloser) int {
 		return exitFehler
 	}
 	melde(kopieMeldungOK + " " + strconv.FormatUint(uint64(id), 10))
+	zuruecknehmen := func() int {
+		// Mit frischem Context (der eigene ist womöglich abgelaufen); über die eigene Verbindung (F-1674).
+		zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
+		_ = h.schliesse(zctx, id)
+		zende()
+		return exitOK
+	}
 	for {
 		select {
-		case <-ctx.Done():
-			// Frist abgelaufen: die Benachrichtigung zurücknehmen, mit frischem Context (der eigene ist abgelaufen).
-			zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
-			_ = h.schliesse(zctx, id)
-			zende()
-			return exitOK
+		case <-ctx.Done(): // Frist abgelaufen
+			return zuruecknehmen()
+		case <-h.stopp: // der MCP-Server nimmt die Frage vor seiner nächsten Aufnahme zurück
+			return zuruecknehmen()
 		case a := <-klicks:
 			if a.ID != id {
 				continue

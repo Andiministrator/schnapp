@@ -526,8 +526,8 @@
     "name": "AK13 ohne Ablage trotzdem gefragt",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, 0\n\t\t}\n\t\treturn kopieNichtGefragt, 0\n\t}",
-    "neu": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, 0\n\t\t}\n\t}"
+    "alt": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, helferLauf{}\n\t\t}\n\t\treturn kopieNichtGefragt, helferLauf{}\n\t}",
+    "neu": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht, helferLauf{}\n\t\t}\n\t}"
   },
   {
     "name": "AK14 Helfer folgt fremder Kennung",
@@ -638,22 +638,22 @@
     "name": "AK29 Frage beim Ablauf nicht zurückgenommen",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\t\t_ = h.schliesse(zctx, id)\n",
-    "neu": "\t\t\t_ = zctx\n"
+    "alt": "\t\t_ = h.schliesse(zctx, id)\n",
+    "neu": "\t\t_ = zctx\n"
   },
   {
     "name": "AK30 MCP nimmt die Frage vor der Aufnahme nicht zurück",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tan.frageZuruecknehmen(ctx)\n",
-    "neu": ""
+    "alt": "\tif an.kopieOffen == nil || an.kopieOffen.id == 0 {\n\t\treturn false\n\t}",
+    "neu": "\tif true {\n\t\treturn false\n\t}"
   },
   {
     "name": "AK31 MCP fragt noch vorhandene Kopien nicht erneut",
-    "datei": "cmd/schnapp/mcp.go",
+    "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\t\tif _, err := os.Lstat(k.Pfad); err == nil {\n",
-    "neu": "\t\t\tif _, err := os.Lstat(k.Pfad); err != nil {\n"
+    "alt": "\t\tif _, err := os.Lstat(k.Pfad); err == nil {\n\t\t\tda = append",
+    "neu": "\t\tif _, err := os.Lstat(k.Pfad); err != nil {\n\t\t\tda = append"
   },
   {
     "name": "AK32 leere Ablage angenommen",
@@ -729,7 +729,63 @@
     "name": "S19-7 MCP ohne Hinweis auf die nicht gefragte Kopie (F-1684)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "if (aus == kopieNichtGefragt || aus == kopieNichtGeloescht) && an.melde != nil {",
-    "neu": "if false && an.melde != nil {"
+    "alt": "if aus == kopieNichtGefragt || aus == kopieNichtGeloescht {",
+    "neu": "if false {"
+  },
+  {
+    "name": "S19-8 MCP nimmt die Frage nach der Wartezeit zurück (F-1674)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "kopieZu := an.frageZuruecknehmen(ctx)",
+    "neu": "kopieZu := false"
+  },
+  {
+    "name": "S19-9 keine Wartezeit nach zurückgenommener Frage ohne eigenen Hinweis (F-1674)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif kopieZu {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "S19-10 Frage des Helfers über die Verbindung des Servers geschlossen (F-1674)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "case an.kopieOffen.zurueck != nil:",
+    "neu": "case false:"
+  },
+  {
+    "name": "S19-11 Helfer überhört die Rücknahme (F-1674)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "case <-h.stopp:",
+    "neu": "case <-make(chan os.Signal):"
+  },
+  {
+    "name": "S19-12 nach Abbruch der Wartezeit keine erneute Frage (F-1674)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.bieteKopie(nil, e.PortalKopie) // die zurückgenommene Frage",
+    "neu": "_ = 0 // die zurückgenommene Frage"
+  },
+  {
+    "name": "S19-13 MCP-Hinweis nennt gelöschte Kopien (Verify 2 N2-1)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tks = nochDa(ks)\n",
+    "neu": "\t\t_ = nochDa\n"
+  },
+  {
+    "name": "S19-14 Agent erfährt bei gelöschter neuer Kopie „still there“ (Verify 2 N2-1)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "aus = kopieGeloescht\n",
+    "neu": "_ = kopieGeloescht\n"
+  },
+  {
+    "name": "S19-15 Kommandozeile nennt gelöschte Kopien (Verify 2 N2-1)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "range nochDa(ks) {",
+    "neu": "range ks {"
   }
 ]

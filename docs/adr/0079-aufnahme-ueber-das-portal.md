@@ -139,3 +139,24 @@ entschieden:
    meldet die Kommandozeile den Pfad zusätzlich über `melde` (Benachrichtigung, wenn stderr kein Terminal ist).
 6. **Bekannte Grenze:** Scheitert das Lesen der Datei (zu groß, kein Bild), merkt Schnapp sie nicht als Kopie: Es
    weiß dann nicht sicher, ob sie die des Portals ist. Der Nutzer sieht den Aufnahmefehler.
+
+## Nachtrag 3 (11.12.2026, Claude Opus 5.5; Kritik und Verify Abschluss S19: F-1672, F-1674, F-1684, F-1687)
+
+1. **Ohne Knöpfe keine Frage (F-1672):** Zeigt der Benachrichtigungsdienst keine Knöpfe (Fähigkeit `actions` fehlt in
+   `GetCapabilities`, oder die Abfrage scheitert), stellt der Helfer keine Frage. Schnapp nennt den Pfad dann wie ohne
+   Helfer: die Kommandozeile auf stderr und, ohne Terminal, als Benachrichtigung; `schnapp mcp` immer als
+   Benachrichtigung mit Ordner und Dateinamen (F-1684). Der Agent bekommt den Pfad nie.
+2. **Hinweis wie Frage (F-1684):** Diesen Hinweis merkt sich `schnapp mcp` wie die Frage aus Nachtrag 2 Punkt 2, nimmt
+   ihn vor der nächsten Aufnahme zurück und zeigt ihn danach für alle noch liegenden Kopien neu. Das gilt auch bei
+   `delete`, wenn eine Kopie liegen blieb. Der Agent liest dann „it is still there“.
+3. **Nur was liegt (F-1687):** Nach `delete` nennen Hinweis und gemerkte Liste nur die Kopien, die noch da sind. Sind
+   alle neuen Kopien gelöscht und nur ältere geblieben, liest der Agent „it was deleted“. Die Kommandozeile nennt
+   ebenso nur die gebliebenen.
+4. **Zurücknehmen vor der Wartezeit, über den Helfer (F-1674):** Frage und Hinweis tragen Ordner und Dateinamen. Der
+   Server nimmt sie deshalb vor der Wartezeit nach dem Schließen (600 ms, F-490) zurück, nicht erst danach, und wartet
+   auch dann, wenn kein eigener Aufnahme-Hinweis offen war. Die Frage gehört der D-Bus-Verbindung des Helfers, und ein
+   Dienst darf das Schließen fremder Benachrichtigungen ablehnen. Der Server schickt seinem eigenen Kind (Ziel steht
+   beim Start fest) SIGTERM, der Helfer schließt die Frage über seine Verbindung und endet ohne zu löschen; der Server
+   wartet höchstens 5 s auf sein Ende. Bricht die Wartezeit ab, stellt der Server die Frage gleich wieder.
+5. **Bekannte Grenze (F-1689):** Der Hinweis ohne Knöpfe läuft nach 8 s ab und kommt nach jeder Aufnahme desselben
+   Servers wieder, solange die Kopie liegt.

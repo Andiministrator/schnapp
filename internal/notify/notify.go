@@ -95,7 +95,7 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 }
 
 // KannKnoepfe meldet, ob der Dienst Knöpfe an Hinweisen zeigt (Fähigkeit „actions“ in GetCapabilities). Ohne sie
-// erscheint eine Frage ohne Knöpfe, und ein Klick schließt sie nur (Kritik Abschluss S19 S-2, F-1672: mako, dunst).
+// erscheint eine Frage ohne Knöpfe, und ein Klick schließt sie nur (Kritik Abschluss S19 S-2, F-1672).
 // Ein Fehler der Abfrage gilt als nein (Ausfall in Richtung Nichtstun).
 func KannKnoepfe(ctx context.Context) (ok bool, fehler error) {
 	defer errprefix.Defer("notify", &fehler)
