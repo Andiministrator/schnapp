@@ -27,9 +27,28 @@ git -C "$wurzel" merge-base --is-ancestor HEAD "$zweig" || fehler "$tag liegt ni
 [ -s "$wurzel/docs/releases/$tag.md" ] || fehler "Notizen fehlen: docs/releases/$tag.md"
 ist="$("$wurzel/packaging/version.sh")" || fehler "packaging/version.sh scheitert"
 [ "$ist" = "$v" ] || fehler "version.sh nennt $ist, nicht $v (steht der Tag auf diesem Commit?)"
-# Ganze Zeile, ohne Einrückung, als feste Zeichenkette verglichen: Punkte der Version sind keine Joker (Verify S16 V-2),
-# und ein Kommentar mit demselben Text zählt nicht (Verify S16 N-3).
-zeile() { awk -v s="$1" '{ $1 = $1 } $0 == s { f = 1 } END { exit !f }' "$wurzel/flake.nix"; }
-zeile "basis = \"$v\";" && zeile "freigabe = true;" \
-	|| fehler "flake.nix nicht auf $v mit freigabe = true (Freigabe-Commit, ADR-0070 Punkt 4)"
+# wert NAME gibt den Wert der einzigen Zuweisung „NAME = WERT;“ in flake.nix aus; Exit 1 bei keiner oder mehreren.
+# Kommentare (# bis Zeilenende, /* … */ auch über Zeilen) zählen nicht, CRLF ist erlaubt (F-1607, Sitzungs-QA 07.12.
+# Q-12; vorher bestand ein Blockkommentar oder eine zweite Zuweisung). Verglichen wird der Wert als feste Zeichenkette:
+# Punkte der Version sind keine Joker (Verify S16 V-2).
+wert() {
+	awk -v n="$1" '
+		{ sub(/\r$/, ""); z = $0; aus = "" }
+		{
+			while (z != "") {
+				if (block) { i = index(z, "*/"); if (!i) { z = ""; break }; z = substr(z, i + 2); block = 0; continue }
+				i = index(z, "/*"); h = index(z, "#")
+				if (h && (!i || h < i)) { aus = aus substr(z, 1, h - 1); z = ""; break }
+				if (i) { aus = aus substr(z, 1, i - 1); z = substr(z, i + 2); block = 1; continue }
+				aus = aus z; z = ""
+			}
+			muster = "^[ \t]*" n "[ \t]*=[ \t]*[^;]*;[ \t]*$"
+			if (aus ~ muster) { w = aus; sub("^[ \t]*" n "[ \t]*=[ \t]*", "", w); sub(/[ \t]*;[ \t]*$/, "", w); k++ }
+		}
+		END { if (k != 1) exit 1; print w }' "$wurzel/flake.nix"
+}
+basis="$(wert basis)" || fehler "flake.nix: nicht genau eine Zuweisung basis = …;"
+freigabe="$(wert freigabe)" || fehler "flake.nix: nicht genau eine Zuweisung freigabe = …;"
+[ "$basis" = "\"$v\"" ] && [ "$freigabe" = true ] \
+	|| fehler "flake.nix nicht auf $v mit freigabe = true (basis = $basis, freigabe = $freigabe; Freigabe-Commit, ADR-0070 Punkt 4)"
 echo "Freigabe $tag in Ordnung"

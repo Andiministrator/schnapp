@@ -110,3 +110,20 @@ Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des P
    auch in der CI `freigabe` gegen den letzten Tag. Der git-freie Teil verlangt nur „Notizen ≤ basis“, weil
    `freigabe = false` mit Notizen nach dem Tag ein gültiger Stand ist.
 
+
+## Nachtrag 3 (10.12.2026, Karte #511, F-1607)
+
+1. **Kopplung an den Testlauf:** Der Job `veroeffentlichen` legt den Entwurf erst an, wenn der Workflow `test` für
+   denselben Commit grün ist. Er fragt dazu die Läufe über die API ab (`actions: read`). Ein grüner Lauf genügt. Läuft
+   noch einer oder ist keiner da, wartet der Job bis zu 45 Minuten (Job-Grenze 60). Ist jeder fertige Lauf rot und
+   keiner mehr unterwegs, endet er ohne Entwurf. Der Bau der Pakete läuft davor unabhängig.
+2. **Flake-Prüfung in `packaging/freigabe-pruefen.sh`:** `basis` und `freigabe` müssen je genau einmal als Zuweisung
+   `NAME = WERT;` in `flake.nix` stehen. Kommentare (`#` bis zum Zeilenende, `/* … */` auch über Zeilen) zählen nicht,
+   CRLF ist erlaubt. Der Wert wird als feste Zeichenkette verglichen. Vorher bestand eine Datei mit einem Blockkommentar
+   `/* freigabe = true; */` oder mit doppelter Zuweisung, und CRLF scheiterte (Sitzungs-QA 07.12.2026 Q-12).
+3. **Tests:** `scripts/paketstand/freigabe_test.go` fährt `version.sh` und `freigabe-pruefen.sh` in Wegwerf-Repos
+   unter `t.TempDir()` mit eigenem HOME:
+   - `version.sh`: auf dem Tag, nach dem Tag, schmutzig, ohne Tag, Vorab-Tag, Quellen in einem fremden Repo, flacher
+     Klon.
+   - `freigabe-pruefen.sh`: die Kommentar-, CRLF- und Doppelfälle, fehlende Notizen, Commit nicht auf `main`.
+   Gegenprobe: Mit dem alten Skript scheitern vier der Fälle.

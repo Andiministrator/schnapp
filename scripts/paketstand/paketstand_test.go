@@ -3,7 +3,8 @@
 // Package paketstand hält die Versionsangaben der Paketbeschreibungen stimmig (Kritik A-4 zur Sitzung 06.12.2026,
 // ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO,
 // packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2), packaging/copr/schnapp.spec (Nachtrag 3),
-// packaging/obs/PKGBUILD (Nachtrag 5). Nur ein Test.
+// packaging/obs/PKGBUILD (Nachtrag 5). Dazu freigabe_test.go: version.sh und freigabe-pruefen.sh in Wegwerf-Repos
+// (F-1607, ADR-0074 Nachtrag 3).
 package paketstand
 
 import (

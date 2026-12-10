@@ -123,9 +123,11 @@ jobs:
     needs: bauen
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Bis zu 45 min Warten auf den Testlauf desselben Commits, dazu der Entwurf
+    timeout-minutes: 60
     permissions:
       contents: write
+      actions: read
     env:
       TAG: ${{ github.ref_name }}
       GH_TOKEN: ${{ github.token }}
@@ -135,6 +137,23 @@ jobs:
         with:
           name: release
           path: ${{ runner.temp }}/release
+      # Nur nach grünem Testlauf desselben Commits (F-1607): Der Workflow test läuft beim Push nach main und beim Push
+      # des Tags. Ein grüner Lauf genügt. Ist keiner fertig, wird bis zu 45 min gewartet; ist jeder fertige Lauf rot
+      # und keiner mehr unterwegs, endet der Job ohne Entwurf. Ein erneuter Versuch (Re-run) zählt wie ein neuer Lauf.
+      - name: Testlauf desselben Commits abwarten
+        run: |
+          for i in $(seq 1 45); do
+            st="$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&per_page=20" \
+              --jq '[.workflow_runs[] | .conclusion // "laeuft"] | join(" ")')"
+            case " $st " in
+              *" success "*) echo "Workflow test grün für $GITHUB_SHA"; exit 0 ;;
+              *" laeuft "* | "  ") ;;
+              *) echo "::error::Workflow test für $GITHUB_SHA nicht grün ($st)"; exit 1 ;;
+            esac
+            sleep 60
+          done
+          echo "::error::Workflow test für $GITHUB_SHA nach 45 min nicht fertig"
+          exit 1
       # Entwurf mit Pre-release-Kennzeichen; gh läuft hier im Runner, nicht auf einem Rechner (ADR-0074 Punkt 4).
       # Eine vorhandene Release zum Tag wird nie überschrieben.
       - name: Entwurf der Release anlegen
