@@ -1,0 +1,56 @@
+# ADR-0080: Aufnahme über Wayland-Protokolle (wlroots- und Smithay-Compositoren)
+
+## Status
+Akzeptiert (Claude Opus 5.5, 10.12.2026, Karte #461). Baut auf ADR-0007, ADR-0078 (Schicht `wlroots`) und ADR-0079
+(Portal, gleiche Regeln für Monitorwahl) auf. Die Umsetzung läuft auf einer eigenen Karte.
+
+## Kontext
+Labwc (Xfce und LXQt unter Wayland), Sway, Hyprland, niri, Wayfire, river, COSMIC und weitere bieten weder KWins
+D-Bus-Schnittstelle noch immer ein Screenshot-Portal, aber Wayland-Protokolle, über die ein Programm ohne Dialog
+aufnimmt. ADR-0078 erkennt die Schicht `wlroots` schon an `ext_image_copy_capture_manager_v1` oder
+`zwlr_screencopy_manager_v1`, baut sie aber nicht.
+
+Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.org waren hinter einer Bot-Sperre):
+- **ext-image-copy-capture-v1** (Staging) mit **ext-image-capture-source-v1**: Quelle je Ausgang
+  (`ext_output_image_capture_source_manager_v1.create_source`), Sitzung (`create_session`, Option `paint_cursors`),
+  Ereignisse `buffer_size`, `shm_format`, `done`; dann `create_frame`, `attach_buffer`, `damage_buffer`, `capture`;
+  Ergebnis `transform`, `ready` oder `failed` (Grund `buffer_constraints`: neu anlegen, nochmals).
+  Unterstützt laut Tabelle: COSMIC, Hyprland, Labwc, Sway (Ausgangsquelle), river, Jay, Mir, phoc, Treeland u. a.;
+  nicht: niri, Wayfire, KWin, Mutter.
+- **wlr-screencopy-unstable-v1** (als „deprecated“ markiert, aber verbreitet): `capture_output(overlay_cursor,
+  output)`, Ereignisse `buffer` (wl_shm-Format, Breite, Höhe, Zeilenlänge), ab v3 `buffer_done`; `copy`, dann `flags`
+  (`y_invert`) und `ready` oder `failed`. Unterstützt: Sway, Hyprland, Labwc, niri, Wayfire, river, Cage u. a.; nicht:
+  COSMIC, KWin, Mutter.
+- **wlr-layer-shell** haben alle genannten außer Mutter und Weston; **xdg-output** alle.
+- Fensteraufnahme gäbe es über `ext_foreign_toplevel_image_capture_source_manager_v1`, aber ohne Klick-Auswahl und
+  ohne Lage der Fenster.
+
+## Entscheidung
+1. **Weg:** zuerst ext-image-copy-capture (gilt nur, wenn auch `ext_output_image_capture_source_manager_v1` da ist),
+   sonst wlr-screencopy. Beide in reinem Go über `internal/wlwire`, Puffer über `wl_shm` mit einem memfd (wie die
+   Aufnahme über KWin, ADR-0011: kein cgo). Die Erkennung in ADR-0078 Punkt 2 prüft für ext beide Globale.
+2. **Pixelformate:** angenommen werden `XRGB8888`, `ARGB8888`, `XBGR8888`, `ABGR8888` (wl_shm, little-endian), in
+   dieser Vorliebe; bietet der Compositor keines davon, ist das ein Fehler mit Meldung. `y_invert` (screencopy) und
+   `transform` (ext) werden angewendet, sodass das Bild wie auf dem Monitor steht.
+3. **Grenzen:** Breite × Höhe × 4 höchstens `capture.MaxBytes`, Zeilenlänge passend zum Format; jede Antwort des
+   Compositors unter der Frist der Aufnahme (wie `zeitgrenze` bei KWin). Ein `failed` mit `buffer_constraints` wird
+   einmal mit neuem Puffer wiederholt.
+4. **Monitore:** Namen aus `wl_output.name` (v4), sonst xdg-output, wie `internal/wloutputs`. `Bildschirm(name)` nimmt
+   genau diesen Ausgang auf; `Alle` setzt alle Ausgänge an ihrer logischen Lage zusammen, in der größten Skala (wie
+   KWins `CaptureWorkspace`). `AktiverBildschirm` wie beim Portal (ADR-0079 Punkt 3): bei einem Monitor dieser, sonst
+   Meldung.
+5. **Fähigkeiten** (Spalte `wlroots` in ADR-0078 Punkt 5, bestätigt): `Still` ja, `Fenster` nein, `Alle` ja,
+   `Mauszeiger` ja (`paint_cursors` bzw. `overlay_cursor`), `Farbe` nein (der Farbwähler des Editors ist grau mit
+   Grund; ein eigener Farbwähler über das eingefrorene Bild ist eine spätere Idee). `Ebenen` meldet der Compositor.
+   Bereichswahl, Countdown und Scroll-Aufnahme laufen wie unter KWin über layer-shell; gerollt wird über das Portal,
+   wo es RemoteDesktop anbietet, sonst rollt der Nutzer selbst (ADR-0073 Punkt 3).
+6. **Gebaut:** `capture.Gebaut(wlroots)` erst, wenn 1 bis 5 umgesetzt und im echten Compositor geprobt sind.
+7. **Prüfung:** Nachbau des Compositors über ein Socketpaar wie in `internal/wloutputs` (beide Protokolle, memfd über
+   SCM_RIGHTS, Fehlerwege); Probe in einem kopflosen Compositor (`sway` mit `WLR_BACKENDS=headless` oder `labwc`) über
+   ein Skript wie `scripts/probe.sh`. Dafür muss ein solcher Compositor installiert sein (Andi, Paketquelle der
+   Distribution).
+
+## Folgen
+- Unter Labwc, Sway, Hyprland, river, COSMIC und niri nimmt Schnapp ohne Dialog auf, mit eigener Bereichswahl.
+- Unter niri und Wayfire nur über wlr-screencopy; fällt es dort einmal weg, bleibt das Portal (`backend = portal`).
+- Ohne Fensterwahl ist „Fenster aufnehmen“ dort grau (wie bisher über `OhneFenster`).
