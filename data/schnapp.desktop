@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Erzeugt aus data/schnapp.desktop.in mit @EXEC@ = schnapp (Programm im PATH, etwa im Flatpak unter /app/bin).
+# Nicht von Hand ändern: TestDesktopDateiWieVorlage (scripts/paketstand) vergleicht mit der Vorlage.
+[Desktop Entry]
+Type=Application
+Name=Schnapp
+Name[de]=Schnapp
+Comment=Take screenshots, annotate and share them
+Comment[de]=Screenshots aufnehmen, beschriften und teilen
+GenericName=Screenshot tool
+GenericName[de]=Screenshot-Werkzeug
+Keywords=screenshot;capture;annotate;snip;print;
+Keywords[de]=Screenshot;Bildschirmfoto;Aufnahme;Beschriften;Druck;
+Exec="schnapp" %f
+Icon=schnapp
+Terminal=false
+StartupNotify=false
+MimeType=image/png;image/jpeg;
+Categories=Graphics;2DGraphics;
+Actions=Region;Screen;Window;Repeat;Scroll;
+X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
+
+[Desktop Action Region]
+Name=Capture Area
+Name[de]=Bereich aufnehmen
+Exec="schnapp" --region
+X-KDE-Shortcuts=Print
+
+[Desktop Action Screen]
+Name=Capture Monitor
+Name[de]=Bildschirm aufnehmen
+Exec="schnapp" --screen
+
+[Desktop Action Window]
+Name=Capture Window
+Name[de]=Fenster aufnehmen
+Exec="schnapp" --window
+
+[Desktop Action Repeat]
+Name=Repeat Last Area
+Name[de]=Letzten Bereich wiederholen
+Exec="schnapp" --repeat
+
+[Desktop Action Scroll]
+Name=Scrolling Capture
+Name[de]=Lange Seite aufnehmen
+Exec="schnapp" --scroll

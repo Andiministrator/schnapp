@@ -64,8 +64,11 @@ Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
    `schnapp-X.Y.Z-vendor.tar.gz` an (`packaging/vendor-archiv.sh`: `vendor/` und `ocr/vendor/`, reproduzierbar). Das
    Manifest kann es als zweite `archive`-Quelle mit `sha256` neben dem Tarball des Tags nehmen; gebaut wird dann mit
    `-mod=vendor` (Muster: `packaging/obs/PKGBUILD`, `packaging/copr/schnapp.spec`). `third_party/gio` liegt im Quellbaum.
-8. **App-ID:** ADR-0013 schlägt `io.github.andiministrator.Schnapp` vor (GitHub-Konto als Präfix). Desktop-Datei und
+8. **Desktop-Datei ohne Umschreiben im Manifest:** `data/schnapp.desktop` ist die Vorlage mit `Exec="schnapp"`,
+   fertig zum Installieren (Test `TestDesktopDateiWieVorlage`). Umbenennen auf die App-ID (Datei und `Icon=`) kann
+   flatpak-builder selbst (Angaben `rename-desktop-file`, `rename-icon` in der Referenz).
+9. **App-ID:** ADR-0013 schlägt `io.github.andiministrator.Schnapp` vor (GitHub-Konto als Präfix). Desktop-Datei und
    Symbol tragen im Paket die App-ID als Namen (`Icon=<App-ID>`).
-9. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
+10. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
    Versionen; es gibt sie noch nicht.
-10. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; das gehört in die Einreichung.
+11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; das gehört in die Einreichung.
