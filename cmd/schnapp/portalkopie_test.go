@@ -518,6 +518,27 @@ func TestKopieHelfer(t *testing.T) {
 			t.Errorf("geschlossen %v, erwartet nichts", h.zu)
 		}
 	})
+	// Verify 7 Abschluss S19 V-1: Die Meldung zählt nur, was liegen blieb, mit Mehrzahl.
+	for _, f := range []struct {
+		name   string
+		bleibt map[string]bool
+		text   string
+	}{
+		{"eine von zwei", map[string]bool{testKopien[1].Pfad: true}, "did not delete 1 copy "},
+		{"beide", map[string]bool{testKopien[0].Pfad: true, testKopien[1].Pfad: true}, "did not delete 2 copies "},
+	} {
+		h := &helferAttrappe{}
+		k := h.helfer(time.Minute)
+		k.loesche = func(kp capture.Kopie, _ string) error {
+			if f.bleibt[kp.Pfad] {
+				return capture.ErrKopieGeaendert
+			}
+			return nil
+		}
+		if code := k.loescheAlle(testKopien, "/ablage"); code != exitOK || len(h.gezeigt) != 1 || !strings.Contains(h.gezeigt[0], f.text) {
+			t.Errorf("%s: Exit %d, Meldung %v, erwartet %q", f.name, code, h.gezeigt, f.text)
+		}
+	}
 	for name, f := range map[string]struct {
 		h     *helferAttrappe
 		ein   string
