@@ -22,6 +22,13 @@ ersetzt (laut GamingOnLinux und Linuxiac; Wortlaut vor einer Einreichung in Flat
 - **KI-Werkzeuge dürfen keine Einreichungs-PRs öffnen** oder deren Commit-Nachrichten, Beschreibungen, Antworten
   verfassen. Das macht Andi.
 - Prüfer dürfen nach Umfang der KI-Anteile ablehnen; Offenlegung ist keine Zusage.
+- **Wortlaut geprüft am 10.12.2026** (flathub-infra/documentation, `docs/02-for-app-authors/02-requirements.md`,
+  Abschnitt „Generative AI policy“, Stand 04.10.2026): „Flathub manifests must not contain AI-generated or AI-assisted
+  content. Disclosure does not exempt manifests from this restriction.“ Erlaubt ist KI „only for research,
+  discussion, or debugging“, wenn nichts Erzeugtes in App oder Paketierung landet.
+- **Folge für die Zusammenarbeit (Karte #514):** Claude schreibt keine Manifest- oder Metainfo-Zeilen, auch nicht als
+  Vorschlag zum Umschreiben (das wäre „AI-assisted“). Claude darf erklären, auf Doku zeigen, Fakten über Schnapp
+  liefern (`docs/flatpak-hinweise.md`), Fragen beantworten und Fehlermeldungen deuten; formulieren muss Andi.
 **Folge:** Flathub bleibt möglich, aber nur mit Andis Handarbeit an Manifest und Einreichung und ohne Garantie.
 Alternative: eigenes Flatpak-Repo oder Pakete (AUR, eigene Releases).
 
