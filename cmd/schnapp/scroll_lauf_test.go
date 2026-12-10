@@ -86,7 +86,7 @@ func TestScrollZeigerbandWeitergabe(t *testing.T) {
 	} {
 		l := neuerScrollLauf(t)
 		q := &grossQuelle{}
-		l.an.quelle = func() (capture.Quelle, error) { return q, nil }
+		l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
 		l.an.monitore = func() ([]ui.Monitor, error) { return []ui.Monitor{{Name: "S", Breite: 200, Hoehe: 1000}}, nil }
 		l.erg = ui.OverlayErgebnis{Bereich: bereich, Zeiger: image.Pt(199, 899), ZeigerBekannt: f.bekannt}
 		l.w.bewegeErr, l.rollErr = f.bewegeErr, f.rollErr

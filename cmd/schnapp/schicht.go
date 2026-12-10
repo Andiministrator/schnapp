@@ -14,52 +14,70 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/notify"
+	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
 
 // pruefeSchicht erkennt die Aufnahmeschicht und prüft, ob sie den Modus trägt (ADR-0078, ADR-0073 Nachtrag 12). ok
 // false: der Lauf endet mit code, die Meldung steht auf stderr und ohne Terminal auch als Benachrichtigung. Das
 // Ergebnis bekommt auch ein Editor, der nach der Aufnahme in diesem Prozess öffnet (ADR-0078 Punkt 7).
-func (an anschluesse) pruefeSchicht(t Auftrag, fehler io.Writer) (code int, ok bool) {
+// Die erkannte Schicht öffnet danach die Quelle (ADR-0078 Nachtrag 1 Punkt 2); ohne Erkennung (Tests) bleibt sie der
+// Nullwert.
+func (an anschluesse) pruefeSchicht(t Auftrag, fehler io.Writer) (e capture.Erkannt, code int, ok bool) {
 	if an.erkenne == nil {
-		return 0, true
+		return capture.Erkannt{}, 0, true
 	}
-	e, err := an.erkenne(t.Schicht)
-	diagnose(fehler, "[capture] backend=%s erzwungen=%v %+v: %v", e.Schicht, e.Erzwungen, e.Kann, err)
+	e, err := an.erkenne(context.Background(), t.Schicht)
+	diagnose(fehler, "[capture] backend=%s erzwungen=%v unsicher=%v %+v: %v", e.Schicht, e.Erzwungen, e.Unsicher, e.Kann, err)
 	if err != nil {
 		an.meldeSchicht(t, fehler, err.Error())
-		return exitFehler, false
+		return e, exitFehler, false
 	}
 	uebergebeSchicht(e)
-	grund := ""
-	switch t.Modus {
-	case ModusScroll:
-		grund = e.OhneScroll()
-	case ModusFenster:
-		grund = e.OhneFenster()
-	}
-	if grund != "" {
+	if grund := modusGrau(e, t); grund != "" {
 		an.meldeSchicht(t, fehler, grund)
-		return exitFehler, false
+		return e, exitFehler, false
 	}
-	return 0, true
+	return e, 0, true
+}
+
+// modusGrau sagt, warum die Schicht den Modus des Auftrags nicht trägt; leer, wenn sie ihn trägt.
+func modusGrau(e capture.Erkannt, t Auftrag) string {
+	switch {
+	case t.Modus == ModusScroll:
+		return e.OhneScroll()
+	case t.Modus == ModusFenster:
+		return e.OhneFenster()
+	case t.Modus == ModusBildschirm && t.Ziel.Wahl == settings.WahlAlle:
+		return e.OhneAlle() // ADR-0078 Nachtrag 1 Punkt 4
+	}
+	return ""
 }
 
 // schichtFuerEditor erkennt vor einem Editor ohne Aufnahme (schnapp DATEI), damit „Scrolling capture“ richtig grau
 // ist (ADR-0078 Punkt 7). Scheitert die Erkennung (keine Schicht, erzwungene fehlt oder ist nicht gebaut), bleiben die
 // Einträge an: Die neue Aufnahme läuft als eigener Aufruf und meldet den Grund selbst, auch als Benachrichtigung
 // (Kritik Abschluss S18 K-3 a: sonst stünde am grauen Eintrag eine falsche Begründung).
-func (an anschluesse) schichtFuerEditor(t Auftrag, fehler io.Writer) {
+func (an anschluesse) schichtFuerEditor(ctx context.Context, t Auftrag, fehler io.Writer) {
 	if an.erkenne == nil {
 		return
 	}
-	e, err := an.erkenne(t.Schicht)
-	diagnose(fehler, "[capture] backend=%s erzwungen=%v %+v (Editor): %v", e.Schicht, e.Erzwungen, e.Kann, err)
-	// Erkannt, aber nicht gebaut (automatisch gewählt): die Fähigkeiten sind bekannt, der Editor graut danach aus
-	// (Verify Abschluss S18 N-2). Nur Fehlschläge ohne verlässliche Fähigkeiten übergeben nichts.
-	if err == nil || errors.Is(err, capture.ErrSchichtNichtGebaut) && !e.Erzwungen {
+	e, err := an.erkenne(ctx, t.Schicht)
+	diagnose(fehler, "[capture] backend=%s erzwungen=%v unsicher=%v %+v (Editor): %v", e.Schicht, e.Erzwungen, e.Unsicher, e.Kann, err)
+	if uebernimmtEditor(e, err) {
 		uebergebeSchicht(e)
 	}
+}
+
+// uebernimmtEditor sagt, ob ein Editor ohne Aufnahme das Ergebnis der Erkennung übernimmt. Erkannt, aber nicht gebaut
+// (automatisch gewählt): die Fähigkeiten sind bekannt, der Editor graut danach aus (Verify Abschluss S18 N-2). Nichts
+// übernimmt er bei Fehlschlägen ohne verlässliche Fähigkeiten und bei einer unsicheren Erkennung: Sonst bliebe ein
+// einmal langsamer Bus für die ganze Sitzung als falsch grauer Eintrag stehen (ADR-0078 Nachtrag 1 Punkt 5).
+func uebernimmtEditor(e capture.Erkannt, err error) bool {
+	if e.Unsicher {
+		return false
+	}
+	return err == nil || errors.Is(err, capture.ErrSchichtNichtGebaut) && !e.Erzwungen
 }
 
 // meldeSchicht schreibt text nach stderr und zeigt ihn als Benachrichtigung, wenn niemand stderr liest (ADR-0078

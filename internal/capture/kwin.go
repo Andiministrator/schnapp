@@ -63,9 +63,10 @@ type KWin struct {
 	s  *schnittstelle // gewählte Schnittstelle, nil bis zum ersten Aufruf
 }
 
-// verbindeTransport ist die Naht für den Verbindungsaufbau zum Session-Bus; Tests setzen einen Fehler ein (F-350).
-var verbindeTransport = func() (transport, error) {
-	t, err := neuerDBusTransport()
+// verbindeTransport ist die Naht für den Verbindungsaufbau zum Session-Bus; Tests setzen einen Fehler ein (F-350). Die
+// Aufnahme und die Erkennung (echterPruefer.kwin, F-1662) verbinden beide hierüber.
+var verbindeTransport = func(ctx context.Context) (transport, error) {
+	t, err := neuerDBusTransport(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +75,7 @@ var verbindeTransport = func() (transport, error) {
 
 // NeuKWin verbindet mit dem Session-Bus. Die Wahl ScreenShot3/ScreenShot2 fällt beim ersten Aufruf.
 func NeuKWin() (*KWin, error) {
-	t, err := verbindeTransport()
+	t, err := verbindeTransport(context.Background())
 	if err != nil {
 		return nil, fmt.Errorf("capture: Session-Bus: %w", err)
 	}

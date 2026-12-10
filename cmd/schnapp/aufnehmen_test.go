@@ -105,7 +105,7 @@ func neuerLauf(t *testing.T) *lauf {
 		alle:    testbild(9, 4, 5),
 	}}
 	l.an = anschluesse{
-		quelle: func() (capture.Quelle, error) { return l.q, nil },
+		quelle: func(capture.Erkannt) (capture.Quelle, error) { return l.q, nil },
 		monitore: func() ([]ui.Monitor, error) {
 			return []ui.Monitor{{Name: "A", Breite: 4, Hoehe: 3}, {Name: "B", Breite: 6, Hoehe: 4}}, nil
 		},
@@ -347,7 +347,7 @@ func TestAblegenUndQuelleScheitern(t *testing.T) {
 		t.Errorf("Ablegen: Code %d, aus %q, fehler %q", code, aus, fehler)
 	}
 	l = neuerLauf(t)
-	l.an.quelle = func() (capture.Quelle, error) { return nil, errors.New("kein Session-Bus") }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return nil, errors.New("kein Session-Bus") }
 	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBereich}); code != exitFehler || !strings.Contains(fehler, "kein Session-Bus") {
 		t.Errorf("Quelle: Code %d, fehler %q", code, fehler)
 	}

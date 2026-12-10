@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
+	"github.com/Andiministrator/schnapp/internal/i18n"
 )
 
 // schicht ist das Ergebnis der Erkennung der Aufnahmeschicht, das der Editor übernimmt (ADR-0078 Punkt 7). Solange
@@ -36,4 +37,17 @@ func langeSeiteGrau() string {
 		return ""
 	}
 	return schicht.e.OhneScroll()
+}
+
+// schichtName ist der Name einer Aufnahmeschicht in der Tafel.
+func schichtName(s capture.Schicht) string {
+	switch s {
+	case capture.SchichtKWin:
+		return "KWin"
+	case capture.SchichtWlroots:
+		return i18n.T("wlroots protocols")
+	case capture.SchichtPortal:
+		return i18n.T("Desktop portal")
+	}
+	return string(s)
 }

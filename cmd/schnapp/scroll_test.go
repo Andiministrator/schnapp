@@ -188,7 +188,7 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 	// Aufgezogen von oben links nach unten rechts: Der Zeiger steht an der letzten Zeile/Spalte des Bereichs.
 	l.erg = ui.OverlayErgebnis{Monitor: 0, Bereich: sBereich, Zeiger: image.Pt(99, 89), ZeigerBekannt: true}
 	l.an = anschluesse{
-		quelle:   func() (capture.Quelle, error) { return l.w, nil },
+		quelle:   func(capture.Erkannt) (capture.Quelle, error) { return l.w, nil },
 		monitore: func() ([]ui.Monitor, error) { return []ui.Monitor{{Name: "S", Breite: sMonB, Hoehe: sMonH}}, nil },
 		overlay: func(_ []ui.MonitorBild, m selection.Modus, beiErgebnis func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error) {
 			// F-1619: Der Weg zum Rollen steht vor der Bereichswahl fest; nach einer Ablehnung oder ohne Portal sagt

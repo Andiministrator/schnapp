@@ -183,3 +183,114 @@ func TestErzwungenNichtGebautNenntEinstellung(t *testing.T) {
 		t.Errorf("automatisch nennt die Einstellung: %v", err)
 	}
 }
+
+// ADR-0078 Nachtrag 1 Punkt 5: Lief eine Prüfung vor der gewählten Schicht in ihre Frist, ist das Ergebnis unsicher;
+// ohne Fristablauf ist es sicher.
+func TestErkenneUnsicher(t *testing.T) {
+	alt := erkennFrist
+	erkennFrist = 30 * time.Millisecond
+	t.Cleanup(func() { erkennFrist = alt })
+	e, _ := erkenne(context.Background(), SchichtAuto, &prueferAttrappe{kwinFrist: true, p: true})
+	if !e.Unsicher {
+		t.Errorf("kwin lief in die Frist, Ergebnis %+v nicht unsicher", e)
+	}
+	e, _ = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{p: true})
+	if e.Unsicher {
+		t.Errorf("ohne Fristablauf unsicher: %+v", e)
+	}
+	e, err := erkenne(context.Background(), SchichtAuto, &prueferAttrappe{kwinFrist: true})
+	if !e.Unsicher || !errors.Is(err, ErrKeineSchicht) {
+		t.Errorf("nichts gefunden nach Fristablauf: %+v, %v", e, err)
+	}
+	e, err = erkenne(context.Background(), SchichtKWin, &prueferAttrappe{kwinFrist: true})
+	if !e.Unsicher || !errors.Is(err, ErrSchichtFehlt) {
+		t.Errorf("erzwungen nach Fristablauf: %+v, %v", e, err)
+	}
+	// Abbruch von außen (Editor geschlossen) zählt wie ein Fristablauf.
+	ctx, abbruch := context.WithCancel(context.Background())
+	abbruch()
+	e, _ = erkenne(ctx, SchichtAuto, &prueferAttrappe{kwinFrist: true, p: true})
+	if !e.Unsicher {
+		t.Errorf("abgebrochen, Ergebnis %+v nicht unsicher", e)
+	}
+}
+
+// portalZeit misst die Frist, mit der die Prüfung portal gerufen wird.
+type portalZeit struct {
+	prueferAttrappe
+	frist time.Duration
+}
+
+func (a *portalZeit) portal(ctx context.Context) bool {
+	if d, ok := ctx.Deadline(); ok {
+		a.frist = time.Until(d)
+	}
+	return true
+}
+
+// ADR-0078 Nachtrag 1 Punkt 8: Die Prüfung portal bekommt die längere Frist (Aktivierung), kwin die kurze.
+func TestPortalFrist(t *testing.T) {
+	a := &portalZeit{}
+	if _, err := erkenne(context.Background(), SchichtAuto, a); !errors.Is(err, ErrSchichtNichtGebaut) {
+		t.Fatal(err)
+	}
+	if a.frist <= ErkennFrist || a.frist > PortalFrist {
+		t.Errorf("Frist der Portal-Prüfung %v, erwartet über %v bis %v", a.frist, ErkennFrist, PortalFrist)
+	}
+}
+
+// ADR-0078 Nachtrag 1 Punkt 3: eine Werteliste; gebaut ist bis #460/#461 nur kwin.
+func TestWerteliste(t *testing.T) {
+	for _, w := range []string{"auto", "kwin", "wlroots", "portal"} {
+		if s, ok := GueltigeSchicht(w); !ok || string(s) != w {
+			t.Errorf("%q: %q %v", w, s, ok)
+		}
+	}
+	for _, w := range []string{"", "KWin", "x11", "gnome"} {
+		if _, ok := GueltigeSchicht(w); ok {
+			t.Errorf("%q gilt als gültig", w)
+		}
+	}
+	for _, s := range Schichten {
+		if Gebaut(s) != (s == SchichtKWin) {
+			t.Errorf("Gebaut(%q) = %v", s, Gebaut(s))
+		}
+	}
+}
+
+// ADR-0078 Nachtrag 1 Punkt 2: Oeffne öffnet nur, was gebaut ist; die übrigen melden ErrSchichtNichtGebaut mit dem
+// Namen der Schicht, erzwungen mit der Einstellung.
+func TestOeffne(t *testing.T) {
+	for _, s := range []Schicht{SchichtWlroots, SchichtPortal} {
+		q, err := Oeffne(Erkannt{Schicht: s})
+		if q != nil || !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), string(s)) {
+			t.Errorf("%s: %v, %v", s, q, err)
+		}
+	}
+	if _, err := Oeffne(Erkannt{Schicht: SchichtPortal, Erzwungen: true}); err == nil || !strings.Contains(err.Error(), "[capture] backend") {
+		t.Errorf("erzwungen: %v", err)
+	}
+	// kwin (und der Nullwert) gehen über die Naht verbindeTransport.
+	alt := verbindeTransport
+	t.Cleanup(func() { verbindeTransport = alt })
+	gerufen := 0
+	verbindeTransport = func(context.Context) (transport, error) { gerufen++; return nil, errors.New("kein Bus") }
+	for _, s := range []Schicht{"", SchichtKWin} {
+		if _, err := Oeffne(Erkannt{Schicht: s}); err == nil || errors.Is(err, ErrSchichtNichtGebaut) {
+			t.Errorf("%q: %v", s, err)
+		}
+	}
+	if gerufen != 2 {
+		t.Errorf("Naht %d-mal gerufen, erwartet 2", gerufen)
+	}
+}
+
+// ADR-0078 Nachtrag 1 Punkt 4: „alle Monitore“ hängt an der Fähigkeit Alle.
+func TestOhneAlle(t *testing.T) {
+	if g := (Erkannt{Schicht: SchichtKWin, Kann: Faehigkeiten{Alle: true}}).OhneAlle(); g != "" {
+		t.Errorf("mit Alle: %q", g)
+	}
+	if g := (Erkannt{Schicht: SchichtWlroots}).OhneAlle(); !strings.Contains(g, `"wlroots"`) {
+		t.Errorf("ohne Alle: %q", g)
+	}
+}

@@ -20,6 +20,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/widget"
 
+	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
@@ -355,13 +356,18 @@ func (t *tafel) optionen(z int) []tafelOption {
 		return o
 	case "backend":
 		// Angeboten wird nur, was diese Fassung kann (Kritik Abschluss S18 K-2). Ein anderer Wert aus der Datei bleibt
-		// sichtbar und wählbar, damit die Tafel ihn nicht stillschweigend ändert.
-		o := []tafelOption{{"auto", i18n.TK("capture backend", "Automatic")}, {"kwin", "KWin"}}
-		switch t.wert.Schicht {
-		case "wlroots":
-			o = append(o, tafelOption{"wlroots", i18n.T("wlroots protocols (not supported yet)")})
-		case "portal":
-			o = append(o, tafelOption{"portal", i18n.T("Desktop portal (not supported yet)")})
+		// sichtbar und wählbar, damit die Tafel ihn nicht stillschweigend ändert; maßgeblich ist der Wert beim Öffnen,
+		// nicht der eben gewählte (ADR-0078 Nachtrag 1 Punkt 3).
+		var o []tafelOption
+		for _, s := range capture.Schichten {
+			switch {
+			case s == capture.SchichtAuto:
+				o = append(o, tafelOption{string(s), i18n.TK("capture backend", "Automatic")})
+			case capture.Gebaut(s):
+				o = append(o, tafelOption{string(s), schichtName(s)})
+			case string(s) == t.geladen.Schicht:
+				o = append(o, tafelOption{string(s), fmt.Sprintf(i18n.T("%s (not supported yet)"), schichtName(s))})
+			}
 		}
 		return o
 	case "scroll-input":

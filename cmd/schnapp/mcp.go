@@ -89,8 +89,12 @@ const (
 
 // mcpAnschluesse sind die Außenanschlüsse des Servers; Tests setzen Attrappen ein.
 type mcpAnschluesse struct {
-	lade     Ladefunktion
-	quelle   func() (capture.Quelle, error)
+	lade Ladefunktion
+	// erkenne wählt die Aufnahmeschicht vor jeder Aufnahme (ADR-0078 Nachtrag 1 Punkt 1); nil = nicht erkennen
+	// (Tests mit Attrappen-Quelle).
+	erkenne func(ctx context.Context, wahl capture.Schicht) (capture.Erkannt, error)
+	// quelle öffnet die Quelle der erkannten Schicht (Nachtrag 1 Punkt 2).
+	quelle   func(e capture.Erkannt) (capture.Quelle, error)
 	monitore func() ([]ui.Monitor, error)
 	// monitoreListe liefert die Monitore mit Skala für list_screens (ADR-0017 Nachtrag 9); nil: monitore. Die
 	// Namensprüfung von capture_screen nimmt monitore ohne zweite Wayland-Verbindung (F-681).
@@ -113,7 +117,8 @@ type mcpAnschluesse struct {
 
 func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
 	an := mcpAnschluesse{
-		quelle:        func() (capture.Quelle, error) { return capture.NeuKWin() },
+		erkenne:       capture.Erkenne,
+		quelle:        capture.Oeffne,
 		monitore:      ui.Monitore,
 		monitoreListe: ui.MonitoreMitSkala, // nur list_screens (F-668, F-681)
 		bestaetige:    bestaetigeImKind,
@@ -723,6 +728,11 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 			return mcp.FehlerErgebnis(err.Error() + ".")
 		}
 	}
+	// Vor dem Dialog: Was die Schicht nicht trägt, braucht keine Zustimmung (ADR-0078 Nachtrag 1 Punkt 1).
+	erkannt, grund := an.erkenneSchicht(ctx, e, a)
+	if grund != "" {
+		return mcp.FehlerErgebnis(grund)
+	}
 	var letzter selection.Letzter
 	if a.letzter {
 		l, err := selection.LadeLetzten(an.letzterPfad)
@@ -760,7 +770,7 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	if err != nil {
 		return mcp.FehlerErgebnis("Cancelled; nothing was captured.")
 	}
-	b, bereich, err := an.nimm(ctx, a, letzter)
+	b, bereich, err := an.nimm(ctx, erkannt, a, letzter)
 	if err != nil {
 		diagnose(an.fehler, "Aufnahme für einen Agenten: %v", err)
 		if ctx.Err() != nil {
@@ -834,8 +844,8 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 }
 
 // nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt.
-func (an mcpAnschluesse) nimm(ctx context.Context, a aufnahme, l selection.Letzter) (*image.NRGBA, image.Rectangle, error) {
-	q, err := an.quelle()
+func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a aufnahme, l selection.Letzter) (*image.NRGBA, image.Rectangle, error) {
+	q, err := an.quelle(erkannt)
 	if err != nil {
 		return nil, image.Rectangle{}, err
 	}
@@ -861,6 +871,36 @@ func (an mcpAnschluesse) nimm(ctx context.Context, a aufnahme, l selection.Letzt
 		return nil, image.Rectangle{}, err
 	}
 	return b.Pixel, b.Pixel.Bounds(), nil
+}
+
+// erkenneSchicht erkennt die Aufnahmeschicht nach [capture] backend und prüft, ob sie die Aufnahme trägt (ADR-0078
+// Nachtrag 1 Punkte 1 und 4). grund ist der Text für den Agenten, leer, wenn aufgenommen werden kann. Agenten bekommen
+// englische Texte wie die übrigen Ergebnisse des Servers.
+func (an mcpAnschluesse) erkenneSchicht(ctx context.Context, e settings.Einstellungen, a aufnahme) (capture.Erkannt, string) {
+	if an.erkenne == nil {
+		return capture.Erkannt{}, ""
+	}
+	erkannt, err := an.erkenne(ctx, capture.Schicht(e.Schicht))
+	diagnose(an.fehler, "[capture] backend=%s erzwungen=%v unsicher=%v %+v (Agent): %v", erkannt.Schicht, erkannt.Erzwungen,
+		erkannt.Unsicher, erkannt.Kann, err)
+	ort := an.einstellungsOrt
+	switch {
+	case errors.Is(err, capture.ErrSchichtFehlt):
+		return erkannt, fmt.Sprintf("The capture backend %q set in %s ([capture] backend) is not available on this desktop; nothing was captured.",
+			string(erkannt.Schicht), ort)
+	case errors.Is(err, capture.ErrSchichtNichtGebaut) && erkannt.Erzwungen:
+		return erkannt, fmt.Sprintf("The capture backend %q set in %s ([capture] backend) is not supported by this version of Schnapp yet; nothing was captured.",
+			string(erkannt.Schicht), ort)
+	case errors.Is(err, capture.ErrSchichtNichtGebaut):
+		return erkannt, fmt.Sprintf("This desktop offers the capture backend %q, which this version of Schnapp does not support yet; nothing was captured.",
+			string(erkannt.Schicht))
+	case err != nil:
+		return erkannt, "No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal); nothing was captured."
+	case a.alle && !erkannt.Kann.Alle:
+		return erkannt, fmt.Sprintf("The capture backend %q cannot capture all screens as one image; capture a single screen instead.",
+			string(erkannt.Schicht))
+	}
+	return erkannt, ""
 }
 
 var errLetzterVeraltet = errors.New("schnapp: der Monitor des letzten Bereichs hat sich geändert")

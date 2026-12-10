@@ -49,7 +49,10 @@ func TestNeueAufnahmeWartetNachMinimieren(t *testing.T) {
 	l := neuerLauf(t)
 	var folge []string
 	q := l.an.quelle
-	l.an.quelle = func() (capture.Quelle, error) { folge = append(folge, "quelle"); return q() }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		folge = append(folge, "quelle")
+		return q(capture.Erkannt{})
+	}
 	l.an.warte = func(int, io.Writer) bool { folge = append(folge, "countdown"); return false }
 	l.an.nachMinimieren = func() { folge = append(folge, "pause") }
 	l.fuehre(Auftrag{Modus: ModusFenster})

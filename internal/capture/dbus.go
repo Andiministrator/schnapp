@@ -31,12 +31,18 @@ func (t *dbusTransport) aufruf(ctx context.Context, s schnittstelle, methode str
 	return c.Body, c.Err
 }
 
-func neuerDBusTransport() (*dbusTransport, error) {
-	c, err := dbus.ConnectSessionBus() // eigene Verbindung (nicht SessionBus()), deshalb schließbar
+func neuerDBusTransport(ctx context.Context) (*dbusTransport, error) {
+	c, err := verbindeBus(ctx)
 	if err != nil {
 		return nil, err
 	}
 	return &dbusTransport{conn: c}, nil
+}
+
+// verbindeBus öffnet eine eigene Verbindung zum Session-Bus (nicht SessionBus(), deshalb schließbar). Auch der
+// Verbindungsaufbau (Auth, Hello) steht unter ctx (Kritik Abschluss S18 K-4, F-1662).
+func verbindeBus(ctx context.Context) (*dbus.Conn, error) {
+	return dbus.ConnectSessionBus(dbus.WithContext(ctx))
 }
 
 func (t *dbusTransport) Close() error { return t.conn.Close() }

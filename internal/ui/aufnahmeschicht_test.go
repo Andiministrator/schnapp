@@ -56,7 +56,12 @@ func TestLangeSeiteGrau(t *testing.T) {
 			t.Errorf("%s: „New capture“ grau: %q", f.name, neu.erklaerung)
 		}
 		l.e.neuGestartet = time.Time{}
+		l.e.meldung.Text = ""
 		l.e.fuehreAus(layout.Context{}, aktNeueLangeSeite, true)
+		// ADR-0078 Nachtrag 1 Punkt 6: das Kürzel sagt den Grund in der Fußzeile, statt still nichts zu tun.
+		if l.e.meldung.Text != en.erklaerung {
+			t.Errorf("%s: Fußzeile %q, erwartet %q", f.name, l.e.meldung.Text, en.erklaerung)
+		}
 		if len(neueAufnahmeGesehen) != 0 {
 			t.Fatalf("%s: grau und trotzdem gestartet: %v", f.name, neueAufnahmeGesehen)
 		}
@@ -97,11 +102,21 @@ func TestTafelAufnahmeschicht(t *testing.T) {
 	if w := werte(); !slices.Equal(w, []string{"auto", "kwin"}) {
 		t.Errorf("Optionen %v, erwartet [auto kwin]", w)
 	}
-	tf.wert.Schicht = "portal"
+	tf.geladen.Schicht, tf.wert.Schicht = "portal", "portal"
 	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
 		t.Errorf("mit portal aus der Datei: %v", w)
 	}
-	if txt := tf.optionText(z); !strings.Contains(txt, "not supported yet") {
+	if txt := tf.optionText(z); !strings.Contains(txt, "not supported yet") || !strings.Contains(txt, "Desktop portal") {
 		t.Errorf("Text %q", txt)
+	}
+	// ADR-0078 Nachtrag 1 Punkt 3: maßgeblich ist der Wert beim Öffnen; wer auf auto wechselt, kann zurück.
+	tf.wert.Schicht = "auto"
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
+		t.Errorf("nach Wechsel auf auto: %v", w)
+	}
+	// Ein eben gewählter, nicht gebauter Wert ohne Datei-Herkunft kommt nicht hinzu.
+	tf.geladen.Schicht, tf.wert.Schicht = "auto", "wlroots"
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin"}) {
+		t.Errorf("wlroots nicht aus der Datei: %v", w)
 	}
 }

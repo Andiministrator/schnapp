@@ -22,7 +22,10 @@ import (
 // eigenerBus startet einen eigenen dbus-daemon (Muster internal/notify/abo_bus_test.go, aber mit abstraktem Socket:
 // Im Laufordner der Mutationsprobe wäre ein Socket-Pfad unter t.TempDir() zu lang für unix:dir) und setzt
 // DBUS_SESSION_BUS_ADDRESS für den Test; der Daemon endet mit dem Test.
-func eigenerBus(t *testing.T) {
+func eigenerBus(t *testing.T) { t.Helper(); eigenerBusMit(t, "") }
+
+// eigenerBusMit ist eigenerBus mit zusatz in der Konfiguration (etwa ein servicedir für startbare Dienste).
+func eigenerBusMit(t *testing.T, zusatz string) {
 	t.Helper()
 	prog, err := exec.LookPath("dbus-daemon")
 	if err != nil {
@@ -36,6 +39,7 @@ func eigenerBus(t *testing.T) {
   <type>session</type>
   <listen>unix:abstract=schnapp-farbwahl-`+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
   <auth>EXTERNAL</auth>
+`+zusatz+`
   <policy context="default">
     <allow send_destination="*" eavesdrop="true"/>
     <allow eavesdrop="true"/>

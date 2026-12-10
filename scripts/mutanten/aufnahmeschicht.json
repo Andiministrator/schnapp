@@ -1,0 +1,257 @@
+[
+  {
+    "name": "AS1 Reihenfolge wlroots vor kwin",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "var erkennReihenfolge = []Schicht{SchichtKWin, SchichtWlroots, SchichtPortal}",
+    "neu": "var erkennReihenfolge = []Schicht{SchichtWlroots, SchichtKWin, SchichtPortal}"
+  },
+  {
+    "name": "AS2 Unsicher nie gesetzt",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tunsicher = true\n",
+    "neu": "\t\t\tunsicher = false\n"
+  },
+  {
+    "name": "AS3 Portal mit kurzer Frist",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tfrist = portalFrist\n",
+    "neu": "\t\t\tfrist = erkennFrist\n"
+  },
+  {
+    "name": "AS4 alles gilt als gebaut",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "func Gebaut(s Schicht) bool { return s == SchichtKWin }",
+    "neu": "func Gebaut(s Schicht) bool { return true }"
+  },
+  {
+    "name": "AS5 unbekannter Wert gültig",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\treturn \"\", false\n}",
+    "neu": "\treturn SchichtAuto, true\n}"
+  },
+  {
+    "name": "AS6 Erzwingen übergangen",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "ok && s != SchichtAuto {",
+    "neu": "false && ok && s != SchichtAuto {"
+  },
+  {
+    "name": "AS7 unlesbare Registry heißt ohne Ebenen",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "k.Ebenen = gl == nil || gl[globalLayerShell]",
+    "neu": "k.Ebenen = gl[globalLayerShell]"
+  },
+  {
+    "name": "AS8 Oeffne öffnet jede Schicht über KWin",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tcase \"\", SchichtKWin:\n\t\treturn NeuKWin()",
+    "neu": "\tdefault:\n\t\treturn NeuKWin()"
+  },
+  {
+    "name": "AS9 OhneAlle immer leer",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tif e.Kann.Alle {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "AS10 OhneFenster immer leer",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tif e.Kann.Fenster {",
+    "neu": "\tif true {"
+  },
+  {
+    "name": "AS11 OhneScroll ohne Still",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tcase !e.Kann.Still:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "AS12 kwin-Prüfer ohne ScreenShot2",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "range []schnittstelle{schnittstelle3, schnittstelle2} {\n\t\tif _, err := t.version(ctx, s); err == nil {",
+    "neu": "range []schnittstelle{schnittstelle3} {\n\t\tif _, err := t.version(ctx, s); err == nil {"
+  },
+  {
+    "name": "AS13 startbarer Dienst gilt als fehlend",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\treturn slices.Contains(startbar, name)",
+    "neu": "\treturn false && slices.Contains(startbar, name)"
+  },
+  {
+    "name": "AS14 laufender Dienst übergangen",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tif hat {\n\t\treturn true",
+    "neu": "\tif false {\n\t\treturn true"
+  },
+  {
+    "name": "AS15 Portal-Prüfung fragt falsche Schnittstelle",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\"org.freedesktop.portal.Screenshot\", \"version\"",
+    "neu": "\"org.freedesktop.portal.FileChooser\", \"version\""
+  },
+  {
+    "name": "AS16 kwin-Prüfer verbindet ohne Frist",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tt, err := verbindeTransport(ctx)\n",
+    "neu": "\tt, err := neuerDBusTransport(context.Background())\n",
+    "timeout": "90s"
+  },
+  {
+    "name": "AS17 Verbindungsaufbau ohne Kontext",
+    "datei": "internal/capture/dbus.go",
+    "paket": "./internal/capture",
+    "alt": "return dbus.ConnectSessionBus(dbus.WithContext(ctx))",
+    "neu": "return dbus.ConnectSessionBus()",
+    "timeout": "90s"
+  },
+  {
+    "name": "AS20 alle Monitore nicht geprüft",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn e.OhneAlle()",
+    "neu": "\t\treturn \"\""
+  },
+  {
+    "name": "AS21 Fensterwahl nicht geprüft",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn e.OhneFenster()",
+    "neu": "\t\treturn \"\""
+  },
+  {
+    "name": "AS22 Scroll nicht geprüft",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn e.OhneScroll()",
+    "neu": "\t\treturn \"\""
+  },
+  {
+    "name": "AS23 unsicheres Ergebnis übernommen",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif e.Unsicher {\n\t\treturn false",
+    "neu": "\tif false {\n\t\treturn false"
+  },
+  {
+    "name": "AS24 erzwungen nicht gebaut übernommen",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "errors.Is(err, capture.ErrSchichtNichtGebaut) && !e.Erzwungen",
+    "neu": "errors.Is(err, capture.ErrSchichtNichtGebaut)"
+  },
+  {
+    "name": "AS25 Benachrichtigung trotz --json",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if an.melde != nil && !t.JSON && t.Ausgabe == \"\" {",
+    "neu": "if an.melde != nil && t.Ausgabe == \"\" {"
+  },
+  {
+    "name": "AS26 fehlende Schicht läuft weiter",
+    "datei": "cmd/schnapp/schicht.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tan.meldeSchicht(t, fehler, err.Error())\n\t\treturn e, exitFehler, false\n",
+    "neu": "\t\tan.meldeSchicht(t, fehler, err.Error())\n"
+  },
+  {
+    "name": "AS27 Editor wartet auf die Erkennung",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tgo func() { defer close(erkannt); an.schichtFuerEditor(ctx, t, fehler) }()",
+    "neu": "\t\tfunc() { defer close(erkannt); an.schichtFuerEditor(ctx, t, fehler) }()",
+    "timeout": "90s"
+  },
+  {
+    "name": "AS28 Quelle ohne Erkennung",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tq, err := an.quelle(erkannt)",
+    "neu": "\t_ = erkannt\n\tq, err := an.quelle(capture.Erkannt{})"
+  },
+  {
+    "name": "AS30 MCP übergeht die Erkennung",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\terkannt, grund := an.erkenneSchicht(ctx, e, a)\n\tif grund != \"\" {",
+    "neu": "\terkannt, grund := an.erkenneSchicht(ctx, e, a)\n\tif false && grund != \"\" {"
+  },
+  {
+    "name": "AS31 MCP prüft alle Monitore nicht",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase a.alle && !erkannt.Kann.Alle:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "AS32 MCP wählt fest auto",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.erkenne(ctx, capture.Schicht(e.Schicht))",
+    "neu": "an.erkenne(ctx, capture.SchichtAuto)"
+  },
+  {
+    "name": "AS33 MCP-Quelle ohne Erkennung",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tq, err := an.quelle(erkannt)",
+    "neu": "\tq, err := an.quelle(capture.Erkannt{})"
+  },
+  {
+    "name": "AS40 Editor ignoriert die Schicht",
+    "datei": "internal/ui/aufnahmeschicht.go",
+    "paket": "./internal/ui",
+    "alt": "\treturn schicht.e.OhneScroll()",
+    "neu": "\treturn \"\""
+  },
+  {
+    "name": "AS41 unbekannte Schicht graut aus",
+    "datei": "internal/ui/aufnahmeschicht.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !schicht.bekannt {\n\t\treturn \"\"",
+    "neu": "\tif false {\n\t\treturn \"\""
+  },
+  {
+    "name": "AS42 Kürzel auf grauem Eintrag still",
+    "datei": "internal/ui/menue.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\t\te.melde(g, false)\n",
+    "neu": "\t\t\t\t_ = g\n"
+  },
+  {
+    "name": "AS43 Tafel nach dem eben gewählten Wert",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "case string(s) == t.geladen.Schicht:",
+    "neu": "case string(s) == t.wert.Schicht:"
+  },
+  {
+    "name": "AS44 Tafel bietet nicht gebaute Schichten an",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tcase capture.Gebaut(s):",
+    "neu": "\t\t\tcase true:"
+  },
+  {
+    "name": "AS50 Einstellung nimmt jeden Wert",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "if _, ok := capture.GueltigeSchicht(wert); ok {",
+    "neu": "if _, ok := capture.GueltigeSchicht(wert); ok || true {"
+  }
+]

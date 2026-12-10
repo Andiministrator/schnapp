@@ -798,6 +798,10 @@ msgstr ""
 msgid "Not available: the capture backend %q cannot pick a window."
 msgstr ""
 
+#: internal/capture/schicht.go
+msgid "Not available: the capture backend %q cannot capture all screens as one image."
+msgstr ""
+
 #: internal/i18n/formate_test.go
 msgctxt "status bar"
 msgid "%d × %d · %d%%"
@@ -1116,6 +1120,14 @@ msgstr ""
 
 #: internal/settings/werkzeugstile.go
 msgid "Key %q is set twice in section [%s]; the second one is ignored."
+msgstr ""
+
+#: internal/ui/aufnahmeschicht.go
+msgid "wlroots protocols"
+msgstr ""
+
+#: internal/ui/aufnahmeschicht.go
+msgid "Desktop portal"
 msgstr ""
 
 #: internal/ui/bereich.go
@@ -2392,11 +2404,7 @@ msgid "Automatic"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "wlroots protocols (not supported yet)"
-msgstr ""
-
-#: internal/ui/einstellungen_logik.go
-msgid "Desktop portal (not supported yet)"
+msgid "%s (not supported yet)"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

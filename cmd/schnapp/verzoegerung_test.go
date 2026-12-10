@@ -73,7 +73,10 @@ func TestAufnahmeWartetVorDerQuelle(t *testing.T) {
 	l := neuerLauf(t)
 	var folge []string
 	q := l.an.quelle
-	l.an.quelle = func() (capture.Quelle, error) { folge = append(folge, "quelle"); return q() }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		folge = append(folge, "quelle")
+		return q(capture.Erkannt{})
+	}
 	l.an.warte = func(sek int, _ io.Writer) bool { folge = append(folge, "warte "+string(rune('0'+sek))); return false }
 	l.fuehre(Auftrag{Modus: ModusFenster, Verzoegerung: 3})
 	if strings.Join(folge, ",") != "warte 3,quelle" {
@@ -147,7 +150,7 @@ func TestAufnahmeNachAbbruchImCountdown(t *testing.T) {
 	l := neuerLauf(t)
 	quelle := false
 	q := l.an.quelle
-	l.an.quelle = func() (capture.Quelle, error) { quelle = true; return q() }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { quelle = true; return q(capture.Erkannt{}) }
 	l.an.warte = func(int, io.Writer) bool { return true }
 	code, aus, _ := l.fuehre(Auftrag{Modus: ModusFenster, Verzoegerung: 3})
 	if code != exitAbgebrochen || quelle || aus != "" {

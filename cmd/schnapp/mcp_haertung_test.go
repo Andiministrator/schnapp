@@ -366,7 +366,7 @@ func TestMcpAbbruchVerwirftFertigeAufnahme(t *testing.T) {
 			})
 			if wann == "aufnahme" {
 				quelle := l.an.quelle
-				l.an.quelle = func() (capture.Quelle, error) { abbrechen(); return quelle() }
+				l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { abbrechen(); return quelle(capture.Erkannt{}) }
 			} else {
 				melde := l.an.melde
 				l.an.melde = func(c context.Context, ti, te string) (uint32, error) { abbrechen(); return melde(c, ti, te) }

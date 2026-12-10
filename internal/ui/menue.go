@@ -407,9 +407,13 @@ func (e *editor) wirkung(a aktion) func(gtx layout.Context) {
 		return func(layout.Context) { e.neueAufnahme(neueAufnahmeArgumente(sek)) }
 	case aktNeueLangeSeite:
 		return func(layout.Context) {
-			if langeSeiteGrau() == "" { // auch über Strg+Umschalt+N (ADR-0073 Nachtrag 12)
-				e.neueAufnahme(neueLangeSeiteArgumente())
+			// auch über Strg+Umschalt+N (ADR-0073 Nachtrag 12); grau sagt das Kürzel den Grund in der Fußzeile
+			// (ADR-0078 Nachtrag 1 Punkt 6)
+			if g := langeSeiteGrau(); g != "" {
+				e.melde(g, false)
+				return
 			}
+			e.neueAufnahme(neueLangeSeiteArgumente())
 		}
 	case aktMauszeiger:
 		return func(layout.Context) { e.schalteMauszeiger() }

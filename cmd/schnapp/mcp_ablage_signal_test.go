@@ -219,12 +219,14 @@ func TestMcpFehlertexteEnglisch(t *testing.T) {
 	}
 	i18n.Setze(k)
 	t.Cleanup(func() { i18n.Setze(nil) })
-	l.an.quelle = func() (capture.Quelle, error) { return nil, errors.New("capture: Verbindung zum Kompositor verloren") }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		return nil, errors.New("capture: Verbindung zum Kompositor verloren")
+	}
 	e := l.rufe(t, "capture_screen", `{}`)
 	if !e.Fehler || strings.Contains(text(e), "Verbindung") || !strings.Contains(text(e), "unexpected error") {
 		t.Errorf("Aufnahmefehler: %q", text(e))
 	}
-	l.an.quelle = func() (capture.Quelle, error) { return l.q, nil }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return l.q, nil }
 	kaputt := filepath.Join(l.orte.Ablage, "2026-11", "kaputt.png")
 	if err := os.MkdirAll(filepath.Dir(kaputt), 0o700); err != nil {
 		t.Fatal(err)

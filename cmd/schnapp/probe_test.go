@@ -6,6 +6,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"testing"
 
@@ -21,9 +22,12 @@ func echteAusfuehrungOhneAufnahme(t *testing.T) (an anschluesse, quelleGerufen, 
 	t.Helper()
 	an = echteAnschluesse()
 	quelleGerufen, editorGerufen = new(int), new(int)
-	an.quelle = func() (capture.Quelle, error) { *quelleGerufen++; return nil, errors.New("Attrappe") }
+	an.quelle = func(capture.Erkannt) (capture.Quelle, error) { *quelleGerufen++; return nil, errors.New("Attrappe") }
 	// Die Erkennung fragte sonst den Bus und den Compositor der Umgebung (ADR-0078); sie zählt zur Aufnahmeschicht.
-	an.erkenne = func(capture.Schicht) (capture.Erkannt, error) { *quelleGerufen++; return kwinMitEbenen, nil }
+	an.erkenne = func(context.Context, capture.Schicht) (capture.Erkannt, error) {
+		*quelleGerufen++
+		return kwinMitEbenen, nil
+	}
 	an.melde = nil
 	an.editor = func(string, bool, document.Kante) error { *editorGerufen++; return nil }
 	an.bearbeiten = func(abgelegt) error { *editorGerufen++; return nil }

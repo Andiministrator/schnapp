@@ -69,7 +69,10 @@ func neuerMcpLauf(t *testing.T) *mcpLauf {
 			e.Agenten = l.agenten
 			return e, nil
 		},
-		quelle: func() (capture.Quelle, error) { l.schritte = append(l.schritte, "aufnahme"); return l.q, nil },
+		quelle: func(capture.Erkannt) (capture.Quelle, error) {
+			l.schritte = append(l.schritte, "aufnahme")
+			return l.q, nil
+		},
 		monitore: func() ([]ui.Monitor, error) {
 			return []ui.Monitor{{Name: "DP-1", Breite: 40, Hoehe: 30, Skala: 1}, {Name: "HDMI-A-1", Breite: 20, Hoehe: 10, Skala: 1}}, nil
 		},
@@ -322,7 +325,7 @@ func TestMcpVorigerHinweisKommtWieder(t *testing.T) {
 		},
 		"Aufnahme scheitert": {
 			vorher: func(l *mcpLauf) {
-				l.an.quelle = func() (capture.Quelle, error) { return nil, errors.New("kein KWin") }
+				l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return nil, errors.New("kein KWin") }
 			},
 			want: "schliesse:1;warte-hinweis;hinweis:monitor DP-1",
 		},
@@ -727,7 +730,7 @@ func TestMcpVorigerHinweisWeitereWege(t *testing.T) {
 	l = vorbereiten()
 	ctx, abbrechen := context.WithCancel(context.Background())
 	quelle := l.an.quelle
-	l.an.quelle = func() (capture.Quelle, error) { abbrechen(); return quelle() }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { abbrechen(); return quelle(capture.Erkannt{}) }
 	if e := l.rufeMit(t, ctx, "capture_screen", `{"all":true}`, mcp.Kunde{}); !e.Fehler {
 		t.Error("Abbruch nach der Aufnahme: kein Fehler")
 	}
@@ -738,7 +741,7 @@ func TestMcpVorigerHinweisWeitereWege(t *testing.T) {
 		l.schritte = append(l.schritte, "schliesse-scheitert")
 		return errors.New("kein Dienst")
 	}
-	l.an.quelle = func() (capture.Quelle, error) { return nil, errors.New("kein KWin") }
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return nil, errors.New("kein KWin") }
 	l.rufe(t, "capture_screen", `{"all":true}`)
 	pruefe("Schließen und Aufnahme scheitern", l, "schliesse-scheitert", 1)
 }

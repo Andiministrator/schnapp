@@ -135,7 +135,7 @@ func TestNeuKWinVerbindungsfehlerPraefix(t *testing.T) {
 	alt := verbindeTransport
 	defer func() { verbindeTransport = alt }()
 	ursache := errors.New("kein Bus")
-	verbindeTransport = func() (transport, error) { return nil, ursache }
+	verbindeTransport = func(context.Context) (transport, error) { return nil, ursache }
 	k, err := NeuKWin()
 	if k != nil {
 		t.Errorf("KWin trotz Fehler: %v", k)

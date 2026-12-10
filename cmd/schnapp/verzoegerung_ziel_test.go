@@ -32,7 +32,10 @@ type zielLauf struct {
 func neuerZielLauf(t *testing.T) *zielLauf {
 	z := &zielLauf{lauf: neuerLauf(t)}
 	q := z.an.quelle
-	z.an.quelle = func() (capture.Quelle, error) { z.folge = append(z.folge, "quelle"); return q() }
+	z.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		z.folge = append(z.folge, "quelle")
+		return q(capture.Erkannt{})
+	}
 	z.an.warte = func(int, io.Writer) bool { z.folge = append(z.folge, "hinweis"); return false }
 	z.an.warteZiel = func(sek int, ziel sichtbar.Ziel, _ io.Writer) (bool, func()) {
 		z.folge = append(z.folge, "countdown")

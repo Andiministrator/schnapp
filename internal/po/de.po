@@ -3588,11 +3588,17 @@ msgctxt "capture backend"
 msgid "Automatic"
 msgstr "Automatisch"
 
-msgid "wlroots protocols (not supported yet)"
-msgstr "wlroots-Protokolle (noch nicht unterstützt)"
+msgid "%s (not supported yet)"
+msgstr "%s (noch nicht unterstützt)"
 
-msgid "Desktop portal (not supported yet)"
-msgstr "Desktop-Portal (noch nicht unterstützt)"
+msgid "wlroots protocols"
+msgstr "wlroots-Protokolle"
+
+msgid "Desktop portal"
+msgstr "Desktop-Portal"
+
+msgid "Not available: the capture backend %q cannot capture all screens as one image."
+msgstr "Nicht verfügbar: Die Aufnahmeschicht %q kann nicht alle Monitore als ein Bild aufnehmen."
 
 msgid "Capture backend"
 msgstr "Aufnahmeschicht"
