@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/Andiministrator/schnapp/internal/capture"
+	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/notify"
+	"github.com/Andiministrator/schnapp/internal/settings"
+)
+
+// kopienQuelle ist eine Quelle, die wie capture.Portal Kopien im Bilderordner hinterlässt.
+type kopienQuelle struct {
+	*quelleAttrappe
+	ks []capture.Kopie
+}
+
+func (q *kopienQuelle) Kopien() []capture.Kopie { return q.ks }
+
+var testKopien = []capture.Kopie{{Pfad: "/bilder/Screenshot_1.png", Inode: 7}, {Pfad: "/bilder/Screenshot_2.png", Inode: 8}}
+
+// anbieterAttrappe zeichnet auf, was mit den Kopien geschah.
+type anbieterAttrappe struct {
+	geloescht  []string
+	ablagen    []string
+	uebergeben []kopieUebergabe
+	loeschErr  error
+	helferErr  error
+	ablageErr  error
+}
+
+func (a *anbieterAttrappe) anbieter() kopieAnbieter {
+	return kopieAnbieter{
+		ablage: func() (string, error) { return "/bilder/schnapp", a.ablageErr },
+		loesche: func(k capture.Kopie, ablage string) error {
+			a.ablagen = append(a.ablagen, ablage)
+			if a.loeschErr != nil {
+				return a.loeschErr
+			}
+			a.geloescht = append(a.geloescht, k.Pfad)
+			return nil
+		},
+		starteHelfer: func(u kopieUebergabe) error { a.uebergeben = append(a.uebergeben, u); return a.helferErr },
+	}
+}
+
+// ADR-0079 Nachtrag 1 Punkte 2 bis 4: ask startet den Helfer mit Kopien und Ablage, delete löscht, keep tut nichts;
+// scheitert etwas, steht der Pfad auf stderr und die Kopie bleibt.
+func TestKopieAnbieten(t *testing.T) {
+	i18n.Setze(nil)
+	faelle := []struct {
+		name      string
+		wahl      settings.Kopiewahl
+		einstell  func(a *anbieterAttrappe)
+		aus       kopieAusgang
+		helfer    int
+		geloescht int
+		pfade     bool // Pfade auf stderr
+	}{
+		{"ask", settings.KopieFragen, nil, kopieGefragt, 1, 0, false},
+		{"leer gilt als ask", "", nil, kopieGefragt, 1, 0, false},
+		{"ask ohne Dienst", settings.KopieFragen, func(a *anbieterAttrappe) { a.helferErr = errors.New("kein Dienst") }, kopieNichtGefragt, 1, 0, true},
+		{"ask ohne Ablage", settings.KopieFragen, func(a *anbieterAttrappe) { a.ablageErr = errors.New("kein HOME") }, kopieNichtGefragt, 0, 0, true},
+		{"delete", settings.KopieLoeschen, nil, kopieGeloescht, 0, 2, false},
+		{"delete scheitert", settings.KopieLoeschen, func(a *anbieterAttrappe) { a.loeschErr = capture.ErrKopieGeaendert }, kopieNichtGeloescht, 0, 0, true},
+		{"delete ohne Ablage", settings.KopieLoeschen, func(a *anbieterAttrappe) { a.ablageErr = errors.New("kein HOME") }, kopieNichtGeloescht, 0, 0, true},
+		{"keep", settings.KopieBehalten, nil, kopieBehalten, 0, 0, false},
+	}
+	for _, f := range faelle {
+		t.Run(f.name, func(t *testing.T) {
+			a := &anbieterAttrappe{}
+			if f.einstell != nil {
+				f.einstell(a)
+			}
+			var fehler bytes.Buffer
+			if aus := a.anbieter().biete(testKopien, f.wahl, &fehler); aus != f.aus {
+				t.Errorf("Ausgang %d, erwartet %d", aus, f.aus)
+			}
+			if len(a.uebergeben) != f.helfer || len(a.geloescht) != f.geloescht {
+				t.Errorf("Helfer %d-mal, gelöscht %v", len(a.uebergeben), a.geloescht)
+			}
+			if f.helfer > 0 && (a.uebergeben[0].Ablage != "/bilder/schnapp" || len(a.uebergeben[0].Kopien) != 2) {
+				t.Errorf("Übergabe %+v", a.uebergeben[0])
+			}
+			for _, ab := range a.ablagen {
+				if ab != "/bilder/schnapp" {
+					t.Errorf("gelöscht mit Ablage %q", ab)
+				}
+			}
+			if hat := strings.Contains(fehler.String(), "/bilder/Screenshot_2.png"); hat != f.pfade {
+				t.Errorf("stderr %q, Pfade erwartet: %v", fehler.String(), f.pfade)
+			}
+		})
+	}
+	a := &anbieterAttrappe{}
+	if aus := a.anbieter().biete(nil, settings.KopieLoeschen, io.Discard); aus != kopieKeine || len(a.ablagen)+len(a.uebergeben) != 0 {
+		t.Errorf("ohne Kopien: %d", aus)
+	}
+}
+
+// Nachtrag 1 Punkt 6: Der Satz für den Agenten nennt die Kopie, nie ihren Pfad.
+func TestKopieAgentText(t *testing.T) {
+	if kopieKeine.agentText() != "" {
+		t.Error("ohne Kopie ein Text")
+	}
+	for a, teil := range map[kopieAusgang]string{kopieGefragt: "asked", kopieGeloescht: "deleted", kopieBehalten: "kept",
+		kopieNichtGefragt: "still there", kopieNichtGeloescht: "still there"} {
+		if s := a.agentText(); !strings.Contains(s, teil) || !strings.Contains(s, "own copy") || strings.Contains(s, "/") {
+			t.Errorf("%d: %q", a, s)
+		}
+	}
+}
+
+// Nach jeder Aufnahme über eine Quelle mit Kopien verfährt Schnapp mit ihnen, auch nach Abbruch und Fehler, und vor dem
+// Editor; die Einstellung kommt aus dem Auftrag.
+func TestAufnahmeBietetKopieAn(t *testing.T) {
+	for _, f := range []struct {
+		name string
+		mach func(l *lauf, q *kopienQuelle)
+		code int
+	}{
+		{"Erfolg", func(*lauf, *kopienQuelle) {}, exitOK},
+		{"Fehler", func(_ *lauf, q *kopienQuelle) { q.alleErr = errors.New("kaputt") }, exitFehler},
+		{"Abbruch", func(_ *lauf, q *kopienQuelle) { q.alleErr = fmt.Errorf("x: %w", capture.ErrAbgebrochen) }, exitAbgebrochen},
+	} {
+		t.Run(f.name, func(t *testing.T) {
+			l := neuerLauf(t)
+			q := &kopienQuelle{quelleAttrappe: l.q, ks: testKopien}
+			f.mach(l, q)
+			l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+			var folge []string
+			l.an.kopie = func(ks []capture.Kopie, wahl settings.Kopiewahl, _ io.Writer) kopieAusgang {
+				folge = append(folge, fmt.Sprintf("kopie %d %s geschlossen=%v", len(ks), wahl, q.geschlossen))
+				return kopieGefragt
+			}
+			l.an.bearbeiten = func(abgelegt) error { folge = append(folge, "editor"); return nil }
+			code, _, fehler := l.fuehre(Auftrag{Modus: ModusBildschirm, Ziel: Bildschirmziel{Wahl: settings.WahlAlle},
+				Editor: true, PortalKopie: settings.KopieLoeschen})
+			if code != f.code {
+				t.Fatalf("Exit %d, stderr %q", code, fehler)
+			}
+			if len(folge) == 0 || folge[0] != "kopie 2 delete geschlossen=true" {
+				t.Errorf("Folge %v, erwartet zuerst die Kopie nach dem Schließen der Quelle", folge)
+			}
+			if f.code == exitOK && (len(folge) != 2 || folge[1] != "editor") {
+				t.Errorf("Folge %v, erwartet danach den Editor", folge)
+			}
+		})
+	}
+	// Eine Quelle ohne Kopien (KWin): kein Aufruf.
+	l := neuerLauf(t)
+	l.an.kopie = func([]capture.Kopie, settings.Kopiewahl, io.Writer) kopieAusgang {
+		t.Error("Kopie ohne Portal")
+		return 0
+	}
+	if code, _, _ := l.fuehre(Auftrag{Modus: ModusBildschirm, Ziel: Bildschirmziel{Wahl: settings.WahlAlle}}); code != exitOK {
+		t.Errorf("Exit %d", code)
+	}
+}
+
+// plane übernimmt [capture] portal-copy in den Auftrag.
+func TestPlanePortalKopie(t *testing.T) {
+	e := settings.Voreinstellungen()
+	e.PortalKopie = settings.KopieBehalten
+	if a := plane(Aufruf{Modus: ModusBereich}, e); a.PortalKopie != settings.KopieBehalten {
+		t.Errorf("PortalKopie %q", a.PortalKopie)
+	}
+}
+
+// Nachtrag 1 Punkt 6 (F-1668): Das Ergebnis an den Agenten nennt die Kopie, auch wenn die Aufnahme scheitert; die
+// Ablage ist die des Servers.
+func TestMcpNenntKopie(t *testing.T) {
+	for _, f := range []struct {
+		name   string
+		wahl   settings.Kopiewahl
+		alle   error
+		fehler bool
+		teil   string
+	}{
+		{"ask", settings.KopieFragen, nil, false, "the user was asked"},
+		{"delete", settings.KopieLoeschen, nil, false, "it was deleted"},
+		{"Fehler nach der Aufnahme", settings.KopieFragen, errors.New("Lage passt nicht"), true, "the user was asked"},
+	} {
+		t.Run(f.name, func(t *testing.T) {
+			l := neuerMcpLauf(t)
+			q := &kopienQuelle{quelleAttrappe: l.q, ks: testKopien[:1]}
+			q.alleErr = f.alle
+			l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return q, nil }
+			lade := l.an.lade
+			l.an.lade = func() (settings.Einstellungen, []string) {
+				e, w := lade()
+				e.PortalKopie = f.wahl
+				return e, w
+			}
+			a := &anbieterAttrappe{}
+			l.an.kopie = a.anbieter()
+			r := l.rufe(t, "capture_screen", `{"all":true}`)
+			if r.Fehler != f.fehler || !strings.Contains(text(r), f.teil) || strings.Contains(text(r), "Screenshot_1") {
+				t.Errorf("Ergebnis %v %q, erwartet %q ohne Pfad", r.Fehler, text(r), f.teil)
+			}
+			soll := l.orte.Ablage
+			for _, u := range a.uebergeben {
+				if u.Ablage != soll {
+					t.Errorf("Ablage %q, erwartet die des Servers %q", u.Ablage, soll)
+				}
+			}
+			for _, ab := range a.ablagen {
+				if ab != soll {
+					t.Errorf("gelöscht mit Ablage %q, erwartet %q", ab, soll)
+				}
+			}
+		})
+	}
+	// Ohne Kopien kein Zusatz.
+	l := neuerMcpLauf(t)
+	a := &anbieterAttrappe{}
+	l.an.kopie = a.anbieter()
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); strings.Contains(text(r), "own copy") || len(a.uebergeben) != 0 {
+		t.Errorf("ohne Portal: %q", text(r))
+	}
+}
+
+// helferAttrappe ersetzt den Benachrichtigungsdienst des Helfers.
+type helferAttrappe struct {
+	klicks    chan notify.Aktion
+	fragen    []string
+	gezeigt   []string
+	geloescht []string
+	ablagen   []string
+	loeschErr error
+	frageErr  error
+	aboErr    error
+	reihe     []string
+}
+
+func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
+	return kopieHelfer{
+		aktionen: func(context.Context, time.Duration) (<-chan notify.Aktion, error) {
+			h.reihe = append(h.reihe, "abo")
+			return h.klicks, h.aboErr
+		},
+		frage: func(_ context.Context, titel, text string, aktionen ...string) (uint32, error) {
+			h.reihe = append(h.reihe, "frage")
+			h.fragen = append(h.fragen, titel+"|"+text+"|"+strings.Join(aktionen, ","))
+			return 42, h.frageErr
+		},
+		zeige: func(_ context.Context, titel, text string) (uint32, error) {
+			h.gezeigt = append(h.gezeigt, titel+"|"+text)
+			return 1, nil
+		},
+		loesche: func(k capture.Kopie, ablage string) error {
+			h.ablagen = append(h.ablagen, ablage)
+			if h.loeschErr != nil {
+				return h.loeschErr
+			}
+			h.geloescht = append(h.geloescht, k.Pfad)
+			return nil
+		},
+		frist: frist,
+	}
+}
+
+// meldungPuffer ist die Meldung an den Aufrufer (Deskriptor 3); zählt das Schließen.
+type meldungPuffer struct {
+	bytes.Buffer
+	zu int
+}
+
+func (m *meldungPuffer) Close() error { m.zu++; return nil }
+
+func uebergabe(t *testing.T, u kopieUebergabe) io.Reader {
+	t.Helper()
+	b, err := json.Marshal(u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return bytes.NewReader(b)
+}
+
+// Nachtrag 1 Punkt 3: Der Helfer abonniert vor der Benachrichtigung, meldet „ok“, löscht nur nach „Delete copy“ an
+// seiner eigenen Benachrichtigung, und endet bei „Keep“ und nach der Frist, ohne zu löschen.
+func TestKopieHelfer(t *testing.T) {
+	i18n.Setze(nil)
+	u := kopieUebergabe{Ablage: "/bilder/schnapp", Kopien: testKopien}
+	t.Run("löschen", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 4)}
+		h.klicks <- notify.Aktion{ID: 41, Schluessel: aktionKopieLoeschen} // fremde Benachrichtigung
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: "default"}           // Klick auf den Text
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK {
+			t.Fatalf("Exit %d", code)
+		}
+		if strings.TrimSpace(m.String()) != kopieMeldungOK || m.zu != 1 {
+			t.Errorf("Meldung %q, %d-mal geschlossen", m.String(), m.zu)
+		}
+		if strings.Join(h.reihe, ",") != "abo,frage" {
+			t.Errorf("Reihenfolge %v, erwartet erst das Abonnement", h.reihe)
+		}
+		if len(h.geloescht) != 2 || h.ablagen[0] != "/bilder/schnapp" {
+			t.Errorf("gelöscht %v mit %v", h.geloescht, h.ablagen)
+		}
+		if f := h.fragen[0]; !strings.Contains(f, "Screenshot_1.png, Screenshot_2.png") || strings.Contains(f, "/bilder") ||
+			!strings.HasSuffix(f, "|delete,Delete copy,keep,Keep") || !strings.Contains(f, "2 copies") {
+			t.Errorf("Frage %q", f)
+		}
+	})
+	t.Run("fremde Kennung", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 2)}
+		h.klicks <- notify.Aktion{ID: 41, Schluessel: aktionKopieLoeschen} // Knopf einer anderen Benachrichtigung
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieBehalten}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 {
+			t.Errorf("Exit %d, gelöscht %v", code, h.ablagen)
+		}
+	})
+	t.Run("behalten", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1)}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieBehalten}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 {
+			t.Errorf("Exit %d, gelöscht %v", code, h.ablagen)
+		}
+	})
+	t.Run("Frist", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion)}
+		var m meldungPuffer
+		start := time.Now()
+		if code := h.helfer(20*time.Millisecond).lauf(uebergabe(t, u), &m); code != exitOK || len(h.ablagen) != 0 {
+			t.Errorf("Exit %d, gelöscht %v", code, h.ablagen)
+		}
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("Dauer %v", d)
+		}
+	})
+	t.Run("Löschen scheitert", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitFehler {
+			t.Errorf("Exit %d", code)
+		}
+		if len(h.gezeigt) != 1 || !strings.Contains(h.gezeigt[0], "Screenshot_1.png") {
+			t.Errorf("Meldung %v", h.gezeigt)
+		}
+	})
+	for name, f := range map[string]struct {
+		h     *helferAttrappe
+		ein   string
+		meldg string
+	}{
+		"kein JSON":       {&helferAttrappe{}, "quatsch", "keine Kopien"},
+		"keine Kopien":    {&helferAttrappe{}, `{"library":"/a","copies":[]}`, "keine Kopien"},
+		"relative Ablage": {&helferAttrappe{}, `{"library":"a","copies":[{"path":"/b"}]}`, "keine Ablage"},
+		"Abo scheitert":   {&helferAttrappe{aboErr: errors.New("kein Bus")}, `{"library":"/a","copies":[{"path":"/b"}]}`, "kein Bus"},
+		"Frage scheitert": {&helferAttrappe{frageErr: errors.New("kein Dienst")}, `{"library":"/a","copies":[{"path":"/b"}]}`, "kein Dienst"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			var m meldungPuffer
+			if code := f.h.helfer(time.Minute).lauf(strings.NewReader(f.ein), &m); code != exitFehler {
+				t.Errorf("Exit %d", code)
+			}
+			if !strings.HasPrefix(m.String(), kopieMeldungFehler) || !strings.Contains(m.String(), f.meldg) || m.zu != 1 {
+				t.Errorf("Meldung %q", m.String())
+			}
+			if len(f.h.ablagen) != 0 {
+				t.Error("gelöscht")
+			}
+		})
+	}
+}

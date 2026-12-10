@@ -504,6 +504,9 @@ func TestArchivSicherheitsSchluessel(t *testing.T) {
 		"capture.scroll-input": true,
 		// Aufnahmeschicht: wählt nur den Weg zum Bild, keine Freigabe; ein fehlender Weg ist ein Fehler (ADR-0078 Punkt 3).
 		"capture.backend": true,
+		// Kopie des Portals: delete löscht nur die Datei, die das Portal eben für Schnapp angelegt hat, nie anderes
+		// (ADR-0079 Nachtrag 1 Punkt 4); keine Freigabe nach außen.
+		"capture.portal-copy": true,
 		// Vorgaben für Autor und Copyright neuer Aufnahmen: sichtbar in „Properties…“, in einen Export nur mit
 		// „Include metadata“ (ADR-0077 Punkt 3), keine Freigabe.
 		"general.author": true, "general.copyright": true}

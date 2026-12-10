@@ -722,3 +722,22 @@ func TestTafelRollweise(t *testing.T) {
 		t.Errorf("gewählt %d, Wert %q", tf.gewaehlt(z), tf.wert.Rollen)
 	}
 }
+
+// ADR-0079 Nachtrag 1 Punkt 2: Die Zeile „Copy of the portal“ im Reiter Capture wählt [capture] portal-copy.
+func TestTafelPortalKopie(t *testing.T) {
+	eigeneEinstellungen(t, "")
+	tf := offeneTafel(t, "")
+	z := tafelZeileVon(t, "capture", "portal-copy")
+	if tafelZeilen[z].reiter != reiterAufnahme || len(tf.optionen(z)) != 3 || tf.gewaehlt(z) != 0 {
+		t.Fatalf("Reiter %v, Optionen %v, gewählt %d", tafelZeilen[z].reiter, tf.optionen(z), tf.gewaehlt(z))
+	}
+	for i, soll := range []settings.Kopiewahl{settings.KopieFragen, settings.KopieLoeschen, settings.KopieBehalten} {
+		tf.waehle(z, i)
+		if tf.wert.PortalKopie != soll || tf.gewaehlt(z) != i {
+			t.Errorf("Option %d: gewählt %d, Wert %q", i, tf.gewaehlt(z), tf.wert.PortalKopie)
+		}
+	}
+	if zeileTitel(z) == "" || zeileErklaerung(z) == "" {
+		t.Error("Zeile ohne Namen oder Erklärung")
+	}
+}

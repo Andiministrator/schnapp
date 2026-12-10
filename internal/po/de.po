@@ -3635,3 +3635,50 @@ msgstr "Das Desktop-Portal hat nicht rechtzeitig geantwortet. Es wurde nichts au
 
 msgid "Repeating an area needs Schnapp's own area selection, which this desktop does not offer."
 msgstr "Einen Bereich wiederholen geht nur mit Schnapps eigener Bereichswahl, und die bietet dieser Desktop nicht."
+
+msgctxt "portal copy"
+msgid "Ask"
+msgstr "Fragen"
+
+msgctxt "portal copy"
+msgid "Delete"
+msgstr "Löschen"
+
+msgctxt "portal copy"
+msgid "Keep"
+msgstr "Behalten"
+
+msgid "Copy of the portal"
+msgstr "Kopie des Portals"
+
+msgid "The desktop portal saves its own copy of each screenshot in your Pictures folder, without your redactions. Ask shows a notification with Delete copy and Keep."
+msgstr "Das Desktop-Portal legt von jeder Aufnahme eine eigene Kopie in deinen Bilderordner, ohne deine Schwärzungen. „Fragen“ zeigt eine Benachrichtigung mit „Kopie löschen“ und „Behalten“."
+
+msgid "Copy in your Pictures folder"
+msgstr "Kopie im Bilderordner"
+
+msgid "The desktop saved %d copy of the screenshot in your Pictures folder: %s."
+msgid_plural "The desktop saved %d copies of the screenshot in your Pictures folder: %s."
+msgstr[0] "Der Desktop hat %d Kopie der Aufnahme in den Bilderordner gelegt: %s."
+msgstr[1] "Der Desktop hat %d Kopien der Aufnahme in den Bilderordner gelegt: %s."
+
+msgid "It does not contain your annotations or redactions."
+msgstr "Ohne Beschriftungen und ohne Schwärzungen."
+
+msgid "Delete copy"
+msgstr "Kopie löschen"
+
+msgid "Keep"
+msgstr "Behalten"
+
+msgid "Copy not deleted"
+msgstr "Kopie nicht gelöscht"
+
+msgid "Schnapp did not delete %s because the file changed or lies in the library."
+msgstr "Schnapp hat %s nicht gelöscht, weil sich die Datei geändert hat oder in der Bibliothek liegt."
+
+msgid "The copy of the desktop portal was not deleted because it changed or lies in the library: %s"
+msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sie sich geändert hat oder in der Bibliothek liegt: %s"
+
+msgid "The desktop portal also saved a copy of the screenshot: %s"
+msgstr "Das Desktop-Portal hat außerdem eine Kopie der Aufnahme abgelegt: %s"

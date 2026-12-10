@@ -175,3 +175,29 @@ func TestPortalFarbeUndMauszeiger(t *testing.T) {
 
 var kwinFuerTest = capture.Erkannt{Schicht: capture.SchichtKWin,
 	Kann: capture.Faehigkeiten{Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true, Ebenen: true}}
+
+// F-1669: Jede Graufunktion fragt genau ihre Fähigkeit ab — nur sie da: nicht grau; alle anderen da, sie nicht: grau
+// mit dem Namen der Schicht.
+func TestFaehigkeitGrauJeFaehigkeit(t *testing.T) {
+	alle := capture.Faehigkeiten{Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true, Ebenen: true}
+	for _, f := range []struct {
+		name   string
+		grau   func() string
+		allein capture.Faehigkeiten
+		ohne   func(k *capture.Faehigkeiten)
+	}{
+		{"Farbe", farbeGrau, capture.Faehigkeiten{Farbe: true}, func(k *capture.Faehigkeiten) { k.Farbe = false }},
+		{"Mauszeiger", mauszeigerGrau, capture.Faehigkeiten{Mauszeiger: true}, func(k *capture.Faehigkeiten) { k.Mauszeiger = false }},
+	} {
+		mitSchicht(t, capture.Erkannt{Schicht: capture.SchichtWlroots, Kann: f.allein})
+		if g := f.grau(); g != "" {
+			t.Errorf("%s: nur diese Fähigkeit, trotzdem grau: %q", f.name, g)
+		}
+		k := alle
+		f.ohne(&k)
+		mitSchicht(t, capture.Erkannt{Schicht: capture.SchichtWlroots, Kann: k})
+		if g := f.grau(); !strings.Contains(g, `"wlroots"`) {
+			t.Errorf("%s: ohne diese Fähigkeit %q, erwartet grau mit Schichtname", f.name, g)
+		}
+	}
+}

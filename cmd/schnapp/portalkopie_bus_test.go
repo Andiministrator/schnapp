@@ -1,0 +1,184 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package main
+
+import (
+	"bufio"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/Andiministrator/schnapp/internal/capture"
+	"github.com/godbus/dbus/v5"
+)
+
+// eigenerKopieBus startet einen leeren Sitzungsbus nur für diesen Test (nie den der Sitzung) und richtet
+// DBUS_SESSION_BUS_ADDRESS darauf; der Helfer erbt ihn. Muster: internal/notify/abo_bus_test.go. Dieser Prozess
+// selbst nutzt dbus.SessionBus nicht, nur eigene Verbindungen.
+func eigenerKopieBus(t *testing.T) {
+	t.Helper()
+	prog, err := exec.LookPath("dbus-daemon")
+	if err != nil {
+		t.Skip("dbus-daemon fehlt")
+	}
+	ordner := t.TempDir()
+	konf := filepath.Join(ordner, "bus.conf")
+	if err := os.WriteFile(konf, []byte(`<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:abstract=schnapp-kopie-`+strconv.Itoa(os.Getpid())+"-"+strconv.FormatInt(time.Now().UnixNano(), 36)+`</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+`), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(prog, "--config-file="+konf, "--nofork", "--print-address=1")
+	aus, err := c.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = c.Process.Kill(); _ = c.Wait() })
+	adresse := make(chan string, 1)
+	go func() {
+		a, _ := bufio.NewReader(aus).ReadString('\n')
+		adresse <- strings.TrimSpace(a)
+	}()
+	select {
+	case a := <-adresse:
+		if a == "" {
+			t.Fatal("dbus-daemon nannte keine Adresse")
+		}
+		t.Setenv("DBUS_SESSION_BUS_ADDRESS", a)
+	case <-time.After(10 * time.Second):
+		t.Fatal("dbus-daemon nannte binnen 10 s keine Adresse")
+	}
+}
+
+// hinweisDienst ist eine Attrappe von org.freedesktop.Notifications: meldet jeden Notify-Aufruf.
+type hinweisDienst struct {
+	n     uint32
+	notiz chan []string // Titel, Text, Aktionen …
+}
+
+func (d *hinweisDienst) Notify(_ string, _ uint32, _, titel, text string, aktionen []string, _ map[string]dbus.Variant,
+	_ int32) (uint32, *dbus.Error) {
+	d.n++
+	d.notiz <- append([]string{titel, text, strconv.Itoa(int(d.n))}, aktionen...)
+	return d.n, nil
+}
+
+func (d *hinweisDienst) CloseNotification(uint32) *dbus.Error { return nil }
+
+// testKopieDatei legt eine Datei an und liefert ihre Kopie-Angaben wie die Portal-Quelle.
+func testKopieDatei(t *testing.T) capture.Kopie {
+	t.Helper()
+	p := filepath.Join(t.TempDir(), "Screenshot_20261210_100000.png")
+	if err := os.WriteFile(p, []byte("Bild"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	st, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sys := st.Sys().(*syscall.Stat_t)
+	return capture.Kopie{Pfad: p, Geraet: uint64(sys.Dev), Inode: uint64(sys.Ino), Groesse: st.Size(), Zeit: st.ModTime().UnixNano()}
+}
+
+// ADR-0079 Nachtrag 1 Punkt 3, ganzer Weg: Schnapp startet den Helfer als eigenen Prozess, er zeigt über den Bus eine
+// Benachrichtigung mit beiden Knöpfen und meldet „ok“; „Delete copy“ an seiner Benachrichtigung löscht die Datei,
+// „Keep“ lässt sie liegen. Ohne Benachrichtigungsdienst scheitert der Start binnen der Meldefrist.
+func TestKopieHelferAufEigenemBus(t *testing.T) {
+	eigenerKopieBus(t)
+	dienstVerb, err := dbus.ConnectSessionBus()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = dienstVerb.Close() })
+	d := &hinweisDienst{notiz: make(chan []string, 4)}
+	if err := dienstVerb.Export(d, "/org/freedesktop/Notifications", "org.freedesktop.Notifications"); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := dienstVerb.RequestName("org.freedesktop.Notifications", dbus.NameFlagDoNotQueue); err != nil ||
+		r != dbus.RequestNameReplyPrimaryOwner {
+		t.Fatalf("Name: %v %v", r, err)
+	}
+	ablage := t.TempDir()
+	klick := func(id, schluessel string) {
+		n, _ := strconv.Atoi(id)
+		if err := dienstVerb.Emit("/org/freedesktop/Notifications", "org.freedesktop.Notifications.ActionInvoked",
+			uint32(n), schluessel); err != nil {
+			t.Fatal(err)
+		}
+	}
+	warteNotiz := func() []string {
+		select {
+		case n := <-d.notiz:
+			return n
+		case <-time.After(10 * time.Second):
+			t.Fatal("keine Benachrichtigung")
+		}
+		return nil
+	}
+
+	for _, f := range []struct {
+		knopf  string
+		bleibt bool
+	}{{aktionKopieLoeschen, false}, {aktionKopieBehalten, true}} {
+		k := testKopieDatei(t)
+		if err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err != nil {
+			t.Fatalf("%s: Helfer: %v", f.knopf, err)
+		}
+		n := warteNotiz()
+		if !strings.Contains(n[1], filepath.Base(k.Pfad)) || strings.Join(n[3:], ",") != "delete,Delete copy,keep,Keep" {
+			t.Fatalf("Benachrichtigung %q", n)
+		}
+		klick(n[2], f.knopf)
+		if f.bleibt { // „Keep“: nichts geschieht; kurz warten, ob doch gelöscht wird
+			time.Sleep(500 * time.Millisecond)
+			if _, err := os.Lstat(k.Pfad); err != nil {
+				t.Errorf("%s: Datei weg: %v", f.knopf, err)
+			}
+			continue
+		}
+		ende := time.Now().Add(10 * time.Second)
+		for {
+			if _, err := os.Lstat(k.Pfad); err != nil {
+				break
+			}
+			if time.Now().After(ende) {
+				t.Fatalf("%s: Datei nach 10 s noch da", f.knopf)
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+
+	// Ohne Dienst: kein ok, der Start scheitert, die Datei bleibt.
+	if _, err := dienstVerb.ReleaseName("org.freedesktop.Notifications"); err != nil {
+		t.Fatal(err)
+	}
+	k := testKopieDatei(t)
+	start := time.Now()
+	if err := starteKopieHelfer(kopieUebergabe{Ablage: ablage, Kopien: []capture.Kopie{k}}); err == nil {
+		t.Error("ohne Benachrichtigungsdienst: kein Fehler")
+	}
+	if d := time.Since(start); d > kopieMeldeFrist+2*time.Second {
+		t.Errorf("Dauer %v", d)
+	}
+	if _, err := os.Lstat(k.Pfad); err != nil {
+		t.Errorf("Datei weg: %v", err)
+	}
+}

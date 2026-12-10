@@ -277,9 +277,15 @@ func TestEditorWartetNichtAufErkennung(t *testing.T) {
 	beendet := make(chan error, 1)
 	l.an.erkenne = func(ctx context.Context, _ capture.Schicht) (capture.Erkannt, error) {
 		close(gestartet)
-		<-ctx.Done() // hängt, bis der Editor zu ist
-		beendet <- ctx.Err()
-		return capture.Erkannt{}, ctx.Err()
+		// Wartet, bis der Editor zu ist. Höchstens 2 s: Wartet der Editor auf die Erkennung (Mutant AS27), endet der
+		// Test damit rot statt erst am Timeout (F-1669).
+		select {
+		case <-ctx.Done():
+			beendet <- ctx.Err()
+		case <-time.After(2 * time.Second):
+			beendet <- errors.New("Editor kam nicht, während die Erkennung lief")
+		}
+		return capture.Erkannt{}, errors.New("Erkennung beendet")
 	}
 	editorOffen := false
 	l.an.editor = func(string, bool, document.Kante) error {

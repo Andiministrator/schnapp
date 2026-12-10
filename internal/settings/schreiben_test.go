@@ -127,6 +127,7 @@ func TestWerteDeckenParse(t *testing.T) {
 	anders.Klang = false
 	anders.Rollen = RollenManuell
 	anders.Schicht = "portal"
+	anders.PortalKopie = KopieLoeschen
 	anders.Bibliothek.An, anders.Bibliothek.Tage = false, 7
 	anders.Leiste = false
 	anders.Werkzeugleiste.Namen = true

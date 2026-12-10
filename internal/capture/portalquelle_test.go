@@ -193,12 +193,12 @@ func TestPortalBildPruefung(t *testing.T) {
 		"https://example.org/x.png", "file://andererrechner" + gut, "file://" + link, "file://" + kaputt,
 		"file://" + ordner, "file://" + filepath.Join(ordner, "fehlt.png"), "",
 	} {
-		if _, err := ladePortalBild(uri); !errors.Is(err, ErrPortalBild) {
+		if _, _, err := ladePortalBild(uri, time.Time{}); !errors.Is(err, ErrPortalBild) {
 			t.Errorf("%q: %v", uri, err)
 		}
 	}
 	for _, uri := range []string{"file://" + gut, "file://localhost" + gut} {
-		if b, err := ladePortalBild(uri); err != nil || b.Rect != image.Rect(0, 0, 4, 3) {
+		if b, _, err := ladePortalBild(uri, time.Time{}); err != nil || b.Rect != image.Rect(0, 0, 4, 3) {
 			t.Errorf("%q: %v", uri, err)
 		}
 	}
@@ -260,7 +260,7 @@ func TestPortalBildFIFO(t *testing.T) {
 		t.Skip("mkfifo:", err)
 	}
 	fertig := make(chan error, 1)
-	go func() { _, err := ladePortalBild("file://" + fifo); fertig <- err }()
+	go func() { _, _, err := ladePortalBild("file://"+fifo, time.Time{}); fertig <- err }()
 	select {
 	case err := <-fertig:
 		if !errors.Is(err, ErrPortalBild) {

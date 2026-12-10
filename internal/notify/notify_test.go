@@ -157,6 +157,28 @@ func TestErsetzeMitAktion(t *testing.T) {
 	}
 }
 
+// ADR-0079 Nachtrag 1 Punkt 3: Frage zeigt einen neuen Hinweis ohne Ablaufzeit (0) mit allen Knöpfen.
+func TestFrage(t *testing.T) {
+	var gesehen []any
+	mitAttrappe(t, func(_ context.Context, args []any) ([]any, error) {
+		gesehen = args
+		return []any{uint32(9)}, nil
+	})
+	id, err := Frage(context.Background(), "T", "Text", "delete", "Löschen", "keep", "Behalten")
+	if err != nil || id != 9 {
+		t.Fatalf("Kennung %d, Fehler %v", id, err)
+	}
+	if a, ok := gesehen[5].([]string); !ok || len(a) != 4 || a[0] != "delete" || a[3] != "Behalten" {
+		t.Errorf("Aktionen %v", gesehen[5])
+	}
+	if gesehen[1] != uint32(0) || gesehen[7] != int32(0) || gesehen[3] != "T" || gesehen[4] != "Text" {
+		t.Errorf("Argumente %v", gesehen)
+	}
+	if h := gesehen[6].(map[string]dbus.Variant); h["urgency"].Value() != byte(1) {
+		t.Errorf("Dringlichkeit %v, erwartet normal", h["urgency"])
+	}
+}
+
 // ADR-0042 Nachtrag 2: Nur ActionInvoked mit Kennung und Schlüssel zählt.
 func TestAktionAus(t *testing.T) {
 	gut := &dbus.Signal{Name: dienst + ".ActionInvoked", Body: []any{uint32(7), "cancel"}}

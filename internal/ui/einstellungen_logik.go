@@ -91,6 +91,8 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAllgemein, "general", "copyright", artText},
 	// Aufnahmeschicht (ADR-0078 Punkt 3): am Ende, im Reiter Capture.
 	{reiterAufnahme, "capture", "backend", artAuswahl},
+	// Kopie des Desktop-Portals (ADR-0079 Nachtrag 1 Punkt 2): am Ende, im Reiter Capture.
+	{reiterAufnahme, "capture", "portal-copy", artAuswahl},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -370,6 +372,9 @@ func (t *tafel) optionen(z int) []tafelOption {
 			}
 		}
 		return o
+	case "portal-copy":
+		return []tafelOption{{string(settings.KopieFragen), i18n.TK("portal copy", "Ask")},
+			{string(settings.KopieLoeschen), i18n.TK("portal copy", "Delete")}, {string(settings.KopieBehalten), i18n.TK("portal copy", "Keep")}}
 	case "scroll-input":
 		return []tafelOption{{string(settings.RollenPortal), i18n.T("Schnapp scrolls")},
 			{string(settings.RollenManuell), i18n.T("I scroll myself")}}
@@ -421,6 +426,8 @@ func (t *tafel) waehle(z, i int) {
 		t.wert.Rollen = settings.Rollweise(w)
 	case "backend":
 		t.wert.Schicht = w
+	case "portal-copy":
+		t.wert.PortalKopie = settings.Kopiewahl(w)
 	}
 }
 
@@ -713,6 +720,8 @@ func zeileTitel(z int) string {
 		return i18n.T("Scrolling capture")
 	case "capture.backend":
 		return i18n.T("Capture backend")
+	case "capture.portal-copy":
+		return i18n.T("Copy of the portal")
 	case "capture.sound":
 		return i18n.T("Shutter sound")
 	case "library.bar":
@@ -776,6 +785,8 @@ func zeileErklaerung(z int) string {
 		return i18n.T("--cursor and --no-cursor override it for one capture.")
 	case "capture.backend":
 		return i18n.T("How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture.")
+	case "capture.portal-copy":
+		return i18n.T("The desktop portal saves its own copy of each screenshot in your Pictures folder, without your redactions. Ask shows a notification with Delete copy and Keep.")
 	case "capture.scroll-input":
 		return i18n.T("Schnapp scrolls through the desktop's remote control and asks once. Without that permission you scroll yourself while Schnapp keeps capturing.")
 	case "capture.sound":

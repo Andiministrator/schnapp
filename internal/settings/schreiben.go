@@ -87,6 +87,12 @@ func Werte(e Einstellungen) []Aenderung {
 		schicht = "auto"
 	}
 	r = append(r, Aenderung{"capture", "backend", schicht})
+	// [capture] portal-copy am Ende (ADR-0079 Nachtrag 1 Punkt 2): Die Stellen der übrigen Zeilen bleiben.
+	kopie := e.PortalKopie
+	if kopie == "" {
+		kopie = KopieFragen
+	}
+	r = append(r, Aenderung{"capture", "portal-copy", string(kopie)})
 	return r
 }
 

@@ -224,10 +224,10 @@ func TestLagen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := lagenAus(as)
+	got, err := lagenAus(as)
 	want := []Lage{{Name: "DP-1", Bereich: image.Rect(0, 0, 2560, 1440), Skala: 1.5}}
-	if len(got) != len(want) || got[0] != want[0] {
-		t.Fatalf("Lagen %+v, erwartet %+v", got, want)
+	if len(got) != len(want) || got[0] != want[0] || !errors.Is(err, ErrLagenUnvollstaendig) {
+		t.Fatalf("Lagen %+v, %v; erwartet %+v mit ErrLagenUnvollstaendig", got, err, want)
 	}
 	c2, s2 := paar(t)
 	go compositor(t, s2, monitore[:2], true, nil)
@@ -235,7 +235,19 @@ func TestLagen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := lagenAus(as); len(got) != 2 || got[1].Bereich != image.Rect(10000, 1, 11536, 865) || got[1].Skala != 1.25 {
-		t.Errorf("zweiter Monitor %+v", got)
+	if got, err := lagenAus(as); err != nil || len(got) != 2 || got[1].Bereich != image.Rect(10000, 1, 11536, 865) || got[1].Skala != 1.25 {
+		t.Errorf("zweiter Monitor %+v, %v", got, err)
+	}
+	// Je ein Grund für das Fehlen allein (F-1669): doppelter Name, keine logische Größe.
+	for i, ms := range [][]monitor{{monitore[0], monitore[2]}, {monitore[0], monitore[1], monitore[3]}} {
+		c3, s3 := paar(t)
+		go compositor(t, s3, ms, true, nil)
+		as, err = liesAusgaben(c3, time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got, err := lagenAus(as); len(got) != 1 || !errors.Is(err, ErrLagenUnvollstaendig) {
+			t.Errorf("Fall %d: %+v, %v", i, got, err)
+		}
 	}
 }

@@ -113,6 +113,9 @@ type mcpAnschluesse struct {
 	fehler          io.Writer
 	// startWarnung schreibt laufeMcp beim Start auf stderr (leer = keine): abweichende Umgebung, unbekanntes Heim.
 	startWarnung string
+	// kopie verfährt mit der Kopie des Desktop-Portals (ADR-0079 Nachtrag 1 Punkt 6); die Ablage kommt aus orte.
+	// starteHelfer nil: Kopien bleiben unbehandelt (Tests mit Attrappen-Quelle).
+	kopie kopieAnbieter
 }
 
 func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
@@ -125,6 +128,7 @@ func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
 		melde:         notify.Zeige,
 		schliesse:     notify.Schliesse,
 		hinweis:       new(letzterHinweis),
+		kopie:         kopieAnbieter{loesche: capture.LoescheKopie, starteHelfer: starteKopieHelfer},
 		warte: func(ctx context.Context, d time.Duration) error {
 			select {
 			case <-time.After(d):
@@ -701,7 +705,7 @@ func (an mcpAnschluesse) hinweisZurueck(alt letzterHinweis) {
 }
 
 // nimmAuf ist der gemeinsame Weg: Einwilligung, Bestätigung, Aufnahme, Hinweis, Ablage (ADR-0030 Nachtrag 2).
-func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string, k mcp.Kunde) mcp.Ergebnis {
+func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string, k mcp.Kunde) (res mcp.Ergebnis) {
 	e := an.einstellungen()
 	if !e.Agenten.Aufnehmen {
 		return an.nichtErlaubt("Capturing", "capture")
@@ -770,7 +774,12 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	if err != nil {
 		return mcp.FehlerErgebnis("Cancelled; nothing was captured.")
 	}
-	b, bereich, err := an.nimm(ctx, erkannt, a, letzter)
+	b, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)
+	// Die Kopie des Portals liegt nach jeder Aufnahme da, auch wenn das Bild danach verworfen wird: Jedes Ergebnis ab
+	// hier nennt sie (ADR-0079 Nachtrag 1 Punkt 6, F-1668).
+	if text := an.bieteKopie(ks, e.PortalKopie).agentText(); text != "" {
+		defer func() { res.Inhalt = append(res.Inhalt, mcp.TextInhalt(text)) }()
+	}
 	if err != nil {
 		diagnose(an.fehler, "Aufnahme für einen Agenten: %v", err)
 		if ctx.Err() != nil {
@@ -843,22 +852,44 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 	return ergebnisMitBild(pfad, sichtbar, 0, e.Agenten.Bild) // neue Aufnahme: 100 %
 }
 
-// nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt.
-func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a aufnahme, l selection.Letzter) (*image.NRGBA, image.Rectangle, error) {
+// bieteKopie verfährt mit den Kopien des Portals nach [capture] portal-copy; die Ablage ist die dieses Servers.
+func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl) kopieAusgang {
+	if len(ks) == 0 || an.kopie.starteHelfer == nil {
+		return kopieKeine
+	}
+	k := an.kopie
+	k.ablage = func() (string, error) {
+		if an.orte == nil {
+			return "", errors.New("keine Orte")
+		}
+		o, err := an.orte()
+		return o.Ablage, err
+	}
+	return k.biete(ks, wahl, an.fehler)
+}
+
+// nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, und die Kopien, die das Portal
+// dabei in den Bilderordner gelegt hat (auch bei einem Fehler).
+func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a aufnahme, l selection.Letzter) (_ *image.NRGBA, _ image.Rectangle, ks []capture.Kopie, _ error) {
 	q, err := an.quelle(erkannt)
 	if err != nil {
-		return nil, image.Rectangle{}, err
+		return nil, image.Rectangle{}, nil, err
 	}
 	defer q.Close()
+	defer func() {
+		if kq, ok := q.(capture.KopienQuelle); ok {
+			ks = kq.Kopien()
+		}
+	}()
 	var b *capture.Bild
 	switch {
 	case a.letzter:
 		b, err = q.Bildschirm(ctx, l.Monitor, capture.Optionen{})
 		if err == nil && (b.Pixel.Bounds().Size() != l.Groesse || !l.SkalaPasst(b.Skala)) {
-			return nil, image.Rectangle{}, errLetzterVeraltet
+			return nil, image.Rectangle{}, nil, errLetzterVeraltet
 		}
 		if err == nil {
-			return b.Pixel, l.Bereich, nil
+			return b.Pixel, l.Bereich, nil, nil
 		}
 	case a.alle:
 		b, err = q.Alle(ctx, capture.Optionen{})
@@ -868,9 +899,9 @@ func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a au
 		b, err = q.AktiverBildschirm(ctx, capture.Optionen{})
 	}
 	if err != nil {
-		return nil, image.Rectangle{}, err
+		return nil, image.Rectangle{}, nil, err
 	}
-	return b.Pixel, b.Pixel.Bounds(), nil
+	return b.Pixel, b.Pixel.Bounds(), nil, nil
 }
 
 // erkenneSchicht erkennt die Aufnahmeschicht nach [capture] backend und prüft, ob sie die Aufnahme trägt (ADR-0078

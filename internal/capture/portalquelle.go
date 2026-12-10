@@ -99,6 +99,7 @@ type Portal struct {
 	jetzt  func() time.Time
 	bild   *image.NRGBA // zuletzt aufgenommener ganzer Desktop
 	bildAm time.Time
+	kopien []Kopie // Dateien, die das Portal für diese Quelle in den Bilderordner gelegt hat (Nachtrag 1 Punkt 1)
 }
 
 // NeuPortal verbindet mit dem Portal.
@@ -164,6 +165,9 @@ func (p *Portal) Bildschirm(ctx context.Context, name string, _ Optionen) (*Bild
 // AktiverBildschirm: Bei einem Monitor ist es dieser; bei mehreren verrät das Portal nicht, welcher aktiv ist.
 func (p *Portal) AktiverBildschirm(ctx context.Context, opt Optionen) (*Bild, error) {
 	ls, err := p.lagen()
+	if errors.Is(err, wloutputs.ErrLagenUnvollstaendig) { // ein Monitor ohne eindeutige Lage: kein sicherer Zuschnitt
+		return nil, &portalFehler{sentinel: ErrLageUnpassend, ursache: err}
+	}
 	if err != nil || len(ls) != 1 {
 		return nil, &portalFehler{sentinel: ErrKeinAktiverBildschirm, ursache: err}
 	}
@@ -187,6 +191,9 @@ func (p *Portal) ganzerDesktop(ctx context.Context) (*image.NRGBA, error) {
 	return b, nil
 }
 
+// portalMaxBytes begrenzt Datei und entpacktes Bild des Portals (capture.MaxBytes); Tests senken es (F-1669).
+var portalMaxBytes int64 = MaxBytes
+
 // portalAufnahmeFrist begrenzt jede Aufnahme über das Portal. Auch die nicht interaktive kann auf den Nutzer warten
 // (GNOME fragt „Share this screenshot …?“, KDE womöglich nach der Berechtigung); deshalb dieselbe Frist wie für die
 // Fensterwahl über KWin. Tests kürzen sie.
@@ -196,6 +203,7 @@ var portalAufnahmeFrist = zeitgrenzeInteraktiv
 func (p *Portal) foto(ctx context.Context, interaktiv bool) (*image.NRGBA, error) {
 	ctx, ende := context.WithTimeout(ctx, portalAufnahmeFrist)
 	defer ende()
+	seit := p.jetzt()
 	uri, err := p.d.Bildschirmfoto(ctx, interaktiv)
 	switch {
 	case errors.Is(err, portal.ErrAbgebrochen):
@@ -207,53 +215,61 @@ func (p *Portal) foto(ctx context.Context, interaktiv bool) (*image.NRGBA, error
 	case err != nil:
 		return nil, fmt.Errorf("capture: %w", err)
 	}
-	return ladePortalBild(uri)
+	b, k, err := ladePortalBild(uri, seit)
+	if k != nil {
+		p.kopien = append(p.kopien, *k)
+	}
+	return b, err
 }
 
 // ladePortalBild liest die Datei hinter uri: nur file://, reguläre Datei ohne Symlink, höchstens MaxBytes in Datei und
-// entpacktem Bild, PNG oder JPEG (ADR-0079 Punkt 1).
-func ladePortalBild(uri string) (*image.NRGBA, error) {
-	fehler := func(err error) error { return &portalFehler{sentinel: ErrPortalBild, ursache: err} }
+// entpacktem Bild, PNG oder JPEG (ADR-0079 Punkt 1). k ist die Kopie im Bilderordner, wenn das Lesen gelang und die
+// Datei nicht vor seit geändert wurde (Nachtrag 1 Punkt 1); sonst nil.
+func ladePortalBild(uri string, seit time.Time) (_ *image.NRGBA, k *Kopie, _ error) {
+	fehler := func(err error) (*image.NRGBA, *Kopie, error) {
+		return nil, nil, &portalFehler{sentinel: ErrPortalBild, ursache: err}
+	}
 	u, err := url.Parse(uri)
 	if err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
 	if u.Scheme != "file" || u.Path == "" || (u.Host != "" && u.Host != "localhost") {
-		return nil, fehler(fmt.Errorf("URI %q ist keine lokale Datei", uri))
+		return fehler(fmt.Errorf("URI %q ist keine lokale Datei", uri))
 	}
 	f, err := os.OpenFile(u.Path, os.O_RDONLY|nofollow|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
-	if !st.Mode().IsRegular() || st.Size() > MaxBytes {
-		return nil, fehler(fmt.Errorf("keine reguläre Datei bis %d Bytes: %v, %d", MaxBytes, st.Mode(), st.Size()))
+	if !st.Mode().IsRegular() || st.Size() > portalMaxBytes {
+		return fehler(fmt.Errorf("keine reguläre Datei bis %d Bytes: %v, %d", portalMaxBytes, st.Mode(), st.Size()))
 	}
-	cfg, _, err := image.DecodeConfig(io.LimitReader(f, MaxBytes))
+	cfg, _, err := image.DecodeConfig(io.LimitReader(f, portalMaxBytes))
 	if err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height)*4 > MaxBytes {
-		return nil, fehler(fmt.Errorf("Bildgröße %d×%d", cfg.Width, cfg.Height))
+	if cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height)*4 > portalMaxBytes {
+		return fehler(fmt.Errorf("Bildgröße %d×%d", cfg.Width, cfg.Height))
 	}
 	if _, err := f.Seek(0, io.SeekStart); err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
-	img, _, err := image.Decode(io.LimitReader(f, MaxBytes))
+	img, _, err := image.Decode(io.LimitReader(f, portalMaxBytes))
 	if err != nil {
-		return nil, fehler(err)
+		return fehler(err)
 	}
+	k = kopieAus(u.Path, st, seit)
 	if n, ok := img.(*image.NRGBA); ok && n.Rect.Min == (image.Point{}) {
-		return n, nil
+		return n, k, nil
 	}
 	r := img.Bounds()
 	n := image.NewNRGBA(image.Rect(0, 0, r.Dx(), r.Dy()))
 	draw.Draw(n, n.Rect, img, r.Min, draw.Src)
-	return n, nil
+	return n, k, nil
 }
 
 // faktor ist Bildpixel je logischem Pixel: Bildbreite durch die Breite der Hülle aller Monitore. ok false, wenn die

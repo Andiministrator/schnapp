@@ -2,7 +2,7 @@
 
 ## Status
 Akzeptiert (Claude Opus 5.5, 10.12.2026, Karte #460; umgesetzt mit Karte #548 bis auf Punkt 6). Punkt 6 entschieden
-mit E-30 (Andi, 10.12.2026); umgesetzt mit Karte #549, bis dahin bleibt die Datei liegen. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
+mit E-30 (Andi, 10.12.2026); umgesetzt mit Karte #549 (Nachtrag 1). Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
 (Schicht wählen, Fähigkeiten; Nachtrag 1: Naht) auf.
 
 ## Kontext
@@ -86,3 +86,37 @@ Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
   2400×1500, Zuschnitt stimmt), `--region` über das eigene Overlay, `--scroll` mit der Meldung „nicht ohne
   Rückfrage“; ein falscher Name endet ohne Aufnahme. Je Aufnahme lag danach eine `Screenshot_…png` im Bilderordner
   (Punkt 6). Nicht geprobt: interaktive Auswahl (Dialog des Desktops) und GNOME.
+
+## Nachtrag 1 (10.12.2026, Claude Opus 5.5, Karte #549): Die Kopie des Portals (E-30, F-1668)
+
+Setzt Punkt 6 um. Die Gestaltungsfrage aus E-30 (Benachrichtigung mit Knöpfen oder Hinweis im Editor) ist so
+entschieden:
+
+1. **Merken.** Die Quelle `portal` merkt sich jede gelesene Datei als Kopie (Pfad, Gerät, Inode, Größe,
+   Änderungszeit aus dem geöffneten Deskriptor), wenn alles zutrifft: `file://`-URI, reguläre Datei, ohne Symlink
+   geöffnet (`O_NOFOLLOW`), Änderungszeit nicht vor dem Beginn der Anfrage (auf ganze Sekunden abgerundet), Lesen
+   gelungen. Gemerkt wird auch, wenn die Aufnahme danach scheitert oder abgebrochen wird (Ausschnitt passt nicht, Esc
+   im Overlay, Monitor geändert): Auch dann liegt die Kopie im Bilderordner.
+2. **Einstellung `[capture] portal-copy`:** `ask` (Voreinstellung), `keep`, `delete`. Die Tafel zeigt sie im Reiter
+   Capture. `delete` löscht ohne Rückfrage, `keep` lässt die Kopie still liegen; beides wählt der Nutzer selbst, also
+   löscht Schnapp nie ungefragt (E-30).
+3. **Fragen über eine Benachrichtigung, nicht im Editor.** Nach der Aufnahme, vor dem Editor, startet Schnapp einen
+   abgelösten Helfer (dasselbe Programm mit dem internen Argument `--internal-portal-copy`, wie der Halter der
+   Zwischenablage, ADR-0024). Er zeigt eine Benachrichtigung ohne Ablaufzeit mit dem Dateinamen und den Knöpfen
+   „Delete copy“ und „Keep“ und wartet auf einen Klick, höchstens 30 Minuten; danach, bei „Keep“ und wenn der Nutzer
+   die Benachrichtigung schließt, endet er, ohne zu löschen. Grund: Mit `--no-editor`, `--output` und nach einem
+   Abbruch endet Schnapp sofort, und der Editor soll nicht auf die Antwort warten. Ein Hinweis im Editor erreichte
+   diese Wege nicht. Meldet der Helfer nicht binnen 5 s, dass die Benachrichtigung steht (kein
+   Benachrichtigungsdienst), schreibt Schnapp den Pfad der Kopie auf stderr und lässt sie liegen.
+4. **Löschen prüft unmittelbar davor erneut:** derselbe Pfad ist eine reguläre Datei (kein Symlink) mit demselben
+   Gerät, Inode, derselben Größe und Änderungszeit, und weder der Pfad noch sein aufgelöster Ordner liegt unter der
+   Ablage der Bibliothek. Sonst bleibt die Datei, und Schnapp meldet es. Gelöscht wird mit `unlink`, nicht in den
+   Papierkorb: Dort wäre der ungeschwärzte Inhalt weiter lesbar (Kernprinzip 2).
+5. **Mehrere Kopien** (Overlay und frische Aufnahme nach dem Countdown, zwei Anfragen): eine Benachrichtigung, ein
+   Knopf für alle.
+6. **Agenten (`schnapp mcp`):** dieselbe Einstellung. Bei `ask` fragt die Benachrichtigung den Menschen, nicht den
+   Agenten. Der Ergebnistext an den Agenten nennt die Kopie ohne Pfad, auch beim Verwerfen nach einem Abbruch
+   („The desktop portal saved its own copy of the screenshot; …“, gefolgt von „the user was asked whether to delete
+   it“, „it was deleted“ oder „it was kept“). Damit meldet „discarded“ nichts Falsches mehr (F-1668).
+7. **Prüfung:** Tests mit Attrappen für Portal, Benachrichtigung und Helferstart; das Löschen in eigenen Ordnern unter
+   `t.TempDir()` mit vertauschter, ersetzter und verlinkter Datei; Mutanten in der Gruppe `aufnahmeschicht`.

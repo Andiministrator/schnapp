@@ -68,6 +68,17 @@ const (
 	WahlAlle   Bildschirmwahl = "all"     // alle Monitore
 )
 
+// Kopiewahl ist die Einstellung `[capture] portal-copy`: was mit der Kopie geschieht, die das Desktop-Portal bei
+// jeder Aufnahme in den Bilderordner legt (ADR-0079 Nachtrag 1 Punkt 2).
+type Kopiewahl string
+
+// Werte von Kopiewahl.
+const (
+	KopieFragen   Kopiewahl = "ask"    // Benachrichtigung mit „Delete copy“ und „Keep“ (Voreinstellung)
+	KopieBehalten Kopiewahl = "keep"   // liegen lassen, ohne zu fragen
+	KopieLoeschen Kopiewahl = "delete" // löschen, ohne zu fragen
+)
+
 // Rollweise ist die Einstellung `[capture] scroll-input`: wer bei der Scroll-Aufnahme rollt (ADR-0073 Punkt 3).
 type Rollweise string
 
@@ -127,8 +138,10 @@ type Einstellungen struct {
 	Rollen Rollweise
 	// Schicht ist [capture] backend: auto (Voreinstellung), kwin, wlroots oder portal (ADR-0078 Punkt 3). Die Tafel
 	// bietet auto und die gebauten Schichten an (capture.Gebaut); ein unbekannter Wert gilt als auto.
-	Schicht    string
-	Bibliothek library.Einstellung // [library] cleanup, cleanup-days
+	Schicht string
+	// PortalKopie ist [capture] portal-copy: ask (Voreinstellung), keep oder delete (ADR-0079 Nachtrag 1 Punkt 2).
+	PortalKopie Kopiewahl
+	Bibliothek  library.Einstellung // [library] cleanup, cleanup-days
 	// Leiste ist [library] bar: die Leiste der letzten Aufnahmen unter dem Bild (ADR-0036 Punkt 2, ADR-0018 Nachtrag 6),
 	// yes (Voreinstellung) oder no; true/false gelten auch.
 	Leiste  bool
@@ -177,7 +190,7 @@ const MaxVerzoegerung = 60
 // Voreinstellungen liefert die Werte, die gelten, wenn nichts eingestellt ist.
 func Voreinstellungen() Einstellungen {
 	return Einstellungen{Bildschirm: WahlKlick, Editor: true, Kante: document.KanteAbriss, Bibliothek: library.Voreinstellung,
-		Leiste: true, Klang: true, Rollen: RollenPortal, Schicht: "auto", Agenten: Agenten{Bestaetigen: true, Bild: true},
+		Leiste: true, Klang: true, Rollen: RollenPortal, Schicht: "auto", PortalKopie: KopieFragen, Agenten: Agenten{Bestaetigen: true, Bild: true},
 		Werkzeugleiste: Werkzeugleiste{Offen: [len(WerkzeugGruppen)]bool{true, true, true, true, true, true, true}}}
 }
 
@@ -401,6 +414,12 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			bekannterSchluessel = true
 			if _, ok := capture.GueltigeSchicht(wert); ok { // Werteliste nur in capture (ADR-0078 Nachtrag 1 Punkt 3)
 				e.Schicht, gueltig = wert, true
+			}
+		case "capture.portal-copy":
+			bekannterSchluessel = true
+			switch w := Kopiewahl(wert); w {
+			case KopieFragen, KopieBehalten, KopieLoeschen:
+				e.PortalKopie, gueltig = w, true
 			}
 		case "capture.scroll-input":
 			bekannterSchluessel = true

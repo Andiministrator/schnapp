@@ -45,6 +45,10 @@ var ErrZuViele = errors.New("wloutputs: zu viele Globale oder Ausgaben")
 // ErrOhneXdgOutput meldet einen Compositor ohne zxdg_output_manager_v1: die logische Größe ist unbekannt.
 var ErrOhneXdgOutput = errors.New("wloutputs: zxdg_output_manager_v1 fehlt")
 
+// ErrLagenUnvollstaendig: Mindestens ein Monitor fehlt in den Lagen (doppelter oder fehlender Name, keine logische
+// Größe). Die Hülle der übrigen ist dann kleiner als der Desktop; ein Zuschnitt danach träfe die falsche Stelle (F-1669).
+var ErrLagenUnvollstaendig = errors.New("wloutputs: nicht jeder Monitor hat eine eindeutige Lage")
+
 // Skalen verbindet sich mit dem Compositor der Sitzung und liefert je Monitorname die Skala.
 func Skalen() (map[string]float64, error) {
 	v, err := wlwire.Verbinde()
@@ -77,7 +81,7 @@ type Lage struct {
 }
 
 // Lagen verbindet sich mit dem Compositor der Sitzung und liefert die Lage jedes eindeutig benannten Monitors mit
-// bekannter logischer Größe.
+// bekannter logischer Größe. Fehlt dabei einer, kommt die Liste der übrigen mit ErrLagenUnvollstaendig.
 func Lagen() ([]Lage, error) {
 	v, err := wlwire.Verbinde()
 	if err != nil {
@@ -88,25 +92,27 @@ func Lagen() ([]Lage, error) {
 	if err != nil {
 		return nil, err
 	}
-	return lagenAus(as), nil
+	return lagenAus(as)
 }
 
-// lagenAus wählt die eindeutig benannten Ausgaben mit logischer Größe.
-func lagenAus(as []*ausgabe) []Lage {
+// lagenAus wählt die eindeutig benannten Ausgaben mit logischer Größe; fällt eine weg, ErrLagenUnvollstaendig.
+func lagenAus(as []*ausgabe) ([]Lage, error) {
 	anzahl := map[string]int{}
 	for _, a := range as {
 		anzahl[a.anzeigename()]++
 	}
 	var r []Lage
+	var err error
 	for _, a := range as {
 		n := a.anzeigename()
 		if n == "" || anzahl[n] > 1 || a.logBreite <= 0 || a.logHoehe <= 0 {
+			err = ErrLagenUnvollstaendig
 			continue
 		}
 		s, _ := Skala(a.breite, a.hoehe, a.logBreite, a.logHoehe)
 		r = append(r, Lage{Name: n, Bereich: image.Rect(int(a.logX), int(a.logY), int(a.logX+a.logBreite), int(a.logY+a.logHoehe)), Skala: s})
 	}
-	return r
+	return r, err
 }
 
 // anzeigename ist der Name aus wl_output, sonst aus xdg_output.

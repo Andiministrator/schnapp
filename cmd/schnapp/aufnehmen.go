@@ -78,6 +78,9 @@ type anschluesse struct {
 	wecke func(fehler io.Writer) func()
 	// rollen startet die Fernsteuerung für die Scroll-Aufnahme (Portal, ADR-0073 Punkt 2); nil = nicht verfügbar.
 	rollen func(ctx context.Context, fehler io.Writer) (scrollRoller, error)
+	// kopie verfährt mit den Kopien, die das Desktop-Portal in den Bilderordner gelegt hat (ADR-0079 Nachtrag 1); nil =
+	// nichts tun (Tests mit Attrappen-Quelle).
+	kopie func(ks []capture.Kopie, wahl settings.Kopiewahl, fehler io.Writer) kopieAusgang
 	// plakette zeigt die Höhe während der Scroll-Aufnahme außerhalb des Bereichs; selbst: der Nutzer rollt (Maus statt
 	// Pfeil); nil = keine Plakette.
 	plakette func(z sichtbar.Ziel, selbst bool) (scrollAnzeige, error)
@@ -91,6 +94,7 @@ func echteAnschluesse() anschluesse {
 		quelle:  capture.Oeffne,
 		erkenne: capture.Erkenne,
 		melde:   meldeOhneTerminal,
+		kopie:   echterKopieAnbieter().biete,
 		klang: func(fehler io.Writer) {
 			if ohneKlang { // Probe-Build: der virtuelle KWin teilt sich den Ton mit der echten Sitzung
 				diagnose(fehler, "Auslösegeräusch: im Probe-Build still")
@@ -299,6 +303,13 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	if err != nil {
 		return meldeFehler(fehler, err), nil
 	}
+	// Nach jeder Aufnahme über das Portal, auch nach Abbruch oder Fehler, vor dem Editor: die Kopie im Bilderordner
+	// (ADR-0079 Nachtrag 1). Läuft nach q.Close; die Liste hängt nicht an der Verbindung.
+	defer func() {
+		if kq, ok := q.(capture.KopienQuelle); ok && an.kopie != nil {
+			an.kopie(kq.Kopien(), t.PortalKopie, fehler)
+		}
+	}()
 	defer q.Close()
 	ctx := context.Background()
 	opt := capture.Optionen{Mauszeiger: t.Mauszeiger} // [capture] cursor, --cursor (ADR-0043)

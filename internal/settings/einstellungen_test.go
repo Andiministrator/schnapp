@@ -81,7 +81,7 @@ func TestGueltigeDateiMitKommentaren(t *testing.T) {
 	schreibe(t, pfad, "\xef\xbb\xbf# Kommentar\r\n; noch einer\n\n  [capture]  \n   # eingerückt\n  screen   =   pointer  \nopen-editor = false\n\n"+
 		"[library]\ncleanup=false\n\tcleanup-days =\t30\r\n")
 	e, warn := Lade()
-	want := Einstellungen{Bildschirm: WahlZeiger, Editor: false, Bibliothek: library.Einstellung{An: false, Tage: 30}, Leiste: true, Klang: true, Rollen: RollenPortal, Schicht: "auto", Agenten: Voreinstellungen().Agenten,
+	want := Einstellungen{Bildschirm: WahlZeiger, Editor: false, Bibliothek: library.Einstellung{An: false, Tage: 30}, Leiste: true, Klang: true, Rollen: RollenPortal, Schicht: "auto", PortalKopie: KopieFragen, Agenten: Voreinstellungen().Agenten,
 		Werkzeugleiste: Voreinstellungen().Werkzeugleiste}
 	if e != want || len(warn) != 0 {
 		t.Errorf("%+v, Warnungen %q; erwartet %+v ohne Warnung", e, warn, want)
@@ -179,7 +179,7 @@ func TestUnbekanntes(t *testing.T) {
 	schreibe(t, pfad, "[capture]\nscreen = all\nfarbe = rot\n[quatsch]\na = 1\nb = 2\n[library]\ncleanup-days = 7\nfrist = 3\n")
 	e, warn := Lade()
 	want := Einstellungen{Bildschirm: WahlAlle, Editor: true, Bibliothek: library.Einstellung{An: true, Tage: 7}, Leiste: true, Klang: true,
-		Rollen: RollenPortal, Schicht: "auto", Agenten: Voreinstellungen().Agenten,
+		Rollen: RollenPortal, Schicht: "auto", PortalKopie: KopieFragen, Agenten: Voreinstellungen().Agenten,
 		Werkzeugleiste: Voreinstellungen().Werkzeugleiste}
 	if e != want {
 		t.Errorf("Werte %+v, erwartet %+v", e, want)
@@ -532,7 +532,7 @@ func TestRollweise(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Rollen, warn)
 		}
 	}
-	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-4]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright, backend
+	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-5]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright, backend, portal-copy
 		t.Errorf("leerer Wert schreibt %+v, erwartet portal", w)
 	}
 }
@@ -553,7 +553,29 @@ func TestAufnahmeschicht(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Schicht, warn)
 		}
 	}
-	if w := Werte(Einstellungen{}); w[len(w)-1] != (Aenderung{"capture", "backend", "auto"}) {
-		t.Errorf("leerer Wert schreibt %+v, erwartet capture.backend = auto am Ende", w[len(w)-1])
+	if w := Werte(Einstellungen{}); w[len(w)-2] != (Aenderung{"capture", "backend", "auto"}) {
+		t.Errorf("leerer Wert schreibt %+v, erwartet capture.backend = auto vor portal-copy", w[len(w)-2])
+	}
+}
+
+// ADR-0079 Nachtrag 1 Punkt 2: [capture] portal-copy kennt ask, keep und delete; anderes warnt und lässt ask. Werte
+// schreibt ihn am Ende.
+func TestPortalKopie(t *testing.T) {
+	if k := Voreinstellungen().PortalKopie; k != KopieFragen {
+		t.Errorf("Voreinstellung %q, erwartet ask", k)
+	}
+	for _, f := range []struct {
+		wert  string
+		soll  Kopiewahl
+		warnt bool
+	}{{"ask", KopieFragen, false}, {"keep", KopieBehalten, false}, {"delete", KopieLoeschen, false},
+		{"Delete", KopieFragen, true}, {"yes", KopieFragen, true}, {"", KopieFragen, true}} {
+		e, warn := Parse("", "[capture]\nportal-copy = "+f.wert+"\n")
+		if e.PortalKopie != f.soll || (len(warn) > 0) != f.warnt {
+			t.Errorf("%q: %q, Warnungen %q", f.wert, e.PortalKopie, warn)
+		}
+	}
+	if w := Werte(Einstellungen{}); w[len(w)-1] != (Aenderung{"capture", "portal-copy", "ask"}) {
+		t.Errorf("leerer Wert schreibt %+v, erwartet capture.portal-copy = ask am Ende", w[len(w)-1])
 	}
 }

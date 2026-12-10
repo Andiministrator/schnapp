@@ -50,6 +50,10 @@ func main() {
 		os.Exit(code)
 	}
 	starteSprache(settings.Lade)
+	if len(args) == 1 && args[0] == portalKopieArgument { // Kopie des Portals (ADR-0079 Nachtrag 1 Punkt 3)
+		wlclip.SchliesseGeerbteAb(4) // 3 ist die Meldung an den Aufrufer; Geerbtes ohne CLOEXEC zu (F-189)
+		os.Exit(laufeKopieHelfer())
+	}
 	ui.Version = versionsText() // „Über Schnapp“ im Menü Hilfe (ADR-0031)
 	// Gio braucht die Hauptschleife auf dem Haupt-Goroutine, sobald das Overlay ein Fenster öffnet.
 	ui.Starte(func() int {
@@ -210,6 +214,8 @@ type Auftrag struct {
 	// Eigenschaften: Vorgaben für Autor und Copyright einer neuen Aufnahme aus [general] author/copyright (ADR-0077
 	// Punkt 3); eine geöffnete Datei behält ihre eigenen.
 	Eigenschaften document.Eigenschaften
+	// PortalKopie: [capture] portal-copy, was mit der Kopie des Desktop-Portals geschieht (ADR-0079 Nachtrag 1).
+	PortalKopie settings.Kopiewahl
 }
 
 // Bildschirmziel sagt, welcher Monitor aufgenommen wird.
@@ -233,6 +239,7 @@ func plane(a Aufruf, e settings.Einstellungen) Auftrag {
 		t.Mauszeiger = e.Mauszeiger && a.Mauszeiger >= 0 || a.Mauszeiger > 0
 		t.Klang = e.Klang && a.Ausgabe == ""
 		t.SelbstRollen = a.Modus == ModusScroll && e.Rollen == settings.RollenManuell
+		t.PortalKopie = e.PortalKopie
 	}
 	if a.Modus == ModusBildschirm {
 		if a.Bildschirm != "" {

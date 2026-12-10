@@ -56,6 +56,13 @@ func ErsetzeMitAktion(ctx context.Context, ersetzt uint32, titel, text, schluess
 	return schicke(ctx, ersetzt, titel, text, 1, kurz, schluessel, beschriftung)
 }
 
+// Frage zeigt einen Hinweis ohne Ablaufzeit mit Knöpfen; aktionen sind Paare aus Schlüssel und Beschriftung, die Klicks
+// meldet Aktionen (ADR-0079 Nachtrag 1 Punkt 3: „Delete copy“ und „Keep“ für die Kopie des Portals). Liefert die Kennung.
+func Frage(ctx context.Context, titel, text string, aktionen ...string) (id uint32, fehler error) {
+	defer errprefix.Defer("notify", &fehler)
+	return schicke(ctx, 0, titel, text, 1, 0, aktionen...)
+}
+
 // kurz ist die Anzeigedauer eines Hinweises, den Ersetze jede Sekunde erneuert.
 const kurz int32 = 2000
 

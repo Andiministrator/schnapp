@@ -573,6 +573,44 @@ msgstr ""
 msgid "Allow"
 msgstr ""
 
+#: cmd/schnapp/portalkopie.go
+msgid "The copy of the desktop portal was not deleted because it changed or lies in the library: %s"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "The desktop portal also saved a copy of the screenshot: %s"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Copy in your Pictures folder"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Delete copy"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Keep"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Copy not deleted"
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "Schnapp did not delete %s because the file changed or lies in the library."
+msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "The desktop saved %d copy of the screenshot in your Pictures folder: %s."
+msgid_plural "The desktop saved %d copies of the screenshot in your Pictures folder: %s."
+msgstr[0] ""
+msgstr[1] ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "It does not contain your annotations or redactions."
+msgstr ""
+
 #: cmd/schnapp/rettung.go internal/ui/bibliothek.go internal/ui/leiste_unten.go
 msgctxt "date format"
 msgid "2006-01-02 15:04"
@@ -2444,6 +2482,21 @@ msgid "%s (not supported yet)"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgctxt "portal copy"
+msgid "Ask"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgctxt "portal copy"
+msgid "Delete"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgctxt "portal copy"
+msgid "Keep"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Schnapp scrolls"
 msgstr ""
 
@@ -2555,6 +2608,10 @@ msgid "Capture backend"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Copy of the portal"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Shutter sound"
 msgstr ""
 
@@ -2652,6 +2709,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "How Schnapp takes screenshots. Automatic picks what the desktop offers. This version captures through KWin or the desktop portal (GNOME and others); with the portal you choose in the dialog of the desktop. Applies from the next capture."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "The desktop portal saves its own copy of each screenshot in your Pictures folder, without your redactions. Ask shows a notification with Delete copy and Keep."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

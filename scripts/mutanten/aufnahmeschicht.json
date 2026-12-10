@@ -4,7 +4,9 @@
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
     "alt": "var erkennReihenfolge = []Schicht{SchichtKWin, SchichtWlroots, SchichtPortal}",
-    "neu": "var erkennReihenfolge = []Schicht{SchichtWlroots, SchichtKWin, SchichtPortal}"
+    "neu": "var erkennReihenfolge = []Schicht{SchichtWlroots, SchichtKWin, SchichtPortal}",
+    "aequivalent": true,
+    "grund": "Seit ADR-0078 Nachtrag 2 überspringt auto die nicht gebaute Schicht wlroots; der Tausch mit kwin ändert nichts, bis wlroots gebaut ist (Karte #461: dann wieder rot machen)"
   },
   {
     "name": "AS2 Unsicher nie gesetzt",
@@ -437,5 +439,194 @@
     "paket": "./cmd/schnapp",
     "alt": "if errors.Is(err, selection.ErrKeinLetzter) && ohneEbenen {",
     "neu": "if errors.Is(err, selection.ErrKeinLetzter) && false && ohneEbenen {"
+  },
+  {
+    "name": "AK1 Kopie ohne Zeitprüfung",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "if !ok || st.ModTime().Before(seit.Truncate(time.Second)) {",
+    "neu": "if !ok {"
+  },
+  {
+    "name": "AK2 Zeitgrenze nicht abgerundet",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "st.ModTime().Before(seit.Truncate(time.Second))",
+    "neu": "st.ModTime().Before(seit)"
+  },
+  {
+    "name": "AK3 Kopie nicht gemerkt",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tp.kopien = append(p.kopien, *k)\n",
+    "neu": "\t\t_ = k\n"
+  },
+  {
+    "name": "AK4 Kopien gibt die eigene Liste heraus",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "return append([]Kopie(nil), p.kopien...)",
+    "neu": "return p.kopien"
+  },
+  {
+    "name": "AK5 Löschen ohne Inode-Vergleich",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "uint64(sys.Ino) != k.Inode ||",
+    "neu": "false ||"
+  },
+  {
+    "name": "AK6 Löschen ohne Größenvergleich",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "st.Size() != k.Groesse ||",
+    "neu": "false ||"
+  },
+  {
+    "name": "AK7 Löschen ohne Zeitvergleich",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "st.ModTime().UnixNano() != k.Zeit {",
+    "neu": "false {"
+  },
+  {
+    "name": "AK8 aufgelöster Ordner der Bibliothek nicht geprüft",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "|| unter(aufgeloest(filepath.Dir(k.Pfad)), aufgeloest(ablage))",
+    "neu": "|| false"
+  },
+  {
+    "name": "AK9 unter verwechselt ..daten mit ..",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "!strings.HasPrefix(r, \"..\"+string(filepath.Separator))",
+    "neu": "!strings.HasPrefix(r, \"..\")"
+  },
+  {
+    "name": "AK10 relativer Pfad gelöscht",
+    "datei": "internal/capture/portalkopie.go",
+    "paket": "./internal/capture",
+    "alt": "if k.Pfad == \"\" || !filepath.IsAbs(k.Pfad) {",
+    "neu": "if k.Pfad == \"\" {"
+  },
+  {
+    "name": "AK11 keep fragt trotzdem",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if wahl == settings.KopieBehalten {",
+    "neu": "if false {"
+  },
+  {
+    "name": "AK12 delete fragt statt zu löschen",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif wahl == settings.KopieLoeschen {\n\t\taus := kopieGeloescht",
+    "neu": "\tif false {\n\t\taus := kopieGeloescht"
+  },
+  {
+    "name": "AK13 ohne Ablage trotzdem gefragt",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht\n\t\t}\n\t\treturn kopieNichtGefragt\n\t}",
+    "neu": "\t\tif wahl == settings.KopieLoeschen {\n\t\t\treturn kopieNichtGeloescht\n\t\t}\n\t}"
+  },
+  {
+    "name": "AK14 Helfer folgt fremder Kennung",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tif a.ID != id {\n",
+    "neu": "\t\t\tif a.ID != id && false {\n"
+  },
+  {
+    "name": "AK15 Helfer nimmt relative Ablage",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "|| !filepath.IsAbs(u.Ablage) {",
+    "neu": "{"
+  },
+  {
+    "name": "AK16 gescheitertes Löschen still",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif h.loesche(k, ablage) != nil {",
+    "neu": "\t\tif h.loesche(k, ablage) != nil && false {"
+  },
+  {
+    "name": "AK17 Agent erfährt nichts von der Kopie",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "defer func() { res.Inhalt = append(res.Inhalt, mcp.TextInhalt(text)) }()",
+    "neu": "defer func() {}()"
+  },
+  {
+    "name": "AK18 Aufnahme übergibt keine Kopien",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.kopie(kq.Kopien(), t.PortalKopie, fehler)",
+    "neu": "an.kopie(nil, t.PortalKopie, fehler)\n\t\t\t_ = kq"
+  },
+  {
+    "name": "AK19 Helfer meldet Fehler statt ok",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tmelde(kopieMeldungOK)\n",
+    "neu": "\tmelde(kopieMeldungFehler)\n"
+  },
+  {
+    "name": "AK20 Lagen verschweigen fehlende Monitore",
+    "datei": "internal/wloutputs/skalen.go",
+    "paket": "./internal/wloutputs",
+    "alt": "\t\t\terr = ErrLagenUnvollstaendig\n\t\t\tcontinue",
+    "neu": "\t\t\tcontinue"
+  },
+  {
+    "name": "AK21 aktiver Monitor trotz unvollständiger Lage",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "if errors.Is(err, wloutputs.ErrLagenUnvollstaendig) {",
+    "neu": "if false {"
+  },
+  {
+    "name": "AK22 Pixelgrenze um eins zu weit",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "int64(cfg.Width)*int64(cfg.Height)*4 > portalMaxBytes {",
+    "neu": "int64(cfg.Width)*int64(cfg.Height)*4 > portalMaxBytes+1 {"
+  },
+  {
+    "name": "AK23 Dateigrenze um eins zu weit",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "st.Size() > portalMaxBytes {",
+    "neu": "st.Size() > portalMaxBytes+1 {"
+  },
+  {
+    "name": "AK24 Faktorgrenze 3 %",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "if math.Abs(fx-fy) > 0.02*fx {",
+    "neu": "if math.Abs(fx-fy) > 0.03*fx {"
+  },
+  {
+    "name": "AK25 Faktorgrenze 1 %",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "if math.Abs(fx-fy) > 0.02*fx {",
+    "neu": "if math.Abs(fx-fy) > 0.01*fx {"
+  },
+  {
+    "name": "AK26 leerer Ausschnitt geliefert",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif px.Empty() {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "AK27 JPEG nicht lesbar",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\t_ \"image/jpeg\" // das Portal darf JPEG liefern\n",
+    "neu": ""
   }
 ]
