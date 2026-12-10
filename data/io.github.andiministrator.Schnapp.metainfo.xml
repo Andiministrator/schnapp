@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Andi Petzoldt -->
+<!-- SPDX-License-Identifier: CC0-1.0 -->
+<component type="desktop-application">
+
+  <id>io.github.andiministrator.Schnapp</id>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Schnapp</name>
+  <summary>Capture and annotate screenshots</summary>
+
+  <developer id="io.github.andiministrator">
+    <name>Andi Petzoldt</name>
+  </developer>
+
+  <description>
+    <p>
+      Schnapp combines screen capture, image editing and a screenshot library. It can also be used to edit existing images.
+    </p>
+    <p>Features:</p>
+    <ul>
+      <li>Area, window, full screen and scrolling capture</li>
+      <li>Arrows, shapes, text, stamps and numbered steps</li>
+      <li>Permanent redaction of sensitive information</li>
+      <li>Cropping, resizing, borders and shadows</li>
+      <li>Searchable screenshot library with keywords</li>
+      <li>Local text recognition (OCR)</li>
+      <li>Image export, printing and drag and drop</li>
+    </ul>
+    <p>
+      Made for Wayland.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">io.github.andiministrator.Schnapp.desktop</launchable>
+
+  <url type="homepage">https://github.com/Andiministrator/schnapp</url>
+  <url type="vcs-browser">https://github.com/Andiministrator/schnapp</url>
+  <url type="bugtracker">https://github.com/Andiministrator/schnapp/issues</url>
+  <url type="help">https://github.com/Andiministrator/schnapp/blob/main/docs/guide.md</url>
+
+  <content_rating type="oars-1.1" />
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/Andiministrator/schnapp/v0.12.0/docs/images/editor.png</image>
+      <caption>Edit and annotate screenshots</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/Andiministrator/schnapp/v0.12.0/docs/images/export-for-web.png</image>
+      <caption>Resize and export images for the web</caption>
+    </screenshot>
+  </screenshots>
+
+  <releases>
+    <release version="0.12.0" date="2026-12-10">
+      <description>
+        <ul>
+          <li>Automatic detection of the capture backend</li>
+          <li>Clearer error messages on unsupported desktops</li>
+          <li>Disable scrolling capture where unsupported</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.11.0" date="2026-12-09">
+      <description>
+        <ul>
+          <li>Automatic and manual scrolling capture</li>
+          <li>Image title, author, copyright and description</li>
+          <li>Optional metadata in image exports</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.10.0" date="2026-12-07">
+      <description>
+        <ul>
+          <li>Keep the screen dimmed during delayed area capture</li>
+          <li>Fix shutter sound timing</li>
+        </ul>
+      </description>
+    </release>
+    <release version="0.7.0" date="2026-11-25">
+      <description>
+        <ul>
+          <li>Consistent rendering of squeezed images</li>
+          <li>Improved editor performance</li>
+          <li>Fix duplicate library entries</li>
+          <li>Fix crash recovery issues</li>
+          <li>Scrollable settings and help panels</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#4F9479</color>
+    <color type="primary" scheme_preference="dark">#3B7A5F</color>
+  </branding>
+
+  <requires>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <display_length compare="ge">768</display_length>
+  </requires>
+
+</component>
