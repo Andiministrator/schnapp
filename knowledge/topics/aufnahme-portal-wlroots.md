@@ -35,6 +35,8 @@ ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
   `output NAME transform 90|flipped` dreht. Ohne swaybg ist der Hintergrund schwarz: für Richtungsproben ein
   sichtbares Fenster öffnen (der Schnapp-Editor) und die Fotos ansehen. Der Probe-Build braucht
   `WAYLAND_DISPLAY=schnapp-probe` (Symlink im Laufzeitordner auf sways Socket) und `PROBE_INNEN=1`.
+- **sway in der devShell** (für den 13 Pro): am 10.12. ergänzt, ließ den CI-Job `nix` scheitern (Protokoll ohne
+  Anmeldung nicht lesbar) und ist wieder draußen; Karte #550. Bis dahin sway auf dem Rechner selbst installieren.
 - **sway und Vollbild:** Ein vor dem Einblenden angefordertes Vollbild gilt erst nach dem ersten Puffer; die erste
   Konfiguration ist 0×0 und die Dekoration kommt davor. Gio brauchte dafür zwei Korrekturen (ADR-0080 Nachtrag 1
   Punkt 5).
