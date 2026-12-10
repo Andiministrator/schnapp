@@ -1,6 +1,6 @@
 # Flatpak: Bauprobe, Rechte, Hinweise für das Manifest
 
-Stand 06.12.2026, Karte #463 (Sprint 16). **Das Flathub-Manifest schreibt Andi selbst** — Flathub verlangt, dass es
+Stand 10.12.2026, Karte #514 (Sprint 19; erste Fassung 06.12.2026, Karte #463). **Das Flathub-Manifest schreibt Andi selbst** — Flathub verlangt, dass es
 weder KI-erzeugt noch KI-unterstützt ist, und KI öffnet keine Einreichung
 (`knowledge/topics/plattformen-und-ki-regeln.md`). Dieses Dokument nennt nur, was Schnapp im Sandkasten braucht und
 was eine Bauprobe ergeben hat. Ein Probe-Manifest gibt es nur außerhalb des Repos (`tmp/`).
@@ -19,13 +19,28 @@ Bau, Installation und `schnapp --version`/`schnapp-ocr --version` im Sandkasten 
 |---|---|
 | `--socket=wayland` | Fenster und Overlay; kein X11 (ADR-0007) |
 | `--device=dri` | EGL (Gio zeichnet mit OpenGL ES) |
-| `--talk-name=org.kde.KWin` | Aufnahme (`org.kde.KWin.ScreenShot2/3`) und Farbwähler (`org.kde.kwin.ColorPicker`) |
+| `--talk-name=org.kde.KWin` | Aufnahmeschicht `kwin`: Aufnahme (`org.kde.KWin.ScreenShot2/3`) und Farbwähler (`org.kde.kwin.ColorPicker`) |
 | `--talk-name=org.freedesktop.Notifications` | Meldungen (`internal/notify`, Countdown bei Fensteraufnahmen) |
 | `--talk-name=org.freedesktop.FileManager1` | „Im Dateimanager zeigen“ (`ShowItems`) |
 | `--filesystem=xdg-pictures/schnapp:create` | Bibliothek `<Bilderordner>/schnapp/` (ADR-0016) |
 
-Ohne eigenes Recht über Portale: Öffnen/Speichern/Export (FileChooser, Documents), Drucken (Print). Kein Netz, kein
-Zugriff auf das ganze Home.
+Ohne eigenes Recht über Portale: Öffnen/Speichern/Export (FileChooser, Documents), Drucken (Print) und die
+Aufnahmeschicht `portal` (`org.freedesktop.portal.Screenshot`, ADR-0079; `org.freedesktop.portal.Desktop` ist im
+Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
+
+## Aufnahmeschichten im Sandkasten (ADR-0078 bis ADR-0080)
+
+- **kwin:** wie nativ, mit dem Recht `--talk-name=org.kde.KWin`; Einschränkung unter Plasma ≤ 6.7 siehe unten, Punkt 1.
+- **wlroots (ADR-0080):** Flatpak gibt dem Programm seit 1.15.6 einen eigenen Wayland-Socket mit Sicherheitskontext
+  (`wp_security_context_v1`, flatpak `NEWS`). sway blendet für solche Programme die Bildschirmkopie
+  (`zwlr_screencopy_manager_v1`, `ext_image_copy_capture_manager_v1`) und `zwlr_layer_shell_v1` aus (`is_privileged` in
+  `sway/server.c`, gelesen am 10.12.2026). Im Flatpak erkennt Schnapp unter sway die Schicht `wlroots` also nicht und
+  nimmt das Portal, wenn `xdg-desktop-portal-wlr` (oder ein anderes Screenshot-Portal) installiert ist; ohne
+  layer-shell meldet die Erkennung `Ebenen` nicht. Andere wlroots-Compositoren (Labwc, Wayfire) und COSMIC sind dazu
+  ungeprüft. Wer die Schicht `wlroots` will, braucht die native Installation.
+- **portal (ADR-0079):** geht ohne eigenes Recht. Die Datei des Portals reicht xdg-desktop-portal einem Programm im
+  Sandkasten über das Dokumenten-Portal weiter (Pfad unter `/run/user/<uid>/doc/`). Ob das Angebot „Kopie löschen“
+  (E-30, ADR-0079 Punkt 6) dort die Datei im Bilderordner löschen darf oder still scheitert, zeigt nur die Echtprobe.
 
 ## Was im Sandkasten anders ist (vor einer Einreichung klären)
 
@@ -45,8 +60,10 @@ Zugriff auf das ganze Home.
 5. **Texterkennung:** tesseract ist nicht in der Laufzeit; Schnapp nimmt dann `schnapp-ocr` (mitgebaut, langsamer).
 6. **Auslösegeräusch:** `canberra-gtk-play`, `pw-play` und `paplay` fehlen im Sandkasten; ohne zusätzliches Modul
    bleibt Schnapp still (ADR-0066).
-7. **Go-Module ohne Netz:** Flathub baut ohne Netz. Die Module beider Go-Module (Wurzel samt `third_party/gio`, `ocr/`)
-   müssen als Quellen ins Manifest (vendort oder als einzelne Quellen erzeugt); die Bauprobe durfte ins Netz.
+7. **Go-Module ohne Netz:** Flathub baut ohne Netz. Seit Karte #551 hängt der Release-Workflow je Tag das Archiv
+   `schnapp-X.Y.Z-vendor.tar.gz` an (`packaging/vendor-archiv.sh`: `vendor/` und `ocr/vendor/`, reproduzierbar). Das
+   Manifest kann es als zweite `archive`-Quelle mit `sha256` neben dem Tarball des Tags nehmen; gebaut wird dann mit
+   `-mod=vendor` (Muster: `packaging/obs/PKGBUILD`, `packaging/copr/schnapp.spec`). `third_party/gio` liegt im Quellbaum.
 8. **App-ID:** ADR-0013 schlägt `io.github.andiministrator.Schnapp` vor (GitHub-Konto als Präfix). Desktop-Datei und
    Symbol tragen im Paket die App-ID als Namen (`Icon=<App-ID>`).
 9. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
