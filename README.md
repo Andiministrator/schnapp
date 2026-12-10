@@ -209,9 +209,10 @@ are written in German.
 
 ## Status
 
-Version 0.11.0, for KDE Plasma only. It captures long pages by scrolling, gives images a title, author, copyright and
-description that an export writes only with *Include metadata*, and brings a COPR repository for Fedora and RHEL.
-Version 0.10.0 before it was the first release with packages: deb, rpm, Arch and an AppImage on the
+Version 0.12.0, for KDE Plasma only. It checks how the desktop lets it take screenshots and says clearly when
+something is not possible there (`[capture] backend`), and `nix develop` sets up everything for development.
+Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
+an export writes only with *Include metadata*, and brought a COPR repository for Fedora and RHEL. Version 0.10.0 was the first release with packages: deb, rpm, Arch and an AppImage on the
 [release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. Version 0.9.0 added delayed capture with a visible countdown, a shutter sound, an eyedropper
 for the whole screen, the image size and margin dialogs, the print and export previews, GIF, WebP and PNG with a
 palette, and *Export for web*. Version 0.8.0 before it brought ellipses, polygons, freehand lines, the highlighter,
