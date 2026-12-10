@@ -2,7 +2,8 @@
 
 package ui
 
-// Tests zu F-1649: Überlebende der Mutationsprobe in der Ebenenliste (E26, E28, E34, E35, EB12).
+// Ebenenliste: Doppelklick, Umbenennen nach leerer Texteingabe, Zeigen, Mitblättern am oberen Rand (F-1649: E26,
+// E28, E34, E35, EB12).
 
 import (
 	"image"
