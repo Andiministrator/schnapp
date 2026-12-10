@@ -156,6 +156,8 @@
           pkgs.govulncheck # Job govulncheck
           pkgs.dbus # dbus-daemon, dbus-run-session (Tests auf eigenem Bus, probe.sh)
           pkgs.kdePackages.kwin # kwin_wayland --virtual für scripts/probe.sh
+          pkgs.sway # kopfloser wlroots-Compositor für scripts/sway-probe.sh (ADR-0080)
+          pkgs.file # Bildgrößen in scripts/sway-probe.sh
           pkgs.wl-clipboard # wl-copy, wl-paste (Drehbücher)
           pkgs.jq # probe.sh, CI-Abfrage
           pkgs.dejavu_fonts # Schrift der CI-nahen Läufe (FONTCONFIG_FILE)

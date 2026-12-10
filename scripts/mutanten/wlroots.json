@@ -1,0 +1,184 @@
+[
+  {
+    "name": "W1 ext nie gewählt",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "if k, q := finde(globalExtKopie), finde(globalExtQuelle); k != nil && q != nil && !nurScreencopy {",
+    "neu": "if k, q := finde(globalExtKopie), finde(globalExtQuelle); false && k != nil && q != nil && !nurScreencopy {"
+  },
+  {
+    "name": "W2 ext ohne Quelle je Ausgang",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "k != nil && q != nil && !nurScreencopy",
+    "neu": "k != nil && !nurScreencopy"
+  },
+  {
+    "name": "W3 ABGR als BGR gelesen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "rgb := format == shmXBGR8888 || format == shmABGR8888",
+    "neu": "rgb := format == shmXBGR8888"
+  },
+  {
+    "name": "W4 Alpha aus dem Puffer",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tziel.Pix[o+3] = 0xff\n",
+    "neu": "\t\t\tziel.Pix[o+3] = q[3]\n"
+  },
+  {
+    "name": "W5 Größe bei Drehung nicht getauscht",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif drehung&1 == 1 {\n\t\tlb, lh = hoehe, breite",
+    "neu": "\tif false {\n\t\tlb, lh = hoehe, breite"
+  },
+  {
+    "name": "W6 Spiegelung erst ab 5",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif t >= 4 {\n",
+    "neu": "\tif t > 4 {\n"
+  },
+  {
+    "name": "W7 y_invert übergangen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tif yUmgekehrt {\n",
+    "neu": "\t\t\tif false {\n"
+  },
+  {
+    "name": "W8 screencopy ohne Drehung des Ausgangs",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "flags&wlrYUmgekehrt != 0, a.Drehung), nil",
+    "neu": "flags&wlrYUmgekehrt != 0, 0), nil"
+  },
+  {
+    "name": "W9 ext-Drehung übergangen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tdrehung = l.U32()\n",
+    "neu": "\t\t\t_ = l.U32()\n"
+  },
+  {
+    "name": "W10 buffer_constraints ohne Wiederholung",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif errors.Is(err, errPufferNeu) { // buffer_constraints",
+    "neu": "\t\tif false && errors.Is(err, errPufferNeu) { // buffer_constraints"
+  },
+  {
+    "name": "W11 ext ohne Mauszeiger",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\toptionen = extMitZeiger\n",
+    "neu": "\t\toptionen = 0\n"
+  },
+  {
+    "name": "W12 screencopy ohne Mauszeiger",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tzeiger = 1\n",
+    "neu": "\t\tzeiger = 0\n"
+  },
+  {
+    "name": "W13 vor v3 auf buffer_done gewartet",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "return w.wlrVer < wlrVersionPufferEnd, nil",
+    "neu": "return false, nil"
+  },
+  {
+    "name": "W14 Breite über MaxSeite angenommen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "if breite <= 0 || hoehe <= 0 || breite > MaxSeite ||",
+    "neu": "if breite <= 0 || hoehe <= 0 ||"
+  },
+  {
+    "name": "W15 kaputte Verbindung weiter benutzt",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif w.kaputt != nil {\n\t\treturn nil, w.kaputt",
+    "neu": "\tif false {\n\t\treturn nil, w.kaputt"
+  },
+  {
+    "name": "W16 Abbruch ohne Frist wirkungslos",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "stopp := context.AfterFunc(ctx, func() { _ = w.v.SetDeadline(time.Unix(1, 0)) })",
+    "neu": "stopp := func() bool { return false }"
+  },
+  {
+    "name": "W17 Alle in Skala 1",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tskala = max(skala, a.Skala)\n",
+    "neu": "\t\t_ = a.Skala\n"
+  },
+  {
+    "name": "W18 kleinere Skala nicht hochgerechnet",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif dort.Size() == b.Rect.Size() {\n",
+    "neu": "\t\tif true {\n"
+  },
+  {
+    "name": "W19 Alle trotz unvollständiger Lage",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "if w.lageErr != nil || len(w.ausgaben) == 0 {",
+    "neu": "if len(w.ausgaben) == 0 {"
+  },
+  {
+    "name": "W20 aktiver Monitor bei mehreren geraten",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif len(w.ausgaben) != 1 {\n\t\treturn nil, &wlrootsFehler{sentinel: ErrKeinAktiverBildschirm}",
+    "neu": "\tif len(w.ausgaben) == 0 {\n\t\treturn nil, &wlrootsFehler{sentinel: ErrKeinAktiverBildschirm}"
+  },
+  {
+    "name": "W21 doppelter Name genommen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tif len(treffer) != 1 {\n",
+    "neu": "\tif len(treffer) == 0 {\n"
+  },
+  {
+    "name": "W22 Erkennung ext ohne Quelle",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "gl[globalExtKopie] && gl[globalExtQuelle] || gl[globalWlrKopie]",
+    "neu": "gl[globalExtKopie] || gl[globalWlrKopie]"
+  },
+  {
+    "name": "W23 wlroots nicht gebaut",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "SchichtWlroots: true, SchichtPortal: true}",
+    "neu": "SchichtWlroots: false, SchichtPortal: true}"
+  },
+  {
+    "name": "W24 Oeffne kennt wlroots nicht",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\tcase SchichtWlroots:\n\t\treturn NeuWlroots()\n",
+    "neu": ""
+  },
+  {
+    "name": "W25 Format nicht geprüft",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\tformat, ok := waehleFormat(formate)\n\tif !ok {\n\t\treturn nil, &wlrootsFehler{sentinel: ErrWlrootsFormat, ursache: fmt.Errorf(\"Formate %#x\", formate)}\n\t}\n\tp, err := w.puffer(int(breite)",
+    "neu": "\tformat, _ := waehleFormat(formate)\n\tp, err := w.puffer(int(breite)"
+  },
+  {
+    "name": "W26 gestoppte Sitzung übergangen",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tcase evSitzungGestoppt:\n\t\t\treturn false, &wlrootsFehler",
+    "neu": "\t\tcase evSitzungGestoppt + 100:\n\t\t\treturn false, &wlrootsFehler"
+  }
+]

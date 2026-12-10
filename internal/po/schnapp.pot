@@ -820,7 +820,7 @@ msgstr ""
 msgid "The monitor layout does not match the screenshot of the desktop portal. Capture all screens instead."
 msgstr ""
 
-#: internal/capture/portalquelle.go
+#: internal/capture/portalquelle.go internal/capture/wlroots.go
 msgid "The desktop does not report this screen."
 msgstr ""
 
@@ -866,6 +866,22 @@ msgstr ""
 
 #: internal/capture/schicht.go
 msgid "Not available: the capture backend %q cannot capture all screens as one image."
+msgstr ""
+
+#: internal/capture/wlroots.go
+msgid "The compositor offers no pixel format Schnapp can read."
+msgstr ""
+
+#: internal/capture/wlroots.go
+msgid "This desktop does not tell which screen is active. Name a screen or capture all screens."
+msgstr ""
+
+#: internal/capture/wlroots.go
+msgid "Not every monitor reports a unique name and position, so the screens cannot be put together. Capture a single screen instead."
+msgstr ""
+
+#: internal/capture/wlroots.go
+msgid "The compositor could not capture the screen."
 msgstr ""
 
 #: internal/i18n/formate_test.go

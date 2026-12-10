@@ -365,7 +365,7 @@ func (t *tafel) optionen(z int) []tafelOption {
 			switch {
 			case s == capture.SchichtAuto:
 				o = append(o, tafelOption{string(s), i18n.TK("capture backend", "Automatic")})
-			case capture.Gebaut(s):
+			case schichtGebaut(s):
 				o = append(o, tafelOption{string(s), schichtName(s)})
 			case string(s) == t.geladen.Schicht:
 				o = append(o, tafelOption{string(s), fmt.Sprintf(i18n.T("%s (not supported yet)"), schichtName(s))})
@@ -430,6 +430,9 @@ func (t *tafel) waehle(z, i int) {
 		t.wert.PortalKopie = settings.Kopiewahl(w)
 	}
 }
+
+// schichtGebaut ist capture.Gebaut; Tests nehmen eine Schicht heraus, um „not supported yet“ zu prüfen.
+var schichtGebaut = capture.Gebaut
 
 // verzoegerungStufen sind die Wartezeiten der Auswahl in Sekunden (Karte #338).
 var verzoegerungStufen = []int{3, 5, 10}

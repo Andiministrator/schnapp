@@ -3682,3 +3682,15 @@ msgstr "Die Kopie des Desktop-Portals wurde nicht gelöscht, weil sie sich geän
 
 msgid "The desktop portal also saved a copy of the screenshot: %s"
 msgstr "Das Desktop-Portal hat außerdem eine Kopie der Aufnahme abgelegt: %s"
+
+msgid "The compositor offers no pixel format Schnapp can read."
+msgstr "Der Compositor bietet kein Pixelformat an, das Schnapp lesen kann."
+
+msgid "This desktop does not tell which screen is active. Name a screen or capture all screens."
+msgstr "Der Desktop verrät nicht, welcher Bildschirm aktiv ist. Nenne einen Bildschirm oder nimm alle auf."
+
+msgid "Not every monitor reports a unique name and position, so the screens cannot be put together. Capture a single screen instead."
+msgstr "Nicht jeder Monitor meldet einen eindeutigen Namen und eine Lage, die Bildschirme lassen sich deshalb nicht zusammensetzen. Nimm stattdessen einen einzelnen Bildschirm auf."
+
+msgid "The compositor could not capture the screen."
+msgstr "Der Compositor konnte den Bildschirm nicht aufnehmen."

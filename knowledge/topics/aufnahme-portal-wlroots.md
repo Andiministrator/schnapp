@@ -29,4 +29,14 @@ ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
 - **wlr-layer-shell** haben alle außer Mutter und Weston: eigenes Overlay und Countdown gehen dort.
 - Die XML-Dateien bei freedesktop.org lagen am 10.12. hinter einer Bot-Sperre; wayland.app erzeugt seine Seiten aus
   ihnen.
-- Probe: sway kopflos (`WLR_BACKENDS=headless`), auf dem Laptop installiert, auf dem 13 Pro über die devShell.
+- Probe: sway kopflos (`WLR_BACKENDS=headless WLR_RENDERER=pixman`), `scripts/sway-probe.sh` (eigener D-Bus, HOME und
+  Laufzeitordner unter `tmp/probe/`; sway startet das innere Skript und endet mit `swaymsg exit`). In der sway-Konfig
+  trennt `;` Befehle: `exec sh -c '…; swaymsg exit'`. `swaymsg create_output` legt einen zweiten Ausgang an,
+  `output NAME transform 90|flipped` dreht. Ohne swaybg ist der Hintergrund schwarz: für Richtungsproben ein
+  sichtbares Fenster öffnen (der Schnapp-Editor) und die Fotos ansehen. Der Probe-Build braucht
+  `WAYLAND_DISPLAY=schnapp-probe` (Symlink im Laufzeitordner auf sways Socket) und `PROBE_INNEN=1`.
+- **sway und Vollbild:** Ein vor dem Einblenden angefordertes Vollbild gilt erst nach dem ersten Puffer; die erste
+  Konfiguration ist 0×0 und die Dekoration kommt davor. Gio brauchte dafür zwei Korrekturen (ADR-0080 Nachtrag 1
+  Punkt 5).
+- **Drehung:** Puffer kommen im Raum des Bildspeichers; Schnapp wendet die Umkehrung von `transform` an (ext: Ereignis
+  des Frames; screencopy: `wl_output.geometry`, nach `y_invert`). In sway mit 90° und gespiegelt geprüft.

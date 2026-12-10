@@ -79,6 +79,9 @@ func compositor(t *testing.T, s *wlwire.Verbindung, monitore []monitor, mitManag
 				gebunden[id] = i
 				m := monitore[i]
 				offen = append(offen, func() {
+					// geometry mit Drehung = Index (wl_output.transform, ADR-0080 Punkt 2).
+					s.Sende(id, 0 /* wl_output.geometry */, new(wlwire.Nachricht).U32(0).U32(0).U32(300).U32(200).U32(0).
+						Str("Hersteller").Str("Modell").U32(uint32(i)))
 					// Nicht aktuelle Modi vor und nach dem aktuellen; sie dürfen nicht zählen.
 					s.Sende(id, 1 /* wl_output.mode */, new(wlwire.Nachricht).U32(0).U32(640).U32(480).U32(60000))
 					s.Sende(id, 1 /* wl_output.mode */, new(wlwire.Nachricht).U32(modusAktuell).U32(u(m.breite)).U32(u(m.hoehe)).U32(60000))
@@ -249,5 +252,28 @@ func TestLagen(t *testing.T) {
 		if got, err := lagenAus(as); len(got) != 1 || !errors.Is(err, ErrLagenUnvollstaendig) {
 			t.Errorf("Fall %d: %+v, %v", i, got, err)
 		}
+	}
+}
+
+// LiesAusgaben liefert Registry, alle Globale und je Ausgabe das gebundene Objekt samt Drehung (ADR-0080 Punkt 4).
+func TestLiesAusgaben(t *testing.T) {
+	c, s := paar(t)
+	go compositor(t, s, []monitor{
+		{4, "DP-1", 3840, 2160, 2560, 1440},
+		{4, "HDMI-A-1", 1920, 1080, 1536, 864},
+	}, true, nil)
+	registry, gl, as, err := LiesAusgaben(c, time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if registry == 0 || len(gl) != 4 || gl[0].Schnitt != "wl_seat" || gl[1].Schnitt != "wl_output" || gl[3].Name != 99 {
+		t.Errorf("Registry %d, Globale %+v", registry, gl)
+	}
+	if len(as) != 2 || as[0].ID == 0 || as[0].ID == as[1].ID {
+		t.Fatalf("Ausgaben %+v", as)
+	}
+	want := Ausgabe{ID: as[1].ID, Name: "HDMI-A-1", Breite: 1920, Hoehe: 1080, Bereich: image.Rect(10000, 1, 11536, 865), Drehung: 1, Skala: 1.25}
+	if as[1] != want || as[0].Drehung != 0 || as[0].Name != "DP-1" {
+		t.Errorf("Ausgaben %+v, erwartet zweite %+v", as, want)
 	}
 }

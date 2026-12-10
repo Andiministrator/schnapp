@@ -40,34 +40,50 @@ func (a *prueferAttrappe) globale() map[string]bool {
 	return a.gl
 }
 
+// ohneWlroots nimmt wlroots für einen Test aus den gebauten Schichten (Weg „erkannt, nicht gebaut“, ADR-0078 Nachtrag 2).
+func ohneWlroots(t *testing.T) {
+	t.Helper()
+	gebaut[SchichtWlroots] = false
+	t.Cleanup(func() { gebaut[SchichtWlroots] = true })
+}
+
 func TestErkenneReihenfolge(t *testing.T) {
-	alles := map[string]bool{globalExtKopie: true, globalLayerShell: true}
+	alles := map[string]bool{globalExtKopie: true, globalExtQuelle: true, globalLayerShell: true}
 	faelle := []struct {
-		name    string
-		a       prueferAttrappe
-		wahl    Schicht
-		schicht Schicht
-		fehler  error
-		ebenen  bool
+		name        string
+		a           prueferAttrappe
+		wahl        Schicht
+		schicht     Schicht
+		fehler      error
+		ebenen      bool
+		nichtGebaut bool // wlroots als nicht gebaut
 	}{
-		{"kwin vor allem", prueferAttrappe{k: true, p: true, gl: alles}, SchichtAuto, SchichtKWin, nil, true},
+		{"kwin vor allem", prueferAttrappe{k: true, p: true, gl: alles}, SchichtAuto, SchichtKWin, nil, true, false},
+		{"wlroots vor portal", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtWlroots, nil, true, false},
 		// ADR-0078 Nachtrag 2: nicht gebautes wlroots hält auto nicht auf, wenn das Portal da ist (Kritik 10.12. Befund 1).
-		{"wlroots nicht gebaut, portal gilt", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtPortal, nil, true},
-		{"nur wlroots", prueferAttrappe{gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true},
-		{"wlr-screencopy reicht", prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, false},
-		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, nil, false},
-		{"nichts", prueferAttrappe{}, SchichtAuto, "", ErrKeineSchicht, false},
-		{"unbekannt gilt als auto", prueferAttrappe{k: true}, "xyz", SchichtKWin, nil, false},
-		{"leer gilt als auto", prueferAttrappe{k: true}, "", SchichtKWin, nil, false},
-		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, nil, false},
-		{"wlroots erzwungen trotz kwin", prueferAttrappe{k: true, gl: alles}, SchichtWlroots, SchichtWlroots, ErrSchichtNichtGebaut, true},
-		{"kwin erzwungen, fehlt", prueferAttrappe{p: true}, SchichtKWin, SchichtKWin, ErrSchichtFehlt, false},
-		{"wlroots erzwungen, fehlt", prueferAttrappe{k: true}, SchichtWlroots, SchichtWlroots, ErrSchichtFehlt, false},
+		{"wlroots nicht gebaut, portal gilt", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtPortal, nil, true, true},
+		{"nur wlroots, nicht gebaut", prueferAttrappe{gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true, true},
+		{"nur wlroots", prueferAttrappe{gl: alles}, SchichtAuto, SchichtWlroots, nil, true, false},
+		{"wlr-screencopy reicht", prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}}, SchichtAuto, SchichtWlroots, nil, false, false},
+		// ADR-0080 Punkt 1: ext ohne Quelle je Ausgang zählt nicht.
+		{"ext ohne Ausgangsquelle", prueferAttrappe{p: true, gl: map[string]bool{globalExtKopie: true}}, SchichtAuto, SchichtPortal, nil, false, false},
+		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, nil, false, false},
+		{"nichts", prueferAttrappe{}, SchichtAuto, "", ErrKeineSchicht, false, false},
+		{"unbekannt gilt als auto", prueferAttrappe{k: true}, "xyz", SchichtKWin, nil, false, false},
+		{"leer gilt als auto", prueferAttrappe{k: true}, "", SchichtKWin, nil, false, false},
+		{"portal erzwungen trotz kwin", prueferAttrappe{k: true, p: true}, SchichtPortal, SchichtPortal, nil, false, false},
+		{"wlroots erzwungen trotz kwin", prueferAttrappe{k: true, gl: alles}, SchichtWlroots, SchichtWlroots, nil, true, false},
+		{"wlroots erzwungen, nicht gebaut", prueferAttrappe{k: true, gl: alles}, SchichtWlroots, SchichtWlroots, ErrSchichtNichtGebaut, true, true},
+		{"kwin erzwungen, fehlt", prueferAttrappe{p: true}, SchichtKWin, SchichtKWin, ErrSchichtFehlt, false, false},
+		{"wlroots erzwungen, fehlt", prueferAttrappe{k: true}, SchichtWlroots, SchichtWlroots, ErrSchichtFehlt, false, false},
 		// Kritik Abschluss S18 K-3 b: unlesbare Registry ist „unbekannt“, nicht „kein layer-shell“.
-		{"Registry unlesbar", prueferAttrappe{k: true, unlesbar: true}, SchichtAuto, SchichtKWin, nil, true},
+		{"Registry unlesbar", prueferAttrappe{k: true, unlesbar: true}, SchichtAuto, SchichtKWin, nil, true, false},
 	}
 	for _, f := range faelle {
 		t.Run(f.name, func(t *testing.T) {
+			if f.nichtGebaut {
+				ohneWlroots(t)
+			}
 			e, err := erkenne(context.Background(), f.wahl, &f.a)
 			if f.fehler == nil && err != nil || f.fehler != nil && !errors.Is(err, f.fehler) {
 				t.Fatalf("Fehler %v, erwartet %v", err, f.fehler)
@@ -178,6 +194,7 @@ func TestOhneScroll(t *testing.T) {
 
 // Eine erzwungene, nicht gebaute Schicht meldet die Einstellung (Kritik Abschluss S18 K-2).
 func TestErzwungenNichtGebautNenntEinstellung(t *testing.T) {
+	ohneWlroots(t)
 	wlr := map[string]bool{globalWlrKopie: true}
 	_, err := erkenne(context.Background(), SchichtWlroots, &prueferAttrappe{k: true, gl: wlr})
 	if !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), "Set it to auto") {
@@ -257,7 +274,7 @@ func TestWerteliste(t *testing.T) {
 		}
 	}
 	for _, s := range Schichten {
-		if Gebaut(s) != (s == SchichtKWin || s == SchichtPortal) {
+		if Gebaut(s) != (s != SchichtAuto) {
 			t.Errorf("Gebaut(%q) = %v", s, Gebaut(s))
 		}
 	}
@@ -266,6 +283,7 @@ func TestWerteliste(t *testing.T) {
 // ADR-0078 Nachtrag 1 Punkt 2: Oeffne öffnet nur, was gebaut ist; die übrigen melden ErrSchichtNichtGebaut mit dem
 // Namen der Schicht, erzwungen mit der Einstellung.
 func TestOeffne(t *testing.T) {
+	ohneWlroots(t)
 	for _, s := range []Schicht{SchichtWlroots} {
 		q, err := Oeffne(Erkannt{Schicht: s})
 		if q != nil || !errors.Is(err, ErrSchichtNichtGebaut) || !strings.Contains(err.Error(), string(s)) {

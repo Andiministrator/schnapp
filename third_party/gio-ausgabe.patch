@@ -342,7 +342,7 @@ index 4db5b0b..e3b37fc 100644
  
  const struct wl_seat_listener gio_seat_listener = {
 diff --git a/app/os_wayland.go b/app/os_wayland.go
-index 3c893a7..10550dc 100644
+index 3c893a7..c214a8d 100644
 --- a/app/os_wayland.go
 +++ b/app/os_wayland.go
 @@ -10,11 +10,14 @@ import (
@@ -665,7 +665,34 @@ index 3c893a7..10550dc 100644
  	if s.source != nil {
  		C.wl_data_source_destroy(s.source)
  		s.source = nil
-@@ -623,6 +771,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
+@@ -602,13 +750,21 @@ func gio_onToplevelDecorationConfigure(data unsafe.Pointer, deco *C.struct_zxdg_
+ 	}
+ 	if decorated != w.config.Decorated {
+ 		w.setWindowConstraints()
+-		if w.config.Decorated {
+-			w.size.Y -= int(w.config.decoHeight)
+-		} else {
+-			w.size.Y += int(w.config.decoHeight)
++		// sway sends the decoration mode before the first toplevel configure: the size is still
++		// zero, and subtracting the decoration made it negative, so wl_egl_window_create failed.
++		// Without a size there is nothing to adjust or draw; the toplevel configure follows.
++		sized := w.size.X > 0 && w.size.Y > 0
++		if sized {
++			if w.config.Decorated {
++				w.size.Y -= int(w.config.decoHeight)
++			} else {
++				w.size.Y += int(w.config.decoHeight)
++			}
+ 		}
+ 		w.ProcessEvent(ConfigEvent{Config: w.config})
+-		w.draw(true)
++		if sized {
++			w.draw(true)
++		}
+ 	}
+ }
+ 
+@@ -623,6 +779,106 @@ func gio_onOutputMode(data unsafe.Pointer, output *C.struct_wl_output, flags C.u
  	c.height = int(height)
  }
  
@@ -772,7 +799,7 @@ index 3c893a7..10550dc 100644
  //export gio_onOutputGeometry
  func gio_onOutputGeometry(data unsafe.Pointer, output *C.struct_wl_output, x, y, physWidth, physHeight, subpixel C.int32_t, make, model *C.char, transform C.int32_t) {
  	d := callbackLoad(data).(*wlDisplay)
-@@ -689,8 +937,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
+@@ -689,8 +945,12 @@ func gio_onRegistryGlobal(data unsafe.Pointer, reg *C.struct_wl_registry, name C
  	switch C.GoString(cintf) {
  	case "wl_compositor":
  		d.compositor = (*C.struct_wl_compositor)(C.wl_registry_bind(reg, name, &C.wl_compositor_interface, 3))
@@ -786,7 +813,7 @@ index 3c893a7..10550dc 100644
  		C.wl_output_add_listener(output, &C.gio_output_listener, unsafe.Pointer(d.disp))
  		d.outputMap[name] = output
  		d.outputConfig[output] = new(wlOutput)
-@@ -811,8 +1063,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
+@@ -811,8 +1071,8 @@ func gio_onTouchDown(data unsafe.Pointer, touch *C.struct_wl_touch, serial, t C.
  	w := callbackLoad(unsafe.Pointer(surf)).(*window)
  	s.touchFoci[id] = w
  	w.lastTouch = f32.Point{
@@ -797,7 +824,7 @@ index 3c893a7..10550dc 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Press,
-@@ -845,8 +1097,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
+@@ -845,8 +1105,8 @@ func gio_onTouchMotion(data unsafe.Pointer, touch *C.struct_wl_touch, t C.uint32
  	s := callbackLoad(data).(*wlSeat)
  	w := s.touchFoci[id]
  	w.lastTouch = f32.Point{
@@ -808,7 +835,7 @@ index 3c893a7..10550dc 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -891,6 +1143,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
+@@ -891,6 +1151,7 @@ func gio_onPointerLeave(data unsafe.Pointer, p *C.struct_wl_pointer, serial C.ui
  	s := callbackLoad(data).(*wlSeat)
  	s.serial = serial
  	s.pointerFocus = nil
@@ -816,7 +843,7 @@ index 3c893a7..10550dc 100644
  	if w.inCompositor {
  		w.inCompositor = false
  		w.ProcessEvent(pointer.Event{Kind: pointer.Cancel})
-@@ -952,11 +1205,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
+@@ -952,11 +1213,17 @@ func gio_onPointerButton(data unsafe.Pointer, p *C.struct_wl_pointer, serial, t,
  	case 0:
  		w.pointerBtns &^= btn
  		kind = pointer.Release
@@ -834,7 +861,7 @@ index 3c893a7..10550dc 100644
  	}
  	w.flushScroll()
  	w.resetFling()
-@@ -1078,7 +1337,10 @@ func (w *window) ReadClipboard() {
+@@ -1078,7 +1345,10 @@ func (w *window) ReadClipboard() {
  }
  
  func (w *window) WriteClipboard(mime string, s []byte) {
@@ -846,16 +873,23 @@ index 3c893a7..10550dc 100644
  }
  
  func (w *window) Configure(options []Option) {
-@@ -1095,7 +1357,7 @@ func (w *window) Configure(options []Option) {
+@@ -1095,7 +1365,14 @@ func (w *window) Configure(options []Option) {
  		default:
  			w.config.Mode = Fullscreen
  			w.wsize = w.config.Size
 -			C.xdg_toplevel_set_fullscreen(w.topLvl, nil)
++			// sway applies a fullscreen state requested before mapping only when the window maps,
++			// and its first configure is 0×0: the client has to commit a buffer of its own size
++			// first. Without a size yet, start from the windowed size; the fullscreen configure
++			// follows.
++			if w.size.X <= 0 || w.size.Y <= 0 {
++				w.size = w.toLogical(cnf.Size)
++			}
 +			C.xdg_toplevel_set_fullscreen(w.topLvl, w.disp.outputByName(cnf.Output))
  		}
  	case Minimized:
  		switch prev.Mode {
-@@ -1117,20 +1379,20 @@ func (w *window) Configure(options []Option) {
+@@ -1117,20 +1394,20 @@ func (w *window) Configure(options []Option) {
  		switch prev.Mode {
  		case Fullscreen:
  			w.config.Mode = Windowed
@@ -880,7 +914,7 @@ index 3c893a7..10550dc 100644
  		}
  		w.config.MinSize = cnf.MinSize
  		w.config.MaxSize = cnf.MaxSize
-@@ -1141,10 +1403,10 @@ func (w *window) Configure(options []Option) {
+@@ -1141,10 +1418,10 @@ func (w *window) Configure(options []Option) {
  
  func (w *window) setWindowConstraints() {
  	decoHeight := w.decoHeight()
@@ -893,7 +927,7 @@ index 3c893a7..10550dc 100644
  		C.xdg_toplevel_set_max_size(w.topLvl, C.int32_t(scaled.X), C.int32_t(scaled.Y+decoHeight))
  	}
  }
-@@ -1197,6 +1459,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
+@@ -1197,6 +1474,7 @@ func (w *window) resize(serial, edge C.uint32_t) {
  }
  
  func (w *window) SetCursor(cursor pointer.Cursor) {
@@ -901,7 +935,7 @@ index 3c893a7..10550dc 100644
  	w.cursor.cursor = w.loadCursor(cursor)
  	w.updateCursor()
  }
-@@ -1211,6 +1474,7 @@ func (w *window) updateCursor() {
+@@ -1211,6 +1489,7 @@ func (w *window) updateCursor() {
  }
  
  func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
@@ -909,7 +943,7 @@ index 3c893a7..10550dc 100644
  	c := w.cursor.system
  	if c == nil {
  		c = w.cursor.cursor
-@@ -1225,7 +1489,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
+@@ -1225,7 +1504,31 @@ func (w *window) setCursor(pointer *C.struct_wl_pointer, serial C.uint32_t) {
  	if buf == nil {
  		return
  	}
@@ -942,7 +976,7 @@ index 3c893a7..10550dc 100644
  	C.wl_surface_attach(w.cursor.surf, buf, 0, 0)
  	C.wl_surface_damage(w.cursor.surf, 0, 0, C.int32_t(img.width), C.int32_t(img.height))
  	C.wl_surface_commit(w.cursor.surf)
-@@ -1259,6 +1547,11 @@ func gio_onKeyboardEnter(data unsafe.Pointer, keyboard *C.struct_wl_keyboard, se
+@@ -1259,6 +1562,11 @@ func gio_onKeyboardEnter(data unsafe.Pointer, keyboard *C.struct_wl_keyboard, se
  	s.keyboardFocus = w
  	s.disp.repeat.Stop(0)
  	w.config.Focused = true
@@ -954,7 +988,7 @@ index 3c893a7..10550dc 100644
  	w.ProcessEvent(ConfigEvent{Config: w.config})
  }
  
-@@ -1573,12 +1866,21 @@ func (w *window) destroy() {
+@@ -1573,12 +1881,21 @@ func (w *window) destroy() {
  		C.wl_callback_destroy(w.lastFrameCallback)
  		w.lastFrameCallback = nil
  	}
@@ -976,7 +1010,7 @@ index 3c893a7..10550dc 100644
  	if w.topLvl != nil {
  		C.xdg_toplevel_destroy(w.topLvl)
  	}
-@@ -1653,7 +1955,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
+@@ -1653,7 +1970,7 @@ func (s *wlSeat) sendCursorRectangle(w *window) {
  	sel := w.w.EditorState().Selection
  	top := sel.Transform.Transform(sel.Caret.Pos.Sub(f32.Pt(0, sel.Caret.Ascent)))
  	bottom := sel.Transform.Transform(sel.Caret.Pos.Add(f32.Pt(0, sel.Caret.Descent)))
@@ -985,7 +1019,7 @@ index 3c893a7..10550dc 100644
  	minX, maxX := min(top.X, bottom.X)/scale, max(top.X, bottom.X)/scale
  	minY, maxY := min(top.Y, bottom.Y)/scale, max(top.Y, bottom.Y)/scale
  	x, y := math.Floor(float64(minX)), math.Floor(float64(minY))
-@@ -1792,21 +2094,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
+@@ -1792,21 +2109,83 @@ func gio_onDataSourceTarget(data unsafe.Pointer, source *C.struct_wl_data_source
  //export gio_onDataSourceSend
  func gio_onDataSourceSend(data unsafe.Pointer, source *C.struct_wl_data_source, mime *C.char, fd C.int32_t) {
  	s := callbackLoad(data).(*wlSeat)
@@ -1071,7 +1105,7 @@ index 3c893a7..10550dc 100644
  }
  
  //export gio_onDataSourceDNDDropPerformed
-@@ -1815,6 +2179,136 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
+@@ -1815,6 +2194,136 @@ func gio_onDataSourceDNDDropPerformed(data unsafe.Pointer, source *C.struct_wl_d
  
  //export gio_onDataSourceDNDFinished
  func gio_onDataSourceDNDFinished(data unsafe.Pointer, source *C.struct_wl_data_source) {
@@ -1208,7 +1242,7 @@ index 3c893a7..10550dc 100644
  }
  
  //export gio_onDataSourceAction
-@@ -1863,8 +2357,8 @@ func (w *window) flushScroll() {
+@@ -1863,8 +2372,8 @@ func (w *window) flushScroll() {
  func (w *window) onPointerMotion(x, y C.wl_fixed_t, t C.uint32_t) {
  	w.flushScroll()
  	w.lastPos = f32.Point{
@@ -1219,7 +1253,7 @@ index 3c893a7..10550dc 100644
  	}
  	w.ProcessEvent(pointer.Event{
  		Kind:      pointer.Move,
-@@ -1941,7 +2435,12 @@ func (w *window) updateOutputs() {
+@@ -1941,7 +2450,12 @@ func (w *window) updateOutputs() {
  	}
  	if found && scale != w.scale {
  		w.scale = scale
@@ -1233,7 +1267,7 @@ index 3c893a7..10550dc 100644
  		w.draw(true)
  	}
  	if found {
-@@ -1950,10 +2449,42 @@ func (w *window) updateOutputs() {
+@@ -1950,10 +2464,42 @@ func (w *window) updateOutputs() {
  }
  
  func (w *window) getConfig() (image.Point, unit.Metric) {
@@ -1279,17 +1313,23 @@ index 3c893a7..10550dc 100644
  	}
  }
  
-@@ -1966,6 +2497,9 @@ func (w *window) draw(sync bool) {
+@@ -1966,6 +2512,15 @@ func (w *window) draw(sync bool) {
  	if cfg == (unit.Metric{}) {
  		return
  	}
++	// A first configure of 0×0 leaves the size to the client (sway does so before it applies a
++	// requested fullscreen state); a frame of that size panics in Window.processEvent. Wait for
++	// the configure that carries a size.
++	if size.X <= 0 || size.Y <= 0 {
++		return
++	}
 +	if w.viewport != nil && w.size.X > 0 && w.size.Y > 0 {
 +		C.wp_viewport_set_destination(w.viewport, C.int32_t(w.size.X), C.int32_t(w.size.Y))
 +	}
  	if size != w.config.Size {
  		w.config.Size = size
  		w.ProcessEvent(ConfigEvent{Config: w.config})
-@@ -2198,6 +2732,14 @@ func (d *wlDisplay) destroy() {
+@@ -2198,6 +2753,14 @@ func (d *wlDisplay) destroy() {
  	if d.wm != nil {
  		C.xdg_wm_base_destroy(d.wm)
  	}

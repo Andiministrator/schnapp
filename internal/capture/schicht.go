@@ -33,8 +33,11 @@ var Schichten = []Schicht{SchichtAuto, SchichtKWin, SchichtWlroots, SchichtPorta
 // erkennReihenfolge ist die Reihenfolge der automatischen Wahl (ADR-0078 Punkt 2).
 var erkennReihenfolge = []Schicht{SchichtKWin, SchichtWlroots, SchichtPortal}
 
-// Gebaut sagt, ob diese Fassung über die Schicht aufnehmen kann (kwin, portal seit ADR-0079; wlroots mit #461).
-func Gebaut(s Schicht) bool { return s == SchichtKWin || s == SchichtPortal }
+// Gebaut sagt, ob diese Fassung über die Schicht aufnehmen kann (kwin; portal seit ADR-0079; wlroots seit ADR-0080).
+func Gebaut(s Schicht) bool { return gebaut[s] }
+
+// gebaut sind die Schichten dieser Fassung; Tests nehmen eine heraus, um den Weg „erkannt, nicht gebaut“ zu prüfen.
+var gebaut = map[Schicht]bool{SchichtKWin: true, SchichtWlroots: true, SchichtPortal: true}
 
 // GueltigeSchicht prüft einen Wert von [capture] backend.
 func GueltigeSchicht(w string) (Schicht, bool) {
@@ -67,8 +70,8 @@ type Erkannt struct {
 	Unsicher bool
 }
 
-// faehigkeitenJe sind die Werte der Tabelle in ADR-0078 Punkt 5 (ohne Ebenen, das der Compositor meldet). Die Spalten
-// wlroots und portal sind Annahmen, bis #461 bzw. #460 sie bestätigen.
+// faehigkeitenJe sind die Werte der Tabelle in ADR-0078 Punkt 5 (ohne Ebenen, das der Compositor meldet); portal
+// bestätigt mit ADR-0079 Punkt 4, wlroots mit ADR-0080 Punkt 5.
 var faehigkeitenJe = map[Schicht]Faehigkeiten{
 	SchichtKWin:    {Still: true, Fenster: true, Alle: true, Mauszeiger: true, Farbe: true},
 	SchichtWlroots: {Still: true, Alle: true, Mauszeiger: true},
@@ -158,7 +161,7 @@ func erkenne(ctx context.Context, wahl Schicht, p pruefer) (Erkannt, error) {
 		case SchichtKWin:
 			ja = p.kwin(c)
 		case SchichtWlroots:
-			ja = gl[globalExtKopie] || gl[globalWlrKopie]
+			ja = gl[globalExtKopie] && gl[globalExtQuelle] || gl[globalWlrKopie] // ext nur mit Quelle je Ausgang (ADR-0080 Punkt 1)
 		case SchichtPortal:
 			ja = p.portal(c)
 		}
@@ -207,11 +210,16 @@ func erkenne(ctx context.Context, wahl Schicht, p pruefer) (Erkannt, error) {
 // Oeffne öffnet die Quelle der erkannten Schicht (ADR-0078 Nachtrag 1 Punkt 2). Der Nullwert von Erkannt (keine
 // Erkennung gelaufen) öffnet KWin wie bis v0.11.0.
 func Oeffne(e Erkannt) (Quelle, error) {
+	if e.Schicht != "" && !Gebaut(e.Schicht) {
+		return nil, &schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: e.Schicht, erzwungen: e.Erzwungen}
+	}
 	switch e.Schicht {
 	case "", SchichtKWin:
 		return NeuKWin()
 	case SchichtPortal:
 		return NeuPortal()
+	case SchichtWlroots:
+		return NeuWlroots()
 	}
 	return nil, &schichtFehler{sentinel: ErrSchichtNichtGebaut, schicht: e.Schicht, erzwungen: e.Erzwungen}
 }

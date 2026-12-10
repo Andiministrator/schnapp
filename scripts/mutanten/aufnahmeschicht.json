@@ -4,9 +4,7 @@
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
     "alt": "var erkennReihenfolge = []Schicht{SchichtKWin, SchichtWlroots, SchichtPortal}",
-    "neu": "var erkennReihenfolge = []Schicht{SchichtWlroots, SchichtKWin, SchichtPortal}",
-    "aequivalent": true,
-    "grund": "Seit ADR-0078 Nachtrag 2 überspringt auto die nicht gebaute Schicht wlroots; der Tausch mit kwin ändert nichts, bis wlroots gebaut ist (Karte #461: dann wieder rot machen)"
+    "neu": "var erkennReihenfolge = []Schicht{SchichtWlroots, SchichtKWin, SchichtPortal}"
   },
   {
     "name": "AS2 Unsicher nie gesetzt",

@@ -17,8 +17,9 @@ import (
 
 // Opcodes und Ereignisse von wl_output, zxdg_output_manager_v1 und zxdg_output_v1.
 const (
-	evOutputMode = 1 // wl_output.mode(flags, width, height, refresh)
-	evOutputName = 4 // wl_output.name(name), ab Version 4
+	evOutputGeometry = 0 // wl_output.geometry(x, y, physical_width, physical_height, subpixel, make, model, transform)
+	evOutputMode     = 1 // wl_output.mode(flags, width, height, refresh)
+	evOutputName     = 4 // wl_output.name(name), ab Version 4
 
 	opManagerGetXdgOutput = 1 // zxdg_output_manager_v1.get_xdg_output(new_id, output)
 
@@ -65,6 +66,7 @@ type ausgabe struct {
 	breite, hoehe       int32 // aktueller Modus, physische Pixel
 	logX, logY          int32
 	logBreite, logHoehe int32
+	drehung             uint32 // wl_output.transform aus geometry
 }
 
 type global struct {
@@ -93,6 +95,44 @@ func Lagen() ([]Lage, error) {
 		return nil, err
 	}
 	return lagenAus(as)
+}
+
+// Global ist ein Eintrag aus wl_registry.global (alle, auch mehrere gleicher Schnittstelle).
+type Global struct {
+	Name    uint32
+	Schnitt string
+	Version uint32
+}
+
+// Ausgabe ist ein Monitor, wie ihn LiesAusgaben auf einer Verbindung gebunden hat: ID ist das wl_output-Objekt auf
+// dieser Verbindung (für Aufnahmeprotokolle, ADR-0080), Breite und Hoehe der aktuelle Modus in physischen Pixeln,
+// Bereich die logische Lage, Drehung wl_output.transform, Skala 0 wenn unbekannt.
+type Ausgabe struct {
+	ID            uint32
+	Name          string
+	Breite, Hoehe int32
+	Bereich       image.Rectangle
+	Drehung       uint32
+	Skala         float64
+}
+
+// LiesAusgaben liest auf v alle Globale und bindet jede Ausgabe samt xdg_output. Zurück kommen die Registry (für
+// weitere Bind-Aufrufe auf v), alle Globale und die Ausgaben in der Reihenfolge der Registry.
+func LiesAusgaben(v *wlwire.Verbindung, frist time.Duration) (registry uint32, globale []Global, ausgaben []Ausgabe, fehler error) {
+	registry, gs, as, err := liesAlles(v, frist)
+	if err != nil {
+		return 0, nil, nil, err
+	}
+	for _, g := range gs {
+		globale = append(globale, Global{Name: g.name, Schnitt: g.schnitt, Version: g.version})
+	}
+	for _, a := range as {
+		s, _ := Skala(a.breite, a.hoehe, a.logBreite, a.logHoehe)
+		ausgaben = append(ausgaben, Ausgabe{ID: a.id, Name: a.anzeigename(), Breite: a.breite, Hoehe: a.hoehe,
+			Bereich: image.Rect(int(a.logX), int(a.logY), int(a.logX+a.logBreite), int(a.logY+a.logHoehe)),
+			Drehung: a.drehung, Skala: s})
+	}
+	return registry, globale, ausgaben, nil
 }
 
 // lagenAus wählt die eindeutig benannten Ausgaben mit logischer Größe; fällt eine weg, ErrLagenUnvollstaendig.
@@ -134,15 +174,21 @@ func lies(v *wlwire.Verbindung, frist time.Duration) (map[string]float64, error)
 
 // liesAusgaben liest alle Ausgaben mit Modus, Namen und logischer Lage.
 func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error) {
+	_, _, as, err := liesAlles(v, frist)
+	return as, err
+}
+
+// liesAlles liest die Globale und alle Ausgaben; liefert dazu die Registry.
+func liesAlles(v *wlwire.Verbindung, frist time.Duration) (uint32, []global, []*ausgabe, error) {
 	// Schreiben hat sonst keine Frist: Liest der Compositor nicht mehr, blockierte Sende bei vollem Puffer für immer.
 	// Zwei Rundläufe plus Schreiben bleiben so in drei Fristen (C-2).
 	if err := v.SetWriteDeadline(time.Now().Add(3 * frist)); err != nil {
-		return nil, err
+		return 0, nil, nil, err
 	}
 	defer v.SetWriteDeadline(time.Time{})
 	registry := v.NeueID()
 	if err := v.Sende(wlwire.IDDisplay, wlwire.OpDisplayGetRegistry, new(wlwire.Nachricht).U32(registry)); err != nil {
-		return nil, err
+		return 0, nil, nil, err
 	}
 	var globale []global
 	err := v.Rundlauf(frist, func(e wlwire.Ereignis) error {
@@ -161,7 +207,7 @@ func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error)
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return 0, nil, nil, err
 	}
 	var manager *global
 	var ausgaben []*ausgabe
@@ -176,11 +222,11 @@ func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error)
 		}
 	}
 	if manager == nil {
-		return nil, ErrOhneXdgOutput
+		return 0, nil, nil, ErrOhneXdgOutput
 	}
 	mid, err := v.Bind(registry, wlwire.Global{Name: manager.name, Version: manager.version}, manager.schnitt, min(manager.version, 3))
 	if err != nil {
-		return nil, err
+		return 0, nil, nil, err
 	}
 	nr := 0
 	for _, g := range globale {
@@ -190,17 +236,28 @@ func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error)
 		a := ausgaben[nr]
 		nr++
 		if a.id, err = v.Bind(registry, wlwire.Global{Name: g.name, Version: g.version}, g.schnitt, min(g.version, 4)); err != nil {
-			return nil, err
+			return 0, nil, nil, err
 		}
 		a.xdg = v.NeueID()
 		if err := v.Sende(mid, opManagerGetXdgOutput, new(wlwire.Nachricht).U32(a.xdg).U32(a.id)); err != nil {
-			return nil, err
+			return 0, nil, nil, err
 		}
 	}
 	err = v.Rundlauf(frist, func(e wlwire.Ereignis) error {
 		for _, a := range ausgaben {
 			l := wlwire.Leser{B: e.Args}
 			switch {
+			case e.Obj == a.id && e.Op == evOutputGeometry:
+				l.U32()
+				l.U32()
+				l.U32()
+				l.U32()
+				l.U32()
+				l.Str()
+				l.Str()
+				if t := l.U32(); l.Err == nil {
+					a.drehung = t
+				}
 			case e.Obj == a.id && e.Op == evOutputMode:
 				flags, b, h := l.U32(), int32(l.U32()), int32(l.U32())
 				if l.Err == nil && flags&modusAktuell != 0 {
@@ -229,9 +286,9 @@ func liesAusgaben(v *wlwire.Verbindung, frist time.Duration) ([]*ausgabe, error)
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return 0, nil, nil, err
 	}
-	return ausgaben, nil
+	return registry, globale, ausgaben, nil
 }
 
 // skalenAus ordnet jedem eindeutig benannten Monitor seine Skala zu.

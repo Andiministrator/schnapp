@@ -750,13 +750,21 @@ func gio_onToplevelDecorationConfigure(data unsafe.Pointer, deco *C.struct_zxdg_
 	}
 	if decorated != w.config.Decorated {
 		w.setWindowConstraints()
-		if w.config.Decorated {
-			w.size.Y -= int(w.config.decoHeight)
-		} else {
-			w.size.Y += int(w.config.decoHeight)
+		// sway sends the decoration mode before the first toplevel configure: the size is still
+		// zero, and subtracting the decoration made it negative, so wl_egl_window_create failed.
+		// Without a size there is nothing to adjust or draw; the toplevel configure follows.
+		sized := w.size.X > 0 && w.size.Y > 0
+		if sized {
+			if w.config.Decorated {
+				w.size.Y -= int(w.config.decoHeight)
+			} else {
+				w.size.Y += int(w.config.decoHeight)
+			}
 		}
 		w.ProcessEvent(ConfigEvent{Config: w.config})
-		w.draw(true)
+		if sized {
+			w.draw(true)
+		}
 	}
 }
 
@@ -1357,6 +1365,13 @@ func (w *window) Configure(options []Option) {
 		default:
 			w.config.Mode = Fullscreen
 			w.wsize = w.config.Size
+			// sway applies a fullscreen state requested before mapping only when the window maps,
+			// and its first configure is 0×0: the client has to commit a buffer of its own size
+			// first. Without a size yet, start from the windowed size; the fullscreen configure
+			// follows.
+			if w.size.X <= 0 || w.size.Y <= 0 {
+				w.size = w.toLogical(cnf.Size)
+			}
 			C.xdg_toplevel_set_fullscreen(w.topLvl, w.disp.outputByName(cnf.Output))
 		}
 	case Minimized:
@@ -2495,6 +2510,12 @@ func (w *window) draw(sync bool) {
 	w.flushScroll()
 	size, cfg := w.getConfig()
 	if cfg == (unit.Metric{}) {
+		return
+	}
+	// A first configure of 0×0 leaves the size to the client (sway does so before it applies a
+	// requested fullscreen state); a frame of that size panics in Window.processEvent. Wait for
+	// the configure that carries a size.
+	if size.X <= 0 || size.Y <= 0 {
 		return
 	}
 	if w.viewport != nil && w.size.X > 0 && w.size.Y > 0 {

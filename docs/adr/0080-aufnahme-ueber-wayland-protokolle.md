@@ -54,3 +54,27 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
 - Unter Labwc, Sway, Hyprland, river, COSMIC und niri nimmt Schnapp ohne Dialog auf, mit eigener Bereichswahl.
 - Unter niri und Wayfire nur über wlr-screencopy; fällt es dort einmal weg, bleibt das Portal (`backend = portal`).
 - Ohne Fensterwahl ist „Fenster aufnehmen“ dort grau (wie bisher über `OhneFenster`).
+
+## Nachtrag 1 (10.12.2026, Claude Opus 5.5, Karte #461): Umsetzung und Probe
+
+1. **Gebaut.** Quelle `wlroots` in `internal/capture/wlroots.go` (Punkte 1 bis 5); `capture.Gebaut(wlroots)` gilt. Die
+   Erkennung verlangt für ext beide Globale (`ext_image_copy_capture_manager_v1` und
+   `ext_output_image_capture_source_manager_v1`), sonst `zwlr_screencopy_manager_v1`. Die Ausgänge liest
+   `wloutputs.LiesAusgaben` auf derselben Verbindung (Objekt-ID, Name, Modus, logische Lage, Drehung aus
+   `wl_output.geometry`).
+2. **Drehung:** Die Quelle wendet die Umkehrung von `transform` (ext) bzw. der Drehung des Ausgangs (screencopy, nach
+   `y_invert`) an; geprüft mit 90° und gespiegelt in sway, beide Wege gleich und aufrecht.
+3. **Abbruch:** Fristen wie bei KWin; ein Abbruch über den Context setzt die Frist der Verbindung sofort. Bricht eine
+   Aufnahme mitten im Protokoll ab, ist die Quelle danach unbrauchbar (jeder weitere Aufruf meldet den Fehler), statt
+   veraltete Ereignisse falsch zuzuordnen.
+4. **Nur für Proben:** `SCHNAPP_WLR_SCREENCOPY=1` erzwingt wlr-screencopy, auch wo ext da ist (beide Wege im selben
+   Compositor prüfbar). Kein Nutzerschalter.
+5. **Overlay unter sway (Gio-Patch, ADR-0015):** sway wendet ein vor dem Einblenden angefordertes Vollbild erst beim
+   Einblenden an; die erste Konfiguration ist 0×0, und die Dekoration kommt davor. Gio zog die Titelleiste von der
+   Größe 0 ab und zeichnete (EGL scheiterte), dann zeichnete es ein Bild der Größe 0 (Panik). Der Patch fängt beides ab
+   und gibt einem Vollbildfenster ohne Größe zunächst die Fenstergröße; die Vollbild-Konfiguration folgt. Unter KWin
+   unverändert (Gegenprobe im virtuellen KWin).
+6. **Probe** (10.12.2026, sway 1.12 kopflos, `scripts/sway-probe.sh`): ext und screencopy je mit und ohne Mauszeiger,
+   Drehung 90° und gespiegelt, zwei Monitore mit Skala 1 und 2 (Gesamtbild in Skala 2), Bereichswahl über das Overlay
+   (Probe-Build) und ein offen gehaltenes Overlay auf beiden Monitoren (Fotos angesehen). Nicht geprobt: Labwc,
+   Hyprland, niri, COSMIC, echte Monitore.

@@ -101,6 +101,14 @@ func TestTafelAufnahmeschicht(t *testing.T) {
 		}
 		return r
 	}
+	// ADR-0080: alle drei Schichten sind gebaut.
+	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "wlroots", "portal"}) {
+		t.Errorf("Optionen %v, erwartet [auto kwin wlroots portal]", w)
+	}
+	// Weg „noch nicht unterstützt“ mit wlroots als nicht gebaut.
+	alt := schichtGebaut
+	t.Cleanup(func() { schichtGebaut = alt })
+	schichtGebaut = func(s capture.Schicht) bool { return s != capture.SchichtWlroots && alt(s) }
 	if w := werte(); !slices.Equal(w, []string{"auto", "kwin", "portal"}) {
 		t.Errorf("Optionen %v, erwartet [auto kwin portal]", w)
 	}
