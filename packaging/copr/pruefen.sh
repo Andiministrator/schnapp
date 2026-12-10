@@ -11,8 +11,9 @@
 #
 # Ergebnisse je Lauf unter tmp/copr/lauf.XXXXXX/ im Repo (SRPM, RPMs je Ziel, Protokolle). Die Container schreiben als
 # root und geben am Ende, auch nach einem Fehlschlag, alles an den aufrufenden Benutzer zurück (F-1663). Mounts mit
-# „z“ für Wirte mit SELinux (F-1590). Grenze (F-1670): Unter rootlosem Docker oder Podman ist root im Container der
-# Aufrufer selbst; dort machte das chown die Dateien zu einer Sub-UID. Geprobt ist nur root-Docker.
+# „z“ für Wirte mit SELinux (F-1590). Unter rootlosem Docker oder Podman ist root im Container der Aufrufer selbst:
+# /aus gehört dann root ([ -O /aus ]) und alles Angelegte ihm schon, das chown entfällt (F-1670); es machte die
+# Dateien sonst zu einer Sub-UID.
 set -euo pipefail
 
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -34,7 +35,7 @@ ziele=("$@")
 
 echo "== SRPM"
 docker run --rm -v "$wurzel:/src:ro,z" -v "$aus/srpm:/aus:z" -e EIGNER="$eigner" -w /src fedora:latest \
-	sh -c 'trap "chown -R \"\$EIGNER\" /aus" EXIT; dnf -y -q install make >/dev/null && make -s -f .copr/Makefile srpm outdir=/aus spec=packaging/copr/schnapp.spec >/aus/srpm.log 2>&1 || { tail -n 40 /aus/srpm.log; exit 1; }'
+	sh -c 'trap "[ -O /aus ] || chown -R \"\$EIGNER\" /aus" EXIT; dnf -y -q install make >/dev/null && make -s -f .copr/Makefile srpm outdir=/aus spec=packaging/copr/schnapp.spec >/aus/srpm.log 2>&1 || { tail -n 40 /aus/srpm.log; exit 1; }'
 srpm="$(cd "$aus/srpm" && ls -t schnapp-*.src.rpm | head -n 1)"
 echo "$srpm"
 
@@ -44,7 +45,7 @@ for ziel in "${ziele[@]}"; do
 	echo "== $ziel: Bau"
 	docker run --rm -v "$aus/srpm:/srpm:ro,z" -v "$aus/$name:/aus:z" -e EIGNER="$eigner" "$ziel" sh -c '
 set -e
-trap "chown -R \"\$EIGNER\" /aus" EXIT
+trap "[ -O /aus ] || chown -R \"\$EIGNER\" /aus" EXIT
 case "$(. /etc/os-release; echo $ID)" in
 	centos) dnf -y -q install dnf-plugins-core >/dev/null; dnf config-manager --set-enabled crb ;;
 esac

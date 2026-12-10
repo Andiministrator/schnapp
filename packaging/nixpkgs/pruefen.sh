@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Grenze (F-1670): bau.log gibt der Container per chown an den Aufrufer zurück; unter rootlosem Docker/Podman wäre das
-# falsch. Geprobt ist nur root-Docker.
+# bau.log gibt der Container per chown an den Aufrufer zurück, aber nur unter root-Docker (F-1670): Unter rootlosem
+# Docker oder Podman ist root im Container der Aufrufer selbst, /aus gehört dann root ([ -O /aus ]) und bau.log ihm
+# schon; ein chown machte es zu einer Sub-UID.
 #
 # Prüft packaging/nixpkgs/package.nix so, wie es in nixpkgs liegen wird (ADR-0075 Punkt 2, Karte #499): lädt den
 # nixpkgs-Stand eines Commits (Voreinstellung: master jetzt), legt das Paket nach pkgs/by-name/sc/schnapp/, trägt den
@@ -48,7 +49,7 @@ docker run --rm \
 	sh -c '
 set -eu
 # bau.log gehört sonst root (wie F-1663)
-trap "chown \"\$EIGNER\" /aus/bau.log 2>/dev/null || true" EXIT
+trap "[ -O /aus ] || chown \"\$EIGNER\" /aus/bau.log 2>/dev/null || true" EXIT
 echo "experimental-features = nix-command" >> /etc/nix/nix.conf
 mkdir /w && cd /w
 tar -xzf /nixpkgs.tar.gz --strip-components=1

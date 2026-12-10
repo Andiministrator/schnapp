@@ -26,8 +26,9 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12. abends: Mutanten in der CI, 
 - **Compositoren verschachtelt im kopflosen sway:** ohne `DISPLAY` starten (sonst X11 über Xwayland). Den Socket am
   Zeitstempel erkennen, weil liegengebliebene `wayland-N` wiederverwendet werden.
 - **Root-eigene Dateien im Projekt-`tmp/`** entstehen bei jedem Container, der als root schreibt. Wegräumen nur über
-  einen Container mit ausgeschriebenem Pfad, vorbeugen mit `trap 'chown …' EXIT`. Unter rootlosem Podman wäre genau
-  das falsch (F-1670).
+  einen Container mit ausgeschriebenem Pfad, vorbeugen mit `trap 'chown …' EXIT`. Unter rootlosem Docker oder Podman
+  ist root im Container der Aufrufer, dort machte das chown die Dateien zu einer Sub-UID: chown nur, wenn der
+  eingehängte Ordner nicht root gehört (`[ -O /aus ] || chown …`, F-1670).
 
 ## Mutanten-Überlebende schließen (10.12.2026, Karte #540, F-1649)
 

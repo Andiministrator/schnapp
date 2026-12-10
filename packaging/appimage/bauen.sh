@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Grenze (F-1670): Was der Container anlegt, gibt er per chown an den Aufrufer zurück; unter rootlosem Docker/Podman
-# wäre das falsch. Geprobt ist nur root-Docker.
+# Was der Container anlegt, gibt er per chown an den Aufrufer zurück, aber nur unter root-Docker (F-1670): Unter
+# rootlosem Docker oder Podman ist root im Container der Aufrufer selbst, /aus gehört dann root ([ -O /aus ]) und alles
+# Angelegte ihm schon; ein chown machte es zu einer Sub-UID.
 #
 # Baut Schnapp als AppImage (ADR-0072): in ubuntu:22.04 (glibc 2.35, damit es auf älteren Systemen läuft) mit dem
 # offiziellen Go und der type2-Laufzeit, beide fest auf Fassung und Prüfsumme. Ein AppImage (Typ 2) ist die Laufzeit,
@@ -60,6 +61,7 @@ docker run --rm \
 	"$BILD" bash -euo pipefail -c '
 ziel="/aus/schnapp-$VERSION-x86_64.AppImage"
 aufraeumen() {
+	[ -O /aus ] && return 0 # rootlos: root im Container ist der Aufrufer, alles gehört ihm schon (F-1670)
 	chown -R "$UID_GID" "$BAU" /aus/cache
 	if [ -e "$ziel" ]; then chown "$UID_GID" "$ziel"; fi
 }
