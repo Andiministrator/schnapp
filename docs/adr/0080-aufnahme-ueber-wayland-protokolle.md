@@ -109,3 +109,22 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
    Drehung und Skala sind so nicht prüfbar.
 4. **Offen (Karte #550):** Labwc, Hyprland, niri und Wayfire sind auf dem Prüfrechner nicht installiert. GNOME gibt es dort
    nicht. Ein installierter Compositor mit Wayland-Backend lässt sich nach demselben Muster verschachtelt proben.
+
+## Nachtrag 4 (10.12.2026, Claude Opus 5.5, Karte #550): labwc, niri, Wayfire; Hyprland nicht verschachtelt
+
+1. **Drehbuch für alle:** `KOMPOSITOR=<name> scripts/sway-probe.sh scripts/drehbuecher/verschachtelt-550.sh` mit
+   `cosmic`, `labwc`, `niri` oder `wayfire`. Die wlroots-Compositoren bekommen `WLR_BACKENDS=wayland`, sonst erben sie
+   `headless` von sway.
+2. **Ergebnis (Pakete der Distribution: labwc 0.20.3, niri 26.04, Wayfire 0.11.0):** Bei allen dreien wählt die
+   Erkennung `wlroots` mit `Ebenen`. ext und wlr-screencopy liefern das Bild (1276 × 771), das Overlay erscheint über
+   layer-shell. Die Monitore heißen `WL-1` (labwc, Wayfire) bzw. `winit` (niri). Unter labwc kommt das erste Bild des
+   Overlays 40 px niedriger, das zweite füllt den Monitor. Grenzen wie in Nachtrag 3 Punkt 3.
+3. **Hyprland (0.57.2) nicht verschachtelt:** Hyprland versucht zuerst das DRM-Backend über logind und wollte dabei die
+   Kontrolle über die laufende Sitzung übernehmen. Das scheiterte nur an „Device or resource busy“. Danach scheiterte
+   das Wayland-Backend: Mit pixman fehlt linux-dmabuf, mit gles2 „no allocator available“. Solche Läufe gibt es nicht
+   wieder, und das Drehbuch kennt Hyprland nicht. Hyprland und GNOME bleiben für eine Echtprobe in einer echten
+   Sitzung offen (Andi).
+4. **Auf Rechnern mit Nix (Abstimmung mit dem Betreiber, 10.12.2026):** Dort wird nichts installiert. Die Sitzung
+   holt die Compositoren nur für den Lauf, gepinnt auf das nixpkgs der Flake:
+   `nix shell --inputs-from . nixpkgs#labwc nixpkgs#niri nixpkgs#wayfire nixpkgs#sway`. Es gibt keine GPU in der
+   Sandbox (Software-Rendern), und der Lauf startet nicht neben einem langen KI-Lauf. Nur kopflos und verschachtelt.
