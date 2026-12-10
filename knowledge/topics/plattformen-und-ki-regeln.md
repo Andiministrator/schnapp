@@ -32,7 +32,8 @@ ersetzt (laut GamingOnLinux und Linuxiac; Wortlaut vor einer Einreichung in Flat
 - **Metainfo ist kein Manifest** (Wortlaut geprüft am 10.12.2026, `requirements`): Das Verbot nennt nur „Flathub
   manifests“; die Metainfo „must be integrated in the upstream project“ und fällt als Teil der App unter die
   Offenlegung. Sie liegt in `data/io.github.andiministrator.Schnapp.metainfo.xml`. Claude hat das leere XML-Gerüst
-  angelegt, die Inhalte schreibt Andi. In der Offenlegung nennen.
+  angelegt, die ersten Inhalte schrieb Andi. Die `<release>`-Einträge ab 0.13.0 schreibt Claude (Andi, 10.12.2026: kein
+  Vorteil, wenn er sie schreibt; das Verbot gilt nur dem Manifest). In der Offenlegung nennen.
 **Folge:** Flathub bleibt möglich, aber nur mit Andis Handarbeit an Manifest und Einreichung und ohne Garantie.
 Alternative: eigenes Flatpak-Repo oder Pakete (AUR, eigene Releases).
 
