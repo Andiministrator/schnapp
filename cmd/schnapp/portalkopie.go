@@ -97,10 +97,12 @@ type kopieAnbieter struct {
 
 // helferLauf ist ein laufender Helfer: die Kennung seiner Benachrichtigung und wie sie zurückgenommen wird. Die
 // Benachrichtigung gehört der Verbindung des Helfers; ein Dienst darf das Schließen von einer fremden Verbindung
-// ablehnen (F-1674). Deshalb schließt der Helfer selbst: zurueck schickt ihm SIGTERM und wartet, bis er endet.
+// ablehnen (F-1674). Deshalb schließt der Helfer selbst: zurueck schickt ihm SIGTERM und wartet, bis er endet. false:
+// Das Signal kam nicht an (Helfer schon beendet, womöglich abgestürzt) oder er endete nicht rechtzeitig; dann ist offen,
+// ob die Frage noch steht (Verify 3 Abschluss S19 N3-1).
 type helferLauf struct {
 	id      uint32
-	zurueck func(ctx context.Context)
+	zurueck func(ctx context.Context) bool
 }
 
 func echterKopieAnbieter() kopieAnbieter {
@@ -233,15 +235,18 @@ func starteKopieHelfer(u kopieUebergabe) (helferLauf, error) {
 	}
 	// Das Ziel steht fest: das eigene Kind über cmd.Process. Nach seinem Ende liefert Signal os.ErrProcessDone und trifft
 	// keinen fremden Prozess mit derselben Nummer.
-	return helferLauf{id: id, zurueck: func(ctx context.Context) {
+	// Der Helfer schließt mit bis zu kopieAufbau; eine Sekunde mehr, damit ein langsames Schließen nicht als Hängen gilt.
+	return helferLauf{id: id, zurueck: func(ctx context.Context) bool {
 		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
-			return
+			return false
 		}
 		select {
 		case <-fertig:
+			return true
 		case <-ctx.Done():
-		case <-time.After(kopieAufbau):
+		case <-time.After(kopieAufbau + time.Second):
 		}
+		return false
 	}}, nil
 }
 

@@ -192,7 +192,9 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 	}
 	n := warteNotiz()
 	start := time.Now()
-	h.zurueck(t.Context())
+	if !h.zurueck(t.Context()) {
+		t.Error("Rücknahme: Helfer nicht als beendet gemeldet")
+	}
 	if d := time.Since(start); d >= kopieAufbau {
 		t.Errorf("Rücknahme wartete %v: Helfer nicht beendet", d)
 	}
@@ -207,7 +209,10 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 	if _, err := os.Lstat(k0.Pfad); err != nil {
 		t.Errorf("Rücknahme: Datei weg: %v", err)
 	}
-	h.zurueck(t.Context()) // ein zweites Mal trifft keinen Prozess mehr und kehrt sofort zurück
+	// Ein zweites Mal trifft keinen Prozess mehr: false, damit der Server selbst schließt (Verify 3 N3-1).
+	if h.zurueck(t.Context()) {
+		t.Error("Rücknahme an einen beendeten Helfer gilt als gelungen")
+	}
 
 	// Ohne Dienst: kein ok, der Start scheitert, die Datei bleibt.
 	if _, err := dienstVerb.ReleaseName("org.freedesktop.Notifications"); err != nil {

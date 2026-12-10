@@ -128,7 +128,7 @@ type offeneKopien struct {
 	id uint32
 	ks []capture.Kopie
 	// zurueck nimmt die Frage über den Helfer zurück, dem sie gehört (F-1674); nil beim eigenen Hinweis des Servers.
-	zurueck func(ctx context.Context)
+	zurueck func(ctx context.Context) bool
 }
 
 func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
@@ -934,14 +934,20 @@ func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
 	if an.kopieOffen == nil || an.kopieOffen.id == 0 {
 		return false
 	}
-	switch {
-	case an.kopieOffen.zurueck != nil:
-		an.kopieOffen.zurueck(ctx)
-	case an.schliesse != nil:
+	zu := false
+	if an.kopieOffen.zurueck != nil {
+		zu = an.kopieOffen.zurueck(ctx)
+		if !zu {
+			diagnose(an.fehler, "Helfer der Kopie-Frage endete nicht auf das Signal; Rückfall über die eigene Verbindung")
+		}
+	}
+	// Eigener Hinweis, oder der Helfer ist tot oder hängt (Verify 3 Abschluss S19 N3-1): Schließen von hier aus. Ein Dienst
+	// darf das bei einer fremden Frage ablehnen, versucht wird es trotzdem.
+	if !zu && an.schliesse != nil {
 		if err := an.schliesse(ctx, an.kopieOffen.id); err != nil {
 			diagnose(an.fehler, "Hinweis auf die Kopie nicht zurückgenommen: %v", err)
 		}
-	default:
+	} else if !zu {
 		return false
 	}
 	an.kopieOffen.id = 0

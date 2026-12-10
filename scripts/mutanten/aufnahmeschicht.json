@@ -747,11 +747,11 @@
     "neu": "\t\tif false {\n"
   },
   {
-    "name": "S19-10 Frage des Helfers über die Verbindung des Servers geschlossen (F-1674)",
+    "name": "S19-10 Frage des Helfers immer über die Verbindung des Servers geschlossen (F-1674)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "case an.kopieOffen.zurueck != nil:",
-    "neu": "case false:"
+    "alt": "zu = an.kopieOffen.zurueck(ctx)",
+    "neu": "_ = an.kopieOffen.zurueck(ctx)"
   },
   {
     "name": "S19-11 Helfer überhört die Rücknahme (F-1674)",
@@ -787,5 +787,19 @@
     "paket": "./cmd/schnapp",
     "alt": "range nochDa(ks) {",
     "neu": "range ks {"
+  },
+  {
+    "name": "S19-16 kein Rückfall bei totem oder hängendem Helfer (F-1694)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif !zu && an.schliesse != nil {",
+    "neu": "\tif false && an.schliesse != nil {"
+  },
+  {
+    "name": "S19-17 Signal an beendeten Helfer gilt als gelungen (F-1694)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif err := cmd.Process.Signal(syscall.SIGTERM); err != nil {\n\t\t\treturn false\n\t\t}",
+    "neu": "\t\tif err := cmd.Process.Signal(syscall.SIGTERM); err != nil {\n\t\t\treturn true\n\t\t}"
   }
 ]

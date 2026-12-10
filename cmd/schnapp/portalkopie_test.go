@@ -38,6 +38,7 @@ type anbieterAttrappe struct {
 	ablagen    []string
 	uebergeben []kopieUebergabe
 	schritte   *[]string // nimmt „zurueck:KENNUNG“ auf, wenn der Server die Frage über den Helfer zurücknimmt
+	helferTot  bool      // zurueck meldet: Helfer endete nicht auf das Signal
 	loeschErr  error
 	helferErr  error
 	ablageErr  error
@@ -57,10 +58,11 @@ func (a *anbieterAttrappe) anbieter() kopieAnbieter {
 		starteHelfer: func(u kopieUebergabe) (helferLauf, error) {
 			a.uebergeben = append(a.uebergeben, u)
 			id := uint32(100 + len(a.uebergeben)) // eigene Kennungen, nicht die der Hinweise (1, 2 …)
-			return helferLauf{id: id, zurueck: func(context.Context) {
+			return helferLauf{id: id, zurueck: func(context.Context) bool {
 				if a.schritte != nil {
 					*a.schritte = append(*a.schritte, fmt.Sprintf("zurueck:%d", id))
 				}
+				return !a.helferTot
 			}}, a.helferErr
 		},
 	}
@@ -534,6 +536,35 @@ func TestMcpKopieOhneFrageMitHinweis(t *testing.T) {
 	i, w, j := slices.Index(l.schritte, fmt.Sprintf("schliesse:%d", id)), slices.Index(l.schritte, "warte-hinweis"), slices.Index(l.schritte, "aufnahme")
 	if i < 0 || w < 0 || !(i < w && w < j) {
 		t.Errorf("Schritte %v: Hinweis auf die Kopie nicht vor der Wartezeit zurückgenommen", l.schritte)
+	}
+}
+
+// Verify 3 Abschluss S19 N3-1: Endet der Helfer nicht auf das Signal (tot, hängt), schließt der Server die Frage
+// selbst, vor der Wartezeit und der Aufnahme.
+func TestMcpKopieFrageRueckfallOhneHelfer(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "eins.png")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l := neuerMcpLauf(t)
+	q := &kopienQuelle{quelleAttrappe: l.q, ks: []capture.Kopie{{Pfad: p}}}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		l.schritte = append(l.schritte, "aufnahme")
+		return q, nil
+	}
+	a := &anbieterAttrappe{schritte: &l.schritte, helferTot: true}
+	l.an.kopie = a.anbieter()
+	l.an.kopieOffen = new(offeneKopien)
+	l.an.hinweis = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("erste Aufnahme: %q", text(r))
+	}
+	l.schritte = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("zweite Aufnahme: %q", text(r))
+	}
+	if i := slices.Index(l.schritte, "zurueck:101"); i < 0 || !slices.Equal(l.schritte[i:min(i+4, len(l.schritte))], []string{"zurueck:101", "schliesse:101", "warte-hinweis", "aufnahme"}) {
+		t.Errorf("Schritte %v: erwartet zurueck:101, schliesse:101, warte-hinweis, aufnahme", l.schritte)
 	}
 }
 
