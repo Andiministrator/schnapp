@@ -54,8 +54,10 @@ func (l *leitung) Close() error {
 // wirklich nebenläufig; fertig meldet sein Ende.
 func mitWeckNaehten(t *testing.T, programme []string, startFehler map[string]error) (*[][]string, *leitung, chan struct{}) {
 	t.Helper()
-	altS, altE, altH, altF, altN := suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf
-	t.Cleanup(func() { suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf = altS, altE, altH, altF, altN })
+	altS, altE, altH, altF, altN, altA := suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf, weckAnlauf
+	t.Cleanup(func() {
+		suche, starteMitEingabe, imHintergrund, weckFrist, weckNachlauf, weckAnlauf = altS, altE, altH, altF, altN, altA
+	})
 	gestartet := new([][]string)
 	l := &leitung{nurNullen: true, geschrieben: make(chan struct{}, 1)}
 	fertig := make(chan struct{})
@@ -226,5 +228,84 @@ func TestWeckeBlockierteLeitung(t *testing.T) {
 		default:
 			t.Errorf("Stopp %v: das hängende Programm wurde nicht beendet", mitStopp)
 		}
+	}
+}
+
+// F-1594 (Kritik B-5): Startet pw-play, endet aber sofort (alte Fassung ohne --raw, kein PipeWire), weckt paplay. Endet
+// ein Programm erst nach dem Anlauf oder nach Stopp, kommt kein Rückfall.
+func TestWeckeRueckfallWennProgrammSofortEndet(t *testing.T) {
+	for _, fall := range []struct {
+		name       string
+		pwBytes    int // nach so vielen Bytes liest pw-play nicht mehr
+		anlauf     time.Duration
+		paplayWill bool
+	}{
+		{"pw-play endet sofort", 1, time.Second, true},
+		{"pw-play endet nach dem Anlauf", weckStueck * 40, 5 * time.Millisecond, false},
+	} {
+		t.Run(fall.name, func(t *testing.T) {
+			gestartet, _, fertig := mitWeckNaehten(t, []string{"pw-play", "paplay"}, nil)
+			weckAnlauf = fall.anlauf
+			pa := &leitung{nurNullen: true, geschrieben: make(chan struct{}, 1)}
+			starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, func(), error) {
+				*gestartet = append(*gestartet, append([]string{p}, a...))
+				if p == "/bin/pw-play" {
+					return &leitung{nurNullen: true, nachBytes: fall.pwBytes, geschrieben: make(chan struct{}, 1)},
+						func() error { return nil }, func() {}, nil
+				}
+				return pa, func() error { return nil }, func() {}, nil
+			}
+			stopp, p := Wecke()
+			if p != "/bin/pw-play" {
+				t.Errorf("zuerst gestartet %q", p)
+			}
+			if fall.paplayWill {
+				warteAuf(t, pa.geschrieben, "Stille über paplay")
+				stopp()
+				warteAuf(t, fertig, "Ende nach Stopp")
+			} else {
+				warteAuf(t, fertig, "Ende ohne Rückfall")
+				stopp()
+			}
+			var namen []string
+			for _, g := range *gestartet {
+				namen = append(namen, g[0])
+			}
+			will := []string{"/bin/pw-play"}
+			if fall.paplayWill {
+				will = append(will, "/bin/paplay")
+			}
+			if !slices.Equal(namen, will) {
+				t.Errorf("gestartet %v, will %v", namen, will)
+			}
+			pa.mu.Lock()
+			defer pa.mu.Unlock()
+			if fall.paplayWill && !pa.zu {
+				t.Error("Leitung von paplay nach Stopp offen")
+			}
+		})
+	}
+}
+
+// Die Obergrenze gilt für alle Programme zusammen: Ein Rückfall verlängert sie nicht.
+func TestWeckeRueckfallInnerhalbDerFrist(t *testing.T) {
+	gestartet, _, fertig := mitWeckNaehten(t, []string{"pw-play", "paplay"}, nil)
+	weckFrist = 150 * time.Millisecond
+	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, func(), error) {
+		*gestartet = append(*gestartet, append([]string{p}, a...))
+		n := 0
+		if p == "/bin/pw-play" {
+			n = 1
+		}
+		return &leitung{nurNullen: true, nachBytes: n, geschrieben: make(chan struct{}, 1)}, func() error { return nil }, func() {}, nil
+	}
+	start := time.Now()
+	Wecke()
+	warteAuf(t, fertig, "Ende an der Frist")
+	if d := time.Since(start); d > time.Second {
+		t.Errorf("Ende nach %v, die Frist war 150 ms", d)
+	}
+	if len(*gestartet) != 2 {
+		t.Errorf("gestartet %v", *gestartet)
 	}
 }

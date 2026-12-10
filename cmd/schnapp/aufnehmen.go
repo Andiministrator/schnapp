@@ -275,6 +275,19 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			f()
 		}
 	}()
+	// Die Audioausgabe schläft oft und braucht beim ersten Ton bis zu einer Sekunde (ADR-0066 Nachtrag 4): wecken()
+	// startet einen stillen Strom beim Einfrieren vor dem Overlay und vor jedem Countdown neu (dann zählt die
+	// Obergrenze sound.WeckDauer ab dem Countdown, nicht ab dem Einfrieren; F-1594, Nachtrag 5). Es läuft höchstens ein
+	// Strom; er endet mit dem Aufruf, nach dem Geräusch.
+	weckStopp := func() {}
+	defer func() { weckStopp() }()
+	wecken := func() {
+		if !klingt(t, an) || an.wecke == nil {
+			return
+		}
+		weckStopp()
+		weckStopp = an.wecke(fehler)
+	}
 	// Ohne layer-shell gibt es weder Overlay noch Countdown über dem Ziel; gewählt wird dann im Dialog des Desktops
 	// (ADR-0079 Punkte 2 und 5). Unbekannt (keine Erkennung) gilt als vorhanden.
 	ohneEbenen := erkannt.Schicht != "" && !erkannt.Kann.Ebenen
@@ -283,6 +296,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	vorher := t.Verzoegerung > 0 && !nachWahl
 	if vorher && an.warte != nil {
 		// vor der Verbindung zu KWin: das Bild entsteht erst nach dem Warten
+		wecken()
 		if an.warte(t.Verzoegerung, fehler) {
 			return exitAbgebrochen, nil // wie Esc im Overlay: nichts abgelegt, kein Editor
 		}
@@ -295,6 +309,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if !nachWahl {
 			return false
 		}
+		wecken()
 		abgebrochen, danach := an.warteZiel(t.Verzoegerung, z, fehler)
 		aufraeumen = append(aufraeumen, danach)
 		return abgebrochen
@@ -449,11 +464,8 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	diagnose(fehler, "Aufnahme aller Monitore: %v", time.Since(start).Round(time.Millisecond))
 	start = time.Now()
-	// Die Audioausgabe schläft oft und braucht beim ersten Ton bis zu einer Sekunde: Schon jetzt wecken, damit das
-	// Geräusch beim Loslassen sofort klingt; der stille Strom endet mit dem Aufruf (ADR-0066 Nachtrag 4).
-	if klingt(t, an) && an.wecke != nil {
-		defer an.wecke(fehler)()
-	}
+	// Schon beim Einfrieren wecken, damit das Geräusch beim Loslassen sofort klingt (ADR-0066 Nachtrag 4).
+	wecken()
 	// Ohne Countdown spielt das Auslösegeräusch, sobald die Auswahl feststeht (Maustaste losgelassen), nicht erst nach
 	// dem Schließen der Overlay-Fenster (ADR-0066 Nachtrag 3). Nur zu einer gültigen Auswahl (F-1563): eine verworfene
 	// klickt nicht. Mit Countdown klingt es zur eigentlichen Aufnahme danach.

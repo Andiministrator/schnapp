@@ -158,15 +158,15 @@
     "name": "KL24 Audioausgabe nicht geweckt",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif klingt(t, an) && an.wecke != nil {\n\t\tdefer an.wecke(fehler)()\n\t}\n",
+    "alt": "\t// Schon beim Einfrieren wecken, damit das Geräusch beim Loslassen sofort klingt (ADR-0066 Nachtrag 4).\n\twecken()\n",
     "neu": ""
   },
   {
     "name": "KL25 Weckstrom endet vor dem Overlay",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tif klingt(t, an) && an.wecke != nil {\n\t\tdefer an.wecke(fehler)()\n\t}\n",
-    "neu": "\tif klingt(t, an) && an.wecke != nil {\n\t\tan.wecke(fehler)()\n\t}\n"
+    "alt": "\t\tweckStopp = an.wecke(fehler)\n",
+    "neu": "\t\tan.wecke(fehler)()\n"
   },
   {
     "name": "KL26 hängendes Programm nach dem Nachlauf nicht beendet (Kritik B-1)",
@@ -182,5 +182,47 @@
     "alt": "\t\t\tif ohneKlang {\n\t\t\t\treturn func() {}\n\t\t\t}\n\t\t\tstopp, p := sound.Wecke()",
     "neu": "\t\t\tstopp, p := sound.Wecke()",
     "tags": "probe"
+  },
+  {
+    "name": "KL28 kein Wecken vor dem Countdown mit Ziel (F-1594)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\twecken()\n\t\tabgebrochen, danach := an.warteZiel(",
+    "neu": "\t\tabgebrochen, danach := an.warteZiel("
+  },
+  {
+    "name": "KL29 kein Wecken vor dem Countdown ohne Ziel (F-1594)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\twecken()\n\t\tif an.warte(t.Verzoegerung, fehler) {",
+    "neu": "\t\tif an.warte(t.Verzoegerung, fehler) {"
+  },
+  {
+    "name": "KL30 alter Weckstrom läuft beim Neustart weiter (F-1594)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tweckStopp()\n\t\tweckStopp = an.wecke(fehler)\n",
+    "neu": "\t\tweckStopp = an.wecke(fehler)\n"
+  },
+  {
+    "name": "KL31 kein Rückfall, wenn pw-play sofort endet (F-1594)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "if !selbst || time.Since(start) >= weckAnlauf || gestoppt(fertig) {",
+    "neu": "if true || !selbst || time.Since(start) >= weckAnlauf || gestoppt(fertig) {"
+  },
+  {
+    "name": "KL32 Rückfall auch nach dem Anlauf (F-1594)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "if !selbst || time.Since(start) >= weckAnlauf || gestoppt(fertig) {",
+    "neu": "if !selbst || time.Since(start) < 0 || gestoppt(fertig) {"
+  },
+  {
+    "name": "KL33 Ende aus eigenem Antrieb nicht erkannt (F-1594)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "\tcase <-geschrieben:\n\t\tselbst = true\n",
+    "neu": "\tcase <-geschrieben:\n"
   }
 ]

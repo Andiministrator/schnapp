@@ -107,3 +107,18 @@ PulseAudio/PipeWire-Client und einen Vorbis-Dekoder als Fremdpakete. Linux-Deskt
    nicht auf `paplay` ausgewichen (B-5). Geweckt wird nur auf dem Weg mit Overlay; Monitor, Fenster und `--repeat`
    wecken nicht, und die 90 s zählen ab dem Einfrieren — eine lange Auswahl plus 60-s-Countdown lässt die Ausgabe
    wieder einschlafen (B-6).
+
+## Nachtrag 5 (10.12.2026, Claude Opus 5.5, Karte #508, F-1594)
+
+1. **Rückfall (Kritik B-5):** Endet ein Weckprogramm binnen `weckAnlauf` (1 s) von selbst, nimmt `sound.Wecke` das
+   nächste aus der Liste (`pw-play`, dann `paplay`). So ein Programm ist etwa eine alte `pw-play`-Fassung ohne `--raw`,
+   oder PipeWire läuft nicht. Die Obergrenze `WeckDauer` gilt für alle Programme zusammen. Endet ein Programm erst
+   später oder nach Stopp, gibt es keinen Rückfall. Tests: `TestWeckeRueckfallWennProgrammSofortEndet`,
+   `TestWeckeRueckfallInnerhalbDerFrist`.
+2. **Countdown (Kritik B-6):** Vor jedem Countdown beginnt der Weckstrom neu. Das gilt mit Ziel (nach dem Overlay,
+   `--repeat`, `--screen=NAME`) und ohne Ziel (vor der Aufnahme, etwa beim Fenster). Der alte Strom endet vorher, die
+   90 s zählen ab dem Countdown. Eine lange Auswahl plus 60-s-Countdown lässt die Ausgabe nicht mehr einschlafen. Es
+   läuft höchstens ein Strom. Tests: `TestKlangNachDemCountdown` (genaue Folge), `TestCountdownOhneZielWeckt`.
+3. **Ohne Countdown kein Wecken auf den direkten Wegen** (Fenster, benannter Monitor, alle Monitore, `--repeat`): Dort
+   folgt das Geräusch unmittelbar auf die Aufnahme, und ein Weckstrom hätte keinen Vorlauf. Das bleibt so.
+4. Mutanten: KL24 und KL25 auf die neue Form gebracht, neu KL28 bis KL33 (Gruppe `sound`, 32 von 32 rot).

@@ -142,8 +142,35 @@ func TestKlangNachDemCountdown(t *testing.T) {
 	if strings.Count(got, "klang") != 1 || strings.Index(got, "klang") < strings.Index(got, "countdown") {
 		t.Errorf("Folge %q: Geräusch nicht genau einmal nach dem Countdown", got)
 	}
-	// Nachtrag 4: geweckt vor dem Countdown, frei erst nach dem Geräusch.
-	if strings.Index(got, "wecke") > strings.Index(got, "countdown") || strings.Index(got, "stopp") < strings.Index(got, "klang") {
-		t.Errorf("Folge %q: Wecken nicht vor dem Countdown oder Stopp vor dem Geräusch", got)
+	// Nachtrag 4: geweckt beim Einfrieren; F-1594 (Nachtrag 5): vor dem Countdown frisch geweckt (der alte Strom endet
+	// vorher, die Obergrenze zählt ab dem Countdown), frei erst nach dem Geräusch.
+	if want := "quelle,wecke,overlay,stopp,wecke,countdown,klang,stopp,weg"; got != want {
+		t.Errorf("Folge %q, will %q", got, want)
+	}
+}
+
+// F-1594 (ADR-0066 Nachtrag 5): Ein Countdown ohne Ziel (vor der Aufnahme, hier das aktive Fenster) weckt die Ausgabe
+// vor dem Warten; das Geräusch klingt bei wacher Ausgabe, danach endet der Strom. Ohne Klang wird nicht geweckt.
+func TestCountdownOhneZielWeckt(t *testing.T) {
+	i18n.Setze(nil)
+	for _, klang := range []bool{true, false} {
+		z := neuerZielLauf(t)
+		z.an.klang = func(io.Writer) { z.folge = append(z.folge, "klang") }
+		z.an.wecke = func(io.Writer) func() {
+			z.folge = append(z.folge, "wecke")
+			return func() { z.folge = append(z.folge, "stopp") }
+		}
+		code, _, f := z.fuehre(Auftrag{Modus: ModusFenster, Verzoegerung: 3, Klang: klang})
+		if code != exitOK {
+			t.Fatalf("Klang %v: Exit %d: %s", klang, code, f)
+		}
+		got := strings.Join(z.folge, ",")
+		want := "wecke,hinweis,quelle,klang,stopp"
+		if !klang {
+			want = "hinweis,quelle"
+		}
+		if got != want {
+			t.Errorf("Klang %v: Folge %q, will %q", klang, got, want)
+		}
 	}
 }
