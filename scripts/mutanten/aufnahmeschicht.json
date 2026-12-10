@@ -724,5 +724,12 @@
     "paket": "./cmd/schnapp",
     "alt": "\tcase errors.Is(err, capture.ErrWlrootsAufnahme):\n",
     "neu": "\tcase false:\n"
+  },
+  {
+    "name": "S19-7 MCP ohne Hinweis auf die nicht gefragte Kopie (F-1684)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if (aus == kopieNichtGefragt || aus == kopieNichtGeloescht) && an.melde != nil {",
+    "neu": "if false && an.melde != nil {"
   }
 ]

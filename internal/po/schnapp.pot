@@ -573,6 +573,10 @@ msgstr ""
 msgid "Schnapp captured the screen for an agent"
 msgstr ""
 
+#: cmd/schnapp/mcp.go cmd/schnapp/portalkopie.go
+msgid "Copy of the screenshot"
+msgstr ""
+
 #: internal/ui/bestaetigen.go
 msgid "Allow"
 msgstr ""
@@ -587,10 +591,6 @@ msgstr ""
 
 #: cmd/schnapp/portalkopie.go
 msgid "The copy of the desktop portal could not be deleted (%v): %s"
-msgstr ""
-
-#: cmd/schnapp/portalkopie.go
-msgid "Copy of the screenshot"
 msgstr ""
 
 #: cmd/schnapp/portalkopie.go

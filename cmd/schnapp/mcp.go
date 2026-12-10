@@ -891,7 +891,20 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 		return o.Ablage, err
 	}
 	aus, id := k.bieteMitKennung(ks, wahl, an.fehler)
-	if aus == kopieGefragt && an.kopieOffen != nil {
+	// Nicht gefragt (Dienst ohne Knöpfe, Helfer gescheitert, Ablage unbekannt): Der Nutzer erfährt Ordner und Dateinamen
+	// wie im CLI-Weg aus einer Benachrichtigung; der Agent bekommt den Pfad nicht. Sie wird wie die Frage vor der nächsten
+	// Aufnahme zurückgenommen (F-490) und dann erneut gezeigt (Verify Abschluss S19 N-3, F-1684).
+	if (aus == kopieNichtGefragt || aus == kopieNichtGeloescht) && an.melde != nil {
+		c, ende := context.WithTimeout(context.Background(), kopieAufbau)
+		hid, err := an.melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
+		ende()
+		if err != nil {
+			diagnose(an.fehler, "Hinweis auf die Kopie gescheitert: %v", err)
+		} else {
+			id = hid
+		}
+	}
+	if (aus == kopieGefragt || id != 0) && an.kopieOffen != nil {
 		*an.kopieOffen = offeneKopien{id: id, ks: ks}
 	}
 	if !neu { // nur alte Kopien erneut gefragt: dem Agenten nichts Neues

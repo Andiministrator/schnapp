@@ -484,6 +484,45 @@ func TestMcpEineFrageFuerAlleKopien(t *testing.T) {
 	}
 }
 
+// F-1684 (Verify Abschluss S19 N-3): Fragt der Helfer nicht (etwa ein Dienst ohne Knöpfe), zeigt der Server Ordner und
+// Dateinamen der Kopie in einer Benachrichtigung, merkt sie sich und nimmt sie vor der nächsten Aufnahme zurück (F-490).
+// Der Agent bekommt den Pfad nicht.
+func TestMcpKopieOhneFrageMitHinweis(t *testing.T) {
+	ordner := t.TempDir()
+	p := filepath.Join(ordner, "eins.png")
+	if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l := neuerMcpLauf(t)
+	q := &kopienQuelle{quelleAttrappe: l.q, ks: []capture.Kopie{{Pfad: p}}}
+	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) {
+		l.schritte = append(l.schritte, "aufnahme")
+		return q, nil
+	}
+	a := &anbieterAttrappe{helferErr: errors.New("Benachrichtigungsdienst ohne Knöpfe")}
+	l.an.kopie = a.anbieter()
+	l.an.kopieOffen = new(offeneKopien)
+	r := l.rufe(t, "capture_screen", `{"all":true}`)
+	if r.Fehler || !strings.Contains(text(r), "still there") || strings.Contains(text(r), "eins.png") {
+		t.Fatalf("erste Aufnahme: %q", text(r))
+	}
+	hinweis := slices.IndexFunc(l.schritte, func(s string) bool {
+		return strings.HasPrefix(s, "hinweis:") && strings.Contains(s, "eins.png") && strings.Contains(s, ordner)
+	})
+	if hinweis < 0 || l.an.kopieOffen.id == 0 {
+		t.Fatalf("Schritte %v, gemerkt %+v: kein Hinweis mit Ordner und Datei", l.schritte, *l.an.kopieOffen)
+	}
+	id := l.an.kopieOffen.id
+	q.ks = nil
+	l.schritte = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("zweite Aufnahme: %q", text(r))
+	}
+	if i, j := slices.Index(l.schritte, fmt.Sprintf("schliesse:%d", id)), slices.Index(l.schritte, "aufnahme"); i < 0 || i > j {
+		t.Errorf("Schritte %v: Hinweis auf die Kopie nicht vor der Aufnahme zurückgenommen", l.schritte)
+	}
+}
+
 // Kritik 10.12. K-9: Nur genau das Helferargument startet den Helfer, und vorher schließt er Geerbtes ab 4 (3 bleibt
 // die Meldung an den Aufrufer).
 func TestKopieHelferEinstieg(t *testing.T) {

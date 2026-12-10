@@ -70,8 +70,8 @@ zeigt sie also an. Das Format ist in [`docs/format.md`](docs/format.md) (englisc
 
 ## Voraussetzungen
 
-- Linux unter Wayland. Unter **KDE Plasma 6** nimmt KWin den Bildschirm auf. Auf wlroots-Compositoren (Sway,
-  Hyprland, labwc, niri, Wayfire, COSMIC) nimmt Schnapp über deren Wayland-Protokolle auf, sonst über das
+- Linux unter Wayland. Unter **KDE Plasma 6** nimmt KWin den Bildschirm auf. Unter Sway, Hyprland, labwc, niri,
+  Wayfire und COSMIC nimmt Schnapp über deren Wayland-Protokolle zur Bildschirmaufnahme auf, sonst über das
   Desktop-Portal, etwa unter GNOME. Den Weg wählt Schnapp selbst; `[capture] backend` in
   [`docs/settings.md`](docs/settings.md) (englisch) legt ihn fest. Ausprobiert unter KDE Plasma und, verschachtelt,
   unter Sway, labwc, niri, Wayfire und COSMIC. GNOME und Hyprland sind in einer echten Sitzung noch nicht

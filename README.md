@@ -64,9 +64,8 @@ the format is specified in [`docs/format.md`](docs/format.md).
 
 ## Requirements
 
-- Linux on Wayland. On **KDE Plasma 6** KWin captures the screen. On wlroots-based compositors (Sway, Hyprland,
-  labwc, niri, Wayfire, COSMIC) Schnapp uses their Wayland protocols, elsewhere the desktop portal, for example on
-  GNOME. Schnapp picks the way itself; `[capture] backend` in [`docs/settings.md`](docs/settings.md) sets it. Tried
+- Linux on Wayland. On **KDE Plasma 6** KWin captures the screen. On Sway, Hyprland, labwc, niri, Wayfire and
+  COSMIC Schnapp uses their Wayland screen capture protocols, elsewhere the desktop portal, for example on GNOME. Schnapp picks the way itself; `[capture] backend` in [`docs/settings.md`](docs/settings.md) sets it. Tried
   on KDE Plasma and, nested, on Sway, labwc, niri, Wayfire and COSMIC. GNOME and Hyprland have not been tried in a
   real session yet.
 - To build: Go 1.27 or newer, a C compiler and the development files of `libwayland`, `libegl` and `libxkbcommon`
