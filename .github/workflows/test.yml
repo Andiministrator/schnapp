@@ -183,8 +183,9 @@ jobs:
       - run: third_party/gio-patch.sh pruefen
 
   # Nix-Flake (ADR-0070): baut schnapp und schnapp-ocr wie ein NixOS-Rechner und fährt die Rauchprobe (checks.rauch).
-  # Scheitert der Job mit „hash mismatch“, hat sich go.mod/go.sum geändert: den „got:“-Wert als vendorHash in
-  # flake.nix eintragen (eines der beiden Module). Im Container nixos/nix (fest per Digest), keine Fremd-Action.
+  # Scheitert der Job mit „hash mismatch“, haben sich go.mod/go.sum oder third_party/gio geändert (das replace wird
+  # mit vendort): den „got:“-Wert als vendorHash in flake.nix eintragen (eines der beiden Module). Lokal nachstellen
+  # mit demselben Aufruf auf einem sauberen Klon unter tmp/ (der Arbeitsbaum trägt Sockets aus Proben). Im Container nixos/nix (fest per Digest), keine Fremd-Action.
   nix:
     runs-on: ubuntu-latest
     timeout-minutes: 45

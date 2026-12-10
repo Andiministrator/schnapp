@@ -71,7 +71,7 @@
       schnapp = pkgs.buildGoModule {
         pname = "schnapp";
         inherit version src;
-        vendorHash = "sha256-n1O6pecp1MwVM57Wk8uuz3Tr4epkpFWkk6CwPHFEaBA=";
+        vendorHash = "sha256-dXYL5bIPBHOvAGhyxXqjbLKXi+gxHssxUUsyHDTQJWU=";
         subPackages = [ "cmd/schnapp" ];
         tags = [ "novulkan" "nox11" ];
         ldflags = [

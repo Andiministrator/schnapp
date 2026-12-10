@@ -13,7 +13,10 @@ Stand 06.12.2026, Sprint 16 (Karten #465, #464; ADR-0070, ADR-0071). Quellen: `k
   nicht, sondern eine Kopie der eingecheckten Dateien (`git ls-files -z | tar --null -T - -cf - | tar -x -C …`).
   Mit `path:` fehlt `self.shortRev` (Version `+git.dirty`).
 - **`vendorHash`:** erst `sha256-AAAA…` eintragen, bauen, den `got:`-Wert übernehmen; je Go-Modul einer. Jede Änderung
-  an `go.sum` macht ihn ungültig — der CI-Job `nix` meldet das.
+  an `go.sum` macht ihn ungültig — der CI-Job `nix` meldet das. **Auch jede Änderung unter `third_party/gio`** (das
+  `replace` auf einen lokalen Pfad wird mitvendort; 80df93bd änderte den Gio-Patch, der Job war bis zum Nachtrag rot,
+  10.12.2026). Lokal nachstellen: denselben `docker run` wie die CI auf einem sauberen Klon unter `tmp/` (im
+  Arbeitsbaum bricht `path:/src` an Sockets aus Proben ab, „file … has an unsupported type“).
 - **`buildGoModule` benennt das Programm nach dem Ordner:** `modRoot = "ocr"` ergibt `bin/ocr`, nicht `schnapp-ocr`.
 - **SIGPIPE in Rauchproben:** `befehl | grep -q` lässt den Schreiber mit 141 enden, `set -e` bricht dann ab. Erst in eine
   Datei schreiben, dann `grep -q` auf die Datei.
