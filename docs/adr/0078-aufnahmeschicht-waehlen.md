@@ -87,7 +87,8 @@ Dinge, bevor die erste davon gebaut wird:
 - Jede neue Schicht trägt ihre Spalte der Tabelle als Wert in `Faehigkeiten` ein; Oberfläche und Kommandozeile
   fragen nur die Fähigkeit ab, nie den Namen der Schicht.
 - F-1638 wird mit ADR-0073 Nachtrag 12 über `Still` und `Ebenen` gelöst.
-- Die Werte der Spalten `wlroots` und `portal` sind Annahmen aus den Protokoll-Beschreibungen, nicht gemessen. Sie
+- Die Werte der Spalten `wlroots` und `portal` sind Annahmen aus den Protokoll-Beschreibungen, nicht gemessen (die
+  Spalte `portal` legt ADR-0079 Punkt 4 neu fest, nach dem Quellcode der Backends). Sie
   gelten erst, wenn #461 bzw. #460 sie im echten Compositor bestätigt.
 - Umgesetzt mit Karte #462 (09.12.2026): Erkennung, Einstellung samt Tafelzeile, Meldungen, Benachrichtigung ohne
   Terminal, Ausgrauen der Scroll-Aufnahme (Editor und Kommandozeile) und Ablehnen von `--window` ohne Fensterwahl.

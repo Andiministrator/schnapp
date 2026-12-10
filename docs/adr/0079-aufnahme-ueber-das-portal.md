@@ -1,0 +1,69 @@
+# ADR-0079: Aufnahme über das Desktop-Portal (GNOME und überall ohne KWin)
+
+## Status
+Vorgeschlagen (Claude Opus 5.5, 10.12.2026, Karte #460). Punkt 6 (Datei des Portals) wartet auf Andis Entscheidung;
+die übrigen Punkte sind Grundlage der Umsetzung. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
+(Schicht wählen, Fähigkeiten; Nachtrag 1: Naht) auf.
+
+## Kontext
+GNOME sperrt `org.gnome.Shell.Screenshot` seit Version 41 für fremde Programme und kennt kein `wlr-layer-shell`
+(Recherche 05.12.2026, `knowledge/sources-visited.md`). Der einzige Weg zum Bild ist
+`org.freedesktop.portal.Screenshot`. Dasselbe Portal gibt es unter KDE (`xdg-desktop-portal-kde`) und als Rückfall auf
+anderen Desktops. ADR-0078 erkennt die Schicht `portal` schon, baut sie aber nicht.
+
+Was die Schnittstelle bietet (Doku Version 3, Quellcode der Backends am 10.12.2026 gelesen):
+- `Screenshot(parent_window, {handle_token, modal, interactive, target})` liefert über `Request::Response` den Schlüssel
+  `uri` (Code 0 Erfolg, 1 abgebrochen, 2 anders beendet). `interactive` (ab v2) ist ein Hinweis, vor der Aufnahme eine
+  Auswahl anzubieten; `target` (ab v3: Bildschirm, Fenster, Bereich, aktives Fenster) bieten weder das GNOME- noch das
+  KDE-Backend an (beide melden Version 2).
+- **GNOME** (`xdg-desktop-portal-gnome`): `interactive=true` öffnet die Aufnahme-Oberfläche der Shell (Bereich, Fenster,
+  Bildschirm). `interactive=false` nimmt den ganzen Desktop auf und fragt mit einem Dialog „Share this screenshot with
+  …?“, außer das Frontend hat die Berechtigung `screenshot` schon im Permission Store gefunden
+  (`permission_store_checked`); dann gibt es keinen Dialog. Die Datei schreibt gnome-shell: ein relativer Name
+  („Screenshot“) landet im Bilderordner (XDG Pictures, sonst Home), bei Namensgleichheit mit Zähler.
+- **KDE** (`xdg-desktop-portal-kde`): nicht interaktiv still über KWin `CaptureWorkspace`, interaktiv mit eigenem
+  Dialog (ganzer Desktop, aktueller Bildschirm, aktives Fenster). Die Datei schreibt das Backend selbst nach
+  `<Bilderordner>/Screenshot_JJJJMMTT_hhmmss.png`.
+- `PickColor` liefert eine Farbe (`(ddd)`, sRGB 0…1); unter KDE ruft es KWins Farbwähler.
+
+Damit ist klar: Über das Portal gibt es weder eine stille Aufnahme im Takt noch Schnapps eigenes Overlay, und jede
+Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
+
+## Entscheidung
+1. **Quelle `portal`** in `internal/capture`, über die Anfrage-Mechanik von `internal/portal` (`Request`-Pfad aus
+   Absender und Token, Abo vor dem Aufruf, `Close` bei Abbruch). Gelesen wird nur eine `file://`-URI auf eine reguläre
+   Datei, höchstens `capture.MaxBytes`, PNG oder JPEG; alles andere ist ein Fehler mit Meldung. Antwort 1 ist ein
+   Abbruch wie Esc im Overlay (Exit 3), Antwort 2 ein Fehler.
+2. **Auswahl beim Portal, nicht im Overlay.** Ohne `Ebenen` (GNOME) kann Schnapp kein Overlay zeigen. Bereich und
+   Fenster laufen deshalb über `interactive=true`: Der Nutzer wählt in der Oberfläche des Desktops, Schnapp übernimmt
+   das gelieferte Bild unverändert als Aufnahme (Bibliothek, Editor wie bisher). Gibt es `Ebenen` (KDE mit erzwungenem
+   `portal`, wlroots-Desktops mit Portal), bleibt es beim eigenen Overlay über einem nicht interaktiven Bild des ganzen
+   Desktops.
+3. **Bildschirm und alle Monitore** nehmen nicht interaktiv den ganzen Desktop auf. Ein einzelner Monitor
+   (`--screen NAME`, „Monitor unter dem Zeiger“) und `--repeat` schneiden daraus über die logische Lage der Monitore
+   aus `internal/wloutputs` aus; der Maßstab ist Bildbreite durch logische Gesamtbreite. Ob GNOME bei gemischter
+   Skalierung so rendert, ist nicht gemessen; bis zur Echtprobe gilt der Zuschnitt als Annahme.
+4. **Fähigkeiten** (Spalte `portal` in ADR-0078 Punkt 5, ersetzt die Annahme dort): `Still` nein, `Fenster` ja (Wahl im
+   Dialog des Desktops), `Alle` ja, `Mauszeiger` nein (die Wahl liegt im Dialog, Schnapps Schalter wirkt nicht und
+   wird grau), `Farbe` ja (`PickColor`; der Farbwähler des Editors fragt die Schicht statt fest KWin). Die
+   Scroll-Aufnahme bleibt über das Portal aus (ADR-0073 Nachtrag 12).
+5. **Verzögerung** (`--delay`, „New capture in N s“): Mit `Ebenen` wie bisher mit Countdown; ohne wartet Schnapp
+   sichtbar über eine Benachrichtigung („Capture in N s“) und ruft dann das Portal.
+6. **Die Datei des Portals — Entscheidung Andi offen.** Vorschlag: Schnapp löscht die Datei nach dem Lesen, wenn
+   alles zutrifft: `file://`-URI, reguläre Datei ohne Symlink, Änderungszeit nach dem Beginn der Anfrage, nicht unter
+   der Bibliothek, und das Lesen ist gelungen. Begründung: Schwärzen ist endgültig (Kernprinzip 2); eine ungeschwärzte
+   Kopie im Bilderordner widerspräche dem, und doppelte Bilder wären lästig. Gegenposition: Schnapp löscht dann
+   Dateien außerhalb seiner Ablage. Alternative: liegen lassen und in der Doku darauf hinweisen.
+7. **Gebaut** (`capture.Gebaut`) gilt für `portal`, sobald 1 bis 5 umgesetzt sind; die Tafel bietet „Desktop portal“
+   dann ohne Zusatz an. `schnapp mcp` nimmt über das Portal nicht interaktiv auf (Punkt 3); Schnapps eigener
+   Bestätigungsdialog bleibt davor, ein Dialog des Portals kommt unter GNOME womöglich hinzu.
+8. **Prüfung:** Attrappe des Portals auf eigenem dbus-daemon (Muster `internal/portal/fernsteuerung_bus_test.go`) für
+   Request, Response, Abbruch, URI-Prüfung; Probe im virtuellen KWin mit `backend = portal` über
+   `xdg-desktop-portal-kde`, soweit `scripts/probe.sh` das Portal starten kann; **Echtprobe unter GNOME macht Andi**
+   (eigene Sitzung oder VM), gebündelt mit einer Anleitung.
+
+## Folgen
+- Unter GNOME nimmt Schnapp auf, aber mit der Oberfläche des Desktops statt der eigenen Bereichswahl; Pfeile,
+  Schwärzen, Bibliothek und Export sind gleich.
+- Einige Einträge sind auf dem Portal grau (Scroll-Aufnahme, Mauszeiger).
+- Die Umsetzung läuft auf einer eigenen Karte; diese Karte (#460) liefert Recherche und ADR.
