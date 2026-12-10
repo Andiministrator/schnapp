@@ -7,7 +7,8 @@ import (
 	"testing"
 )
 
-// data/schnapp.desktop ist die Vorlage data/schnapp.desktop.in ab [Desktop Entry] mit @EXEC@ = schnapp, für Pakete,
+// data/schnapp.desktop ist die Vorlage data/schnapp.desktop.in ab [Desktop Entry] mit "@EXEC@" = schnapp ohne
+// Anführungszeichen (flatpak-builder nähme sie als Teil des Programmnamens), für Pakete,
 // in denen das Programm im PATH liegt (Flatpak, Karte #514). Davor nur Kommentarzeilen, die erste ist die
 // SPDX-Kennung.
 func TestDesktopDateiWieVorlage(t *testing.T) {
@@ -16,7 +17,10 @@ func TestDesktopDateiWieVorlage(t *testing.T) {
 	if i < 0 {
 		t.Fatal("Vorlage ohne [Desktop Entry]")
 	}
-	will := strings.ReplaceAll(vorlage[i+1:], "@EXEC@", "schnapp")
+	will := strings.ReplaceAll(vorlage[i+1:], `"@EXEC@"`, "schnapp")
+	if strings.Contains(will, "@EXEC@") {
+		t.Fatal("Vorlage mit @EXEC@ ohne Anführungszeichen")
+	}
 	ist := lies(t, "data/schnapp.desktop")
 	if !strings.HasPrefix(ist, "# SPDX-License-Identifier: GPL-3.0-or-later\n") {
 		t.Error("data/schnapp.desktop beginnt nicht mit der SPDX-Kennung")
@@ -32,6 +36,6 @@ func TestDesktopDateiWieVorlage(t *testing.T) {
 	}
 	if ist[j:] != will {
 		t.Error("data/schnapp.desktop weicht von der Vorlage ab; neu erzeugen: Kopf behalten, dann " +
-			"sed -n '/^\\[Desktop Entry\\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|schnapp|g'")
+			"sed -n '/^\\[Desktop Entry\\]$/,$p' data/schnapp.desktop.in | sed 's|\"@EXEC@\"|schnapp|g'")
 	}
 }

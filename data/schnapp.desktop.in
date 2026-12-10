@@ -11,8 +11,8 @@
 #   sed 's|@EXEC@|/home/<nutzer>/.local/bin/schnapp|' data/schnapp.desktop.in > ~/.local/share/applications/schnapp.desktop
 # %f im Haupt-Exec reicht eine gewählte Datei an `schnapp DATEI` weiter („Öffnen mit“, MimeType = die Formate von
 # fileformat.Oeffne); die Aktionen bekommen kein %f (F-113). Die Anführungszeichen um @EXEC@ bleiben (F-76).
-# data/schnapp.desktop ist diese Vorlage mit @EXEC@ = schnapp, fertig für Pakete mit dem Programm im PATH (Flatpak);
-# wer hier etwas ändert, erzeugt sie neu (TestDesktopDateiWieVorlage nennt den Befehl).
+# data/schnapp.desktop ist diese Vorlage mit "@EXEC@" = schnapp (ohne Anführungszeichen), fertig für Pakete mit dem
+# Programm im PATH (Flatpak); wer hier etwas ändert, erzeugt sie neu (TestDesktopDateiWieVorlage nennt den Befehl).
 # Icon=schnapp: Name des App-Symbols; install.sh legt brand/logo/svg/schnapp-symbol-dunkel.svg als schnapp.svg ins
 # hicolor-Thema.
 # Categories: genau eine Hauptkategorie (Graphics), sonst erscheint Schnapp doppelt im Menü (desktop-file-validate,

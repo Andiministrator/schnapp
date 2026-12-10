@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Erzeugt aus data/schnapp.desktop.in mit @EXEC@ = schnapp (Programm im PATH, etwa im Flatpak unter /app/bin).
+# Erzeugt aus data/schnapp.desktop.in mit "@EXEC@" = schnapp ohne Anführungszeichen (Programm im PATH, etwa im
+# Flatpak unter /app/bin; flatpak-builder sucht sonst ein Programm namens "schnapp" samt Anführungszeichen).
 # Nicht von Hand ändern: TestDesktopDateiWieVorlage (scripts/paketstand) vergleicht mit der Vorlage.
 # Grenze: KWin bis Plasma 6.7 bindet die Aufnahme an den absoluten Programmpfad; dort die Vorlage mit Pfad nehmen.
 [Desktop Entry]
@@ -12,7 +13,7 @@ GenericName=Screenshot tool
 GenericName[de]=Screenshot-Werkzeug
 Keywords=screenshot;capture;annotate;snip;print;
 Keywords[de]=Screenshot;Bildschirmfoto;Aufnahme;Beschriften;Druck;
-Exec="schnapp" %f
+Exec=schnapp %f
 Icon=schnapp
 Terminal=false
 StartupNotify=false
@@ -24,25 +25,25 @@ X-KDE-DBUS-Restricted-Interfaces=org.kde.KWin.ScreenShot2
 [Desktop Action Region]
 Name=Capture Area
 Name[de]=Bereich aufnehmen
-Exec="schnapp" --region
+Exec=schnapp --region
 X-KDE-Shortcuts=Print
 
 [Desktop Action Screen]
 Name=Capture Monitor
 Name[de]=Bildschirm aufnehmen
-Exec="schnapp" --screen
+Exec=schnapp --screen
 
 [Desktop Action Window]
 Name=Capture Window
 Name[de]=Fenster aufnehmen
-Exec="schnapp" --window
+Exec=schnapp --window
 
 [Desktop Action Repeat]
 Name=Repeat Last Area
 Name[de]=Letzten Bereich wiederholen
-Exec="schnapp" --repeat
+Exec=schnapp --repeat
 
 [Desktop Action Scroll]
 Name=Scrolling Capture
 Name[de]=Lange Seite aufnehmen
-Exec="schnapp" --scroll
+Exec=schnapp --scroll
