@@ -2,6 +2,25 @@
 
 Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Aufnahme, Wettlauf im Testnachbau, Regeln aus Varianten; davor 07.12.: Pakete einreichen, Toleranz beim Zusammensetzen; davor Sitzungs-QA 05.12. abends: Countdown, Druck- und Exporttafel (F-1516 bis F-1533), davor Sprint-Abschluss 14 (CI zwei Tage rot, F-1481 bis F-1495), davor Sprint 14, Karten #451, #448, #446, #447 (Altlast heilen, Drehmitte, Drehgriff im Zeichenwerkzeug, Messbedingungen, übernommene Testvorschläge), davor Karten #441 und #440 (Rendern an der Budgetgrenze, Zeilenfahrt), davor Karten #386 und #425 (Mauszeiger-Schalter, Einstellungsarchiv, F-1349 bis F-1365), davor Karten #424 und #426 (Ebenenliste: Kontextmenü, Ablegen in Gruppen, F-1284, F-1285, F-1325; rollende Menülisten, F-1296, F-1034, F-1326) und die Messungen zu #386/#395; davor Karte #428 Teil d/#433 (F-1319 bis F-1324); davor Karte #320 (Textfeld, Text und Sprechblase in einem Werkzeug); davor Karte #317 (Farbpaar, Paletten, „Erweitert“); davor Karte #336 (Bildeffekte, F-1239 bis F-1246); davor Karte #419 (Bildgröße ändern, F-1231 bis F-1238); davor Karten #373, #339, #327 (Export mehrerer, PDF, Drucken, F-1159 bis F-1186, Sitzungs-QA 30.11.); davor Karten #373, #414 bis #418 (Rettungskopie nach ErrIndex, veraltete Indexzeilen, Schlagworte für viele, F-1142, F-1149 bis F-1155); davor Karten #360, #373, #411, #413 (Papierkorb vieler, Rückfrage, Schlagworte mehrerer, Farbe vom Bildschirm, F-1120 bis F-1148); davor Karte #330 (Spotlight, F-1103 bis F-1119); davor Karten #408 (Gedankenblase, F-1079 bis F-1089) und #332 (Stempel, F-1090 bis F-1100); davor Karten #403 bis #405 und #396 mit Kritik (F-1052 bis F-1056); davor Karten #329 und #333 mit Kritik, Verify und Doku-QA (F-1029 bis F-1050); davor Karten #341 und #328 mit Kritik, Verify und Doku-QA (F-1007 bis F-1028); davor Karten #335/#393 mit Kritik (F-984 bis F-993); davor Karten #377/#389 und #354/#390 mit Kritik und Verify (F-943 bis F-969); davor Karten #361 und #334 Teil 1 mit Kritik (F-887 bis F-893); davor Karten #313 Teil 2 und #369 mit Sitzungs-QA (F-873 bis F-880); davor #313 Teil 1 und Sitzungs-QA (F-860 bis F-872); davor #363 Teil 2 und Sitzungs-Kritik (6); davor #353 bis #364 und Sitzungs-Kritik (4); davor #349 bis #352, #358). Kurze Regeln aus Fehlern und Befunden; Einzelheiten in `docs/findings.md`.
 
+
+## Aufnahmeschicht, NixOS-Probe, Abschluss Sprint 18 (09./10.12.2026, Karten #462, #531, #543)
+
+- **Unbekannt ist nicht nein.** Eine Prüfung, die nicht antwortet (Registry unlesbar, Frist abgelaufen), darf nichts
+  sperren, was vorher lief. Drei Zustände (ja, nein, unbekannt) statt zwei, sonst kommt eine falsche Begründung an den
+  grauen Eintrag (F-1655).
+- **`/dev/null` ist ein Zeichengerät, kein Terminal.** Ob jemand stderr liest, sagt nur `TCGETS`; der Editor startet
+  Kindprozesse mit stderr auf `/dev/null` (F-1652).
+- **Unter einer Standard-ACL gilt die umask nicht.** `t.TempDir` legt Unterordner mit 0777 an, neue Dateien bekommen
+  die Rechte der ACL. Tests vergleichen Rechte deshalb mit einer gewöhnlich angelegten Datei im selben Umfeld und
+  setzen private Ordner ausdrücklich auf 0700. Nachstellen: `setfacl -d -m u::rwx,g::rwx,o::---` auf einem eigenen
+  Ordner unter `tmp/`, `TMPDIR` dorthin.
+- **Ein Optionsmenü bietet nur an, was die Fassung kann.** Eine Einstellung, die jede Aufnahme stilllegt, ist schlimmer
+  als eine fehlende (F-1653).
+- **Mutanten-Muster nach jedem Umbau trocken prüfen, vor dem Push.** Die Regel stand schon hier und wurde trotzdem
+  vergessen: Eine geänderte Menüzeile ließ den CI-Schritt `scripts/mutanten` scheitern (NA25).
+- **Fremde Betreuer haben eigene Regeln.** Gio bat ausdrücklich, Werkzeuge nicht zu erwähnen; vor jeder Antwort in
+  einem fremden Repo die Kommentare des Betreuers lesen, nicht nur die eigene Offenlegungsregel (F-375).
+
 ## Probe der Scroll-Aufnahme, Testnachbau, Regeln aus Varianten (07.12.2026 abends, Karten #521, #504, #522)
 
 - **Eine Probe, die auf eine Ausgabe wartet, wartet auf ein Muster, das in jeder Sprache gleich ist.** Der Hinweis
