@@ -14,7 +14,15 @@ go run . -wurzel ../.. -nur "C1 NeuKWin ohne Präfix"
 go run . -wurzel ../.. -trocken          # nur prüfen, dass jedes Muster genau einmal vorkommt
 go run . -wurzel ../.. -seit v0.10.0     # nur Mutanten der seit dem Tag geänderten Dateien (Sprint-Abschluss)
 go run . -wurzel ../.. -gruppe ui -voll  # ohne Schnellweg, jeder Mutant über das ganze Paket
+go run . -wurzel ../.. -teil 3/20 -annotationen  # Teil 3 von 20 (ganze Gruppen), Beanstandungen auch als ::error
 ```
+
+**In der CI** (ADR-0076 Nachtrag 3, Karte #539): Der Workflow `.github/workflows/mutanten.yml` fährt montags und
+donnerstags alle Mutanten echt, verteilt auf 20 Jobs (`-teil K/20`). `-teil` verteilt ganze Gruppen der Größe nach
+absteigend auf den jeweils kleinsten Teil; die Verteilung hängt nur von den Gruppendateien ab. `-annotationen` gibt
+jeden Mutanten mit ÜBERLEBT oder FEHLER zusätzlich als `::error` an seiner Produktdatei aus, einen als äquivalent
+markierten, der rot wird, als `::warning`. Die Zuordnung liegt je Teil im Actions-Cache. Der echte Lauf baut jeden
+Mutanten; ein Muster, das nicht mehr baut, ist dort FEHLER „Bau“ (F-1651), im Trockenlauf dagegen „MUSTER OK“.
 
 Exit 0 nur, wenn jeder nicht als äquivalent markierte Mutant ROT ist; ÜBERLEBT und FEHLER (Muster nicht genau einmal
 gefunden, Bau schlägt fehl, kein Test benannt) geben Exit 1.
@@ -36,7 +44,7 @@ Läufe bleiben (gitignoriert) liegen.
 **Dauer:** Es gibt rund 4950 Mutanten (08.12.2026: 4957), davon 1846 in `./internal/ui`. Ein voller Lauf über
 `internal/ui` braucht je Mutant rund 21 s, weil der Testlauf rund 49 s dauert und `-failfast` ihn beim ersten roten
 Test abbricht. Mit dem Schnellweg braucht ein Mutant rund 1 s. Ein Lauf über alle Gruppen dauert also beim ersten Mal
-viele Stunden. Pflicht ist er nicht, die Regel für den Sprint-Abschluss steht in `docs/qa/sprint-abschluss.md`.
+viele Stunden; darum läuft er in der CI. Die Regel für den Sprint-Abschluss steht in `docs/qa/sprint-abschluss.md`.
 
 **Schnellweg (ADR-0076, F-1634):**
 - `go test` läuft mit `-failfast -vet=off`.

@@ -3,6 +3,11 @@
 Maßgeblich ist der Command `/sprint-abschluss` (`~/.claude/commands/sprint-abschluss.md`). Diese Datei nennt, was für
 Schnapp zusätzlich gilt.
 
+**Mit oder ohne Release (ADR-0081):** Die Beschreibung der 📋-Sprint-Start-Karte trägt `Release: vX.Y.Z` oder
+`Release: keins` (fehlt die Zeile: keins). Phasen 1 bis 3 und die Kriterien für offene Findings gelten für jeden
+Abschluss. Der Abschnitt „Freigabe (nur mit Release)“ unten kommt nur bei `Release: vX.Y.Z` dazu. Die erste Zeile des
+Recaps nennt die Release-Zeile.
+
 ## Phase 1 — Abhängigkeits-Check
 - Welche Karten und Pakete hängen an den Änderungen? Aufnahme ↔ Dokument ↔ Datei ↔ Zeichenpakete ↔ Oberfläche.
 - Ändert sich eine öffentliche Schnittstelle von `svg`/`raster`/`geo`? Dann ist das Schwesterprojekt betroffen (ADR-0012).
@@ -37,28 +42,35 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
 ## Phase 3 — Aufräumen & Triage
 - `tmp/` aufgeräumt (nur ausgeschriebene Pfade), Knowledge und Glossar aktuell.
 - Alle Findings triagieren: sofort · eingeplant · backlog · akzeptiert. Jedes offene Finding hat eine Board-Karte.
-- Schwachstellen der Go-Module (F-718): der CI-Job `govulncheck` muss für den getaggten Commit grün sein; dazu die
+- Schwachstellen der Go-Module (F-718): der CI-Job `govulncheck` muss für den letzten Commit von `main` grün sein (mit
+  Release: für den Tag-Kandidaten); dazu die
   Fassung von govulncheck selbst prüfen (`curl -s -A ci-check https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version`)
   und neuere Fassungen der direkt eingebundenen Module ansehen (`go list -m -u golang.org/x/image golang.org/x/sys
   github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Tag gehoben (Beispiel F-744).
-- Mutationsprobe (F-1634, ADR-0076):
+- Mutationsprobe (F-1634, ADR-0076 Nachtrag 3):
   - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
-  - Echt laufen mindestens die Mutanten der Produktdateien, die sich im Sprint geändert haben, und die der Ordner mit
-    geänderter Testdatei (ADR-0076 Nachtrag 1):
-    `go run . -wurzel ../.. -seit <letzter Tag>`. Das ist der Schnellweg mit Zuordnung. Beim ersten Mal auf einem
-    Rechner dauert es Stunden, danach Minuten.
-  - Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
-    äquivalent.
-  - Ein Volllauf über alle Gruppen (rund 4950 Mutanten) ist nicht Pflicht.
-  - Ergebnis eine Zeile im Recap, mit der Summenzeile und der Stufenzeile.
+  - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Der jüngste Lauf muss
+    ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode enthalten. Abfrage:
+    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?per_page=1" | jq -r '.workflow_runs[0] | .head_sha+" "+.conclusion'`,
+    dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet Andi ihn
+    auf der Seite des Workflows von Hand (`workflow_dispatch`).
+  - Bei Rot die Annotationen der Jobs lesen (`…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`):
+    Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
+    äquivalent. Lokal nur die Nacharbeit prüfen (`-nur`, `-gruppe`).
+  - Ergebnis eine Zeile im Recap: Lauf-Id, SHA, Summe über die 20 Teile.
   - Schwere Läufe nicht parallel zu anderen Prüfungen starten.
 - Übersprungene Tests (F-714): Der CI-Schritt „go test (Sprünge sichtbar)“ listet jeden Sprung; die Liste
   `scripts/testsprung/erlaubt.txt` enthält nur Messungen und Tests, die ein anderer Job fährt. Ein Eintrag dort braucht
   einen Grund.
 - CI-Pins prüfen (F-316): für jede gepinnte Aktion in `.github/workflows/test.yml` die neueste Version über die öffentliche API ansehen (`curl -s -A ci-pin-check https://api.github.com/repos/<besitzer>/<aktion>/releases/latest | jq -r .tag_name`, SHA des Tags über `…/git/ref/tags/<tag>`). Ist sie neuer, Pin und Versionskommentar heben, CI-Lauf abwarten, Annotationen ansehen. Ergebnis eine Zeile im Recap.
-- CI-Lauf des Tag-Kandidaten abfragen (F-1489): `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/runs?head_sha=<SHA>" | jq -r '.workflow_runs[0].conclusion'` muss `success` sein; bei Rot die Annotationen des scheiternden Jobs lesen (Jobs über `…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`; das Protokoll gibt die API nur angemeldet heraus). Vor dem Push CI-nah prüfen: `LIBGL_ALWAYS_SOFTWARE=1 taskset -c 0-3 go test ./internal/...` und rsvg-Vergleiche mit `FONTCONFIG_FILE` auf eine `fonts.conf` mit DejaVu Sans vorn. Ein Test, der sich je nach Lage überspringt, ist dort ein Fehlschlag.
+- CI-Lauf des letzten Commits von `main` (mit Release: des Tag-Kandidaten) abfragen (F-1489): `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/runs?head_sha=<SHA>" | jq -r '.workflow_runs[0].conclusion'` muss `success` sein; bei Rot die Annotationen des scheiternden Jobs lesen (Jobs über `…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`; das Protokoll gibt die API nur angemeldet heraus). Vor dem Push CI-nah prüfen: `LIBGL_ALWAYS_SOFTWARE=1 taskset -c 0-3 go test ./internal/...` und rsvg-Vergleiche mit `FONTCONFIG_FILE` auf eine `fonts.conf` mit DejaVu Sans vorn. Ein Test, der sich je nach Lage überspringt, ist dort ein Fehlschlag.
 
-## Freigabekriterien
+## Kriterien für offene Findings (jeder Abschluss)
+Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
+behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
+§Sprint-Release-Check. Das gilt auch für einen Abschluss ohne Release (ADR-0081 Punkt 2).
+
+## Freigabe (nur mit Release, ADR-0081)
 Vor dem Tag-Vorschlag: `README.md`, `README.de.md` und `docs/architektur.md` (Zeile „Produktcode (Stand …)“, bis 06.12.2026 in `CLAUDE.md`) nennen die neue Version, und genau dieser Commit wird
 getaggt (v0.2.0 und v0.3.0 tragen im getaggten Baum noch die README der Vorversion). Prüfung:
 `git show vX.Y.Z:README.md | grep -c 'Version X.Y.Z'` → 1.
@@ -93,9 +105,6 @@ Tag, sobald die Release veröffentlicht ist (ohne Anmeldung listet die API keine
 SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.
-Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1
-behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.claude/commands/sprint-abschluss.md`
-§Sprint-Release-Check.
 
 ## Vorgezogener Code ohne Aufrufer (`[K]` P0/P1, F-1614)
 

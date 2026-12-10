@@ -1,0 +1,86 @@
+name: mutanten
+
+# Mutationsprobe in der CI (Karte #539, ADR-0076 Nachtrag 3): alle Mutanten echt, aufgeteilt auf 20 Jobs (ganze Gruppen,
+# nach Größe verteilt, `-teil K/N`). Der echte Lauf baut jeden Mutanten; ein veraltetes Muster, das nicht mehr baut, ist
+# FEHLER (F-1651). Beanstandungen erscheinen als Annotation an der Produktdatei. Die Zuordnung (Schnellweg) liegt je
+# Teil im Actions-Cache; GitHub entfernt Einträge ohne Zugriff nach 7 Tagen, darum zwei Läufe je Woche.
+on:
+  # Änderungen am Werkzeug oder am Workflow selbst laufen sofort (nicht die Gruppendateien: die prüft der nächste Plan-Lauf)
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/mutanten.yml
+      - scripts/mutanten/*.go
+  schedule:
+    - cron: "17 2 * * 1,4"
+  workflow_dispatch:
+    inputs:
+      seit:
+        description: "Nur Mutanten der seit dieser Revision geänderten Dateien (leer: alle)"
+        required: false
+        default: ""
+      voll:
+        description: "Ohne Schnellweg (jeder Mutant über das ganze Paket)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutanten
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  teil:
+    runs-on: ubuntu-latest
+    # Erster Lauf ohne Zuordnung: rund 257 Mutanten zu je bis zu 50 s; die Grenze der GitHub-Runner liegt bei 6 h.
+    timeout-minutes: 345
+    strategy:
+      fail-fast: false
+      matrix:
+        teil: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]
+    env:
+      SCHNAPP_HEADLESS_PFLICHT: 1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # -seit braucht die Geschichte und die Tags
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      # Wie im Job wurzel (test.yml): Gio (cgo, Wayland, EGL), Mesa für die Zeichentests und die Werkzeuge der Echt-Tests.
+      # Ohne sie sprängen Tests, und Mutanten in ihrem Bereich überlebten.
+      - name: Bibliotheken und Werkzeuge der Tests
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf webp
+      # Ein eigener Schlüssel je Lauf (Caches sind unveränderlich), geladen wird der jüngste des Teils.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: tmp/mutanten/zuordnung.json
+          key: mutanten-zuordnung-${{ matrix.teil }}-${{ github.run_id }}
+          restore-keys: mutanten-zuordnung-${{ matrix.teil }}-
+      - name: Mutanten Teil ${{ matrix.teil }}/20
+        working-directory: scripts/mutanten
+        env:
+          SEIT: ${{ inputs.seit }}
+          VOLL: ${{ inputs.voll }}
+        run: |
+          args=(-wurzel ../.. -teil "${{ matrix.teil }}/20" -annotationen)
+          if [ -n "${SEIT:-}" ]; then args+=(-seit "$SEIT"); fi
+          if [ "${VOLL:-}" = true ]; then args+=(-voll); fi
+          go run . "${args[@]}" | tee "$RUNNER_TEMP/mutanten.txt"
+      - name: Summe in die Zusammenfassung
+        if: always()
+        run: |
+          { echo "### Mutanten Teil ${{ matrix.teil }}/20"; grep -E '^(Teil|Seit|Summe|Stufen|Paket .*Ausgangslage)' "$RUNNER_TEMP/mutanten.txt" || true; } >> "$GITHUB_STEP_SUMMARY"
+      # Auch nach Beanstandungen sichern: das Gelernte des Laufs soll den nächsten beschleunigen.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: always() && hashFiles('tmp/mutanten/zuordnung.json') != ''
+        with:
+          path: tmp/mutanten/zuordnung.json
+          key: mutanten-zuordnung-${{ matrix.teil }}-${{ github.run_id }}

@@ -78,3 +78,33 @@ beim nächsten Mal zuerst allein laufen lassen.
 `-seit` wählt zusätzlich alle Mutanten einer Gruppe, deren Datei `scripts/mutanten/<gruppe>.json` sich seit der
 Revision geändert hat. Sonst liefe ein neuer oder geänderter Mutant einer unveränderten Produktdatei vor dem Release
 nie echt. Test `TestNurGeaendert`.
+
+## Nachtrag 3 (10.12.2026, Karte #539, F-1651)
+
+Die Mutationsprobe läuft in der CI, nicht mehr auf Andis Rechner.
+
+1. **Workflow `.github/workflows/mutanten.yml`:** montags und donnerstags um 02:17 UTC, von Hand
+   (`workflow_dispatch`, wahlweise mit `seit` und `voll`) und bei einem Push auf `main`, der das Werkzeug
+   (`scripts/mutanten/*.go`) oder den Workflow ändert. 20 Matrix-Jobs auf `ubuntu-latest`, jeder mit
+   `-teil K/20`. Standard-Runner sind für öffentliche Repos kostenlos (4 CPU, 16 GB). Ein Job darf 6 Stunden laufen,
+   eine Matrix hat höchstens 256 Jobs, im Plan Free laufen 20 Jobs gleichzeitig. Quelle:
+   `knowledge/sources/github-actions-grenzen.md`.
+2. **`-teil K/N`** wählt ganze Gruppen. Die Gruppen werden der Größe nach absteigend immer dem bisher kleinsten Teil
+   zugeschlagen. Am 10.12.2026 ergab das für 5109 Mutanten 255 bis 257 je Teil. Der erste Lauf ohne Zuordnung braucht
+   je Teil höchstens rund 3,5 Stunden.
+3. **Zuordnung im Actions-Cache:** Jeder Teil lädt den jüngsten Cache seines Teils (`actions/cache/restore`) und
+   sichert danach auch nach Beanstandungen (`actions/cache/save` mit `if: always()`). GitHub entfernt Einträge ohne
+   Zugriff nach 7 Tagen, darum gibt es zwei Läufe je Woche. Verschiebt eine neue Gruppe die Verteilung, laufen die
+   betroffenen Mutanten einmal voll.
+4. **`-annotationen`** gibt jeden Mutanten mit ÜBERLEBT oder FEHLER zusätzlich als `::error` an seiner Produktdatei aus.
+   Ein als äquivalent markierter Mutant, der rot wird, erscheint als `::warning`. Annotationen sind ohne Anmeldung
+   lesbar, das Protokoll nicht (F-1489).
+5. **F-1651:** Der Trockenlauf zählt weiter nur die Muster. Der Lauf in der CI baut aber jeden Mutanten echt, und ein
+   Mutant, der nicht baut, ist dort FEHLER „Bau“ (Test `TestNichtBauenderMutantIstFehlerMitAnnotation`). Veraltete
+   Muster fallen damit spätestens im nächsten Lauf auf.
+6. **Sprint-Abschluss** (ersetzt Punkt 5 der Entscheidung): Der jüngste Lauf von `mutanten` muss ohne Beanstandung sein, und
+   sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode enthalten (`git merge-base --is-ancestor
+   <letzter Produkt-Commit> <SHA des Laufs>`). Gibt es keinen solchen Lauf, startet Andi ihn auf der Seite des Workflows
+   von Hand (`workflow_dispatch`; ohne Anmeldung geht es nicht). Jeder beanstandete Mutant bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
+   äquivalent. Lokal läuft nur noch, was eine Nacharbeit prüft (`-nur`, `-gruppe`).
+7. Der Trockenlauf bleibt Schritt der CI (`test.yml`, Job `wurzel`) und Teil des Abschlusses.

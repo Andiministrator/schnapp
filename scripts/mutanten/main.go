@@ -414,6 +414,8 @@ func lauf(args []string, aus io.Writer) int {
 	behalten := fs.Bool("behalten", false, "den eigenen Laufordner auch ohne Beanstandung behalten")
 	voll := fs.Bool("voll", false, "jeden Mutanten über das ganze Paket testen, ohne Stufe 1 mit gemerkten Tests (ADR-0076)")
 	seit := fs.String("seit", "", "nur Mutanten, deren datei sich seit dieser Revision geändert hat (git diff, mit Arbeitsbaum)")
+	teilArg := fs.String("teil", "", "nur Teil K von N der Gruppen (K/N, ganze Gruppen, nach Größe verteilt; für die Matrix der CI)")
+	annot := fs.Bool("annotationen", false, "Beanstandungen zusätzlich als GitHub-Annotation (::error) ausgeben")
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
@@ -431,6 +433,18 @@ func lauf(args []string, aus io.Writer) int {
 		return 2
 	}
 	ms := waehle(alle, *gruppe, *nur)
+	k, n, err := leseTeil(*teilArg)
+	if err != nil {
+		fmt.Fprintln(aus, "Fehler:", err)
+		return 2
+	}
+	if n > 0 {
+		ms = teil(ms, k, n)
+		fmt.Fprintf(aus, "Teil %d/%d: %d Mutanten\n", k, n, len(ms))
+		if len(ms) == 0 { // mehr Teile als Gruppen: dieser Teil ist leer, kein Fehler
+			return 0
+		}
+	}
 	if len(ms) == 0 { // auch mit -seit: ein Tippfehler in -gruppe/-nur ist kein Erfolg (Kritik 08.12. K-3)
 		fmt.Fprintln(aus, "Fehler: kein Mutant gewählt")
 		return 2
@@ -538,10 +552,16 @@ func lauf(args []string, aus io.Writer) int {
 			anzeige = Aequivalen + " (überlebt erwartungsgemäß)"
 		case m.Aequivalent && (status == Rot || status == Haengt):
 			anzeige = status + " (als äquivalent markiert, Markierung prüfen)"
+			if *annot {
+				annotiere(aus, "warning", m, anzeige)
+			}
 		case status == Haengt:
 			anzeige = Haengt + " (Test-Timeout, zählt als rot)"
 		case status == Ueberlebt || status == Fehler:
 			schlecht++
+			if *annot {
+				annotiere(aus, "error", m, strings.TrimSpace(status+" "+detail))
+			}
 		case status == "MUSTER OK":
 		}
 		if m.Aequivalent && status == Ueberlebt {

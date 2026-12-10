@@ -45,6 +45,10 @@ GitHub Actions, `.github/workflows/test.yml` (ADR-0010), läuft bei jedem Push u
 | `gio-patch` | Patch passt zu `third_party/gio/` |
 | `ocr` | gofmt, vet, test im Modul `ocr/` (echte Erkennung deu und eng), dann `internal/ocr` gegen das gebaute schnapp-ocr |
 
+Workflow `.github/workflows/mutanten.yml` (ADR-0076 Nachtrag 3): alle Mutanten echt, montags und donnerstags 02:17 UTC, bei Änderungen am Werkzeug
+und von Hand (`workflow_dispatch`, wahlweise `seit`, `voll`), 20 Jobs mit `-teil K/20`, Zuordnung im Actions-Cache,
+Beanstandungen als Annotation an der Produktdatei. Beim Sprint-Abschluss zählt sein jüngster Lauf.
+
 Nach einem Push den Lauf ansehen, auch auf **Annotationen** (Abkündigungen kommen dort, solange der Lauf grün ist;
 F-309; öffentliche Check-Run-API je Job, `knowledge/topics/lehren.md` Sprint 9). Die Aktionen sind per Commit-SHA gepinnt (F-43). Die Pins werden beim Sprint-Abschluss geprüft (Punkt „CI-Pins prüfen“ in `docs/qa/sprint-abschluss.md`, F-316). Kein Dependabot: Dessen Pull Requests würden im öffentlichen Repo auflaufen.
 
