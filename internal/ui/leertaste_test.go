@@ -197,10 +197,15 @@ func TestLeertasteKeinDoppelklick(t *testing.T) {
 	l.maus(pointer.Move, image.Pt(700, 700), 0)
 	l.maus(pointer.Press, image.Pt(700, 700), pointer.ButtonPrimary)
 	l.setle()
+	// Vor dem Loslassen prüfen: Das Loslassen weit vom letzten Druckort setzt hatDruck seit Kritik #422 K-7 ohnehin
+	// zurück und verdeckte sonst, ob der Druck selbst zählt (F-1649, Mutant MU17).
+	if l.e.hatDruck {
+		t.Error("ein einzelner Verschiebe-Druck zählt für einen Doppelklick")
+	}
 	l.maus(pointer.Release, image.Pt(700, 700), 0)
 	l.setle()
 	if l.e.hatDruck {
-		t.Error("ein einzelner Verschiebe-Druck zählt für einen Doppelklick")
+		t.Error("nach dem Loslassen: ein einzelner Verschiebe-Druck zählt für einen Doppelklick")
 	}
 	o, _ := l.e.s.D.Objekt(l.id)
 	g := o.Grenzen()

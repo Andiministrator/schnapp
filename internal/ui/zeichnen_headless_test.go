@@ -146,7 +146,8 @@ func TestEditorZeichnetSprechblaseImStreifenNurDreieck(t *testing.T) {
 	sp := document.Pt(270, 95)
 	tx := document.Text{Ort: document.Pt(100.3, 80.6), Inhalt: "GEHEIM-4711\nzwei", Schriftgrad: 14, Farbe: schrift,
 		Hintergrund: fuell, Spitze: &sp}
-	if _, err := d.Hinzufuegen(tx); err != nil {
+	txID, err := d.Hinzufuegen(tx)
+	if err != nil {
 		t.Fatal(err)
 	}
 	e := &editor{s: canvas.NeueSitzung(d)}
@@ -168,6 +169,32 @@ func TestEditorZeichnetSprechblaseImStreifenNurDreieck(t *testing.T) {
 	}
 	if zaehleFarbe(b, fuell) == 0 {
 		t.Error("Dreieck fehlt")
+	}
+	// Auch in der Texteingabe, die ihre Zeilen sonst ungeschnitten zeichnet (F-752): Liegt nur die Spitze in der
+	// Ansicht, bleibt es beim Dreieck (F-1649, Mutant UB61; ohne Eingabe schneiden die Stücke die Zeilen ohnehin ab).
+	// An einer verborgenen Sprechblase beginnt keine Eingabe (F-740): Der Streifen deckt nur die kurze Fassung „zwei“,
+	// die lange Zeile ragt heraus; die Eingabe kürzt den Text, danach liegt nur noch die Spitze in der Ansicht.
+	kurz := tx
+	kurz.ID, kurz.Inhalt = txID, "zwei"
+	gk := kurz.Grenzen()
+	if gk.Max.X+7 >= g.Max.X {
+		t.Fatalf("Aufbau: kurze Fassung %v nicht schmaler als die lange %v", gk, g)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: int(gk.Min.X) - 6, Bis: int(gk.Max.X) + 7}}); err != nil {
+		t.Fatal(err)
+	}
+	if !e.s.WaehleEbene(txID) || !e.s.TextBearbeiten() {
+		t.Fatal("Aufbau: Texteingabe an der Sprechblase nicht begonnen")
+	}
+	if err := d.ZugSetze(kurz); err != nil {
+		t.Fatal(err)
+	}
+	if !d.NurSpitzeSichtbar(kurz) {
+		t.Fatal("Aufbau: gekürzter Text soll im Streifen liegen")
+	}
+	b = headlessBild(t, image.Pt(300, 200), func(gtx layout.Context) { e.zeichneObjekte(gtx) })
+	if n := zaehleFarbe(b, schrift); n > 0 {
+		t.Errorf("in der Texteingabe %d Pixel in Schriftfarbe: Text hinter der Naht gezeichnet", n)
 	}
 }
 

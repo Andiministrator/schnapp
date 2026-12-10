@@ -191,6 +191,10 @@ func TestPaletteNeuLeer(t *testing.T) {
 	if !f.name.fehler || f.umbenennen != "Palette 2" {
 		t.Errorf("vergebener Name: Fehler %v, Feld %q", f.name.fehler, f.umbenennen)
 	}
+	// Die Fußzeile sagt, warum (F-1649, Mutant PU8: Umbenannt lehnt selbst ab, nur ohne Grund).
+	if !strings.Contains(l.e.meldung.Text, "already exists") {
+		t.Errorf("vergebener Name ohne Meldung: %q", l.e.meldung.Text)
+	}
 }
 
 // „Aus dem Bild“ zeigt die Farben der Aufnahme, ohne „+“; als neue Palette gespeichert wird sie änderbar.
