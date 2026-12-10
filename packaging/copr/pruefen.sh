@@ -9,7 +9,8 @@
 #
 #   packaging/copr/pruefen.sh [ZIEL …]      # Voreinstellung: alle vier
 #
-# Ergebnisse unter tmp/copr/ im Repo (SRPM, RPMs je Ziel, Protokolle).
+# Ergebnisse je Lauf unter tmp/copr/lauf.XXXXXX/ im Repo (SRPM, RPMs je Ziel, Protokolle). Die Container schreiben als
+# root: Die Dateien darin gehören root und lassen sich ohne root nicht löschen (F-1663).
 set -euo pipefail
 
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

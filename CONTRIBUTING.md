@@ -53,7 +53,8 @@ logo files in [`brand/logo/`](brand/logo/README.md).
 - The root module links Gio, which needs cgo (`libwayland-dev`, `libegl-dev`, `libxkbcommon-dev`) and the build tags
   `novulkan,nox11` (no Vulkan headers, Wayland only). Pass them through the environment, e.g.
   `export GOFLAGS=-tags=novulkan,nox11`; do not use `go env -w`, which changes your global Go setup. Build the program
-  with `go build -trimpath -o schnapp ./cmd/schnapp` (`-trimpath` keeps local paths out of the binary).
+  with `go build -trimpath -o schnapp ./cmd/schnapp` (`-trimpath` keeps local paths out of the binary). With Nix,
+  `nix develop` in the repository brings Go, these libraries, the tags and the tools the tests need.
 - `third_party/gio/` is Gio with our patch (`docs/adr/0015-*`). If you change it, run `third_party/gio-patch.sh erzeugen` and
   commit the updated `third_party/gio-ausgabe.patch` together with it; CI checks that both match.
 - Every source file we write starts with `SPDX-License-Identifier: GPL-3.0-or-later` (as a comment). Patches to

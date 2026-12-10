@@ -122,7 +122,7 @@ language of the system; do not parse them.
 | Code | Meaning |
 |---|---|
 | 0 | Success |
-| 1 | Error (capture failed, file not readable or not writable, …); details on standard error |
+| 1 | Error (capture failed, file not readable or not writable, …); details on standard error. Also when the desktop offers no capture backend this version supports, or when it cannot do what the call needs (`--scroll` without silent capture or layer-shell, `--window` without window picking). With `--json` or `--output` this message goes to standard error only, never as a desktop notification. `schnapp mcp` does not read `[capture] backend` yet and captures through KWin |
 | 2 | Wrong call (unknown option, options that do not combine); nothing was captured or written |
 | 3 | Cancelled by the user (Esc in the area or window selection, or a click on the countdown badge / *Cancel* on the countdown notification of `--delay`, or `--scroll` without any scrolling after falling back to the user scrolling) |
 

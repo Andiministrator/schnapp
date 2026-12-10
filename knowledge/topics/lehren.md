@@ -18,6 +18,10 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
   als eine fehlende (F-1653).
 - **Mutanten-Muster nach jedem Umbau trocken prüfen, vor dem Push.** Die Regel stand schon hier und wurde trotzdem
   vergessen: Eine geänderte Menüzeile ließ den CI-Schritt `scripts/mutanten` scheitern (NA25).
+- **Zwischen Freigabe-Commit und `freigabe = false` keine weiteren Commits.** Ein Commit dazwischen (hier die Lehren)
+  baut unter Nix als Tag-Version. Lehren und Doku vor den Freigabe-Commit oder in den Commit nach dem Tag.
+- **Die `!`-Zeile für den Tag immer mit `-a`** (v0.12.0 wurde leichtgewichtig, F-1666); die Regel stand im Memory und
+  wurde trotzdem nicht befolgt, jetzt auch in docs/qa/sprint-abschluss.md.
 - **Fremde Betreuer haben eigene Regeln.** Gio bat ausdrücklich, Werkzeuge nicht zu erwähnen; vor jeder Antwort in
   einem fremden Repo die Kommentare des Betreuers lesen, nicht nur die eigene Offenlegungsregel (F-375).
 

@@ -56,7 +56,8 @@ PDF); Logo-Dateien in [`brand/logo/`](brand/logo/README.md).
 - Das Wurzelmodul bindet Gio ein; das braucht cgo (`libwayland-dev`, `libegl-dev`, `libxkbcommon-dev`) und die Build-Tags
   `novulkan,nox11` (keine Vulkan-Header, nur Wayland). Sie kommen über die Umgebung, etwa
   `export GOFLAGS=-tags=novulkan,nox11`; kein `go env -w`, das ändert die globale Go-Einstellung. Das Programm baut
-  `go build -trimpath -o schnapp ./cmd/schnapp` (`-trimpath` hält lokale Pfade aus der Programmdatei).
+  `go build -trimpath -o schnapp ./cmd/schnapp` (`-trimpath` hält lokale Pfade aus der Programmdatei). Mit Nix bringt
+  `nix develop` im Repo Go, diese Bibliotheken, die Tags und die Werkzeuge der Tests mit.
 - `third_party/gio/` ist Gio mit unserem Patch (`docs/adr/0015-*`). Wer dort ändert, ruft `third_party/gio-patch.sh erzeugen` auf
   und committet den neuen `third_party/gio-ausgabe.patch` mit; die CI prüft, dass beides zusammenpasst.
 - Jede selbst geschriebene Quelldatei beginnt mit `SPDX-License-Identifier: GPL-3.0-or-later` (als Kommentar).

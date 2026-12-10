@@ -79,9 +79,11 @@ verweisen auf die Release-Seite statt „noch nicht veröffentlicht“. Der CI-J
 Vor dem Tag, **nachdem der Freigabe-Commit committet und gepusht ist** (der Klon sieht nur Committetes): Der Lauf
 `release` (Probelauf) zu diesem Commit ist grün, der Schritt „Abfrage vorhandener Releases proben“ darin `success`
 (die Notizen unter `docs/releases/` lösen den Lauf aus), und die Tag-Prüfung ist geprobt:
-`git clone -q . tmp/<sprint>/freigabe && git -C tmp/<sprint>/freigabe tag vX.Y.Z &&
+`git clone -q . tmp/<sprint>/freigabe && git -C tmp/<sprint>/freigabe tag -a vX.Y.Z -m "Schnapp X.Y.Z" &&
 tmp/<sprint>/freigabe/packaging/freigabe-pruefen.sh vX.Y.Z` → „Freigabe vX.Y.Z in Ordnung“. Der Tag entsteht nur im
-Wegwerf-Klon (ADR-0074 Nachtrag 2). Prüfreihenfolge: Tag-Form, `main`, Notizen, `version.sh`, Flake. **Der Tag gehört auf
+Wegwerf-Klon (ADR-0074 Nachtrag 2). Der echte Tag ist annotiert wie v0.10.0 und v0.11.0: die `!`-Zeile für Andi lautet
+`git tag -a vX.Y.Z -m "Schnapp X.Y.Z" <Freigabe-SHA> && git push origin vX.Y.Z` (v0.12.0 ist versehentlich
+leichtgewichtig, Sitzungs-QA 10.12.2026 Q-2; Tags werden nie verschoben). Prüfreihenfolge: Tag-Form, `main`, Notizen, `version.sh`, Flake. **Der Tag gehört auf
 den Freigabe-Commit**; kommt danach noch ein Commit dazu und soll der Tag dorthin, Probelauf (`workflow_dispatch`) und
 Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Nach dem Tag und Andis Klick zeigt
 `curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0].tag_name'` den neuen
