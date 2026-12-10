@@ -178,10 +178,29 @@ Chroot):**
 
 ## openSUSE Build Service (Arch, ADR-0075 Nachtrag 5)
 
-> **Geplant** (Stand 10.12.2026): `packaging/obs/` und das Vendor-Asset im Release-Workflow baut Claude (eigene
-> Karte). Danach legt Andi auf build.opensuse.org ein Konto und ein Projekt mit dem Repo `Arch_Extra` (Architektur
-> `x86_64`) an und lädt `_service` und `PKGBUILD` hoch; OBS signiert mit dem Schlüssel des Projekts. Die Schritte im
-> Einzelnen folgen mit der Karte.
+> **Bereit ab dem nächsten Tag** (Stand 10.12.2026, Karte #551): Der Release-Workflow hängt je Tag
+> `schnapp-X.Y.Z-vendor.tar.gz` an; `packaging/obs/PKGBUILD` und `_service` liegen bereit. Für v0.12.0 gibt es das
+> Asset nicht, OBS beginnt also mit dem nächsten Tag.
+
+Claude hält `packaging/obs/PKGBUILD` nach jedem Tag aktuell (im selben Schritt wie `packaging/aur/PKGBUILD`: Version,
+Tarball-Summe und die Summe des Vendor-Assets, `sha256sum` der von der Release-Seite geladenen Datei) und prüft es mit
+`packaging/obs/pruefen.sh` (makepkg im Arch-Container, Bau mit `--network none`).
+
+**Einmalig (Maintainer):**
+
+1. Konto auf https://build.opensuse.org anlegen (openSUSE-Konto). Das Heimprojekt heißt dann `home:<Konto>`.
+2. Im Heimprojekt „Repositories“ → „Add from a Distribution“ ist für Arch nicht vorgesehen; stattdessen „Expert Mode“
+   bzw. „Meta“ des Projekts öffnen und ein Repository eintragen:
+   `<repository name="Arch_Extra"><path project="Arch:Extra" repository="standard"/><arch>x86_64</arch></repository>`
+   (`Arch:Extra` hat das Repository `standard`, x86_64, „Download on Demand“ vom Arch-Spiegel `extra`; nachgesehen
+   10.12.2026 unter https://build.opensuse.org/project/repositories/Arch:Extra).
+3. Paket `schnapp` anlegen und die beiden Dateien `packaging/obs/_service` und `packaging/obs/PKGBUILD` hochladen
+   (Weboberfläche „Add file“ oder `osc`). Der Dienst `download_files` lädt Tarball und Vendor-Archiv, dann baut OBS.
+4. Nach dem ersten grünen Bau: Unter „Download package“ bzw.
+   `https://download.opensuse.org/repositories/home:/<Konto>/Arch_Extra/x86_64/` liegen Pakete, `.db` und
+   `home_<Konto>_Arch_Extra.key`. Claude schreibt daraus die Anleitung zum Einbinden (`docs/guide.md`, `.de.md`).
+
+**Je Tag:** Claude hebt `packaging/obs/PKGBUILD`; Andi lädt die neue Datei hoch (die alte ersetzen). OBS baut neu.
 
 ## CachyOS (Paketwunsch, ADR-0075 Nachtrag 5 Punkt 5)
 

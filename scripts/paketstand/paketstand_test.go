@@ -2,7 +2,8 @@
 
 // Package paketstand hält die Versionsangaben der Paketbeschreibungen stimmig (Kritik A-4 zur Sitzung 06.12.2026,
 // ADR-0070 Punkt 4, ADR-0071 Punkt 5): flake.nix (basis, freigabe), packaging/aur/PKGBUILD und .SRCINFO,
-// packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2), packaging/copr/schnapp.spec (Nachtrag 3). Nur ein Test.
+// packaging/nixpkgs/package.nix (ADR-0075 Nachtrag 2), packaging/copr/schnapp.spec (Nachtrag 3),
+// packaging/obs/PKGBUILD (Nachtrag 5). Nur ein Test.
 package paketstand
 
 import (
@@ -92,6 +93,17 @@ func TestPaketstand(t *testing.T) {
 		t.Errorf("packaging/nixpkgs/package.nix version %q, PKGBUILD pkgver %q", v, pkgver)
 	}
 	einmal(t, nix, "package.nix tag", regexp.MustCompile(`(?m)^    (tag) = "v\$\{finalAttrs\.version\}";$`))
+
+	// PKGBUILD für den openSUSE Build Service (ADR-0075 Nachtrag 5): derselbe Tag, derselbe Tarball wie im AUR; die
+	// Summe des Vendor-Archivs ist eine echte (VENDOR_SUMME nur, solange es zum Tag noch kein Release-Asset gibt).
+	obs := lies(t, "packaging/obs/PKGBUILD")
+	if v := einmal(t, obs, "obs/PKGBUILD pkgver", regexp.MustCompile(`(?m)^pkgver=(\S+)$`)); v != pkgver {
+		t.Errorf("packaging/obs/PKGBUILD pkgver %q, AUR-PKGBUILD %q", v, pkgver)
+	}
+	if v := einmal(t, obs, "obs/PKGBUILD Tarball-Summe", regexp.MustCompile(`(?m)^sha256sums=\('([0-9a-f]{64})'$`)); v != summe {
+		t.Errorf("packaging/obs/PKGBUILD Tarball-Summe %s, AUR-PKGBUILD %s", v, summe)
+	}
+	einmal(t, obs, "obs/PKGBUILD Vendor-Summe", regexp.MustCompile(`(?m)^ {12}'([0-9a-f]{64}|VENDOR_SUMME)'\)$`))
 
 	// RPM-Spec für COPR (ADR-0075 Nachtrag 3): Version wie das PKGBUILD, der jüngste %changelog-Eintrag nennt sie.
 	spec := lies(t, "packaging/copr/schnapp.spec")

@@ -92,6 +92,8 @@ jobs:
             [ "${#treffer[@]}" -eq 1 ] && [ -f "${treffer[0]}" ] || { echo "::error::nicht genau eine Datei für $muster"; exit 1; }
             cp -- "${treffer[0]}" "$ANHANG/"
           done
+          # Go-Module beider Module für Bauten ohne Netz (openSUSE Build Service, ADR-0075 Nachtrag 5)
+          packaging/vendor-archiv.sh . "$ANHANG/schnapp-$v-vendor.tar.gz"
           (cd "$ANHANG" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           if [ -n "$TAG" ]; then cp -- "docs/releases/$TAG.md" "$NOTIZEN/notizen.md"; else echo "Probelauf $v" > "$NOTIZEN/notizen.md"; fi
       # Im Probelauf die Abfrage aus veroeffentlichen lesend fahren (gleiche Zeile, nur Lesen), damit sie vor dem Tag

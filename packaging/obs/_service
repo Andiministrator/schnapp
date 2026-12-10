@@ -1,0 +1,5 @@
+<!-- SPDX-License-Identifier: 0BSD -->
+<!-- openSUSE Build Service: fetches the two sources named in PKGBUILD (tag tarball and vendor archive), ADR-0075 Nachtrag 5. -->
+<services>
+  <service name="download_files"/>
+</services>

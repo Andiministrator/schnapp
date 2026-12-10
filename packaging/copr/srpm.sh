@@ -37,10 +37,7 @@ tar -xzf "$arbeit/quellen/schnapp-$version.tar.gz" -C "$arbeit/baum" --strip-com
 # Chroot der Fedora-Fassung des Builders, die älter sein kann als die go-Zeile in go.mod; der Bau selbst bleibt bei
 # GOTOOLCHAIN=local in den Ziel-Chroots.
 export GOTOOLCHAIN=auto GOFLAGS=-mod=mod GOPATH="$arbeit/gopath" GOMODCACHE="$arbeit/gopath/pkg/mod"
-(cd "$arbeit/baum" && go mod vendor)
-(cd "$arbeit/baum/ocr" && go mod vendor)
-tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$arbeit/baum" -cf - vendor ocr/vendor \
-	| gzip -n > "$arbeit/quellen/schnapp-$version-vendor.tar.gz"
+sh "$hier/../vendor-archiv.sh" "$arbeit/baum" "$arbeit/quellen/schnapp-$version-vendor.tar.gz"
 
 rpmbuild -bs --define "_sourcedir $arbeit/quellen" --define "_srcrpmdir $aus" "$spec"
 # Der Arbeitsordner bleibt liegen: das Skript läuft nur in Wegwerf-Umgebungen (COPR-Chroot, Container).

@@ -1,0 +1,67 @@
+# Maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
+# SPDX-License-Identifier: 0BSD
+#
+# PKGBUILD for the openSUSE Build Service (Arch_Extra). Unlike packaging/aur/PKGBUILD it builds without network: the Go
+# modules of both modules come from the release asset schnapp-X.Y.Z-vendor.tar.gz (packaging/vendor-archiv.sh), and the
+# OBS service download_files (_service) fetches both sources. Checked with packaging/obs/pruefen.sh (makepkg in a clean
+# Arch container, build step without network).
+# This PKGBUILD was written with the help of an AI assistant (Claude by Anthropic).
+pkgname=schnapp
+pkgver=0.12.0
+pkgrel=1
+pkgdesc='Screenshot and annotation tool for KDE Plasma (Wayland)'
+arch=('x86_64')
+url='https://github.com/Andiministrator/schnapp'
+license=('GPL-3.0-or-later')
+depends=('glibc' 'libglvnd' 'libxkbcommon' 'wayland')
+makedepends=('go')
+optdepends=(
+  'tesseract: faster text recognition'
+  'tesseract-data-eng: English text recognition with tesseract'
+  'tesseract-data-deu: German text recognition with tesseract'
+  'sound-theme-freedesktop: shutter sound'
+  'libcanberra: play the shutter sound'
+)
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        "$pkgname-$pkgver-vendor.tar.gz::$url/releases/download/v$pkgver/$pkgname-$pkgver-vendor.tar.gz")
+noextract=("$pkgname-$pkgver-vendor.tar.gz")
+sha256sums=('9911b7bdf7e2955af438a6b6711e2e901d2ad8c40d6caf483f9512b608f4773f'
+            'VENDOR_SUMME')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  # vendor/ and ocr/vendor/ into the source tree; build() then needs no module download.
+  tar -xzf "$srcdir/$pkgname-$pkgver-vendor.tar.gz"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  # Arch Go package guidelines: distribution flags for cgo, PIE; modules only from vendor/, no network.
+  export CGO_CPPFLAGS="$CPPFLAGS" CGO_CFLAGS="$CFLAGS" CGO_CXXFLAGS="$CXXFLAGS" CGO_LDFLAGS="$LDFLAGS"
+  export GOFLAGS='-buildmode=pie -trimpath -mod=vendor -modcacherw' GOPROXY=off GOTOOLCHAIN=local
+  export GOPATH="$srcdir/go"
+  # Gio with Wayland only, no Vulkan headers needed.
+  go build -tags novulkan,nox11 -ldflags "-linkmode=external -X main.version=$pkgver" -o schnapp ./cmd/schnapp
+  # schnapp-ocr is a separate Go module without cgo.
+  (cd ocr && CGO_ENABLED=0 go build -ldflags "-X main.version=$pkgver" -o ../schnapp-ocr .)
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  ./schnapp --version | grep -qF "$pkgver"
+  ./schnapp-ocr --version | grep -qF "$pkgver"
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 schnapp "$pkgdir/usr/bin/schnapp"
+  install -Dm755 schnapp-ocr "$pkgdir/usr/bin/schnapp-ocr"
+  # Desktop file as in install.sh: drop the comment header, point Exec at /usr/bin/schnapp.
+  install -d "$pkgdir/usr/share/applications"
+  sed -n '/^\[Desktop Entry\]$/,$p' data/schnapp.desktop.in | sed 's|@EXEC@|/usr/bin/schnapp|g' \
+    > "$pkgdir/usr/share/applications/schnapp.desktop"
+  install -Dm644 brand/logo/svg/schnapp-symbol-dunkel.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/schnapp.svg"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/THIRD-PARTY-LICENSES" THIRD-PARTY-LICENSES/*
+  install -Dm644 -t "$pkgdir/usr/share/licenses/$pkgname/schnapp-ocr" ocr/THIRD-PARTY-LICENSES/*
+}
