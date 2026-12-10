@@ -13,6 +13,14 @@ Bau, Installation und `schnapp --version`/`schnapp-ocr --version` im Sandkasten 
 (Wayland, EGL, xkbcommon kommen aus der Freedesktop-Laufzeit; die KDE-Laufzeit ist nicht nötig). Gebaut wie
 `install.sh`: `go build -tags novulkan,nox11 -trimpath`, `schnapp-ocr` aus `ocr/` mit `CGO_ENABLED=0`.
 
+## Echtprobe (10.12.2026, Plasma mit KWin 6.8.4, flatpak 1.18.6)
+
+Bündel aus dem Manifest des Maintainers (lokaler Bau mit Netz, Quelle der Stand von `main`): `--version` beider
+Programme, Desktop-Datei gültig (`desktop-file-validate`), Symbol unter der App-ID. Im Flatpak: `--region` mit
+Overlay und Aufnahme geht (KWin ab 6.8 prüft den Programmpfad nicht, siehe Punkt 1 unten); die Aufnahme liegt im
+Bilderordner des Wirts (`~/Bilder/schnapp/…`, nicht `~/Pictures`), Punkt 3 unten ist damit beantwortet; der Editor
+öffnet, der Export über das Dateiportal geht.
+
 ## Rechte (so eng wie möglich)
 
 | Recht | Wofür |
@@ -55,7 +63,7 @@ Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
    nicht vor (unter GNOME ansehen).
 3. **Bilderordner:** `internal/library` liest `XDG_PICTURES_DIR` aus `$XDG_CONFIG_HOME/user-dirs.dirs`; im Sandkasten
    zeigt `XDG_CONFIG_HOME` nach `~/.var/app/<ID>/config`. Ob Flatpak die `user-dirs.dirs` des Wirts dort bereitstellt,
-   blieb in der Probe offen — sonst landet die Bibliothek unter `~/Pictures` statt `~/Bilder`. In der Echtprobe ansehen.
+   blieb in der Bauprobe offen. **Echtprobe 10.12.2026:** Die Bibliothek landet richtig unter `~/Bilder/schnapp/`.
 4. **Einstellungen** liegen unter `~/.var/app/<ID>/config/schnapp/`, getrennt von einer nativen Installation.
 5. **Texterkennung:** tesseract ist nicht in der Laufzeit; Schnapp nimmt dann `schnapp-ocr` (mitgebaut, langsamer).
 6. **Auslösegeräusch:** `canberra-gtk-play`, `pw-play` und `paplay` fehlen im Sandkasten; ohne zusätzliches Modul
