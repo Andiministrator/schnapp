@@ -790,10 +790,8 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12.: Mutanten-Überlebende schli
 - **Nichts im Namen des Maintainers behaupten, was er nicht getan hat.** Die vorbereiteten Gio-PR-Texte sagten „reviewed
   and tested by me“; Andi hatte den Code nicht durchgesehen. Vor dem Einreichen umformuliert auf das, was stimmt (KI
   schrieb Code, Tests und Text; Andi nutzt den gepatchten Gio täglich).
-- **`gh` meldet Andi selbst im eigenen Terminal an** (`gh auth login`, interaktiv, sein Konto; im Chat per `!` nicht
-  bedienbar). Danach liegt ein Token mit `repo`-Recht lokal. Ein Fork entsteht mit `gh repo fork --remote --remote-name
-  fork` im Klon (mit Repo-Argument lehnt `gh` `--remote` ab). Gepusht wird über Andis SSH-Alias `github`
-  (`git remote set-url fork github:Andiministrator/gio.git`); `git@github.com:` nimmt den falschen Schlüssel.
+- **Einen Fork legt `gh repo fork --remote --remote-name fork` im Klon an** (mit Repo-Argument lehnt `gh` `--remote`
+  ab). Anmeldung und Push-Weg sind Betriebsdetails (`CLAUDE.local.md`).
 - **Einen Sprint planen, ohne ihn zu starten:** Karten in die Spalte Backlog der neuen Sprint-Swimlane legen. Eine Karte
   außerhalb von Backlog lässt den Sprint als „läuft, aber nicht aktiviert“ gelten (`/projekt-start`).
 - **`git rev-parse --short` nimmt genau ein Argument**; mit zweien bricht es ab („Benötigte einen einzelnen Commit“),
@@ -812,7 +810,8 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12.: Mutanten-Überlebende schli
 - **Wer eine Karte in einen neuen Sprint legt, zieht Titel, Beschreibung und agentContext nach** (Q-9): #77 hieß noch
   „… erwägen“, obwohl ADR-0029 akzeptiert war; die Entscheidung stand nur in Kommentaren, die ein Sub-Agent nicht sieht.
 - **Nach jedem Commit hinter dem ▶-Kommentar diesen erneuern** (Q-8); er nennt Hash und Stand, die sonst veralten.
-- **`gh` nur kurz anmelden** (Q-13, F-376, Rat von framework 22.11.): Auf dem Laptop laufen alle Sitzungen unter demselben Benutzerkonto; jede könnte den Token lesen und an einem Hook vorbei `curl` nehmen. Eine Sperre per Hook schützt nur vor Versehen. Darum: Andi meldet sich für einen konkreten PR an und danach ab; solange angemeldet, schreibt nur, wer Andis Freigabe hat (CLAUDE.md §Repos und Remotes). Auf dem 13 Pro laufen Sitzungen als eigene Benutzer — dort baut framework einen befristeten Token per KI-Widget und einen verwalteten Hook.
+- **Eine Sperre per Hook schützt nur vor Versehen** (Q-13, F-376): Schreibende `gh`-Befehle brauchen Andis Freigabe
+  (CLAUDE.md §Repos und Remotes); die eigentliche Grenze ist, dass `gh` im Normalfall gar nicht angemeldet ist.
 - **Tag-Nachricht aus dem README-Satz der Version bilden** (Q-16): v0.5.0 trägt nur „Schnapp 0.5.0 (Sprint 10)“, v0.1.0
   bis v0.4.0 nennen den Inhalt. Ein Tag lässt sich nicht ohne Force nachbessern.
 

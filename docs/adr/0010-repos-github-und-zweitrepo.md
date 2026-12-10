@@ -11,7 +11,7 @@ Codeberg verbietet seit Juli 2026 Projekte, die überwiegend aus KI-erzeugtem Co
 
 ## Entscheidung
 - **Haupt-Repo öffentlich auf GitHub:** `github.com/Andiministrator/schnapp`, Remote `origin`. CI über GitHub Actions.
-- **Zweites Push-Ziel:** ein privates Repo im Heimnetz des Maintainers, als zusätzliche Push-URL von `origin`; beide
+- **Zweites Push-Ziel:** ein privates Repo des Maintainers, als zusätzliche Push-URL von `origin`; beide
   werden bei jedem Push bedient. Einzelheiten stehen in der nicht versionierten `CLAUDE.local.md`.
 - Der KI-Anteil wird in der README offen genannt.
 - Commits tragen die GitHub-noreply-Adresse des Maintainers, keine private Mailadresse.

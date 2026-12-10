@@ -122,7 +122,7 @@ Modell an jedem Commit, `Co-authored-by` genügt nicht; die Offenlegung im PR-Te
 1. `package.nix` lesen, bis jede Zeile verständlich ist; Fragen an Claude vorher, nicht im PR. Die englischen
    Kommentare darin stammen von Claude — beim Lesen in eigene Worte fassen oder streichen (Kritik K-A8).
 2. nixpkgs auf GitHub forken, flach klonen: `git clone --depth 1 git@github.com:Andiministrator/nixpkgs.git ~/nixpkgs`
-   (bzw. über den SSH-Alias `github`), Zweig anlegen: `git -C ~/nixpkgs switch -c schnapp-init`.
+   (bzw. über einen eigenen Alias in `~/.ssh/config`), Zweig anlegen: `git -C ~/nixpkgs switch -c schnapp-init`.
 3. `packaging/nixpkgs/uebertragen.sh ~/nixpkgs` — legt das Paket nach `pkgs/by-name/sc/schnapp/`, trägt den
    Maintainer alphabetisch ein und stellt die Git-Identität des Forks auf die noreply-Adresse (sonst stünde die globale,
    womöglich private Adresse dauerhaft in nixpkgs). Auf `master` des Forks verweigert es die Arbeit.

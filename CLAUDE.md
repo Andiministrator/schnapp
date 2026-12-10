@@ -183,20 +183,17 @@ Aktueller Entwicklungsstand: Board (`aboard-sync.json`, nicht versioniert).
 ## Repos und Remotes
 
 - **GitHub** `github.com/Andiministrator/schnapp` ist das öffentliche Haupt-Repo, Remote `origin` (ADR-0010).
-- Ein **privates Zweit-Repo** im Heimnetz ist zusätzliche Push-URL von `origin`. Adresse, Zugang und Eigenheiten
+- Ein **privates Zweit-Repo** ist zusätzliche Push-URL von `origin`. Adresse, Zugang und Eigenheiten
   (ein Fehlversuch genügt, nicht wiederholen) stehen in **`CLAUDE.local.md`** (nicht versioniert).
 - Codeberg entfällt (verbietet überwiegend KI-geschriebene Projekte, `knowledge/topics/plattformen-und-ki-regeln.md`).
 - Commits nur mit der GitHub-noreply-Adresse (repo-lokal eingestellt), nie mit einer privaten Mailadresse.
 - **Interne Angaben** (Herkunft, Hausnetz, Schwesterprojekt, Abstimmungspartner) gehören in `CLAUDE.local.md`, nie in
   versionierte Dateien (F-1).
-- **`gh` ist im Normalfall nicht angemeldet** (F-376; Rat der framework-Sitzung vom 22.11.2026): Auf diesem Rechner
-  laufen alle Sitzungen als derselbe Benutzer und könnten einen Token lesen; eine Sperre per Hook hülfe nur gegen
-  Versehen. Für einen konkreten PR meldet Andi sich selbst an (`gh auth login` im eigenen Terminal) und danach wieder ab
-  (`gh auth logout`). Lesendes `gh` für öffentliche Repos geht ohne Anmeldung (mit Ratenlimit). Ist `gh` angemeldet:
-  lesen ohne Rückfrage, **jede schreibende Aktion** (PR, Issue, Kommentar, Review-Antwort, Release, Fork) **nur nach
-  Andis Freigabe**, Text vorher zeigen. Sub-Agents rufen `gh` nie auf. Eine echte Grenze (befristeter Token per
-  KI-Widget, verwalteter Hook) baut framework für den 13 Pro. Gio-Fork `Andiministrator/gio`, PRs gioui/gio #204 und
-  #205 (Karte #157); Push zum Fork über den SSH-Alias `github` (geht ohne `gh`).
+- **`gh` schreibt nie ohne Freigabe** (F-376): Im Normalfall ist `gh` nicht angemeldet; lesendes `gh` für öffentliche
+  Repos geht ohne Anmeldung (mit Ratenlimit). **Jede schreibende Aktion** (PR, Issue, Kommentar, Review-Antwort,
+  Release, Fork) **nur nach Andis Freigabe**, Text vorher zeigen. Sub-Agents rufen `gh` nie auf. Wann und wie Andi
+  sich anmeldet und wie der Fork gepusht wird, steht in `CLAUDE.local.md`. Gio-Fork `Andiministrator/gio`, PRs
+  gioui/gio #204 und #205 (Karte #157).
 
 ## Commit-Konvention
 
