@@ -18,6 +18,9 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12.: Mutanten-Überlebende schli
 - **Zeichnen vor dem Neuaufbau:** Die Leinwand zeichnet im Bild vor der rechten Leiste (`frame`: `leinwand` vor
   `zeichneSeitenleiste`); was die Leiste erst beim Zeichnen neu bestimmt, sieht die Leinwand ein Bild zu spät. Darum
   merkt das Zeigerereignis der Ebenenliste die Zeile selbst (EB12).
+- **Neue Testdateien nach dem Gegenstand benennen, nie nach der F-Nummer** (`ebenen_doppelklick_rand_test.go`, nicht
+  `ebenen_f1649_test.go`), und vor dem Push `go test ./...` ganz fahren: `TestRepoRegelnSPDXUndTestnamen` in
+  `cmd/schnapp` fängt den Namen erst dort (dritter Fall, CI in c8506832 rot).
 - **Äquivalent heißt: kein beobachtbarer Unterschied, mit Weg.** Der Grund nennt die zweite Sicherung und den Test, der
   sie hält (F189-19: die modale Übersicht fängt jeden Druck; der Tastaturweg ist in QA-A8 geprüft). Bleibt ein
   Wettlauffenster (WE3), steht im Grund, was darin höchstens geschieht.
