@@ -225,8 +225,11 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.12.0, nur für KDE Plasma. Sie prüft, wie der Desktop Bildschirmfotos erlaubt, und sagt klar, wenn dort etwas
-nicht geht (`[capture] backend`), und `nix develop` richtet alles für die Entwicklung ein. Version 0.11.0 davor nahm
+Version 0.13.0 nimmt nicht mehr nur unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das
+Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
+Hyprland sind noch nicht in einer echten Sitzung erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
+erlaubt, und sagte klar, wenn dort etwas nicht geht (`[capture] backend`), und `nix develop` richtete alles für die
+Entwicklung ein. Version 0.11.0 davor nahm
 lange Seiten durch Rollen auf, gab Bildern Titel, Autor, Copyright und Beschreibung, die ein Export nur mit *Metadaten
 mitschreiben* enthält, und brachte ein COPR-Repository für Fedora und RHEL. Version 0.10.0 war die erste Version mit Paketen: deb, rpm, Arch und ein AppImage auf der
 [Release-Seite](https://github.com/Andiministrator/schnapp/releases), dazu ein Nix-Flake für NixOS. Version 0.9.0 brachte verzögerte Aufnahme mit sichtbarem Countdown, Auslösegeräusch,

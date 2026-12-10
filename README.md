@@ -213,9 +213,10 @@ are written in German.
 
 ## Status
 
-Version 0.12.0, for KDE Plasma only. It checks how the desktop lets it take screenshots and says clearly when
-something is not possible there (`[capture] backend`), and `nix develop` sets up everything for development.
-Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
+Version 0.13.0 takes screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway,
+Hyprland, labwc, niri, Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland have not been tried in a
+real session yet. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
+not possible there (`[capture] backend`), and `nix develop` set up everything for development. Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
 an export writes only with *Include metadata*, and brought a COPR repository for Fedora and RHEL. Version 0.10.0 was the first release with packages: deb, rpm, Arch and an AppImage on the
 [release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. Version 0.9.0 added delayed capture with a visible countdown, a shutter sound, an eyedropper
 for the whole screen, the image size and margin dialogs, the print and export previews, GIF, WebP and PNG with a

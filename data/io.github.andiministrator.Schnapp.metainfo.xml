@@ -55,6 +55,15 @@
   </screenshots>
 
   <releases>
+    <release version="0.13.0" date="2026-12-11">
+      <description>
+        <ul>
+          <li>Capture on GNOME and other desktops through the desktop portal</li>
+          <li>Capture on Sway, Hyprland, labwc, niri, Wayfire and COSMIC</li>
+          <li>Choose whether to delete the copy the portal keeps</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.12.0" date="2026-12-10">
       <description>
         <ul>
