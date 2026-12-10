@@ -5,11 +5,14 @@ package capture
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -247,5 +250,63 @@ func TestPortalAufnahmeFrist(t *testing.T) {
 	_, err := p.Alle(context.Background(), Optionen{})
 	if !errors.Is(err, context.DeadlineExceeded) || time.Since(start) > 5*time.Second {
 		t.Errorf("Fehler %v nach %v", err, time.Since(start))
+	}
+}
+
+// Kritik 10.12. Befund 5: Eine FIFO hinter der URI hält das Lesen nicht fest (O_NONBLOCK), sie ist keine reguläre Datei.
+func TestPortalBildFIFO(t *testing.T) {
+	fifo := filepath.Join(t.TempDir(), "fifo.png")
+	if err := syscall.Mkfifo(fifo, 0o600); err != nil {
+		t.Skip("mkfifo:", err)
+	}
+	fertig := make(chan error, 1)
+	go func() { _, err := ladePortalBild("file://" + fifo); fertig <- err }()
+	select {
+	case err := <-fertig:
+		if !errors.Is(err, ErrPortalBild) {
+			t.Errorf("FIFO: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("ladePortalBild hängt an einer FIFO")
+	}
+}
+
+// Kritik 10.12. Befund 6: Vergiss verwirft das gemerkte Bild; die nächste Aufnahme fragt das Portal neu.
+func TestPortalVergiss(t *testing.T) {
+	d := &dialogAttrappe{uri: "file://" + schreibeBild(t, 320, 100)}
+	p := neuesTestPortal(d, zweiMonitore)
+	_, _ = p.Bildschirm(context.Background(), "A", Optionen{})
+	p.Vergiss()
+	_, _ = p.Bildschirm(context.Background(), "A", Optionen{})
+	if len(d.interaktiv) != 2 {
+		t.Errorf("Portal %d-mal gefragt, erwartet 2", len(d.interaktiv))
+	}
+}
+
+// Kritik 10.12. Befund 7: Antwort 2 und Fristablauf kommen als übersetzte Meldung, nicht als Interna.
+func TestPortalFehlerMeldungen(t *testing.T) {
+	p := neuesTestPortal(&dialogAttrappe{err: fmt.Errorf("x: %w", portal.ErrAntwort)}, nil)
+	if _, err := p.Auswahl(context.Background(), Optionen{}); !errors.Is(err, ErrPortalAbgelehnt) || strings.Contains(err.Error(), "Antwort") {
+		t.Errorf("Antwort 2: %v", err)
+	}
+	alt := portalAufnahmeFrist
+	portalAufnahmeFrist = 20 * time.Millisecond
+	t.Cleanup(func() { portalAufnahmeFrist = alt })
+	p = neuesTestPortal(&dialogAttrappe{haengt: true}, nil)
+	if _, err := p.Auswahl(context.Background(), Optionen{}); !errors.Is(err, ErrPortalFrist) || strings.Contains(err.Error(), "deadline") {
+		t.Errorf("Frist: %v", err)
+	}
+}
+
+// Kritik 10.12. Befund 8: ein Monitor links vom Hauptmonitor (negative Lage) wird an der richtigen Stelle geschnitten.
+func TestPortalAusschnittVersetzteHuelle(t *testing.T) {
+	ls := []wloutputs.Lage{{Name: "L", Bereich: image.Rect(-100, 0, 0, 50)}, {Name: "R", Bereich: image.Rect(0, 0, 60, 50)}}
+	d := &dialogAttrappe{uri: "file://" + schreibeBild(t, 160, 50)}
+	b, err := neuesTestPortal(d, ls).Bildschirm(context.Background(), "R", Optionen{})
+	if err != nil || b.Pixel.Rect != image.Rect(0, 0, 60, 50) {
+		t.Fatalf("%+v, %v", b, err)
+	}
+	if c := b.Pixel.NRGBAAt(0, 0); c.R != 100 {
+		t.Errorf("Ecke von R bei Bild-x %d, erwartet 100", c.R)
 	}
 }

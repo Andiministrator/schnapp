@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"slices"
+	"syscall"
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/i18n"
@@ -33,6 +34,10 @@ var (
 	// ErrLageUnpassend: Die Lage der Monitore passt nicht zum Bild des ganzen Desktops; ein einzelner Monitor lässt
 	// sich nicht ausschneiden.
 	ErrLageUnpassend = errors.New("capture: monitor layout does not match the image")
+	// ErrPortalAbgelehnt: Das Portal beendete die Anfrage ohne Bild (Antwort 2, etwa eine verweigerte Berechtigung).
+	ErrPortalAbgelehnt = errors.New("capture: portal declined")
+	// ErrPortalFrist: Das Portal antwortete nicht in portalAufnahmeFrist.
+	ErrPortalFrist = errors.New("capture: portal did not answer")
 	// ErrUnbekannterBildschirm: Den genannten Monitor meldet der Compositor nicht.
 	ErrUnbekannterBildschirm = errors.New("capture: unknown screen")
 )
@@ -51,6 +56,10 @@ func (f *portalFehler) Error() string {
 		return i18n.T("The monitor layout does not match the screenshot of the desktop portal. Capture all screens instead.")
 	case ErrUnbekannterBildschirm:
 		return i18n.T("The desktop does not report this screen.")
+	case ErrPortalAbgelehnt:
+		return i18n.T("The desktop portal declined the screenshot. Check whether Schnapp may take screenshots in the settings of the desktop.")
+	case ErrPortalFrist:
+		return i18n.T("The desktop portal did not answer in time. Nothing was captured.")
 	default:
 		return i18n.T("The desktop portal returned no readable image.")
 	}
@@ -161,6 +170,10 @@ func (p *Portal) AktiverBildschirm(ctx context.Context, opt Optionen) (*Bild, er
 	return p.Bildschirm(ctx, ls[0].Name, opt)
 }
 
+// Vergiss verwirft das gemerkte Bild des ganzen Desktops: Die nächste Aufnahme ist frisch (nach dem Countdown über
+// dem gewählten Ziel, ADR-0042 Nachtrag 3 Punkt 1; Kritik 10.12. Befund 6).
+func (p *Portal) Vergiss() { p.bild = nil }
+
 // ganzerDesktop nimmt nicht interaktiv auf; ein eben aufgenommenes Bild gilt noch portalMerkDauer.
 func (p *Portal) ganzerDesktop(ctx context.Context) (*image.NRGBA, error) {
 	if p.bild != nil && p.jetzt().Sub(p.bildAm) < portalMerkDauer {
@@ -184,10 +197,14 @@ func (p *Portal) foto(ctx context.Context, interaktiv bool) (*image.NRGBA, error
 	ctx, ende := context.WithTimeout(ctx, portalAufnahmeFrist)
 	defer ende()
 	uri, err := p.d.Bildschirmfoto(ctx, interaktiv)
-	if errors.Is(err, portal.ErrAbgebrochen) {
+	switch {
+	case errors.Is(err, portal.ErrAbgebrochen):
 		return nil, &nutzerFehler{sentinel: ErrAbgebrochen, ursache: err}
-	}
-	if err != nil {
+	case errors.Is(err, portal.ErrAntwort):
+		return nil, &portalFehler{sentinel: ErrPortalAbgelehnt, ursache: err}
+	case errors.Is(err, context.DeadlineExceeded):
+		return nil, &portalFehler{sentinel: ErrPortalFrist, ursache: err}
+	case err != nil:
 		return nil, fmt.Errorf("capture: %w", err)
 	}
 	return ladePortalBild(uri)
@@ -204,7 +221,7 @@ func ladePortalBild(uri string) (*image.NRGBA, error) {
 	if u.Scheme != "file" || u.Path == "" || (u.Host != "" && u.Host != "localhost") {
 		return nil, fehler(fmt.Errorf("URI %q ist keine lokale Datei", uri))
 	}
-	f, err := os.OpenFile(u.Path, os.O_RDONLY|nofollow, 0)
+	f, err := os.OpenFile(u.Path, os.O_RDONLY|nofollow|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return nil, fehler(err)
 	}

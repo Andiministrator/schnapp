@@ -1,8 +1,8 @@
 # ADR-0079: Aufnahme über das Desktop-Portal (GNOME und überall ohne KWin)
 
 ## Status
-Akzeptiert bis auf Punkt 6 (Claude Opus 5.5, 10.12.2026, Karte #460; umgesetzt mit Karte #548). Punkt 6 (Datei des
-Portals) wartet auf Andis Entscheidung; bis dahin bleibt die Datei liegen. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
+Akzeptiert (Claude Opus 5.5, 10.12.2026, Karte #460; umgesetzt mit Karte #548 bis auf Punkt 6). Punkt 6 entschieden
+mit E-30 (Andi, 10.12.2026); umgesetzt mit Karte #549, bis dahin bleibt die Datei liegen. Baut auf ADR-0007 (austauschbare Aufnahmeschicht) und ADR-0078
 (Schicht wählen, Fähigkeiten; Nachtrag 1: Naht) auf.
 
 ## Kontext
@@ -53,21 +53,26 @@ Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
    Scroll-Aufnahme bleibt über das Portal aus (ADR-0073 Nachtrag 12).
 5. **Verzögerung** (`--delay`, „New capture in N s“): Mit `Ebenen` wie bisher mit Countdown; ohne wartet Schnapp
    sichtbar über eine Benachrichtigung („Capture in N s“) und ruft dann das Portal.
-6. **Die Datei des Portals — Entscheidung Andi offen.** Vorschlag: Schnapp löscht die Datei nach dem Lesen, wenn
-   alles zutrifft: `file://`-URI, reguläre Datei ohne Symlink, Änderungszeit nach dem Beginn der Anfrage, nicht unter
-   der Bibliothek, und das Lesen ist gelungen. Begründung: Schwärzen ist endgültig (Kernprinzip 2); eine ungeschwärzte
-   Kopie im Bilderordner widerspräche dem, und doppelte Bilder wären lästig. Gegenposition: Schnapp löscht dann
-   Dateien außerhalb seiner Ablage. Alternative: liegen lassen und in der Doku darauf hinweisen.
+6. **Die Datei des Portals — entschieden (E-30, Andi 10.12.2026).** Schnapp löscht sie nicht still: Eine Meldung
+   weist auf die Kopie im Bilderordner hin und bietet „Kopie löschen“ und „Behalten“ an (Karte #549). Gelöscht wird nur,
+   wenn alles zutrifft: `file://`-URI, reguläre Datei ohne Symlink, Änderungszeit nach dem Beginn der Anfrage, nicht
+   unter der Bibliothek, Lesen gelungen. Grund: Schwärzen ist endgültig (Kernprinzip 2). Auch die Agenten-Wege
+   (Verwerfen nach Abbruch, `schnapp mcp`) regelt #549 (F-1668).
 7. **Gebaut** (`capture.Gebaut`) gilt für `portal`, sobald 1 bis 5 umgesetzt sind; die Tafel bietet „Desktop portal“
    dann ohne Zusatz an. `schnapp mcp` nimmt über das Portal nicht interaktiv auf (Punkt 3); Schnapps eigener
    Bestätigungsdialog bleibt davor, ein Dialog des Portals kommt unter GNOME womöglich hinzu.
 8. **Prüfung:** Attrappe des Portals auf eigenem dbus-daemon (Muster `internal/portal/fernsteuerung_bus_test.go`) für
    Request, Response, Abbruch, URI-Prüfung; Probe im virtuellen KWin mit `backend = portal` über
-   `xdg-desktop-portal-kde`, soweit `scripts/probe.sh` das Portal starten kann; **Echtprobe unter GNOME macht Andi**
-   (eigene Sitzung oder VM), gebündelt mit einer Anleitung.
-
+   `xdg-desktop-portal-kde`, soweit `scripts/probe.sh` das Portal starten kann. Eine Echtprobe unter GNOME entfällt
+   vorerst (keine GNOME-Umgebung, Andi 10.12.2026); das Verhalten ist nur über die Attrappe und den virtuellen KWin
+   belegt.
 9. **Frist:** Jede Aufnahme über das Portal endet nach 5 Minuten (wie die Fensterwahl über KWin). Auch die nicht
    interaktive kann auf den Nutzer warten (Rückfrage oder Berechtigung).
+
+10. **Nachträge aus der Kritik vom 10.12.2026:** Die Portal-Datei wird mit `O_NONBLOCK` geöffnet (eine FIFO hält das
+    Lesen nicht fest). Nach dem Countdown über dem Ziel verwirft Schnapp das gemerkte Bild (`Vergiss`). Antwort 2 und
+    Fristablauf kommen als übersetzte Meldung, beim Agenten als Hinweis. `--repeat` ohne layer-shell nennt, dass der
+    Bereich dort vom Desktop gewählt wird, statt auf `--region` zu verweisen (ein letzter Bereich entsteht dort nicht).
 
 ## Folgen
 - Unter GNOME nimmt Schnapp auf, aber mit der Oberfläche des Desktops statt der eigenen Bereichswahl; Pfeile,
@@ -80,4 +85,4 @@ Aufnahme hinterlässt eine Datei im Bilderordner des Nutzers.
   daraus Punkt 9. Mit Berechtigung: `--screen` (ein Monitor), `--screen=NAME` bei zwei Monitoren mit Skala 1,5 (je
   2400×1500, Zuschnitt stimmt), `--region` über das eigene Overlay, `--scroll` mit der Meldung „nicht ohne
   Rückfrage“; ein falscher Name endet ohne Aufnahme. Je Aufnahme lag danach eine `Screenshot_…png` im Bilderordner
-  (Punkt 6). Nicht geprobt: interaktive Auswahl (Dialog des Desktops) und GNOME; das macht Andi.
+  (Punkt 6). Nicht geprobt: interaktive Auswahl (Dialog des Desktops) und GNOME.

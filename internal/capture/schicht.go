@@ -100,7 +100,7 @@ func (f *schichtFehler) Error() string {
 		if f.erzwungen {
 			return fmt.Sprintf(i18n.T("The capture backend %q set in settings.ini ([capture] backend) is not supported by this version of Schnapp yet. Set it to auto (Settings → Capture)."), string(f.schicht))
 		}
-		return fmt.Sprintf(i18n.T("This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."), string(f.schicht))
+		return fmt.Sprintf(i18n.T("This desktop offers the capture backend %q, which this version of Schnapp does not support yet. Set [capture] backend to portal if the desktop offers a screenshot portal (Settings → Capture)."), string(f.schicht))
 	default:
 		return i18n.T("No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal).")
 	}
@@ -184,10 +184,22 @@ func erkenne(ctx context.Context, wahl Schicht, p pruefer) (Erkannt, error) {
 		}
 		return ergebnis(s, true)
 	}
+	// Eine erkannte, aber nicht gebaute Schicht (wlroots bis ADR-0080) hält die automatische Wahl nicht auf: Ist
+	// danach eine gebaute da (das Portal), gilt sie; sonst meldet Schnapp die erste nicht gebaute (ADR-0078 Nachtrag 2).
+	var zuerst *Schicht
 	for _, s := range erkennReihenfolge {
-		if da(s) {
+		if !da(s) {
+			continue
+		}
+		if Gebaut(s) {
 			return ergebnis(s, false)
 		}
+		if zuerst == nil {
+			zuerst = &s
+		}
+	}
+	if zuerst != nil {
+		return ergebnis(*zuerst, false)
 	}
 	return Erkannt{Unsicher: unsicher}, &schichtFehler{sentinel: ErrKeineSchicht}
 }

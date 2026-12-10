@@ -137,3 +137,17 @@ F-1665). Beide weiteren Schichten brauchen dieselbe Naht; sie wird vorher geschl
     `internal/ui/aufnahmeschicht.go`.
 11. **Notizen v0.13.0** stellen richtig (F-1665), dass 0.12.0 auf Desktops ohne KWin nur „does not support yet“
     meldete; die fähigkeitsbezogenen Meldungen gibt es dort erst mit #460/#461.
+
+## Nachtrag 2 (10.12.2026, Claude Opus 5.5, Karte #548; Kritik und Sitzungs-QA 10.12.): Stand nach dem Bau des Portals
+
+1. **Gebaut sind `kwin` und `portal`** (ADR-0079). Wo Haupttext und Nachtrag 1 „bis #460/#461“ sagen, gilt jetzt „bis
+   ADR-0080 umgesetzt ist“ und nur noch für `wlroots`: Die Tafel bietet „Automatic“, „KWin“ und „Desktop portal“;
+   `wlroots` aus der Datei steht mit „(not supported yet)“.
+2. **Spalte `portal` der Tabelle in Punkt 5** gilt nach ADR-0079 Punkt 4: `Still` nein, `Fenster` ja (Wahl im Dialog
+   des Desktops), `Alle` ja, `Mauszeiger` nein, `Farbe` ja. Farbwähler und Mauszeiger werden nach der Fähigkeit
+   ausgegraut (`farbeGrau`, `mauszeigerGrau`); Nachtrag 1 Punkt 4 ist damit für das Portal überholt.
+3. **Automatische Wahl überspringt nicht gebaute Schichten** (Kritik 10.12. Befund 1): Ist eine Schicht erkannt, aber
+   nicht gebaut (bis ADR-0080 `wlroots`), und danach eine gebaute da, gilt die gebaute (auf Sway oder Labwc mit Portal
+   also `portal`). Nur wenn keine gebaute folgt, meldet Schnapp die erste nicht gebaute; die Meldung nennt
+   `backend = portal` als Ausweg statt „needs KDE Plasma“. Ergänzt Punkt 2.
+

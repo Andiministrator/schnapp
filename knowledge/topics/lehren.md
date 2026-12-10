@@ -2665,3 +2665,32 @@ Stand: 2026-12-07 (laufend ergänzt, zuletzt 07.12. abends: Probe der Scroll-Auf
 - **`go build ./cmd/schnapp` legt die Programmdatei `schnapp` in die Wurzel** (gitignoriert): zum Prüfen, ob es baut,
   `go build -o /dev/null ./cmd/schnapp` oder `go vet` nehmen.
 
+
+## Aufnahmeschicht, Portal und wlroots (10.12.2026, Karten #546, #460, #548, #461; Kritik und QA 10.12.)
+
+- **Unsicher ist nicht nein** (ADR-0078 Nachtrag 1 Punkt 5): Läuft eine Prüfung der Erkennung in ihre Frist, ist das
+  Ergebnis unsicher. Ein Editor ohne Aufnahme übernimmt es nicht, sonst bleibt ein einmal langsamer Bus für die ganze
+  Sitzung als falsch grauer Eintrag stehen.
+- **Eine Frist nur am Aufruf, nicht am Verbindungsaufbau, ist keine** (F-1656/F-1662): Gegenprobe ohne
+  `dbus.WithContext` muss einen Test röten; der Test braucht einen Socket, der annimmt und nie antwortet (abstrakter
+  Unix-Socket), und eine eigene Wachfrist im Test.
+- **Die Quelle der Wahrheit für ein Portal ist der Quellcode der Backends, nicht die Schnittstellendoku:** Die Doku
+  beschreibt Screenshot v3 (`target`), GNOME und KDE melden v2; zu Eigentum und Löschen der Datei sagt die Doku nichts,
+  beide Backends schreiben in den Bilderordner.
+- **Portal-Probe im virtuellen KWin:** Das Portal startet auf dem privaten Bus nur mit `dbus-update-activation-environment
+  --all` und `XDG_CURRENT_DESKTOP=KDE`. Ohne gespeicherte Berechtigung `screenshot` (Permission Store, Tabelle und
+  Kennung `screenshot`, App-Kennung leer für Programme ohne Flatpak) wartet die nicht interaktive Aufnahme auf eine
+  Rückfrage, die niemand sieht — daraus die Frist von 5 Minuten (ADR-0079 Punkt 9).
+- **Eine abgebrochene Probe stellt nichts zurück:** Ein Probeskript, das eine Einstellung umschreibt und am Ende
+  zurückkopiert, verliert den Ursprung, wenn ein Lauf an der Zeitgrenze endet und der nächste den veränderten Stand als
+  „vorher“ sichert. Ursprung einmal außerhalb sichern oder per `trap` zurückstellen.
+- **Erst den Namen prüfen, dann aufnehmen:** Jede Portal-Aufnahme kostet eine Rückfrage und eine Datei; ein Tippfehler
+  im Monitornamen darf beides nicht auslösen.
+- **Automatische Wahl nicht an einer nicht gebauten Schicht enden lassen** (Kritik 10.12. Befund 1): Wer eine Schicht
+  erkennt, die er noch nicht kann, prüft die nächste gebaute (ADR-0078 Nachtrag 2).
+- **Eine Zeitspanne ist keine Klammer** (Befund 6): Das 2-s-Gedächtnis des Portals hätte nach einem kurzen Countdown
+  das alte Bild geliefert; der Aufrufer verwirft es ausdrücklich (`Vergiss`).
+- **Öffnen mit `O_NONBLOCK`, wenn die Datei von außen genannt wird** (Befund 5): Eine FIFO hinter der URI blockiert
+  `open` sonst ohne Frist; erst `fstat` auf dem offenen Deskriptor entscheidet, ob es eine reguläre Datei ist.
+- **Registerdateien mit `register-schreiben.mjs`, Commit-Nachricht per Datei:** In dieser Sitzung liefen Findings
+  zuerst per Wegwerf-Skript und Commits per `-F -` mit Heredoc; das Kompaktblatt verlangt beides anders.

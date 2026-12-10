@@ -93,3 +93,23 @@ func TestMcpSchichtAusEinstellung(t *testing.T) {
 		t.Errorf("Wahlen %v", wahlen)
 	}
 }
+
+// Kritik 10.12. Befund 3: Fehler der Portal-Quelle kommen beim Agenten als Hinweis an, nicht als „unexpected error“.
+func TestMcpPortalFehler(t *testing.T) {
+	for _, f := range []struct {
+		err     error
+		enthält string
+	}{
+		{capture.ErrKeinAktiverBildschirm, "name a screen"},
+		{capture.ErrLageUnpassend, "set all"},
+		{capture.ErrUnbekannterBildschirm, "list_screens"},
+		{capture.ErrPortalBild, "no readable image"},
+		{capture.ErrPortalAbgelehnt, "declined"},
+		{capture.ErrAbgebrochen, "cancelled"},
+		{capture.ErrPortalFrist, "in time"},
+	} {
+		if g := agentGrund(fmt.Errorf("x: %w", f.err)); !strings.Contains(g, f.enthält) {
+			t.Errorf("%v: %q", f.err, g)
+		}
+	}
+}

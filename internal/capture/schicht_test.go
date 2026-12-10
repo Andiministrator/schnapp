@@ -51,7 +51,9 @@ func TestErkenneReihenfolge(t *testing.T) {
 		ebenen  bool
 	}{
 		{"kwin vor allem", prueferAttrappe{k: true, p: true, gl: alles}, SchichtAuto, SchichtKWin, nil, true},
-		{"wlroots vor portal", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true},
+		// ADR-0078 Nachtrag 2: nicht gebautes wlroots hält auto nicht auf, wenn das Portal da ist (Kritik 10.12. Befund 1).
+		{"wlroots nicht gebaut, portal gilt", prueferAttrappe{p: true, gl: alles}, SchichtAuto, SchichtPortal, nil, true},
+		{"nur wlroots", prueferAttrappe{gl: alles}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, true},
 		{"wlr-screencopy reicht", prueferAttrappe{gl: map[string]bool{globalWlrKopie: true}}, SchichtAuto, SchichtWlroots, ErrSchichtNichtGebaut, false},
 		{"nur portal", prueferAttrappe{p: true}, SchichtAuto, SchichtPortal, nil, false},
 		{"nichts", prueferAttrappe{}, SchichtAuto, "", ErrKeineSchicht, false},

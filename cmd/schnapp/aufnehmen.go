@@ -320,6 +320,12 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 				fmt.Fprintln(fehler, i18n.T("No state directory (HOME is not set), so there is no last area to repeat."))
 				return exitFehler, nil
 			}
+			if errors.Is(err, selection.ErrKeinLetzter) && ohneEbenen {
+				// Ohne Overlay wählt der Desktop den Bereich; einen letzten Bereich merkt Schnapp dabei nicht (Kritik
+				// 10.12. Befund 9).
+				fmt.Fprintln(fehler, i18n.T("Repeating an area needs Schnapp's own area selection, which this desktop does not offer."))
+				return exitFehler, nil
+			}
 			if errors.Is(err, selection.ErrKeinLetzter) {
 				fmt.Fprintln(fehler, i18n.T("No area to repeat yet. Select one with --region first."))
 				return exitFehler, nil
@@ -464,6 +470,9 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		bilder, pixel, bild = nil, nil, nil
 		if warteAufZiel(sichtbar.Ziel{Monitor: name, Bereich: e.Bereich}) {
 			return exitAbgebrochen, nil
+		}
+		if v, ok := q.(interface{ Vergiss() }); ok { // Portal: kein gemerktes Bild nach dem Countdown (Kritik 10.12. Befund 6)
+			v.Vergiss()
 		}
 		b, err := q.Bildschirm(ctx, name, opt)
 		if err != nil {

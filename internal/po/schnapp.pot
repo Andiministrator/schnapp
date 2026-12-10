@@ -144,6 +144,10 @@ msgid "No state directory (HOME is not set), so there is no last area to repeat.
 msgstr ""
 
 #: cmd/schnapp/aufnehmen.go
+msgid "Repeating an area needs Schnapp's own area selection, which this desktop does not offer."
+msgstr ""
+
+#: cmd/schnapp/aufnehmen.go
 msgid "No area to repeat yet. Select one with --region first."
 msgstr ""
 
@@ -783,6 +787,14 @@ msgid "The desktop does not report this screen."
 msgstr ""
 
 #: internal/capture/portalquelle.go
+msgid "The desktop portal declined the screenshot. Check whether Schnapp may take screenshots in the settings of the desktop."
+msgstr ""
+
+#: internal/capture/portalquelle.go
+msgid "The desktop portal did not answer in time. Nothing was captured."
+msgstr ""
+
+#: internal/capture/portalquelle.go
 msgid "The desktop portal returned no readable image."
 msgstr ""
 
@@ -795,7 +807,7 @@ msgid "The capture backend %q set in settings.ini ([capture] backend) is not sup
 msgstr ""
 
 #: internal/capture/schicht.go
-msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."
+msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. Set [capture] backend to portal if the desktop offers a screenshot portal (Settings → Capture)."
 msgstr ""
 
 #: internal/capture/schicht.go

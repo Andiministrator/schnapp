@@ -370,3 +370,13 @@ func TestVerzoegerungOhneEbenen(t *testing.T) {
 		t.Errorf("Folge %v, erwartet [warte]", folge)
 	}
 }
+
+// Kritik 10.12. Befund 9: --repeat ohne layer-shell verweist nicht auf --region, das dort keinen Bereich merkt.
+func TestWiederholenOhneEbenen(t *testing.T) {
+	l := neuerLauf(t)
+	l.mitErkennung(capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Fenster: true, Alle: true}}, nil)
+	code, _, fehler := l.fuehre(Auftrag{Modus: ModusWiederholen})
+	if code != exitFehler || strings.Contains(fehler, "--region") || !strings.Contains(fehler, "own area selection") {
+		t.Errorf("Exit %d, stderr %q", code, fehler)
+	}
+}

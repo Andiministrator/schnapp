@@ -3569,8 +3569,8 @@ msgstr "Für jede neue Aufnahme vorgegeben; Datei → Eigenschaften … ändert 
 msgid "The capture backend %q set in settings.ini ([capture] backend) is not available on this desktop."
 msgstr "Die in settings.ini gesetzte Aufnahmeschicht %q ([capture] backend) gibt es auf diesem Desktop nicht."
 
-msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. It needs KDE Plasma on Wayland."
-msgstr "Dieser Desktop bietet die Aufnahmeschicht %q an, die diese Fassung von Schnapp noch nicht kann. Sie braucht KDE Plasma unter Wayland."
+msgid "This desktop offers the capture backend %q, which this version of Schnapp does not support yet. Set [capture] backend to portal if the desktop offers a screenshot portal (Settings → Capture)."
+msgstr "Dieser Desktop bietet die Aufnahmeschicht %q an, die diese Fassung von Schnapp noch nicht kann. Stelle [capture] backend auf portal, wenn der Desktop ein Screenshot-Portal anbietet (Einstellungen → Aufnahme)."
 
 msgid "No supported way to take screenshots on this desktop (KWin, wlroots protocols or desktop portal)."
 msgstr "Auf diesem Desktop gibt es keinen unterstützten Weg für Bildschirmfotos (KWin, wlroots-Protokolle oder Desktop-Portal)."
@@ -3626,3 +3626,12 @@ msgstr "Das Desktop-Portal hat kein lesbares Bild geliefert."
 
 msgid "The monitor layout does not match the screenshot of the desktop portal. Capture all screens instead."
 msgstr "Die Anordnung der Monitore passt nicht zum Bild des Desktop-Portals. Nimm stattdessen alle Monitore auf."
+
+msgid "The desktop portal declined the screenshot. Check whether Schnapp may take screenshots in the settings of the desktop."
+msgstr "Das Desktop-Portal hat die Aufnahme abgelehnt. Prüfe in den Einstellungen des Desktops, ob Schnapp Bildschirmfotos aufnehmen darf."
+
+msgid "The desktop portal did not answer in time. Nothing was captured."
+msgstr "Das Desktop-Portal hat nicht rechtzeitig geantwortet. Es wurde nichts aufgenommen."
+
+msgid "Repeating an area needs Schnapp's own area selection, which this desktop does not offer."
+msgstr "Einen Bereich wiederholen geht nur mit Schnapps eigener Bereichswahl, und die bietet dieser Desktop nicht."

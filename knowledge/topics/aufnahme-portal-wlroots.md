@@ -1,0 +1,32 @@
+# Aufnahme über das Desktop-Portal und über Wayland-Protokolle
+
+Stand: 2026-12-10. Quellen in `../sources-visited.md` (10.12.2026). Entscheidungen: ADR-0078 (Nachträge 1 und 2),
+ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
+
+## Desktop-Portal (`org.freedesktop.portal.Screenshot`)
+
+- Doku Version 3: `Screenshot(parent_window, {handle_token, modal, interactive, target})`, Antwort über
+  `Request::Response` mit `uri` (0 Erfolg, 1 abgebrochen, 2 anders beendet); `PickColor` liefert `(ddd)` in sRGB 0…1.
+- **GNOME und KDE melden Version 2** (kein `target`).
+- **GNOME:** `interactive=true` öffnet die Aufnahme-Oberfläche der Shell; nicht interaktiv ganzer Desktop mit Rückfrage
+  „Share this screenshot with …?“, außer die Berechtigung `screenshot` steht im Permission Store. gnome-shell schreibt
+  `Screenshot.png` (bei Gleichstand mit Zähler) in den Bilderordner, sonst ins Home.
+- **KDE:** nicht interaktiv still über KWin `CaptureWorkspace`, interaktiv eigener Dialog; Datei
+  `<Bilderordner>/Screenshot_JJJJMMTT_hhmmss.png`. Das Frontend fragt bei fehlender Berechtigung nach.
+- Jede Aufnahme hinterlässt also eine Kopie im Bilderordner (E-30: Schnapp bietet das Löschen an, Karte #549).
+- **Probe im virtuellen KWin:** `dbus-update-activation-environment --all`, `XDG_CURRENT_DESKTOP=KDE`, Berechtigung
+  vorab setzen: `dbus-send --session --dest=org.freedesktop.impl.portal.PermissionStore
+  /org/freedesktop/impl/portal/PermissionStore org.freedesktop.impl.portal.PermissionStore.SetPermission
+  string:screenshot boolean:true string:screenshot string: array:string:yes`.
+
+## Wayland-Protokolle (wlroots, Smithay)
+
+- **ext-image-copy-capture-v1** mit **ext-image-capture-source-v1** (Ausgangsquelle): COSMIC, Hyprland, Labwc, Sway,
+  river u. a.; nicht niri, Wayfire, KWin, Mutter. Ablauf: Quelle, Sitzung (`paint_cursors`), `buffer_size`/`shm_format`
+  bis `done`, Frame, `attach_buffer`, `damage_buffer`, `capture`, dann `transform` + `ready` oder `failed`.
+- **wlr-screencopy-unstable-v1** (als veraltet markiert): Sway, Hyprland, Labwc, niri, Wayfire, river; nicht COSMIC.
+  `capture_output(overlay_cursor)`, `buffer`, ab v3 `buffer_done`, `copy`, `flags` (`y_invert`), `ready`/`failed`.
+- **wlr-layer-shell** haben alle außer Mutter und Weston: eigenes Overlay und Countdown gehen dort.
+- Die XML-Dateien bei freedesktop.org lagen am 10.12. hinter einer Bot-Sperre; wayland.app erzeugt seine Seiten aus
+  ihnen.
+- Probe: sway kopflos (`WLR_BACKENDS=headless`), auf dem Laptop installiert, auf dem 13 Pro über die devShell.

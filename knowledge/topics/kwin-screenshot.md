@@ -2,7 +2,7 @@
 
 Stand: 2026-11-19 — gemessen auf dem Laptop: KWin/Plasma 6.8.3. Quellen in `../sources-visited.md` (19.11.2026);
 Berechtigung geklärt am 19.11.2026 (F-15, `../sources/kwin-screenshot-berechtigung.md`).
-Entscheidung: ADR-0007 Nachtrag 1.
+Entscheidung: ADR-0007 Nachtrag 1. Andere Wege zum Bild (Desktop-Portal, wlroots-Protokolle): `aufnahme-portal-wlroots.md`.
 
 ## Schnittstelle
 

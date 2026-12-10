@@ -329,8 +329,8 @@
     "name": "AP11 Abbruch im Portal kein Abbruch",
     "datei": "internal/capture/portalquelle.go",
     "paket": "./internal/capture",
-    "alt": "\turi, err := p.d.Bildschirmfoto(ctx, interaktiv)\n\tif errors.Is(err, portal.ErrAbgebrochen) {",
-    "neu": "\turi, err := p.d.Bildschirmfoto(ctx, interaktiv)\n\tif false && errors.Is(err, portal.ErrAbgebrochen) {"
+    "alt": "\tcase errors.Is(err, portal.ErrAbgebrochen):\n\t\treturn nil, &nutzerFehler{sentinel: ErrAbgebrochen, ursache: err}\n\tcase errors.Is(err, portal.ErrAntwort):",
+    "neu": "\tcase false && errors.Is(err, portal.ErrAbgebrochen):\n\t\treturn nil, &nutzerFehler{sentinel: ErrAbgebrochen, ursache: err}\n\tcase errors.Is(err, portal.ErrAntwort):"
   },
   {
     "name": "AP12 Farbe nicht gerundet",
@@ -387,5 +387,55 @@
     "paket": "./internal/wloutputs",
     "alt": "\t\t\t\t\ta.logX, a.logY = x, y",
     "neu": "\t\t\t\t\t_, _ = x, y"
+  },
+  {
+    "name": "AP20 Portal-Datei ohne O_NONBLOCK",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "os.O_RDONLY|nofollow|syscall.O_NONBLOCK",
+    "neu": "os.O_RDONLY|nofollow|0*syscall.O_NONBLOCK",
+    "timeout": "60s"
+  },
+  {
+    "name": "AP21 Ausschnitt ohne Versatz der Hülle",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tr := l.Bereich.Sub(h.Min)",
+    "neu": "\t\tr := l.Bereich.Add(image.Point{}.Mul(h.Min.X))"
+  },
+  {
+    "name": "AP22 auto bleibt an nicht gebauter Schicht hängen",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\t\tif Gebaut(s) {\n\t\t\treturn ergebnis(s, false)",
+    "neu": "\t\tif true {\n\t\t\treturn ergebnis(s, false)"
+  },
+  {
+    "name": "AP23 Vergiss wirkungslos",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "func (p *Portal) Vergiss() { p.bild = nil }",
+    "neu": "func (p *Portal) Vergiss() {}"
+  },
+  {
+    "name": "AP24 Antwort 2 als rohe Meldung",
+    "datei": "internal/capture/portalquelle.go",
+    "paket": "./internal/capture",
+    "alt": "\tcase errors.Is(err, portal.ErrAntwort):",
+    "neu": "\tcase false && errors.Is(err, portal.ErrAntwort):"
+  },
+  {
+    "name": "AP25 MCP kennt Portal-Fehler nicht",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase errors.Is(err, capture.ErrKeinAktiverBildschirm):",
+    "neu": "\tcase false && errors.Is(err, capture.ErrKeinAktiverBildschirm):"
+  },
+  {
+    "name": "AP26 Wiederholen ohne Ebenen verweist auf --region",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if errors.Is(err, selection.ErrKeinLetzter) && ohneEbenen {",
+    "neu": "if errors.Is(err, selection.ErrKeinLetzter) && false && ohneEbenen {"
   }
 ]
