@@ -24,7 +24,7 @@
     "name": "AS4 alles gilt als gebaut",
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
-    "alt": "func Gebaut(s Schicht) bool { return s == SchichtKWin || s == SchichtPortal }",
+    "alt": "func Gebaut(s Schicht) bool { return gebaut[s] }",
     "neu": "func Gebaut(s Schicht) bool { return true }"
   },
   {
@@ -244,7 +244,7 @@
     "name": "AS44 Tafel bietet nicht gebaute Schichten an",
     "datei": "internal/ui/einstellungen_logik.go",
     "paket": "./internal/ui",
-    "alt": "\t\t\tcase capture.Gebaut(s):",
+    "alt": "\t\t\tcase schichtGebaut(s):",
     "neu": "\t\t\tcase true:"
   },
   {

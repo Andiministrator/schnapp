@@ -31,8 +31,8 @@
     "name": "W5 fehlender Manager ist kein Fehler",
     "datei": "internal/wloutputs/skalen.go",
     "paket": "./internal/wloutputs",
-    "alt": "\tif manager == nil {\n\t\treturn nil, ErrOhneXdgOutput",
-    "neu": "\tif manager == nil {\n\t\treturn map[string]float64{}, nil"
+    "alt": "\tif manager == nil {\n\t\treturn 0, nil, nil, ErrOhneXdgOutput",
+    "neu": "\tif manager == nil {\n\t\treturn 0, nil, nil, nil"
   },
   {
     "name": "W6 leere logische Größe zählt",
@@ -59,8 +59,8 @@
     "name": "W9 falscher Opcode wl_output.mode",
     "datei": "internal/wloutputs/skalen.go",
     "paket": "./internal/wloutputs",
-    "alt": "evOutputMode = 1 ",
-    "neu": "evOutputMode = 0 "
+    "alt": "evOutputMode     = 1 ",
+    "neu": "evOutputMode     = 0 "
   },
   {
     "name": "W10 falscher Opcode zxdg_output_v1.logical_size",
