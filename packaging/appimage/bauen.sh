@@ -19,8 +19,8 @@
 # curl, git, sha256sum.
 set -euo pipefail
 
-GO_ARCHIV=go1.27.4.linux-amd64.tar.gz
-GO_SHA256=7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840
+GO_ARCHIV=go1.27.5.linux-amd64.tar.gz
+GO_SHA256=174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 # Laufzeit: Fassung, Prüfsumme und Signaturangaben in laufzeit.sh (gemeinsam mit pruefen.sh, laufzeit-signatur.sh).
 . "$(dirname "${BASH_SOURCE[0]}")/laufzeit.sh"
 # ubuntu:22.04, fest per Digest (06.12.2026); heben heißt Digest ändern und neu prüfen.

@@ -49,6 +49,21 @@
         ];
       };
 
+      # Go 1.27.5 behebt GO-2026-7038 in encoding/json (F-1709, F-1711). nixpkgs hatte am 11.12.2026 nur 1.27.4; die
+      # Bedingung nimmt das Go aus nixpkgs, sobald es 1.27.5 oder neuer ist (dann diesen Block entfernen).
+      go =
+        if lib.versionAtLeast pkgs.go.version "1.27.5" then
+          pkgs.go
+        else
+          pkgs.go.overrideAttrs (alt: {
+            version = "1.27.5";
+            src = pkgs.fetchurl {
+              url = "https://go.dev/dl/go1.27.5.src.tar.gz";
+              hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+            };
+          });
+      buildGoModule = pkgs.buildGoModule.override { inherit go; };
+
       tesseract = pkgs.tesseract.override {
         enableLanguages = [
           "deu"
@@ -56,7 +71,7 @@
         ];
       };
 
-      schnapp-ocr = pkgs.buildGoModule {
+      schnapp-ocr = buildGoModule {
         pname = "schnapp-ocr";
         inherit version src;
         modRoot = "ocr";
@@ -78,7 +93,7 @@
         };
       };
 
-      schnapp = pkgs.buildGoModule {
+      schnapp = buildGoModule {
         pname = "schnapp";
         inherit version src;
         vendorHash = "sha256-dXYL5bIPBHOvAGhyxXqjbLKXi+gxHssxUUsyHDTQJWU=";

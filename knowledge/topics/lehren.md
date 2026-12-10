@@ -16,6 +16,10 @@ Stand: 2026-12-10 (laufend ergänzt, zuletzt 10.12. spät: zweiter Verify S19 �
   einen neuen Randfall der Rücknahme (toter Helfer, hängender Dienst, falsche Kennung, Fristen). Erst als die Meldung
   „Copy not deleted“ keine Dateinamen mehr trug, entfiel der ganze Zweig. Vor der dritten Runde am selben Pfad fragen:
   Lässt sich das Schutzwürdige weglassen, statt es zuverlässiger zurückzunehmen?
+- **Distro-Go macht govulncheck blind für die Standardbibliothek.** CachyOS meldet `go1.27.4-X:nodwarf5`; govulncheck
+  erkennt darin keine Version und prüft `stdlib` still nicht. Lokal „0 vulnerabilities“, die CI fand GO-2026-7038.
+  Lokal nur mit der offiziellen Toolchain prüfen (`toolchain` in `go.mod`, kein `GOTOOLCHAIN=local`) und im
+  JSON-Ausgang `config.go_version` ansehen.
 - **Werkzeugketten vor einem Commit nur mit `&&`.** Ein Python-Skript für die Doku brach ab, der Commit in derselben
   Zeile lief trotzdem und nahm die Freigabezeile mit (vor dem Push mit `--amend` behoben).
 - **Nach Löschen nur nennen, was liegt.** „Nicht alle gelöscht“ heißt nicht „keine gelöscht“: Hinweis, gemerkte
