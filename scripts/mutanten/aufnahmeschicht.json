@@ -638,8 +638,8 @@
     "name": "AK29 Frage beim Ablauf nicht zurückgenommen",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\t_ = h.schliesse(zctx, id)\n",
-    "neu": "\t\t_ = zctx\n"
+    "alt": "\t\terr := h.schliesse(zctx, id)\n",
+    "neu": "\t\tvar err error = nil\n\t\t_ = zctx\n"
   },
   {
     "name": "AK30 MCP nimmt die Frage vor der Aufnahme nicht zurück",
@@ -796,10 +796,52 @@
     "neu": "\tif false && an.schliesse != nil {"
   },
   {
-    "name": "S19-17 Signal an beendeten Helfer gilt als gelungen (F-1694)",
+    "name": "S19-17 Rücknahme schickt kein Signal an den Helfer (F-1694)",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tif err := cmd.Process.Signal(syscall.SIGTERM); err != nil {\n\t\t\treturn false\n\t\t}",
-    "neu": "\t\tif err := cmd.Process.Signal(syscall.SIGTERM); err != nil {\n\t\t\treturn true\n\t\t}"
+    "alt": "\t_ = signal() // ErrProcessDone",
+    "neu": "\t_ = 0 // ErrProcessDone"
+  },
+  {
+    "name": "S19-18 Helfer meldet gescheitertes Schließen nicht (F-1696)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif err != nil { // Dienst lehnt ab oder hängt",
+    "neu": "\t\tif false && err != nil { // Dienst lehnt ab oder hängt"
+  },
+  {
+    "name": "S19-19 schon beendeter Helfer gilt ohne Ausgang als sauber (F-1696)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase <-fertig:\n\t\treturn erfolg()\n\tdefault:",
+    "neu": "\tcase <-fertig:\n\t\treturn true\n\tdefault:"
+  },
+  {
+    "name": "S19-20 Helfer nach dem Signal ohne Ausgang sauber (F-1696)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tselect {\n\tcase <-fertig:\n\t\treturn erfolg()\n\tcase <-ctx.Done():",
+    "neu": "\tselect {\n\tcase <-fertig:\n\t\treturn true\n\tcase <-ctx.Done():"
+  },
+  {
+    "name": "S19-21 Frist der Rücknahme gleich der Schließfrist (F-1696)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "const helferEndeFrist = kopieAufbau + time.Second",
+    "neu": "const helferEndeFrist = kopieAufbau"
+  },
+  {
+    "name": "S19-22 Abbruch der Rücknahme gilt als gelungen (F-1696)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase <-ctx.Done():\n\tcase <-time.After(frist):",
+    "neu": "\tcase <-ctx.Done():\n\t\treturn true\n\tcase <-time.After(frist):"
+  },
+  {
+    "name": "S19-23 ohne eigenes Schließen keine Wartezeit (F-1696)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\treturn true // es war etwas offen",
+    "neu": "\treturn an.schliesse != nil // es war etwas offen"
   }
 ]

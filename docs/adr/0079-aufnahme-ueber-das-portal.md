@@ -140,7 +140,7 @@ entschieden:
 6. **Bekannte Grenze:** Scheitert das Lesen der Datei (zu groß, kein Bild), merkt Schnapp sie nicht als Kopie: Es
    weiß dann nicht sicher, ob sie die des Portals ist. Der Nutzer sieht den Aufnahmefehler.
 
-## Nachtrag 3 (10.12.2026, Claude Opus 5.5; Kritik und Verify Abschluss S19: F-1672, F-1674, F-1684, F-1687, F-1694)
+## Nachtrag 3 (10.12.2026, Claude Opus 5.5; Kritik und Verify Abschluss S19: F-1672, F-1674, F-1684, F-1687, F-1694, F-1696)
 
 1. **Ohne Knöpfe keine Frage (F-1672):** Zeigt der Benachrichtigungsdienst keine Knöpfe (Fähigkeit `actions` fehlt in
    `GetCapabilities`, oder die Abfrage scheitert), stellt der Helfer keine Frage. Schnapp nennt den Pfad dann wie ohne
@@ -157,8 +157,11 @@ entschieden:
    auch dann, wenn kein eigener Aufnahme-Hinweis offen war. Die Frage gehört der D-Bus-Verbindung des Helfers, und ein
    Dienst darf das Schließen fremder Benachrichtigungen ablehnen. Der Server schickt seinem eigenen Kind (Ziel steht
    beim Start fest) SIGTERM, der Helfer schließt die Frage über seine Verbindung und endet ohne zu löschen; der Server
-   wartet höchstens 6 s auf sein Ende. Kommt das Signal nicht an (Helfer schon beendet, etwa abgestürzt) oder endet er
-   nicht rechtzeitig, schließt der Server die Frage zusätzlich von seiner Verbindung aus; ein Dienst darf das ablehnen,
-   mehr geht dann nicht (F-1694). Bricht die Wartezeit ab, stellt der Server die Frage gleich wieder.
+   wartet höchstens 6 s auf sein Ende. Als geschlossen gilt die Frage nur bei Exit 0 des Helfers; den liefert er nur,
+   wenn sein Schließen gelang oder die Frage vorher beantwortet, weggeklickt oder nach Ablauf geschlossen war. War er
+   schon beendet, zählt dieser Ausgang. Bei jedem anderen Ausgang (Absturz, Dienst hängt oder lehnt ab, Frist, Abbruch)
+   schließt der Server die Frage zusätzlich von seiner Verbindung aus; ein Dienst darf das ablehnen, mehr geht dann
+   nicht (F-1694, F-1696). Gewartet wird in jedem Fall. Bricht die Wartezeit ab, stellt der Server die Frage gleich
+   wieder.
 5. **Bekannte Grenze (F-1689):** Der Hinweis ohne Knöpfe läuft nach 8 s ab und kommt nach jeder Aufnahme desselben
    Servers wieder, solange die Kopie liegt.

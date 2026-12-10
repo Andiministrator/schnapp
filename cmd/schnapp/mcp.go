@@ -938,21 +938,20 @@ func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
 	if an.kopieOffen.zurueck != nil {
 		zu = an.kopieOffen.zurueck(ctx)
 		if !zu {
-			diagnose(an.fehler, "Helfer der Kopie-Frage endete nicht auf das Signal; Rückfall über die eigene Verbindung")
+			diagnose(an.fehler, "Kopie-Frage: Helfer meldet kein sauberes Schließen; Rückfall über die eigene Verbindung")
 		}
 	}
-	// Eigener Hinweis, oder der Helfer ist tot oder hängt (Verify 3 Abschluss S19 N3-1): Schließen von hier aus. Ein Dienst
-	// darf das bei einer fremden Frage ablehnen, versucht wird es trotzdem.
+	// Eigener Hinweis, oder der Helfer konnte nicht sauber schließen (abgestürzt, Dienst hängt oder lehnt ab; Verify 3 und
+	// 4 Abschluss S19): Schließen von hier aus. Ein Dienst darf das bei einer fremden Frage ablehnen, versucht wird es
+	// trotzdem.
 	if !zu && an.schliesse != nil {
 		if err := an.schliesse(ctx, an.kopieOffen.id); err != nil {
 			diagnose(an.fehler, "Hinweis auf die Kopie nicht zurückgenommen: %v", err)
 		}
-	} else if !zu {
-		return false
 	}
 	an.kopieOffen.id = 0
 	an.kopieOffen.zurueck = nil
-	return true
+	return true // es war etwas offen: die Wartezeit danach gilt ihm, auch wenn das Schließen unsicher ist (N4-3)
 }
 
 // nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, und die Kopien, die das Portal

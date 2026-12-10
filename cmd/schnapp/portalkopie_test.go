@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -256,6 +257,8 @@ type helferAttrappe struct {
 	aboErr    error
 	reihe     []string
 	zu        []uint32 // zurückgenommene Benachrichtigungen
+	zuErr     error    // Schließen scheitert (Dienst lehnt ab oder hängt)
+	stopp     chan os.Signal
 	// ohneKnoepfe: Dienst ohne Fähigkeit actions; knoepfeErr: Abfrage scheitert (F-1672)
 	ohneKnoepfe bool
 	knoepfeErr  error
@@ -276,7 +279,7 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 			h.fragen = append(h.fragen, titel+"|"+text+"|"+strings.Join(aktionen, ","))
 			return 42, h.frageErr
 		},
-		schliesse: func(_ context.Context, id uint32) error { h.zu = append(h.zu, id); return nil },
+		schliesse: func(_ context.Context, id uint32) error { h.zu = append(h.zu, id); return h.zuErr },
 		zeige: func(_ context.Context, titel, text string) (uint32, error) {
 			h.gezeigt = append(h.gezeigt, titel+"|"+text)
 			return 1, nil
@@ -290,6 +293,7 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 			return nil
 		},
 		frist: frist,
+		stopp: h.stopp,
 	}
 }
 
@@ -336,6 +340,79 @@ func TestKopieHelferOhneKnoepfe(t *testing.T) {
 		Kopien: []capture.Kopie{{Pfad: "/bilder/Screenshot.png"}}}), &m)
 	if len(h.reihe) < 3 || h.reihe[0] != "knoepfe" || h.reihe[1] != "abo" || h.reihe[2] != "frage" {
 		t.Errorf("Reihenfolge %v", h.reihe)
+	}
+}
+
+// Verify 4 Abschluss S19 N4-1: Nimmt der Helfer seine Frage zurück (Rücknahme des Servers oder Ablauf), endet er nur mit
+// Exit 0, wenn das Schließen gelang; sonst mit Fehler, damit der Server selbst schließt.
+func TestKopieHelferRuecknahmeMeldetSchliessen(t *testing.T) {
+	u := kopieUebergabe{Ablage: "/ablage", Kopien: []capture.Kopie{{Pfad: "/bilder/Screenshot.png"}}}
+	for _, f := range []struct {
+		name  string
+		stopp bool
+		zuErr error
+		code  int
+	}{
+		{"Rücknahme", true, nil, exitOK},
+		{"Rücknahme, Schließen scheitert", true, errors.New("Dienst hängt"), exitFehler},
+		{"Ablauf, Schließen scheitert", false, errors.New("Dienst hängt"), exitFehler},
+	} {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion), zuErr: f.zuErr, stopp: make(chan os.Signal, 1)}
+		frist := 20 * time.Millisecond
+		if f.stopp {
+			frist = time.Minute
+			h.stopp <- syscall.SIGTERM
+		}
+		var m meldungPuffer
+		if code := h.helfer(frist).lauf(uebergabe(t, u), &m); code != f.code || len(h.zu) != 1 || len(h.ablagen) != 0 {
+			t.Errorf("%s: Exit %d (erwartet %d), zurückgenommen %v, gelöscht %v", f.name, code, f.code, h.zu, h.ablagen)
+		}
+	}
+}
+
+// Verify 3 und 4 Abschluss S19 (N3-1, N4-1, N4-2, N4-4): Die Rücknahme gilt nur bei Exit 0 des Helfers als gelungen,
+// auch wenn er schon vorher endete; ein Helfer, der nicht endet, oder ein Abbruch heißt „unklar“.
+func TestWarteHelferEnde(t *testing.T) {
+	if helferEndeFrist <= kopieAufbau {
+		t.Errorf("Frist %v nicht über der Schließfrist des Helfers %v", helferEndeFrist, kopieAufbau)
+	}
+	zu := func() chan struct{} { c := make(chan struct{}); close(c); return c }
+	for _, f := range []struct {
+		name    string
+		fertig  chan struct{}
+		endet   bool // endet auf das Signal
+		erfolg  bool
+		abbruch bool
+		want    bool
+		signal  bool // Signal erwartet
+	}{
+		{"schon sauber beendet", zu(), false, true, false, true, false},
+		{"schon beendet mit Fehler", zu(), false, false, false, false, false},
+		{"endet sauber auf das Signal", make(chan struct{}), true, true, false, true, true},
+		{"endet mit Fehler auf das Signal", make(chan struct{}), true, false, false, false, true},
+		{"endet nicht", make(chan struct{}), false, true, false, false, true},
+		{"Abbruch", make(chan struct{}), false, true, true, false, true},
+	} {
+		ctx, ende := context.WithCancel(context.Background())
+		if f.abbruch {
+			ende()
+		}
+		signalisiert := false
+		signal := func() error {
+			signalisiert = true
+			if f.endet {
+				close(f.fertig)
+			}
+			return nil
+		}
+		frist := 20 * time.Millisecond
+		if f.abbruch {
+			frist = time.Minute
+		}
+		if got := warteHelferEnde(ctx, signal, f.fertig, func() bool { return f.erfolg }, frist); got != f.want || signalisiert != f.signal {
+			t.Errorf("%s: %v, signalisiert %v; erwartet %v, %v", f.name, got, signalisiert, f.want, f.signal)
+		}
+		ende()
 	}
 }
 
@@ -565,6 +642,15 @@ func TestMcpKopieFrageRueckfallOhneHelfer(t *testing.T) {
 	}
 	if i := slices.Index(l.schritte, "zurueck:101"); i < 0 || !slices.Equal(l.schritte[i:min(i+4, len(l.schritte))], []string{"zurueck:101", "schliesse:101", "warte-hinweis", "aufnahme"}) {
 		t.Errorf("Schritte %v: erwartet zurueck:101, schliesse:101, warte-hinweis, aufnahme", l.schritte)
+	}
+	// Ohne eigenes Schließen (N4-3) bleibt es unklar: trotzdem warten, nicht sofort aufnehmen.
+	l.an.schliesse = nil
+	l.schritte = nil
+	if r := l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+		t.Fatalf("dritte Aufnahme: %q", text(r))
+	}
+	if i := slices.Index(l.schritte, "zurueck:102"); i < 0 || !slices.Equal(l.schritte[i:min(i+3, len(l.schritte))], []string{"zurueck:102", "warte-hinweis", "aufnahme"}) {
+		t.Errorf("Schritte %v: ohne eigenes Schließen erwartet zurueck:102, warte-hinweis, aufnahme", l.schritte)
 	}
 }
 

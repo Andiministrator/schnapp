@@ -234,20 +234,35 @@ func starteKopieHelfer(u kopieUebergabe) (helferLauf, error) {
 		return helferLauf{}, err
 	}
 	// Das Ziel steht fest: das eigene Kind über cmd.Process. Nach seinem Ende liefert Signal os.ErrProcessDone und trifft
-	// keinen fremden Prozess mit derselben Nummer.
-	// Der Helfer schließt mit bis zu kopieAufbau; eine Sekunde mehr, damit ein langsames Schließen nicht als Hängen gilt.
+	// keinen fremden Prozess mit derselben Nummer. ProcessState ist nach dem Schließen von fertig gesetzt.
 	return helferLauf{id: id, zurueck: func(ctx context.Context) bool {
-		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
-			return false
-		}
-		select {
-		case <-fertig:
-			return true
-		case <-ctx.Done():
-		case <-time.After(kopieAufbau + time.Second):
-		}
-		return false
+		return warteHelferEnde(ctx, func() error { return cmd.Process.Signal(syscall.SIGTERM) }, fertig,
+			func() bool { return cmd.ProcessState.Success() }, helferEndeFrist)
 	}}, nil
+}
+
+// helferEndeFrist: Der Helfer schließt mit bis zu kopieAufbau; eine Sekunde mehr, damit ein langsames Schließen nicht als
+// Hängen gilt.
+const helferEndeFrist = kopieAufbau + time.Second
+
+// warteHelferEnde nimmt die Frage über den Helfer zurück: true nur, wenn er mit Exit 0 endet, also seine Frage sauber
+// geschlossen ist (oder vorher beantwortet, weggeklickt, nach Ablauf geschlossen). Endete er schon vorher, gilt sein
+// damaliger Ausgang; ein Absturz oder ein gescheitertes Schließen ist kein Exit 0. Sonst (endet nicht binnen frist,
+// Abbruch) false: dann ist offen, ob die Frage noch steht, und der Aufrufer schließt selbst (N3-1, N4-1).
+func warteHelferEnde(ctx context.Context, signal func() error, fertig <-chan struct{}, erfolg func() bool, frist time.Duration) bool {
+	select {
+	case <-fertig:
+		return erfolg()
+	default:
+	}
+	_ = signal() // ErrProcessDone: Wait läuft gerade ab, fertig folgt gleich
+	select {
+	case <-fertig:
+		return erfolg()
+	case <-ctx.Done():
+	case <-time.After(frist):
+	}
+	return false
 }
 
 // liesKopieMeldung liest die Meldung des Helfers bis EOF, höchstens frist lang: bei „ok KENNUNG“ die Kennung der
@@ -362,8 +377,11 @@ func (h kopieHelfer) lauf(ein io.Reader, meldung io.WriteCloser) int {
 	zuruecknehmen := func() int {
 		// Mit frischem Context (der eigene ist womöglich abgelaufen); über die eigene Verbindung (F-1674).
 		zctx, zende := context.WithTimeout(context.Background(), kopieAufbau)
-		_ = h.schliesse(zctx, id)
+		err := h.schliesse(zctx, id)
 		zende()
+		if err != nil { // Dienst lehnt ab oder hängt: der Server soll es selbst versuchen (Verify 4 Abschluss S19 N4-1)
+			return exitFehler
+		}
 		return exitOK
 	}
 	for {

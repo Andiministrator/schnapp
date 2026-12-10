@@ -209,9 +209,10 @@ func TestKopieHelferAufEigenemBus(t *testing.T) {
 	if _, err := os.Lstat(k0.Pfad); err != nil {
 		t.Errorf("Rücknahme: Datei weg: %v", err)
 	}
-	// Ein zweites Mal trifft keinen Prozess mehr: false, damit der Server selbst schließt (Verify 3 N3-1).
-	if h.zurueck(t.Context()) {
-		t.Error("Rücknahme an einen beendeten Helfer gilt als gelungen")
+	// Ein zweites Mal trifft keinen Prozess mehr; es gilt sein Ausgang (Exit 0: Frage sauber geschlossen), sofort.
+	start = time.Now()
+	if !h.zurueck(t.Context()) || time.Since(start) > time.Second {
+		t.Error("Rücknahme an einen sauber beendeten Helfer nicht sofort als gelungen gemeldet")
 	}
 
 	// Ohne Dienst: kein ok, der Start scheitert, die Datei bleibt.
