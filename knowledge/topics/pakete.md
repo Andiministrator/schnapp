@@ -84,6 +84,25 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
   `io.github.andiministrator.Schnapp` vor, ein lokaler Testbau vom 07.12. lief als `io.github.andiministrator.schnapp`.
   Ein deb über Debian → Ubuntu erst ab v1.0 (Karte Debian).
 
+## Void Linux und Alpine (10.12.2026, Frage Andi)
+
+- **Void (`void-packages`), belegt (CONTRIBUTING.md des Repos und globale CONTRIBUTING.md der Organisation, gelesen):**
+  „All contributions are expected to be made by humans“, KI nur für Recherche und Lernen, jede Nutzung offenlegen;
+  das gilt für Template, PR-Text und Kommentare. Dazu: Pakete sollen **nicht vom Entwickler selbst** eingereicht
+  werden (Ausnahme für bekannte Beitragende), Software braucht eine „established and mature release history“, neue
+  Projekte sind „not good candidates“, Laufzeittest vor der Annahme Pflicht. Folgerung: offizielles Void-Paket vor
+  v1.0 und durch uns nicht realistisch; ein Template, das Claude schreibt, darf dort nicht eingereicht werden.
+  Weg für Nutzer: Flatpak (Flathub), auf Void-glibc das AppImage (glibc ≥ 2.34), Nix; ein Template im eigenen Repo
+  für `xbps-src` wäre möglich, aber Pflegeaufwand ohne Reichweite.
+- **Alpine (`aports`), belegt (`AI-policy.md` im Repo, gelesen über die GitLab-API, die Webansicht hat eine
+  Bot-Sperre):** KI erlaubt, der Einreichende muss verstehen und prüfen; Maintainer schließen, wenn „no person is
+  behind it“ (auch: Nachrichten nur zwischen Maintainer und KI hin- und herreichen); Beschreibung der KI-Nutzung
+  im MR freiwillig; **keine** `Co-authored-by`/`Assisted-by` für KI in Commits. Neue Pakete gehen nach `testing/`
+  (Wiki „Creating an Alpine package“), MR auf gitlab.alpinelinux.org, Commit `testing/schnapp: new aport`.
+  Folgerung: Ein APKBUILD ist möglich; Andi reicht ein und beantwortet Reviews selbst.
+- **musl:** Alpine und Void-musl haben kein glibc — das AppImage läuft dort nicht. Ob Schnapp (cgo: wayland, EGL,
+  xkbcommon) unter musl baut und läuft, ist **ungeprüft**; Probe im Container `alpine:edge` wäre der erste Schritt.
+
 ## Paketnamen (geprüft 06.12.2026)
 
 | Bibliothek / Zweck | Debian/Ubuntu | Fedora | Arch |
