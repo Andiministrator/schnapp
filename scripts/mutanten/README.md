@@ -36,7 +36,7 @@ Grundlauf (unveränderter Code, gleiches Paket, gleicher `timeout`) durchläuft 
 Kombination aus Paket und `timeout`; scheitert er am `timeout`, melden alle betroffenen Mutanten FEHLER mit
 „TIMEOUT-ZU-KNAPP“ (Exit 1) — dann den `timeout` erhöhen.
 
-Das Programm arbeitet **nie im Arbeitsbaum**: Es kopiert die Wurzel (ohne `tmp/`, `.git/`, `.claude/` der obersten
+Das Programm arbeitet **nie im Arbeitsbaum**: Es kopiert die Wurzel (ohne `tmp/`, `.git/`, `.claude/`, `flathub/` der obersten
 Ebene) nach `<wurzel>/tmp/mutanten/lauf-<Zeit>-<Zufall>/baum` (eindeutig auch bei zwei Läufen in derselben Sekunde, F-495), mutiert und testet dort mit `GOFLAGS=-trimpath -tags=novulkan,nox11`
 sowie `TMPDIR`/`GOTMPDIR` unter dem Laufordner und stellt die Datei in der Kopie nach jedem Mutanten wieder her. Alte
 Läufe bleiben (gitignoriert) liegen.

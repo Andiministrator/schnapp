@@ -3,7 +3,7 @@
 Stand 10.12.2026, Karte #514 (Sprint 19; erste Fassung 06.12.2026, Karte #463). **Das Flathub-Manifest schreibt Andi selbst** — Flathub verlangt, dass es
 weder KI-erzeugt noch KI-unterstützt ist, und KI öffnet keine Einreichung
 (`knowledge/topics/plattformen-und-ki-regeln.md`). Dieses Dokument nennt nur, was Schnapp im Sandkasten braucht und
-was eine Bauprobe ergeben hat. Ein Probe-Manifest gibt es nur außerhalb des Repos (`tmp/`).
+was eine Bauprobe ergeben hat. Das Manifest liegt im gitignorierten Ordner `flathub/` (eigenes git-Repo, später das Repo der App bei Flathub); hier steht keine Zeile daraus.
 
 ## Bauprobe (06.12.2026)
 
