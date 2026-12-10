@@ -140,8 +140,10 @@
     "datei": "internal/render/textbaender.go",
     "paket": "./internal/render",
     "alt": "\t\t\t\tg2 := g.Intersect(ziel)\n",
-    "neu": "\t\t\t\tg2 := g.Intersect(ziel)\n\t\t\t\tif len(spalten)*len(zeilen) == 1 {\n\t\t\t\t\tg2 = g.Intersect(z.bild.Rect)\n\t\t\t\t}\n",
-    "timeout": "5m"
+    "neu": "\t\t\t\tg2 := g.Intersect(ziel)\n\t\t\t\tif len(spalten)*len(zeilen) == 1 {\n\t\t\t\t\tg2 = g.Intersect(bild.Rect)\n\t\t\t\t}\n",
+    "timeout": "5m",
+    "aequivalent": true,
+    "grund": "Der Zweig für Masken, die kein *image.Alpha sind, ist mit opentype-Schriften nicht erreichbar (render nimmt nur opentype.NewFace, dessen Glyph liefert *image.Alpha). Die Beschneidung auf einen einzigen Bereich (Kritik A-1) liegt seit F-766 im Alpha-Zweig von glyphBaender; dort prüft sie N2 mit TestTextEndetImStreifen. N20 zielte vorher auf render.go."
   },
   {
     "name": "N3b Renderer zeichnet je Glyphe nur in die erste Spalte (F-750)",

@@ -177,6 +177,20 @@ func TestWendeAbbruch(t *testing.T) {
 	}
 }
 
+// TestWendeAbbruchOhneSchwaerzung (Mutant K202-B3c): Ohne Schwärzung prüft die Vorprüfung ctx nicht; den Abbruch
+// meldet dann allein die Schleife über die Einträge. TestWendeAbbruch nimmt eine Schwärzung, dort fängt ihn seit
+// F-1439 schon die Vorprüfung ab.
+func TestWendeAbbruchOhneSchwaerzung(t *testing.T) {
+	d := dokument(t, 100, 50)
+	ctx, abbrechen := context.WithCancel(context.Background())
+	abbrechen()
+	_, err := Wende(ctx, d, lies(t, `{"annotations":[{"type":"arrow","from":[1,1],"to":[20,20]}]}`))
+	var f *Fehler
+	if !errors.Is(err, context.Canceled) || errors.As(err, &f) || len(d.Objekte()) != 0 {
+		t.Errorf("Abbruch: %v, %d Objekte", err, len(d.Objekte()))
+	}
+}
+
 // TestWendeStreifen (B-4): Mit gestauchten Spalten 80..120 deckt eine Schwärzung über die Naht den Streifen mit; eine
 // bis an die Naht nicht, eine dahinter landet verschoben im Original.
 func TestWendeStreifen(t *testing.T) {

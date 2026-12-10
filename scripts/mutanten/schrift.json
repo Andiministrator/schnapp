@@ -172,7 +172,9 @@
     "datei": "internal/fonts/fonts.go",
     "paket": "./internal/fonts",
     "alt": "\t\t\tif !verdraenge(st.Size()) {",
-    "neu": "\t\t\tif false {"
+    "neu": "\t\t\tif false {",
+    "aequivalent": true,
+    "grund": "Nach dem Lesen prüft ladeQuelle dieselbe Grenze noch einmal (verdraenge(len(roh)), wegen Wachstum seit Stat). Ohne die erste Prüfung wird die Datei nur unnötig gelesen; Ergebnis und Speicherstand sind gleich."
   },
   {
     "name": "F-697 Grenze verdrängt nicht",

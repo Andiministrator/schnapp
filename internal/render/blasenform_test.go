@@ -71,8 +71,11 @@ func TestBlasenformAufwandZaehltPunkte(t *testing.T) {
 	tx.Blasenform = document.BlaseEllipse
 	rund := weissesDokument(t, 300, 200)
 	hinzu(t, rund, tx)
-	if diff := Aufwand(rund) - Aufwand(eckig); diff < musterGewicht*float64(document.BlasenPunkte(tx))*0.9 {
-		t.Errorf("Aufwand der Ellipsen-Blase nur %.0f höher (%d Punkte)", diff, document.BlasenPunkte(tx))
+	// Beide Summanden zählen: die Punkte des Körpers (F-1070) und seine Sichtbarkeit je Abschnitt (F-1075). Die
+	// Sichtbarkeit allein ist etwa so groß wie die Punkte; die Schranke über die Summe sieht, wenn einer fehlt (BF39).
+	punkte, sicht := document.BlasenPunkte(tx), rund.BlasenSichtAufwand(tx)
+	if diff := Aufwand(rund) - Aufwand(eckig); diff < musterGewicht*float64(punkte+sicht)*0.9 {
+		t.Errorf("Aufwand der Ellipsen-Blase nur %.0f höher (%d Punkte, Sichtbarkeit %d)", diff, punkte, sicht)
 	}
 }
 

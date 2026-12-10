@@ -247,13 +247,16 @@ func TestGrenzeGeladen(t *testing.T) {
 	if s := Laden(GoMono, Fett); s.Ersatz {
 		t.Errorf("eingebaute Schrift: %+v", s)
 	}
-	// Die Grenze wird nicht als Fehler der Datei gemerkt: Ist wieder Platz, lädt dieselbe Familie (Verify V-2).
+	// Die Grenze wird nicht als Fehler der Datei gemerkt: Ist wieder Platz, lädt derselbe Schnitt (Verify V-2). Die
+	// Fehlertabelle bleibt dafür stehen; sie hier zu leeren, verdeckte genau diesen Fehler (Mutant QA3-V2).
 	mu.Lock()
+	n := len(fehler)
 	dateiBytes = 0
-	clear(geladen)
-	clear(fehler)
 	mu.Unlock()
-	if s := Laden("Go Medium", Kursiv); s.Ersatz {
+	if n != 0 {
+		t.Errorf("Grenze als Dateifehler gemerkt: %d Einträge", n)
+	}
+	if s := Laden("Go Medium", Normal); s.Ersatz {
 		t.Errorf("nach Freigabe: %+v", s)
 	}
 }

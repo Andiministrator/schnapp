@@ -232,7 +232,9 @@
     "paket": "./internal/fileformat",
     "alt": "nurSpitze := z.d.NurSpitzeSichtbar(v)",
     "neu": "nurSpitze := false && z.d.NurSpitzeSichtbar(v)",
-    "timeout": "3m"
+    "timeout": "3m",
+    "aequivalent": true,
+    "grund": "Seit F-739 setzt der Renderer Glyphen je sichtbarem Bereich (document.TextStuecke) und das Schild je Stück (jeStueck); liegt das Schild ganz im Streifen, fällt beides ohnehin weg. nurSpitze spart nur die Arbeit; das Bild ist gleich (TestSprechblaseImStreifenNurDreieck bleibt grün)."
   },
   {
     "name": "S34 Renderer zeichnet bei nur sichtbarer Spitze den Umriss samt Schild (F-735; äquivalent: das Schild liegt dann ganz im Streifen oder außerhalb der Ansicht, je Stück beschnitten deckt das Vieleck dieselben Pixel wie das Dreieck, F-695)",

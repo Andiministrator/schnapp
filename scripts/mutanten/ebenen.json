@@ -109,7 +109,9 @@
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
     "alt": "\t\tr = r.Vereint(document.Rechteck{Min: g.Min.Plus(d), Max: g.Max.Plus(d)})",
-    "neu": "\t\t_ = d"
+    "neu": "\t\t_ = d",
+    "aequivalent": true,
+    "grund": "Wie E23 für alle starren Anker (Text und Nummer): Seit dem Zeichnen je sichtbarem Bereich (F-739, ADR-0023 Nachträge 13 und 15) liegt keine Tinte mehr hinter einer Naht außerhalb der abgebildeten Grenzen; die Erweiterung ist Obermaß (Kommentar an ebenenRahmen)."
   },
   {
     "name": "E17 SVG-Export schreibt Ebenen mit Deckkraft 0 (F-585)",
@@ -144,7 +146,9 @@
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
     "alt": "\tcase document.Nummer:\n\t\tstarr(v.Mitte)",
-    "neu": "\tcase document.Nummer:\n\t\t_ = v"
+    "neu": "\tcase document.Nummer:\n\t\t_ = v",
+    "aequivalent": true,
+    "grund": "Text und Nummer zeichnet der Renderer seit ADR-0023 Nachträgen 13 und 15 je sichtbarem Bereich (F-739); ihre Tinte liegt innerhalb der abgebildeten Grenzen, die das Zwischenbild schon fasst. Die Erweiterung um den starren Anker ist nur noch Obermaß (Kommentar an ebenenRahmen). TestEbenenRahmenMitStauchen bleibt grün."
   },
   {
     "name": "E24 Bei Platzmangel klappt die Farbe statt der Ebenen (V23-2)",
