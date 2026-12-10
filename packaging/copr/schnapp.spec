@@ -10,7 +10,7 @@
 %global goldflags -B gobuildid -compressdwarf=false -linkmode=external
 
 Name:           schnapp
-Version:        0.11.0
+Version:        0.12.0
 Release:        1%{?dist}
 Summary:        Screenshot and annotation tool for KDE Plasma (Wayland)
 
@@ -88,6 +88,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 
 %changelog
+* Thu Dec 10 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.12.0-1
+- Detect the capture backend, [capture] backend setting, scrolling capture only where it works
+
 * Wed Dec 09 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.11.0-1
 - Scrolling capture, image properties and export metadata
 

@@ -15,8 +15,13 @@ set -euo pipefail
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 wurzel="$(cd "$hier/../.." && pwd -P)"
 command -v docker >/dev/null 2>&1 || { echo "pruefen.sh: docker wurde nicht gefunden" >&2; exit 1; }
-aus="$wurzel/tmp/copr"
+# Jeder Lauf in einem frischen Ordner (wie bauen.sh): sonst nimmt das Glob der Installation RPMs eines früheren Laufs
+# mit, und nach einem Versionswechsel scheitert dnf an zwei Fassungen (Abschluss Sprint 18, 10.12.2026). Nichts wird
+# gelöscht, alte Läufe bleiben unter tmp/copr/ liegen.
+mkdir -p "$wurzel/tmp/copr"
+aus="$(mktemp -d "$wurzel/tmp/copr/lauf.XXXXXX")"
 mkdir -p "$aus/srpm"
+echo "Lauf: $aus"
 
 ziele=("$@")
 [ "${#ziele[@]}" -gt 0 ] || ziele=(fedora:latest fedora:rawhide quay.io/centos/centos:stream9 quay.io/centos/centos:stream10)
