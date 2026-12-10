@@ -60,7 +60,15 @@ jobs:
       # Wie im Job wurzel (test.yml): Gio (cgo, Wayland, EGL), Mesa für die Zeichentests und die Werkzeuge der Echt-Tests.
       # Ohne sie sprängen Tests, und Mutanten in ihrem Bereich überlebten.
       - name: Bibliotheken und Werkzeuge der Tests
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf webp
+        # Drei Versuche: Ein Aussetzer der Paketquellen machte sonst den ganzen Lauf rot (Lauf 48582890151 Teil 12,
+        # Exit 100; Kritik Abschluss S19 K-4, F-1676).
+        run: |
+          for versuch in 1 2 3; do
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends libwayland-dev libegl-dev libxkbcommon-dev libegl-mesa0 libgl1-mesa-dri libgles2 tesseract-ocr tesseract-ocr-deu tesseract-ocr-eng librsvg2-bin dbus-daemon poppler-utils qpdf webp && exit 0
+            echo "apt-Versuch $versuch gescheitert"
+            sleep 20
+          done
+          exit 1
       # Eine gemeinsame Zuordnung für alle Teile (Kritik 2 vom 10.12., K2-1): geladen wird der jüngste Stand, den der Job
       # zuordnung am Ende eines Laufs sichert. Je Teil einen eigenen Cache zu führen half nicht, weil eine Gruppe beim
       # Wechsel in einen anderen Teil ihre gemerkten Tests verlor.

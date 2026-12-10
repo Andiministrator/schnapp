@@ -1642,7 +1642,7 @@ msgid "Picked color %s."
 msgstr ""
 
 #: internal/ui/bildschirmfarbe.go
-msgid "KWin offers no screen color picker here; click in the image to pick a color."
+msgid "This desktop offers no screen color picker; click in the image to pick a color."
 msgstr ""
 
 #: internal/ui/bildschirmfarbe.go

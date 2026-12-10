@@ -64,7 +64,8 @@ func (d *dienst) CloseNotification(id uint32) *dbus.Error {
 	return nil
 }
 
-func (d *dienst) GetCapabilities() ([]string, *dbus.Error) { return []string{"body"}, nil }
+// GetCapabilities: Knöpfe (actions) kann die Attrappe; ohne sie fragt der Helfer der Kopie nicht (F-1672).
+func (d *dienst) GetCapabilities() ([]string, *dbus.Error) { return []string{"body", "actions"}, nil }
 
 func (d *dienst) GetServerInformation() (string, string, string, string, *dbus.Error) {
 	return "fake-notifications", "schnapp", "1", "1.2", nil

@@ -15,7 +15,7 @@ section: graphics
 priority: optional
 maintainer: Andiministrator <355946+Andiministrator@users.noreply.github.com>
 description: |-
-  Screenshot and annotation tool for KDE Plasma (Wayland).
+  Screenshot and annotation tool for Wayland.
   Capture an area, a window or a screen, annotate with arrows, boxes, step
   numbers and stamps, redact for good, and export as PNG, JPEG, SVG, PDF,
   GIF or WebP.
@@ -104,7 +104,7 @@ rpm:
   # Sonst setzt nfpm den Rechnernamen des Baurechners ein (Kernprinzip 3, Kritik A-1).
   buildhost: localhost
   group: Applications/Multimedia
-  summary: Screenshot and annotation tool for KDE Plasma (Wayland)
+  summary: Screenshot and annotation tool for Wayland
   compression: zstd
 
 deb:

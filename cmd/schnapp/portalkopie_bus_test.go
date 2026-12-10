@@ -83,6 +83,11 @@ func (d *hinweisDienst) Notify(_ string, _ uint32, _, titel, text string, aktion
 
 func (d *hinweisDienst) CloseNotification(uint32) *dbus.Error { return nil }
 
+// GetCapabilities: Knöpfe kann die Attrappe (F-1672).
+func (d *hinweisDienst) GetCapabilities() ([]string, *dbus.Error) {
+	return []string{"body", "actions"}, nil
+}
+
 // testKopieDatei legt eine Datei an und liefert ihre Kopie-Angaben wie die Portal-Quelle.
 func testKopieDatei(t *testing.T) capture.Kopie {
 	t.Helper()

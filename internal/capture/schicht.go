@@ -162,6 +162,12 @@ func erkenne(ctx context.Context, wahl Schicht, p pruefer) (Erkannt, error) {
 			ja = p.kwin(c)
 		case SchichtWlroots:
 			ja = gl[globalExtKopie] && gl[globalExtQuelle] || gl[globalWlrKopie] // ext nur mit Quelle je Ausgang (ADR-0080 Punkt 1)
+			// Unlesbare Registry (Compositor antwortet nicht in der Frist) heißt „unbekannt“, nicht „kein wlroots“: Sonst
+			// übernähme der Editor das Portal samt seiner grauen Einträge für die ganze Sitzung (Kritik Abschluss S19 K-5,
+			// F-1677; ADR-0078 Nachtrag 1 Punkt 5).
+			if gl == nil {
+				unsicher = true
+			}
 		case SchichtPortal:
 			ja = p.portal(c)
 		}

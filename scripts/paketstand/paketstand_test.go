@@ -155,6 +155,16 @@ func TestPaketstand(t *testing.T) {
 		}
 	}
 
+	// AppStream-Metainfo (Flathub, Karte #514; Kritik Abschluss S19 D-2, F-1679): Der oberste <release> nennt basis, mit
+	// Datum JJJJ-MM-TT. Im Freigabe-Commit kommt also die neue Version oben dazu; vergessen, scheiterte der Flathub-Bau
+	// des Tags an einer Version ohne Eintrag.
+	meta := lies(t, "data/io.github.andiministrator.Schnapp.metainfo.xml")
+	if m := regexp.MustCompile(`<release version="([^"]*)" date="([^"]*)"`).FindStringSubmatch(meta); m == nil {
+		t.Errorf("Metainfo ohne <release version=… date=…>")
+	} else if m[1] != basis || !regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`).MatchString(m[2]) {
+		t.Errorf("Metainfo: oberster Release %q vom %q, flake.nix basis %q (Freigabe-Commit: <release version=\"%s\" date=\"JJJJ-MM-TT\"> oben)", m[1], m[2], basis, basis)
+	}
+
 	// Mit git: Auf einem v-Tag müssen basis gleich dem Tag und freigabe = true sein; sonst ist basis der letzte
 	// erreichbare Tag (oder freigabe = true als Release-Kandidat vor dem Tag mit basis darüber). Ohne git oder ohne
 	// Tags (flacher Klon der CI) entfällt dieser Teil.

@@ -122,8 +122,8 @@
     "name": "W18 kleinere Skala nicht hochgerechnet",
     "datei": "internal/capture/wlroots.go",
     "paket": "./internal/capture",
-    "alt": "\t\tif a.Skala == skala || dort.Size() == b.Rect.Size() {\n",
-    "neu": "\t\tif true {\n"
+    "alt": "gleich: a.Skala == skala || gerechnet.Size() == b.Rect.Size()}",
+    "neu": "gleich: true}"
   },
   {
     "name": "W19 Alle trotz unvollständiger Lage",
@@ -185,8 +185,8 @@
     "name": "W27 gleiche gebrochene Skala umgerechnet",
     "datei": "internal/capture/wlroots.go",
     "paket": "./internal/capture",
-    "alt": "if a.Skala == skala || dort.Size()",
-    "neu": "if dort.Size()"
+    "alt": "gleich: a.Skala == skala || gerechnet.Size()",
+    "neu": "gleich: gerechnet.Size()"
   },
   {
     "name": "W28 abgebrochener Context vorab nicht geprüft",
@@ -201,5 +201,19 @@
     "paket": "./internal/capture",
     "alt": "\tif len(w.ausgaben) == 1 {\n\t\treturn w.einziger(ctx, opt)\n\t}\n\tif w.lageErr",
     "neu": "\tif w.lageErr"
+  },
+  {
+    "name": "W30 Anfang gerundet statt abgerundet (F-1675)",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "anfang := func(v int) int { return int(math.Floor(float64(v)*skala + 1e-9)) }",
+    "neu": "anfang := pix"
+  },
+  {
+    "name": "W31 Gesamtbild aus der Hülle statt aus den Puffern",
+    "datei": "internal/capture/wlroots.go",
+    "paket": "./internal/capture",
+    "alt": "ziel := image.NewNRGBA(image.Rect(0, 0, groesse.Max.X, groesse.Max.Y))",
+    "neu": "ziel := image.NewNRGBA(image.Rect(0, 0, pix(huelle.Dx()), pix(huelle.Dy())))"
   }
 ]

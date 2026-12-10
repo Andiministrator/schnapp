@@ -201,7 +201,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 		return exitFehler, nil
 	}
 	if err != nil {
-		return meldeFehler(fehler, err), nil
+		return an.meldeFehler(t, fehler, err), nil
 	}
 	// SIGTERM, SIGINT und SIGHUP beenden den Lauf wie Esc; das Bild bis dahin wird abgelegt (F-1636). Ein weiteres
 	// Signal nach dem Lauf (beim Ablegen) beendet den Prozess wie sonst.

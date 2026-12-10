@@ -224,3 +224,34 @@ func TestAktionenAbonniert(t *testing.T) {
 		t.Errorf("Fehler %v", err)
 	}
 }
+
+// F-1672: KannKnoepfe fragt GetCapabilities und sagt ja nur mit „actions“; Fehler und unerwartete Antworten sind nein.
+func TestKannKnoepfe(t *testing.T) {
+	alt := rufe
+	t.Cleanup(func() { rufe = alt })
+	for _, f := range []struct {
+		name string
+		body []any
+		err  error
+		will bool
+	}{
+		{"mit actions", []any{[]string{"body", "actions", "persistence"}}, nil, true},
+		{"ohne actions", []any{[]string{"body", "persistence"}}, nil, false},
+		{"leer", []any{}, nil, false},
+		{"falscher Typ", []any{"actions"}, nil, false},
+		{"Fehler", nil, errors.New("kein Dienst"), false},
+	} {
+		var gerufen string
+		rufe = func(_ context.Context, m string, _ []any) ([]any, error) {
+			gerufen = m
+			return f.body, f.err
+		}
+		ok, err := KannKnoepfe(context.Background())
+		if ok != f.will || gerufen != "org.freedesktop.Notifications.GetCapabilities" {
+			t.Errorf("%s: %v (%v), gerufen %q", f.name, ok, err, gerufen)
+		}
+		if (f.err != nil || len(f.body) != 1) && err == nil {
+			t.Errorf("%s: kein Fehler gemeldet", f.name)
+		}
+	}
+}

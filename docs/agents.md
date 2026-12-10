@@ -4,7 +4,7 @@ Schnapp can be driven from scripts, AI agents and local models through its comma
 non-interactive caller needs: the calls, the JSON they print, the exit codes and the limits. The design decision behind
 it is ADR-0030 (`docs/adr/0030-agenten-schnittstelle.md`, German).
 
-Schnapp runs on Linux with Wayland (KDE Plasma/KWin). Capturing talks to KWin directly; nothing goes over the network.
+Schnapp runs on Linux with Wayland. It captures through KWin on KDE Plasma, through the Wayland protocols on wlroots-based compositors (Sway, Hyprland, labwc and others) and through the desktop portal elsewhere, for example on GNOME (`[capture] backend`). Nothing goes over the network.
 
 ## Calls
 

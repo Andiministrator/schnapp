@@ -7,7 +7,7 @@
 pkgname=schnapp
 pkgver=0.12.0
 pkgrel=1
-pkgdesc='Screenshot and annotation tool for KDE Plasma (Wayland)'
+pkgdesc='Screenshot and annotation tool for Wayland'
 arch=('x86_64')
 url='https://github.com/Andiministrator/schnapp'
 license=('GPL-3.0-or-later')

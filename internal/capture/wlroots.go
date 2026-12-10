@@ -282,20 +282,46 @@ func (w *Wlroots) Alle(ctx context.Context, opt Optionen) (*Bild, error) {
 	if int64(pix(huelle.Dx()))*int64(pix(huelle.Dy()))*4 > MaxBytes || pix(huelle.Dx()) > MaxSeite || pix(huelle.Dy()) > MaxSeite {
 		return nil, &wlrootsFehler{sentinel: ErrWlrootsAufnahme, ursache: errors.New("Gesamtbild zu groß")}
 	}
-	ziel := image.NewNRGBA(image.Rect(0, 0, pix(huelle.Dx()), pix(huelle.Dy())))
+	// Erst alle aufnehmen, dann setzen: Die Größe des Gesamtbilds folgt aus den echten Puffern. Der Anfang jedes Monitors
+	// wird abgerundet, nicht gerundet: Bei gebrochener Skala (logisch 1707 bei 1,5 für 2560 Pixel) läge B sonst bei 2561
+	// und Spalte 2560 bliebe durchsichtig (Kritik Abschluss S19 K-3, F-1675). Abgerundet stoßen die Monitore lückenlos
+	// aneinander; ein Überlappen um ein Pixel überdeckt höchstens eine Randspalte.
+	anfang := func(v int) int { return int(math.Floor(float64(v)*skala + 1e-9)) }
+	type teil struct {
+		b      *image.NRGBA
+		dort   image.Rectangle
+		gleich bool // 1:1 setzen
+	}
+	var teile []teil
+	var groesse image.Rectangle
 	for _, a := range w.ausgaben {
 		b, err := w.nimm(ctx, a, opt)
 		if err != nil {
 			return nil, err
 		}
 		r := a.Bereich.Sub(huelle.Min)
-		dort := image.Rect(pix(r.Min.X), pix(r.Min.Y), pix(r.Max.X), pix(r.Max.Y))
+		ecke := image.Pt(anfang(r.Min.X), anfang(r.Min.Y))
+		gerechnet := image.Rect(pix(r.Min.X), pix(r.Min.Y), pix(r.Max.X), pix(r.Max.Y))
 		// Gleiche Skala: 1:1 an seinen Platz, auch wenn die gerundete logische Größe mal Skala um ein Pixel abweicht
 		// (gebrochene Skala, Kritik 10.12. K-2); nur eine kleinere Skala wird hochgerechnet.
-		if a.Skala == skala || dort.Size() == b.Rect.Size() {
-			draw.Draw(ziel, image.Rectangle{Min: dort.Min, Max: dort.Min.Add(b.Rect.Size())}, b, image.Point{}, draw.Src)
+		t := teil{b: b, gleich: a.Skala == skala || gerechnet.Size() == b.Rect.Size()}
+		if t.gleich {
+			t.dort = image.Rectangle{Min: ecke, Max: ecke.Add(b.Rect.Size())}
+		} else {
+			t.dort = image.Rectangle{Min: ecke, Max: ecke.Add(gerechnet.Size())}
+		}
+		teile = append(teile, t)
+		groesse = groesse.Union(t.dort)
+	}
+	if int64(groesse.Max.X)*int64(groesse.Max.Y)*4 > MaxBytes || groesse.Max.X > MaxSeite || groesse.Max.Y > MaxSeite {
+		return nil, &wlrootsFehler{sentinel: ErrWlrootsAufnahme, ursache: errors.New("Gesamtbild zu groß")}
+	}
+	ziel := image.NewNRGBA(image.Rect(0, 0, groesse.Max.X, groesse.Max.Y))
+	for _, t := range teile {
+		if t.gleich {
+			draw.Draw(ziel, t.dort, t.b, image.Point{}, draw.Src)
 		} else { // kleinere Skala: hochrechnen wie KWin
-			xdraw.CatmullRom.Scale(ziel, dort, b, b.Rect, xdraw.Src, nil)
+			xdraw.CatmullRom.Scale(ziel, t.dort, t.b, t.b.Rect, xdraw.Src, nil)
 		}
 	}
 	return &Bild{Pixel: ziel, Skala: skala}, nil

@@ -1,5 +1,5 @@
 pkgbase = schnapp
-	pkgdesc = Screenshot and annotation tool for KDE Plasma (Wayland)
+	pkgdesc = Screenshot and annotation tool for Wayland
 	pkgver = 0.12.0
 	pkgrel = 1
 	url = https://github.com/Andiministrator/schnapp

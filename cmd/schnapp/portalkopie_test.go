@@ -248,10 +248,17 @@ type helferAttrappe struct {
 	aboErr    error
 	reihe     []string
 	zu        []uint32 // zurückgenommene Benachrichtigungen
+	// ohneKnoepfe: Dienst ohne Fähigkeit actions; knoepfeErr: Abfrage scheitert (F-1672)
+	ohneKnoepfe bool
+	knoepfeErr  error
 }
 
 func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 	return kopieHelfer{
+		knoepfe: func(context.Context) (bool, error) {
+			h.reihe = append(h.reihe, "knoepfe")
+			return !h.ohneKnoepfe, h.knoepfeErr
+		},
 		aktionen: func(context.Context, time.Duration) (<-chan notify.Aktion, error) {
 			h.reihe = append(h.reihe, "abo")
 			return h.klicks, h.aboErr
@@ -295,6 +302,35 @@ func uebergabe(t *testing.T, u kopieUebergabe) io.Reader {
 	return bytes.NewReader(b)
 }
 
+// F-1672 (Kritik Abschluss S19 S-2): Zeigt der Dienst keine Knöpfe oder scheitert die Abfrage, fragt der Helfer nicht,
+// sondern meldet einen Fehler; der Aufrufer wertet das als „nicht gefragt“ und nennt den Pfad der Kopie.
+func TestKopieHelferOhneKnoepfe(t *testing.T) {
+	for _, f := range []struct {
+		name string
+		ohne bool
+		err  error
+	}{{"ohne actions", true, nil}, {"Abfrage scheitert", false, errors.New("kein Dienst")}} {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion), ohneKnoepfe: f.ohne, knoepfeErr: f.err}
+		var m meldungPuffer
+		code := h.helfer(time.Second).lauf(uebergabe(t, kopieUebergabe{Ablage: "/ablage",
+			Kopien: []capture.Kopie{{Pfad: "/bilder/Screenshot.png"}}}), &m)
+		if code == exitOK || !strings.HasPrefix(m.String(), kopieMeldungFehler) || m.zu != 1 {
+			t.Errorf("%s: Code %d, Meldung %q, geschlossen %d", f.name, code, m.String(), m.zu)
+		}
+		if len(h.fragen) != 0 || len(h.geloescht) != 0 || slices.Contains(h.reihe, "abo") {
+			t.Errorf("%s: trotzdem gefragt oder gelöscht: %v %v %v", f.name, h.reihe, h.fragen, h.geloescht)
+		}
+	}
+	// Mit Knöpfen fragt die Abfrage zuerst, dann Abonnement und Frage.
+	h := &helferAttrappe{klicks: make(chan notify.Aktion)}
+	var m meldungPuffer
+	h.helfer(10*time.Millisecond).lauf(uebergabe(t, kopieUebergabe{Ablage: "/ablage",
+		Kopien: []capture.Kopie{{Pfad: "/bilder/Screenshot.png"}}}), &m)
+	if len(h.reihe) < 3 || h.reihe[0] != "knoepfe" || h.reihe[1] != "abo" || h.reihe[2] != "frage" {
+		t.Errorf("Reihenfolge %v", h.reihe)
+	}
+}
+
 // Nachtrag 1 Punkt 3: Der Helfer abonniert vor der Benachrichtigung, meldet „ok“, löscht nur nach „Delete copy“ an
 // seiner eigenen Benachrichtigung, und endet bei „Keep“ und nach der Frist, ohne zu löschen.
 func TestKopieHelfer(t *testing.T) {
@@ -312,7 +348,7 @@ func TestKopieHelfer(t *testing.T) {
 		if strings.TrimSpace(m.String()) != kopieMeldungOK+" 42" || m.zu != 1 {
 			t.Errorf("Meldung %q, %d-mal geschlossen", m.String(), m.zu)
 		}
-		if strings.Join(h.reihe, ",") != "abo,frage" {
+		if strings.Join(h.reihe, ",") != "knoepfe,abo,frage" {
 			t.Errorf("Reihenfolge %v, erwartet erst das Abonnement", h.reihe)
 		}
 		if len(h.geloescht) != 2 || h.ablagen[0] != "/bilder/schnapp" {

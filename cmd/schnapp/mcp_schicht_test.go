@@ -101,14 +101,17 @@ func TestMcpPortalFehler(t *testing.T) {
 		enthält string
 	}{
 		{capture.ErrKeinAktiverBildschirm, "name a screen"},
-		{capture.ErrLageUnpassend, "set all"},
+		{capture.ErrLageUnpassend, "single screen"},
 		{capture.ErrUnbekannterBildschirm, "list_screens"},
 		{capture.ErrPortalBild, "no readable image"},
 		{capture.ErrPortalAbgelehnt, "declined"},
 		{capture.ErrAbgebrochen, "cancelled"},
 		{capture.ErrPortalFrist, "in time"},
+		// Quelle wlroots (Kritik Abschluss S19 D-4, F-1681): eigene Gründe statt „unexpected error“.
+		{capture.ErrWlrootsFormat, "pixel format"},
+		{capture.ErrWlrootsAufnahme, "compositor failed"},
 	} {
-		if g := agentGrund(fmt.Errorf("x: %w", f.err)); !strings.Contains(g, f.enthält) {
+		if g := agentGrund(fmt.Errorf("x: %w", f.err)); !strings.Contains(g, f.enthält) || strings.Contains(g, "portal") && f.err != capture.ErrPortalBild && f.err != capture.ErrPortalFrist {
 			t.Errorf("%v: %q", f.err, g)
 		}
 	}

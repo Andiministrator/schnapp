@@ -239,7 +239,9 @@ func liesKopieMeldung(r *os.File, frist time.Duration) (uint32, error) {
 
 // kopieHelfer ist der Helfer selbst: Benachrichtigung zeigen, auf den Klick warten, bei „Delete copy“ löschen.
 type kopieHelfer struct {
-	frage    func(ctx context.Context, titel, text string, aktionen ...string) (uint32, error)
+	frage func(ctx context.Context, titel, text string, aktionen ...string) (uint32, error)
+	// knoepfe meldet, ob der Dienst Knöpfe zeigt; ohne sie wäre die Frage keine (F-1672).
+	knoepfe  func(ctx context.Context) (bool, error)
 	aktionen func(ctx context.Context, aufbau time.Duration) (<-chan notify.Aktion, error)
 	zeige    func(ctx context.Context, titel, text string) (uint32, error) // Meldung, wenn das Löschen scheitert
 	// schliesse nimmt die eigene Benachrichtigung zurück, wenn der Helfer ohne Klick endet: Sonst stünden Knöpfe, auf
@@ -250,7 +252,7 @@ type kopieHelfer struct {
 }
 
 func echterKopieHelfer() kopieHelfer {
-	return kopieHelfer{frage: notify.Frage, aktionen: notify.Aktionen, zeige: notify.Zeige,
+	return kopieHelfer{frage: notify.Frage, knoepfe: notify.KannKnoepfe, aktionen: notify.Aktionen, zeige: notify.Zeige,
 		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist}
 }
 
@@ -289,6 +291,16 @@ func (h kopieHelfer) lauf(ein io.Reader, meldung io.WriteCloser) int {
 	ks := u.Kopien
 	ctx, ende := context.WithTimeout(context.Background(), h.frist)
 	defer ende()
+	// Ohne Knöpfe ist die Benachrichtigung keine Frage: Ein Klick schlösse sie nur, und die Kopie bliebe ohne Hinweis
+	// auf ihren Pfad. Dann als Fehler melden, der Aufrufer wertet das als „nicht gefragt“ und nennt den Pfad (F-1672).
+	if ok, err := h.knoepfe(ctx); err != nil || !ok {
+		grund := "Benachrichtigungsdienst ohne Knöpfe (Fähigkeit actions fehlt)"
+		if err != nil {
+			grund = err.Error()
+		}
+		melde(kopieMeldungFehler + grund)
+		return exitFehler
+	}
 	// Erst das Abonnement, dann die Benachrichtigung: Ein schneller Klick geht sonst verloren.
 	klicks, err := h.aktionen(ctx, kopieAufbau)
 	if err != nil {

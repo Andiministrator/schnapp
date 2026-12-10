@@ -109,7 +109,7 @@ func (e *editor) bildschirmFarbeAbholen() bool {
 				e.meldeNebenbei(i18n.T("Please wait a moment, then try again."), false)
 				return true
 			}
-			e.meldeNebenbei(i18n.T("KWin offers no screen color picker here; click in the image to pick a color."), false)
+			e.meldeNebenbei(i18n.T("This desktop offers no screen color picker; click in the image to pick a color."), false)
 		default:
 			diagnoseEditor("Farbe vom Bildschirm: %v", r.err)
 			e.meldeNebenbei(bildschirmFarbeFehlerText(r.err), true)

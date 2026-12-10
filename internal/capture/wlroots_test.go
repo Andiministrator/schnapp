@@ -628,9 +628,20 @@ func TestWlrootsAlleGebrocheneSkala(t *testing.T) {
 			t.Fatalf("A Spalte %d: %v (umgerechnet?)", x, c)
 		}
 	}
-	// B beginnt bei gerundet 202,5 → 203 und trägt ebenfalls unverändert R = x.
-	if c := b.Pixel.NRGBAAt(203+10, 3); c.R != 10 || c.B != 2 {
+	// B beginnt bei abgerundet 202,5 → 202, direkt hinter A, und trägt ebenfalls unverändert R = x. Gerundet (203) bliebe
+	// Spalte 202 durchsichtig (Kritik Abschluss S19 K-3, F-1675).
+	if c := b.Pixel.NRGBAAt(202+10, 3); c.R != 10 || c.B != 2 {
 		t.Errorf("B Spalte 10: %v", c)
+	}
+	if w := b.Pixel.Rect.Dx(); w != 404 {
+		t.Errorf("Breite %d, erwartet 404 (zwei Puffer zu 202)", w)
+	}
+	for x := range b.Pixel.Rect.Dx() {
+		for y := range b.Pixel.Rect.Dy() {
+			if c := b.Pixel.NRGBAAt(x, y); c.A != 255 {
+				t.Fatalf("durchsichtiges Pixel bei %d,%d: %v", x, y, c)
+			}
+		}
 	}
 }
 

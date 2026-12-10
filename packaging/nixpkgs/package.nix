@@ -108,7 +108,7 @@ buildGoModule (finalAttrs: {
   };
 
   meta = {
-    description = "Screenshot and annotation tool for KDE Plasma on Wayland";
+    description = "Screenshot and annotation tool for Wayland";
     homepage = "https://github.com/Andiministrator/schnapp";
     changelog = "https://github.com/Andiministrator/schnapp/releases/tag/v${finalAttrs.version}";
     # schnapp-ocr (installed alongside) embeds tesseract, leptonica and the emscripten runtime as prebuilt WebAssembly

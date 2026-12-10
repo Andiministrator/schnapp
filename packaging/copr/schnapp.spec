@@ -12,7 +12,7 @@
 Name:           schnapp
 Version:        0.12.0
 Release:        1%{?dist}
-Summary:        Screenshot and annotation tool for KDE Plasma (Wayland)
+Summary:        Screenshot and annotation tool for Wayland
 
 # Schnapp is GPL-3.0-or-later; the other identifiers come from the compiled-in Go modules and, for schnapp-ocr, from
 # Tesseract, Leptonica and the Emscripten runtime inside its WebAssembly module (tables in THIRD-PARTY-LICENSES/README.md
@@ -44,7 +44,8 @@ Suggests:       libcanberra-gtk3
 %description
 Capture an area, a window or a screen, annotate with arrows, boxes, step
 numbers and stamps, redact for good, and export as PNG, JPEG, SVG, PDF,
-GIF or WebP. Works on KDE Plasma with Wayland.
+GIF or WebP. Works on Wayland: KDE Plasma, GNOME, Sway and other
+wlroots-based compositors.
 
 %prep
 %autosetup -n %{name}-%{version}

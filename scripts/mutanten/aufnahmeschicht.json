@@ -10,8 +10,8 @@
     "name": "AS2 Unsicher nie gesetzt",
     "datei": "internal/capture/schicht.go",
     "paket": "./internal/capture",
-    "alt": "\t\t\tunsicher = true\n",
-    "neu": "\t\t\tunsicher = false\n"
+    "alt": "\t\tif !ja && c.Err() != nil { // Frist abgelaufen oder Erkennung abgebrochen: unbekannt, nicht nein\n\t\t\tunsicher = true\n",
+    "neu": "\t\tif !ja && c.Err() != nil { // Frist abgelaufen oder Erkennung abgebrochen: unbekannt, nicht nein\n\t\t\tunsicher = false\n"
   },
   {
     "name": "AS3 Portal mit kurzer Frist",
@@ -682,5 +682,47 @@
     "paket": "./internal/capture",
     "alt": "seit.Truncate(time.Second).Add(-time.Second)",
     "neu": "seit.Truncate(time.Second).Add(-2 * time.Second)"
+  },
+  {
+    "name": "S19-1 Kopie-Helfer fragt ohne Knöpfe (F-1672)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if ok, err := h.knoepfe(ctx); err != nil || !ok {",
+    "neu": "if ok, err := h.knoepfe(ctx); err != nil && !ok {"
+  },
+  {
+    "name": "S19-2 KannKnoepfe ohne actions",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "return slices.Contains(liste, \"actions\"), nil",
+    "neu": "return slices.Contains(liste, \"body\"), nil"
+  },
+  {
+    "name": "S19-3 Aufnahmefehler ohne Benachrichtigung (F-1673)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tan.melde(err.Error())\n",
+    "neu": ""
+  },
+  {
+    "name": "S19-4 Aufnahmefehler auch an Agenten gemeldet",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if an.melde != nil && !t.JSON && t.Ausgabe == \"\" {\n\t\tan.melde(err.Error())",
+    "neu": "if an.melde != nil {\n\t\tan.melde(err.Error())"
+  },
+  {
+    "name": "S19-5 unlesbare Registry nicht unsicher (F-1677)",
+    "datei": "internal/capture/schicht.go",
+    "paket": "./internal/capture",
+    "alt": "\t\t\tif gl == nil {\n\t\t\t\tunsicher = true\n\t\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "S19-6 agentGrund ohne wlroots-Aufnahme (F-1681)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase errors.Is(err, capture.ErrWlrootsAufnahme):\n",
+    "neu": "\tcase false:\n"
   }
 ]

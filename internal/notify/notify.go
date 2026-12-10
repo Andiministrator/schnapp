@@ -8,6 +8,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/errprefix"
@@ -20,6 +21,8 @@ const (
 	methode = dienst + ".Notify"
 	// schliessen nimmt einen Hinweis zurück (F-490: sonst steht er in der nächsten Aufnahme).
 	schliessen = dienst + ".CloseNotification"
+	// faehigkeiten fragt, was der Dienst kann (KannKnoepfe).
+	faehigkeiten = dienst + ".GetCapabilities"
 	// Anzeigedauer in Millisekunden; der Server darf sie verkürzen.
 	dauer int32 = 8000
 	// frist begrenzt den Aufruf: Ein hängender Benachrichtigungsdienst darf die Aufnahme nicht ewig halten.
@@ -89,6 +92,24 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 		return 0, ErrKeineKennung
 	}
 	return id, nil
+}
+
+// KannKnoepfe meldet, ob der Dienst Knöpfe an Hinweisen zeigt (Fähigkeit „actions“ in GetCapabilities). Ohne sie
+// erscheint eine Frage ohne Knöpfe, und ein Klick schließt sie nur (Kritik Abschluss S19 S-2, F-1672: mako, dunst).
+// Ein Fehler der Abfrage gilt als nein (Ausfall in Richtung Nichtstun).
+func KannKnoepfe(ctx context.Context) (ok bool, fehler error) {
+	defer errprefix.Defer("notify", &fehler)
+	ctx, ende := context.WithTimeout(ctx, frist)
+	defer ende()
+	body, err := ruf(ctx, faehigkeiten, nil)
+	if err != nil {
+		return false, err
+	}
+	if len(body) != 1 {
+		return false, errors.New("Antwort ohne Liste der Fähigkeiten")
+	}
+	liste, _ := body[0].([]string)
+	return slices.Contains(liste, "actions"), nil
 }
 
 // Schliesse nimmt den Hinweis mit der Kennung id zurück (CloseNotification). Der MCP-Server ruft es vor der nächsten

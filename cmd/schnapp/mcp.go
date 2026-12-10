@@ -1060,11 +1060,16 @@ func agentGrund(err error) string {
 		return "the home directory is unknown."
 	case errors.Is(err, errLetzterVeraltet):
 		return "the monitor of the last area has changed; the user has to select the area again."
-	// Quelle portal (ADR-0079; Kritik 10.12. Befund 3)
+	// Quellen portal und wlroots (ADR-0079, ADR-0080; Kritik 10.12. Befund 3, Kritik Abschluss S19 D-4): beide melden
+	// diese Fehler, die Texte nennen deshalb keine der beiden.
 	case errors.Is(err, capture.ErrKeinAktiverBildschirm):
-		return "the desktop portal cannot tell which screen is active; name a screen from list_screens or set all."
+		return "the desktop cannot tell which screen is active; name a screen from list_screens or set all."
 	case errors.Is(err, capture.ErrLageUnpassend):
-		return "the monitor layout does not match the screenshot of the desktop portal; set all instead."
+		return "the monitor layout the desktop reports does not fit the capture; try all screens or a single screen from list_screens."
+	case errors.Is(err, capture.ErrWlrootsFormat):
+		return "the compositor offers no supported pixel format; nothing was captured."
+	case errors.Is(err, capture.ErrWlrootsAufnahme):
+		return "the compositor failed to capture the screen; nothing was captured."
 	case errors.Is(err, capture.ErrUnbekannterBildschirm):
 		return "the desktop does not report this screen; use a name from list_screens."
 	case errors.Is(err, capture.ErrPortalBild):

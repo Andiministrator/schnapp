@@ -228,6 +228,11 @@ func TestErkenneUnsicher(t *testing.T) {
 	if !e.Unsicher || !errors.Is(err, ErrSchichtFehlt) {
 		t.Errorf("erzwungen nach Fristablauf: %+v, %v", e, err)
 	}
+	// F-1677: Unlesbare Registry ist unbekannt, nicht „kein wlroots“; das Portal wird gewählt, aber unsicher.
+	e, err = erkenne(context.Background(), SchichtAuto, &prueferAttrappe{unlesbar: true, p: true})
+	if e.Schicht != SchichtPortal || !e.Unsicher || err != nil {
+		t.Errorf("unlesbare Registry: %+v, %v", e, err)
+	}
 	// Abbruch von außen (Editor geschlossen) zählt wie ein Fristablauf.
 	ctx, abbruch := context.WithCancel(context.Background())
 	abbruch()

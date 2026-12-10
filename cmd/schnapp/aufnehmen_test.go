@@ -9,6 +9,7 @@ import (
 	"image"
 	"image/color"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -350,6 +351,32 @@ func TestAblegenUndQuelleScheitern(t *testing.T) {
 	l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return nil, errors.New("kein Session-Bus") }
 	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBereich}); code != exitFehler || !strings.Contains(fehler, "kein Session-Bus") {
 		t.Errorf("Quelle: Code %d, fehler %q", code, fehler)
+	}
+}
+
+// F-1673 (Kritik Abschluss S19 K-1): Ein Aufnahmefehler geht wie die Meldung der Erkennung auch als Benachrichtigung
+// hinaus (melde zeigt sie nur ohne Terminal); Agenten-Aufrufe (--json, --output) und ein Abbruch bekommen keine.
+func TestAufnahmefehlerAlsBenachrichtigung(t *testing.T) {
+	i18n.Setze(nil)
+	for _, f := range []struct {
+		name  string
+		t     Auftrag
+		err   error
+		melde bool
+	}{
+		{"Tastenkürzel", Auftrag{Modus: ModusBereich}, errors.New("Portal abgelehnt"), true},
+		{"--json", Auftrag{Modus: ModusBereich, JSON: true}, errors.New("Portal abgelehnt"), false},
+		{"--output", Auftrag{Modus: ModusBereich, Ausgabe: "/x.png"}, errors.New("Portal abgelehnt"), false},
+		{"Abbruch", Auftrag{Modus: ModusBereich}, capture.ErrAbgebrochen, false},
+	} {
+		l := neuerLauf(t)
+		var gemeldet []string
+		l.an.melde = func(text string) { gemeldet = append(gemeldet, text) }
+		l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return nil, f.err }
+		l.fuehre(f.t)
+		if hat := slices.ContainsFunc(gemeldet, func(s string) bool { return strings.Contains(s, "Portal abgelehnt") }); hat != f.melde {
+			t.Errorf("%s: gemeldet %q", f.name, gemeldet)
+		}
 	}
 }
 

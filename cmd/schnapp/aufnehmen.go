@@ -316,7 +316,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	q, err := an.quelle(erkannt)
 	if err != nil {
-		return meldeFehler(fehler, err), nil
+		return an.meldeFehler(t, fehler, err), nil
 	}
 	// Nach jeder Aufnahme über das Portal, auch nach Abbruch oder Fehler, vor dem Editor: die Kopie im Bilderordner
 	// (ADR-0079 Nachtrag 1). Läuft nach q.Close; die Liste hängt nicht an der Verbindung.
@@ -342,7 +342,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	case t.Modus == ModusFenster:
 		b, err := q.Fenster(ctx, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
 
@@ -363,14 +363,14 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 				fmt.Fprintln(fehler, i18n.T("No area to repeat yet. Select one with --region first."))
 				return exitFehler, nil
 			}
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		if warteAufZiel(sichtbar.Ziel{Monitor: l.Monitor, Bereich: l.Bereich}) {
 			return exitAbgebrochen, nil
 		}
 		b, err := q.Bildschirm(ctx, l.Monitor, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		if b.Pixel.Bounds().Size() != l.Groesse || !l.SkalaPasst(b.Skala) {
 			fmt.Fprintln(fehler, i18n.T("The monitor of the last area has changed. Select a new area with --region."))
@@ -384,7 +384,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		}
 		b, err := q.Bildschirm(ctx, t.Ziel.Name, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		an.merke(t.Ziel.Name, b.Pixel, b.Skala, b.Pixel.Bounds(), fehler)
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
@@ -392,7 +392,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	case t.Modus == ModusBildschirm && t.Ziel.Wahl == settings.WahlZeiger:
 		b, err := q.AktiverBildschirm(ctx, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
 
@@ -400,7 +400,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		// Alle Monitore zusammengesetzt (CaptureWorkspace). Ohne Monitorname gibt es keinen „letzten Bereich“ zu merken.
 		b, err := q.Alle(ctx, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
 	}
@@ -410,7 +410,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	if aw, ok := q.(capture.Auswaehler); ok && ohneEbenen && t.Modus != ModusScroll {
 		b, err := aw.Auswahl(ctx, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
 	}
@@ -456,7 +456,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	for _, m := range monitore {
 		b, err := q.Bildschirm(ctx, m.Name, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		bilder = append(bilder, ui.MonitorBild{Name: m.Name, Bild: b.Pixel})
 		pixel = append(pixel, b.Pixel)
@@ -486,7 +486,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		return exitAbgebrochen, nil
 	}
 	if err != nil {
-		return meldeFehler(fehler, err), nil
+		return an.meldeFehler(t, fehler, err), nil
 	}
 	if !auswahlGueltig(e, pixel) {
 		fmt.Fprintln(fehler, i18n.T("The selection is outside the captured image."))
@@ -506,7 +506,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		}
 		b, err := q.Bildschirm(ctx, name, opt)
 		if err != nil {
-			return meldeFehler(fehler, err), nil
+			return an.meldeFehler(t, fehler, err), nil
 		}
 		if b.Pixel.Bounds().Size() != groesse || !(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala) {
 			fmt.Fprintln(fehler, i18n.T("The monitor changed during the countdown. Nothing was captured."))
@@ -539,7 +539,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 	}
 	d, err := document.Neu(b.SubImage(bereich))
 	if err != nil {
-		return meldeFehler(fehler, err), nil
+		return an.meldeFehler(t, fehler, err), nil
 	}
 	// Form der Stauch-Kante aus [capture] seam (ADR-0023 Nachtrag 6): Sie steht mit in der abgelegten Datei. Ein frisches
 	// Dokument hat keinen Verlauf; ein Fehler hieße eine ungültige Form, dann bleibt die Voreinstellung.
@@ -656,11 +656,17 @@ func diagnoseUrsache(fehler io.Writer, err error) {
 }
 
 // meldeFehler schreibt einen Aufnahmefehler und liefert den Exit-Code. Ein Abbruch durch den Nutzer ist kein Fehler.
-func meldeFehler(fehler io.Writer, err error) int {
+// Wie meldeSchicht zusätzlich als Benachrichtigung, wenn niemand stderr liest (Tastenkürzel, Desktop-Aktion): Die
+// Fehler der Schichten nennen die Abhilfe, etwa die Freigabe im Portal (Kritik Abschluss S19 K-1, F-1673).
+// Agenten-Aufrufe (--json, --output) lesen ihr Ergebnis selbst.
+func (an anschluesse) meldeFehler(t Auftrag, fehler io.Writer, err error) int {
 	if errors.Is(err, capture.ErrAbgebrochen) {
 		return exitAbgebrochen
 	}
 	fmt.Fprintln(fehler, err)
+	if an.melde != nil && !t.JSON && t.Ausgabe == "" {
+		an.melde(err.Error())
+	}
 	return exitFehler
 }
 

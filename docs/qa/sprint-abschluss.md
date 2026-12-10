@@ -54,8 +54,10 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
     K-4). Er muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode
     enthalten. Abfrage:
     `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push")][0] | .head_sha+" "+.conclusion'`,
-    dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet Andi ihn
-    auf der Seite des Workflows von Hand (`workflow_dispatch`).
+    dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet ihn ein Push
+    mit einer nötigen Änderung an `scripts/mutanten/*.go` oder `mutanten.yml`, sonst der nächste Plan-Lauf. Ein Start von
+    Hand (`workflow_dispatch`) zählt nicht: Die API zeigt seine Eingaben nicht, ob er mit `seit` eingeschränkt war, ist
+    nicht nachprüfbar (Kritik Abschluss S19 B-1, F-1671).
   - Bei Rot die Annotationen der Jobs lesen (`…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`):
     Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
     äquivalent. Lokal nur die Nacharbeit prüfen (`-nur`, `-gruppe`).
@@ -76,7 +78,9 @@ behoben · alle `[B]` behoben · Sprint-Definition erfüllt. Maßgeblich: `~/.cl
 Vor dem Tag-Vorschlag: `README.md`, `README.de.md` und `docs/architektur.md` (Zeile „Produktcode (Stand …)“, bis 06.12.2026 in `CLAUDE.md`) nennen die neue Version, und genau dieser Commit wird
 getaggt (v0.2.0 und v0.3.0 tragen im getaggten Baum noch die README der Vorversion). Prüfung:
 `git show vX.Y.Z:README.md | grep -c 'Version X.Y.Z'` → 1.
-Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-0070 Punkt 4); Prüfung
+Im selben Commit bekommt `data/io.github.andiministrator.Schnapp.metainfo.xml` oben einen Eintrag
+`<release version="X.Y.Z" date="JJJJ-MM-TT">` mit kurzer Beschreibung (Flathub, Karte #514; `TestPaketstand` prüft
+Version gegen `basis`, F-1679). Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-0070 Punkt 4); Prüfung
 `git show vX.Y.Z:flake.nix | grep -c -E '^\s*(basis = "X.Y.Z"|freigabe = true);'` → 2 (ohne Anker zählt die Kommentarzeile darüber mit: 3, so bei v0.10.0 und v0.11.0). Im ersten Commit nach dem Tag
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.
 Nach dem Tag `packaging/aur/PKGBUILD` auf den neuen Tag heben (`pkgver`, `pkgrel=1`, `sha256sums` des Tarballs
@@ -104,7 +108,7 @@ Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Nach 
 `curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0].tag_name'` den neuen
 Tag, sobald die Release veröffentlicht ist (ohne Anmeldung listet die API keine Entwürfe); `…/releases/latest` liefert
 404, solange jede Release Pre-release ist (bis v1.0, ADR-0075). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
-SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und fünf Anhängen (deb, rpm, Arch, AppImage, `SHA256SUMS`) liegt
+SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und sechs Anhängen (deb, rpm, Arch, AppImage, Vendor-Archiv `schnapp-X.Y.Z-vendor.tar.gz`, `SHA256SUMS`) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.
 

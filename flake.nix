@@ -15,7 +15,7 @@
 # und das Symbol. tesseract mit Deutsch und Englisch ist per -ldflags eingebaut, nicht per Wrapper: KWin bis 6.7
 # vergleicht den Pfad des laufenden Programms mit Exec= der Desktop-Datei, ein Wrapper bräche die Aufnahme.
 {
-  description = "Schnapp — screenshot and annotation tool for KDE Plasma (Wayland)";
+  description = "Schnapp — screenshot and annotation tool for Wayland";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
 
@@ -119,7 +119,7 @@
         passthru = { inherit schnapp-ocr tesseract; };
 
         meta = {
-          description = "Screenshot and annotation tool for KDE Plasma (Wayland)";
+          description = "Screenshot and annotation tool for Wayland";
           homepage = "https://github.com/Andiministrator/schnapp";
           license = lib.licenses.gpl3Plus;
           platforms = [ "x86_64-linux" ];

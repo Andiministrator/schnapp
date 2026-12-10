@@ -9,7 +9,7 @@
 
 *[English](README.md) · Deutsch*
 
-**Screenshot- und Beschriftungswerkzeug für Linux unter Wayland — KDE Plasma zuerst.** **Druck** drücken, über einen
+**Screenshot- und Beschriftungswerkzeug für Linux unter Wayland.** **Druck** drücken, über einen
 Bereich ziehen, und das Bildschirmfoto liegt in der Bibliothek und ist im Editor offen: Pfeile, Kästen, Text,
 Schritt-Nummern und Stempel setzen, Geheimes endgültig schwärzen, die Mitte einer langen Seite herausnehmen und das
 Ergebnis kopieren, exportieren, drucken oder dorthin ziehen, wo es hin soll. Nebenbei ist Schnapp ein einfaches
@@ -70,9 +70,12 @@ zeigt sie also an. Das Format ist in [`docs/format.md`](docs/format.md) (englisc
 
 ## Voraussetzungen
 
-- Linux mit **KDE Plasma 6** unter Wayland (KWin nimmt den Bildschirm auf). Andere Desktops sind geplant; dort sagt
-  Schnapp, welchen Aufnahmeweg es gefunden hat und dass es ihn noch nicht kann (`[capture] backend` in
-  [`docs/settings.md`](docs/settings.md), englisch).
+- Linux unter Wayland. Unter **KDE Plasma 6** nimmt KWin den Bildschirm auf. Auf wlroots-Compositoren (Sway,
+  Hyprland, labwc, niri, Wayfire, COSMIC) nimmt Schnapp über deren Wayland-Protokolle auf, sonst über das
+  Desktop-Portal, etwa unter GNOME. Den Weg wählt Schnapp selbst; `[capture] backend` in
+  [`docs/settings.md`](docs/settings.md) (englisch) legt ihn fest. Ausprobiert unter KDE Plasma und, verschachtelt,
+  unter Sway, labwc, niri, Wayfire und COSMIC. GNOME und Hyprland sind in einer echten Sitzung noch nicht
+  ausprobiert.
 - Zum Bauen: Go 1.27 oder neuer, ein C-Compiler und die Entwicklungsdateien von `libwayland`, `libegl` und
   `libxkbcommon` (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Wahlweise `tesseract` mit den nötigen Sprachdaten für *Text aus dem Bild kopieren*; ohne nimmt Schnapp sein eigenes,
@@ -101,7 +104,9 @@ erreichbaren Tag lautet sie `0.0.0-dev+<Hash>`, mit geänderten Dateien `0.0.0-d
 `~/.local/bin` muss im `PATH` stehen. Die Desktop-Datei legt das Kürzel **Druck** für „Bereich aufnehmen“ fest und
 nennt PNG und JPEG, so bieten Dateimanager Schnapp unter „Öffnen mit“ an; sie trägt den absoluten Pfad des Programms
 (KDE Plasma 6.7 und älter binden die Aufnahme-Berechtigung daran). Spectacle nutzt ebenfalls **Druck**: Sind
-beide installiert, Spectacles Kürzel in den Systemeinstellungen (Kurzbefehle) abschalten. Scheitert der Bau von
+beide installiert, Spectacles Kürzel in den Systemeinstellungen (Kurzbefehle) abschalten. Andere Desktops
+übergehen das Kürzel der Desktop-Datei: Dort in den Tastatureinstellungen eine Taste auf `schnapp` legen, unter Sway
+etwa `bindsym Print exec schnapp`. Scheitert der Bau von
 `schnapp-ocr` (etwa ohne Netz für seine Go-Module), wird Schnapp trotzdem installiert und das Skript warnt.
 Danach frischen die Desktop-Werkzeuge ihre Zwischenspeicher auf (Menüdatenbank; den Symbol-Zwischenspeicher nur, wenn es einen gibt).
 `./install.sh --uninstall` entfernt genau diese vier Dateien, `./install.sh --help` nennt die Optionen.
@@ -232,10 +237,7 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt); Flatpak und nixpkgs nach der Unterstützung
-  weiterer Desktops.
-- Andere Desktops als KDE Plasma: GNOME über das Desktop-Portal, wlroots-Compositoren (Sway, Hyprland, labwc),
-  COSMIC.
+- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt), auf Flathub und in nixpkgs.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.
 
 ## Aus dem Quelltext bauen

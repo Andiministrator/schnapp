@@ -9,7 +9,7 @@
 
 *English · [Deutsch](README.de.md)*
 
-**Screenshot and annotation tool for Linux on Wayland — KDE Plasma first.** Press **Print**, drag over an area, and
+**Screenshot and annotation tool for Linux on Wayland.** Press **Print**, drag over an area, and
 the screenshot is in your library and open in the editor: add arrows, boxes, text, step numbers and stamps, redact
 what is secret for good, cut the middle out of a long page, and copy, export, print or drag the result wherever it
 needs to go. Schnapp is also a simple image editor.
@@ -64,8 +64,11 @@ the format is specified in [`docs/format.md`](docs/format.md).
 
 ## Requirements
 
-- Linux with **KDE Plasma 6** on Wayland (KWin captures the screen). Other desktops are planned; there Schnapp says
-  which way of capturing it found and that it does not support it yet (`[capture] backend` in [`docs/settings.md`](docs/settings.md)).
+- Linux on Wayland. On **KDE Plasma 6** KWin captures the screen. On wlroots-based compositors (Sway, Hyprland,
+  labwc, niri, Wayfire, COSMIC) Schnapp uses their Wayland protocols, elsewhere the desktop portal, for example on
+  GNOME. Schnapp picks the way itself; `[capture] backend` in [`docs/settings.md`](docs/settings.md) sets it. Tried
+  on KDE Plasma and, nested, on Sway, labwc, niri, Wayfire and COSMIC. GNOME and Hyprland have not been tried in a
+  real session yet.
 - To build: Go 1.27 or newer, a C compiler and the development files of `libwayland`, `libegl` and `libxkbcommon`
   (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Optional: `tesseract` with the language data you need for *Copy text from image*; without it Schnapp uses its own
@@ -94,7 +97,9 @@ reachable tag it reads `0.0.0-dev+<hash>`, with changed files `0.0.0-dev+<hash>.
 Make sure `~/.local/bin` is in your `PATH`. The desktop file sets the shortcut **Print** for "Capture Area" and lists
 PNG and JPEG, so file managers offer Schnapp under "Open with"; it carries the absolute path of the program (KDE
 Plasma 6.7 and older bind the screenshot permission to it). Spectacle uses **Print** as well: if both are
-installed, turn off Spectacle's shortcut in the system settings (Shortcuts). If building `schnapp-ocr` fails (for
+installed, turn off Spectacle's shortcut in the system settings (Shortcuts). Other desktops ignore the shortcut in
+the desktop file: bind a key to `schnapp` in their keyboard settings, on Sway for example `bindsym Print exec schnapp`.
+If building `schnapp-ocr` fails (for
 example without network access for its Go modules), Schnapp is installed anyway and the script warns.
 Desktop tools may update their caches as well (menu database; the icon cache only if one exists).
 `./install.sh --uninstall` removes exactly these four files, `./install.sh --help` lists the options.
@@ -221,10 +226,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again); Flatpak and nixpkgs after support for
-  other desktops.
-- Desktops other than KDE Plasma: GNOME through the desktop portal, wlroots-based compositors (Sway, Hyprland,
-  labwc), COSMIC.
+- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again), on Flathub and in nixpkgs.
 - A stamp collection with search and your own stamps.
 
 ## Building from source
