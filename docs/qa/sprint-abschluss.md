@@ -46,24 +46,26 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
   Release: für den Tag-Kandidaten); dazu die
   Fassung von govulncheck selbst prüfen (`curl -s -A ci-check https://proxy.golang.org/golang.org/x/vuln/@latest | jq -r .Version`)
   und neuere Fassungen der direkt eingebundenen Module ansehen (`go list -m -u golang.org/x/image golang.org/x/sys
-  github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Tag gehoben (Beispiel F-744).
+  github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Abschluss gehoben, mit Release vor dem Tag (Beispiel F-744).
 - Mutationsprobe (F-1634, ADR-0076 Nachtrag 3):
   - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
-  - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Der jüngste Lauf muss
-    ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode enthalten. Abfrage:
-    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?per_page=1" | jq -r '.workflow_runs[0] | .head_sha+" "+.conclusion'`,
+  - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Es zählt nur der
+    jüngste **abgeschlossene volle** Lauf (Plan oder Push, nicht ein Start von Hand mit `seit`, Sitzungskritik 10.12.
+    K-4). Er muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode
+    enthalten. Abfrage:
+    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push")][0] | .head_sha+" "+.conclusion'`,
     dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet Andi ihn
     auf der Seite des Workflows von Hand (`workflow_dispatch`).
   - Bei Rot die Annotationen der Jobs lesen (`…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`):
     Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
     äquivalent. Lokal nur die Nacharbeit prüfen (`-nur`, `-gruppe`).
-  - Ergebnis eine Zeile im Recap: Lauf-Id, SHA, Summe über die 20 Teile.
+  - Ergebnis eine Zeile im Recap: Lauf-Id, SHA, Summe über die 20 Teile (Step-Summary je Teil).
   - Schwere Läufe nicht parallel zu anderen Prüfungen starten.
 - Übersprungene Tests (F-714): Der CI-Schritt „go test (Sprünge sichtbar)“ listet jeden Sprung; die Liste
   `scripts/testsprung/erlaubt.txt` enthält nur Messungen und Tests, die ein anderer Job fährt. Ein Eintrag dort braucht
   einen Grund.
-- CI-Pins prüfen (F-316): für jede gepinnte Aktion in `.github/workflows/test.yml` die neueste Version über die öffentliche API ansehen (`curl -s -A ci-pin-check https://api.github.com/repos/<besitzer>/<aktion>/releases/latest | jq -r .tag_name`, SHA des Tags über `…/git/ref/tags/<tag>`). Ist sie neuer, Pin und Versionskommentar heben, CI-Lauf abwarten, Annotationen ansehen. Ergebnis eine Zeile im Recap.
-- CI-Lauf des letzten Commits von `main` (mit Release: des Tag-Kandidaten) abfragen (F-1489): `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/runs?head_sha=<SHA>" | jq -r '.workflow_runs[0].conclusion'` muss `success` sein; bei Rot die Annotationen des scheiternden Jobs lesen (Jobs über `…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`; das Protokoll gibt die API nur angemeldet heraus). Vor dem Push CI-nah prüfen: `LIBGL_ALWAYS_SOFTWARE=1 taskset -c 0-3 go test ./internal/...` und rsvg-Vergleiche mit `FONTCONFIG_FILE` auf eine `fonts.conf` mit DejaVu Sans vorn. Ein Test, der sich je nach Lage überspringt, ist dort ein Fehlschlag.
+- CI-Pins prüfen (F-316): für jede gepinnte Aktion in allen Dateien unter `.github/workflows/` (test, release, mutanten) die neueste Version über die öffentliche API ansehen (`curl -s -A ci-pin-check https://api.github.com/repos/<besitzer>/<aktion>/releases/latest | jq -r .tag_name`, SHA des Tags über `…/git/ref/tags/<tag>`). Ist sie neuer, Pin und Versionskommentar heben, CI-Lauf abwarten, Annotationen ansehen. Ergebnis eine Zeile im Recap.
+- CI-Lauf des letzten Commits von `main` (mit Release: des Tag-Kandidaten) abfragen (F-1489): `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/test.yml/runs?head_sha=<SHA>" | jq -r '.workflow_runs[0].conclusion'` muss `success` sein; bei Rot die Annotationen des scheiternden Jobs lesen (Jobs über `…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`; das Protokoll gibt die API nur angemeldet heraus). Vor dem Push CI-nah prüfen: `LIBGL_ALWAYS_SOFTWARE=1 taskset -c 0-3 go test ./internal/...` und rsvg-Vergleiche mit `FONTCONFIG_FILE` auf eine `fonts.conf` mit DejaVu Sans vorn. Ein Test, der sich je nach Lage überspringt, ist dort ein Fehlschlag.
 
 ## Kriterien für offene Findings (jeder Abschluss)
 Alle P0 behoben · alle `[S]` behoben (jede Priorität; Ausnahmepfad unten) · alle `[K]` P0/P1

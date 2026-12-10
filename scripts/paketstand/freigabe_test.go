@@ -167,6 +167,11 @@ func TestFreigabePruefen(t *testing.T) {
 		{"doppelte Zuweisung", strings.Replace(gut, "      freigabe = true;\n", "      freigabe = true;\n      freigabe = true;\n", 1), false},
 		{"Punkt als Joker", strings.Replace(gut, "      basis = \"0.9.0\";\n", "      basis = \"0x9y0\";\n", 1), false},
 		{"andere basis", strings.Replace(gut, "      basis = \"0.9.0\";\n", "      basis = \"0.8.0\";\n", 1), false},
+		// Sitzungskritik 10.12. K-9
+		{"doppelte basis", strings.Replace(gut, "      basis = \"0.9.0\";\n", "      basis = \"0.9.0\";\n      basis = \"0.9.0\";\n", 1), false},
+		{"freigabe fehlt", strings.Replace(gut, "      freigabe = true;\n", "", 1), false},
+		{"Tabs", strings.ReplaceAll(gut, "      ", "\t\t"), true},
+		{"Zuweisung über zwei Zeilen", strings.Replace(gut, "      freigabe = true;\n", "      freigabe =\n        true;\n", 1), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			if c.name != "normal" && c.flake == gut {

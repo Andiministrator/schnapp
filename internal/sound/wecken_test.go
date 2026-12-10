@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -304,6 +305,70 @@ func TestWeckeRueckfallInnerhalbDerFrist(t *testing.T) {
 	warteAuf(t, fertig, "Ende an der Frist")
 	if d := time.Since(start); d > time.Second {
 		t.Errorf("Ende nach %v, die Frist war 150 ms", d)
+	}
+	if len(*gestartet) != 2 {
+		t.Errorf("gestartet %v", *gestartet)
+	}
+}
+
+// zeitLeitung nimmt Stille bis zum Zeitpunkt bis an und scheitert danach (das Programm hört auf zu lesen) oder nach
+// dem Schließen.
+type zeitLeitung struct {
+	bis time.Time
+	zu  atomic.Bool
+}
+
+func (z *zeitLeitung) Write(b []byte) (int, error) {
+	if z.zu.Load() || time.Now().After(z.bis) {
+		return 0, io.ErrClosedPipe
+	}
+	time.Sleep(time.Millisecond)
+	return len(b), nil
+}
+
+func (z *zeitLeitung) Close() error { z.zu.Store(true); return nil }
+
+// Sitzungskritik 10.12. K-2: Hört pw-play auf zu lesen und kommt Stopp, bevor sein Ende abgeholt ist, startet kein
+// Rückfall mehr.
+func TestWeckeKeinRueckfallNachStopp(t *testing.T) {
+	gestartet, _, fertig := mitWeckNaehten(t, []string{"pw-play", "paplay"}, nil)
+	freigabe := make(chan struct{})
+	amWarten := make(chan struct{})
+	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, func(), error) {
+		*gestartet = append(*gestartet, append([]string{p}, a...))
+		if p == "/bin/pw-play" {
+			return &zeitLeitung{}, func() error { close(amWarten); <-freigabe; return nil }, func() {}, nil
+		}
+		return &zeitLeitung{bis: time.Now().Add(time.Hour)}, func() error { return nil }, func() {}, nil
+	}
+	stopp, _ := Wecke()
+	warteAuf(t, amWarten, "Ende von pw-play")
+	stopp()
+	close(freigabe)
+	warteAuf(t, fertig, "Ende nach Stopp")
+	if len(*gestartet) != 1 {
+		t.Errorf("nach Stopp gestartet %v", *gestartet)
+	}
+}
+
+// Sitzungskritik 10.12. K-2: Die Frist gilt für alle Programme zusammen. pw-play liest 250 ms und hört dann auf, die
+// Frist ist 400 ms: paplay darf nur den Rest bekommen (Ende um 400 ms), nicht eine neue volle Frist (um 650 ms).
+func TestWeckeGemeinsameFrist(t *testing.T) {
+	gestartet, _, fertig := mitWeckNaehten(t, []string{"pw-play", "paplay"}, nil)
+	weckFrist = 400 * time.Millisecond
+	start := time.Now()
+	starteMitEingabe = func(p string, a ...string) (io.WriteCloser, func() error, func(), error) {
+		*gestartet = append(*gestartet, append([]string{p}, a...))
+		bis := time.Now().Add(time.Hour)
+		if p == "/bin/pw-play" {
+			bis = start.Add(250 * time.Millisecond)
+		}
+		return &zeitLeitung{bis: bis}, func() error { return nil }, func() {}, nil
+	}
+	Wecke()
+	warteAuf(t, fertig, "Ende an der Frist")
+	if d := time.Since(start); d > 560*time.Millisecond {
+		t.Errorf("Ende nach %v, die gemeinsame Frist war 400 ms", d)
 	}
 	if len(*gestartet) != 2 {
 		t.Errorf("gestartet %v", *gestartet)

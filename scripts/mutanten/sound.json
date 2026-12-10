@@ -224,5 +224,19 @@
     "paket": "./internal/sound",
     "alt": "\tcase <-geschrieben:\n\t\tselbst = true\n",
     "neu": "\tcase <-geschrieben:\n"
+  },
+  {
+    "name": "KL34 Rückfall auch nach Stopp (Sitzungskritik 10.12. K-2)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "time.Since(start) >= weckAnlauf || gestoppt(fertig) {",
+    "neu": "time.Since(start) >= weckAnlauf {"
+  },
+  {
+    "name": "KL35 Frist je Programm neu (Sitzungskritik 10.12. K-2)",
+    "datei": "internal/sound/wecken.go",
+    "paket": "./internal/sound",
+    "alt": "wecklauf(ein, warte, beende, fertig, time.Until(ende))",
+    "neu": "wecklauf(ein, warte, beende, fertig, weckFrist+0*time.Until(ende))"
   }
 ]

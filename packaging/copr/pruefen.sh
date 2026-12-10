@@ -11,7 +11,8 @@
 #
 # Ergebnisse je Lauf unter tmp/copr/lauf.XXXXXX/ im Repo (SRPM, RPMs je Ziel, Protokolle). Die Container schreiben als
 # root und geben am Ende, auch nach einem Fehlschlag, alles an den aufrufenden Benutzer zurück (F-1663). Mounts mit
-# „z“ für Wirte mit SELinux (F-1590).
+# „z“ für Wirte mit SELinux (F-1590). Grenze (F-1670): Unter rootlosem Docker oder Podman ist root im Container der
+# Aufrufer selbst; dort machte das chown die Dateien zu einer Sub-UID. Geprobt ist nur root-Docker.
 set -euo pipefail
 
 hier="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"

@@ -139,12 +139,13 @@ jobs:
           path: ${{ runner.temp }}/release
       # Nur nach grünem Testlauf desselben Commits (F-1607): Der Workflow test läuft beim Push nach main und beim Push
       # des Tags. Ein grüner Lauf genügt. Ist keiner fertig, wird bis zu 45 min gewartet; ist jeder fertige Lauf rot
-      # und keiner mehr unterwegs, endet der Job ohne Entwurf. Ein erneuter Versuch (Re-run) zählt wie ein neuer Lauf.
+      # und keiner mehr unterwegs, endet der Job ohne Entwurf. Ein erneuter Versuch (Re-run) setzt denselben Lauf zurück auf „läuft“.
       - name: Testlauf desselben Commits abwarten
         run: |
           for i in $(seq 1 45); do
+            # Ein einzelner Fehler der API (5xx, Ratenlimit) beendet das Warten nicht (Sitzungskritik 10.12. K-8).
             st="$(gh api "repos/$GH_REPO/actions/workflows/test.yml/runs?head_sha=$GITHUB_SHA&per_page=20" \
-              --jq '[.workflow_runs[] | .conclusion // "laeuft"] | join(" ")')"
+              --jq '[.workflow_runs[] | .conclusion // "laeuft"] | join(" ")')" || { sleep 60; continue; }
             case " $st " in
               *" success "*) echo "Workflow test grün für $GITHUB_SHA"; exit 0 ;;
               *" laeuft "* | "  ") ;;

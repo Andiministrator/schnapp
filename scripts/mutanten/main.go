@@ -438,6 +438,10 @@ func lauf(args []string, aus io.Writer) int {
 		fmt.Fprintln(aus, "Fehler:", err)
 		return 2
 	}
+	if len(ms) == 0 { // ein Tippfehler in -gruppe/-nur ist auch mit -teil kein Erfolg (Sitzungskritik 10.12. K-1)
+		fmt.Fprintln(aus, "Fehler: kein Mutant gewählt")
+		return 2
+	}
 	if n > 0 {
 		ms = teil(ms, k, n)
 		fmt.Fprintf(aus, "Teil %d/%d: %d Mutanten\n", k, n, len(ms))

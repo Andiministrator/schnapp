@@ -30,7 +30,9 @@ ist="$("$wurzel/packaging/version.sh")" || fehler "packaging/version.sh scheiter
 # wert NAME gibt den Wert der einzigen Zuweisung „NAME = WERT;“ in flake.nix aus; Exit 1 bei keiner oder mehreren.
 # Kommentare (# bis Zeilenende, /* … */ auch über Zeilen) zählen nicht, CRLF ist erlaubt (F-1607, Sitzungs-QA 07.12.
 # Q-12; vorher bestand ein Blockkommentar oder eine zweite Zuweisung). Verglichen wird der Wert als feste Zeichenkette:
-# Punkte der Version sind keine Joker (Verify S16 V-2).
+# Punkte der Version sind keine Joker (Verify S16 V-2). Grenze: awk kennt keine Nix-Strings; ein # oder /* in einem
+# String gilt als Kommentar, eine Zuweisung über zwei Zeilen zählt nicht. Beides scheitert geschlossen (keine oder
+# mehrere Zuweisungen), solange flake.nix die beiden Zeilen schlicht hält.
 wert() {
 	awk -v n="$1" '
 		{ sub(/\r$/, ""); z = $0; aus = "" }

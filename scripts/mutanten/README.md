@@ -12,7 +12,7 @@ go run . -wurzel ../..                   # alle Gruppen
 go run . -wurzel ../.. -gruppe capture   # eine Gruppe (Dateiname ohne .json)
 go run . -wurzel ../.. -nur "C1 NeuKWin ohne Präfix"
 go run . -wurzel ../.. -trocken          # nur prüfen, dass jedes Muster genau einmal vorkommt
-go run . -wurzel ../.. -seit v0.10.0     # nur Mutanten der seit dem Tag geänderten Dateien (Sprint-Abschluss)
+go run . -wurzel ../.. -seit v0.10.0     # nur Mutanten der seit dem Tag geänderten Dateien
 go run . -wurzel ../.. -gruppe ui -voll  # ohne Schnellweg, jeder Mutant über das ganze Paket
 go run . -wurzel ../.. -teil 3/20 -annotationen  # Teil 3 von 20 (ganze Gruppen), Beanstandungen auch als ::error
 ```
@@ -41,7 +41,7 @@ Ebene) nach `<wurzel>/tmp/mutanten/lauf-<Zeit>-<Zufall>/baum` (eindeutig auch be
 sowie `TMPDIR`/`GOTMPDIR` unter dem Laufordner und stellt die Datei in der Kopie nach jedem Mutanten wieder her. Alte
 Läufe bleiben (gitignoriert) liegen.
 
-**Dauer:** Es gibt rund 4950 Mutanten (08.12.2026: 4957), davon 1846 in `./internal/ui`. Ein voller Lauf über
+**Dauer:** Es gibt rund 5100 Mutanten (10.12.2026: 5117), davon rund 1860 in `./internal/ui`. Ein voller Lauf über
 `internal/ui` braucht je Mutant rund 21 s, weil der Testlauf rund 49 s dauert und `-failfast` ihn beim ersten roten
 Test abbricht. Mit dem Schnellweg braucht ein Mutant rund 1 s. Ein Lauf über alle Gruppen dauert also beim ersten Mal
 viele Stunden; darum läuft er in der CI. Die Regel für den Sprint-Abschluss steht in `docs/qa/sprint-abschluss.md`.

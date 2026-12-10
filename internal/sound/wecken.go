@@ -61,8 +61,8 @@ var (
 )
 
 // Wecke startet den stillen Strom und gibt die Funktion zurück, die ihn beendet (mehrfach rufbar). Fehlt beides oder
-// startet nichts, ist Stopp wirkungslos — dann bleibt es beim alten Verhalten. Zurück kommt auch das gestartete
-// Programm (leer ohne) für das Protokoll.
+// startet nichts, ist Stopp wirkungslos — dann bleibt es beim alten Verhalten. Zurück kommt auch das zuerst gestartete
+// Programm (leer ohne) für das Protokoll; ein späterer Rückfall im Hintergrund steht dort nicht.
 func Wecke() (stopp func(), programm string) {
 	ab := 0
 	ein, warte, beende, p, ok := starteWeckprogramm(&ab)

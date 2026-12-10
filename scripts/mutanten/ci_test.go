@@ -138,3 +138,17 @@ func TestNichtBauenderMutantIstFehlerMitAnnotation(t *testing.T) {
 		t.Errorf("Trockenlauf zählt nur das Muster: Exit %d:\n%s", c, trocken.String())
 	}
 }
+
+// Sitzungskritik 10.12. K-1: Ein Tippfehler in -gruppe oder -nur ist auch mit -teil ein Fehler (Exit 2), kein leerer
+// Teil.
+func TestTeilMitLeererAuswahlIstFehler(t *testing.T) {
+	q := kritikWurzel(t, "package p\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) {}\n",
+		`[{"name":"x","datei":"p/p.go","paket":"./p","alt":"return 1","neu":"return 2"}]`)
+	for _, args := range [][]string{{"-gruppe", "gibtesnicht", "-teil", "1/2"}, {"-nur", "gibtesnicht", "-teil", "2/2"}} {
+		var aus bytes.Buffer
+		a := append([]string{"-wurzel", q, "-mutanten", filepath.Join(q, "mutanten"), "-trocken"}, args...)
+		if code := lauf(a, &aus); code != 2 || !strings.Contains(aus.String(), "kein Mutant gewählt") {
+			t.Errorf("%v: Exit %d, will 2 mit „kein Mutant gewählt“:\n%s", args, code, aus.String())
+		}
+	}
+}

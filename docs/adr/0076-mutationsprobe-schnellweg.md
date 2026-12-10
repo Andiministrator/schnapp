@@ -42,7 +42,7 @@ beim nächsten Mal zuerst allein laufen lassen.
    eines Mutanten. Läuft jeder Mutant über Stufe 1, entfällt er.
 4. **Auswahl nach Änderung:** `-seit REV` wählt die Mutanten, deren `datei` sich seit `REV` geändert hat
    (`git diff --name-only REV` in der Wurzel, mit dem Arbeitsbaum). Lässt sich damit kombinieren mit `-gruppe`.
-5. **Regel für den Sprint-Abschluss** (`docs/qa/sprint-abschluss.md` Phase 3):
+5. **Regel für den Sprint-Abschluss** (`docs/qa/sprint-abschluss.md` Phase 3; ersetzt durch Nachtrag 3 Punkt 6):
    - Der Trockenlauf läuft über alle Gruppen.
    - Echt laufen mindestens die Mutanten der im Sprint geänderten Produktdateien: `-seit <letzter Tag>`, mit Schnellweg.
    - Jeder Mutant, der überlebt oder FEHLER meldet, bekommt einen Test, ein Finding oder eine begründete Markierung als
@@ -95,8 +95,11 @@ Die Mutationsprobe läuft in der CI, nicht mehr auf Andis Rechner.
    je Teil höchstens rund 3,5 Stunden.
 3. **Zuordnung im Actions-Cache:** Jeder Teil lädt den jüngsten Cache seines Teils (`actions/cache/restore`) und
    sichert danach auch nach Beanstandungen (`actions/cache/save` mit `if: always()`). GitHub entfernt Einträge ohne
-   Zugriff nach 7 Tagen, darum gibt es zwei Läufe je Woche. Verschiebt eine neue Gruppe die Verteilung, laufen die
-   betroffenen Mutanten einmal voll.
+   Zugriff nach 7 Tagen, darum gibt es zwei Läufe je Woche. Die Verteilung verschiebt sich schon, wenn eine Gruppe
+   wächst oder schrumpft (Sitzungskritik 10.12. K-3: 6 Mutanten weniger in einer Gruppe verschoben 73 von 155
+   Gruppen). Darum fällt die Wiederherstellung auf den jüngsten Cache irgendeines Teils zurück
+   (`restore-keys` ohne Teilnummer); was dort fehlt, läuft einmal voll. Der Schlüssel trägt auch den Versuch
+   (`run_attempt`), sonst ginge bei einem erneuten Versuch das Gelernte verloren.
 4. **`-annotationen`** gibt jeden Mutanten mit ÜBERLEBT oder FEHLER zusätzlich als `::error` an seiner Produktdatei aus.
    Ein als äquivalent markierter Mutant, der rot wird, erscheint als `::warning`. Annotationen sind ohne Anmeldung
    lesbar, das Protokoll nicht (F-1489).
