@@ -3,10 +3,12 @@
 package library
 
 import (
+	"bytes"
 	"encoding/hex"
 	"errors"
 	"image"
 	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -443,5 +445,57 @@ func TestImportNachWiedervergabe(t *testing.T) {
 	_ = f.Close()
 	if rel, ok := b.Importiert(alt); !ok || rel != neu.Pfad {
 		t.Errorf("Zeile ohne Erstellzeit: %q %v", rel, ok)
+	}
+}
+
+// Verify eb277ced W-2: Trägt die Zeile eine Erstellzeit, gilt eine Datei ohne lesbare Erstellzeit unter dem Pfad nicht
+// (einfaches PNG, Müll, leer, Arbeitsdatei ohne Erstellzeit). W-4: Von den passenden Zeilen gilt die jüngste, die
+// noch stimmt, auch wenn die letzte nicht mehr passt.
+func TestImportZeileMitStand(t *testing.T) {
+	_, umg := kritikHeim(t)
+	o, err := OrteMit(umg, "~/Z", "{n}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := Neu(o)
+	b.Zone = time.UTC
+	zeit := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	summe := []byte("0123456789abcdef0123456789abcdef")
+	e1 := ablegenEins(t, b, zeit, 1)
+	e2 := ablegenEins(t, b, zeit.Add(time.Second), 2)
+	for _, rel := range []string{e1.Pfad, e2.Pfad} {
+		if err := b.MerkeImport(summe, rel); err != nil {
+			t.Fatal(err)
+		}
+	}
+	voll2 := filepath.Join(o.Ablage, filepath.FromSlash(e2.Pfad))
+	var einfach bytes.Buffer
+	if err := png.Encode(&einfach, image.NewNRGBA(image.Rect(0, 0, 2, 2))); err != nil {
+		t.Fatal(err)
+	}
+	ohneZeit := new(bytes.Buffer)
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 3))
+	d, err := document.Neu(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := fileformat.SchreibeArbeitsdatei(ohneZeit, d, img, fileformat.Metadaten{}); err != nil {
+		t.Fatal(err)
+	}
+	for name, inhalt := range map[string][]byte{"einfaches PNG": einfach.Bytes(), "Müll": []byte("kein Bild"),
+		"leer": nil, "ohne Erstellzeit": ohneZeit.Bytes()} {
+		if err := os.WriteFile(voll2, inhalt, 0o600); err != nil {
+			t.Fatal(err)
+		}
+		// Die letzte Zeile (2) passt nicht mehr; die frühere (1) stimmt noch und gilt (W-4).
+		if rel, ok := b.Importiert(summe); !ok || rel != e1.Pfad {
+			t.Errorf("%s unter %q: Importiert %q %v, erwartet %q", name, e2.Pfad, rel, ok, e1.Pfad)
+		}
+	}
+	if err := os.Remove(filepath.Join(o.Ablage, filepath.FromSlash(e1.Pfad))); err != nil {
+		t.Fatal(err)
+	}
+	if rel, ok := b.Importiert(summe); ok {
+		t.Errorf("keine Zeile stimmt mehr, Importiert liefert %q", rel)
 	}
 }

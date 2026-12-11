@@ -1165,5 +1165,30 @@
     "paket": "./cmd/schnapp",
     "alt": "\tan.ruecknahmeAmEnde()\n",
     "neu": "\tif err == nil {\n\t\tan.ruecknahmeAmEnde()\n\t}\n"
+  },
+  {
+    "name": "S20-43 Rücknahme am Ende: zu wenig Zeit für den Rückfall (Verify eb277ced W-3)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "context.WithTimeout(context.Background(), helferEndeFrist+kopieAufbau)",
+    "neu": "context.WithTimeout(context.Background(), helferEndeFrist+kopieAufbau/2+time.Second)"
+  },
+  {
+    "name": "S20-44 Helfer der Frage bleibt nach der Rücknahme gemerkt (Verify eb277ced W6)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tan.kopieOffen.id = 0\n\tan.kopieOffen.zurueck = nil\n",
+    "neu": "\tan.kopieOffen.id = 0\n",
+    "aequivalent": true,
+    "grund": "Die nächste Frage setzt zurueck neu (bieteKopie) und id = 0 sperrt jede Rücknahme davor (frageZuruecknehmen prüft id zuerst); das Zurücksetzen ist Aufräumen ohne beobachtbare Folge."
+  },
+  {
+    "name": "S20-45 Abonnement gilt auch für die Frage des Helfers (Verify eb277ced W8)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if an.kopieOffen.zurueck == nil && an.kopieAbo.vergiss(an.kopieOffen.id) {",
+    "neu": "if an.kopieAbo.vergiss(an.kopieOffen.id) {",
+    "aequivalent": true,
+    "grund": "kopieAbo.beobachte läuft nur für den eigenen Hinweis des Servers (mcp.go, bieteKopie ohne Helfer); die Kennung einer Frage des Helfers steht nie im Abonnement, vergiss liefert für sie false."
   }
 ]

@@ -39,7 +39,7 @@
     "datei": "internal/library/importe.go",
     "paket": "./internal/library",
     "alt": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" {",
-    "neu": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" && gefunden.Pfad == \"\" {"
+    "neu": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" && len(passend) == 0 {"
   },
   {
     "name": "IM7 Liste: Pfad aus der Ablage hinaus",

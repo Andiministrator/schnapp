@@ -353,8 +353,8 @@
     "name": "AM27 Erstellzeit der Übernahme nicht verglichen (F-1739)",
     "datei": "internal/library/importe.go",
     "paket": "./internal/library",
-    "alt": "if erstellt, ok := b.importErstellt(rel); !ok || erstellt != gefunden.Erstellt {",
-    "neu": "if erstellt, ok := b.importErstellt(rel); false && (!ok || erstellt != gefunden.Erstellt) {"
+    "alt": "\treturn ok && erstellt == z.Erstellt\n",
+    "neu": "\treturn ok || erstellt == z.Erstellt\n"
   },
   {
     "name": "AM28 Erstellzeit der Übernahme nicht gemerkt (F-1739)",
@@ -362,5 +362,19 @@
     "paket": "./internal/library",
     "alt": "erstellt, _ := b.importErstellt(rel)",
     "neu": "erstellt, _ := \"\", b.importErstellt"
+  },
+  {
+    "name": "AM29 unlesbare Datei gilt trotz Erstellzeit in der Zeile (Verify eb277ced W-2)",
+    "datei": "internal/library/importe.go",
+    "paket": "./internal/library",
+    "alt": "\treturn ok && erstellt == z.Erstellt\n",
+    "neu": "\treturn !ok || erstellt == z.Erstellt\n"
+  },
+  {
+    "name": "AM30 nur die letzte passende Zeile geprüft (Verify eb277ced W-4)",
+    "datei": "internal/library/importe.go",
+    "paket": "./internal/library",
+    "alt": "i >= 0 && n < importPruefMax;",
+    "neu": "i >= 0 && n < 1;"
   }
 ]

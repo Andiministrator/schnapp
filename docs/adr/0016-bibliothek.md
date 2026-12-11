@@ -386,4 +386,6 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    wenn die Datei unter dem Pfad dieselbe trägt. Gewählt ist die Erstellzeit, nicht Größe und Änderungszeit oder die
    Summe der Datei: Speichern behält sie, die bearbeitete Übernahme bleibt also auffindbar; eine neue Aufnahme unter
    demselben Namen hat eine andere. Grenze: Eine neue Aufnahme aus derselben Sekunde gälte als dieselbe. Ältere Zeilen
-   ohne Erstellzeit gelten wie bisher über den Pfad.
+   ohne Erstellzeit gelten wie bisher über den Pfad. Von mehreren Zeilen derselben Summe gilt die jüngste, die noch
+   stimmt (höchstens 16 geprüft); so findet ein Inhalt nach Papierkorb und Wiederherstellen wieder seine ältere
+   Aufnahme (Verify eb277ced W-4, F-1741).

@@ -43,7 +43,8 @@ func TestImportListe(t *testing.T) {
 	if fi, err := os.Stat(b.importPfad()); err != nil || fi.Mode().Perm() != 0o600 {
 		t.Errorf("Rechte der Liste: %v %v", fi.Mode(), err)
 	}
-	// Aus der Ablage hinaus und fehlende Dateien gelten nicht; die Datei neben der Ablage gibt es wirklich.
+	// Aus der Ablage hinaus und fehlende Dateien gelten nicht; die Datei neben der Ablage gibt es wirklich. Die frühere
+	// gültige Zeile (b.png) gilt weiter (Verify eb277ced W-4).
 	if err := os.WriteFile(filepath.Join(filepath.Dir(b.Orte.Ablage), "aussen.png"), []byte("x"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -51,8 +52,8 @@ func TestImportListe(t *testing.T) {
 		if err := b.MerkeImport(summe, rel); err != nil {
 			t.Fatal(err)
 		}
-		if got, ok := b.Importiert(summe); ok {
-			t.Errorf("%q: gefunden %q", rel, got)
+		if got, ok := b.Importiert(summe); !ok || got != "2026-11/b.png" {
+			t.Errorf("%q: gefunden %q %v, erwartet die frühere Zeile", rel, got, ok)
 		}
 	}
 }

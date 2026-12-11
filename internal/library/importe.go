@@ -71,8 +71,10 @@ func (b *Bibliothek) importPfad() string {
 }
 
 // Importiert liefert die Aufnahme (Pfad relativ zur Ablage), die aus einer Datei mit dem Inhalt summe (SHA-256)
-// übernommen wurde, wenn sie noch als reguläre Datei in der Ablage liegt. Die letzte passende Zeile gilt. Trägt sie eine
-// Erstellzeit, muss die Datei unter dem Pfad dieselbe haben; sonst liegt dort inzwischen eine andere Aufnahme (F-1739).
+// übernommen wurde, wenn sie noch als reguläre Datei in der Ablage liegt. Von den passenden Zeilen gilt die jüngste, die
+// noch stimmt (Verify eb277ced W-4: nach Papierkorb und Wiederherstellen kann eine ältere wieder gelten). Trägt eine Zeile
+// eine Erstellzeit, muss die Datei unter dem Pfad dieselbe haben; sonst liegt dort inzwischen eine andere Aufnahme
+// (F-1739). Geprüft werden höchstens importPruefMax Zeilen.
 func (b *Bibliothek) Importiert(summe []byte) (string, bool) {
 	f, err := os.Open(b.importPfad())
 	if err != nil {
@@ -80,24 +82,36 @@ func (b *Bibliothek) Importiert(summe []byte) (string, bool) {
 	}
 	defer f.Close()
 	suche := hex.EncodeToString(summe)
-	var gefunden importZeile
+	var passend []importZeile
 	sc := bufio.NewScanner(io.LimitReader(f, importMax))
 	for sc.Scan() {
 		var z importZeile
 		if json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != "" {
-			gefunden = z
+			passend = append(passend, z)
 		}
 	}
-	rel := gefunden.Pfad
-	if _, ok := b.importDatei(rel); !ok {
-		return "", false
-	}
-	if gefunden.Erstellt != "" {
-		if erstellt, ok := b.importErstellt(rel); !ok || erstellt != gefunden.Erstellt {
-			return "", false
+	for i, n := len(passend)-1, 0; i >= 0 && n < importPruefMax; i, n = i-1, n+1 {
+		if b.importGilt(passend[i]) {
+			return passend[i].Pfad, true
 		}
 	}
-	return rel, true
+	return "", false
+}
+
+// importPruefMax begrenzt die Zeilen, die Importiert für eine Summe prüft (je Zeile ein Lstat und das Lesen der
+// Metadaten); dieselbe Datei wird selten öfter übernommen.
+const importPruefMax = 16
+
+// importGilt sagt, ob die Zeile z noch auf ihre Aufnahme zeigt.
+func (b *Bibliothek) importGilt(z importZeile) bool {
+	if _, ok := b.importDatei(z.Pfad); !ok {
+		return false
+	}
+	if z.Erstellt == "" {
+		return true // ältere Zeile ohne Stand: gilt über den Pfad
+	}
+	erstellt, ok := b.importErstellt(z.Pfad)
+	return ok && erstellt == z.Erstellt
 }
 
 // MerkeImport hängt die Übernahme der Datei mit dem Inhalt summe als Aufnahme rel an die Liste.

@@ -220,9 +220,9 @@ wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeig
    Kennung der Frage, nimmt der Helfer die Meldung gleich wieder zurück und zeigt nur die Anzahl (Rückfall aus
    Nachtrag 5 Punkt 3). Die Grenze aus Nachtrag 5 Punkt 2 (der Rückfall des Servers kennt nur die alte Kennung) bleibt.
 2. **Rücknahme am Ende des Servers (K-2, F-1728):** Seit Nachtrag 4 läuft der Hinweis mit Ordner und Dateinamen nicht
-   mehr ab. Endet `schnapp mcp` (Ende der Eingabe, Schreibfehler, Signal), nimmt er Frage und Hinweis zurück (`ruecknahmeAmEnde`, mit
-   eigener Frist von 6 s); ein späterer Server kennt ihre Kennung nicht, und seine erste Aufnahme zeigte sie sonst. Ein
-   zweites Signal beendet sofort, dann bleibt die Rücknahme aus.
+   mehr ab. Endet `schnapp mcp` (Ende der Eingabe, Schreibfehler, Signal), nimmt er Frage und Hinweis zurück
+   (`ruecknahmeAmEnde`, mit eigener Frist von 11 s, Punkt 4); ein späterer Server kennt ihre Kennung nicht, und seine
+   erste Aufnahme zeigte sie sonst. Ein zweites Signal beendet sofort, dann bleibt die Rücknahme aus.
 3. **Abonnement (K-9, F-1735):** Ein Schließen, das eintrifft, bevor der Server die Kennung seines Hinweises kennt,
    zählt trotzdem (die letzten acht fremden Kennungen werden gemerkt). Hat der Nutzer den Hinweis geschlossen, schließt
    der Server ihn vor der nächsten Aufnahme nicht noch einmal. Verliert der Prozess die Verbindung zum Bus, kommt kein
@@ -236,4 +236,4 @@ wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeig
 5. **Tests der Rücknahme am Serverende (F-1740, Karte #567):** `TestMcpRuecknahmeAmEndeJedesEnde` prüft Punkt 2 für
    jedes Ende (Eingabe, Schreibfehler, Signal), mit eigenem Hinweis und mit Helfer, und dass die Frist nach dem Warten
    auf den Helfer noch Zeit für den Rückfall lässt. Die Attrappe `schliesse` scheitert wie der echte Aufruf an einem
-   abgelaufenen Kontext. Mutanten S20-40 bis S20-42.
+   abgelaufenen Kontext. Mutanten S20-40 bis S20-45 (F-1741).

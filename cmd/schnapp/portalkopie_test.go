@@ -1196,7 +1196,7 @@ func TestMcpRuecknahmeAmEndeJedesEnde(t *testing.T) {
 					l.schritte = append(l.schritte, "zurueck")
 					// Der Helfer darf bis helferEndeFrist warten; danach braucht der Rückfall noch Zeit (V-3).
 					dl, ok := ctx.Deadline()
-					if rest := time.Until(dl); !ok || rest < helferEndeFrist+kopieAufbau/2 {
+					if rest := time.Until(dl); !ok || rest < helferEndeFrist+kopieAufbau-time.Second {
 						t.Errorf("Frist der Rücknahme: %v (gesetzt %v), braucht mehr als %v", rest, ok, helferEndeFrist)
 					}
 					if ctx.Err() != nil {
