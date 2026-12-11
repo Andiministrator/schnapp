@@ -46,6 +46,14 @@ func Zeige(ctx context.Context, titel, text string) (id uint32, fehler error) {
 	return schicke(ctx, 0, titel, text, 2, dauer)
 }
 
+// ZeigeBleibend ist Zeige ohne Ablaufzeit: Der Hinweis steht, bis der Nutzer ihn schließt oder Schliesse ihn
+// zurücknimmt. Für den Hinweis des MCP-Servers auf eine liegen gebliebene Kopie des Portals, den nach 8 s niemand mehr
+// sähe (F-1689, ADR-0079 Nachtrag 4). Ein Dienst darf die Ablaufzeit trotzdem selbst wählen.
+func ZeigeBleibend(ctx context.Context, titel, text string) (id uint32, fehler error) {
+	defer errprefix.Defer("notify", &fehler)
+	return schicke(ctx, 0, titel, text, 2, 0)
+}
+
 // Ersetze zeigt einen gewöhnlichen Hinweis (Dringlichkeit normal, 2 s) oder ersetzt den mit der Kennung ersetzt
 // (0: neu), etwa für den Countdown vor einer verzögerten Aufnahme (ADR-0042). Liefert die Kennung des Hinweises.
 func Ersetze(ctx context.Context, ersetzt uint32, titel, text string) (id uint32, fehler error) {
@@ -146,12 +154,21 @@ func Schliesse(ctx context.Context, id uint32) (fehler error) {
 }
 
 // Aktion ist ein gemeldeter Klick auf einen Knopf eines Hinweises (Signal ActionInvoked) oder, mit Geschlossen, das
-// Ende eines Hinweises (Signal NotificationClosed: abgelaufen, weggeklickt, zurückgenommen); Schluessel ist dann leer.
+// Ende eines Hinweises (Signal NotificationClosed: abgelaufen, weggeklickt, zurückgenommen); Schluessel ist dann leer
+// und Grund sagt, warum (GrundAbgelaufen, GrundVomNutzer, GrundZurueckgenommen; sonst unbestimmt).
 type Aktion struct {
 	ID          uint32
 	Schluessel  string
 	Geschlossen bool
+	Grund       uint32
 }
+
+// Gründe von NotificationClosed (Notification-Spezifikation).
+const (
+	GrundAbgelaufen      uint32 = 1 // Ablaufzeit vorbei
+	GrundVomNutzer       uint32 = 2 // der Nutzer hat ihn geschlossen
+	GrundZurueckgenommen uint32 = 3 // CloseNotification
+)
 
 // abonniere ist die Naht für Tests: meldet ActionInvoked auf aus, bis ctx endet; der Aufbau hat höchstens aufbau.
 // nil = echter Session-Bus.
@@ -246,9 +263,9 @@ func echtAbonniere(ctx context.Context, aufbau time.Duration, aus chan<- Aktion)
 func aktionAus(sig *dbus.Signal) (Aktion, bool) {
 	if sig != nil && sig.Name == dienst+".NotificationClosed" && len(sig.Body) == 2 {
 		id, ok1 := sig.Body[0].(uint32)
-		_, ok2 := sig.Body[1].(uint32)
+		grund, ok2 := sig.Body[1].(uint32)
 		if ok1 && ok2 {
-			return Aktion{ID: id, Geschlossen: true}, true
+			return Aktion{ID: id, Geschlossen: true, Grund: grund}, true
 		}
 		return Aktion{}, false
 	}

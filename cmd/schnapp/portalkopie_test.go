@@ -849,3 +849,143 @@ func TestAufnahmeKopieMeldetNurGebliebene(t *testing.T) {
 		t.Errorf("gemeldet %q, erwartet nur da.png", gemeldet)
 	}
 }
+
+// F-1689: Der Hinweis auf eine liegen gebliebene Kopie hat keine Ablaufzeit (meldeBleibend). Schließt der Nutzer ihn
+// (NotificationClosed, Grund 2), nennt der Server diese Kopien nicht wieder; abgelaufen (1), zurückgenommen (3) und
+// fremde Hinweise zählen nicht. Ohne Abonnement kommt er nach jeder Aufnahme wieder.
+func TestMcpKopieHinweisBleibtBisGeschlossen(t *testing.T) {
+	type lauf struct {
+		l       *mcpLauf
+		q       *kopienQuelle
+		klicks  chan notify.Aktion
+		abos    int
+		aboErr  error
+		gezeigt []uint32
+	}
+	neu := func(t *testing.T, aboErr error) (*lauf, string) {
+		p := filepath.Join(t.TempDir(), "eins.png")
+		if err := os.WriteFile(p, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		w := &lauf{l: neuerMcpLauf(t), klicks: make(chan notify.Aktion), aboErr: aboErr}
+		w.q = &kopienQuelle{quelleAttrappe: w.l.q, ks: []capture.Kopie{{Pfad: p}}}
+		w.l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { return w.q, nil }
+		w.l.an.kopie = (&anbieterAttrappe{helferErr: errors.New("Benachrichtigungsdienst ohne Knöpfe")}).anbieter()
+		w.l.an.kopieOffen = new(offeneKopien)
+		w.l.an.kopieAbo = new(kopieHinweisAbo)
+		w.l.an.aktionen = func(_ context.Context, aufbau time.Duration) (<-chan notify.Aktion, error) {
+			w.abos++
+			w.l.schritte = append(w.l.schritte, "abo")
+			if aufbau != kopieAufbau {
+				t.Errorf("Aufbau %v", aufbau)
+			}
+			if w.aboErr != nil {
+				return nil, w.aboErr
+			}
+			return w.klicks, nil
+		}
+		w.l.an.meldeBleibend = func(_ context.Context, titel, text string) (uint32, error) {
+			id := uint32(200 + len(w.gezeigt))
+			w.gezeigt = append(w.gezeigt, id)
+			w.l.schritte = append(w.l.schritte, "bleibend:"+text)
+			return id, nil
+		}
+		return w, p
+	}
+	// schicke stellt ein Signal zu und wartet, bis das Abonnement es verarbeitet hat (das zweite Signal wird erst
+	// angenommen, wenn das erste vermerkt ist).
+	schicke := func(w *lauf, a notify.Aktion) {
+		w.klicks <- a
+		w.klicks <- notify.Aktion{}
+	}
+	nimm := func(t *testing.T, w *lauf) []string {
+		t.Helper()
+		w.l.schritte = nil
+		if r := w.l.rufe(t, "capture_screen", `{"all":true}`); r.Fehler {
+			t.Fatalf("Aufnahme: %q", text(r))
+		}
+		w.q.ks = nil
+		return w.l.schritte
+	}
+	bleibend := func(s []string) int {
+		n := 0
+		for _, x := range s {
+			if strings.HasPrefix(x, "bleibend:") && strings.Contains(x, "eins.png") {
+				n++
+			}
+		}
+		return n
+	}
+
+	t.Run("Grund 2 beendet die Wiederholung", func(t *testing.T) {
+		w, _ := neu(t, nil)
+		s := nimm(t, w)
+		a, b := slices.Index(s, "abo"), slices.IndexFunc(s, func(x string) bool { return strings.HasPrefix(x, "bleibend:") })
+		if a < 0 || b < 0 || a > b {
+			t.Fatalf("Schritte %v: erwartet Abonnement vor dem bleibenden Hinweis", s)
+		}
+		// Der Hinweis auf die Aufnahme selbst bleibt der gewöhnliche (melde, 8 s).
+		if !slices.ContainsFunc(s, func(x string) bool { return strings.HasPrefix(x, "hinweis:") }) {
+			t.Errorf("Schritte %v: Aufnahme-Hinweis fehlt", s)
+		}
+		for _, g := range []uint32{notify.GrundAbgelaufen, notify.GrundZurueckgenommen} {
+			schicke(w, notify.Aktion{ID: w.gezeigt[len(w.gezeigt)-1], Geschlossen: true, Grund: g})
+			if s := nimm(t, w); bleibend(s) != 1 {
+				t.Fatalf("Grund %d: Schritte %v, erwartet den Hinweis erneut", g, s)
+			}
+		}
+		// Ein fremder Hinweis, vom Nutzer geschlossen, zählt nicht; ebensowenig ein Klick ohne Schließen.
+		schicke(w, notify.Aktion{ID: 999, Geschlossen: true, Grund: notify.GrundVomNutzer})
+		schicke(w, notify.Aktion{ID: w.gezeigt[len(w.gezeigt)-1], Schluessel: "x", Grund: notify.GrundVomNutzer})
+		if s := nimm(t, w); bleibend(s) != 1 {
+			t.Fatalf("fremd: Schritte %v, erwartet den Hinweis erneut", s)
+		}
+		schicke(w, notify.Aktion{ID: w.gezeigt[len(w.gezeigt)-1], Geschlossen: true, Grund: notify.GrundVomNutzer})
+		if s := nimm(t, w); bleibend(s) != 0 {
+			t.Fatalf("Grund 2: Schritte %v, Hinweis kam wieder", s)
+		}
+		if w.abos != 1 {
+			t.Errorf("%d Abonnements, erwartet eines", w.abos)
+		}
+		// Eine neue Kopie wird wieder gezeigt, die geschlossene nicht mitgenannt.
+		p2 := filepath.Join(t.TempDir(), "zwei.png")
+		if err := os.WriteFile(p2, []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		w.q.ks = []capture.Kopie{{Pfad: p2}}
+		s = nimm(t, w)
+		if !slices.ContainsFunc(s, func(x string) bool { return strings.HasPrefix(x, "bleibend:") && strings.Contains(x, "zwei.png") }) || bleibend(s) != 0 {
+			t.Errorf("Schritte %v: erwartet nur die neue Kopie", s)
+		}
+	})
+
+	t.Run("ohne Abonnement immer wieder", func(t *testing.T) {
+		w, _ := neu(t, errors.New("kein Bus"))
+		for i := range 3 {
+			if s := nimm(t, w); bleibend(s) != 1 {
+				t.Fatalf("Aufnahme %d: Schritte %v", i, s)
+			}
+		}
+		if w.abos != 3 { // jeder Hinweis versucht es erneut
+			t.Errorf("%d Abonnement-Versuche, erwartet 3", w.abos)
+		}
+	})
+}
+
+// F-1689: Das Abonnement merkt nur eigene Hinweise; geschlossene fremde wachsen die Liste nicht.
+func TestKopieHinweisAboNurEigene(t *testing.T) {
+	a := new(kopieHinweisAbo)
+	a.beobachte(5)
+	a.beobachte(0) // keine Kennung: nichts
+	a.geschlossen(999)
+	a.geschlossen(5)
+	if len(a.beobachtet) != 1 || !a.vergiss(5) || len(a.beobachtet) != 0 || a.vergiss(5) {
+		t.Errorf("beobachtet %v", a.beobachtet)
+	}
+	var nichts *kopieHinweisAbo // abgeschaltet: alles ohne Wirkung
+	nichts.beobachte(1)
+	nichts.starte(nil, nil)
+	if nichts.vergiss(1) {
+		t.Error("abgeschaltetes Abonnement meldet geschlossen")
+	}
+}

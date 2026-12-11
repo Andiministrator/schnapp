@@ -168,4 +168,22 @@ entschieden:
    nicht (F-1694, F-1696, F-1702). Gewartet wird in jedem Fall. Bricht die Wartezeit ab, stellt der Server die Frage gleich
    wieder.
 5. **Bekannte Grenze (F-1689):** Der Hinweis ohne Knöpfe läuft nach 8 s ab und kommt nach jeder Aufnahme desselben
-   Servers wieder, solange die Kopie liegt.
+   Servers wieder, solange die Kopie liegt. *Aufgehoben durch Nachtrag 4.*
+
+## Nachtrag 4 (11.12.2026, Claude Opus 5.5, Karte #558): Hinweis auf die Kopie ohne Ablaufzeit (F-1689)
+
+1. **Keine Ablaufzeit:** Den Hinweis aus Nachtrag 3 Punkt 1 und 2 (Dienst ohne Knöpfe, Helfer gescheitert, Kopie nach
+   `delete` liegen geblieben) zeigt `schnapp mcp` mit `notify.ZeigeBleibend`: Ablaufzeit 0, Dringlichkeit kritisch wie
+   der Aufnahme-Hinweis. Er steht, bis der Nutzer ihn schließt oder der Server ihn vor der nächsten Aufnahme
+   zurücknimmt. Wer nicht am Rechner sitzt, sieht ihn später noch. Ein Dienst darf die Ablaufzeit trotzdem selbst
+   wählen.
+2. **Schließen ist die Antwort:** Vor dem ersten Hinweis abonniert der Server `NotificationClosed` (einmal, für seine
+   Lebensdauer) und merkt sich, welchen seiner Hinweise der Nutzer selbst geschlossen hat (Grund 2). Die Kopien, die
+   dieser Hinweis nannte, kommen in keinen späteren Hinweis dieses Servers. Neue Kopien werden wieder genannt.
+   Abgelaufen (Grund 1, ein Dienst ohne Rücksicht auf die Ablaufzeit 0) und zurückgenommen (Grund 3, der Server selbst
+   vor der Aufnahme) zählen nicht: Dann kommt der Hinweis nach der Aufnahme wieder. `notify.Aktion` trägt dazu den Grund.
+3. **Ohne Abonnement** (Aufbau scheitert) bleibt es beim Verhalten aus Nachtrag 3: Der Hinweis kommt nach jeder
+   Aufnahme wieder, solange die Kopie liegt. Der Server versucht das Abonnement beim nächsten Hinweis erneut.
+4. **Abgrenzung zur Frage:** Die Frage mit Knöpfen bleibt wie in Nachtrag 2 Punkt 2; wer dort „Keep“ wählt, wird bei
+   der nächsten Aufnahme noch einmal gefragt. Der Hinweis ohne Knöpfe hat keine andere Antwort als das Schließen,
+   deshalb gilt sie hier als endgültig.

@@ -121,6 +121,13 @@ type mcpAnschluesse struct {
 	// höchstens eine Frage, wie oft ein Agent auch aufnimmt (ADR-0079 Nachtrag 2, Kritik 10.12. K-4). Ein Zeiger wie
 	// hinweis; nil schaltet das ab.
 	kopieOffen *offeneKopien
+	// meldeBleibend zeigt den Hinweis auf liegen gebliebene Kopien ohne Ablaufzeit (F-1689); nil: melde.
+	meldeBleibend func(ctx context.Context, titel, text string) (uint32, error)
+	// aktionen abonniert NotificationClosed für kopieAbo; nil: kein Abonnement, der Hinweis kommt immer wieder.
+	aktionen func(ctx context.Context, aufbau time.Duration) (<-chan notify.Aktion, error)
+	// kopieAbo merkt sich, welche Hinweise auf Kopien der Nutzer geschlossen hat. Ein Zeiger wie hinweis; nil schaltet
+	// das ab.
+	kopieAbo *kopieHinweisAbo
 }
 
 // offeneKopien ist die zuletzt gestellte Frage nach Kopien des Portals.
@@ -142,6 +149,9 @@ func echteMcpAnschluesse(fehler io.Writer) mcpAnschluesse {
 		schliesse:     notify.Schliesse,
 		hinweis:       new(letzterHinweis),
 		kopieOffen:    new(offeneKopien),
+		meldeBleibend: notify.ZeigeBleibend,
+		aktionen:      notify.Aktionen,
+		kopieAbo:      new(kopieHinweisAbo),
 		kopie:         kopieAnbieter{loesche: capture.LoescheKopie, starteHelfer: starteKopieHelfer},
 		warte: func(ctx context.Context, d time.Duration) error {
 			select {
@@ -900,21 +910,29 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 	// Nicht gefragt (Dienst ohne Knöpfe, Helfer gescheitert, Ablage unbekannt) oder nicht alle gelöscht: Der Nutzer
 	// erfährt Ordner und Dateinamen der liegen gebliebenen Kopien wie im CLI-Weg aus einer Benachrichtigung; der Agent
 	// bekommt den Pfad nicht. Sie wird wie die Frage vor der nächsten Aufnahme zurückgenommen (F-490) und dann erneut
-	// gezeigt (Verify Abschluss S19 N-3, F-1684). Gelöschte nennt sie nicht (Verify 2 N2-1).
+	// gezeigt (Verify Abschluss S19 N-3, F-1684). Gelöschte nennt sie nicht (Verify 2 N2-1). Sie hat keine Ablaufzeit;
+	// schließt der Nutzer sie, nennt der Server diese Kopien nicht wieder (F-1689, kopieHinweisAbo).
 	if aus == kopieNichtGefragt || aus == kopieNichtGeloescht {
 		ks = nochDa(ks)
 		// Sind alle neuen Kopien gelöscht und nur alte geblieben, erfährt der Agent „gelöscht“ (N2-1).
 		if aus == kopieNichtGeloescht && neu && len(nochDa(neueKopien)) == 0 {
 			aus = kopieGeloescht
 		}
-		if len(ks) > 0 && an.melde != nil {
+		melde := an.meldeBleibend
+		if melde == nil {
+			melde = an.melde
+		}
+		if len(ks) > 0 && melde != nil {
+			// Erst abonnieren, dann zeigen: Ein schnelles Schließen ginge sonst verloren.
+			an.kopieAbo.starte(an.aktionen, an.fehler)
 			c, ende := context.WithTimeout(context.Background(), kopieAufbau)
-			hid, err := an.melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
+			hid, err := melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
 			ende()
 			if err != nil {
 				diagnose(an.fehler, "Hinweis auf die Kopie gescheitert: %v", err)
 			} else {
 				id = hid
+				an.kopieAbo.beobachte(hid) // ein eigener Hinweis: in diesem Zweig läuft kein Helfer
 			}
 		}
 	}
@@ -935,6 +953,10 @@ func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
 		return false
 	}
 	zu := false
+	// Den eigenen Hinweis hat der Nutzer geschlossen (F-1689): Die genannten Kopien kommen in keinen späteren Hinweis.
+	if an.kopieOffen.zurueck == nil && an.kopieAbo.vergiss(an.kopieOffen.id) {
+		an.kopieOffen.ks = nil
+	}
 	if an.kopieOffen.zurueck != nil {
 		zu = an.kopieOffen.zurueck(ctx)
 		if !zu {

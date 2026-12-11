@@ -969,5 +969,68 @@
     "paket": "./internal/notify",
     "alt": "\"&\", \"&amp;\", ",
     "neu": ""
+  },
+  {
+    "name": "S20-15 bleibender Hinweis läuft ab (F-1689)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "return schicke(ctx, 0, titel, text, 2, 0)",
+    "neu": "return schicke(ctx, 0, titel, text, 2, dauer)"
+  },
+  {
+    "name": "S20-16 Grund von NotificationClosed verloren (F-1689)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "return Aktion{ID: id, Geschlossen: true, Grund: grund}, true",
+    "neu": "return Aktion{ID: id, Geschlossen: true, Grund: grund & 0}, true"
+  },
+  {
+    "name": "S20-17 Hinweis auf die Kopie mit Ablaufzeit (F-1689)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "melde := an.meldeBleibend",
+    "neu": "melde := an.melde"
+  },
+  {
+    "name": "S20-18 Schließen nicht abonniert (F-1689)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.kopieAbo.starte(an.aktionen, an.fehler)",
+    "neu": ""
+  },
+  {
+    "name": "S20-19 jeder Grund gilt als vom Nutzer (F-1689)",
+    "datei": "cmd/schnapp/kopiehinweis.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if ak.Geschlossen && ak.Grund == notify.GrundVomNutzer {",
+    "neu": "if ak.Geschlossen {"
+  },
+  {
+    "name": "S20-20 fremde Hinweise gemerkt (F-1689)",
+    "datei": "cmd/schnapp/kopiehinweis.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if _, ok := a.beobachtet[id]; ok {",
+    "neu": "if true {"
+  },
+  {
+    "name": "S20-21 Schließen durch den Nutzer übergangen (F-1689)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if an.kopieOffen.zurueck == nil && an.kopieAbo.vergiss(an.kopieOffen.id) {",
+    "neu": "if false {"
+  },
+  {
+    "name": "S20-22 eigener Hinweis nicht beobachtet (F-1689)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.kopieAbo.beobachte(hid) //",
+    "neu": "_ = hid //"
+  },
+  {
+    "name": "S20-23 Abonnement bei jedem Hinweis neu (F-1689)",
+    "datei": "cmd/schnapp/kopiehinweis.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif steht {\n\t\treturn\n\t}\n",
+    "neu": "\t_ = steht\n"
   }
 ]

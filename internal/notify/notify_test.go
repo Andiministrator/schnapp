@@ -182,6 +182,28 @@ func TestFrage(t *testing.T) {
 	}
 }
 
+// F-1689: ZeigeBleibend ist Zeige ohne Ablaufzeit (0), ohne Knöpfe, Dringlichkeit kritisch wie Zeige.
+func TestZeigeBleibend(t *testing.T) {
+	var gesehen []any
+	mitAttrappe(t, func(_ context.Context, args []any) ([]any, error) {
+		gesehen = args
+		return []any{uint32(4)}, nil
+	})
+	id, err := ZeigeBleibend(context.Background(), "T", "Text")
+	if err != nil || id != 4 {
+		t.Fatalf("Kennung %d, Fehler %v", id, err)
+	}
+	if a, ok := gesehen[5].([]string); !ok || len(a) != 0 {
+		t.Errorf("Aktionen %v", gesehen[5])
+	}
+	if gesehen[1] != uint32(0) || gesehen[7] != int32(0) || gesehen[3] != "T" || gesehen[4] != "Text" {
+		t.Errorf("Argumente %v", gesehen)
+	}
+	if h := gesehen[6].(map[string]dbus.Variant); h["urgency"].Value() != byte(2) {
+		t.Errorf("Dringlichkeit %v, erwartet kritisch", h["urgency"])
+	}
+}
+
 // ADR-0042 Nachtrag 2: Nur ActionInvoked mit Kennung und Schlüssel zählt.
 func TestAktionAus(t *testing.T) {
 	gut := &dbus.Signal{Name: dienst + ".ActionInvoked", Body: []any{uint32(7), "cancel"}}
@@ -189,8 +211,15 @@ func TestAktionAus(t *testing.T) {
 		t.Errorf("gut: %v %v", a, ok)
 	}
 	zu := &dbus.Signal{Name: dienst + ".NotificationClosed", Body: []any{uint32(7), uint32(2)}}
-	if a, ok := aktionAus(zu); !ok || a != (Aktion{ID: 7, Geschlossen: true}) {
+	if a, ok := aktionAus(zu); !ok || a != (Aktion{ID: 7, Geschlossen: true, Grund: GrundVomNutzer}) {
 		t.Errorf("geschlossen: %v %v", a, ok)
+	}
+	// F-1689: Der Grund kommt unverändert an, auch 1 und 3.
+	for _, g := range []uint32{GrundAbgelaufen, GrundZurueckgenommen} {
+		zu := &dbus.Signal{Name: dienst + ".NotificationClosed", Body: []any{uint32(7), g}}
+		if a, ok := aktionAus(zu); !ok || a.Grund != g {
+			t.Errorf("Grund %d: %v %v", g, a, ok)
+		}
 	}
 	for name, sig := range map[string]*dbus.Signal{
 		"nil":             nil,
