@@ -1058,8 +1058,8 @@
     "name": "S20-27 Zeigefehler verschluckt (F-1707)",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\treturn 0, exitFehler, false\n",
-    "neu": "\t\treturn 0, exitOK, false\n"
+    "alt": "len(geblieben)), len(geblieben))); err != nil {\n\t\treturn 0, exitFehler, false\n",
+    "neu": "len(geblieben)), len(geblieben))); err != nil {\n\t\treturn 0, exitOK, false\n"
   },
   {
     "name": "S20-28 Copy not deleted ohne Ort (F-1707)",
@@ -1123,5 +1123,26 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\tan.kopieOffen.ks = nil\n\t\tzu = true\n",
     "neu": "\t\tan.kopieOffen.ks = nil\n"
+  },
+  {
+    "name": "S20-37 gleiche Kennung, gescheitertes Zurücknehmen verschluckt (Verify V-2)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tif h.schliesse(ctx, neu) != nil {\n",
+    "neu": "\t\tif h.schliesse(ctx, neu) != nil && false {\n"
+  },
+  {
+    "name": "S20-38 frühe Schließen nicht vor dem Hinweis vergessen (Verify V-4)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\tan.kopieAbo.vorZeigen()\n",
+    "neu": ""
+  },
+  {
+    "name": "S20-39 frühes Schließen nicht verbraucht (Verify V-4)",
+    "datei": "cmd/schnapp/kopiehinweis.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\ta.frueh = nil // verbraucht",
+    "neu": "\t_ = a.frueh // verbraucht"
   }
 ]

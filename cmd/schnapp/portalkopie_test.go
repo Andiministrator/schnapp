@@ -582,6 +582,16 @@ func TestKopieHelfer(t *testing.T) {
 			t.Errorf("zurückgenommen %v, erwartet [42 43]", h.zu)
 		}
 	})
+	// Verify 4502bb5b V-2: dieselbe Kennung und das Zurücknehmen scheitert → Exit-Fehler, damit der Server schließt.
+	t.Run("dieselbe Kennung, Zurücknehmen scheitert", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert, gleicheKennung: true,
+			zuErr: errors.New("abgelehnt")}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitFehler {
+			t.Errorf("Exit %d, erwartet Fehler", code)
+		}
+	})
 	// Rückfall: Ersetzen scheitert → die Meldung nur mit der Anzahl (nicht unter der Rücknahme, also ohne Ort);
 	// scheitert auch sie, endet der Helfer mit Fehler, damit der Server selbst schließt und erneut fragt.
 	t.Run("Ersetzen scheitert", func(t *testing.T) {
@@ -1051,6 +1061,21 @@ func TestMcpKopieHinweisBleibtBisGeschlossen(t *testing.T) {
 		}
 	})
 
+	// Verify 4502bb5b V-4: Ein Schließen für eine Kennung, die erst später vergeben wird, gilt nicht für den neuen
+	// Hinweis (vorZeigen vergisst frühe Schließen).
+	t.Run("altes Schließen gilt nicht für einen neuen Hinweis", func(t *testing.T) {
+		w, _ := neu(t, nil)
+		if s := nimm(t, w); bleibend(s) != 1 {
+			t.Fatalf("erste Aufnahme: %v", s)
+		}
+		schicke(w, notify.Aktion{ID: 201, Geschlossen: true, Grund: notify.GrundVomNutzer}) // die nächste Kennung
+		if s := nimm(t, w); bleibend(s) != 1 || w.gezeigt[len(w.gezeigt)-1] != 201 {
+			t.Fatalf("zweite Aufnahme: %v, gezeigt %v", s, w.gezeigt)
+		}
+		if s := nimm(t, w); bleibend(s) != 1 {
+			t.Errorf("dritte Aufnahme: %v — Hinweis 201 galt als vom Nutzer geschlossen", s)
+		}
+	})
 	t.Run("ohne Abonnement immer wieder", func(t *testing.T) {
 		w, _ := neu(t, errors.New("kein Bus"))
 		for i := range 3 {
@@ -1085,6 +1110,19 @@ func TestKopieHinweisAboNurEigene(t *testing.T) {
 	}
 	if len(a.frueh) != 8 {
 		t.Errorf("%d frühe Kennungen gemerkt, höchstens 8", len(a.frueh))
+	}
+	// Verify 4502bb5b V-4: frühe Schließen gelten nur bis zum nächsten Hinweis und werden verbraucht.
+	a.geschlossen(9)
+	a.vorZeigen()
+	a.beobachte(9)
+	if a.vergiss(9) {
+		t.Error("Schließen von vor dem Hinweis gilt für ihn")
+	}
+	a.geschlossen(10)
+	a.beobachte(10)
+	a.beobachte(11)
+	if !a.vergiss(10) || a.vergiss(11) || len(a.frueh) != 0 {
+		t.Errorf("frueh %v nicht verbraucht", a.frueh)
 	}
 	var nichts *kopieHinweisAbo // abgeschaltet: alles ohne Wirkung
 	nichts.beobachte(1)

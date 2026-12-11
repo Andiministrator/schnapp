@@ -88,6 +88,9 @@ func pruefeAblage(heim, ordner string, o Orte) (string, error) {
 	ordner = filepath.Clean(ordner)
 	// Geprüft wird der geschriebene und der wirkliche Pfad: Ein Symlink auf das Heim oder den Papierkorb darf nicht
 	// durchrutschen (Kritik 11.12. K-8, QA Q-3). Aufgelöst wird der längste vorhandene Teil.
+	if aufgeloest(ordner) == "" {
+		return falsch("Symlink ohne erreichbares Ziel") // hängend oder Schleife (Verify 4502bb5b V-6)
+	}
 	for _, p := range []string{ordner, aufgeloest(ordner)} {
 		if p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim)) {
 			return falsch("Heimverzeichnis oder darüber")
@@ -104,11 +107,15 @@ func pruefeAblage(heim, ordner string, o Orte) (string, error) {
 }
 
 // aufgeloest löst den längsten vorhandenen Anfang von p über Symlinks auf und hängt den Rest an (p sauber, absolut).
+// Leer, wenn unterwegs ein Symlink ohne erreichbares Ziel liegt (hängend, Schleife).
 func aufgeloest(p string) string {
 	rest := ""
 	for q := p; ; q = filepath.Dir(q) {
 		if r, err := filepath.EvalSymlinks(q); err == nil {
 			return filepath.Join(r, rest)
+		}
+		if fi, err := os.Lstat(q); err == nil && fi.Mode()&os.ModeSymlink != 0 {
+			return ""
 		}
 		if q == filepath.Dir(q) {
 			return p

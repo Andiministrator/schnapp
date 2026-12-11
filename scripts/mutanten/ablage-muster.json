@@ -320,5 +320,33 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\t\torte, err := bibliotheksOrte()\n\t\t\tif err != nil {\n\t\t\t\treturn \"\", library.Stand{}, err",
     "neu": "\t\t\torte, err := library.OrteAus(os.Getenv)\n\t\t\tif err != nil {\n\t\t\t\treturn \"\", library.Stand{}, err"
+  },
+  {
+    "name": "AM23 Heim nur geschrieben geprüft (Verify V-7)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim))",
+    "neu": "p == heim || inOrdner(p, heim)"
+  },
+  {
+    "name": "AM24 eigene Ordner nur geschrieben geprüft (Verify V-7)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "for _, e := range []string{eigen, aufgeloest(eigen)} {",
+    "neu": "for _, e := range []string{eigen} {"
+  },
+  {
+    "name": "AM25 hängender Symlink erlaubt (Verify V-6)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\tif aufgeloest(ordner) == \"\" {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "AM26 kein Platz für .trashinfo (Verify V-5)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "const nameMax = 255 - len(\".trashinfo\")",
+    "neu": "const nameMax = 255"
   }
 ]

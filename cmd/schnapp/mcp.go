@@ -315,7 +315,9 @@ func laufeMcp(ein io.Reader, aus, fehler io.Writer, an mcpAnschluesse) int {
 // Dateinamen, und ein späterer Server kennt ihre Kennung nicht, seine erste Aufnahme zeigte sie (Kritik 11.12. K-2).
 // Eigene Frist, weil der Kontext des Servers schon abgebrochen sein kann.
 func (an mcpAnschluesse) ruecknahmeAmEnde() {
-	ctx, ende := context.WithTimeout(context.Background(), helferEndeFrist)
+	// Länger als das Warten auf den Helfer: Hängt er, braucht der Rückfall über die eigene Verbindung noch Zeit
+	// (Verify 4502bb5b V-3).
+	ctx, ende := context.WithTimeout(context.Background(), helferEndeFrist+kopieAufbau)
 	defer ende()
 	an.frageZuruecknehmen(ctx)
 }
@@ -940,6 +942,7 @@ func (an mcpAnschluesse) bieteKopie(ks []capture.Kopie, wahl settings.Kopiewahl)
 		if len(ks) > 0 && melde != nil {
 			// Erst abonnieren, dann zeigen: Ein schnelles Schließen ginge sonst verloren.
 			an.kopieAbo.starte(an.aktionen, an.fehler)
+			an.kopieAbo.vorZeigen()
 			c, ende := context.WithTimeout(context.Background(), kopieAufbau)
 			hid, err := melde(c, i18n.T("Copy of the screenshot"), kopieText(ks))
 			ende()

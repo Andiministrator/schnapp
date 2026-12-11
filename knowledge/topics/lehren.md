@@ -5,7 +5,8 @@ Stand: 2026-12-11 (laufend ergänzt, zuletzt 11.12. nachmittags: replaces_id beh
 ## Sitzung 11.12.2026 nachmittags: Ablage, Portal-Kopie, Mutanten (F-1689, F-1707, #562, F-1727 bis F-1737)
 
 - **`replaces_id` behält nach der Spezifikation die Kennung.** Wer eine Benachrichtigung ersetzt, die der Dienst beim
-  Klick schon geschlossen hat, bekommt bei Plasma oder dunst dieselbe Kennung zurück, und das schon wartende
+  Klick schon geschlossen hat, bekommt nach der Spezifikation dieselbe Kennung zurück (am echten Plasma noch nicht
+  geprüft), und das schon wartende
   `NotificationClosed` sieht aus wie das Schließen der neuen Meldung. Sicher ist nur: alte schließen, neue mit
   `replaces_id` 0 zeigen und an der Kennung unterscheiden (F-1727, ADR-0079 Nachtrag 6). Die Attrappe im Test muss beide
   Verhalten können, sonst prüft sie nur die eigene Annahme.

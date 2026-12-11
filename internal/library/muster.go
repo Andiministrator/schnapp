@@ -81,8 +81,9 @@ func LeseMuster(s string) (Muster, error) {
 	return m, nil
 }
 
-// nameMax ist NAME_MAX unter Linux.
-const nameMax = 255
+// nameMax ist NAME_MAX unter Linux abzüglich „.trashinfo“: Der Papierkorb legt <Name>.trashinfo an (Verify 4502bb5b
+// V-5).
+const nameMax = 255 - len(".trashinfo")
 
 // breite ist die größte Länge eines eingesetzten Platzhalters in Bytes ({n} bis sechs Stellen).
 var breite = map[string]int{"year": 4, "month": 2, "day": 2, "hour": 2, "minute": 2, "second": 2, "date": 10, "time": 8, "n": 6}

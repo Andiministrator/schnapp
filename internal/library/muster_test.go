@@ -333,3 +333,53 @@ func TestOrteMitSymlink(t *testing.T) {
 		t.Errorf("Symlink auf einen gewöhnlichen Ordner: %v", err)
 	}
 }
+
+// Verify 4502bb5b V-5: Platz für „.trashinfo“ im Papierkorb; V-6: hängender Symlink und Schleife; V-7: Heim hinter
+// einem Symlink (geschriebener und aufgelöster Pfad werden beide geprüft).
+func TestOrteMitVerify(t *testing.T) {
+	// 140 + 10 × {date}: 200 Bytes im Muster, 240 eingesetzt, mit „-10000.png“ 250 — über 245, unter 255.
+	if _, err := LeseMuster(strings.Repeat("x", 140) + strings.Repeat("{date}", 10)); !errors.Is(err, ErrMuster) {
+		t.Errorf("Name über 245 Bytes: %v", err)
+	}
+	heim, umg := kritikHeim(t)
+	o, _ := OrteAus(umg)
+	for name, ziel := range map[string]string{"haengt": o.Papierkorb, "schleife": filepath.Join(heim, "schleife")} {
+		if err := os.Symlink(ziel, filepath.Join(heim, name)); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := OrteMit(umg, "~/"+name, ""); !errors.Is(err, ErrAblage) {
+			t.Errorf("%s: %v, erwartet ErrAblage", name, err)
+		}
+	}
+	echt := filepath.Join(t.TempDir(), "echt")
+	if err := os.MkdirAll(filepath.Join(echt, ".local", "share", "schnapp"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "heim")
+	if err := os.Symlink(echt, link); err != nil {
+		t.Fatal(err)
+	}
+	ueberLink := func(k string) string {
+		if k == "HOME" {
+			return link
+		}
+		return ""
+	}
+	datenAussen := func(k string) string {
+		switch k {
+		case "HOME":
+			return link
+		case "XDG_DATA_HOME", "XDG_CACHE_HOME": // außerhalb: dann greift allein die Prüfung des Heims
+			return filepath.Join(echt, "..", "xdg-"+k)
+		}
+		return ""
+	}
+	if _, err := OrteMit(datenAussen, echt, ""); !errors.Is(err, ErrAblage) {
+		t.Errorf("Heim über Symlink, Daten außerhalb: %v, erwartet ErrAblage", err)
+	}
+	for _, f := range []string{echt, filepath.Join(echt, ".local", "share", "schnapp", "x")} {
+		if _, err := OrteMit(ueberLink, f, ""); !errors.Is(err, ErrAblage) {
+			t.Errorf("Heim über Symlink, %s: %v, erwartet ErrAblage", f, err)
+		}
+	}
+}

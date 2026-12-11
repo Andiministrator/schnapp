@@ -364,7 +364,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    (`{date}` 10, `{time}` 8, `{n}` 6 Stellen …) plus `-10000.png` und lehnt ab, was über 255 Bytes käme. Ein solches
    Muster scheitert damit vor der Aufnahme, nicht erst beim Ablegen.
 4. **Der Zähler füllt keine Lücken (K-7, F-1733):** `{n}` beginnt bei der höchsten Nummer, die im Zielordner nach dem
-   Muster schon vergeben ist, plus eins (`Muster.ErsteFreieNummer`); eine gelöschte Nummer kommt nicht wieder. Mit
+   Muster schon vergeben ist, plus eins (`Muster.ErsteFreieNummer`); Lücken bleiben (Einschränkung in Punkt 8). Mit
    mehreren `{n}` in einem Namen gilt der Start 1. Je Aufnahme probiert Schnapp höchstens 10 000 Namen.
 5. **Symlinks (K-8, Q-3, F-1734):** Die Lageprüfung gilt für den geschriebenen und den aufgelösten Pfad (längster
    vorhandener Anfang über `EvalSymlinks`). Ein Symlink auf das Heim, den Papierkorb oder Schnapps Daten- und
@@ -374,3 +374,10 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
 7. **Doku (K-10, Q-2, Q-5, F-1736):** `docs/settings.md` nennt die Grenzen des Musters genau (höchstens vier Teile,
    Unterordner und Dateiname zusammen, je 200 Bytes), den Zähler, die Rechte, die Kopie des Portals im Bilderordner und
    dass ein offener Editor bis zum Neustart in den alten Ordner speichert. Die Vorschau der Tafel zählt `{n}` ab 1.
+8. **Nach dem Verify (Fable, Commit 4502bb5b; F-1738, F-1739):** Die Grenze für den Namen liegt bei 245 Bytes, weil
+   der Papierkorb `<Name>.trashinfo` anlegt (V-5). Ein Symlink ohne erreichbares Ziel (hängend, Schleife) wird
+   abgelehnt (V-6). Zu Punkt 4: `{n}` füllt keine Lücken, aber nach dem Löschen der höchsten Nummer wird sie wieder
+   vergeben; steht eine Zeit im Dateinamen, zählt `{n}` nur innerhalb derselben Zeit (V-1). Die Liste der Übernahmen
+   kann dann auf eine neue Aufnahme gleichen Namens zeigen; das behebt erst ein Stand je Zeile (F-1739, Karte offen).
+   Weiter offen und als Grenze genannt: Die Kennung entsteht aus der geschriebenen Form des Ordners (zwei
+   Schreibweisen, zwei Indizes), ein nicht eingehängtes Laufwerk wird angelegt, `~/.config/schnapp` ist nicht verboten.

@@ -443,8 +443,11 @@ func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string, id uint32) (
 		return neu, exitOK, true
 	}
 	if err == nil { // dieselbe Kennung trotz neuer Meldung: nicht unterscheidbar, also gleich wieder zurücknehmen
-		_ = h.schliesse(ctx, neu)
-		err = errors.New("Dienst vergab die Kennung der Frage erneut")
+		if h.schliesse(ctx, neu) != nil {
+			// Die Meldung mit Ort steht womöglich noch: Exit-Fehler, damit der Server sie über seine Verbindung
+			// schließt; er kennt genau diese Kennung (Verify 4502bb5b V-2).
+			return 0, exitFehler, false
+		}
 	}
 	// Rückfall ohne Ordner und Dateinamen (F-1702, F-1704): Diese Meldung steht nicht unter der Rücknahme und kann im
 	// nächsten Bild eines Agenten stehen. Scheitert auch sie, endet der Helfer mit Fehler: Der MCP-Server schließt dann

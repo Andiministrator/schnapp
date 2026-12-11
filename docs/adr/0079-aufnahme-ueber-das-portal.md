@@ -201,7 +201,8 @@ wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeig
    Meldung schließt, nimmt sie nach Ablauf seiner 30 Minuten zurück und schließt sie auf SIGTERM des MCP-Servers vor
    dessen nächster Aufnahme. Damit darf sie Ordner und Dateinamen tragen. Danach fragt der Server wie bisher für alle
    Kopien, die noch liegen. Hat der Dienst die Frage beim Klick schon geschlossen, legt er eine neue Benachrichtigung
-   mit neuer Kennung an; der Helfer folgt ihr. Der Rückfall des Servers aus Nachtrag 3 Punkt 4 (Schließen von seiner
+   mit neuer Kennung an; der Helfer folgt ihr. (Überholt durch Nachtrag 6 Punkt 1: Nach der Spezifikation behält eine
+   ersetzte Benachrichtigung ihre Kennung.) Der Rückfall des Servers aus Nachtrag 3 Punkt 4 (Schließen von seiner
    eigenen Verbindung, wenn der Helfer nicht sauber endet) kennt nur die alte Kennung und trifft sie dann nicht. Das
    ist eine bekannte Grenze: Der Rückfall greift nur bei Absturz oder Hängen des Helfers.
 3. **Zeigefehler:** Scheitert das Ersetzen, versucht der Helfer die bisherige Meldung nur mit der Anzahl (sie steht
@@ -226,3 +227,9 @@ wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeig
    zählt trotzdem (die letzten acht fremden Kennungen werden gemerkt). Hat der Nutzer den Hinweis geschlossen, schließt
    der Server ihn vor der nächsten Aufnahme nicht noch einmal. Verliert der Prozess die Verbindung zum Bus, kommt kein
    Schließen mehr an; der Hinweis kommt dann wie ohne Abonnement nach jeder Aufnahme wieder (bekannte Grenze).
+4. **Nach dem Verify (Fable, Commit 4502bb5b; F-1738):** Scheitert bei gleicher Kennung das Zurücknehmen der Meldung
+   mit Ort, endet der Helfer mit Fehler, damit der Server sie über seine Verbindung schließt (V-2). Die Rücknahme am
+   Serverende hat 6 s plus 5 s Frist, damit der Rückfall nach einem hängenden Helfer noch Zeit hat (V-3). Frühe
+   Schließen gelten nur bis zum nächsten Hinweis und werden verbraucht, auch wenn ein Dienst Kennungen wieder vergibt
+   (V-4). Bekannte Grenze: Schließt der Dienst die Frage weder beim Klick noch auf `CloseNotification`, bleibt sie mit
+   Ort stehen, der Helfer folgt nur der neuen Meldung (braucht einen zweiten Fehler des Dienstes).

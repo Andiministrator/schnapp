@@ -70,6 +70,18 @@ func (a *kopieHinweisAbo) beobachte(id uint32) {
 		a.beobachtet = map[uint32]bool{}
 	}
 	a.beobachtet[id] = slices.Contains(a.frueh, id)
+	a.frueh = nil // verbraucht; ältere Einträge können einen späteren Hinweis mit derselben Kennung nicht meinen
+}
+
+// vorZeigen vergisst frühe Schließen vor einem neuen Hinweis: Was davor schloss, meint ihn nicht, auch wenn ein Dienst
+// die Kennung wieder vergibt (Verify 4502bb5b V-4).
+func (a *kopieHinweisAbo) vorZeigen() {
+	if a == nil {
+		return
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.frueh = nil
 }
 
 // geschlossen vermerkt, dass der Nutzer den Hinweis id geschlossen hat; fremde Kennungen zählen nicht.
