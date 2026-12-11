@@ -2912,3 +2912,27 @@ Stand: 2026-12-11 (laufend ergänzt, zuletzt 11.12. nachmittags: replaces_id beh
   ungeprüfteste Teil der Sitzung (K-1 kam aus der Nacharbeit 1ce71e6f).
 - **Mit wenig Kontext gearbeitet, trotzdem die Werkzeuge nehmen:** Findings liefen auch hier per Wegwerf-Skript statt
   `register-schreiben.mjs`, Commits per Heredoc; beim nächsten Mal das Kompaktblatt befolgen.
+
+## 11.12.2026 spät — Sprint-Abschluss 20, Schatten in Bändern, Hyprland-VM
+
+- **Eine Kritiker-Probe kann eine Eigenschaft verlangen, die es nie gab:** F-1756 forderte `s:gruppe` im SVG-Export,
+  der Export schreibt aber gar keine `s:`-Attribute (`schreiber.attr` bei `rundlauf = false`). Vor dem Fix eines
+  „Rückschritts“ die Behauptung am alten Stand prüfen (`git show <tag>:<datei>`), sonst baut man totes Verhalten ein.
+- **Bänder mit eigenem Ausschnitt brauchen für Nachbarschaftsfilter das Ganze:** Ein Weichzeichner je Band sieht am
+  Bandrand Nullen; das Fenster muss um die Reichweite des Filters überstehen, und das Objekt muss auch außerhalb des
+  Bands gezeichnet werden (F-1744). Die Reichweite nachrechnen statt doppelt nehmen (Verify V-1: Speicher ×3).
+- **Abschneiden statt Runden summiert sich je Ebene:** Zwei Mischschritte in 8 Bit (Ebene auf durchsichtigem Grund,
+  dann über das Bild) weichen um eine Stufe je Ebene ab (F-1746). Grenzen deshalb als „je Ebene“ formulieren, nicht
+  als feste Zahl aus einem Testdokument.
+- **Ein Cache je Ort verdoppelt Geschwärztes:** Zeigen zwei Bibliotheken dieselbe Datei, braucht das Vorschaubild
+  einen Schlüssel nach dem Ort der Datei, nicht nach dem Pfad innerhalb der Bibliothek (F-1747). Bei jedem neuen
+  Index oder Cache fragen: Kann dieselbe Datei zweimal darin stehen, und erreicht Schwärzen dann beide?
+- **Stand einer Test-VM vor dem Start prüfen, nicht aus der Übergabe übernehmen:** Die Übergabe sagte „VM aus“, sie
+  lief seit Stunden; ein zweiter Start scheiterte am Schreib-Lock und überschrieb dabei den QMP-Socket der laufenden.
+  Erst `vm.sh status`, dann `start` (das neue `vm.sh` bricht bei laufender VM ab).
+- **cloud-init Final Stage wartet auf `time-sync.target`:** Ohne erreichbares NTP (UDP/123 gesperrt) startet sie nie,
+  die Einrichtung hängt ohne Fehlermeldung am Login-Prompt. `systemd-time-wait-sync` im Seed maskieren, die Uhr kommt
+  von QEMU. Gemessen mit `systemctl list-jobs` und `/var/log/cloud-init.log`, ohne `journalctl`.
+- **Prüfmuster und `git push` getrennt aufrufen:** Ein langer kombinierter Aufruf mit `push` wurde einmal abgelehnt;
+  einzeln liefen beide.
+

@@ -403,10 +403,13 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Schlüssel ihr Pfad relativ zu dieser (für die voreingestellte Bibliothek also wie bisher, kein Neuaufbau nötig);
    sonst ihr absoluter Pfad, mit über Symlinks aufgelöster Ablage. Dieselbe Datei hat so in jeder Bibliothek dasselbe
    Vorschaubild; Schwärzen erneuert es, der Papierkorb entfernt es, gleich über welche Bibliothek.
-3. **Abgleich:** `VerwaisteVorschauen` der aktiven Bibliothek räumt jedes Vorschaubild, das keiner ihrer Aufnahmen
-   gehört, auch die einer verlassenen Bibliothek. Wer zurückwechselt, bekommt sie neu gerechnet (die Bibliothek
-   erzeugt fehlende Vorschaubilder beim Anzeigen und beim Abgleich); der Index bleibt wie in Nachtrag 13 Punkt 2.
-   Index-Kennung und Index-Dateien ändern sich nicht.
+3. **Abgleich:** `VerwaisteVorschauen` der aktiven Bibliothek listet jedes Vorschaubild, das keiner ihrer Aufnahmen
+   gehört, auch die einer verlassenen Bibliothek; geräumt wird damit nur, wo ein Aufrufer die Liste löscht (im
+   Programm derzeit keiner, Nachtrag 3). Grenze: Vorschaubilder einer verlassenen Bibliothek bleiben liegen. Ein
+   geschwärztes Doppel entsteht dadurch nicht mehr, denn jede Datei hat genau ein Vorschaubild; liegen bleibt nur das
+   Bild einer Datei, die unverändert noch da ist oder von außen gelöscht wurde. Wer zurückwechselt, findet sie unter
+   ihren Namen; fehlende rechnet die Bibliothek beim Anzeigen und beim Abgleich neu. Index-Kennung und Index-Dateien
+   ändern sich nicht (Verify Sitzung 11.12. V-4).
 4. **Agenten-Aufnahmen:** Liegt die voreingestellte Ablage in der eingestellten, sind auch ihre Agenten-Aufnahmen
    (`schnapp/agents/…`) Agenten-Aufnahmen (`Bibliothek.IstAgent`): Die Leiste und `OhneAgenten` blenden sie aus,
    MCP meldet `agent: true` (F-1755).
@@ -415,5 +418,10 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    bleibt unverändert. Die Tafel sagt das. Zwei Schreibweisen desselben Ordners ohne Symlink (etwa ein Bind-Mount)
    ergeben weiter zwei Schlüssel (Nachtrag 14 Punkt 8).
 6. **Tests und Mutanten:** `TestVorschauGeteiltZwischenBibliotheken`, `TestVorschauEigeneAblageImGemeinsamenOrdner`,
-   `TestAgentenAufnahmeInUmfassenderBibliothek` (`internal/library/vorschau_bibliotheken_test.go`); Mutanten AM-V1 bis
-   AM-V3 (`scripts/mutanten/ablage-muster.json`).
+   `TestAgentenAufnahmeInUmfassenderBibliothek`, `TestVorschauSchluesselVorgabeUnveraendert`,
+   `TestVorschauSymlinkAufVorgabe` (`internal/library/vorschau_bibliotheken_test.go`), `TestMcpAgentInUmfassenderBibliothek`
+   (`cmd/schnapp/mcp_test.go`); Mutanten AM-V1 bis AM-V5 (`scripts/mutanten/ablage-muster.json`) und M-V6
+   (`cmd-mcp.json`).
+7. **Unlesbare Teile beim Neuaufbau (F-1752):** Ein unlesbarer Unterordner im eingestellten Ordner (etwa `lost+found`)
+   hält den Neuaufbau nicht auf; seine Aufnahmen fehlen im Index. `NeuaufbauErgebnis.Uebergangen` nennt ihn, gemeldet
+   wird er dem Nutzer nicht (Grenze, Verify Sitzung 11.12. V-6). Eine unlesbare Ablage selbst bleibt ein Fehler.

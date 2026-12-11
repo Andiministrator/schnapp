@@ -4,6 +4,8 @@ package library
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"image"
 	"os"
 	"path/filepath"
@@ -80,7 +82,7 @@ func TestVorschauGeteiltZwischenBibliotheken(t *testing.T) {
 
 // F-1747: Eine Ablage außerhalb der voreingestellten nimmt denselben Vorschau-Ordner, geschlüsselt nach dem absoluten
 // Pfad. Wer zurückwechselt, findet die Bilder der voreingestellten Bibliothek unter ihren alten Namen; der Abgleich der
-// aktiven Bibliothek räumt die Vorschaubilder einer verlassenen, die keiner Aufnahme mehr gehören.
+// aktiven Bibliothek listet die Vorschaubilder einer verlassenen, die keiner Aufnahme mehr gehören, als verwaist.
 func TestVorschauEigeneAblageImGemeinsamenOrdner(t *testing.T) {
 	env, heim := umgebung(t, nil)
 	o1, err := OrteAus(env)
@@ -160,5 +162,45 @@ func TestAgentenAufnahmeInUmfassenderBibliothek(t *testing.T) {
 	}
 	if len(ohne) != 0 {
 		t.Errorf("Agenten-Aufnahme erscheint trotz OhneAgenten: %+v", ohne)
+	}
+}
+
+// Verify Sitzung 11.12. V-1: Für die voreingestellte Bibliothek bleibt der Schlüssel der relative Pfad, wie vor
+// Nachtrag 15; sonst rechnete jede vorhandene Bibliothek alle Vorschaubilder neu und ließe die alten als Waisen liegen.
+func TestVorschauSchluesselVorgabeUnveraendert(t *testing.T) {
+	env, _ := umgebung(t, nil)
+	o, err := OrteAus(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := "2026-11/2026-11-19_12-35-12.png"
+	h := sha256.Sum256([]byte(rel))
+	if got, soll := filepath.Base(Neu(o).VorschauPfad(rel)), hex.EncodeToString(h[:12])+".png"; got != soll {
+		t.Errorf("Vorschau-Name %s, Soll %s (Hash des relativen Pfads)", got, soll)
+	}
+}
+
+// Verify Sitzung 11.12. V-2: Ein eingestellter Ordner, der per Symlink auf die voreingestellte Ablage zeigt, hat für
+// dieselbe Datei dasselbe Vorschaubild; ohne Auflösung gäbe es ein zweites, das Schwärzen über die andere nicht trifft.
+func TestVorschauSymlinkAufVorgabe(t *testing.T) {
+	env, heim := umgebung(t, nil)
+	o1, err := OrteAus(env)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(o1.Ablage, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(heim, "Aufnahmen")
+	if err := os.Symlink(o1.Ablage, link); err != nil {
+		t.Fatal(err)
+	}
+	o2, err := OrteMit(env, link, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	rel := "2026-11/a.png"
+	if v1, v2 := Neu(o1).VorschauPfad(rel), Neu(o2).VorschauPfad(rel); v1 != v2 {
+		t.Errorf("Symlink auf die Vorgabe: zwei Vorschaubilder %s und %s", v1, v2)
 	}
 }

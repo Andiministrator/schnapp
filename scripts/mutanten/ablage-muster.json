@@ -418,5 +418,19 @@
     "paket": "./internal/library",
     "alt": "\t\tif strings.TrimSpace(st) != st {",
     "neu": "\t\tif false && strings.TrimSpace(st) != st {"
+  },
+  {
+    "name": "AM-V4 Vorgabe-Zweig des Vorschau-Schlüssels fehlt (Verify V-1)",
+    "datei": "internal/library/vorschau.go",
+    "paket": "./internal/library",
+    "alt": "\tif o.vorgabe != \"\" && inOrdner(o.vorgabe, abs) {",
+    "neu": "\tif false && o.vorgabe != \"\" && inOrdner(o.vorgabe, abs) {"
+  },
+  {
+    "name": "AM-V5 eingestellte Ablage nicht aufgelöst (Verify V-2)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\to.wurzel = aufgeloestOder(ab)\n",
+    "neu": "\to.wurzel = ab\n"
   }
 ]

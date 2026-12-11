@@ -509,6 +509,38 @@ func zeitAus(t *testing.T, s string) time.Time {
 	return z
 }
 
+// F-1755 (Verify Sitzung 11.12. V-3): Liegt die voreingestellte Ablage in der eingestellten, meldet library_search
+// ihre Agenten-Aufnahmen mit agent: true.
+func TestMcpAgentInUmfassenderBibliothek(t *testing.T) {
+	l := neuerMcpLauf(t)
+	l.legeAb(t, true, "2026-11-02T10:00:00Z")
+	umf, err := library.OrteMit(func(k string) string { return map[string]string{"HOME": l.heim}[k] },
+		filepath.Join(l.heim, "Pictures"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := library.Neu(umf).Neuaufbau(); err != nil {
+		t.Fatal(err)
+	}
+	l.an.orte = func() (library.Orte, error) { return umf, nil }
+	e := l.rufe(t, "library_search", `{}`)
+	if e.Fehler {
+		t.Fatal(text(e))
+	}
+	var a struct {
+		Entries []struct {
+			Path  string `json:"path"`
+			Agent bool   `json:"agent"`
+		} `json:"entries"`
+	}
+	if err := json.Unmarshal([]byte(text(e)), &a); err != nil {
+		t.Fatal(err)
+	}
+	if len(a.Entries) != 1 || !a.Entries[0].Agent {
+		t.Errorf("Agenten-Aufnahme der voreingestellten Ablage: %+v", a)
+	}
+}
+
 func TestMcpBibliothekSuchen(t *testing.T) {
 	l := neuerMcpLauf(t)
 	l.legeAb(t, false, "2026-11-01T10:00:00Z", "rechnung")

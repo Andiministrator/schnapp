@@ -696,5 +696,12 @@
     "paket": "./internal/mcp",
     "alt": "\tif k, ok := kanonZahl(t); ok {\n\t\treturn k\n\t}",
     "neu": "\tif len(t) > 0 && len(t) <= 64 && (t[0] == '-' || (t[0] >= '0' && t[0] <= '9')) {\n\t\tif r, ok := new(big.Rat).SetString(string(t)); ok {\n\t\t\treturn []byte(r.RatString())\n\t\t}\n\t}"
+  },
+  {
+    "name": "M-V6 MCP meldet Agenten nur nach eigenem Ordner (Verify V-3, F-1755)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "Agent: bib.IstAgent(t)})",
+    "neu": "Agent: t.Agent()})"
   }
 ]
