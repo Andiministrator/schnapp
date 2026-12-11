@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 )
 
 // VorgabeMuster ist das Muster der Dateinamen ohne Einstellung: `2026-12/2026-12-11_14-35-12` (ADR-0016 Nachtrag 13).
@@ -41,9 +42,17 @@ func LeseMuster(s string) (Muster, error) {
 		s = s[:len(s)-4]
 	}
 	falsch := func(grund string) (Muster, error) { return Muster{}, fmt.Errorf("%w: %s", ErrMuster, grund) }
+	if !utf8.ValidString(s) {
+		return falsch("kein gültiges UTF-8") // die Indexzeile zeigte sonst auf keine Datei (F-1751)
+	}
 	for _, r := range s {
 		if unicode.IsControl(r) || r == '\\' {
 			return falsch("Steuerzeichen oder Backslash")
+		}
+		// Unsichtbare Format- und Trennzeichen (Richtungswechsel U+202E, Zeilentrenner U+2028 …) täuschen über den
+		// Namen (F-1751).
+		if unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
+			return falsch("unsichtbares Format- oder Trennzeichen")
 		}
 	}
 	stufen := strings.Split(s, "/")
@@ -57,6 +66,10 @@ func LeseMuster(s string) (Muster, error) {
 		}
 		if strings.HasPrefix(st, ".") {
 			return falsch("Stufe beginnt mit einem Punkt")
+		}
+		if strings.TrimSpace(st) != st {
+			// Die Datei liest den Wert ohne Leerraum am Rand, die Tafel mit; so gilt in beiden dasselbe (F-1751).
+			return falsch("Leerzeichen am Anfang oder Ende einer Stufe")
 		}
 		if len(st) > maxStufeBytes || eingesetztLaenge(st)+len("-10000.png") > nameMax {
 			return falsch("Stufe zu lang") // auch nach dem Einsetzen unter NAME_MAX (Kritik 11.12. K-5)

@@ -53,10 +53,16 @@ func TestMusterUngueltig(t *testing.T) {
 		"/{date}", "{date}/", "a//b", "{datum}", "{date", "date}", "a}{b", "a\\b", "a\tb", "a\nb",
 		".versteckt", "a/.b", "agents/{date}", "{n}/{date}", "a/b/c/d/e", strings.Repeat("x", 201),
 		"{}", "{{date}}",
+		// F-1751: ungültiges UTF-8, unsichtbare Format- und Trennzeichen, Leerraum am Rand einer Stufe.
+		"Aufn\xe4hme-{n}", "\xff\xfe{n}", "Aufn\u202ehme-{n}", "a\u2028{n}", "a\u200b{n}", " {date}", "{date} ",
+		"{date}/ {n}", " ", "a/ /{n}",
 	} {
 		if _, err := LeseMuster(s); !errors.Is(err, ErrMuster) {
 			t.Errorf("%q: %v, erwartet ErrMuster", s, err)
 		}
+	}
+	if _, err := LeseMuster("Shot {date}/{n} von {time}"); err != nil {
+		t.Errorf("Leerzeichen im Inneren: %v", err)
 	}
 	if _, err := LeseMuster(strings.Repeat("x", 200) + "/" + strings.Repeat("y", 200)); err != nil {
 		t.Errorf("200 Bytes je Stufe: %v", err)

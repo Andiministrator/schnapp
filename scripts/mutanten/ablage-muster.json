@@ -397,5 +397,26 @@
     "paket": "./internal/library",
     "alt": "\t\t\tif pfad != wurzel && errors.Is(err, fs.ErrPermission) {",
     "neu": "\t\t\tif false && pfad != wurzel && errors.Is(err, fs.ErrPermission) {"
+  },
+  {
+    "name": "AM-M1 Muster ohne UTF-8-Prüfung (F-1751)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\tif !utf8.ValidString(s) {",
+    "neu": "\tif false && !utf8.ValidString(s) {"
+  },
+  {
+    "name": "AM-M2 Muster ohne Prüfung auf Formatzeichen (F-1751)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {",
+    "neu": "\t\tif false && unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {"
+  },
+  {
+    "name": "AM-M3 Muster mit Leerraum am Rand einer Stufe (F-1751)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif strings.TrimSpace(st) != st {",
+    "neu": "\t\tif false && strings.TrimSpace(st) != st {"
   }
 ]
