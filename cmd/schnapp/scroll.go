@@ -197,8 +197,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	time.Sleep(beruhigen)
 	erstes, err := nimm(ctx)
 	if errors.Is(err, errMonitorGeaendert) { // übersetzt, wie nach dem Countdown (F-1622)
-		fmt.Fprintln(fehler, i18n.T("The monitor changed before the scrolling capture began. Nothing was captured."))
-		return exitFehler, nil
+		return an.meldeText(t, fehler, i18n.T("The monitor changed before the scrolling capture began. Nothing was captured.")), nil
 	}
 	if err != nil {
 		return an.meldeFehler(t, fehler, err), nil
@@ -250,8 +249,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 		if ab != nil {
 			ziel = ab.pfad
 		}
-		fmt.Fprintf(fehler, i18n.T("Interrupted by a signal after %s was written completely.")+"\n", ziel)
-		return exitFehler, nil
+		return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("Interrupted by a signal after %s was written completely."), ziel)), nil
 	}
 	return code, ab
 }

@@ -223,11 +223,10 @@ func (an anschluesse) Ausfuehren(t Auftrag, aus, fehler io.Writer) int {
 			diagnoseUrsache(fehler, err)
 			if ungesichert(err) {
 				// Geöffnet war die Datei; gescheitert ist das Speichern beim Schließen (F-302).
-				fmt.Fprintf(fehler, i18n.T("The editor could not be opened or saved: %v")+"\n", nutzerFehler(err))
-				return exitFehler
+				return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("The editor could not be opened or saved: %v"), nutzerFehler(err)))
 			}
-			fmt.Fprintf(fehler, i18n.T("Cannot open %s: %s")+"\n", t.Datei, nutzerFehler(err))
-			return exitFehler
+			// Auch über „Öffnen mit“ im Dateimanager, ohne Terminal (F-1686).
+			return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("Cannot open %s: %s"), t.Datei, nutzerFehler(err)))
 		}
 		return exitOK
 	}
@@ -242,11 +241,14 @@ func (an anschluesse) Ausfuehren(t Auftrag, aus, fehler io.Writer) int {
 		diagnose(fehler, "Editor-Sitzung bis Fenster zu: %v", time.Since(start).Round(time.Millisecond))
 		if err != nil {
 			diagnoseUrsache(fehler, err)
-			fmt.Fprintf(fehler, i18n.T("The editor could not be opened or saved: %v")+"\n", nutzerFehler(err))
+			text := fmt.Sprintf(i18n.T("The editor could not be opened or saved: %v"), nutzerFehler(err))
 			// Die Aufnahme liegt in der Bibliothek, ein Fensterfehler allein bleibt eine Warnung (Exit 0). Gingen aber
-			// Änderungen verloren, ist es ein Fehler (ADR-0020 Nachtrag 7, F-302).
+			// Änderungen verloren, ist es ein Fehler (ADR-0020 Nachtrag 7, F-302), und der geht auch als
+			// Benachrichtigung hinaus (F-1686).
 			if code == exitOK && ungesichert(err) {
-				code = exitFehler
+				code = an.meldeText(t, fehler, text)
+			} else {
+				fmt.Fprintln(fehler, text)
 			}
 		}
 	}
@@ -350,18 +352,15 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		l, err := selection.LadeLetzten(an.letzterPfad)
 		if err != nil {
 			if errors.Is(err, selection.ErrKeinZustandsordner) {
-				fmt.Fprintln(fehler, i18n.T("No state directory (HOME is not set), so there is no last area to repeat."))
-				return exitFehler, nil
+				return an.meldeText(t, fehler, i18n.T("No state directory (HOME is not set), so there is no last area to repeat.")), nil
 			}
 			if errors.Is(err, selection.ErrKeinLetzter) && ohneEbenen {
 				// Ohne Overlay wählt der Desktop den Bereich; einen letzten Bereich merkt Schnapp dabei nicht (Kritik
 				// 10.12. Befund 9).
-				fmt.Fprintln(fehler, i18n.T("Repeating an area needs Schnapp's own area selection, which this desktop does not offer."))
-				return exitFehler, nil
+				return an.meldeText(t, fehler, i18n.T("Repeating an area needs Schnapp's own area selection, which this desktop does not offer.")), nil
 			}
 			if errors.Is(err, selection.ErrKeinLetzter) {
-				fmt.Fprintln(fehler, i18n.T("No area to repeat yet. Select one with --region first."))
-				return exitFehler, nil
+				return an.meldeText(t, fehler, i18n.T("No area to repeat yet. Select one with --region first.")), nil
 			}
 			return an.meldeFehler(t, fehler, err), nil
 		}
@@ -373,8 +372,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			return an.meldeFehler(t, fehler, err), nil
 		}
 		if b.Pixel.Bounds().Size() != l.Groesse || !l.SkalaPasst(b.Skala) {
-			fmt.Fprintln(fehler, i18n.T("The monitor of the last area has changed. Select a new area with --region."))
-			return exitFehler, nil
+			return an.meldeText(t, fehler, i18n.T("The monitor of the last area has changed. Select a new area with --region.")), nil
 		}
 		return an.speichere(b.Pixel, l.Bereich, t, aus, fehler)
 
@@ -441,12 +439,10 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 	}
 	monitore, err := an.monitore()
 	if err != nil {
-		fmt.Fprintf(fehler, i18n.T("Could not query the monitors: %v")+"\n", err)
-		return exitFehler, nil
+		return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("Could not query the monitors: %v"), err)), nil
 	}
 	if len(monitore) == 0 {
-		fmt.Fprintln(fehler, i18n.T("No monitors found."))
-		return exitFehler, nil
+		return an.meldeText(t, fehler, i18n.T("No monitors found.")), nil
 	}
 	// Erst alle Monitore aufnehmen, dann im eingefrorenen Bild wählen (knowledge/topics/kwin-screenshot.md).
 	start := time.Now()
@@ -489,8 +485,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		return an.meldeFehler(t, fehler, err), nil
 	}
 	if !auswahlGueltig(e, pixel) {
-		fmt.Fprintln(fehler, i18n.T("The selection is outside the captured image."))
-		return exitFehler, nil
+		return an.meldeText(t, fehler, i18n.T("The selection is outside the captured image.")), nil
 	}
 	name, bild, skala := monitore[e.Monitor].Name, pixel[e.Monitor], skalen[e.Monitor]
 	if nachWahl {
@@ -509,8 +504,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			return an.meldeFehler(t, fehler, err), nil
 		}
 		if b.Pixel.Bounds().Size() != groesse || !(selection.Letzter{Skala: skala}).SkalaPasst(b.Skala) {
-			fmt.Fprintln(fehler, i18n.T("The monitor changed during the countdown. Nothing was captured."))
-			return exitFehler, nil
+			return an.meldeText(t, fehler, i18n.T("The monitor changed during the countdown. Nothing was captured.")), nil
 		}
 		bild, skala = b.Pixel, b.Skala
 		// Während des Countdowns kann der Nutzer die Maus bewegt haben: Der Loslass-Punkt gilt nicht mehr als Ort des
@@ -574,8 +568,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 		// eigener Zweig dafür war toter Code (F-306) und entfällt, ein solcher Fall läuft hier über den
 		// allgemeinen Text.
 		diagnose(fehler, "Ursache des Ablegens: %v", err)
-		fmt.Fprintf(fehler, i18n.T("Could not save the screenshot: %v")+"\n", speicherFehler(err).Error())
-		return exitFehler, nil
+		return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("Could not save the screenshot: %v"), speicherFehler(err).Error())), nil
 	}
 	if err != nil {
 		// Abgelegt, aber eine temporäre Kopie blieb liegen (F-274, Z-4): Sie zeigt nach einem späteren Schwärzen noch
@@ -663,9 +656,16 @@ func (an anschluesse) meldeFehler(t Auftrag, fehler io.Writer, err error) int {
 	if errors.Is(err, capture.ErrAbgebrochen) {
 		return exitAbgebrochen
 	}
-	fmt.Fprintln(fehler, err)
+	return an.meldeText(t, fehler, err.Error())
+}
+
+// meldeText schreibt eine Fehlermeldung nach fehler und zeigt sie wie meldeFehler auch als Benachrichtigung, wenn
+// niemand stderr liest; liefert exitFehler. Für jeden Ausgang mit Exit ≠ 0, der keinen error mitbringt (F-1686).
+// Warnungen bei Exit 0 laufen nicht hierüber (F-1693).
+func (an anschluesse) meldeText(t Auftrag, fehler io.Writer, text string) int {
+	fmt.Fprintln(fehler, text)
 	if an.melde != nil && !t.JSON && t.Ausgabe == "" {
-		an.melde(err.Error())
+		an.melde(text)
 	}
 	return exitFehler
 }

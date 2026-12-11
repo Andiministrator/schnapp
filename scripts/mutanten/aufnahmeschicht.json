@@ -698,18 +698,39 @@
     "neu": "return slices.Contains(liste, \"body\"), nil"
   },
   {
-    "name": "S19-3 Aufnahmefehler ohne Benachrichtigung (F-1673)",
+    "name": "S19-3 Aufnahmefehler ohne Benachrichtigung (F-1673, seit F-1686 in meldeText)",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "\t\tan.melde(err.Error())\n",
+    "alt": "\t\tan.melde(text)\n",
     "neu": ""
+  },
+  {
+    "name": "S20-1 „No monitors found“ nur auf stderr (F-1686)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn an.meldeText(t, fehler, i18n.T(\"No monitors found.\")), nil\n",
+    "neu": "\t\tfmt.Fprintln(fehler, i18n.T(\"No monitors found.\"))\n\t\treturn exitFehler, nil\n"
+  },
+  {
+    "name": "S20-2 „Cannot open“ nur auf stderr (F-1686)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\treturn an.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"Cannot open %s: %s\"), t.Datei, nutzerFehler(err)))\n",
+    "neu": "\t\t\tfmt.Fprintln(fehler, fmt.Sprintf(i18n.T(\"Cannot open %s: %s\"), t.Datei, nutzerFehler(err)))\n\t\t\treturn exitFehler\n"
+  },
+  {
+    "name": "S20-3 Ablegen gescheitert nur auf stderr (F-1686)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn an.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"Could not save the screenshot: %v\"), speicherFehler(err).Error())), nil\n",
+    "neu": "\t\tfmt.Fprintln(fehler, fmt.Sprintf(i18n.T(\"Could not save the screenshot: %v\"), speicherFehler(err).Error()))\n\t\treturn exitFehler, nil\n"
   },
   {
     "name": "S19-4 Aufnahmefehler auch an Agenten gemeldet",
     "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
-    "alt": "if an.melde != nil && !t.JSON && t.Ausgabe == \"\" {\n\t\tan.melde(err.Error())",
-    "neu": "if an.melde != nil {\n\t\tan.melde(err.Error())"
+    "alt": "if an.melde != nil && !t.JSON && t.Ausgabe == \"\" {\n\t\tan.melde(text)",
+    "neu": "if an.melde != nil {\n\t\tan.melde(text)"
   },
   {
     "name": "S19-5 unlesbare Registry nicht unsicher (F-1677)",
