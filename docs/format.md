@@ -268,7 +268,8 @@ With crop `[cx0,cx1) x [cy0,cy1)`:
 The view pixel `(vx, vy)` is the original pixel `(ox, oy)` where `ox` runs through the columns of the crop that lie in
 no column strip, in order (likewise `oy` for rows). Objects keep their original coordinates. When an object is drawn
 into the view, a point is mapped to `ox - cx0 - (removed columns before ox)`; a point inside a strip falls on the seam
-(the strip's edge).
+(the strip's edge). An object reaching across a seam is cut there like the image, except an arrow (8.1), which joins its
+two ends in the view.
 
 ### 7.4 Margin (format version 6)
 
@@ -336,6 +337,10 @@ damaged. Sizes and widths are numbers with `0 <= value <= max_size`.
 A quadratic Bézier curve from `A` to `B` with control point `K`. A straight arrow has `K` at the midpoint of `A` and
 `B`. Each end has its own head style; by default there is a filled triangle at `B` and no head at `A`. With no head at
 either end the arrow is a plain line.
+
+In the view (7.3) an arrow is not cut at a seam. `A` and `B` are mapped like any point, giving `A'` and `B'`; the
+control point keeps its offset from the midpoint of the chord: `K' = (A' + B')/2 + (K - (A + B)/2)`. A straight arrow
+stays straight across a seam. The stored values do not change.
 
 | Attribute | Value |
 |---|---|

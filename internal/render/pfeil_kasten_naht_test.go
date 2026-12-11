@@ -3,6 +3,7 @@
 package render
 
 import (
+	"image"
 	"image/color"
 	"testing"
 
@@ -150,4 +151,45 @@ func TestPfeilUeberVielenNaehtenNurBeruehrteBereiche(t *testing.T) {
 	if n > 2*len(ss)+48 {
 		t.Errorf("%d Strecken über alle Bereiche, Soll höchstens %d (je Bereich die in seiner Nähe)", n, 2*len(ss)+48)
 	}
+}
+
+// Verify 85a9d74f W-2: Der Schatten eines Pfeils über der Naht (Schattenbild, für den Editor) folgt dem Pfeil in der
+// Ansicht: gleich dem Schatten desselben Pfeils in Ansichtskoordinaten auf einem ungestauchten Bild.
+func TestSchattenbildPfeilUeberNaht(t *testing.T) {
+	o := document.GeraderPfeil(document.Pt(20, 40), document.Pt(380, 160), document.Strich{Farbe: qaSchwarz, Breite: 6})
+	o.Ebene.Schatten = document.Schatten{An: true, Winkel: 135, Laenge: 6, Weich: 4, Farbe: color.NRGBA{A: 160}}
+	d := weissesDokument(t, 400, 200)
+	hinzu(t, d, o)
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 150, Bis: 190}}); err != nil {
+		t.Fatal(err)
+	}
+	ref := weissesDokument(t, 360, 200)
+	hinzu(t, ref, d.PfeilAnsicht(o))
+	ist, err := Schattenbild(d, o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	soll, err := Schattenbild(ref, d.PfeilAnsicht(o))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if ist == nil || soll == nil || ist.Rect != soll.Rect {
+		t.Fatalf("Schattenbilder %v und %v", rechteckVon(ist), rechteckVon(soll))
+	}
+	ab := 0
+	for i := range ist.Pix {
+		if ist.Pix[i] != soll.Pix[i] {
+			ab++
+		}
+	}
+	if ab != 0 {
+		t.Errorf("%d Bytes weichen vom Schatten des Pfeils in der Ansicht ab", ab)
+	}
+}
+
+func rechteckVon(b *image.NRGBA) image.Rectangle {
+	if b == nil {
+		return image.Rectangle{}
+	}
+	return b.Rect
 }

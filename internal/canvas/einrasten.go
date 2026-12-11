@@ -189,7 +189,7 @@ func nurWennGleich(linien []Hilfslinie, wunsch, ergebnis document.Punkt) []Hilfs
 // Beim Kasten zählen je bewegter Achse (griffAchsen) beide Kanten des Ergebnisses, nicht der Ort des Griffs: Wird eine
 // Seite über die andere gezogen, ordnet ZieheGriff den Bereich neu, und der gezogene Punkt gehört danach zu einem
 // anderen Griff — die Kante liegt trotzdem auf der Linie.
-func linienAmGriff(linien []Hilfslinie, o document.Objekt, art GriffArt) []Hilfslinie {
+func linienAmGriff(d *document.Dokument, linien []Hilfslinie, o document.Objekt, art GriffArt) []Hilfslinie {
 	var xs, ys []float64
 	if k, ok := o.(document.Kasten); ok {
 		x, y := griffAchsen(art)
@@ -200,7 +200,7 @@ func linienAmGriff(linien []Hilfslinie, o document.Objekt, art GriffArt) []Hilfs
 			ys = []float64{k.Bereich.Min.Y, k.Bereich.Max.Y}
 		}
 	} else {
-		for _, gr := range Griffe(o) {
+		for _, gr := range GriffeIn(d, o) { // Bogengriff eines Pfeils auf der gezeichneten Kurve (ADR-0023 Nachtrag 25)
 			if gr.Art == art {
 				xs, ys = []float64{gr.Ort.X}, []float64{gr.Ort.Y}
 			}

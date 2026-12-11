@@ -506,10 +506,11 @@ func TestExportSVG(t *testing.T) {
 		}
 	}
 	// Kacheln ab 0,0, ohne Lage im Original (F-225); die Verschiebung steht in einem transform. Der Pfeil des Dokuments
-	// reicht über eine Naht und steht in Ansichtskoordinaten zwischen den Objekten (ADR-0023 Nachtrag 25); die Objekte
-	// danach liegen in einer zweiten Folge derselben vier Kacheln, ohne Bild.
+	// reicht über eine Naht und steht in Ansichtskoordinaten zwischen den Objekten (ADR-0023 Nachtrag 25), in einem
+	// eigenen svg der Ansichtsgröße, das ihn wie eine Kachel beschneidet; die Objekte danach liegen in einer zweiten
+	// Folge derselben vier Kacheln, ohne Bild.
 	k := []string{"0 0 28 17", "0 0 45 17", "0 0 28 33", "0 0 45 33"}
-	want := append(append([]string{"0 0 73 50"}, k...), k...)
+	want := append(append(append([]string{"0 0 73 50"}, k...), "0 0 73 50"), k...)
 	if !reflect.DeepEqual(kacheln, want) {
 		t.Errorf("viewBoxen %v, want %v", kacheln, want)
 	}

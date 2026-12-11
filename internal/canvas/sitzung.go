@@ -472,7 +472,7 @@ func (s *Sitzung) Ziehen(p document.Punkt) {
 			q = s.D.ZuOriginal(s.klemmeAnsicht(s.D.ZuAnsicht(q)))
 		}
 		o := s.begrenzeGriff(s.startObj, s.griff, q)
-		s.linien = linienAmGriff(linien, o, s.griff)
+		s.linien = linienAmGriff(s.D, linien, o, s.griff)
 		_ = s.D.ZugSetze(o)
 	case zugNeu:
 		s.zieheNeu(p)

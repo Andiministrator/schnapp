@@ -589,5 +589,65 @@
     "paket": "./internal/fileformat",
     "alt": "if err := s.kacheln(d, original, kachelObjekteID(i), false, true); err != nil {",
     "neu": "if err := s.kacheln(d, original, kachelObjekteID(i), true, true); err != nil {"
+  },
+  {
+    "name": "PN-V5 begrenzeGriff mit Griffen im Original (Verify 85a9d74f)",
+    "datei": "internal/canvas/sichtbar.go",
+    "paket": "./internal/canvas",
+    "alt": "for _, g := range GriffeIn(s.D, o) {",
+    "neu": "for _, g := range Griffe(o) {",
+    "aequivalent": true,
+    "grund": "begrenzeGriff nimmt den Ausgangsort des Griffs nur, wenn das Ziel ungültig ist (Objekt fiele aus dem Bild); dann rechnet es stetig vom Ausgang zum Ziel. Für den Bogengriff liegt dieser Ausgang im Original in derselben Ansichtsnähe; die Kürzung entsteht über drehungSichtbar/gestaltSichtbar, beide in der Ansicht."
+  },
+  {
+    "name": "PN-V6 Zeiger: Grifftreffer im Original (Verify 85a9d74f)",
+    "datei": "internal/canvas/zeiger.go",
+    "paket": "./internal/canvas",
+    "alt": "griffTrefferIn(s.D, sel, q, s.toleranz())",
+    "neu": "griffTrefferIn(nil, sel, q, s.toleranz())"
+  },
+  {
+    "name": "PN-V7 Druecken: Grifftreffer im Original (Verify 85a9d74f)",
+    "datei": "internal/canvas/sitzung.go",
+    "paket": "./internal/canvas",
+    "alt": "griffTrefferIn(s.D, sel, q, s.toleranz())",
+    "neu": "griffTrefferIn(nil, sel, q, s.toleranz())"
+  },
+  {
+    "name": "PN-V8 Kontextklick: Pfeiltreffer im Original (Verify 85a9d74f)",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "return imBild && !s.D.SpotlightBereichSichtbar(k)\n\t}, s.D)",
+    "neu": "return imBild && !s.D.SpotlightBereichSichtbar(k)\n\t}, nil)"
+  },
+  {
+    "name": "PN-V1 ebenenRahmen ohne Ansicht (Schattenbild) (Verify 85a9d74f)",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {\n\tz, o = z.inAnsicht(o)\n",
+    "neu": "func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {\n"
+  },
+  {
+    "name": "PN-V2 objekt ohne Ansicht (Schattenbild) (Verify 85a9d74f)",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "func (z zeichner) objekt(o document.Objekt) error {\n\tz, o = z.inAnsicht(o)\n",
+    "neu": "func (z zeichner) objekt(o document.Objekt) error {\n"
+  },
+  {
+    "name": "PN-V4 flache Strecken: geschlossen nicht mitgezählt (Verify 85a9d74f)",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\tif geschlossen && n > 1 || n == 1 {\n\t\tstrecken = n\n\t}\n\talle",
+    "neu": "\talle",
+    "aequivalent": true,
+    "grund": "Der flache Zeichner wird nur für Pfeile benutzt (inAnsicht); deren Schaft und Rand sind offene Linienzüge, die Zählung geschlossener Züge greift dort nie."
+  },
+  {
+    "name": "PN-V16 Editor: Griffe der Auswahl im Original (Verify 85a9d74f)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "for _, gr := range canvas.GriffeIn(e.s.D, o) {",
+    "neu": "for _, gr := range canvas.Griffe(o) {"
   }
 ]

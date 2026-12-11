@@ -265,7 +265,6 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	// hinaus (ADR-0032 Punkt 4, F-585).
 	// Eine Sprechblase, von der nur das Dreieck sichtbar ist, kommt ohne Text und Striche (F-692).
 	s.ohneText = func(t document.Text) bool { schrift, _ := d.TextSichtbar(t); return !schrift }
-	s.gruppen = wirksameGruppen(d.ObjekteOhneZug())
 	schichten := exportSchichten(d)
 	s.WriteString(`><defs>`)
 	for i, sch := range schichten {
@@ -290,8 +289,20 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	}
 	for i, sch := range schichten {
 		switch {
-		case sch.ansicht: // Pfeile über einer Naht in Ansichtskoordinaten (ADR-0023 Nachtrag 25)
+		case sch.ansicht:
+			// Pfeile über einer Naht in Ansichtskoordinaten (ADR-0023 Nachtrag 25), wie eine Kachel auf die Ansicht
+			// beschnitten: Ohne Naht gibt es keine Maske, und Rahmen oder Bildschatten machen die viewBox größer als
+			// die Ansicht (Verify 85a9d74f W-1).
+			g := d.Groesse()
+			s.WriteString(`<svg`)
+			s.attr("x", "0")
+			s.attr("y", "0")
+			s.attr("width", strconv.Itoa(g.X))
+			s.attr("height", strconv.Itoa(g.Y))
+			s.attr("viewBox", fmt.Sprintf("0 0 %d %d", g.X, g.Y))
+			s.WriteString(`>`)
 			s.objekteListe(d, sch.objekte, nil)
+			s.WriteString(`</svg>`)
 		case i > 0: // eine weitere Folge in den Kacheln, ohne Bild darunter
 			if err := s.kacheln(d, original, kachelObjekteID(i), false, true); err != nil {
 				return err

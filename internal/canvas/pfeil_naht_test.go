@@ -95,3 +95,46 @@ func TestPfeilUeberBreiterNahtTrifftInDerAnsicht(t *testing.T) {
 		t.Errorf("Klick neben dem Pfeil (auf der Geraden im Original) trifft %d", id)
 	}
 }
+
+// Verify 85a9d74f W-2: Die Sitzung ist verdrahtet. Über einer breiten Naht zeigt der Zeiger am gezeichneten Bogengriff
+// „greifen“, Drücken und Ziehen dort biegt den Pfeil durch den Zeiger (begrenzeGriff startet am selben Griff), und ein
+// Rechtsklick auf die gezeichnete Linie rechts der Naht wählt den Pfeil.
+func TestPfeilUeberBreiterNahtBogenUndKontext(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 400, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 60, Bis: 160}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(348, 148))
+	s.SetzeWerkzeug(WerkzeugPfeil)
+	s.Druecken(fa(10, 10), TastePrimaer)
+	s.Ziehen(fa(290, 90))
+	s.Loslassen(fa(290, 90))
+	pf := s.D.Objekte()[0].(document.Pfeil)
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.Auswahl = pf.Kennung()
+	// Gezeichnete Mitte (150,50); die Mitte im Original (200,50) läge in der Ansicht auf der Naht bei x = 60.
+	bogen := fa(150, 50)
+	if z := s.Zeiger(&bogen); z != ZeigerGreifen {
+		t.Errorf("Zeiger am gezeichneten Bogengriff %v, Soll greifen", z)
+	}
+	ziel := fa(150, 30)
+	s.Druecken(bogen, TastePrimaer)
+	s.Ziehen(fa(150, 40))
+	s.Ziehen(ziel)
+	s.Loslassen(ziel)
+	neu := s.D.Objekte()[0].(document.Pfeil)
+	if g := s.D.PfeilAnsicht(neu).Griff(); g.Minus(document.Pt(150, 30)).Laenge() > 1 || neu.A != pf.A || neu.B != pf.B {
+		t.Errorf("nach dem Ziehen am Bogengriff: Mitte in der Ansicht %v (Soll (150,30)), Enden %v %v", g, neu.A, neu.B)
+	}
+	// Rechtsklick auf die gezeichnete Linie gleich rechts der Naht wählt den Pfeil.
+	s.Auswahl = 0
+	va := s.D.PfeilAnsicht(neu)
+	p := va.Punkt(0.25)
+	if _, objekt := s.KontextBei(fa(p.X, p.Y)); !objekt || s.Auswahl != neu.Kennung() {
+		t.Errorf("Rechtsklick auf die gezeichnete Linie bei %v: Objekt %v, Auswahl %d (Soll %d)", p, objekt, s.Auswahl, neu.Kennung())
+	}
+}

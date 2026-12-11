@@ -64,7 +64,7 @@ func (s *Sitzung) verborgenZahlen() (alle, imRand int) {
 	g := s.D.OriginalGroesse()
 	original := document.R(document.Pt(0, 0), document.Pt(float64(g.X), float64(g.Y)))
 	for _, o := range s.D.Objekte() {
-		verborgen, r := false, gestalt(o)
+		verborgen, r := false, gestaltIn(s.D, o)
 		if k, ok := o.(document.Kasten); ok && k.Aussen {
 			verborgen, r = !s.D.SpotlightBereichSichtbar(k), k.Bereich
 		} else {

@@ -503,7 +503,8 @@ Tests: `internal/render/schraege_naht_test.go`, `TestEditorSchneidetSchraegeKant
 ## Nachtrag 15 (24.11.2026): Beschriftungen über einer Naht überall abgeschnitten (F-745)
 
 **Status:** Akzeptiert (Claude Opus 5.5, Karte #284). Ersetzt in Punkt 7 den Satz „Eine Beschriftung, die über eine
-Naht läuft, wird mit dem Bild gestaucht abgebildet“.
+Naht läuft, wird mit dem Bild gestaucht abgebildet“. Für den Pfeil ersetzt durch Nachtrag 25 (Punkt 2 hier, und der
+Treffer eines Pfeils rechnet seitdem in der Ansicht).
 
 1. **Eine Regel als Ziel:** Eine Beschriftung, die über eine Naht reicht, ist dort abgeschnitten wie das Bild
    darunter; was im Streifen liegt, fehlt, der Rest steht um den Versatz seines Bereichs verschoben. So zeigte es der
@@ -956,7 +957,8 @@ im Original kann nach dem Stauchen nicht gerade aussehen.
    im Verborgenen liegt, bleibt verborgen (`ObjektSichtbar` unverändert). Das Dateiformat ändert sich nicht.
 3. **Alle Ausgänge gleich:** Renderer (Zeichner ohne Nähte, `zeichner.flach`), Editor, SVG-Export (der Pfeil liegt in
    Ansichtskoordinaten außerhalb der Kacheln), Treffer (Zeiger und Pfeil in der Ansicht) und Griffe (der Bogengriff
-   sitzt auf der gezeichneten Kurve, `Sitzung.griffe`; Ziehen am Bogengriff rechnet in der Ansicht).
+   sitzt auf der gezeichneten Kurve, `canvas.GriffeIn`; Ziehen am Bogengriff rechnet in der Ansicht; Auswahlrahmen, Gestalt
+   und Hilfslinien am Griff folgen dem Pfeil in der Ansicht). Beschreibung für fremde Leser: `docs/format.md` §7.3 und §8.1.
 4. Rand und Schatten eines Pfeils folgen derselben Gestalt.
 
 Freihand und Vieleck bleiben abgeschnitten (ein Vieleck wird beim Anlegen schon mit Punkten an beiden Seiten jeder Naht

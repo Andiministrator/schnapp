@@ -26,8 +26,13 @@ import (
 // auswahlRechtecke sind die Rechtecke, um die die Auswahl einen Rahmen zeichnet (Original): bei den meisten Objekten ihre
 // Grenzen, bei einer Lupe je ein Rahmen um Quelle und um Ziel statt einer Hülle über beide, die bei weit auseinander
 // liegenden Rechtecken einen großen Rahmen über leere Fläche zeigte (F-606, Karte #231). Jedes Rechteck mit dem halben
-// Strich, wie Lupe.Grenzen.
-func auswahlRechtecke(o document.Objekt) []document.Rechteck {
+// Strich, wie Lupe.Grenzen. Mit d steht der Rahmen eines Pfeils um den Pfeil in der Ansicht (ADR-0023 Nachtrag 25),
+// ins Original zurückgerechnet, damit die Abbildung der Ecken genau ihn trifft (Verify 85a9d74f W-5); nil: Original.
+func auswahlRechtecke(d *document.Dokument, o document.Objekt) []document.Rechteck {
+	if p, ok := o.(document.Pfeil); ok && d != nil {
+		g := d.PfeilAnsicht(p).Grenzen()
+		return []document.Rechteck{document.R(d.ZuOriginal(g.Min), d.ZuOriginal(g.Max))}
+	}
 	if t, ok := o.(document.Text); ok { // Sprechblase: Schild samt Spitze (ADR-0021 Nachtrag 13 Punkt 4)
 		return []document.Rechteck{t.Huelle()}
 	}

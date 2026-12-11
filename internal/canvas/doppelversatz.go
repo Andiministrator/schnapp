@@ -59,7 +59,7 @@ func (s *Sitzung) insBild(os []document.Objekt) []document.Objekt {
 		if x, y := s.sichtbarIn(o); x && y {
 			continue
 		}
-		b := gestalt(o)
+		b := gestaltIn(s.D, o)
 		lo, hi := s.D.ZuAnsicht(b.Min), s.D.ZuAnsicht(b.Max)
 		ziel := document.Pt(insIntervall(lo.X, hi.X, float64(g.X)), insIntervall(lo.Y, hi.Y, float64(g.Y)))
 		d := s.D.ZuOriginal(ziel).Minus(b.Min)

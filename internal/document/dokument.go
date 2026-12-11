@@ -261,20 +261,21 @@ func (d *Dokument) PfeilAnsicht(p Pfeil) Pfeil {
 	return p
 }
 
-// PfeilUeberNaht meldet, ob die Reichweite von p einen Streifen berührt. Sonst ist PfeilAnsicht dort eine reine
-// Verschiebung, und ein Ausgang, der in Kacheln abschneidet (SVG-Export), zeigt dasselbe wie der Pfeil in der Ansicht.
+// PfeilUeberNaht meldet, ob die Reichweite von p einen Streifen berührt, der im Zuschnitt liegt (auch am Rand des
+// Zuschnitts). Sonst ist PfeilAnsicht dort eine reine Verschiebung, und ein Ausgang, der in Kacheln abschneidet
+// (SVG-Export), zeigt dasselbe wie der Pfeil in der Ansicht. Streifen ganz außerhalb des Zuschnitts zählen nicht
+// (Verify 85a9d74f W-1).
 func (d *Dokument) PfeilUeberNaht(p Pfeil) bool {
 	r := Reichweite(p)
-	for _, s := range d.streifen {
-		lo, hi := r.Min.X, r.Max.X
-		if s.Zeilen {
-			lo, hi = r.Min.Y, r.Max.Y
+	beruehrt := func(m abbildung, lo, hi float64) bool {
+		for _, w := range m.weg {
+			if hi >= float64(w[0]) && lo <= float64(w[1]) {
+				return true
+			}
 		}
-		if hi >= float64(s.Von) && lo <= float64(s.Bis) {
-			return true
-		}
+		return false
 	}
-	return false
+	return beruehrt(d.abbX, r.Min.X, r.Max.X) || beruehrt(d.abbY, r.Min.Y, r.Max.Y)
 }
 
 // PfeilBogenAusAnsicht liefert p mit dem Kontrollpunkt, der in der Ansicht kAnsicht ist (Umkehrung von PfeilAnsicht für

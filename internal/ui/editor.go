@@ -3043,7 +3043,7 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 			if e.gedrehterRahmen(gtx, w) { // gedreht wie das Objekt (ADR-0062 Punkt 5)
 				continue
 			}
-			for _, g := range auswahlRechtecke(w) {
+			for _, g := range auswahlRechtecke(e.s.D, w) {
 				r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()
 				auswahlLinie(gtx, r.Inset(-gtx.Dp(2)))
 			}
@@ -3061,7 +3061,7 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 		return
 	}
 	if !e.gedrehterRahmen(gtx, o) {
-		for _, g := range auswahlRechtecke(o) {
+		for _, g := range auswahlRechtecke(e.s.D, o) {
 			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon()
 			auswahlLinie(gtx, r.Inset(-gtx.Dp(2)))
 		}

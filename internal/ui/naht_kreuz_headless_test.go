@@ -143,3 +143,35 @@ func TestEditorPfeilUeberNahtVerbindetEnden(t *testing.T) {
 		}
 	}
 }
+
+// Verify 85a9d74f W-2: Der Editor zeichnet den Bogengriff eines Pfeils über der Naht auf der gezeichneten Kurve
+// (canvas.GriffeIn), nicht an der abgebildeten Mitte des Originals. Bild 40×30, Spalten 10 bis 20 gestaucht: Pfeil im
+// Original (2,15)→(38,25), in der Ansicht (2,15)→(28,25); die Mitte der Kurve liegt in der Ansicht bei (15,20), die
+// Mitte im Original (20,20) fiele auf die Naht bei x = 10.
+func TestEditorBogengriffUeberNahtAufDerKurve(t *testing.T) {
+	l := neuerMenueLauf(t, image.Pt(1200, 800))
+	d := l.e.s.D
+	pf := document.GeraderPfeil(document.Pt(2, 15), document.Pt(38, 25), document.Strich{Farbe: color.NRGBA{R: 200, A: 255}, Breite: 1})
+	id, err := d.Hinzufuegen(pf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 10, Bis: 20}}); err != nil {
+		t.Fatal(err)
+	}
+	l.e.s.SetzeZoom(1000) // 10 Fensterpixel je Bildpixel: die beiden Orte liegen 50 px auseinander
+	l.e.s.WaehleEbene(id)
+	l.setle()
+	b := headlessBild(t, image.Pt(1200, 800), func(gtx layout.Context) { l.e.zeichneAuswahl(gtx) })
+	griffpixel := func(ansicht document.Punkt) int {
+		f := l.e.s.Abb.ZuFenster(ansicht)
+		r := image.Rect(int(f.X)-6, int(f.Y)-6, int(f.X)+7, int(f.Y)+7).Intersect(b.Rect)
+		return zaehleFarbe(b.SubImage(r).(*image.RGBA), farbeText)
+	}
+	if n := griffpixel(document.Pt(15, 20)); n == 0 {
+		t.Errorf("kein Griff auf der gezeichneten Mitte (15,20)")
+	}
+	if n := griffpixel(document.Pt(10, 20)); n != 0 {
+		t.Errorf("%d Griffpixel an der abgebildeten Mitte des Originals (10,20), Soll 0", n)
+	}
+}

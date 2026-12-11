@@ -18,3 +18,4 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
+| F-1744 | [D] | P3 | Sprint 20 | **Objektebene: Schatten über Bandgrenzen** (Nebenbefund Verify 85a9d74f, älter als der Commit): `render.objektebene(d, 4)` und `objektebene(d, 1)` unterscheiden sich bei einem Objekt mit Schatten um rund 2000 bis 3000 Bytes; jedes Band rechnet den Schatten nur aus dem Teil des Objekts in seinem Band. Sichtbar nur, wenn der Editor die Objektebene nimmt (viele Nähte, ADR-0023 Nachtrag 20). **Prüfbefehl:** Test: Pfeil mit Schatten, `objektebene(d, 4)` gegen `objektebene(d, 1)` → gleiche Pixel (Toleranz 2 Stufen). **Widerlegungsbedingung:** Die Bänder sind für den Schatten bewusst unabhängig (Laufzeit); dann als Grenze in Nachtrag 20 nennen. | offen (Karte im Sprint 20) |

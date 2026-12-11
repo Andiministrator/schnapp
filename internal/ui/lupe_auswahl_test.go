@@ -79,7 +79,7 @@ func TestLupeAuswahlRahmenMitHalbemStrich(t *testing.T) {
 		Quelle: document.R(document.Pt(10, 20), document.Pt(30, 40)),
 		Ziel:   document.R(document.Pt(50, 20), document.Pt(90, 60)),
 		Strich: document.Strich{Farbe: color.NRGBA{A: 255}, Breite: 8}}
-	got := auswahlRechtecke(l)
+	got := auswahlRechtecke(nil, l)
 	soll := []document.Rechteck{document.R(document.Pt(6, 16), document.Pt(34, 44)), document.R(document.Pt(46, 16), document.Pt(94, 64))}
 	if len(got) != 2 || got[0] != soll[0] || got[1] != soll[1] {
 		t.Errorf("Auswahlrahmen %v, erwartet %v", got, soll)

@@ -49,8 +49,8 @@ remove rows, horizontally for columns; the seam shows a transparent gap between 
 reaching the edge of the image is cropped off instead and comes back with *Whole image*). Both only hide: the original stays complete in the working
 file, so redact anything secret before cropping it away — exports and the clipboard contain only the visible part.
 Annotations lying entirely in a hidden part are hidden too (the footer says how many) and come back with it. Other
-annotations reaching across a seam are cut there like the image, except arrows and lines: they always join their two
-ends, so an arrow drawn across a seam stays straight.
+annotations reaching across a seam are cut there like the image, except arrows, lines and straight highlighter strokes:
+they always join their two ends, so an arrow drawn across a seam stays straight.
 
 ### Margin, image size and image effects
 

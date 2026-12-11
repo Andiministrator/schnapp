@@ -38,6 +38,16 @@ func (s *Sitzung) gestaltSichtbar(g document.Rechteck) (x, y bool) {
 	return ok(lo.X, hi.X, float64(gr.X)), ok(lo.Y, hi.Y, float64(gr.Y))
 }
 
+// gestaltIn ist gestalt im Dokument d: Ein Pfeil steht in der Ansicht (ADR-0023 Nachtrag 25), seine Gestalt dort
+// zurück ins Original gerechnet, damit die Abbildung der Ecken wieder genau sie trifft (Verify 85a9d74f W-5).
+func gestaltIn(d *document.Dokument, o document.Objekt) document.Rechteck {
+	if p, ok := o.(document.Pfeil); ok && d != nil {
+		g := d.PfeilAnsicht(p).Gestalt()
+		return document.R(d.ZuOriginal(g.Min), d.ZuOriginal(g.Max))
+	}
+	return gestalt(o)
+}
+
 // gestalt ist das Rechteck um das Sichtbare von o: beim Pfeil samt Köpfen und ohne Kontrollpunkt (Pfeil.Gestalt,
 // F-829), sonst die Grenzen.
 func gestalt(o document.Objekt) document.Rechteck {
@@ -118,7 +128,7 @@ func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) docum
 		e.Y += (d.Y - e.Y) * uy
 		return e
 	}
-	g := gestalt(o)
+	g := gestaltIn(s.D, o)
 	um := func(v document.Punkt) document.Rechteck {
 		return document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)}
 	}

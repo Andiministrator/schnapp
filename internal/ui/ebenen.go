@@ -1069,7 +1069,7 @@ func (e *editor) zeichneEbenenZeigen(gtx layout.Context) {
 			umrissLinie(gtx, pts, gtx.Dp(1), farbeAkzent)
 			continue
 		}
-		for _, g := range auswahlRechtecke(o) {
+		for _, g := range auswahlRechtecke(e.s.D, o) {
 			r := image.Rectangle{Min: fe(g.Min), Max: fe(g.Max)}.Canon().Inset(-gtx.Dp(4))
 			rahmen(gtx.Ops, r, gtx.Dp(1), farbeAkzent)
 		}

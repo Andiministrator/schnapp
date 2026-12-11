@@ -329,7 +329,7 @@ func TestEditorAuswahlrahmenSprechblase(t *testing.T) {
 	e := blasenEditor(t, color.NRGBA{R: 200, A: 255}, 100)
 	o, _ := e.s.D.Objekt(e.s.D.Objekte()[0].Kennung())
 	tx := o.(document.Text)
-	rs := auswahlRechtecke(tx)
+	rs := auswahlRechtecke(nil, tx)
 	if len(rs) != 1 || rs[0] != tx.Huelle() {
 		t.Errorf("Rahmen %v, Soll die Hülle %v", rs, tx.Huelle())
 	}
