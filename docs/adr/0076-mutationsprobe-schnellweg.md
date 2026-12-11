@@ -113,3 +113,17 @@ Die Mutationsprobe läuft in der CI, nicht mehr auf Andis Rechner.
    von Hand (`workflow_dispatch`; ohne Anmeldung geht es nicht). Jeder beanstandete Mutant bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
    äquivalent. Lokal läuft nur noch, was eine Nacharbeit prüft (`-nur`, `-gruppe`).
 7. Der Trockenlauf bleibt Schritt der CI (`test.yml`, Job `wurzel`) und Teil des Abschlusses.
+
+## Nachtrag 4 (11.12.2026, Karte #560, F-1712)
+
+Punkt 5 von Nachtrag 3 ließ eine Lücke: Ein Muster, das passt, aber nicht baut, fiel erst im vollen Lauf der CI auf
+(H490-1 im Lauf 48671294547). Das kostete einen Lauf von rund zwei Stunden und hielt den Sprint-Abschluss auf.
+
+1. **`-trocken -bau`** setzt jeden Mutanten mit passendem Muster in einer Kopie ein und baut das Paket samt Tests
+   (`go test -c -vet=off`, Flags, Tags und Build-Cache wie der echte Lauf), ohne Testlauf. Ausgang `BAU OK` oder FEHLER
+   „Bau“. `-bau` ohne `-trocken` ist ein Aufruffehler.
+2. **Eingrenzen statt alles:** Ein Mutant kostet gut eine Sekunde, alle rund zwei Stunden. Vor dem Push genügt
+   `-seit origin/main`. Der reine Trockenlauf über alle Gruppen (Sekunden) bleibt in der CI und im Abschluss.
+3. **Vor dem Push** von Hand (`docs/qa/sprint-abschluss.md`, README) und **in der CI** im Job `wurzel` (`test.yml`,
+   volle Geschichte): `-trocken -bau -seit <github.event.before>`, ohne gültiges `before` gegen `HEAD~1`. So wird der
+   Workflow test rot, Minuten statt Stunden nach dem Push, und ein solcher Commit kommt nicht durch die Freigabe-Prüfung.

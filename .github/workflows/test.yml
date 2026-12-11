@@ -62,6 +62,16 @@ jobs:
       - name: scripts/mutanten
         working-directory: scripts/mutanten
         run: test -z "$(gofmt -l .)" && go vet . && go test . && go run . -wurzel ../.. -trocken
+      # F-1712: Die seit dem vorigen Stand geänderten Mutanten auch bauen (go test -c, ohne Testlauf). Ein Muster, das
+      # passt, aber nicht baut (H490-1), fiel sonst erst im vollen Lauf von mutanten auf. Ohne gültiges before (erster
+      # Push, Pull-Request, Handstart): gegen den Eltern-Commit.
+      - name: scripts/mutanten (Bau der geänderten Mutanten)
+        working-directory: scripts/mutanten
+        env:
+          VORHER: ${{ github.event.before }}
+        run: |
+          if [ -z "${VORHER:-}" ] || ! git cat-file -e "${VORHER}^{commit}" 2>/dev/null; then VORHER=HEAD~1; fi
+          go run . -wurzel ../.. -trocken -bau -seit "$VORHER"
       # Marken-Werkzeug (Karte #23): bauen und prüfen. Der Vergleich mit den eingecheckten SVGs (TestSVGWieEingecheckt)
       # braucht genau Open Sans 3.003 SemiBold: festen Stand laden, Prüfsumme vergleichen, kein Sprung erlaubt (F-714).
       - name: brand/werkzeug

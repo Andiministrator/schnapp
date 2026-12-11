@@ -325,6 +325,35 @@ func testeMutant(baum, lauf, cache string, m Mutant, muster string) (status stri
 	return Rot, rote, ""
 }
 
+// StatusBauOK ist der Ausgang des Trockenlaufs mit -bau, wenn das Muster passt und das Paket samt Tests baut (F-1712).
+const StatusBauOK = "BAU OK"
+
+// baueMutant wendet m auf die Kopie baum an und baut das Paket samt Tests (go test -c, ohne Lauf) mit denselben Flags
+// und derselben Umgebung wie der echte Lauf; danach stellt es die Datei wieder her (F-1712). Ein Muster, das nicht mehr
+// baut (H490-1: „declared and not used“), fiel sonst erst im echten Lauf der CI als FEHLER „Bau“ auf.
+func baueMutant(baum, lauf, cache string, m Mutant) (status, detail string) {
+	datei := filepath.Join(baum, filepath.FromSlash(m.Datei))
+	orig, err := os.ReadFile(datei)
+	if err != nil {
+		return Fehler, err.Error()
+	}
+	neu, err := wende(string(orig), m)
+	if err != nil {
+		return Fehler, err.Error()
+	}
+	if err := os.WriteFile(datei, []byte(neu), 0o644); err != nil {
+		return Fehler, err.Error()
+	}
+	defer os.WriteFile(datei, orig, 0o644)
+	cmd := exec.Command("go", "test", "-c", "-vet=off", "-o", os.DevNull, m.Paket)
+	cmd.Dir = filepath.Join(baum, filepath.FromSlash(m.Modul))
+	cmd.Env = testUmgebung(m, filepath.Join(lauf, "g"), cache)
+	if out, err := cmd.CombinedOutput(); err != nil {
+		return Fehler, "Bau: " + kurz(string(out))
+	}
+	return StatusBauOK, ""
+}
+
 // haengendeTests liefert die Tests, die beim Abbruch durch das Test-Timeout liefen („running tests:“ in der Panik-Ausgabe
 // von go test). Leer, wenn der Lauf nicht am Timeout endete oder kein Test gestartet war (Hänger in init oder TestMain
 // sagt nichts über die Tests: FEHLER). F-478.
@@ -410,6 +439,7 @@ func lauf(args []string, aus io.Writer) int {
 	gruppe := fs.String("gruppe", "", "nur diese Gruppe (Dateiname ohne .json)")
 	nur := fs.String("nur", "", "nur den Mutanten mit diesem Namen")
 	trocken := fs.Bool("trocken", false, "nur die Muster zählen, nichts kopieren oder testen")
+	bau := fs.Bool("bau", false, "mit -trocken: jeden Mutanten in einer Kopie bauen (Paket samt Tests, ohne Testlauf; F-1712)")
 	raeumen := fs.Bool("raeumen", false, "Laufordner unter tmp/mutanten entfernen, die älter als -raeumalter sind (mit -trocken nur auflisten)")
 	alter := fs.Duration("raeumalter", raeumAlter, "Mindestalter für -raeumen (ein laufender Lauf ist jünger; nicht unter 10 min)")
 	behalten := fs.Bool("behalten", false, "den eigenen Laufordner auch ohne Beanstandung behalten")
@@ -423,6 +453,10 @@ func lauf(args []string, aus io.Writer) int {
 	w, err := filepath.Abs(*wurzel)
 	if err != nil {
 		fmt.Fprintln(aus, "Fehler:", err)
+		return 2
+	}
+	if *bau && !*trocken { // der echte Lauf baut ohnehin; -bau allein wäre ein Missverständnis
+		fmt.Fprintln(aus, "Fehler: -bau nur zusammen mit -trocken")
 		return 2
 	}
 	if *raeumen {
@@ -474,7 +508,8 @@ func lauf(args []string, aus io.Writer) int {
 	baum, laufDir := w, ""
 	cache := cacheOrdner(w)
 	sperre := &cacheSperre{}
-	if !*trocken {
+	kopie := !*trocken || *bau // -trocken -bau braucht die Kopie, der reine Trockenlauf liest den Arbeitsbaum
+	if kopie {
 		sperre = neueCacheSperre(cache)
 		defer sperre.schliessen()
 		// Eindeutiger Ordner auch bei zwei Läufen in derselben Sekunde (F-495).
@@ -529,7 +564,7 @@ func lauf(args []string, aus io.Writer) int {
 	zu := ladeZuordnung(zuPfad)
 	grundMuster := map[string]bool{}
 	for i, m := range ms {
-		if !*trocken && i > 0 && i%cachePruefTakt == 0 { // auch während eines langen Laufs begrenzen (K-1)
+		if kopie && i > 0 && i%cachePruefTakt == 0 { // auch während eines langen Laufs begrenzen (K-1)
 			sperre.frei()
 			cacheBegrenzen(cache, cacheGrenze, sperre, aus)
 			sperre.geteilt()
@@ -543,6 +578,8 @@ func lauf(args []string, aus io.Writer) int {
 				status, detail = Fehler, err.Error()
 			} else if _, err := wende(string(b), m); err != nil {
 				status, detail = Fehler, err.Error()
+			} else if *bau {
+				status, detail = baueMutant(baum, laufDir, cache, m)
 			} else {
 				status = "MUSTER OK"
 			}
@@ -567,7 +604,7 @@ func lauf(args []string, aus io.Writer) int {
 			if *annot {
 				annotiere(aus, "error", m, strings.TrimSpace(status+" "+detail))
 			}
-		case status == "MUSTER OK":
+		case status == "MUSTER OK" || status == StatusBauOK:
 		}
 		if m.Aequivalent && status == Ueberlebt {
 			zaehler[Aequivalen]++
@@ -578,7 +615,7 @@ func lauf(args []string, aus io.Writer) int {
 		if stufe != "" {
 			fmt.Fprintf(aus, " (%s)", stufe)
 		}
-		if !*trocken {
+		if kopie {
 			fmt.Fprintf(aus, " (%.0f s)", time.Since(t).Seconds())
 		}
 		if len(rote) > 0 {
@@ -594,6 +631,9 @@ func lauf(args []string, aus io.Writer) int {
 	}
 	fmt.Fprintf(aus, "Summe: %d Mutanten, %d ROT, %d HÄNGT (zählt als rot), %d ÜBERLEBT, %d FEHLER, %d ÄQUIVALENT; zu beanstanden: %d\n",
 		len(ms), zaehler[Rot], zaehler[Haengt], zaehler[Ueberlebt], zaehler[Fehler], zaehler[Aequivalen], schlecht)
+	if *bau {
+		fmt.Fprintf(aus, "Gebaut: %d von %d Mutanten\n", zaehler[StatusBauOK], len(ms))
+	}
 	if !*trocken {
 		fmt.Fprintf(aus, "Stufen: %d mit gemerkten Tests (Muster), %d über das ganze Paket (voll)\n", zaehler[StufeMuster], zaehler[StufeVoll])
 	}

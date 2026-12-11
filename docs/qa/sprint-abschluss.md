@@ -49,6 +49,8 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
   github.com/godbus/dbus/v5`). Ein Modul mit erreichbarer Schwachstelle wird vor dem Abschluss gehoben, mit Release vor dem Tag (Beispiel F-744).
 - Mutationsprobe (F-1634, ADR-0076 Nachtrag 3):
   - Der Trockenlauf über alle Gruppen muss grün sein: `cd scripts/mutanten && go run . -wurzel ../.. -trocken`.
+    Vor jedem Push, der Mutanten oder ihre Produktdateien ändert, zusätzlich mit Bau (F-1712):
+    `go run . -wurzel ../.. -trocken -bau -seit origin/main`.
   - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Es zählt nur der
     jüngste **abgeschlossene volle** Lauf (Plan oder Push; ein Start von Hand zählt nicht, auch ohne `seit`, Sitzungskritik 10.12.
     K-4). Er muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode

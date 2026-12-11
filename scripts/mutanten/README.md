@@ -12,6 +12,7 @@ go run . -wurzel ../..                   # alle Gruppen
 go run . -wurzel ../.. -gruppe capture   # eine Gruppe (Dateiname ohne .json)
 go run . -wurzel ../.. -nur "C1 NeuKWin ohne Präfix"
 go run . -wurzel ../.. -trocken          # nur prüfen, dass jedes Muster genau einmal vorkommt
+go run . -wurzel ../.. -trocken -bau -seit origin/main  # dazu jeden geänderten Mutanten bauen (vor dem Push, F-1712)
 go run . -wurzel ../.. -seit v0.10.0     # nur Mutanten der seit dem Tag geänderten Dateien
 go run . -wurzel ../.. -gruppe ui -voll  # ohne Schnellweg, jeder Mutant über das ganze Paket
 go run . -wurzel ../.. -teil 3/20 -annotationen  # Teil 3 von 20 (ganze Gruppen), Beanstandungen auch als ::error
@@ -23,6 +24,15 @@ absteigend auf den jeweils kleinsten Teil; die Verteilung hängt nur von den Gru
 jeden Mutanten mit ÜBERLEBT oder FEHLER zusätzlich als `::error` an seiner Produktdatei aus, einen als äquivalent
 markierten, der rot wird, als `::warning`. Die Zuordnung liegt je Teil im Actions-Cache. Der echte Lauf baut jeden
 Mutanten; ein Muster, das nicht mehr baut, ist dort FEHLER „Bau“ (F-1651), im Trockenlauf dagegen „MUSTER OK“.
+
+**Trockenlauf mit Bau (F-1712):** `-trocken -bau` setzt jeden Mutanten mit passendem Muster in einer Kopie ein (wie der
+echte Lauf, unter `tmp/mutanten/lauf-…`) und baut das Paket samt Tests (`go test -c -vet=off`, gleiche Flags und
+Build-Cache), ohne einen Test laufen zu lassen. Ausgang je Mutant `BAU OK` oder FEHLER „Bau: …“ mit der Meldung des
+Compilers; die Summe nennt „Gebaut: N von M“. Ein Mutant kostet gut eine Sekunde (`cmd-mcp`: 99 Mutanten in 145 s),
+alle Gruppen rund zwei Stunden. Darum vor dem Push mit `-seit origin/main` (oder `-gruppe`, `-nur`) eingrenzen: Das
+wählt die Mutanten geänderter Produktdateien, geänderter Testordner und geänderter Gruppendateien. Anlass war H490-1:
+Das Muster passte („MUSTER OK“), ließ aber `kopieZu` unbenutzt und baute nicht; erst der volle Lauf der CI fand es.
+`-bau` ohne `-trocken` ist ein Aufruffehler (der echte Lauf baut ohnehin).
 
 Exit 0 nur, wenn jeder nicht als äquivalent markierte Mutant ROT ist; ÜBERLEBT und FEHLER (Muster nicht genau einmal
 gefunden, Bau schlägt fehl, kein Test benannt) geben Exit 1.

@@ -2787,6 +2787,8 @@ Stand: 2026-12-11 (laufend ergänzt, zuletzt 11.12. früh: Verify-Kette und Frei
   gefüllt und wertvoll — nie mit aufräumen; `go run . -raeumen` entfernt nur `lauf-*`.
 - **Der Trockenlauf prüft das Muster, nicht den Bau** (F-1651): Vier Mutanten bauten nach Typänderungen nicht mehr und
   galten als „MUSTER OK“. Nach einer Änderung an Signaturen oder Typen die betroffenen Gruppen einzeln echt fahren.
+  Seit F-1712 (11.12.) baut `-trocken -bau -seit origin/main` die geänderten Mutanten in Sekunden bis Minuten, ohne
+  Testlauf; H490-1 („declared and not used“) wäre so vor dem Push aufgefallen.
 - **„Alte Lücke“ erst nach einem Blick in alte Läufe behaupten** (K-3): MU17 und PU8 waren früher ROT; die Testwirkung
   ging durch spätere Codeänderungen verloren. Alte Ausgaben unter `tmp/` mit `grep -rh 'NAME: ROT' tmp` suchen.
 - **Ein Test, der auf dem Tag-Commit läuft, sieht den Tag** (TestPaketstand): Auf dem getaggten HEAD mit schon

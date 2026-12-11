@@ -26,7 +26,7 @@ Weitere Module, je mit eigenem `go.mod`:
 |---|---|
 | `draw/` (Zeichenpakete, ADR-0012) | `cd draw && go vet ./... && go test ./...` |
 | `ocr/` (schnapp-ocr, tesseract als WebAssembly, ADR-0035 Nachtrag 1) | `cd ocr && go vet ./... && go test ./...` (echte Erkennung, einige Sekunden) |
-| `scripts/mutanten/` (Mutationsprobe, F-371) | `cd scripts/mutanten && go vet . && go test . && go run . -wurzel ../.. -trocken` |
+| `scripts/mutanten/` (Mutationsprobe, F-371) | `cd scripts/mutanten && go vet . && go test . && go run . -wurzel ../.. -trocken`; vor dem Push dazu `go run . -wurzel ../.. -trocken -bau -seit origin/main` (F-1712) |
 | `brand/werkzeug/` (Logo und CD, erzeugt) | `cd brand/werkzeug && go vet . && go test .` |
 | `third_party/gio/` (gepatchtes Gio, ADR-0015) | `third_party/gio-patch.sh pruefen` |
 
