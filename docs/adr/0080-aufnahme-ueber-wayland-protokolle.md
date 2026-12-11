@@ -129,3 +129,18 @@ Stand der Protokolle (wayland.app, 10.12.2026; die XML-Dateien bei freedesktop.o
    holt die Compositoren nur für den Lauf, gepinnt auf das nixpkgs der Flake:
    `nix shell --inputs-from . nixpkgs#labwc nixpkgs#niri nixpkgs#wayfire nixpkgs#sway`. Nur kopflos und
    verschachtelt, mit Software-Rendern.
+
+## Nachtrag 5 (11.12.2026, Claude Opus 5.5, Karte #553): Hyprland in einer eigenen Sitzung
+
+1. **Ort:** eine Test-VM (Arch Linux, QEMU, virtio-vga ohne 3D, Mesa llvmpipe), Hyprland 0.57.2 als eigene Sitzung über
+   den Autologin auf tty1, nicht verschachtelt (Nachtrag 4 Punkt 3). Hyprland läuft dort mit Software-Rendern.
+   Hyprland 0.57 liest nur noch `hyprland.lua`; eine `hyprland.conf` übergeht es und erzeugt eine eigene Konfiguration.
+2. **Ergebnis:** Die Erkennung wählt `wlroots` mit `Ebenen` (Still, Alle, Mauszeiger; kein Fenster, kein Farbwähler, wie
+   bei den anderen wlroots-Compositoren). `--list-screens` nennt `Virtual-1`. Die Aufnahme aller Monitore dauert rund
+   0,1 s. `--region`: Das Overlay erscheint, ein aufgezogener Bereich von 400 × 240 Punkten wird als 401 × 241 abgelegt
+   (Kanten eingeschlossen, wie unter KWin), danach öffnet der Editor mit „saved“.
+3. **Portal unter Hyprland:** xdg-desktop-portal 1.22.1 mit xdg-desktop-portal-hyprland 1.5.0 bietet zur Laufzeit keine
+   Schnittstelle `org.freedesktop.portal.Screenshot` an, obwohl `hyprland.portal` sie nennt; das Backend meldet nur
+   ScreenCast, GlobalShortcuts und InputCapture an, auch mit installiertem `grim`. `[capture] backend = portal` endet
+   deshalb mit „not available on this desktop“. Folge für Schnapp: keine. Mit `auto` nimmt es unter Hyprland die
+   wlroots-Protokolle; das Portal bleibt die Schicht für GNOME (ADR-0079). Die Ursache im Backend ist nicht untersucht.
