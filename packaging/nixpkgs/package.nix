@@ -21,16 +21,16 @@ let
 in
 buildGoModule (finalAttrs: {
   pname = "schnapp";
-  version = "0.12.0";
+  version = "0.13.0";
 
   src = fetchFromGitHub {
     owner = "Andiministrator";
     repo = "schnapp";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-gfC4oCVzikbNqZOCd3Sc3uLpaxaZs5hmryTQ9Wf0GBs=";
+    hash = "sha256-EW/zDgjuHzelPvcObbosj+wjtcrFYTOSjeLSXAwlE/w=";
   };
 
-  vendorHash = "sha256-n1O6pecp1MwVM57Wk8uuz3Tr4epkpFWkk6CwPHFEaBA=";
+  vendorHash = "sha256-dXYL5bIPBHOvAGhyxXqjbLKXi+gxHssxUUsyHDTQJWU=";
 
   subPackages = [ "cmd/schnapp" ];
 

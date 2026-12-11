@@ -10,7 +10,7 @@
 %global goldflags -B gobuildid -compressdwarf=false -linkmode=external
 
 Name:           schnapp
-Version:        0.12.0
+Version:        0.13.0
 Release:        1%{?dist}
 Summary:        Screenshot and annotation tool for Wayland
 
@@ -44,8 +44,8 @@ Suggests:       libcanberra-gtk3
 %description
 Capture an area, a window or a screen, annotate with arrows, boxes, step
 numbers and stamps, redact for good, and export as PNG, JPEG, SVG, PDF,
-GIF or WebP. Works on Wayland: KDE Plasma, GNOME, Sway and other
-wlroots-based compositors.
+GIF or WebP. Works on Wayland: KDE Plasma, GNOME, Sway, Hyprland and
+other compositors.
 
 %prep
 %autosetup -n %{name}-%{version}
@@ -89,6 +89,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 
 %changelog
+* Fri Dec 11 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.13.0-1
+- Capture through the desktop portal (GNOME and others) and Wayland protocols (Sway, Hyprland, labwc, niri, Wayfire, COSMIC)
+
 * Thu Dec 10 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.12.0-1
 - Detect the capture backend, [capture] backend setting, scrolling capture only where it works
 

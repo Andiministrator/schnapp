@@ -30,7 +30,7 @@
       # Commit dazu (SemVer-Baumetadaten, wie install.sh mit git describe). Im Release-Commit basis auf die Tag-Version
       # und freigabe = true setzen, im ersten Commit danach freigabe wieder false (docs/qa/sprint-abschluss.md).
       basis = "0.13.0";
-      freigabe = true;
+      freigabe = false;
       version = if freigabe then basis else "${basis}+git.${self.shortRev or "dirty"}";
 
       # Nur die eingecheckten Quellen, ohne Board, tmp/ und Doku-Bilder.

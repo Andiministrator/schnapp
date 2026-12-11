@@ -5,7 +5,7 @@
 # packaging/aur/ and checks it with packaging/aur/pruefen.sh (makepkg in a clean Arch container).
 # This PKGBUILD was written with the help of an AI assistant (Claude by Anthropic) and reviewed by the maintainer.
 pkgname=schnapp
-pkgver=0.12.0
+pkgver=0.13.0
 pkgrel=1
 pkgdesc='Screenshot and annotation tool for Wayland'
 arch=('x86_64')
@@ -21,7 +21,7 @@ optdepends=(
   'libcanberra: play the shutter sound'
 )
 source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('9911b7bdf7e2955af438a6b6711e2e901d2ad8c40d6caf483f9512b608f4773f')
+sha256sums=('f605afd6e92bca73b170f05ab23a1428d5999680c91e2868d2cff40e7cf29bb8')
 
 prepare() {
   cd "$pkgname-$pkgver"
