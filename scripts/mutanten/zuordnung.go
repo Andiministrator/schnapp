@@ -139,6 +139,35 @@ func geaenderteDateien(wurzel, rev string) (map[string]bool, error) {
 	return r, nil
 }
 
+// alteGruppen liest die Gruppendateien im Stand rev (git show rev:<ordner>/<gruppe>.json) und liefert je Gruppe die
+// Menge ihrer Einträge; eine Datei, die es dort nicht gab oder die nicht lesbar ist, ergibt eine leere Menge (dann gilt
+// jeder Eintrag als neu). Nur lesend.
+func alteGruppen(wurzel, rev, gruppenOrdner string) func(string) map[Mutant]bool {
+	gemerkt := map[string]map[Mutant]bool{}
+	return func(gruppe string) map[Mutant]bool {
+		if m, ok := gemerkt[gruppe]; ok {
+			return m
+		}
+		m := map[Mutant]bool{}
+		gemerkt[gruppe] = m
+		cmd := exec.Command("git", "show", rev+":"+path.Join(gruppenOrdner, gruppe+".json"))
+		cmd.Dir = wurzel
+		out, err := cmd.Output()
+		if err != nil {
+			return m
+		}
+		var alt []Mutant
+		if json.Unmarshal(out, &alt) != nil {
+			return m
+		}
+		for _, a := range alt {
+			a.Gruppe = gruppe
+			m[a] = true
+		}
+		return m
+	}
+}
+
 // gruppenOrdnerIn nennt den Ordner der Gruppendateien relativ zu wurzel (für den Abgleich mit git); geht das nicht
 // (anderes Laufwerk, Fehler), einen Namen, den git nie meldet.
 func gruppenOrdnerIn(wurzel, ordner string) string {
@@ -159,7 +188,19 @@ func gruppenOrdnerIn(wurzel, ordner string) string {
 // 08.12. K-4). Dazu alle Mutanten einer geänderten Gruppendatei: Ein neuer oder geänderter Mutant einer unveränderten
 // Datei liefe sonst vor dem Release nie echt (F-1642). gruppenOrdner ist der Ordner der *.json relativ zur Wurzel,
 // wie git ihn nennt (Schrägstriche).
+//
+// Für den Bau-Trockenlauf (-trocken -bau, F-1712) gilt engerFuerBau: ein Baufehler hängt an Produktdatei und
+// Mustertext, nicht an den Tests. Ein geänderter Testordner zählt dann nicht, und aus einer geänderten Gruppendatei
+// kommen nur die Einträge, die es in alteEintraege nicht wortgleich gab (Kritik 11.12. K-3: sonst wählte eine
+// Testdatei in cmd/schnapp 346 Mutanten, der CI-Schritt dauerte 20 Minuten).
 func nurGeaendert(ms []Mutant, geaendert map[string]bool, gruppenOrdner string) []Mutant {
+	return waehleGeaendert(ms, geaendert, gruppenOrdner, false, nil)
+}
+
+// waehleGeaendert ist nurGeaendert mit der engeren Regel für den Bau (siehe dort); alteEintraege liefert je Gruppe die
+// Einträge der Gruppendatei im Stand von -seit (nil: keine solche Datei).
+func waehleGeaendert(ms []Mutant, geaendert map[string]bool, gruppenOrdner string, engerFuerBau bool,
+	alteEintraege func(gruppe string) map[Mutant]bool) []Mutant {
 	testOrdner := map[string]bool{}
 	for d := range geaendert {
 		if strings.HasSuffix(d, "_test.go") {
@@ -169,8 +210,14 @@ func nurGeaendert(ms []Mutant, geaendert map[string]bool, gruppenOrdner string) 
 	var r []Mutant
 	for _, m := range ms {
 		d := filepath.ToSlash(filepath.Clean(filepath.FromSlash(m.Datei)))
-		if geaendert[d] || testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] ||
-			geaendert[path.Join(gruppenOrdner, m.Gruppe+".json")] {
+		gruppeGeaendert := geaendert[path.Join(gruppenOrdner, m.Gruppe+".json")]
+		if engerFuerBau {
+			if geaendert[d] || gruppeGeaendert && (alteEintraege == nil || !alteEintraege(m.Gruppe)[m]) {
+				r = append(r, m)
+			}
+			continue
+		}
+		if geaendert[d] || testOrdner[filepath.ToSlash(filepath.Dir(filepath.FromSlash(d)))] || gruppeGeaendert {
 			r = append(r, m)
 		}
 	}

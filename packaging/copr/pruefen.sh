@@ -34,7 +34,10 @@ ziele=("$@")
 [ "${#ziele[@]}" -gt 0 ] || ziele=(fedora:latest fedora:rawhide quay.io/centos/centos:stream9 quay.io/centos/centos:stream10)
 
 echo "== SRPM"
-docker run --rm -v "$wurzel:/src:ro,z" -v "$aus/srpm:/aus:z" -e EIGNER="$eigner" -w /src fedora:latest \
+# Projektschlüssel (ssh/, gitignoriert) sieht der Container nicht: leeres tmpfs darüber (Kritik 11.12. K-7).
+verdecke=()
+[ -d "$wurzel/ssh" ] && verdecke=(--mount type=tmpfs,destination=/src/ssh)
+docker run --rm -v "$wurzel:/src:ro,z" "${verdecke[@]}" -v "$aus/srpm:/aus:z" -e EIGNER="$eigner" -w /src fedora:latest \
 	sh -c 'trap "[ -O /aus ] || chown -R \"\$EIGNER\" /aus" EXIT; dnf -y -q install make >/dev/null && make -s -f .copr/Makefile srpm outdir=/aus spec=packaging/copr/schnapp.spec >/aus/srpm.log 2>&1 || { tail -n 40 /aus/srpm.log; exit 1; }'
 srpm="$(cd "$aus/srpm" && ls -t schnapp-*.src.rpm | head -n 1)"
 echo "$srpm"

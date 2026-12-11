@@ -103,3 +103,52 @@ func TestBauNurMitTrocken(t *testing.T) {
 		t.Errorf("Exit %d:\n%s", c, aus.String())
 	}
 }
+
+// Kritik 11.12. K-3: Für den Bau zählt ein geänderter Testordner nicht, und aus einer geänderten Gruppendatei kommen nur
+// die geänderten Einträge.
+func TestBauWaehltEnger(t *testing.T) {
+	a := Mutant{Name: "a", Gruppe: "g", Datei: "p/p.go", Alt: "x", Neu: "y"}
+	b := Mutant{Name: "b", Gruppe: "g", Datei: "p/p.go", Alt: "u", Neu: "v"}
+	c := Mutant{Name: "c", Gruppe: "h", Datei: "q/q.go", Alt: "x", Neu: "y"}
+	alle := []Mutant{a, b, c}
+	// Nur eine Testdatei in p geändert: der echte Lauf nimmt a und b, der Bau keinen.
+	nurTest := map[string]bool{"p/p_test.go": true}
+	if n := len(nurGeaendert(alle, nurTest, "m")); n != 2 {
+		t.Errorf("echter Lauf: %d, will 2", n)
+	}
+	if n := len(waehleGeaendert(alle, nurTest, "m", true, nil)); n != 0 {
+		t.Errorf("Bau, nur Test geändert: %d, will 0", n)
+	}
+	// Gruppendatei g geändert, im alten Stand gab es a schon wortgleich: nur b.
+	alt := func(g string) map[Mutant]bool { return map[Mutant]bool{a: true} }
+	r := waehleGeaendert(alle, map[string]bool{"m/g.json": true}, "m", true, alt)
+	if len(r) != 1 || r[0].Name != "b" {
+		t.Errorf("Bau, Gruppe geändert: %v, will nur b", r)
+	}
+	// Produktdatei geändert: alle Mutanten der Datei, auch für den Bau.
+	if n := len(waehleGeaendert(alle, map[string]bool{"q/q.go": true}, "m", true, alt)); n != 1 {
+		t.Errorf("Bau, Produktdatei geändert: %d, will 1", n)
+	}
+}
+
+// Kritik 11.12. K-5: Baut das Paket schon ohne Mutation nicht, wird die Ausgangslage einmal gemeldet, und jeder Mutant
+// trägt sie als Grund. K-4: mit -annotationen als ::error.
+func TestBauAusgangslageUndAnnotation(t *testing.T) {
+	q := kritikWurzel(t, "package p\n\nimport \"testing\"\n\nfunc TestF(t *testing.T) { gibtsNicht() }\n",
+		`[{"name":"eins","datei":"p/p.go","paket":"./p","alt":"return 1","neu":"return 2"},
+ {"name":"zwei","datei":"p/p.go","paket":"./p","alt":"// Kommentar","neu":"// anders"}]`)
+	var aus bytes.Buffer
+	code := lauf([]string{"-wurzel", q, "-mutanten", filepath.Join(q, "mutanten"), "-trocken", "-bau", "-annotationen"}, &aus)
+	s := aus.String()
+	if code != 1 || strings.Count(s, "Paket ./p: Ausgangslage baut nicht") != 1 {
+		t.Errorf("Exit %d, Ausgangslage nicht genau einmal gemeldet:\n%s", code, s)
+	}
+	for _, name := range []string{"eins", "zwei"} {
+		if z := zeileVon(s, name); !strings.Contains(z, "FEHLER") || !strings.Contains(z, "Ausgangslage baut nicht") {
+			t.Errorf("%s: %q", name, z)
+		}
+	}
+	if !strings.Contains(s, "::error") || !strings.Contains(s, "undefined: gibtsNicht") {
+		t.Errorf("Annotation oder erster Compilerfehler fehlt:\n%s", s)
+	}
+}

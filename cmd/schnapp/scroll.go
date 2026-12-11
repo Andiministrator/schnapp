@@ -130,12 +130,10 @@ func (an anschluesse) starteRollen(ctx context.Context, t Auftrag, fehler io.Wri
 		fmt.Fprintln(fehler, i18n.T("Without the desktop portal for remote control (RemoteDesktop): scroll the page yourself, slowly. Click the badge or press Esc to stop."))
 		s.selbst, s.rueckfall = true, true
 	case errors.Is(err, portal.ErrZuVielFreigabe):
-		fmt.Fprintln(fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again."))
-		return s, exitFehler, false
+		return s, an.meldeText(t, fehler, i18n.T("The portal granted more than pointer control, so Schnapp did not use it. Revoke the remote control permission in the system settings and try again.")), false
 	case err != nil:
 		diagnose(fehler, "Fernsteuerung: %v", err)
-		fmt.Fprintln(fehler, i18n.T("Could not start scrolling."))
-		return s, exitFehler, false
+		return s, an.meldeText(t, fehler, i18n.T("Could not start scrolling.")), false
 	default:
 		s.zu = sync1(s.r.Schliesse)
 		warteNachDialog()

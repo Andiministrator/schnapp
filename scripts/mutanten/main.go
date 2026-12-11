@@ -71,7 +71,7 @@ func wende(text string, m Mutant) (string, error) {
 // gebliebene Laufordner gehören).
 var ausgelassen = map[string]bool{"tmp": true, ".git": true, ".claude": true, "flathub": true, "ssh": true}
 
-// kopiereBaum kopiert quelle nach ziel (neu anzulegen). Auf oberster Ebene fallen tmp, .git, .claude, flathub weg.
+// kopiereBaum kopiert quelle nach ziel (neu anzulegen). Auf oberster Ebene fallen die Ordner aus ausgelassen weg.
 func kopiereBaum(quelle, ziel string) error {
 	if err := os.MkdirAll(ziel, 0o755); err != nil {
 		return err
@@ -346,13 +346,27 @@ func baueMutant(baum, lauf, cache string, m Mutant) (status, detail string) {
 		return Fehler, err.Error()
 	}
 	defer os.WriteFile(datei, orig, 0o644)
+	if out, err := baue(baum, lauf, cache, m); err != nil {
+		return Fehler, "Bau: " + kurzAnfang(out)
+	}
+	return StatusBauOK, ""
+}
+
+// baue baut das Paket des Mutanten m samt Tests in der Kopie baum, ohne Testlauf (go test -c, Ausgabe verworfen).
+func baue(baum, lauf, cache string, m Mutant) (string, error) {
 	cmd := exec.Command("go", "test", "-c", "-vet=off", "-o", os.DevNull, m.Paket)
 	cmd.Dir = filepath.Join(baum, filepath.FromSlash(m.Modul))
 	cmd.Env = testUmgebung(m, filepath.Join(lauf, "g"), cache)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		return Fehler, "Bau: " + kurz(string(out))
+	out, err := cmd.CombinedOutput()
+	return string(out), err
+}
+
+// kurzAnfang ist kurz, aber vom Anfang: Der erste Compilerfehler ist der eigentliche (Kritik 11.12. K-5).
+func kurzAnfang(s string) string {
+	if len(s) > 500 {
+		s = s[:500]
 	}
-	return StatusBauOK, ""
+	return strings.ReplaceAll(strings.TrimSpace(s), "\n", " | ")
 }
 
 // haengendeTests liefert die Tests, die beim Abbruch durch das Test-Timeout liefen („running tests:“ in der Panik-Ausgabe
@@ -495,7 +509,12 @@ func lauf(args []string, aus io.Writer) int {
 			fmt.Fprintln(aus, "Fehler:", err)
 			return 2
 		}
-		ms = nurGeaendert(ms, geaendert, gruppenOrdnerIn(w, *dir))
+		gOrdner := gruppenOrdnerIn(w, *dir)
+		if *bau && *trocken {
+			ms = waehleGeaendert(ms, geaendert, gOrdner, true, alteGruppen(w, *seit, gOrdner))
+		} else {
+			ms = nurGeaendert(ms, geaendert, gOrdner)
+		}
 		fmt.Fprintf(aus, "Seit %s geänderte Dateien: %d, Mutanten darin: %d\n", *seit, len(geaendert), len(ms))
 		if len(ms) == 0 { // keine geänderte Datei trägt Mutanten: nichts zu prüfen, kein Fehler
 			return 0
@@ -564,6 +583,7 @@ func lauf(args []string, aus io.Writer) int {
 	zuPfad := zuordnungPfad(w)
 	zu := ladeZuordnung(zuPfad)
 	grundMuster := map[string]bool{}
+	grundBau := map[string]string{} // Ausgangslage des Bau-Trockenlaufs je ausgangSchluessel ("" = baut)
 	for i, m := range ms {
 		if kopie && i > 0 && i%cachePruefTakt == 0 { // auch während eines langen Laufs begrenzen (K-1)
 			sperre.frei()
@@ -580,7 +600,21 @@ func lauf(args []string, aus io.Writer) int {
 			} else if _, err := wende(string(b), m); err != nil {
 				status, detail = Fehler, err.Error()
 			} else if *bau {
-				status, detail = baueMutant(baum, laufDir, cache, m)
+				// Ausgangslage je Test-Aufruf einmal: Baut das Paket schon ohne Mutation nicht, wäre jeder Mutant FEHLER
+				// mit derselben Meldung (Kritik 11.12. K-5).
+				k := ausgangSchluessel(m)
+				if _, gesehen := grundBau[k]; !gesehen {
+					grundBau[k] = ""
+					if out, err := baue(baum, laufDir, cache, m); err != nil {
+						grundBau[k] = "Ausgangslage baut nicht (ohne Mutation): " + kurzAnfang(out)
+						fmt.Fprintf(aus, "Paket %s: %s\n", m.Paket, grundBau[k])
+					}
+				}
+				if grundBau[k] != "" {
+					status, detail = Fehler, grundBau[k]
+				} else {
+					status, detail = baueMutant(baum, laufDir, cache, m)
+				}
 			} else {
 				status = "MUSTER OK"
 			}

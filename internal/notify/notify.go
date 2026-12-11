@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/errprefix"
@@ -76,6 +77,11 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 	if aktionen == nil {
 		aktionen = []string{}
 	}
+	if kannMarkup(ctx) {
+		// Der Text ist dann Markup (Notification-Spezifikation, „body-markup“): Ein Dateiname wie „<a href=…>“ oder
+		// „R&D“ in einer Meldung würde sonst zum Verweis oder verstümmelt (Kritik 11.12. K-6).
+		text = maskiere(text)
+	}
 	args := []any{"Schnapp", ersetzt, "schnapp", titel, text, aktionen, map[string]dbus.Variant{
 		"urgency":       dbus.MakeVariant(dringlich),
 		"desktop-entry": dbus.MakeVariant("schnapp"),
@@ -92,6 +98,22 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 		return 0, ErrKeineKennung
 	}
 	return id, nil
+}
+
+// kannMarkup meldet, ob der Dienst den Text als Markup liest (Fähigkeit „body-markup“). Ein Fehler der Abfrage gilt als
+// nein: Ohne Markup zeigte ein maskierter Text „&amp;“ wörtlich.
+func kannMarkup(ctx context.Context) bool {
+	body, err := ruf(ctx, faehigkeiten, nil)
+	if err != nil || len(body) != 1 {
+		return false
+	}
+	liste, _ := body[0].([]string)
+	return slices.Contains(liste, "body-markup")
+}
+
+// maskiere ersetzt &, < und > durch ihre Entitäten (der Markup-Teil der Spezifikation ist XML).
+func maskiere(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
 }
 
 // KannKnoepfe meldet, ob der Dienst Knöpfe an Hinweisen zeigt (Fähigkeit „actions“ in GetCapabilities). Ohne sie

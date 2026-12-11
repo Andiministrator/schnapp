@@ -17,6 +17,9 @@ func mitAttrappe(t *testing.T, f func(ctx context.Context, args []any) ([]any, e
 	t.Helper()
 	alt := rufe
 	rufe = func(ctx context.Context, m string, args []any) ([]any, error) {
+		if m == faehigkeiten { // schicke fragt nach body-markup; die Attrappe kann nichts
+			return []any{[]string{}}, nil
+		}
 		if m != methode {
 			t.Errorf("unerwartete Methode %s", m)
 			return nil, errors.New("unerwartet")
@@ -252,6 +255,34 @@ func TestKannKnoepfe(t *testing.T) {
 		}
 		if (f.err != nil || len(f.body) != 1) && err == nil {
 			t.Errorf("%s: kein Fehler gemeldet", f.name)
+		}
+	}
+}
+
+// Kritik 11.12. K-6: Liest der Dienst Markup, gehen &, < und > maskiert hinaus; sonst unverändert.
+func TestTextMaskiertBeiMarkup(t *testing.T) {
+	alt := rufe
+	t.Cleanup(func() { rufe = alt })
+	for _, f := range []struct {
+		faehig []string
+		soll   string
+	}{
+		{[]string{"actions", "body-markup"}, "Cannot open &lt;a href=\"x\"&gt;R&amp;D&lt;/a&gt;.png"},
+		{[]string{"actions"}, "Cannot open <a href=\"x\">R&D</a>.png"},
+	} {
+		var text any
+		rufe = func(_ context.Context, m string, args []any) ([]any, error) {
+			if m == faehigkeiten {
+				return []any{f.faehig}, nil
+			}
+			text = args[4]
+			return []any{uint32(7)}, nil
+		}
+		if _, err := Zeige(context.Background(), "Schnapp", "Cannot open <a href=\"x\">R&D</a>.png"); err != nil {
+			t.Fatal(err)
+		}
+		if text != f.soll {
+			t.Errorf("Fähigkeiten %v: Text %q, soll %q", f.faehig, text, f.soll)
 		}
 	}
 }

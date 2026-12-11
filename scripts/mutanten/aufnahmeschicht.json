@@ -157,7 +157,7 @@
   },
   {
     "name": "AS25 Benachrichtigung trotz --json",
-    "datei": "cmd/schnapp/schicht.go",
+    "datei": "cmd/schnapp/aufnehmen.go",
     "paket": "./cmd/schnapp",
     "alt": "if an.melde != nil && !t.JSON && t.Ausgabe == \"\" {",
     "neu": "if an.melde != nil && t.Ausgabe == \"\" {"
@@ -892,5 +892,82 @@
     "paket": "./cmd/schnapp",
     "alt": "could not be removed.\", len(geblieben)), len(geblieben)))",
     "neu": "could not be removed.\", len(ks)), len(ks)))"
+  },
+  {
+    "name": "S20-4 zu viel Freigabe nur auf stderr (Kritik 11.12. K-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return s, an.meldeText(t, fehler, i18n.T(\"The portal granted",
+    "neu": "return s, anschluesse{}.meldeText(t, fehler, i18n.T(\"The portal granted"
+  },
+  {
+    "name": "S20-5 Scroll-Start gescheitert nur auf stderr (Kritik 11.12. K-1)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return s, an.meldeText(t, fehler, i18n.T(\"Could not start scrolling.",
+    "neu": "return s, anschluesse{}.meldeText(t, fehler, i18n.T(\"Could not start scrolling."
+  },
+  {
+    "name": "S20-6 Monitor vor der Scroll-Aufnahme nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, i18n.T(\"The monitor changed before the scrolling",
+    "neu": "return anschluesse{}.meldeText(t, fehler, i18n.T(\"The monitor changed before the scrolling"
+  },
+  {
+    "name": "S20-7 Signal nach dem Ablegen nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/scroll.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"Interrupted by a signal",
+    "neu": "return anschluesse{}.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"Interrupted by a signal"
+  },
+  {
+    "name": "S20-8 ungesichert nach dem Editor nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "code = an.meldeText(t, fehler, text)",
+    "neu": "code = anschluesse{}.meldeText(t, fehler, text)"
+  },
+  {
+    "name": "S20-9 Wiederholen ohne Ebenen nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, i18n.T(\"Repeating an area needs",
+    "neu": "return anschluesse{}.meldeText(t, fehler, i18n.T(\"Repeating an area needs"
+  },
+  {
+    "name": "S20-10 Monitor des letzten Bereichs nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, i18n.T(\"The monitor of the last area",
+    "neu": "return anschluesse{}.meldeText(t, fehler, i18n.T(\"The monitor of the last area"
+  },
+  {
+    "name": "S20-11 Öffnen ungesichert nur auf stderr (Kritik 11.12. K-2)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"The editor could not be opened or saved: %v\"), nutzerFehler(err)))",
+    "neu": "return anschluesse{}.meldeText(t, fehler, fmt.Sprintf(i18n.T(\"The editor could not be opened or saved: %v\"), nutzerFehler(err)))"
+  },
+  {
+    "name": "S20-12 Text bei body-markup nicht maskiert (Kritik 11.12. K-6)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "\t\ttext = maskiere(text)\n",
+    "neu": ""
+  },
+  {
+    "name": "S20-13 Markup-Fähigkeit falsch gelesen (Kritik 11.12. K-6)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "return slices.Contains(liste, \"body-markup\")",
+    "neu": "return !slices.Contains(liste, \"body-markup\")"
+  },
+  {
+    "name": "S20-14 Ampersand nicht maskiert (Kritik 11.12. K-6)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "\"&\", \"&amp;\", ",
+    "neu": ""
   }
 ]

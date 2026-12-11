@@ -592,8 +592,13 @@ func TestScrollSignalOhneEditor(t *testing.T) {
 	}
 	geoeffnet := 0
 	l.an.bearbeiten = func(abgelegt) error { geoeffnet++; return nil }
+	var gemeldet []string
+	l.an.melde = func(text string) { gemeldet = append(gemeldet, text) } // Kritik 11.12. K-2
 	l.editor = true
 	code, aus, fehler := l.fuehre()
+	if len(gemeldet) != 1 || !strings.Contains(gemeldet[0], "Interrupted by a signal") {
+		t.Errorf("gemeldet %q", gemeldet)
+	}
 	if code != exitFehler || geoeffnet != 0 || aus != "/ablage/2026-12/lang.png\n" ||
 		!strings.Contains(fehler, "Interrupted by a signal after /ablage/2026-12/lang.png") {
 		t.Fatalf("Code %d, Editor %d-mal, aus %q, fehler %q", code, geoeffnet, aus, fehler)

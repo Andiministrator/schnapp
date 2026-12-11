@@ -29,8 +29,10 @@ Mutanten; ein Muster, das nicht mehr baut, ist dort FEHLER „Bau“ (F-1651), i
 echte Lauf, unter `tmp/mutanten/lauf-…`) und baut das Paket samt Tests (`go test -c -vet=off`, gleiche Flags und
 Build-Cache), ohne einen Test laufen zu lassen. Ausgang je Mutant `BAU OK` oder FEHLER „Bau: …“ mit der Meldung des
 Compilers; die Summe nennt „Gebaut: N von M“. Ein Mutant kostet gut eine Sekunde (`cmd-mcp`: 99 Mutanten in 145 s),
-alle Gruppen rund zwei Stunden. Darum vor dem Push mit `-seit origin/main` (oder `-gruppe`, `-nur`) eingrenzen: Das
-wählt die Mutanten geänderter Produktdateien, geänderter Testordner und geänderter Gruppendateien. Anlass war H490-1:
+alle Gruppen rund zwei Stunden. Darum vor dem Push mit `-seit origin/main` (oder `-gruppe`, `-nur`) eingrenzen. Für den
+Bau wählt das die Mutanten geänderter Produktdateien und die geänderten Einträge geänderter Gruppendateien (ein
+geänderter Testordner zählt hier nicht, anders als beim echten Lauf; ADR-0076 Nachtrag 4 Punkt 4). Je Paket baut der
+Lauf zuerst einmal ohne Mutation; scheitert das, heißt jeder Mutant des Pakets „Ausgangslage baut nicht“. Anlass war H490-1:
 Das Muster passte („MUSTER OK“), ließ aber `kopieZu` unbenutzt und baute nicht; erst der volle Lauf der CI fand es.
 `-bau` ohne `-trocken` ist ein Aufruffehler (der echte Lauf baut ohnehin).
 

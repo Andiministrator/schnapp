@@ -8,8 +8,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/portal"
+	"github.com/Andiministrator/schnapp/internal/selection"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
 
@@ -42,11 +45,28 @@ func TestFehlerausgaengeAlsBenachrichtigung(t *testing.T) {
 		{"Datei nicht zu öffnen", Auftrag{Modus: ModusOeffnen, Datei: "x.png"}, func(l *lauf) {
 			l.an.editor = func(string, bool, document.Kante) error { return errors.New("gibt es nicht") }
 		}, "Cannot open x.png"},
+		// Kritik 11.12. K-2: die übrigen Ausgänge, die der erste Test nicht abdeckte.
+		{"Öffnen, ungesichert", Auftrag{Modus: ModusOeffnen, Datei: "x.png"}, func(l *lauf) {
+			l.an.editor = func(string, bool, document.Kante) error { return errors.Join(nil, ui.ErrSpeichernHaengt) }
+		}, "The editor could not be opened or saved"},
+		{"Aufnahme, Editor ungesichert", Auftrag{Modus: ModusBereich, Editor: true}, func(l *lauf) {
+			l.overlayErg = ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 2, 2)}
+			l.an.bearbeiten = func(abgelegt) error { return ui.ErrSpeichernHaengt }
+		}, "The editor could not be opened or saved"},
+		{"Wiederholen ohne Ebenen", Auftrag{Modus: ModusWiederholen}, func(l *lauf) {
+			l.mitErkennung(capture.Erkannt{Schicht: capture.SchichtPortal, Kann: capture.Faehigkeiten{Fenster: true, Alle: true}}, nil)
+		}, "own area selection"},
+		{"Monitor des letzten Bereichs geändert", Auftrag{Modus: ModusWiederholen}, func(l *lauf) {
+			if err := selection.SpeichereLetzten(l.an.letzterPfad, selection.Letzter{Monitor: "B", Groesse: image.Pt(6, 4), Skala: 1, Bereich: image.Rect(2, 0, 5, 2)}); err != nil {
+				t.Fatal(err)
+			}
+			l.q.skala = 2
+		}, "The monitor of the last area has changed"},
 	} {
 		l := neuerLauf(t)
+		f.setze(l) // vor melde: mitErkennung setzt eine eigene
 		var gemeldet []string
 		l.an.melde = func(text string) { gemeldet = append(gemeldet, text) }
-		f.setze(l)
 		code, _, fehler := l.fuehre(f.t)
 		if code == exitOK || code == exitAbgebrochen {
 			t.Errorf("%s: Exit %d, erwartet einen Fehler", f.name, code)
@@ -59,10 +79,50 @@ func TestFehlerausgaengeAlsBenachrichtigung(t *testing.T) {
 		}
 		// Agenten-Aufrufe lesen ihr Ergebnis selbst: keine Benachrichtigung (wie F-1673).
 		l2 := neuerLauf(t)
-		l2.an.melde = func(text string) { t.Errorf("%s mit --json: gemeldet %q", f.name, text) }
 		f.setze(l2)
+		l2.an.melde = func(text string) { t.Errorf("%s mit --json: gemeldet %q", f.name, text) }
 		mitJSON := f.t
 		mitJSON.JSON = true
-		l2.fuehre(mitJSON)
+		if code, _, _ := l2.fuehre(mitJSON); code == exitOK || code == exitAbgebrochen {
+			t.Errorf("%s mit --json: Exit %d, der Fehlerpfad wurde nicht erreicht", f.name, code)
+		}
+	}
+}
+
+// Kritik 11.12. K-2: Ein reiner Fensterfehler nach der Aufnahme bleibt eine Warnung (Exit 0) und meldet nichts.
+func TestFensterfehlerNachAufnahmeMeldetNicht(t *testing.T) {
+	i18n.Setze(nil)
+	l := neuerLauf(t)
+	l.an.melde = func(text string) { t.Errorf("gemeldet %q", text) }
+	l.overlayErg = ui.OverlayErgebnis{Monitor: 0, Bereich: image.Rect(0, 0, 2, 2)}
+	l.an.bearbeiten = func(abgelegt) error { return errors.New("kein Wayland") }
+	if code, _, fehler := l.fuehre(Auftrag{Modus: ModusBereich, Editor: true}); code != exitOK || !strings.Contains(fehler, "The editor could not be opened or saved") {
+		t.Errorf("Exit %d, stderr %q", code, fehler)
+	}
+}
+
+// Kritik 11.12. K-1, K-2: die Fehlerausgänge der Scroll-Aufnahme.
+func TestScrollFehlerausgaengeAlsBenachrichtigung(t *testing.T) {
+	i18n.Setze(nil)
+	for _, f := range []struct {
+		name   string
+		setze  func(l *scrollLauf)
+		erwart string
+	}{
+		{"zu viel Freigabe", func(l *scrollLauf) { l.rollErr = portal.ErrZuVielFreigabe }, "granted more than pointer control"},
+		{"Start gescheitert", func(l *scrollLauf) { l.rollErr = errors.New("Bus weg") }, "Could not start scrolling."},
+		{"Monitor vor dem Start geändert", func(l *scrollLauf) { l.w.skalaAb = 2 }, "The monitor changed before the scrolling capture began"},
+	} {
+		l := neuerScrollLauf(t)
+		var gemeldet []string
+		l.an.melde = func(text string) { gemeldet = append(gemeldet, text) }
+		f.setze(l)
+		code, _, fehler := l.fuehre()
+		if code != exitFehler || !strings.Contains(fehler, f.erwart) {
+			t.Errorf("%s: Exit %d, stderr %q", f.name, code, fehler)
+		}
+		if len(gemeldet) != 1 || !strings.Contains(gemeldet[0], f.erwart) {
+			t.Errorf("%s: gemeldet %q", f.name, gemeldet)
+		}
 	}
 }

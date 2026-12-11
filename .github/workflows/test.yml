@@ -71,7 +71,7 @@ jobs:
           VORHER: ${{ github.event.before }}
         run: |
           if [ -z "${VORHER:-}" ] || ! git cat-file -e "${VORHER}^{commit}" 2>/dev/null; then VORHER=HEAD~1; fi
-          go run . -wurzel ../.. -trocken -bau -seit "$VORHER"
+          go run . -wurzel ../.. -trocken -bau -annotationen -seit "$VORHER"
       # Marken-Werkzeug (Karte #23): bauen und prüfen. Der Vergleich mit den eingecheckten SVGs (TestSVGWieEingecheckt)
       # braucht genau Open Sans 3.003 SemiBold: festen Stand laden, Prüfsumme vergleichen, kein Sprung erlaubt (F-714).
       - name: brand/werkzeug

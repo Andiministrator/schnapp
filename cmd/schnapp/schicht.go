@@ -5,7 +5,6 @@ package main
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"time"
@@ -82,11 +81,9 @@ func uebernimmtEditor(e capture.Erkannt, err error) bool {
 
 // meldeSchicht schreibt text nach stderr und zeigt ihn als Benachrichtigung, wenn niemand stderr liest (ADR-0078
 // Punkt 6). Agenten-Aufrufe (--json, --output) lesen ihr Ergebnis selbst und bekommen keine Benachrichtigung.
+// Dieselbe Bedingung wie meldeText (aufnehmen.go), darum darüber (Kritik 11.12. K-8).
 func (an anschluesse) meldeSchicht(t Auftrag, fehler io.Writer, text string) {
-	fmt.Fprintln(fehler, text)
-	if an.melde != nil && !t.JSON && t.Ausgabe == "" {
-		an.melde(text)
-	}
+	an.meldeText(t, fehler, text)
 }
 
 // meldeOhneTerminal zeigt text als Benachrichtigung, wenn stderr kein Terminal ist (Aufruf aus dem Menü, stderr nach

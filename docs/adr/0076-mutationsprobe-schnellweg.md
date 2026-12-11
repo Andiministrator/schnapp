@@ -127,3 +127,11 @@ Punkt 5 von Nachtrag 3 ließ eine Lücke: Ein Muster, das passt, aber nicht baut
 3. **Vor dem Push** von Hand (`docs/qa/sprint-abschluss.md`, README) und **in der CI** im Job `wurzel` (`test.yml`,
    volle Geschichte): `-trocken -bau -seit <github.event.before>`, ohne gültiges `before` gegen `HEAD~1`. So wird der
    Workflow test rot, Minuten statt Stunden nach dem Push, und ein solcher Commit kommt nicht durch die Freigabe-Prüfung.
+4. **Auswahl für den Bau enger als für den echten Lauf** (Kritik 11.12. K-3, gemessen: eine geänderte Testdatei in
+   `cmd/schnapp` wählte 346 Mutanten, der Schritt lief im Runner 20 Minuten, rund 3 s je Mutant): Ein Baufehler hängt
+   an Produktdatei und Mustertext. Mit `-bau` zählt ein geänderter Testordner nicht, und aus einer geänderten
+   Gruppendatei kommen nur die Einträge, die es im Stand von `-seit` nicht wortgleich gab (`waehleGeaendert`,
+   `alteGruppen`). Eine geänderte Produktdatei wählt weiter alle ihre Mutanten.
+5. **Ausgangslage:** Je Test-Aufruf (Paket, Tags, Modul) baut der Lauf einmal ohne Mutation. Scheitert das, ist jeder
+   Mutant des Pakets FEHLER „Ausgangslage baut nicht“, ohne eigenen Bau (K-5). Die Meldung zeigt den Anfang der
+   Compilerausgabe, dort steht der erste Fehler. In der CI mit `-annotationen` (K-4).
