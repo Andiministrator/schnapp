@@ -167,3 +167,19 @@ Arch, CachyOS, Manjaro und EndeavourOS sollen Schnapp trotzdem mit `pacman -Syu`
    Claude baut `packaging/obs/`, das Vendor-Asset im Release-Workflow und die Prüfung (eigene Karte). Taugt der Weg
    beim ersten echten Bau nicht, bleibt als Ersatz ein eigenes signiertes pacman-Repo (Schlüssel bei Andi, Signatur in
    der CI) — mehr Pflege, deshalb nur als Rückfall.
+
+## Nachtrag 6 (11.12.2026): Zeitplan bis v1.0
+
+Andi, 11.12.2026: „ja, passt, wobei wir gern vorziehen können, was sich vorziehen lässt“. Stand der Bedingungen aus
+Punkt 1: Sprint 17 bis 19 sind erledigt (v0.13.0 als Pre-release veröffentlicht); ein Kanal für Fremde fehlt noch
+(COPR baut, das AUR-Paket ist nicht hochgeladen, Flathub nicht eingereicht); Wochen ohne neue Fehlerberichte gab es
+noch nicht, Releases kamen alle ein bis zwei Tage.
+
+1. **Sprint 20 (bis etwa 20.12.2026):** einstellbare Ablage und Dateinamen (#562), offene Befunde schließen (F-1475,
+   F-1484, F-1490, F-1643, F-1686, F-1689, F-1707), Echtproben GNOME und Hyprland in der Test-VM (#553), AUR hochladen
+   (#512), Flathub vorbereiten (#514), COPR-Bau 0.13.0 (#561), langsame UI-Tests (#527). Abschluss mit einer letzten
+   0.x-Release (voraussichtlich v0.14.0). Was sich vorziehen lässt, wird vorgezogen.
+2. **Ruhephase bis Anfang Januar 2027:** keine neuen Funktionen, nur Fehlerbehebungen (Patch-Releases 0.14.x). Sie
+   erfüllt die Bedingung „einige Wochen ohne neue Fehlerberichte“.
+3. **Freigabe-Sprint v1.0 (Mitte Januar 2027):** Dateiformat festschreiben (ADR-0006), erste Release ohne
+   Pre-release-Kennzeichen; danach Einreichungen bei Debian, Fedora und nixpkgs (Punkt 4, Karten #515, #516, #499).
