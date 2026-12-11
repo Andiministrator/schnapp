@@ -88,9 +88,15 @@ func TestBereichMonitorGeaendertImCountdown(t *testing.T) {
 		z := neuerZielLauf(t)
 		z.overlayErg = ui.OverlayErgebnis{Monitor: 1, Bereich: image.Rect(1, 1, 4, 3)}
 		z.waehrend = func() { aendern(z) }
+		// F-1725: Der Ausgang geht wie jeder andere auch als Benachrichtigung hinaus, mit dem Text von stderr.
+		var gemeldet []string
+		z.an.melde = func(text string) { gemeldet = append(gemeldet, text) }
 		code, aus, fehler := z.fuehre(Auftrag{Modus: ModusBereich, Verzoegerung: 3})
 		if code != exitFehler || aus != "" || len(z.abgelegt) != 0 || !strings.Contains(fehler, "countdown") {
 			t.Errorf("%s: Exit %d, %q, %q, %d abgelegt", name, code, aus, fehler, len(z.abgelegt))
+		}
+		if len(gemeldet) != 1 || !strings.Contains(gemeldet[0], "The monitor changed during the countdown") || !strings.Contains(fehler, gemeldet[0]) {
+			t.Errorf("%s: gemeldet %q, erwartet genau eine Meldung wie auf stderr", name, gemeldet)
 		}
 	}
 }

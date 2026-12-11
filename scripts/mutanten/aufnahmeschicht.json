@@ -1074,5 +1074,12 @@
     "paket": "./internal/notify",
     "alt": "return schicke(ctx, ersetzt, titel, text, 1, 0)",
     "neu": "return schicke(ctx, ersetzt, titel, text, 1, kurz)"
+  },
+  {
+    "name": "S20-30 Monitorwechsel im Countdown nur auf stderr (F-1725)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return an.meldeText(t, fehler, i18n.T(\"The monitor changed during the countdown. Nothing was captured.\"))",
+    "neu": "return anschluesse{}.meldeText(t, fehler, i18n.T(\"The monitor changed during the countdown. Nothing was captured.\"))"
   }
 ]
