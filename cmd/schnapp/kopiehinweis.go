@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"io"
+	"slices"
 	"sync"
 	"time"
 
@@ -24,6 +25,9 @@ type kopieHinweisAbo struct {
 	// beobachtet: Kennungen der eigenen Hinweise; true, sobald der Nutzer ihn geschlossen hat. Nur eigene Kennungen,
 	// damit die Liste nicht mit den Hinweisen anderer Programme wächst.
 	beobachtet map[uint32]bool
+	// frueh: zuletzt vom Nutzer geschlossene fremde Kennungen (höchstens acht). Ein Schließen kann eintreffen, bevor
+	// beobachte die Kennung kennt (Kritik 11.12. K-9).
+	frueh []uint32
 }
 
 // starte abonniert NotificationClosed, wenn noch kein Abonnement steht; aktionen nil: nichts.
@@ -65,7 +69,7 @@ func (a *kopieHinweisAbo) beobachte(id uint32) {
 	if a.beobachtet == nil {
 		a.beobachtet = map[uint32]bool{}
 	}
-	a.beobachtet[id] = false
+	a.beobachtet[id] = slices.Contains(a.frueh, id)
 }
 
 // geschlossen vermerkt, dass der Nutzer den Hinweis id geschlossen hat; fremde Kennungen zählen nicht.
@@ -74,6 +78,11 @@ func (a *kopieHinweisAbo) geschlossen(id uint32) {
 	defer a.mu.Unlock()
 	if _, ok := a.beobachtet[id]; ok {
 		a.beobachtet[id] = true
+		return
+	}
+	a.frueh = append(a.frueh, id)
+	if len(a.frueh) > 8 {
+		a.frueh = a.frueh[1:]
 	}
 }
 

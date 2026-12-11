@@ -5,6 +5,7 @@ package library
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -57,8 +58,8 @@ func LeseMuster(s string) (Muster, error) {
 		if strings.HasPrefix(st, ".") {
 			return falsch("Stufe beginnt mit einem Punkt")
 		}
-		if len(st) > maxStufeBytes {
-			return falsch("Stufe zu lang")
+		if len(st) > maxStufeBytes || eingesetztLaenge(st)+len("-10000.png") > nameMax {
+			return falsch("Stufe zu lang") // auch nach dem Einsetzen unter NAME_MAX (Kritik 11.12. K-5)
 		}
 		if i == 0 && st == AgentenOrdner && len(stufen) > 1 {
 			return falsch("erste Stufe ist der Ordner der Agenten")
@@ -78,6 +79,21 @@ func LeseMuster(s string) (Muster, error) {
 	}
 	m.stufen = stufen
 	return m, nil
+}
+
+// nameMax ist NAME_MAX unter Linux.
+const nameMax = 255
+
+// breite ist die größte Länge eines eingesetzten Platzhalters in Bytes ({n} bis sechs Stellen).
+var breite = map[string]int{"year": 4, "month": 2, "day": 2, "hour": 2, "minute": 2, "second": 2, "date": 10, "time": 8, "n": 6}
+
+// eingesetztLaenge ist die größte Länge der Stufe st nach dem Einsetzen (Platzhalter vorher geprüft).
+func eingesetztLaenge(st string) int {
+	l := len(st)
+	for n, b := range breite {
+		l += strings.Count(st, "{"+n+"}") * (b - len(n) - 2)
+	}
+	return l
 }
 
 // platzhalterIn liefert die Platzhalter einer Stufe; Fehler bei unbekannten oder einzelnen Klammern.
@@ -129,4 +145,37 @@ func (m Muster) Name(t time.Time, n int) (ordner, datei string) {
 		datei += "-" + strconv.Itoa(n)
 	}
 	return strings.Join(stufen[:len(stufen)-1], "/"), datei + ".png"
+}
+
+// ErsteFreieNummer ist der Startwert von {n} im Ordner ordner zur Zeit t: eins mehr als die höchste Nummer, die dort
+// schon nach diesem Muster vergeben ist, sonst 1. So füllt der Zähler keine Lücken (eine gelöschte Nummer kommt nicht
+// wieder, Kritik 11.12. K-7). Ohne {n} oder mit mehreren {n} im Namen 1.
+func (m Muster) ErsteFreieNummer(t time.Time, ordner string) int {
+	letzte := m.stufen[len(m.stufen)-1]
+	if !m.zaehler || strings.Count(letzte, "{n}") != 1 {
+		return 1
+	}
+	vor, nach, _ := strings.Cut(letzte, "{n}")
+	ohneN := Muster{stufen: []string{vor + "\x00" + nach}}
+	_, roh := ohneN.Name(t, 1)
+	vor, nach, _ = strings.Cut(strings.TrimSuffix(roh, ".png"), "\x00")
+	nach += ".png"
+	es, err := os.ReadDir(ordner)
+	if err != nil {
+		return 1
+	}
+	hoechste := 0
+	for _, e := range es {
+		z, ok := strings.CutPrefix(e.Name(), vor)
+		if !ok {
+			continue
+		}
+		if z, ok = strings.CutSuffix(z, nach); !ok || z == "" || len(z) > 9 {
+			continue
+		}
+		if n, err := strconv.Atoi(z); err == nil && z[0] != '-' && z[0] != '+' && n > hoechste {
+			hoechste = n
+		}
+	}
+	return hoechste + 1
 }

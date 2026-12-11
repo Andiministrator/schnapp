@@ -586,7 +586,8 @@ Nachtrag 6 und 7; die 15-s-Frist zählt seit Nachtrag 9 ab dem letzten Fortschri
   für Text und Nähte (Nachträge 3, 12, 13) gilt es weiter einkernig. Unter 4 Kernen reißen bildgroße Vielecke,
   Textmarker und Lupen es weiter (F-1475, schon vor diesem Nachtrag; mit 2 Kernen 23 bis 28 s, mit einem bis 50 s); das
   Gewicht `fuellGewicht` misst einkernig rund 7 ns je Pixel, ein Dokument aus lauter ungespeicherten Füllungen braucht
-  dort also rund 35 s.
+  dort also rund 35 s. (F-1475 am 11.12.2026 als Grenze akzeptiert: Rechner mit weniger als 4 Kernen sind kein Ziel von
+  Schnapp.)
 - **Nach der Kritik (Fable, `tmp/s14/bericht-kritik-441.md`):**
   - **Lupe (K-1, F-1476):** `lupenBild` mischte das Ziel einkernig mit je Pixel neuem Einmischer, dasselbe Muster wie
     vorher `mischeEbene`: 207 Lupen mit bildgroßem Ziel an der Budgetgrenze 70,9 s, auch mit 16 Kernen. Jetzt Bänder

@@ -178,19 +178,25 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 	if unterRel != "" {
 		stufen = append(stufen, strings.Split(unterRel, "/")...)
 	}
+	// In einem eingestellten Ordner nur anlegen, vorhandene Rechte nicht umstellen (Kritik 11.12. K-3).
+	anlegen := eigenerOrdner
+	if b.Orte.Fremd {
+		anlegen = func(p string) error { return os.MkdirAll(p, rechteOrdner) }
+	}
 	ordner := b.Orte.Ablage
-	if err := eigenerOrdner(ordner); err != nil {
+	if err := anlegen(ordner); err != nil {
 		return Eintrag{}, err
 	}
 	for _, st := range stufen {
 		ordner = filepath.Join(ordner, st)
-		if err := eigenerOrdner(ordner); err != nil {
+		if err := anlegen(ordner); err != nil {
 			return Eintrag{}, err
 		}
 	}
 	// Neuer Name: exklusiv anlegen, nie überschreiben — auch nicht gegen einen zweiten Schnapp-Prozess (F-48).
+	start := mu.ErsteFreieNummer(t, ordner) // mit {n}: nach der höchsten vorhandenen, keine Lücken (K-7)
 	dn, err := schreibeNeu(ordner, func(n int) string {
-		_, datei := mu.Name(t, n)
+		_, datei := mu.Name(t, start+n-1)
 		return datei
 	}, func(w io.Writer) error {
 		return fileformat.SchreibeArbeitsdatei(w, d, sichtbar, m)

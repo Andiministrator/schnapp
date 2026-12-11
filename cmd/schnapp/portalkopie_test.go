@@ -269,6 +269,8 @@ type helferAttrappe struct {
 	ersetzeErr   error
 	zeigeErr     error
 	nachErsetzen func()
+	// gleicheKennung: ersetze liefert die Kennung der Frage (42) statt einer neuen.
+	gleicheKennung bool
 }
 
 func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
@@ -298,6 +300,9 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 			}
 			if h.nachErsetzen != nil {
 				h.nachErsetzen()
+			}
+			if h.gleicheKennung {
+				return 42, nil
 			}
 			return 43, nil // der Dienst hat die Frage beim Klick geschlossen: neue Kennung
 		},
@@ -530,12 +535,27 @@ func TestKopieHelfer(t *testing.T) {
 		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
 			t.Errorf("Exit %d", code)
 		}
-		if len(h.ersetzt) != 1 || !strings.HasPrefix(h.ersetzt[0], "42|Copy not deleted|") || !strings.Contains(h.ersetzt[0], "1 copy of the screenshot in /bilder: Screenshot_1.png.") ||
+		if len(h.ersetzt) != 1 || !strings.HasPrefix(h.ersetzt[0], "0|Copy not deleted|") || !strings.Contains(h.ersetzt[0], "1 copy of the screenshot in /bilder: Screenshot_1.png.") ||
 			!strings.Contains(h.ersetzt[0], "redactions") {
 			t.Errorf("ersetzt %v", h.ersetzt)
 		}
-		if len(h.gezeigt) != 0 || len(h.zu) != 0 || len(h.klicks) != 0 {
+		// Kritik 11.12. K-1: erst die Frage (42) schließen, dann eine neue Meldung; deren Schließen beendet den Helfer.
+		if len(h.gezeigt) != 0 || !slices.Equal(h.zu, []uint32{42}) || len(h.klicks) != 0 {
 			t.Errorf("gezeigt %v, geschlossen %v, %d Signale ungelesen", h.gezeigt, h.zu, len(h.klicks))
+		}
+	})
+	// Kritik 11.12. K-1: Vergibt der Dienst für die neue Meldung die Kennung der Frage, ist ein wartendes Schließen
+	// nicht zuzuordnen; der Helfer nimmt die Meldung mit Ort gleich zurück und meldet nur die Anzahl.
+	t.Run("Löschen scheitert, Dienst vergibt dieselbe Kennung", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 2), loeschErr: capture.ErrKopieGeaendert, gleicheKennung: true}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		h.klicks <- notify.Aktion{ID: 42, Geschlossen: true}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
+			t.Errorf("Exit %d", code)
+		}
+		if !slices.Equal(h.zu, []uint32{42, 42}) || len(h.gezeigt) != 1 || strings.Contains(h.gezeigt[0], "Screenshot_1") {
+			t.Errorf("geschlossen %v, gezeigt %v", h.zu, h.gezeigt)
 		}
 	})
 	t.Run("Löschen scheitert, Server nimmt zurück", func(t *testing.T) {
@@ -547,8 +567,8 @@ func TestKopieHelfer(t *testing.T) {
 		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
 			t.Errorf("Exit %d", code)
 		}
-		if !slices.Equal(h.zu, []uint32{43}) { // die Meldung mit Ort, unter ihrer Kennung
-			t.Errorf("zurückgenommen %v, erwartet [43]", h.zu)
+		if !slices.Equal(h.zu, []uint32{42, 43}) { // die Frage, dann die Meldung mit Ort unter ihrer Kennung
+			t.Errorf("zurückgenommen %v, erwartet [42 43]", h.zu)
 		}
 	})
 	t.Run("Löschen scheitert, Frist", func(t *testing.T) {
@@ -558,8 +578,8 @@ func TestKopieHelfer(t *testing.T) {
 		if code := h.helfer(50*time.Millisecond).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
 			t.Errorf("Exit %d", code)
 		}
-		if !slices.Equal(h.zu, []uint32{43}) {
-			t.Errorf("zurückgenommen %v, erwartet [43]", h.zu)
+		if !slices.Equal(h.zu, []uint32{42, 43}) {
+			t.Errorf("zurückgenommen %v, erwartet [42 43]", h.zu)
 		}
 	})
 	// Rückfall: Ersetzen scheitert → die Meldung nur mit der Anzahl (nicht unter der Rücknahme, also ohne Ort);
@@ -579,8 +599,8 @@ func TestKopieHelfer(t *testing.T) {
 			if len(h.gezeigt) != 1 || strings.Contains(h.gezeigt[0], "Screenshot_1") || strings.Contains(h.gezeigt[0], "/bilder") || !strings.Contains(h.gezeigt[0], "1 copy") {
 				t.Errorf("Meldung %v", h.gezeigt)
 			}
-			if len(h.zu) != 0 {
-				t.Errorf("geschlossen %v, erwartet nichts", h.zu)
+			if !slices.Equal(h.zu, []uint32{42}) { // nur die Frage
+				t.Errorf("geschlossen %v, erwartet [42]", h.zu)
 			}
 		}
 	})
@@ -1054,10 +1074,47 @@ func TestKopieHinweisAboNurEigene(t *testing.T) {
 	if len(a.beobachtet) != 1 || !a.vergiss(5) || len(a.beobachtet) != 0 || a.vergiss(5) {
 		t.Errorf("beobachtet %v", a.beobachtet)
 	}
+	// Kritik 11.12. K-9: Ein Schließen, das vor beobachte eintrifft, zählt trotzdem; gemerkt werden höchstens acht.
+	a.geschlossen(6)
+	a.beobachte(6)
+	if !a.vergiss(6) {
+		t.Error("frühes Schließen verloren")
+	}
+	for i := uint32(100); i < 120; i++ {
+		a.geschlossen(i)
+	}
+	if len(a.frueh) != 8 {
+		t.Errorf("%d frühe Kennungen gemerkt, höchstens 8", len(a.frueh))
+	}
 	var nichts *kopieHinweisAbo // abgeschaltet: alles ohne Wirkung
 	nichts.beobachte(1)
 	nichts.starte(nil, nil)
 	if nichts.vergiss(1) {
 		t.Error("abgeschaltetes Abonnement meldet geschlossen")
+	}
+}
+
+// Kritik 11.12. K-2: Endet der Server, nimmt er den Hinweis mit Ordner und Dateinamen zurück; ein späterer Server kennt
+// seine Kennung nicht. K-9: Hat der Nutzer ihn schon geschlossen, wird nicht noch einmal geschlossen.
+func TestMcpNimmtHinweisAmEndeZurueck(t *testing.T) {
+	if probeGuard() != nil {
+		return // Probe-Build außerhalb des virtuellen KWin: der Server startet nicht (wie TestLaufeMcpEndeZuEnde)
+	}
+	for _, nutzerZu := range []bool{false, true} {
+		l := neuerMcpLauf(t)
+		l.an.kopieOffen = &offeneKopien{id: 77, ks: []capture.Kopie{{Pfad: "/bilder/x.png"}}}
+		l.an.kopieAbo = new(kopieHinweisAbo)
+		l.an.kopieAbo.beobachte(77)
+		if nutzerZu {
+			l.an.kopieAbo.geschlossen(77)
+		}
+		var aus, fehler bytes.Buffer
+		if code := laufeMcp(strings.NewReader(""), &aus, &fehler, l.an); code != exitOK {
+			t.Fatalf("Exit %d: %s", code, fehler.String())
+		}
+		geschlossen := slices.Contains(l.schritte, "schliesse:77")
+		if geschlossen == nutzerZu || l.an.kopieOffen.id != 0 {
+			t.Errorf("vom Nutzer geschlossen %v: Schritte %v, offen %+v", nutzerZu, l.schritte, *l.an.kopieOffen)
+		}
 	}
 }

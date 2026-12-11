@@ -108,8 +108,8 @@
     "name": "AM16 Unterordner ohne eigene Rechte",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "\t\tordner = filepath.Join(ordner, st)\n\t\tif err := eigenerOrdner(ordner); err != nil {\n\t\t\treturn Eintrag{}, err\n\t\t}\n",
-    "neu": "\t\tordner = filepath.Join(ordner, st)\n\t\t_ = os.MkdirAll(ordner, 0o755)\n"
+    "alt": "\tanlegen := eigenerOrdner\n",
+    "neu": "\tanlegen := func(p string) error { return os.MkdirAll(p, 0o755) }\n"
   },
   {
     "name": "AO1 Ordner ohne eigenen Index",
@@ -129,15 +129,15 @@
     "name": "AO3 Heim erlaubt",
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
-    "alt": "ordner == heim || inOrdner(ordner, heim)",
-    "neu": "inOrdner(ordner, heim)"
+    "alt": "p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim))",
+    "neu": "inOrdner(p, heim) || inOrdner(p, aufgeloest(heim))"
   },
   {
     "name": "AO4 über dem Heim erlaubt",
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
-    "alt": "ordner == heim || inOrdner(ordner, heim)",
-    "neu": "ordner == heim"
+    "alt": "p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim))",
+    "neu": "p == heim || p == aufgeloest(heim)"
   },
   {
     "name": "AO5 relativ erlaubt",
@@ -150,8 +150,8 @@
     "name": "AO6 eigene Ordner erlaubt",
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
-    "alt": "ordner == eigen || inOrdner(eigen, ordner) || inOrdner(ordner, eigen)",
-    "neu": "ordner == eigen"
+    "alt": "p == e || inOrdner(e, p) || inOrdner(p, e)",
+    "neu": "p == e"
   },
   {
     "name": "AO7 Muster nicht geprüft",
@@ -250,5 +250,75 @@
     "paket": "./cmd/schnapp",
     "alt": "\tcase errors.Is(err, library.ErrAblage):\n\t\treturn i18n.T(",
     "neu": "\tcase false:\n\t\treturn i18n.T("
+  },
+  {
+    "name": "AM17 eingestellter Ordner wird umgestellt (F-1729)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tif b.Orte.Fremd {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "AM18 Fremd nie gesetzt (F-1729)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "o.Ablage, o.Fremd = ab, true",
+    "neu": "o.Ablage, o.Fremd = ab, false"
+  },
+  {
+    "name": "AM19 eine Importliste für alle Ordner (F-1730)",
+    "datei": "internal/library/importe.go",
+    "paket": "./internal/library",
+    "alt": "strings.TrimSuffix(filepath.Base(b.Orte.Index), \".jsonl\"), \"bibliothek-\"); ok {",
+    "neu": "strings.TrimSuffix(filepath.Base(b.Orte.Index), \".jsonl\"), \"bibliothek-\"); ok && false {"
+  },
+  {
+    "name": "AM20 Länge nur vor dem Einsetzen (F-1731)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": " || eingesetztLaenge(st)+len(\"-10000.png\") > nameMax {",
+    "neu": " {"
+  },
+  {
+    "name": "AM21 Zähler füllt Lücken (F-1733)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "start := mu.ErsteFreieNummer(t, ordner)",
+    "neu": "start := 1 + 0*mu.ErsteFreieNummer(t, ordner)"
+  },
+  {
+    "name": "AM22 Symlinks nicht aufgelöst (F-1734)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "for _, p := range []string{ordner, aufgeloest(ordner)} {",
+    "neu": "for _, p := range []string{ordner} {"
+  },
+  {
+    "name": "AC3 MCP ohne folder (F-1732)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return library.OrteMit(nurHeim, e.Ablage, e.Dateiname)",
+    "neu": "return library.OrteMit(nurHeim, \"\", e.Dateiname)"
+  },
+  {
+    "name": "AC4 MCP ohne name (F-1732)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return library.OrteMit(nurHeim, e.Ablage, e.Dateiname)",
+    "neu": "return library.OrteMit(nurHeim, e.Ablage, \"\")"
+  },
+  {
+    "name": "AC5 Beschriften ohne Einstellung (F-1732)",
+    "datei": "cmd/schnapp/beschriften.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\torte, err := bibliotheksOrte()\n",
+    "neu": "\torte, err := library.OrteAus(os.Getenv)\n"
+  },
+  {
+    "name": "AC6 Aufnahme ohne Einstellung (F-1732)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\torte, err := bibliotheksOrte()\n\t\t\tif err != nil {\n\t\t\t\treturn \"\", library.Stand{}, err",
+    "neu": "\t\t\torte, err := library.OrteAus(os.Getenv)\n\t\t\tif err != nil {\n\t\t\t\treturn \"\", library.Stand{}, err"
   }
 ]

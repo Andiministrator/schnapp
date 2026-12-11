@@ -29,8 +29,12 @@ type importZeile struct {
 // importMax begrenzt das Lesen der Liste (eine Zeile ist rund 120 Byte; 8 MiB reichen für zehntausende Übernahmen).
 const importMax = 8 << 20
 
-// importPfad ist die Liste neben dem Index.
+// importPfad ist die Liste neben dem Index; ein eingestellter Ordner hat wie sein Index eine eigene
+// (imports-<Kennung>.jsonl, ADR-0016 Nachtrag 13 Punkt 2, Kritik 11.12. K-4).
 func (b *Bibliothek) importPfad() string {
+	if k, ok := strings.CutPrefix(strings.TrimSuffix(filepath.Base(b.Orte.Index), ".jsonl"), "bibliothek-"); ok {
+		return filepath.Join(filepath.Dir(b.Orte.Index), "imports-"+k+".jsonl")
+	}
 	return filepath.Join(filepath.Dir(b.Orte.Index), "imports.jsonl")
 }
 

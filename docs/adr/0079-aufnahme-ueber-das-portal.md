@@ -195,7 +195,7 @@ Rücknahme gehörte und im nächsten Bild eines Agenten stehen konnte (F-1702, F
 wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeigen, erfuhr er gar nichts (F-1707).
 
 1. **Die Meldung ersetzt die Frage:** Bleibt nach „Delete copy“ eine Kopie liegen, ersetzt der Helfer seine Frage
-   (`replaces_id`, dieselbe Kennung) durch „Copy not deleted“ mit Ordner, Dateinamen der gebliebenen Kopien und dem
+   (seit Nachtrag 6: schließt sie und zeigt eine neue Meldung) durch „Copy not deleted“ mit Ordner, Dateinamen der gebliebenen Kopien und dem
    Hinweis, dass sie ohne Beschriftungen und Schwärzungen sind. Ohne Knöpfe, ohne Ablaufzeit (`notify.ErsetzeBleibend`).
 2. **Sie gehört zur Rücknahme:** Der Helfer läuft danach weiter wie mit der Frage. Er endet, wenn der Nutzer die
    Meldung schließt, nimmt sie nach Ablauf seiner 30 Minuten zurück und schließt sie auf SIGTERM des MCP-Servers vor
@@ -209,3 +209,20 @@ wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeig
    das beim nächsten Zurücknehmen als „unklar“, schließt selbst und fragt erneut mit Ordner und Dateinamen. Auf der
    Kommandozeile bleibt der Fehler ohne Anzeige, weil der Helfer abgelöst ohne Terminal läuft; die Kopie nennt dort
    schon die Frage.
+
+## Nachtrag 6 (11.12.2026, Claude Opus 5.5; Kritik der Sitzung 11.12., Fable: K-1, K-2, K-9; F-1727, F-1728, F-1735)
+
+1. **Neue Meldung statt `replaces_id` (K-1, F-1727):** Nach der Spezifikation behält eine ersetzte Benachrichtigung ihre
+   Kennung. Hatte der Dienst die Frage beim Klick schon geschlossen, wartete dessen `NotificationClosed` bereits, und der
+   Helfer hielt es für das Schließen der Meldung mit Ort; sie stand dann ohne Rücknahme. Der Helfer schließt jetzt die
+   Frage und zeigt „Copy not deleted“ als neue Benachrichtigung (`replaces_id` 0). Vergibt der Dienst trotzdem die
+   Kennung der Frage, nimmt der Helfer die Meldung gleich wieder zurück und zeigt nur die Anzahl (Rückfall aus
+   Nachtrag 5 Punkt 3). Die Grenze aus Nachtrag 5 Punkt 2 (der Rückfall des Servers kennt nur die alte Kennung) bleibt.
+2. **Rücknahme am Ende des Servers (K-2, F-1728):** Seit Nachtrag 4 läuft der Hinweis mit Ordner und Dateinamen nicht
+   mehr ab. Endet `schnapp mcp` (Ende der Eingabe, Signal), nimmt er Frage und Hinweis zurück (`ruecknahmeAmEnde`, mit
+   eigener Frist von 6 s); ein späterer Server kennt ihre Kennung nicht, und seine erste Aufnahme zeigte sie sonst. Ein
+   zweites Signal beendet sofort, dann bleibt die Rücknahme aus.
+3. **Abonnement (K-9, F-1735):** Ein Schließen, das eintrifft, bevor der Server die Kennung seines Hinweises kennt,
+   zählt trotzdem (die letzten acht fremden Kennungen werden gemerkt). Hat der Nutzer den Hinweis geschlossen, schließt
+   der Server ihn vor der nächsten Aufnahme nicht noch einmal. Verliert der Prozess die Verbindung zum Bus, kommt kein
+   Schließen mehr an; der Hinweis kommt dann wie ohne Abonnement nach jeder Aufnahme wieder (bekannte Grenze).

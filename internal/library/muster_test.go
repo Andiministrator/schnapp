@@ -179,3 +179,157 @@ func TestAblegenNachMuster(t *testing.T) {
 		t.Errorf("ungültiges Muster: %v", err)
 	}
 }
+
+// kritikHeim ist eine Umgebung mit eigenem Heim unter t.TempDir().
+func kritikHeim(t *testing.T) (string, func(string) string) {
+	heim := t.TempDir()
+	return heim, func(k string) string {
+		if k == "HOME" {
+			return heim
+		}
+		return ""
+	}
+}
+
+func ablegenEins(t *testing.T, b *Bibliothek, zeit time.Time, v byte) Eintrag {
+	t.Helper()
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 3))
+	img.Set(0, 0, color.NRGBA{v, 0, 0, 255})
+	d, err := document.Neu(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := b.Ablegen(d, img, fileformat.Metadaten{Erstellt: zeit})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+// Kritik 11.12. K-3: Ein eingestellter Ordner und vorhandene Unterordner behalten ihre Rechte; was Schnapp neu
+// anlegt, bekommt 0700. Der voreingestellte Ordner wird wie bisher auf 0700 gestellt.
+func TestAblageFremdeRechte(t *testing.T) {
+	heim, umg := kritikHeim(t)
+	ab := filepath.Join(heim, "Bilder")
+	vorhanden := filepath.Join(ab, "Projekt")
+	if err := os.MkdirAll(vorhanden, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	o, err := OrteMit(umg, "~/Bilder", "Projekt/{time}/x")
+	if err != nil || !o.Fremd {
+		t.Fatalf("%+v %v", o, err)
+	}
+	b := Neu(o)
+	b.Zone = time.UTC
+	ablegenEins(t, b, time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC), 1)
+	for _, p := range []string{ab, vorhanden} {
+		if fi, err := os.Stat(p); err != nil || fi.Mode().Perm() != 0o755 {
+			t.Errorf("%s: %v %v, Soll unverändert 0755", p, fi.Mode().Perm(), err)
+		}
+	}
+	if fi, err := os.Stat(filepath.Join(vorhanden, "10-00-00")); err != nil || fi.Mode().Perm()&0o077 != 0 {
+		t.Errorf("neuer Unterordner: %v %v, Soll 0700", fi.Mode().Perm(), err)
+	}
+	if o, _ := OrteMit(umg, "", ""); o.Fremd {
+		t.Error("Voreinstellung gilt als fremd")
+	}
+}
+
+// Kritik 11.12. K-4: Die Liste der Übernahmen gehört zum Ordner; Ordner B kennt die Übernahmen von A nicht.
+func TestImportlisteJeOrdner(t *testing.T) {
+	_, umg := kritikHeim(t)
+	zeit := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	oA, _ := OrteMit(umg, "~/A", "{n}")
+	oB, _ := OrteMit(umg, "~/B", "{n}")
+	oV, _ := OrteMit(umg, "", "")
+	bA, bB := Neu(oA), Neu(oB)
+	if bA.importPfad() == bB.importPfad() || Neu(oV).importPfad() != filepath.Join(filepath.Dir(oV.Index), "imports.jsonl") {
+		t.Fatalf("Listen %s %s %s", bA.importPfad(), bB.importPfad(), Neu(oV).importPfad())
+	}
+	eA := ablegenEins(t, bA, zeit, 1)
+	summe := []byte("0123456789abcdef0123456789abcdef")
+	if err := bA.MerkeImport(summe, eA.Pfad); err != nil {
+		t.Fatal(err)
+	}
+	ablegenEins(t, bB, zeit, 2)
+	if rel, ok := bB.Importiert(summe); ok {
+		t.Errorf("Ordner B hält %q für übernommen", rel)
+	}
+	if rel, ok := bA.Importiert(summe); !ok || rel != eA.Pfad {
+		t.Errorf("Ordner A: %q %v", rel, ok)
+	}
+}
+
+// Kritik 11.12. K-5: Ein Muster, dessen Name nach dem Einsetzen über NAME_MAX läge, ist schon beim Lesen ungültig.
+func TestMusterLaengeNachEinsetzen(t *testing.T) {
+	if _, err := LeseMuster(strings.Repeat("{date}", 33)); !errors.Is(err, ErrMuster) {
+		t.Errorf("33 × {date}: %v", err)
+	}
+	m, err := LeseMuster(strings.Repeat("{date}", 23)) // 230 + „-10000.png“ = 240
+	if err != nil {
+		t.Fatalf("23 × {date}: %v", err)
+	}
+	if _, n := m.Name(time.Now(), 10000); len(n) > 255 {
+		t.Errorf("Name %d Bytes", len(n))
+	}
+}
+
+// Kritik 11.12. K-7: {n} beginnt nach der höchsten vorhandenen Nummer und füllt keine Lücken.
+func TestZaehlerOhneLuecken(t *testing.T) {
+	_, umg := kritikHeim(t)
+	o, _ := OrteMit(umg, "~/Z", "Shot {n}")
+	b := Neu(o)
+	b.Zone = time.UTC
+	zeit := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	for i := range 3 {
+		ablegenEins(t, b, zeit, byte(i))
+	}
+	if err := os.Remove(filepath.Join(o.Ablage, "Shot 2.png")); err != nil {
+		t.Fatal(err)
+	}
+	for _, fremd := range []string{"Shot x.png", "Shot -9.png", "Shot 3.jpg", "Andere 50.png"} {
+		if err := os.WriteFile(filepath.Join(o.Ablage, fremd), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if e := ablegenEins(t, b, zeit, 9); e.Pfad != "Shot 4.png" {
+		t.Errorf("vierte heißt %q, Soll „Shot 4.png“", e.Pfad)
+	}
+	if m, _ := LeseMuster("{n}-{n}"); m.ErsteFreieNummer(zeit, o.Ablage) != 1 {
+		t.Error("mehrere {n}: Start nicht 1")
+	}
+}
+
+// Kritik 11.12. K-8, QA Q-3: Ein Symlink auf das Heim, den Papierkorb oder Schnapps Daten besteht die Prüfung nicht.
+func TestOrteMitSymlink(t *testing.T) {
+	heim, umg := kritikHeim(t)
+	o, _ := OrteAus(umg)
+	for _, d := range []string{o.Papierkorb, filepath.Dir(o.Index)} {
+		if err := os.MkdirAll(d, 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for name, ziel := range map[string]string{"aufs-heim": heim, "auf-wurzel": "/", "papierkorb": o.Papierkorb, "daten": filepath.Dir(o.Index)} {
+		if err := os.Symlink(ziel, filepath.Join(heim, name)); err != nil {
+			t.Fatal(err)
+		}
+		faelle := []string{"~/" + name}
+		if name == "papierkorb" || name == "daten" { // darunter bleibt es verboten; unter Heim und Wurzel nicht
+			faelle = append(faelle, "~/"+name+"/unter/noch-nicht-da")
+		}
+		for _, f := range faelle {
+			if _, err := OrteMit(umg, f, ""); !errors.Is(err, ErrAblage) {
+				t.Errorf("%s → %s: %v, erwartet ErrAblage", f, ziel, err)
+			}
+		}
+	}
+	if err := os.MkdirAll(filepath.Join(heim, "echt"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(heim, "echt"), filepath.Join(heim, "gut")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := OrteMit(umg, "~/gut", ""); err != nil {
+		t.Errorf("Symlink auf einen gewöhnlichen Ordner: %v", err)
+	}
+}

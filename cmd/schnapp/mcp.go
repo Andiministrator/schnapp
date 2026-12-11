@@ -302,11 +302,22 @@ func laufeMcp(ein io.Reader, aus, fehler io.Writer, an mcpAnschluesse) int {
 	s := &mcp.Server{Name: "schnapp", Version: versionsText(), Log: fehler, Werkzeuge: an.werkzeuge(),
 		Anleitung: "Schnapp takes screenshots on a KDE Plasma (Wayland) desktop. Capturing, reading the library and " +
 			"annotating files need the user's consent in the settings file; a denied call says which switch is missing."}
-	if err := s.Bediene(ctx, ein, aus); err != nil {
+	err := s.Bediene(ctx, ein, aus)
+	an.ruecknahmeAmEnde()
+	if err != nil {
 		fmt.Fprintf(fehler, i18n.T("MCP server stopped: %v")+"\n", err)
 		return exitFehler
 	}
 	return exitOK
+}
+
+// ruecknahmeAmEnde nimmt beim Ende des Servers die Frage und den Hinweis auf Kopien zurück: Sie tragen Ordner und
+// Dateinamen, und ein späterer Server kennt ihre Kennung nicht, seine erste Aufnahme zeigte sie (Kritik 11.12. K-2).
+// Eigene Frist, weil der Kontext des Servers schon abgebrochen sein kann.
+func (an mcpAnschluesse) ruecknahmeAmEnde() {
+	ctx, ende := context.WithTimeout(context.Background(), helferEndeFrist)
+	defer ende()
+	an.frageZuruecknehmen(ctx)
 }
 
 func schema(s string) json.RawMessage { return json.RawMessage(s) }
@@ -957,9 +968,11 @@ func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
 		return false
 	}
 	zu := false
-	// Den eigenen Hinweis hat der Nutzer geschlossen (F-1689): Die genannten Kopien kommen in keinen späteren Hinweis.
+	// Den eigenen Hinweis hat der Nutzer geschlossen (F-1689): Die genannten Kopien kommen in keinen späteren Hinweis,
+	// und zu schließen ist nichts mehr (Kritik 11.12. K-9).
 	if an.kopieOffen.zurueck == nil && an.kopieAbo.vergiss(an.kopieOffen.id) {
 		an.kopieOffen.ks = nil
+		zu = true
 	}
 	if an.kopieOffen.zurueck != nil {
 		zu = an.kopieOffen.zurueck(ctx)

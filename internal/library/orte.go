@@ -32,6 +32,9 @@ type Orte struct {
 	Papierkorb string // <Datenordner>/Trash (freedesktop-Papierkorb des Nutzers)
 	// Muster der Dateinamen ([library] name, ADR-0016 Nachtrag 13); leer: VorgabeMuster.
 	Muster string
+	// Fremd: Die Ablage ist ein vom Nutzer eingestellter Ordner, nicht der voreingestellte. Schnapp legt dann fehlende
+	// Ordner mit 0700 an, stellt aber vorhandene nicht um (Kritik 11.12. K-3).
+	Fremd bool
 }
 
 // ErrKeinHeim meldet, dass die Umgebung kein absolutes Heimverzeichnis liefert.
@@ -65,7 +68,7 @@ func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehle
 	}
 	h := sha256.Sum256([]byte(ab))
 	kennung := hex.EncodeToString(h[:6])
-	o.Ablage = ab
+	o.Ablage, o.Fremd = ab, true
 	o.Index = filepath.Join(filepath.Dir(o.Index), "bibliothek-"+kennung+".jsonl")
 	o.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), "vorschau-"+kennung)
 	return o, nil
@@ -83,15 +86,35 @@ func pruefeAblage(heim, ordner string, o Orte) (string, error) {
 		return falsch("kein absoluter Pfad")
 	}
 	ordner = filepath.Clean(ordner)
-	if ordner == heim || inOrdner(ordner, heim) {
-		return falsch("Heimverzeichnis oder darüber")
-	}
-	for _, eigen := range []string{filepath.Dir(o.Index), filepath.Dir(o.Vorschau), o.Papierkorb} {
-		if ordner == eigen || inOrdner(eigen, ordner) || inOrdner(ordner, eigen) {
-			return falsch("in einem Ordner von Schnapp oder im Papierkorb")
+	// Geprüft wird der geschriebene und der wirkliche Pfad: Ein Symlink auf das Heim oder den Papierkorb darf nicht
+	// durchrutschen (Kritik 11.12. K-8, QA Q-3). Aufgelöst wird der längste vorhandene Teil.
+	for _, p := range []string{ordner, aufgeloest(ordner)} {
+		if p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim)) {
+			return falsch("Heimverzeichnis oder darüber")
+		}
+		for _, eigen := range []string{filepath.Dir(o.Index), filepath.Dir(o.Vorschau), o.Papierkorb} {
+			for _, e := range []string{eigen, aufgeloest(eigen)} {
+				if p == e || inOrdner(e, p) || inOrdner(p, e) {
+					return falsch("in einem Ordner von Schnapp oder im Papierkorb")
+				}
+			}
 		}
 	}
 	return ordner, nil
+}
+
+// aufgeloest löst den längsten vorhandenen Anfang von p über Symlinks auf und hängt den Rest an (p sauber, absolut).
+func aufgeloest(p string) string {
+	rest := ""
+	for q := p; ; q = filepath.Dir(q) {
+		if r, err := filepath.EvalSymlinks(q); err == nil {
+			return filepath.Join(r, rest)
+		}
+		if q == filepath.Dir(q) {
+			return p
+		}
+		rest = filepath.Join(filepath.Base(q), rest)
+	}
 }
 
 // inOrdner meldet, ob pfad echt unter ordner liegt (beide sauber und absolut).

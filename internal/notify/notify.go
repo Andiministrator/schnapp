@@ -54,10 +54,9 @@ func ZeigeBleibend(ctx context.Context, titel, text string) (id uint32, fehler e
 	return schicke(ctx, 0, titel, text, 2, 0)
 }
 
-// ErsetzeBleibend ersetzt den Hinweis ersetzt durch einen ohne Knöpfe und ohne Ablaufzeit (Dringlichkeit normal wie
-// Frage). Der Helfer der Portal-Kopie ersetzt so seine Frage durch „Copy not deleted“ (F-1707, ADR-0079 Nachtrag 5).
-// Gibt es den alten Hinweis nicht mehr (der Dienst schließt ihn oft beim Klick), legt der Dienst einen neuen mit neuer
-// Kennung an; zurück kommt die gültige.
+// ErsetzeBleibend zeigt einen Hinweis ohne Knöpfe und ohne Ablaufzeit (Dringlichkeit normal wie Frage); ersetzt 0 legt
+// einen neuen an, sonst ersetzt er den mit dieser Kennung (nach der Spezifikation unter derselben Kennung). Der Helfer
+// der Portal-Kopie zeigt so „Copy not deleted“ als neue Benachrichtigung (F-1707, ADR-0079 Nachträge 5 und 6).
 func ErsetzeBleibend(ctx context.Context, ersetzt uint32, titel, text string) (id uint32, fehler error) {
 	defer errprefix.Defer("notify", &fehler)
 	return schicke(ctx, ersetzt, titel, text, 1, 0)

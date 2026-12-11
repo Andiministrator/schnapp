@@ -352,3 +352,25 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
 7. **Tafel:** Im Reiter Library zwei Textzeilen, Ordner und Name; unter dem Namen eine Vorschau des nächsten Namens.
    Ein ungültiger Wert speichert nichts und nennt den Grund. Wirkung ab der nächsten Aufnahme; die offene Bibliothek
    zeigt den neuen Ordner nach einem Neustart.
+
+## Nachtrag 14 (11.12.2026, Claude Opus 5.5; Kritik und QA der Sitzung 11.12.: K-3 bis K-8, K-10, Q-2, Q-3; F-1729 bis F-1734)
+
+1. **Fremde Ordner behalten ihre Rechte (K-3, F-1729):** In einem eingestellten Ordner (`Orte.Fremd`) legt Schnapp
+   fehlende Ordner mit 0700 an, stellt vorhandene aber nicht um; `~/Bilder` oder ein geteilter Ordner bleibt, wie er
+   war. Der voreingestellte Ordner `<Bilderordner>/schnapp` wird wie bisher auf 0700 gestellt.
+2. **Liste der Übernahmen je Ordner (K-4, F-1730):** Wie Index und Vorschau hat ein eingestellter Ordner eine eigene
+   `imports-<Kennung>.jsonl`; sonst öffnete „Öffnen mit“ nach einem Wechsel eine gleichnamige fremde Aufnahme.
+3. **Länge nach dem Einsetzen (K-5, F-1731):** `LeseMuster` rechnet jede Stufe mit der größten Breite der Platzhalter
+   (`{date}` 10, `{time}` 8, `{n}` 6 Stellen …) plus `-10000.png` und lehnt ab, was über 255 Bytes käme. Ein solches
+   Muster scheitert damit vor der Aufnahme, nicht erst beim Ablegen.
+4. **Der Zähler füllt keine Lücken (K-7, F-1733):** `{n}` beginnt bei der höchsten Nummer, die im Zielordner nach dem
+   Muster schon vergeben ist, plus eins (`Muster.ErsteFreieNummer`); eine gelöschte Nummer kommt nicht wieder. Mit
+   mehreren `{n}` in einem Namen gilt der Start 1. Je Aufnahme probiert Schnapp höchstens 10 000 Namen.
+5. **Symlinks (K-8, Q-3, F-1734):** Die Lageprüfung gilt für den geschriebenen und den aufgelösten Pfad (längster
+   vorhandener Anfang über `EvalSymlinks`). Ein Symlink auf das Heim, den Papierkorb oder Schnapps Daten- und
+   Cacheordner wird abgelehnt.
+6. **Tests der Verdrahtung (K-6, F-1732):** `TestMcpOrteAusEinstellungen` liest Ordner und Muster aus der Datei des
+   MCP-Servers; `TestOrteNurUeberEinstellungen` verlangt, dass kein Weg der Kommandozeile mehr `library.OrteAus` ruft.
+7. **Doku (K-10, Q-2, Q-5, F-1736):** `docs/settings.md` nennt die Grenzen des Musters genau (höchstens vier Teile,
+   Unterordner und Dateiname zusammen, je 200 Bytes), den Zähler, die Rechte, die Kopie des Portals im Bilderordner und
+   dass ein offener Editor bis zum Neustart in den alten Ordner speichert. Die Vorschau der Tafel zählt `{n}` ab 1.

@@ -1034,11 +1034,11 @@
     "neu": "\t_ = steht\n"
   },
   {
-    "name": "S20-24 Meldung ersetzt nicht die Frage (F-1707)",
+    "name": "S20-24 Meldung mit Ort kommt nie zustande (F-1707)",
     "datei": "cmd/schnapp/portalkopie.go",
     "paket": "./cmd/schnapp",
-    "alt": "h.ersetze(ctx, id, ",
-    "neu": "h.ersetze(ctx, 0, "
+    "alt": "\tif err == nil && neu != id {\n\t\treturn neu, exitOK, true\n\t}",
+    "neu": "\tif false {\n\t\treturn neu, exitOK, true\n\t}"
   },
   {
     "name": "S20-25 Helfer endet nach dem Ersetzen (F-1707)",
@@ -1081,5 +1081,47 @@
     "paket": "./cmd/schnapp",
     "alt": "return an.meldeText(t, fehler, i18n.T(\"The monitor changed during the countdown. Nothing was captured.\"))",
     "neu": "return anschluesse{}.meldeText(t, fehler, i18n.T(\"The monitor changed during the countdown. Nothing was captured.\"))"
+  },
+  {
+    "name": "S20-31 Copy not deleted über replaces_id (F-1727)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "neu, err := h.ersetze(ctx, 0, ",
+    "neu": "neu, err := h.ersetze(ctx, id, "
+  },
+  {
+    "name": "S20-32 Frage vor der Meldung nicht geschlossen (F-1727)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t_ = h.schliesse(ctx, id)\n",
+    "neu": "\t_ = ctx\n"
+  },
+  {
+    "name": "S20-33 dieselbe Kennung angenommen (F-1727)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "if err == nil && neu != id {",
+    "neu": "if err == nil {"
+  },
+  {
+    "name": "S20-34 keine Rücknahme am Serverende (F-1728)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tan.ruecknahmeAmEnde()\n",
+    "neu": ""
+  },
+  {
+    "name": "S20-35 frühes Schließen vergessen (F-1735)",
+    "datei": "cmd/schnapp/kopiehinweis.go",
+    "paket": "./cmd/schnapp",
+    "alt": "a.beobachtet[id] = slices.Contains(a.frueh, id)",
+    "neu": "a.beobachtet[id] = false && slices.Contains(a.frueh, id)"
+  },
+  {
+    "name": "S20-36 vom Nutzer Geschlossenes erneut geschlossen (F-1735)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tan.kopieOffen.ks = nil\n\t\tzu = true\n",
+    "neu": "\t\tan.kopieOffen.ks = nil\n"
   }
 ]
