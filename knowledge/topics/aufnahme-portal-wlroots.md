@@ -18,6 +18,17 @@ ADR-0079 (Portal), ADR-0080 (wlroots-Protokolle), E-30.
   vorab setzen: `dbus-send --session --dest=org.freedesktop.impl.portal.PermissionStore
   /org/freedesktop/impl/portal/PermissionStore org.freedesktop.impl.portal.PermissionStore.SetPermission
   string:screenshot boolean:true string:screenshot string: array:string:yes`.
+- **Echtprobe GNOME in einer Test-VM (11.12.2026, Karte #553):** Fedora 45 Cloud Base mit gnome-shell, gdm,
+  gnome-session-wayland-session, xdg-desktop-portal(-gnome), Autologin per `/etc/gdm/custom.conf` (cloud-init, Seed als
+  vvfat-Datenträger mit `file.label=cidata`, unter QEMU 11.1 gemessen). QEMU mit `-display none`, `virtio-vga`,
+  `virtio-tablet-pci`/`virtio-keyboard-pci`; Bild per QMP `screendump` (`format: png`), Eingabe per `input-send-event`,
+  Befehle über eine serielle Root-Konsole (getty-Autologin auf ttyS0), Dateien hinein über einen zweiten vvfat-Datenträger
+  (liest den Ordner nur beim Start). Befund: GNOME 49/50 zeigt bei jeder Portal-Aufnahme seine Aufnahme-Oberfläche
+  (Vorwahl „Selection“), legt eine Kopie unter `~/Pictures/Screenshots/Screenshot From …png` ab und meldet sie selbst
+  („Screenshot Captured“); Schnapps Frage zur Kopie erscheint danach, Knöpfe erst aufgeklappt. Editor (Gio) läuft ohne
+  GPU mit Mesa-Software. **Lokal gebaute Binaries laufen in fremden VMs womöglich nicht:** ein Bau auf einer Distribution
+  mit x86-64-v3-Paketen erbt die ISA-Marke aus crt und libgcc („CPU ISA level is lower than required“); für Proben das
+  Fedora-RPM aus `packaging/copr/pruefen.sh` nehmen (`readelf -n` zeigt „x86 ISA needed“).
 
 ## Wayland-Protokolle (wlroots, Smithay)
 
