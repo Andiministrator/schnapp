@@ -300,7 +300,9 @@ type kopieHelfer struct {
 	// knoepfe meldet, ob der Dienst Knöpfe zeigt; ohne sie wäre die Frage keine (F-1672).
 	knoepfe  func(ctx context.Context) (bool, error)
 	aktionen func(ctx context.Context, aufbau time.Duration) (<-chan notify.Aktion, error)
-	zeige    func(ctx context.Context, titel, text string) (uint32, error) // Meldung, wenn das Löschen scheitert
+	zeige    func(ctx context.Context, titel, text string) (uint32, error) // Rückfall, wenn ersetze scheitert
+	// ersetze setzt „Copy not deleted“ mit Ort an die Stelle der Frage (notify.ErsetzeBleibend, F-1707).
+	ersetze func(ctx context.Context, ersetzt uint32, titel, text string) (uint32, error)
 	// schliesse nimmt die eigene Benachrichtigung zurück, wenn der Helfer ohne Klick endet: Sonst stünden Knöpfe, auf
 	// die niemand mehr hört (Kritik 10.12. K-1).
 	schliesse func(ctx context.Context, id uint32) error
@@ -313,6 +315,7 @@ type kopieHelfer struct {
 
 func echterKopieHelfer() kopieHelfer {
 	return kopieHelfer{frage: notify.Frage, knoepfe: notify.KannKnoepfe, aktionen: notify.Aktionen, zeige: notify.Zeige,
+		ersetze:   notify.ErsetzeBleibend,
 		schliesse: notify.Schliesse, loesche: capture.LoescheKopie, frist: kopieFragFrist}
 }
 
@@ -406,14 +409,21 @@ func (h kopieHelfer) lauf(ein io.Reader, meldung io.WriteCloser) int {
 			case aktionKopieBehalten:
 				return exitOK
 			case aktionKopieLoeschen:
-				return h.loescheAlle(ks, u.Ablage)
+				neu, code, steht := h.loescheAlle(ks, u.Ablage, id)
+				if !steht {
+					return code
+				}
+				// „Copy not deleted“ mit Ort steht an Stelle der Frage: weiter warten wie mit ihr (ADR-0079 Nachtrag 5).
+				id = neu
 			}
 		}
 	}
 }
 
-// loescheAlle löscht jede Kopie; scheitert eine, sagt eine Benachrichtigung, welche liegen blieb.
-func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string) int {
+// loescheAlle löscht jede Kopie. Bleibt eine liegen, ersetzt „Copy not deleted“ mit Ordner und Dateinamen die Frage id
+// (ADR-0079 Nachtrag 5, F-1707): steht true, neu ist ihre Kennung, und der Helfer wartet weiter wie mit der Frage, damit
+// der MCP-Server sie vor seiner nächsten Aufnahme zurücknimmt. Sonst ist code der Ausgang des Helfers.
+func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string, id uint32) (neu uint32, code int, steht bool) {
 	var geblieben []capture.Kopie
 	for _, k := range ks {
 		if h.loesche(k, ablage) != nil {
@@ -421,16 +431,29 @@ func (h kopieHelfer) loescheAlle(ks []capture.Kopie, ablage string) int {
 		}
 	}
 	if len(geblieben) == 0 {
-		return exitOK
+		return 0, exitOK, false
 	}
-	// Ohne Ordner und Dateinamen (Verify 5 und 6 Abschluss S19, F-1702, F-1704): Die Meldung kann im nächsten Bild eines
-	// Agenten stehen, gehört aber nicht zur Rücknahme. Welche Kopie gemeint ist, weiß der Nutzer aus der Frage, auf die
-	// er eben geklickt hat. Sie bleibt beim Dienst, wie lange der sie zeigt (F-1705). Exit 0: Nichts mit Pfad ist offen.
 	ctx, ende := context.WithTimeout(context.Background(), kopieAufbau)
 	defer ende()
-	_, _ = h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.N("Schnapp did not delete %d copy of the screenshot because the file changed, lies in the library or could not be removed.",
-		"Schnapp did not delete %d copies of the screenshot because the files changed, lie in the library or could not be removed.", len(geblieben)), len(geblieben)))
-	return exitOK
+	neu, err := h.ersetze(ctx, id, i18n.T("Copy not deleted"), nichtGeloeschtOrt(geblieben))
+	if err == nil {
+		return neu, exitOK, true
+	}
+	// Rückfall ohne Ordner und Dateinamen (F-1702, F-1704): Diese Meldung steht nicht unter der Rücknahme und kann im
+	// nächsten Bild eines Agenten stehen. Scheitert auch sie, endet der Helfer mit Fehler: Der MCP-Server schließt dann
+	// selbst und fragt bei der nächsten Aufnahme erneut mit dem Ort (F-1707).
+	if _, err := h.zeige(ctx, i18n.T("Copy not deleted"), fmt.Sprintf(i18n.N("Schnapp did not delete %d copy of the screenshot because the file changed, lies in the library or could not be removed.",
+		"Schnapp did not delete %d copies of the screenshot because the files changed, lie in the library or could not be removed.", len(geblieben)), len(geblieben))); err != nil {
+		return 0, exitFehler, false
+	}
+	return 0, exitOK, false
+}
+
+// nichtGeloeschtOrt ist der Text von „Copy not deleted“ mit Ordner und Dateinamen der gebliebenen Kopien.
+func nichtGeloeschtOrt(ks []capture.Kopie) string {
+	return fmt.Sprintf(i18n.N("Schnapp did not delete %d copy of the screenshot in %s: %s. The file changed, lies in the library or could not be removed.",
+		"Schnapp did not delete %d copies of the screenshot in %s: %s. The files changed, lie in the library or could not be removed.", len(ks)), len(ks), filepath.Dir(ks[0].Pfad), namen(ks)) +
+		" " + i18n.T("It does not contain your annotations or redactions.")
 }
 
 // kopieText ist der Text der Benachrichtigung: welche Dateien in welchem Ordner (nicht jedes Portal legt in den

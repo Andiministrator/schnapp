@@ -263,6 +263,12 @@ type helferAttrappe struct {
 	// ohneKnoepfe: Dienst ohne Fähigkeit actions; knoepfeErr: Abfrage scheitert (F-1672)
 	ohneKnoepfe bool
 	knoepfeErr  error
+	// ersetzt: „KENNUNG|Titel|Text“ je Aufruf von ersetze (F-1707); ersetzeErr, zeigeErr lassen sie scheitern;
+	// nachErsetzen läuft nach einem gelungenen Ersetzen (etwa das Signal des Servers).
+	ersetzt      []string
+	ersetzeErr   error
+	zeigeErr     error
+	nachErsetzen func()
 }
 
 func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
@@ -283,7 +289,17 @@ func (h *helferAttrappe) helfer(frist time.Duration) kopieHelfer {
 		schliesse: func(_ context.Context, id uint32) error { h.zu = append(h.zu, id); return h.zuErr },
 		zeige: func(_ context.Context, titel, text string) (uint32, error) {
 			h.gezeigt = append(h.gezeigt, titel+"|"+text)
-			return 1, nil
+			return 1, h.zeigeErr
+		},
+		ersetze: func(_ context.Context, alt uint32, titel, text string) (uint32, error) {
+			h.ersetzt = append(h.ersetzt, fmt.Sprintf("%d|%s|%s", alt, titel, text))
+			if h.ersetzeErr != nil {
+				return 0, h.ersetzeErr
+			}
+			if h.nachErsetzen != nil {
+				h.nachErsetzen()
+			}
+			return 43, nil // der Dienst hat die Frage beim Klick geschlossen: neue Kennung
 		},
 		loesche: func(k capture.Kopie, ablage string) error {
 			h.ablagen = append(h.ablagen, ablage)
@@ -503,19 +519,69 @@ func TestKopieHelfer(t *testing.T) {
 			t.Errorf("Dauer %v", d)
 		}
 	})
+	// F-1707, ADR-0079 Nachtrag 5: „Copy not deleted“ ersetzt die Frage, mit Ordner und Dateinamen; der Helfer wartet
+	// weiter, bis der Nutzer sie schließt (unter der neuen Kennung) oder der Server sie zurücknimmt.
 	t.Run("Löschen scheitert", func(t *testing.T) {
-		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert}
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 3), loeschErr: capture.ErrKopieGeaendert}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		h.klicks <- notify.Aktion{ID: 42, Geschlossen: true} // die alte Frage: zählt nicht mehr
+		h.klicks <- notify.Aktion{ID: 43, Geschlossen: true}
+		var m meldungPuffer
+		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
+			t.Errorf("Exit %d", code)
+		}
+		if len(h.ersetzt) != 1 || !strings.HasPrefix(h.ersetzt[0], "42|Copy not deleted|") || !strings.Contains(h.ersetzt[0], "1 copy of the screenshot in /bilder: Screenshot_1.png.") ||
+			!strings.Contains(h.ersetzt[0], "redactions") {
+			t.Errorf("ersetzt %v", h.ersetzt)
+		}
+		if len(h.gezeigt) != 0 || len(h.zu) != 0 || len(h.klicks) != 0 {
+			t.Errorf("gezeigt %v, geschlossen %v, %d Signale ungelesen", h.gezeigt, h.zu, len(h.klicks))
+		}
+	})
+	t.Run("Löschen scheitert, Server nimmt zurück", func(t *testing.T) {
+		stopp := make(chan os.Signal, 1)
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert, stopp: stopp,
+			nachErsetzen: func() { stopp <- syscall.SIGTERM }}
 		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
 		var m meldungPuffer
 		if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
 			t.Errorf("Exit %d", code)
 		}
-		if len(h.gezeigt) != 1 || strings.Contains(h.gezeigt[0], "Screenshot_1") || strings.Contains(h.gezeigt[0], "/bilder") || !strings.Contains(h.gezeigt[0], "1 copy") {
-			t.Errorf("Meldung %v", h.gezeigt)
+		if !slices.Equal(h.zu, []uint32{43}) { // die Meldung mit Ort, unter ihrer Kennung
+			t.Errorf("zurückgenommen %v, erwartet [43]", h.zu)
 		}
-		// F-1704, F-1705: ohne Ordner und Dateinamen, und der Helfer schließt sie nicht selbst.
-		if len(h.zu) != 0 {
-			t.Errorf("geschlossen %v, erwartet nichts", h.zu)
+	})
+	t.Run("Löschen scheitert, Frist", func(t *testing.T) {
+		h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert}
+		h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+		var m meldungPuffer
+		if code := h.helfer(50*time.Millisecond).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != exitOK {
+			t.Errorf("Exit %d", code)
+		}
+		if !slices.Equal(h.zu, []uint32{43}) {
+			t.Errorf("zurückgenommen %v, erwartet [43]", h.zu)
+		}
+	})
+	// Rückfall: Ersetzen scheitert → die Meldung nur mit der Anzahl (nicht unter der Rücknahme, also ohne Ort);
+	// scheitert auch sie, endet der Helfer mit Fehler, damit der Server selbst schließt und erneut fragt.
+	t.Run("Ersetzen scheitert", func(t *testing.T) {
+		for _, f := range []struct {
+			zeigeErr error
+			code     int
+		}{{nil, exitOK}, {errors.New("kein Dienst"), exitFehler}} {
+			h := &helferAttrappe{klicks: make(chan notify.Aktion, 1), loeschErr: capture.ErrKopieGeaendert,
+				ersetzeErr: errors.New("abgelehnt"), zeigeErr: f.zeigeErr}
+			h.klicks <- notify.Aktion{ID: 42, Schluessel: aktionKopieLoeschen}
+			var m meldungPuffer
+			if code := h.helfer(time.Minute).lauf(uebergabe(t, kopieUebergabe{Ablage: u.Ablage, Kopien: testKopien[:1]}), &m); code != f.code {
+				t.Errorf("zeigen %v: Exit %d, erwartet %d", f.zeigeErr, code, f.code)
+			}
+			if len(h.gezeigt) != 1 || strings.Contains(h.gezeigt[0], "Screenshot_1") || strings.Contains(h.gezeigt[0], "/bilder") || !strings.Contains(h.gezeigt[0], "1 copy") {
+				t.Errorf("Meldung %v", h.gezeigt)
+			}
+			if len(h.zu) != 0 {
+				t.Errorf("geschlossen %v, erwartet nichts", h.zu)
+			}
 		}
 	})
 	// Verify 7 Abschluss S19 V-1: Die Meldung zählt nur, was liegen blieb, mit Mehrzahl.
@@ -524,8 +590,8 @@ func TestKopieHelfer(t *testing.T) {
 		bleibt map[string]bool
 		text   string
 	}{
-		{"eine von zwei", map[string]bool{testKopien[1].Pfad: true}, "did not delete 1 copy "},
-		{"beide", map[string]bool{testKopien[0].Pfad: true, testKopien[1].Pfad: true}, "did not delete 2 copies "},
+		{"eine von zwei", map[string]bool{testKopien[1].Pfad: true}, "did not delete 1 copy of the screenshot in /bilder: Screenshot_2.png."},
+		{"beide", map[string]bool{testKopien[0].Pfad: true, testKopien[1].Pfad: true}, "did not delete 2 copies of the screenshot in /bilder: Screenshot_1.png, Screenshot_2.png."},
 	} {
 		h := &helferAttrappe{}
 		k := h.helfer(time.Minute)
@@ -535,8 +601,14 @@ func TestKopieHelfer(t *testing.T) {
 			}
 			return nil
 		}
-		if code := k.loescheAlle(testKopien, "/ablage"); code != exitOK || len(h.gezeigt) != 1 || !strings.Contains(h.gezeigt[0], f.text) {
-			t.Errorf("%s: Exit %d, Meldung %v, erwartet %q", f.name, code, h.gezeigt, f.text)
+		if neu, code, steht := k.loescheAlle(testKopien, "/ablage", 42); neu != 43 || code != exitOK || !steht || len(h.ersetzt) != 1 || !strings.Contains(h.ersetzt[0], f.text) {
+			t.Errorf("%s: Kennung %d, Exit %d, steht %v, Meldung %v, erwartet %q", f.name, neu, code, steht, h.ersetzt, f.text)
+		}
+		// Auch der Rückfall ohne Ort zählt nur die gebliebenen.
+		h.ersetzeErr = errors.New("abgelehnt")
+		anzahl := f.text[:strings.Index(f.text, " of the")] + " "
+		if _, code, steht := k.loescheAlle(testKopien, "/ablage", 42); code != exitOK || steht || len(h.gezeigt) != 1 || !strings.Contains(h.gezeigt[0], anzahl) {
+			t.Errorf("%s Rückfall: Exit %d, steht %v, Meldung %v, erwartet %q", f.name, code, steht, h.gezeigt, anzahl)
 		}
 	}
 	for name, f := range map[string]struct {

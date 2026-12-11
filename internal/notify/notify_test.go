@@ -204,6 +204,28 @@ func TestZeigeBleibend(t *testing.T) {
 	}
 }
 
+// F-1707: ErsetzeBleibend schickt die Kennung des ersetzten Hinweises, keine Knöpfe, Ablaufzeit 0, Dringlichkeit normal.
+func TestErsetzeBleibend(t *testing.T) {
+	var gesehen []any
+	mitAttrappe(t, func(_ context.Context, args []any) ([]any, error) {
+		gesehen = args
+		return []any{uint32(8)}, nil
+	})
+	id, err := ErsetzeBleibend(context.Background(), 7, "T", "Text")
+	if err != nil || id != 8 {
+		t.Fatalf("Kennung %d, Fehler %v", id, err)
+	}
+	if a, ok := gesehen[5].([]string); !ok || len(a) != 0 {
+		t.Errorf("Aktionen %v", gesehen[5])
+	}
+	if gesehen[1] != uint32(7) || gesehen[7] != int32(0) || gesehen[3] != "T" || gesehen[4] != "Text" {
+		t.Errorf("Argumente %v", gesehen)
+	}
+	if h := gesehen[6].(map[string]dbus.Variant); h["urgency"].Value() != byte(1) {
+		t.Errorf("Dringlichkeit %v, erwartet normal", h["urgency"])
+	}
+}
+
 // ADR-0042 Nachtrag 2: Nur ActionInvoked mit Kennung und Schlüssel zählt.
 func TestAktionAus(t *testing.T) {
 	gut := &dbus.Signal{Name: dienst + ".ActionInvoked", Body: []any{uint32(7), "cancel"}}

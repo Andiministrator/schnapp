@@ -612,14 +612,20 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: cmd/schnapp/portalkopie.go
-msgid "The desktop saved %d copy of the screenshot in %s: %s."
-msgid_plural "The desktop saved %d copies of the screenshot in %s: %s."
+msgid "Schnapp did not delete %d copy of the screenshot in %s: %s. The file changed, lies in the library or could not be removed."
+msgid_plural "Schnapp did not delete %d copies of the screenshot in %s: %s. The files changed, lie in the library or could not be removed."
 msgstr[0] ""
 msgstr[1] ""
 
 #: cmd/schnapp/portalkopie.go
 msgid "It does not contain your annotations or redactions."
 msgstr ""
+
+#: cmd/schnapp/portalkopie.go
+msgid "The desktop saved %d copy of the screenshot in %s: %s."
+msgid_plural "The desktop saved %d copies of the screenshot in %s: %s."
+msgstr[0] ""
+msgstr[1] ""
 
 #: cmd/schnapp/rettung.go internal/ui/bibliothek.go internal/ui/leiste_unten.go
 msgctxt "date format"

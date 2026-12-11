@@ -162,7 +162,7 @@ entschieden:
    schon beendet, zählt dieser Ausgang; ohne Prozesszustand gilt er als unklar. Scheitert nach „Delete copy“ ein Löschen,
    zeigt der Helfer „Copy not deleted“ nur mit der Anzahl, ohne Ordner und Dateinamen, und endet mit Exit 0: Diese
    Meldung darf im nächsten Bild stehen, sie gehört nicht zur Rücknahme und bleibt beim Dienst, so lange er sie zeigt
-   (F-1702, F-1704, F-1705). Bei jedem anderen Ausgang (Absturz, Dienst hängt
+   (F-1702, F-1704, F-1705; *geändert durch Nachtrag 5*). Bei jedem anderen Ausgang (Absturz, Dienst hängt
    oder lehnt ab, Frist, Abbruch)
    schließt der Server die Frage zusätzlich von seiner Verbindung aus; ein Dienst darf das ablehnen, mehr geht dann
    nicht (F-1694, F-1696, F-1702). Gewartet wird in jedem Fall. Bricht die Wartezeit ab, stellt der Server die Frage gleich
@@ -187,3 +187,25 @@ entschieden:
 4. **Abgrenzung zur Frage:** Die Frage mit Knöpfen bleibt wie in Nachtrag 2 Punkt 2; wer dort „Keep“ wählt, wird bei
    der nächsten Aufnahme noch einmal gefragt. Der Hinweis ohne Knöpfe hat keine andere Antwort als das Schließen,
    deshalb gilt sie hier als endgültig.
+
+## Nachtrag 5 (11.12.2026, Claude Opus 5.5, Karte #559): „Copy not deleted“ mit Ort, als Teil der Frage (F-1707)
+
+Nachtrag 3 Punkt 4 ließ die Meldung nach gescheitertem „Delete copy“ ohne Ordner und Dateinamen, weil sie nicht zur
+Rücknahme gehörte und im nächsten Bild eines Agenten stehen konnte (F-1702, F-1704). Wer die Frage weggeklickt hatte,
+wusste danach nicht mehr, wo die ungeschwärzte Kopie liegt; scheiterte das Zeigen, erfuhr er gar nichts (F-1707).
+
+1. **Die Meldung ersetzt die Frage:** Bleibt nach „Delete copy“ eine Kopie liegen, ersetzt der Helfer seine Frage
+   (`replaces_id`, dieselbe Kennung) durch „Copy not deleted“ mit Ordner, Dateinamen der gebliebenen Kopien und dem
+   Hinweis, dass sie ohne Beschriftungen und Schwärzungen sind. Ohne Knöpfe, ohne Ablaufzeit (`notify.ErsetzeBleibend`).
+2. **Sie gehört zur Rücknahme:** Der Helfer läuft danach weiter wie mit der Frage. Er endet, wenn der Nutzer die
+   Meldung schließt, nimmt sie nach Ablauf seiner 30 Minuten zurück und schließt sie auf SIGTERM des MCP-Servers vor
+   dessen nächster Aufnahme. Damit darf sie Ordner und Dateinamen tragen. Danach fragt der Server wie bisher für alle
+   Kopien, die noch liegen. Hat der Dienst die Frage beim Klick schon geschlossen, legt er eine neue Benachrichtigung
+   mit neuer Kennung an; der Helfer folgt ihr. Der Rückfall des Servers aus Nachtrag 3 Punkt 4 (Schließen von seiner
+   eigenen Verbindung, wenn der Helfer nicht sauber endet) kennt nur die alte Kennung und trifft sie dann nicht. Das
+   ist eine bekannte Grenze: Der Rückfall greift nur bei Absturz oder Hängen des Helfers.
+3. **Zeigefehler:** Scheitert das Ersetzen, versucht der Helfer die bisherige Meldung nur mit der Anzahl (sie steht
+   nicht unter der Rücknahme, also ohne Ort) und endet. Scheitert auch sie, endet er mit Fehler: Der MCP-Server liest
+   das beim nächsten Zurücknehmen als „unklar“, schließt selbst und fragt erneut mit Ordner und Dateinamen. Auf der
+   Kommandozeile bleibt der Fehler ohne Anzeige, weil der Helfer abgelöst ohne Terminal läuft; die Kopie nennt dort
+   schon die Frage.

@@ -1032,5 +1032,47 @@
     "paket": "./cmd/schnapp",
     "alt": "\tif steht {\n\t\treturn\n\t}\n",
     "neu": "\t_ = steht\n"
+  },
+  {
+    "name": "S20-24 Meldung ersetzt nicht die Frage (F-1707)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "h.ersetze(ctx, id, ",
+    "neu": "h.ersetze(ctx, 0, "
+  },
+  {
+    "name": "S20-25 Helfer endet nach dem Ersetzen (F-1707)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\t\tif !steht {\n",
+    "neu": "\t\t\t\tif !steht || neu == neu {\n"
+  },
+  {
+    "name": "S20-26 alte Kennung nach dem Ersetzen (F-1707)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\t\t\tid = neu\n",
+    "neu": "\t\t\t\t_ = neu\n"
+  },
+  {
+    "name": "S20-27 Zeigefehler verschluckt (F-1707)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\treturn 0, exitFehler, false\n",
+    "neu": "\t\treturn 0, exitOK, false\n"
+  },
+  {
+    "name": "S20-28 Copy not deleted ohne Ort (F-1707)",
+    "datei": "cmd/schnapp/portalkopie.go",
+    "paket": "./cmd/schnapp",
+    "alt": "could not be removed.\", len(ks)), len(ks), filepath.Dir(ks[0].Pfad), namen(ks))",
+    "neu": "could not be removed.\", len(ks)), len(ks), \"\", \"\")"
+  },
+  {
+    "name": "S20-29 ersetzte Meldung läuft ab (F-1707)",
+    "datei": "internal/notify/notify.go",
+    "paket": "./internal/notify",
+    "alt": "return schicke(ctx, ersetzt, titel, text, 1, 0)",
+    "neu": "return schicke(ctx, ersetzt, titel, text, 1, kurz)"
   }
 ]
