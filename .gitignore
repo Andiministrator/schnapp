@@ -47,8 +47,9 @@ tmp/*
 .claude/cache/
 # Worktrees der Sub-Agents (Claude Code), Ergebnis wird per Cherry-Pick übernommen
 .claude/worktrees/
-# Schlüssel für die Test-VM (privat, nie versionieren; liegt unter .claude/, das die Mutationsprobe nicht kopiert)
-.claude/ssh/
+# Projektschlüssel (Test-VM), privat, nie versionieren; die Mutationsprobe kopiert den Ordner nicht
+# (scripts/mutanten/main.go, ausgelassen)
+/ssh/
 
 # aBoard: Board-Dateien gehören nicht ins öffentliche Repo (E-11, Andi 19.11.2026)
 aboard.html

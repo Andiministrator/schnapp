@@ -53,6 +53,7 @@ func TestKopieLaesstOrdnerAus(t *testing.T) {
 	schreibe(t, filepath.Join(q, "tmp", "mutanten", "alt.txt"), "x")
 	schreibe(t, filepath.Join(q, ".git", "HEAD"), "x")
 	schreibe(t, filepath.Join(q, ".claude", "settings.json"), "x")
+	schreibe(t, filepath.Join(q, "ssh", "schluessel"), "x")
 	z := filepath.Join(t.TempDir(), "kopie")
 	if err := kopiereBaum(q, z); err != nil {
 		t.Fatal(err)
@@ -62,7 +63,7 @@ func TestKopieLaesstOrdnerAus(t *testing.T) {
 			t.Errorf("fehlt in der Kopie: %s", da)
 		}
 	}
-	for _, weg := range []string{"tmp", ".git", ".claude"} {
+	for _, weg := range []string{"tmp", ".git", ".claude", "ssh"} {
 		if _, err := os.Stat(filepath.Join(z, weg)); !os.IsNotExist(err) {
 			t.Errorf("%s gehört nicht in die Kopie (Fehler %v)", weg, err)
 		}
