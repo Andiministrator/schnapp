@@ -160,7 +160,7 @@ func TestObjektebeneUeberAnsichtSchattenGrenze(t *testing.T) {
 	for i := 0; i < 7; i++ {
 		o := float64(12 * i)
 		hinzu(t, d, document.Kasten{Ebene: document.Ebene{Schatten: s, Transparenz: uint8(20 + 5*i)},
-			Bereich: document.R(document.Pt(30+o, 30+o), document.Pt(130+o, 110+o)),
+			Bereich:  document.R(document.Pt(30+o, 30+o), document.Pt(130+o, 110+o)),
 			Fuellung: color.NRGBA{R: uint8(40 * i), G: 180, B: uint8(255 - 30*i), A: 200}})
 		ebenen++
 	}
