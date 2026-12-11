@@ -1215,7 +1215,8 @@ func (an mcpAnschluesse) sucheInBibliothek(_ context.Context, args json.RawMessa
 	if err != nil {
 		return mcp.FehlerErgebnis("The library could not be found.")
 	}
-	treffer, err := library.Neu(o).Suchen(anfrage)
+	bib := library.Neu(o)
+	treffer, err := bib.Suchen(anfrage)
 	if err != nil {
 		diagnose(an.fehler, "Suche: %v", err)
 		return mcp.FehlerErgebnis("The library could not be read.")
@@ -1238,7 +1239,7 @@ func (an mcpAnschluesse) sucheInBibliothek(_ context.Context, args json.RawMessa
 			tags = []string{}
 		}
 		liste.Entries = append(liste.Entries, eintrag{Path: filepath.Join(o.Ablage, filepath.FromSlash(t.Pfad)),
-			Created: t.Erstellt, Width: t.Breite, Height: t.Hoehe, Tags: tags, Agent: t.Agent()})
+			Created: t.Erstellt, Width: t.Breite, Height: t.Hoehe, Tags: tags, Agent: bib.IstAgent(t)})
 	}
 	text, _ := json.Marshal(liste)
 	return mcp.Ergebnis{Inhalt: []mcp.Inhalt{mcp.TextInhalt(string(text))}, Strukturiert: liste}

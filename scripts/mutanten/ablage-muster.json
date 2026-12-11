@@ -116,14 +116,7 @@
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
     "alt": "\to.Index = filepath.Join(filepath.Dir(o.Index), \"bibliothek-\"+kennung+\".jsonl\")\n",
-    "neu": ""
-  },
-  {
-    "name": "AO2 Ordner ohne eigene Vorschau",
-    "datei": "internal/library/orte.go",
-    "paket": "./internal/library",
-    "alt": "\to.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), \"vorschau-\"+kennung)\n",
-    "neu": ""
+    "neu": "\t_ = kennung\n"
   },
   {
     "name": "AO3 Heim erlaubt",
@@ -376,5 +369,26 @@
     "paket": "./internal/library",
     "alt": "i >= 0 && n < importPruefMax;",
     "neu": "i >= 0 && n < 1;"
+  },
+  {
+    "name": "AM-V1 eingestellte Ablage mit eigenem Vorschau-Ordner (F-1747)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\to.wurzel = aufgeloestOder(ab)\n",
+    "neu": "\to.wurzel = aufgeloestOder(ab)\n\to.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), \"vorschau-\"+kennung)\n"
+  },
+  {
+    "name": "AM-V2 Vorschau-Schlüssel nur der relative Pfad (F-1747)",
+    "datei": "internal/library/vorschau.go",
+    "paket": "./internal/library",
+    "alt": "\tif o.wurzel == \"\" {\n\t\treturn rel\n\t}",
+    "neu": "\tif o.wurzel != \"-\" {\n\t\treturn rel\n\t}"
+  },
+  {
+    "name": "AM-V3 Agenten der voreingestellten Ablage nicht erkannt (F-1755)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\treturn e.Agent() || (b.Orte.agentenRel != \"\" && strings.HasPrefix(e.Pfad, b.Orte.agentenRel))",
+    "neu": "\treturn e.Agent()"
   }
 ]

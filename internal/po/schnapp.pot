@@ -2808,7 +2808,7 @@ msgid "Older than this number of days, checked at start."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits."
+msgid "Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. Redacting an older capture from another folder saves a redacted copy here; the older file stays as it is. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

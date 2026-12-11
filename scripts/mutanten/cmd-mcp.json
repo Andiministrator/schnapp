@@ -122,8 +122,8 @@
     "name": "M18 Suche blendet Agenten nie aus",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "\t\tif a.OhneAgenten && e.Agent() {",
-    "neu": "\t\tif false && a.OhneAgenten && e.Agent() {"
+    "alt": "\t\tif a.OhneAgenten && b.IstAgent(e) {",
+    "neu": "\t\tif false && a.OhneAgenten && b.IstAgent(e) {"
   },
   {
     "name": "M19 ohne Ziel immer der aktive Monitor",

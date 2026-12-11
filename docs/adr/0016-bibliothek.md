@@ -330,7 +330,8 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Datei prüft nur die Form (Warnung wie bei jedem ungültigen Wert); die Lage prüft `library.OrteMit` beim Start einer
    Aufnahme. Scheitert sie, nimmt Schnapp nicht auf und nennt den Grund, statt still in einen anderen Ordner zu legen.
 2. **Ein Index je Ordner:** Die Indexzeilen sind relativ zur Ablage. Für einen anderen Ordner als den voreingestellten
-   heißen Index und Vorschauordner `bibliothek-<Kennung>.jsonl` und `vorschau-<Kennung>`, die Kennung sind 12
+   heißen Index und Vorschauordner `bibliothek-<Kennung>.jsonl` und `vorschau-<Kennung>` (seit Nachtrag 15 nur noch der
+   Index; die Vorschaubilder teilen sich alle Bibliotheken), die Kennung sind 12
    Hexziffern aus SHA-256 des Ordners. Der voreingestellte Ordner behält die bisherigen Namen. Ein Wechsel verschiebt
    nichts: Alte Aufnahmen bleiben, wo sie sind; die Bibliothek zeigt die des eingestellten Ordners und baut ihren Index
    beim ersten Laden aus den Dateien auf. Wer zurückwechselt, findet die alte Bibliothek wieder.
@@ -389,3 +390,30 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    ohne Erstellzeit gelten wie bisher über den Pfad. Von mehreren Zeilen derselben Summe gilt die jüngste, die noch
    stimmt (höchstens 16 geprüft); so findet ein Inhalt nach Papierkorb und Wiederherstellen wieder seine ältere
    Aufnahme (Verify eb277ced W-4, F-1741).
+
+## Nachtrag 15 (11.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-1 und A-7, F-1747, F-1755): ein Vorschau-Ordner für alle Bibliotheken
+
+1. **Anlass:** Mit Nachtrag 13 Punkt 2 hatte jede Bibliothek ihren eigenen Vorschauordner `vorschau-<Kennung>`. Liegt
+   die voreingestellte Ablage in einer eingestellten (`[library] folder = ~/Pictures`, die Tafel nennt den Fall),
+   führen beide Indizes dieselbe Datei. Schwärzen oder Papierkorb über die eine ließ das Vorschaubild der anderen
+   bytegleich liegen, bis 256 px groß (Kernprinzip 2, Klasse F-51/F-115). Die Vorschaubilder einer verlassenen
+   Bibliothek glich niemand mehr ab.
+2. **Ein Ordner, Schlüssel nach dem Ort der Datei:** Alle Bibliotheken nehmen `<Cacheordner>/schnapp/vorschau`. Der
+   Name eines Vorschaubilds ist der Hash seines Schlüssels: Liegt die Datei in der voreingestellten Ablage, ist der
+   Schlüssel ihr Pfad relativ zu dieser (für die voreingestellte Bibliothek also wie bisher, kein Neuaufbau nötig);
+   sonst ihr absoluter Pfad, mit über Symlinks aufgelöster Ablage. Dieselbe Datei hat so in jeder Bibliothek dasselbe
+   Vorschaubild; Schwärzen erneuert es, der Papierkorb entfernt es, gleich über welche Bibliothek.
+3. **Abgleich:** `VerwaisteVorschauen` der aktiven Bibliothek räumt jedes Vorschaubild, das keiner ihrer Aufnahmen
+   gehört, auch die einer verlassenen Bibliothek. Wer zurückwechselt, bekommt sie neu gerechnet (die Bibliothek
+   erzeugt fehlende Vorschaubilder beim Anzeigen und beim Abgleich); der Index bleibt wie in Nachtrag 13 Punkt 2.
+   Index-Kennung und Index-Dateien ändern sich nicht.
+4. **Agenten-Aufnahmen:** Liegt die voreingestellte Ablage in der eingestellten, sind auch ihre Agenten-Aufnahmen
+   (`schnapp/agents/…`) Agenten-Aufnahmen (`Bibliothek.IstAgent`): Die Leiste und `OhneAgenten` blenden sie aus,
+   MCP meldet `agent: true` (F-1755).
+5. **Grenze, bleibt so:** Eine eigene ältere Aufnahme aus einem anderen Ordner gilt nach einem Wechsel als Datei von
+   außen (Nachtrag 13 Punkt 2). Schwärzen speichert eine geschwärzte Kopie in der eingestellten Ablage; die ältere Datei
+   bleibt unverändert. Die Tafel sagt das. Zwei Schreibweisen desselben Ordners ohne Symlink (etwa ein Bind-Mount)
+   ergeben weiter zwei Schlüssel (Nachtrag 14 Punkt 8).
+6. **Tests und Mutanten:** `TestVorschauGeteiltZwischenBibliotheken`, `TestVorschauEigeneAblageImGemeinsamenOrdner`,
+   `TestAgentenAufnahmeInUmfassenderBibliothek` (`internal/library/vorschau_bibliotheken_test.go`); Mutanten AM-V1 bis
+   AM-V3 (`scripts/mutanten/ablage-muster.json`).

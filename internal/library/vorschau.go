@@ -25,11 +25,28 @@ import (
 // VorschauSeite ist die längste Seite eines Vorschaubilds in Pixeln.
 const VorschauSeite = 256
 
-// VorschauPfad ist der Ort des Vorschaubilds zu einem Eintrag-Pfad: ein Hash des relativen Pfads, damit der
-// Name weder Pfad noch Zeit verrät und Unterordner entfallen.
+// VorschauPfad ist der Ort des Vorschaubilds zu einem Eintrag-Pfad: ein Hash des Schlüssels (vorschauSchluessel),
+// damit der Name weder Pfad noch Zeit verrät und Unterordner entfallen.
 func (b *Bibliothek) VorschauPfad(rel string) string {
-	h := sha256.Sum256([]byte(rel))
+	h := sha256.Sum256([]byte(b.vorschauSchluessel(rel)))
 	return filepath.Join(b.Orte.Vorschau, hex.EncodeToString(h[:12])+".png")
+}
+
+// vorschauSchluessel ist der Schlüssel des Vorschaubilds zu rel (ADR-0016 Nachtrag 15, F-1747): liegt die Datei in der
+// voreingestellten Ablage, ihr Pfad relativ zu dieser (für die voreingestellte Bibliothek also rel selbst, wie bisher),
+// sonst ihr aufgelöster absoluter Pfad. So hat dieselbe Datei in jeder Bibliothek dasselbe Vorschaubild.
+func (b *Bibliothek) vorschauSchluessel(rel string) string {
+	o := b.Orte
+	if o.wurzel == "" {
+		return rel
+	}
+	abs := filepath.Join(o.wurzel, filepath.FromSlash(rel))
+	if o.vorgabe != "" && inOrdner(o.vorgabe, abs) {
+		if r, err := filepath.Rel(o.vorgabe, abs); err == nil {
+			return filepath.ToSlash(r)
+		}
+	}
+	return abs
 }
 
 // kodiereVorschau und entferneDatei sind Nahtstellen für Tests (Schreib- und Löschfehler nachbauen).

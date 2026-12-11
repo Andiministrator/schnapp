@@ -93,13 +93,13 @@ func TestOrteMit(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, x := range []Orte{a, b} {
-		if x.Index == vor.Index || x.Vorschau == vor.Vorschau || filepath.Dir(x.Index) != filepath.Dir(vor.Index) ||
-			filepath.Dir(x.Vorschau) != filepath.Dir(vor.Vorschau) || !strings.HasPrefix(filepath.Base(x.Index), "bibliothek-") ||
-			x.Papierkorb != vor.Papierkorb {
+		// Eigener Index, aber der gemeinsame Vorschau-Ordner (ADR-0016 Nachtrag 15, F-1747).
+		if x.Index == vor.Index || x.Vorschau != vor.Vorschau || filepath.Dir(x.Index) != filepath.Dir(vor.Index) ||
+			!strings.HasPrefix(filepath.Base(x.Index), "bibliothek-") || x.Papierkorb != vor.Papierkorb {
 			t.Errorf("eigener Index: %+v", x)
 		}
 	}
-	if a.Index == b.Index || a.Vorschau == b.Vorschau {
+	if a.Index == b.Index {
 		t.Errorf("zwei Ordner, ein Index: %s", a.Index)
 	}
 	for _, f := range []string{"", "relativ", "~", "~/", "/", "/heim", "/heim/nutzer", "/heim/nutzer/.local/share",

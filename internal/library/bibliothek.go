@@ -149,9 +149,16 @@ func (b *Bibliothek) AblegenAgent(d *document.Dokument, sichtbar image.Image, m 
 	return b.ablegen(AgentenOrdner, d, sichtbar, m)
 }
 
-// Agent meldet, ob der Eintrag eine Agenten-Aufnahme ist (liegt unter AgentenOrdner).
+// Agent meldet, ob der Eintrag eine Agenten-Aufnahme ist (liegt unter AgentenOrdner). Ohne die Bibliothek sieht er nur
+// den eigenen Agenten-Ordner; IstAgent erkennt auch den der voreingestellten Ablage.
 func (e Eintrag) Agent() bool {
 	return strings.HasPrefix(e.Pfad, AgentenOrdner+"/")
+}
+
+// IstAgent meldet, ob e eine Agenten-Aufnahme ist: unter dem eigenen Agenten-Ordner oder, wenn die voreingestellte
+// Ablage in dieser liegt, unter deren Agenten-Ordner (`[library] folder = ~/Pictures`, F-1755).
+func (b *Bibliothek) IstAgent(e Eintrag) bool {
+	return e.Agent() || (b.Orte.agentenRel != "" && strings.HasPrefix(e.Pfad, b.Orte.agentenRel))
 }
 
 // ablegen legt unter dem Unterordner unter der Ablage ab (leer = direkt in der Ablage).
@@ -843,7 +850,7 @@ type Anfrage struct {
 	Teilwort string
 	Von      time.Time // Erstellt >= Von
 	Bis      time.Time // Erstellt < Bis
-	// OhneAgenten blendet Aufnahmen über den MCP-Server aus (Eintrag.Agent).
+	// OhneAgenten blendet Aufnahmen über den MCP-Server aus (IstAgent).
 	OhneAgenten bool
 }
 
@@ -870,7 +877,7 @@ func (b *Bibliothek) Suchen(a Anfrage) (_ []Eintrag, fehler error) {
 		if a.Teilwort != "" && !hatTeilwort(e, a.Teilwort) {
 			continue
 		}
-		if a.OhneAgenten && e.Agent() {
+		if a.OhneAgenten && b.IstAgent(e) {
 			continue
 		}
 		treffer = append(treffer, e)

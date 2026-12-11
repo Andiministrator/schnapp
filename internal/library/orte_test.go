@@ -19,7 +19,7 @@ func TestOrteOhneUserDirs(t *testing.T) {
 		Vorschau:   filepath.Join(heim, ".cache", "schnapp", "vorschau"),
 		Papierkorb: filepath.Join(heim, ".local", "share", "Trash"),
 	}
-	if o != want {
+	if o = ohneSchluessel(o); o != want {
 		t.Errorf("Orte = %+v, soll %+v", o, want)
 	}
 }
@@ -45,7 +45,7 @@ func TestOrteXDGVariablen(t *testing.T) {
 		Vorschau:   filepath.Join(heim, "c", "schnapp", "vorschau"),
 		Papierkorb: filepath.Join(heim, "d", "Trash"),
 	}
-	if o != want {
+	if o = ohneSchluessel(o); o != want {
 		t.Errorf("Orte = %+v, soll %+v", o, want)
 	}
 }
@@ -93,4 +93,11 @@ func TestOrteOhneHeim(t *testing.T) {
 			t.Errorf("HOME=%q: Fehler erwartet", h)
 		}
 	}
+}
+
+// ohneSchluessel lässt die inneren Felder für die Schlüssel der Vorschaubilder weg (ADR-0016 Nachtrag 15), damit der
+// Vergleich nur die Orte selbst prüft.
+func ohneSchluessel(o Orte) Orte {
+	o.wurzel, o.vorgabe, o.agentenRel = "", "", ""
+	return o
 }

@@ -881,7 +881,7 @@ func zeileErklaerung(z int) string {
 	case "library.cleanup-days":
 		return i18n.T("Older than this number of days, checked at start.")
 	case "library.folder":
-		return i18n.T("Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits.")
+		return i18n.T("Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. Redacting an older capture from another folder saves a redacted copy here; the older file stays as it is. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits.")
 	}
 	return ""
 }

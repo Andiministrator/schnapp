@@ -35,6 +35,13 @@ type Orte struct {
 	// Fremd: Die Ablage ist ein vom Nutzer eingestellter Ordner, nicht der voreingestellte. Schnapp legt dann fehlende
 	// Ordner mit 0700 an, stellt aber vorhandene nicht um (Kritik 11.12. K-3).
 	Fremd bool
+
+	// Schlüssel der Vorschaubilder (ADR-0016 Nachtrag 15, F-1747): wurzel ist die aufgelöste eigene Ablage, vorgabe
+	// die aufgelöste voreingestellte. Leer (von Hand gebaute Orte in Tests): Schlüssel ist der relative Pfad.
+	wurzel, vorgabe string
+	// agentenRel: Liegt die voreingestellte Ablage in dieser, der relative Pfad ihres Agenten-Ordners mit „/“ am Ende
+	// (F-1755); sonst leer.
+	agentenRel string
 }
 
 // ErrKeinHeim meldet, dass die Umgebung kein absolutes Heimverzeichnis liefert.
@@ -44,8 +51,10 @@ var ErrKeinHeim = errors.New("library: kein absolutes Heimverzeichnis (HOME)")
 var ErrAblage = errors.New("library: Ordner der Ablage nicht erlaubt")
 
 // OrteMit ist OrteAus mit den Einstellungen [library] folder (ordner, leer: Voreinstellung) und name (muster) nach
-// ADR-0016 Nachtrag 13. Ein anderer Ordner als der voreingestellte hat einen eigenen Index und Vorschauordner. Ein
-// unzulässiger Ordner oder ein ungültiges Muster ist ein Fehler: Dann wird nicht aufgenommen.
+// ADR-0016 Nachtrag 13. Ein anderer Ordner als der voreingestellte hat einen eigenen Index; die Vorschaubilder teilen
+// sich alle Bibliotheken, geschlüsselt nach dem Ort der Datei (Nachtrag 15, F-1747): Zeigen zwei Bibliotheken dieselbe
+// Datei, gibt es nur ein Vorschaubild, und Schwärzen oder Papierkorb über die eine erneuert bzw. entfernt es für beide.
+// Ein unzulässiger Ordner oder ein ungültiges Muster ist ein Fehler: Dann wird nicht aufgenommen.
 func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehler error) {
 	defer errprefix.Defer("library", &fehler)
 	o, err := OrteAus(umgebung)
@@ -70,8 +79,19 @@ func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehle
 	kennung := hex.EncodeToString(h[:6])
 	o.Ablage, o.Fremd = ab, true
 	o.Index = filepath.Join(filepath.Dir(o.Index), "bibliothek-"+kennung+".jsonl")
-	o.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), "vorschau-"+kennung)
+	o.wurzel = aufgeloestOder(ab)
+	if r, err := filepath.Rel(o.wurzel, o.vorgabe); err == nil && inOrdner(o.wurzel, o.vorgabe) {
+		o.agentenRel = filepath.ToSlash(filepath.Join(r, AgentenOrdner)) + "/"
+	}
 	return o, nil
+}
+
+// aufgeloestOder ist aufgeloest(p), bei einem Symlink ohne Ziel p selbst.
+func aufgeloestOder(p string) string {
+	if a := aufgeloest(p); a != "" {
+		return a
+	}
+	return p
 }
 
 // pruefeAblage macht aus ordner (absolut oder „~/…“) einen sauberen absoluten Pfad und lehnt ab, was Nachtrag 13
@@ -150,11 +170,15 @@ func OrteAus(umgebung func(string) string) (_ Orte, fehler error) {
 	cache := ordner("XDG_CACHE_HOME", ".cache")
 
 	bilder := bilderordner(filepath.Join(konfig, "user-dirs.dirs"), heim)
+	ablage := filepath.Join(bilder, "schnapp")
+	w := aufgeloestOder(ablage)
 	return Orte{
-		Ablage:     filepath.Join(bilder, "schnapp"),
+		Ablage:     ablage,
 		Index:      filepath.Join(daten, "schnapp", "bibliothek.jsonl"),
 		Vorschau:   filepath.Join(cache, "schnapp", "vorschau"),
 		Papierkorb: filepath.Join(daten, "Trash"),
+		wurzel:     w,
+		vorgabe:    w,
 	}, nil
 }
 
