@@ -18,4 +18,3 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
-| F-1746 | [D] | P3 | Sprint 20 | **Objektebene über dem Ansichtsbild weicht bei halbdurchsichtigem Schatten um 3 statt 2 Stufen vom Bild ab** (Verify aec6ad6c V-4, älter als der Commit): Dokument ohne Naht mit Schatten {Winkel 250, Länge 60, Weich 30, A 200}: 2 Kanäle weichen um 3 ab, die Grenze in `TestObjektebeneUeberAnsichtWieBild` und ADR-0023 Nachtrag 20 Punkt 3 ist 2; gleich bei 1 und 8 Bändern. Vermutung: Mischen in zwei Schritten. Vorlage `tmp/s20/569-verify/verify569_w_test.go` (`v569Dokument`). **Prüfbefehl:** `objektebene(d, 1)` über `d.Ansichtsbild()` gegen `Bild` für dieses Dokument → höchstens 2 je Kanal. **Widerlegungsbedingung:** Die Grenze 2 gilt nur für das Dokument des bestehenden Tests; dann die Grenze für Schatten im ADR nennen. | offen (Karte im Sprint 20) |

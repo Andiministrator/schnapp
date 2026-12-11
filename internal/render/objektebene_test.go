@@ -146,3 +146,37 @@ func TestObjektebeneSchattenUeberBaender(t *testing.T) {
 		}
 	}
 }
+
+// F-1746: Über das Ansichtsbild gemischt weicht die Objektebene vom Bild des Renderers um höchstens eine Stufe je
+// Ebene am Pixel ab. Der Einmischer schneidet wie draw.Over ab (bitgleich, TestFuellenBitgleich); auf durchsichtigem
+// Grund geschieht das je Ebene einmal mehr als auf deckendem, und die Fehler laufen in dieselbe Richtung. Mit vielen weich
+// beschatteten Ebenen übereinander werden aus den 2 Stufen von TestObjektebeneUeberAnsichtWieBild so mehrere
+// (gemessen bis 6 bei 13 Ebenen mit Weich 200). Der Test hält die Grenze fest: höchstens so viele Stufen, wie Ebenen
+// übereinanderliegen, hier sieben.
+func TestObjektebeneUeberAnsichtSchattenGrenze(t *testing.T) {
+	d := opakDokument(t, 240, 200, document.KanteZacken, 0)
+	s := document.Schatten{An: true, Winkel: 45, Laenge: 25, Weich: 200, Farbe: color.NRGBA{A: 255}}
+	ebenen := 0
+	for i := 0; i < 7; i++ {
+		o := float64(12 * i)
+		hinzu(t, d, document.Kasten{Ebene: document.Ebene{Schatten: s, Transparenz: uint8(20 + 5*i)},
+			Bereich: document.R(document.Pt(30+o, 30+o), document.Pt(130+o, 110+o)),
+			Fuellung: color.NRGBA{R: uint8(40 * i), G: 180, B: uint8(255 - 30*i), A: 200}})
+		ebenen++
+	}
+	ebene, err := Objektebene(d)
+	if err != nil {
+		t.Fatal(err)
+	}
+	soll := bild(t, d)
+	ist := d.Ansichtsbild()
+	draw.Draw(ist, ist.Rect, ebene, image.Point{}, draw.Over)
+	maxd := 0
+	for i := range soll.Pix {
+		maxd = max(maxd, int(soll.Pix[i])-int(ist.Pix[i]), int(ist.Pix[i])-int(soll.Pix[i]))
+	}
+	t.Logf("höchstens %d Stufen bei %d Ebenen", maxd, ebenen)
+	if maxd > ebenen {
+		t.Errorf("Objektebene über Ansicht weicht um %d Stufen vom Bild ab, Grenze %d (eine je Ebene)", maxd, ebenen)
+	}
+}

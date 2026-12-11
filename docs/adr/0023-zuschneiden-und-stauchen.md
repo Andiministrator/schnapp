@@ -717,7 +717,16 @@ im Fenster, eingemischt nur das Band. Gleich wie in einem Band bis auf 2 je Kana
 außerhalb seiner Zeilen; der Mehraufwand wächst mit der Zahl der Bänder und der Unschärfe, trifft aber nur Dokumente
 über der Bereichsgrenze.
 
-Tests: `TestObjektebeneUeberAnsichtWieBild`, `TestObjektebeneBaenderWieEinBand`, `TestObjektebeneSchattenUeberBaender` (`internal/render/objektebene_test.go`),
+Zusatz 11.12.2026 (F-1746, Grenze): „Bis auf 2 je Kanal“ in Punkt 3 gilt für das Testdokument, nicht allgemein. Der
+Einmischer schneidet wie `draw.Over` ab (bitgleich, `TestFuellenBitgleich`); auf durchsichtigem Grund geschieht das je
+Ebene einmal mehr als auf deckendem, und die Fehler laufen in dieselbe Richtung. Über das Ansichtsbild gemischt weicht
+die Objektebene deshalb um höchstens eine Stufe je Ebene am Pixel vom Bild des Renderers ab, gemessen bis 6 Stufen bei
+13 weich beschatteten Ebenen (Weich 200). Sichtbar ist das nur im Editor über der Bereichsgrenze; Export und Speichern
+nehmen `Bild`. Bewusst nicht gewählt: ein Zwischenbild in 16 Bit vormultipliziert (es änderte die bitgleiche
+Mischung aller Ebenen auf durchsichtigem Grund, auch im Export) für eine Abweichung, die man nicht sieht.
+`TestObjektebeneUeberAnsichtSchattenGrenze` hält die Grenze fest.
+
+Tests: `TestObjektebeneUeberAnsichtWieBild`, `TestObjektebeneUeberAnsichtSchattenGrenze`, `TestObjektebeneBaenderWieEinBand`, `TestObjektebeneSchattenUeberBaender` (`internal/render/objektebene_test.go`),
 `TestObjektebeneGiltNurFuerIhrenStand`, `TestEditorZeigtObjektebeneWieRenderer` (`internal/ui/objektebene_test.go`),
 Fälle „2000 runde Kästen ohne Füllung (Budget)“, „120 gefüllte runde Kästen (Budget)“ und „45 gefüllte runde Kästen
 (knapp unter bereichGrenze)“ in `TestEditorGanzesBildUeberVielenNaehten`. Unter `-race` loggen die Zeittests nur
