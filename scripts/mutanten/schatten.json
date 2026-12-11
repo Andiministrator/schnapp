@@ -474,5 +474,33 @@
     "paket": "./internal/ui",
     "alt": "\t\tif st.Schatten.An {\n\t\t\tt = i18n.T(\"Custom style with drop shadow. Right-click or Del removes it.\")\n\t\t}\n",
     "neu": ""
+  },
+  {
+    "name": "SH70 Band sieht den Schatten fremder Bänder nicht (F-1744)",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "\t\tzg.rand = z.ansichtGanz()\n",
+    "neu": "\t\tzg.rand = z.rand\n"
+  },
+  {
+    "name": "SH71 Fenster ohne Überstand um das Band (F-1744)",
+    "datei": "internal/render/schatten.go",
+    "paket": "./internal/render",
+    "alt": "fenster = gesamt.Intersect(z.rand.Inset(-2 * rad))",
+    "neu": "fenster = gesamt.Intersect(z.rand.Inset(-0 * rad))"
+  },
+  {
+    "name": "SH72 Objektebene ohne ganze Ansicht (F-1744)",
+    "datei": "internal/render/objektebene.go",
+    "paket": "./internal/render",
+    "alt": "rand: band, voll: image.Rectangle{Max: g}, d: d,",
+    "neu": "rand: band, d: d,"
+  },
+  {
+    "name": "SH73 Objekt nur im Band gezeichnet (F-1744)",
+    "datei": "internal/render/schatten.go",
+    "paket": "./internal/render",
+    "alt": "\tzo.rand, zo.voll = ganz, image.Rectangle{}\n",
+    "neu": "\tzo.voll = image.Rectangle{}\n"
   }
 ]

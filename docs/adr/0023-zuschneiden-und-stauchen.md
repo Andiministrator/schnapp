@@ -706,7 +706,17 @@ blieb das Bild in Ansichtsgröße (bis rund 262 MiB; berichtigt nach Verify 4, F
 `TestObjektebenePasstJeBedingung` einzeln (Mutanten OE8 bis OE10). Aufbau gemessen 0,7 bis 1,9 s auf 16 Kernen,
 2,3 s auf 2 Kernen (F-801).
 
-Tests: `TestObjektebeneUeberAnsichtWieBild`, `TestObjektebeneBaenderWieEinBand` (`internal/render/objektebene_test.go`),
+Zusatz 11.12.2026 (F-1744): Ein Schatten (ADR-0021 Nachtrag 26) entstand je Band nur aus dem Teil des Objekts in diesem
+Band; an jeder Bandgrenze brach er ab, und ein Objekt in einem anderen Band warf keinen Schatten herein (bis 239 Stufen
+gegen ein Band). Jetzt kennt der Zeichner neben seinem Band die ganze Ansicht (`zeichner.voll`): Den Umriss eines
+Objekts mit Schatten rechnet er in der ganzen Ansicht, Objekt und Schatten entstehen in einem Fenster um das Band, das
+um die doppelte Reichweite der Unschärfe übersteht (die Kastenfilter sehen außerhalb 0, ihr Fehler wandert je Lauf um
+seinen Radius nach innen), eingemischt wird nur das Band. Gleich wie in einem Band bis auf 2 je Kanal
+(`TestObjektebeneSchattenUeberBaender`, Mutanten SH70 bis SH73). Ein Band zeichnet dafür Objekte mit Schatten auch
+außerhalb seiner Zeilen; der Mehraufwand wächst mit der Zahl der Bänder und der Unschärfe, trifft aber nur Dokumente
+über der Bereichsgrenze.
+
+Tests: `TestObjektebeneUeberAnsichtWieBild`, `TestObjektebeneBaenderWieEinBand`, `TestObjektebeneSchattenUeberBaender` (`internal/render/objektebene_test.go`),
 `TestObjektebeneGiltNurFuerIhrenStand`, `TestEditorZeigtObjektebeneWieRenderer` (`internal/ui/objektebene_test.go`),
 Fälle „2000 runde Kästen ohne Füllung (Budget)“, „120 gefüllte runde Kästen (Budget)“ und „45 gefüllte runde Kästen
 (knapp unter bereichGrenze)“ in `TestEditorGanzesBildUeberVielenNaehten`. Unter `-race` loggen die Zeittests nur

@@ -384,8 +384,11 @@ func bildMitAufwandOpt(d *document.Dokument, ohneZaehlen bool) (*image.NRGBA, au
 
 // zeichner rastert die Objekte in bild; ist bild nil, ist es der Trockenlauf (Aufwand): nur Geometrie und Kosten.
 type zeichner struct {
-	bild  *image.NRGBA
-	rand  image.Rectangle // Grenzen der Ansicht (auch im Trockenlauf)
+	bild *image.NRGBA
+	rand image.Rectangle // Grenzen der Ansicht (auch im Trockenlauf)
+	// voll: die ganze Ansicht, wenn rand nur ein Band ist (Objektebene); leer heißt rand. Ein Schatten rechnet aus dem
+	// ganzen Objekt, auch aus dem Teil außerhalb des Bands (F-1744).
+	voll  image.Rectangle
 	d     *document.Dokument
 	faces map[faceSchluessel]font.Face
 	auf   *aufwand
@@ -417,6 +420,14 @@ func (z zeichner) inAnsicht(o document.Objekt) (zeichner, document.Objekt) {
 }
 
 func (z zeichner) trocken() bool { return z.bild == nil }
+
+// ansichtGanz sind die Grenzen der ganzen Ansicht: voll, wenn der Zeichner nur ein Band rastert, sonst rand.
+func (z zeichner) ansichtGanz() image.Rectangle {
+	if z.voll.Empty() {
+		return z.rand
+	}
+	return z.voll
+}
 
 // glyphKosten sind die Kosten von n Glyphen im Schriftgrad grad in einer eingebauten Schrift (Kostenmodell, Faktor 1).
 // Einheiten je em spielen keine Rolle (der Grad ist in Pixeln, F-576).
@@ -542,12 +553,19 @@ func (z zeichner) ebene(o document.Objekt) error {
 	if p >= 100 && !schatten && !mult {
 		return z.objekt(o)
 	}
+	if schatten { // Schatten und Objekt zusammen im Zwischenbild (ADR-0021 Nachtrag 26 Punkt 3)
+		// Der Umriss in der ganzen Ansicht: Auch ein Objekt außerhalb des Bands wirft seinen Schatten hinein (F-1744).
+		zg := z
+		zg.rand = z.ansichtGanz()
+		r := zg.ebenenRahmen(o)
+		if r.Empty() || p <= 0 {
+			return nil
+		}
+		return z.schattenEbene(o, r, p)
+	}
 	r := z.ebenenRahmen(o)
 	if r.Empty() || p <= 0 {
 		return nil
-	}
-	if schatten { // Schatten und Objekt zusammen im Zwischenbild (ADR-0021 Nachtrag 26 Punkt 3)
-		return z.schattenEbene(o, r, p)
 	}
 	if !z.ohneZaehlen {
 		z.auf.flaeche += fuellGewicht * float64(r.Dx()) * float64(r.Dy())

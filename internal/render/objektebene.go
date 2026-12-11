@@ -18,7 +18,7 @@ import (
 // sie statt seiner eigenen Zeichnung, wenn er über vielen Nähten zu viele Bereiche abspielen müsste (ADR-0023
 // Nachtrag 20, F-787). Gerastert wird in waagerechten Bändern auf bis zu acht Kernen; jedes Band hat seinen eigenen
 // Zeichner und schreibt nur in seine Zeilen (alle Füllungen, Glyphen, Lupen und Ebenen sind auf z.rand bzw. die Fläche
-// von z.bild beschnitten). Kosten werden nicht gezählt; über dem Budget rastert sie trotzdem wie Bild.
+// von z.bild beschnitten). Ein Schatten rechnet aus dem ganzen Objekt, auch über die Bandgrenze (F-1744). Kosten werden nicht gezählt; über dem Budget rastert sie trotzdem wie Bild.
 func Objektebene(d *document.Dokument) (*image.NRGBA, error) {
 	return objektebene(d, min(runtime.GOMAXPROCS(0), 8))
 }
@@ -38,7 +38,7 @@ func objektebene(d *document.Dokument, n int) (*image.NRGBA, error) {
 		wg.Add(1)
 		go func(i int, band image.Rectangle) {
 			defer wg.Done()
-			z := zeichner{bild: b.SubImage(band).(*image.NRGBA), rand: band, d: d, faces: map[faceSchluessel]font.Face{},
+			z := zeichner{bild: b.SubImage(band).(*image.NRGBA), rand: band, voll: image.Rectangle{Max: g}, d: d, faces: map[faceSchluessel]font.Face{},
 				auf: &aufwand{}, ras: &raster16.Rasterizer{}, masken: neuerMaskenCache(), ohneZaehlen: true}
 			defer z.schliessen()
 			fehler[i] = z.objekte()

@@ -94,3 +94,49 @@ func TestObjektebeneBaenderWieEinBand(t *testing.T) {
 		}
 	}
 }
+
+// F-1744: Schatten über Bandgrenzen. Jedes Band rechnet den Schatten aus dem ganzen Objekt, nicht nur aus dem Teil in
+// seinem Band; auch ein Objekt ganz in einem anderen Band wirft seinen Schatten herüber. Gleich wie in einem Band bis auf
+// die Rundung der Kantenglättung (höchstens 2 je Kanal, wie TestObjektebeneUeberAnsichtWieBild).
+func TestObjektebeneSchattenUeberBaender(t *testing.T) {
+	schatten := document.Schatten{An: true, Winkel: 300, Laenge: 30, Weich: 14, Farbe: color.NRGBA{A: 200}}
+	scharf := document.Schatten{An: true, Winkel: 270, Laenge: 45, Farbe: color.NRGBA{B: 90, A: 255}}
+	klein := document.Schatten{An: true, Winkel: 200, Laenge: 6, Weich: 3, Farbe: color.NRGBA{R: 90, A: 160}}
+	st := []document.Streifen{{Von: 70, Bis: 80}, {Zeilen: true, Von: 140, Bis: 150}}
+	for _, streifen := range [][]document.Streifen{nil, st} {
+		d := opakDokument(t, 300, 260, document.KanteZacken, 0)
+		if err := d.SetzeStreifen(streifen); err != nil {
+			t.Fatal(err)
+		}
+		hinzu(t, d, document.Kasten{Ebene: document.Ebene{Schatten: schatten}, Bereich: document.R(document.Pt(30, 20),
+			document.Pt(170, 130)), Fuellung: color.NRGBA{R: 255, G: 200, A: 255}, Strich: document.Strich{Farbe: blau, Breite: 6}})
+		hinzu(t, d, document.Pfeil{Ebene: document.Ebene{Schatten: schatten, Transparenz: 30}, A: document.Pt(20, 240),
+			B: document.Pt(280, 30), Strich: document.Strich{Farbe: rot, Breite: 9}})
+		// ganz oben, der Schatten fällt 45 Pixel tiefer in das nächste Band
+		hinzu(t, d, document.Kasten{Ebene: document.Ebene{Schatten: scharf}, Bereich: document.R(document.Pt(200, 4),
+			document.Pt(280, 24)), Fuellung: color.NRGBA{G: 200, A: 255}})
+		hinzu(t, d, document.Nummer{Ebene: document.Ebene{Schatten: klein}, Mitte: document.Pt(240, 200), Radius: 18,
+			Wert: 3, Farbe: rot})
+		eins, err := objektebene(d, 1)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, n := range []int{2, 5, 8} {
+			viele, err := objektebene(d, n)
+			if err != nil {
+				t.Fatal(err)
+			}
+			abw, maxd := 0, 0
+			for i := range eins.Pix {
+				if dd := int(eins.Pix[i]) - int(viele.Pix[i]); dd > 2 || dd < -2 {
+					abw++
+					maxd = max(maxd, dd, -dd)
+				}
+			}
+			if abw != 0 {
+				t.Errorf("Nähte %d, %d Bänder: %d Kanäle weichen um mehr als 2 von einem Band ab, höchstens um %d",
+					len(streifen), n, abw, maxd)
+			}
+		}
+	}
+}
