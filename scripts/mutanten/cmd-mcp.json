@@ -509,7 +509,7 @@
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
     "alt": "\talt, err := an.vorigenHinweisSchliessen(ctx, kopieZu)\n",
-    "neu": "\talt, err := letzterHinweis{}, error(nil)\n"
+    "neu": "\talt, err := letzterHinweis{}, error(nil)\n\t_ = kopieZu\n"
   },
   {
     "name": "H490-2 Kennung des Hinweises nicht gemerkt (F-490)",
