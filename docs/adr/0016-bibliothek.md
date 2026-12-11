@@ -378,6 +378,12 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    der Papierkorb `<Name>.trashinfo` anlegt (V-5). Ein Symlink ohne erreichbares Ziel (hängend, Schleife) wird
    abgelehnt (V-6). Zu Punkt 4: `{n}` füllt keine Lücken, aber nach dem Löschen der höchsten Nummer wird sie wieder
    vergeben; steht eine Zeit im Dateinamen, zählt `{n}` nur innerhalb derselben Zeit (V-1). Die Liste der Übernahmen
-   kann dann auf eine neue Aufnahme gleichen Namens zeigen; das behebt erst ein Stand je Zeile (F-1739, Karte offen).
+   kann dann auf eine neue Aufnahme gleichen Namens zeigen; das behebt Punkt 9 (F-1739).
    Weiter offen und als Grenze genannt: Die Kennung entsteht aus der geschriebenen Form des Ordners (zwei
    Schreibweisen, zwei Indizes), ein nicht eingehängtes Laufwerk wird angelegt, `~/.config/schnapp` ist nicht verboten.
+9. **Stand je Zeile der Übernahmen (F-1739, Karte #567):** Jede neue Zeile der Liste trägt die Erstellzeit aus dem
+   snAP-Block der abgelegten Aufnahme (`erstellt`, RFC 3339, UTC). `Importiert` nimmt eine Zeile mit Erstellzeit nur,
+   wenn die Datei unter dem Pfad dieselbe trägt. Gewählt ist die Erstellzeit, nicht Größe und Änderungszeit oder die
+   Summe der Datei: Speichern behält sie, die bearbeitete Übernahme bleibt also auffindbar; eine neue Aufnahme unter
+   demselben Namen hat eine andere. Grenze: Eine neue Aufnahme aus derselben Sekunde gälte als dieselbe. Ältere Zeilen
+   ohne Erstellzeit gelten wie bisher über den Pfad.

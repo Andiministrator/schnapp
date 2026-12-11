@@ -1144,5 +1144,26 @@
     "paket": "./cmd/schnapp",
     "alt": "\ta.frueh = nil // verbraucht",
     "neu": "\t_ = a.frueh // verbraucht"
+  },
+  {
+    "name": "S20-40 Rücknahme am Ende ohne Frist (F-1740)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "context.WithTimeout(context.Background(), helferEndeFrist+kopieAufbau)",
+    "neu": "context.WithTimeout(context.Background(), 0*helferEndeFrist)"
+  },
+  {
+    "name": "S20-41 Rücknahme am Ende ohne Zeit für den Rückfall (F-1740, Verify V-3)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "context.WithTimeout(context.Background(), helferEndeFrist+kopieAufbau)",
+    "neu": "context.WithTimeout(context.Background(), helferEndeFrist)"
+  },
+  {
+    "name": "S20-42 Rücknahme am Ende nur ohne Fehler (F-1740)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tan.ruecknahmeAmEnde()\n",
+    "neu": "\tif err == nil {\n\t\tan.ruecknahmeAmEnde()\n\t}\n"
   }
 ]

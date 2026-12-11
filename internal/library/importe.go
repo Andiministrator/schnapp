@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 )
@@ -20,10 +21,41 @@ import (
 // Datei führt beim nächsten Öffnen zur vorhandenen Aufnahme. Die Liste ist nur lokal (neben dem Index, 0600) und eine
 // Bequemlichkeit: Fehlt sie oder ist sie kaputt, entsteht höchstens eine weitere Kopie.
 
-// importZeile ist eine Zeile der Liste.
+// importZeile ist eine Zeile der Liste. Erstellt ist die Erstellzeit aus dem snAP-Block der abgelegten Aufnahme
+// (RFC 3339, UTC, Sekunden): Sie übersteht das Bearbeiten (Speichern behält sie), eine neue Aufnahme unter demselben
+// Namen hat eine andere (F-1739: `{n}` vergibt die höchste Nummer nach dem Löschen wieder). Ältere Zeilen ohne Erstellt
+// gelten weiter nur über den Pfad.
 type importZeile struct {
-	Summe string `json:"sha256"`
-	Pfad  string `json:"pfad"`
+	Summe    string `json:"sha256"`
+	Pfad     string `json:"pfad"`
+	Erstellt string `json:"erstellt,omitempty"`
+}
+
+// importDatei liefert den vollen Pfad der Aufnahme rel, wenn rel in der Ablage bleibt und dort eine reguläre Datei liegt.
+func (b *Bibliothek) importDatei(rel string) (string, bool) {
+	if rel == "" || strings.HasPrefix(rel, "/") || strings.Contains("/"+rel+"/", "/../") {
+		return "", false
+	}
+	voll := filepath.Join(b.Orte.Ablage, filepath.FromSlash(rel))
+	fi, err := os.Lstat(voll)
+	if err != nil || !fi.Mode().IsRegular() {
+		return "", false
+	}
+	return voll, true
+}
+
+// importErstellt liefert die Erstellzeit der Aufnahme rel aus ihrem snAP-Block, wenn sie als reguläre Datei in der
+// Ablage liegt und eine eigene Erstellzeit trägt.
+func (b *Bibliothek) importErstellt(rel string) (string, bool) {
+	voll, ok := b.importDatei(rel)
+	if !ok {
+		return "", false
+	}
+	e, ausDatei, ok := b.liesEintragMit(voll, rel)
+	if !ok || !ausDatei {
+		return "", false
+	}
+	return e.Erstellt.UTC().Format(time.RFC3339), true
 }
 
 // importMax begrenzt das Lesen der Liste (eine Zeile ist rund 120 Byte; 8 MiB reichen für zehntausende Übernahmen).
@@ -39,29 +71,33 @@ func (b *Bibliothek) importPfad() string {
 }
 
 // Importiert liefert die Aufnahme (Pfad relativ zur Ablage), die aus einer Datei mit dem Inhalt summe (SHA-256)
-// übernommen wurde, wenn sie noch als reguläre Datei in der Ablage liegt. Die letzte passende Zeile gilt.
+// übernommen wurde, wenn sie noch als reguläre Datei in der Ablage liegt. Die letzte passende Zeile gilt. Trägt sie eine
+// Erstellzeit, muss die Datei unter dem Pfad dieselbe haben; sonst liegt dort inzwischen eine andere Aufnahme (F-1739).
 func (b *Bibliothek) Importiert(summe []byte) (string, bool) {
 	f, err := os.Open(b.importPfad())
 	if err != nil {
 		return "", false
 	}
 	defer f.Close()
-	suche, gefunden := hex.EncodeToString(summe), ""
+	suche := hex.EncodeToString(summe)
+	var gefunden importZeile
 	sc := bufio.NewScanner(io.LimitReader(f, importMax))
 	for sc.Scan() {
 		var z importZeile
 		if json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != "" {
-			gefunden = z.Pfad
+			gefunden = z
 		}
 	}
-	if gefunden == "" || strings.HasPrefix(gefunden, "/") || strings.Contains("/"+gefunden+"/", "/../") {
+	rel := gefunden.Pfad
+	if _, ok := b.importDatei(rel); !ok {
 		return "", false
 	}
-	fi, err := os.Lstat(filepath.Join(b.Orte.Ablage, filepath.FromSlash(gefunden)))
-	if err != nil || !fi.Mode().IsRegular() {
-		return "", false
+	if gefunden.Erstellt != "" {
+		if erstellt, ok := b.importErstellt(rel); !ok || erstellt != gefunden.Erstellt {
+			return "", false
+		}
 	}
-	return gefunden, true
+	return rel, true
 }
 
 // MerkeImport hängt die Übernahme der Datei mit dem Inhalt summe als Aufnahme rel an die Liste.
@@ -70,7 +106,9 @@ func (b *Bibliothek) MerkeImport(summe []byte, rel string) (fehler error) {
 	if err := os.MkdirAll(filepath.Dir(b.importPfad()), 0o700); err != nil {
 		return err
 	}
-	zeile, err := json.Marshal(importZeile{Summe: hex.EncodeToString(summe), Pfad: rel})
+	// Ohne lesbare Erstellzeit (keine Arbeitsdatei, Lesefehler) bleibt die Zeile wie früher ohne Stand.
+	erstellt, _ := b.importErstellt(rel)
+	zeile, err := json.Marshal(importZeile{Summe: hex.EncodeToString(summe), Pfad: rel, Erstellt: erstellt})
 	if err != nil {
 		return err
 	}

@@ -3,6 +3,7 @@
 package library
 
 import (
+	"encoding/hex"
 	"errors"
 	"image"
 	"image/color"
@@ -381,5 +382,66 @@ func TestOrteMitVerify(t *testing.T) {
 		if _, err := OrteMit(ueberLink, f, ""); !errors.Is(err, ErrAblage) {
 			t.Errorf("Heim über Symlink, %s: %v, erwartet ErrAblage", f, err)
 		}
+	}
+}
+
+// F-1739 (Verify 4502bb5b V-1): Nach dem Löschen der höchsten Nummer vergibt `{n}` sie wieder. Die Liste der
+// Übernahmen merkt die Erstellzeit der abgelegten Aufnahme und zeigt deshalb nicht auf die neue Aufnahme gleichen
+// Namens; nach dem Bearbeiten (Speichern behält die Erstellzeit) findet sie die Übernahme weiter. Ältere Zeilen ohne
+// Erstellzeit gelten wie bisher über den Pfad.
+func TestImportNachWiedervergabe(t *testing.T) {
+	_, umg := kritikHeim(t)
+	o, err := OrteMit(umg, "~/Z", "{n}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := Neu(o)
+	b.Zone = time.UTC
+	zeit := time.Date(2026, 12, 11, 9, 0, 0, 0, time.UTC)
+	ablegenEins(t, b, zeit, 1)
+	e2 := ablegenEins(t, b, zeit.Add(time.Second), 2)
+	summe := []byte("0123456789abcdef0123456789abcdef")
+	if err := b.MerkeImport(summe, e2.Pfad); err != nil {
+		t.Fatal(err)
+	}
+	voll := filepath.Join(o.Ablage, filepath.FromSlash(e2.Pfad))
+	// Bearbeiten: Speichern ersetzt die Datei (neuer Inode, neue Größe), die Erstellzeit bleibt.
+	stand, err := StandVon(voll)
+	if err != nil {
+		t.Fatal(err)
+	}
+	img := image.NewNRGBA(image.Rect(0, 0, 6, 5))
+	d, err := document.Neu(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := b.Speichern(e2.Pfad, stand, d, img); err != nil {
+		t.Fatal(err)
+	}
+	if rel, ok := b.Importiert(summe); !ok || rel != e2.Pfad {
+		t.Fatalf("nach dem Bearbeiten: %q %v, erwartet %q", rel, ok, e2.Pfad)
+	}
+	if err := os.Remove(voll); err != nil {
+		t.Fatal(err)
+	}
+	neu := ablegenEins(t, b, zeit.Add(time.Minute), 7)
+	if neu.Pfad != e2.Pfad {
+		t.Fatalf("Vorbedingung: neue Aufnahme heißt %q, nicht %q", neu.Pfad, e2.Pfad)
+	}
+	if rel, ok := b.Importiert(summe); ok {
+		t.Errorf("Importiert liefert %q, die neue fremde Aufnahme", rel)
+	}
+	// Ältere Zeile ohne Erstellzeit: gilt über den Pfad.
+	alt := []byte("fedcba9876543210fedcba9876543210")
+	f, err := os.OpenFile(b.importPfad(), os.O_WRONLY|os.O_APPEND, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := f.WriteString(`{"sha256":"` + hex.EncodeToString(alt) + `","pfad":"` + neu.Pfad + `"}` + "\n"); err != nil {
+		t.Fatal(err)
+	}
+	_ = f.Close()
+	if rel, ok := b.Importiert(alt); !ok || rel != neu.Pfad {
+		t.Errorf("Zeile ohne Erstellzeit: %q %v", rel, ok)
 	}
 }

@@ -85,7 +85,12 @@ func neuerMcpLauf(t *testing.T) *mcpLauf {
 			l.hinweisNr++
 			return l.hinweisNr, l.hinweis
 		},
-		schliesse: func(_ context.Context, id uint32) error {
+		schliesse: func(ctx context.Context, id uint32) error {
+			// Wie der echte Aufruf über D-Bus: ohne Zeit im Kontext kommt nichts an (Verify 4502bb5b V-7, F-1740).
+			if err := ctx.Err(); err != nil {
+				l.schritte = append(l.schritte, fmt.Sprintf("schliesse-abgebrochen:%d", id))
+				return err
+			}
 			l.schritte = append(l.schritte, fmt.Sprintf("schliesse:%d", id))
 			return nil
 		},

@@ -1156,3 +1156,93 @@ func TestMcpNimmtHinweisAmEndeZurueck(t *testing.T) {
 		}
 	}
 }
+
+// schreibtNie scheitert an jedem Schreiben: Ende des Servers durch einen Schreibfehler.
+type schreibtNie struct{}
+
+func (schreibtNie) Write([]byte) (int, error) { return 0, errors.New("Leser weg") }
+
+// F-1740 (Verify 4502bb5b V-7): Die Rücknahme am Serverende gilt für jedes Ende (Eingabe zu Ende, Schreibfehler,
+// Signal), mit eigener Frist, die nach dem Warten auf den Helfer noch Zeit für den Rückfall lässt. Sagt der Helfer,
+// er habe geschlossen, schließt der Server nicht noch einmal; sonst schließt er selbst.
+func TestMcpRuecknahmeAmEndeJedesEnde(t *testing.T) {
+	if probeGuard() != nil {
+		return // Probe-Build außerhalb des virtuellen KWin: der Server startet nicht (wie TestLaufeMcpEndeZuEnde)
+	}
+	type lauf struct {
+		name      string
+		helfer    *bool // nil: eigener Hinweis; sonst Antwort des Helfers
+		ende      string
+		wantExit  int
+		wantSchli bool
+	}
+	ja, nein := true, false
+	for _, f := range []lauf{
+		{"Eingabe zu Ende, Helfer schließt", &ja, "eingabe", exitOK, false},
+		{"Eingabe zu Ende, Helfer scheitert", &nein, "eingabe", exitOK, true},
+		{"Schreibfehler, eigener Hinweis", nil, "schreibfehler", exitFehler, true},
+		{"Schreibfehler, Helfer scheitert", &nein, "schreibfehler", exitFehler, true},
+		{"Signal, eigener Hinweis", nil, "signal", exitOK, true},
+		{"Signal, Helfer schließt", &ja, "signal", exitOK, false},
+	} {
+		t.Run(f.name, func(t *testing.T) {
+			l := neuerMcpLauf(t)
+			l.an.kopieOffen = &offeneKopien{id: 77, ks: []capture.Kopie{{Pfad: "/bilder/x.png"}}}
+			l.an.kopieAbo = new(kopieHinweisAbo)
+			l.an.kopieAbo.beobachte(77)
+			if f.helfer != nil {
+				antwort := *f.helfer
+				l.an.kopieOffen.zurueck = func(ctx context.Context) bool {
+					l.schritte = append(l.schritte, "zurueck")
+					// Der Helfer darf bis helferEndeFrist warten; danach braucht der Rückfall noch Zeit (V-3).
+					dl, ok := ctx.Deadline()
+					if rest := time.Until(dl); !ok || rest < helferEndeFrist+kopieAufbau/2 {
+						t.Errorf("Frist der Rücknahme: %v (gesetzt %v), braucht mehr als %v", rest, ok, helferEndeFrist)
+					}
+					if ctx.Err() != nil {
+						return false
+					}
+					return antwort
+				}
+			}
+			var ein io.Reader = strings.NewReader("")
+			var aus io.Writer = new(bytes.Buffer)
+			switch f.ende {
+			case "schreibfehler":
+				ein = strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}` + "\n")
+				aus = schreibtNie{}
+			case "signal":
+				pr, pw := io.Pipe()
+				t.Cleanup(func() { pw.Close() })
+				ein = pr
+				alteAn, alteAb := meldeAn, meldeAb
+				t.Cleanup(func() { meldeAn, meldeAb = alteAn, alteAb })
+				meldeAn = func(c chan<- os.Signal, _ ...os.Signal) {
+					go func() { c <- syscall.SIGTERM }()
+				}
+				meldeAb = func(chan<- os.Signal) {}
+			}
+			var fehler bytes.Buffer
+			fertig := make(chan int, 1)
+			go func() { fertig <- laufeMcp(ein, aus, &fehler, l.an) }()
+			var code int
+			select {
+			case code = <-fertig:
+			case <-time.After(30 * time.Second):
+				t.Fatal("Server endet nicht")
+			}
+			if code != f.wantExit {
+				t.Errorf("Exit %d, erwartet %d: %s", code, f.wantExit, fehler.String())
+			}
+			if (f.helfer != nil) != slices.Contains(l.schritte, "zurueck") {
+				t.Errorf("Helfer gefragt: Schritte %v", l.schritte)
+			}
+			if got := slices.Contains(l.schritte, "schliesse:77"); got != f.wantSchli {
+				t.Errorf("selbst geschlossen %v, erwartet %v: Schritte %v", got, f.wantSchli, l.schritte)
+			}
+			if slices.Contains(l.schritte, "schliesse-abgebrochen:77") || l.an.kopieOffen.id != 0 {
+				t.Errorf("Schritte %v, offen %+v", l.schritte, *l.an.kopieOffen)
+			}
+		})
+	}
+}

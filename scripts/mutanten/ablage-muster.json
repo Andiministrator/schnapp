@@ -348,5 +348,19 @@
     "paket": "./internal/library",
     "alt": "const nameMax = 255 - len(\".trashinfo\")",
     "neu": "const nameMax = 255"
+  },
+  {
+    "name": "AM27 Erstellzeit der Übernahme nicht verglichen (F-1739)",
+    "datei": "internal/library/importe.go",
+    "paket": "./internal/library",
+    "alt": "if erstellt, ok := b.importErstellt(rel); !ok || erstellt != gefunden.Erstellt {",
+    "neu": "if erstellt, ok := b.importErstellt(rel); false && (!ok || erstellt != gefunden.Erstellt) {"
+  },
+  {
+    "name": "AM28 Erstellzeit der Übernahme nicht gemerkt (F-1739)",
+    "datei": "internal/library/importe.go",
+    "paket": "./internal/library",
+    "alt": "erstellt, _ := b.importErstellt(rel)",
+    "neu": "erstellt, _ := \"\", b.importErstellt"
   }
 ]

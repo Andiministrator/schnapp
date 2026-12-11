@@ -39,14 +39,14 @@
     "datei": "internal/library/importe.go",
     "paket": "./internal/library",
     "alt": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" {",
-    "neu": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" && gefunden == \"\" {"
+    "neu": "\t\tif json.Unmarshal(sc.Bytes(), &z) == nil && z.Summe == suche && z.Pfad != \"\" && gefunden.Pfad == \"\" {"
   },
   {
     "name": "IM7 Liste: Pfad aus der Ablage hinaus",
     "datei": "internal/library/importe.go",
     "paket": "./internal/library",
-    "alt": "\tif gefunden == \"\" || strings.HasPrefix(gefunden, \"/\") || strings.Contains(\"/\"+gefunden+\"/\", \"/../\") {",
-    "neu": "\tif gefunden == \"\" || strings.HasPrefix(gefunden, \"\\x00\") {"
+    "alt": "\tif rel == \"\" || strings.HasPrefix(rel, \"/\") || strings.Contains(\"/\"+rel+\"/\", \"/../\") {",
+    "neu": "\tif rel == \"\" || strings.HasPrefix(rel, \"\\x00\") {"
   },
   {
     "name": "IM8 Liste: fehlende Datei gilt",
