@@ -3,8 +3,8 @@
     "name": "SG1 Spotlight in der ersten Runde",
     "datei": "internal/canvas/objekte.go",
     "paket": "./internal/canvas",
-    "alt": "if !istSpotlight(objekte[i]) && trifft(objekte[i], p, toleranz) {",
-    "neu": "if trifft(objekte[i], p, toleranz) {"
+    "alt": "if !istSpotlight(objekte[i]) && trifftIn(d, objekte[i], p, toleranz) {",
+    "neu": "if trifftIn(d, objekte[i], p, toleranz) {"
   },
   {
     "name": "SG2 zweite Runde ohne greifbar",
@@ -38,7 +38,7 @@
     "name": "SG6 Linksklick greift verborgene Spotlights",
     "datei": "internal/canvas/objekte.go",
     "paket": "./internal/canvas",
-    "alt": "\treturn Treffer(s.sichtbareObjekte(), q, s.toleranz())",
+    "alt": "\treturn trefferMit(s.sichtbareObjekte(), q, s.toleranz(), nil, s.D)",
     "neu": "\treturn s.trefferKontext(q)"
   },
   {

@@ -16,7 +16,8 @@ import (
 // F-751: Gegenstück zu TestKreuzendeNaehteMitZuschnitt im Renderer. Der Editor zeichnet die Beschriftungen über einer
 // Spalten- und einer Zeilennaht mit Zuschnitt so, wie sie ohne Stauchen an derselben Stelle des Originals stünden:
 // außerhalb der Kantenbänder Pixel für Pixel gleich (Toleranz 2 Stufen für llvmpipe), auch mit Deckkraft unter 100 %
-// und für Pfeil und runden Kasten (F-748, F-749, ADR-0023 Nachträge 13 bis 17).
+// und für den runden Kasten (F-749, ADR-0023 Nachträge 13 bis 17). Pfeile verbinden seit Nachtrag 25 ihre Enden
+// (TestEditorPfeilUeberNahtVerbindetEnden).
 func TestEditorKreuzendeNaehteMitZuschnitt(t *testing.T) {
 	sp := document.Pt(330, 170)
 	schwarz := color.NRGBA{A: 255}
@@ -31,17 +32,9 @@ func TestEditorKreuzendeNaehteMitZuschnitt(t *testing.T) {
 		"Sprechblase": document.Text{Ort: document.Pt(40, 40), Inhalt: "Hi", Schriftgrad: 40, Farbe: schwarz, Hintergrund: blau, Spitze: &sp},
 		"Lupe": document.Lupe{Quelle: document.R(document.Pt(30, 30), document.Pt(60, 60)),
 			Ziel: document.R(document.Pt(280, 110), document.Pt(340, 170)), Strich: document.Strich{Farbe: gruen, Breite: 3}},
-		"Pfeil":     document.GeraderPfeil(document.Pt(20, 30), document.Pt(380, 180), document.Strich{Farbe: gruen, Breite: 12}),
-		"PfeilDeck": document.GeraderPfeil(document.Pt(20, 30), document.Pt(380, 180), document.Strich{Farbe: gruen, Breite: 12}),
-		// Spitze im Streifen: Über die abgebildeten Stützpunkte bekäme die Spitze außerhalb des Kantenbands eine andere
-		// Form (F-748, Mutant P5).
-		"PfeilSpitze": document.GeraderPfeil(document.Pt(20, 160), document.Pt(170, 170), document.Strich{Farbe: gruen, Breite: 16}),
 		"Kasten": document.Kasten{Bereich: document.R(document.Pt(40, 30), document.Pt(260, 170)), Eckradius: 40,
 			Strich: document.Strich{Farbe: gruen, Breite: 6}, Fuellung: blau},
 	}
-	pd := objekte["PfeilDeck"].(document.Pfeil)
-	pd.Ebene = document.Ebene{Transparenz: 40}
-	objekte["PfeilDeck"] = pd
 	zus := image.Rect(10, 14, 390, 190)
 	sx0, sx1, sy0, sy1 := 150, 190, 80, 110
 	for name, o := range objekte {
@@ -89,6 +82,64 @@ func TestEditorKreuzendeNaehteMitZuschnitt(t *testing.T) {
 		}
 		if ab != 0 {
 			t.Errorf("%s: %d Pixel weichen vom ungestauchten Bild ab (Tinte im Vergleich %d)", name, ab, tinte)
+		}
+	}
+}
+
+// F-1742 (ADR-0023 Nachtrag 25): Über einer Spalten- und einer Zeilennaht mit Zuschnitt zeichnet der Editor einen Pfeil
+// so, wie Dokument.PfeilAnsicht ihn in der Ansicht hinlegt: gleich einem ungestauchten Bild der Ansichtsgröße mit dem
+// Pfeil in Ansichtskoordinaten, Pixel für Pixel und ohne ausgelassenes Kantenband (der Editor zeichnet hier nur
+// Objekte). Auch mit Deckkraft unter 100 %, mit Spitze im Streifen und gebogen.
+func TestEditorPfeilUeberNahtVerbindetEnden(t *testing.T) {
+	gruen := color.NRGBA{G: 160, A: 255}
+	gebogen := document.GeraderPfeil(document.Pt(20, 150), document.Pt(380, 150), document.Strich{Farbe: gruen, Breite: 8})
+	gebogen = gebogen.MitGriff(gebogen.Griff().Plus(document.Pt(0, -90)))
+	deck := document.GeraderPfeil(document.Pt(20, 30), document.Pt(380, 180), document.Strich{Farbe: gruen, Breite: 12})
+	deck.Ebene = document.Ebene{Transparenz: 40}
+	for name, pf := range map[string]document.Pfeil{
+		"Pfeil":       document.GeraderPfeil(document.Pt(20, 30), document.Pt(380, 180), document.Strich{Farbe: gruen, Breite: 12}),
+		"PfeilDeck":   deck,
+		"PfeilSpitze": document.GeraderPfeil(document.Pt(20, 160), document.Pt(170, 170), document.Strich{Farbe: gruen, Breite: 16}),
+		"Gebogen":     gebogen,
+	} {
+		d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 400, 200)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.Hinzufuegen(pf); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.SetzeAnsicht(image.Rect(10, 14, 390, 190), []document.Streifen{{Von: 150, Bis: 190}, {Zeilen: true, Von: 80, Bis: 110}}); err != nil {
+			t.Fatal(err)
+		}
+		e := &editor{s: canvas.NeueSitzung(d), thema: editorThema()}
+		g := headlessBild(t, d.Groesse(), func(gtx layout.Context) { e.zeichneObjekte(gtx) })
+		ref, err := document.Neu(image.NewNRGBA(image.Rectangle{Max: d.Groesse()}))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ref.Hinzufuegen(d.PfeilAnsicht(pf)); err != nil {
+			t.Fatal(err)
+		}
+		er := &editor{s: canvas.NeueSitzung(ref), thema: editorThema()}
+		soll := headlessBild(t, ref.Groesse(), func(gtx layout.Context) { er.zeichneObjekte(gtx) })
+		ab, tinte := 0, 0
+		for y := 0; y < d.Groesse().Y; y++ {
+			for x := 0; x < d.Groesse().X; x++ {
+				v := soll.RGBAAt(x, y)
+				if !rgbaNah(g.RGBAAt(x, y), v) {
+					ab++
+				}
+				if v.A > 0 {
+					tinte++
+				}
+			}
+		}
+		if tinte == 0 {
+			t.Errorf("%s: keine Tinte, der Test prüft nichts", name)
+		}
+		if ab != 0 {
+			t.Errorf("%s: %d Pixel weichen vom Pfeil in der Ansicht ab (Tinte %d)", name, ab, tinte)
 		}
 	}
 }

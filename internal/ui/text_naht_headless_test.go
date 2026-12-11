@@ -110,11 +110,9 @@ func TestEditorSchneidetSchraegeKantenAnDerNaht(t *testing.T) {
 			Farbe: color.NRGBA{A: 255}, Hintergrund: fuell, Spitze: &sp},
 		"Lupe": document.Lupe{Quelle: document.R(document.Pt(20, 20), document.Pt(50, 50)),
 			Ziel: document.R(document.Pt(280, 110), document.Pt(340, 170)), Strich: document.Strich{Farbe: gruen, Breite: 3}},
-		"Pfeil":  document.GeraderPfeil(document.Pt(20, 40), document.Pt(380, 160), document.Strich{Farbe: gruen, Breite: 4}),
 		"Nummer": document.Nummer{Mitte: document.Pt(170, 100), Wert: 7, Radius: 45, Farbe: gruen},
-		// F-748, F-749 (ADR-0023 Nachtrag 17): breiter Strich und Rundung im Streifen weichen über die abgebildeten
-		// Stützpunkte bzw. Ecken auch außerhalb des Kantenbands ab (Mutanten P5, P6).
-		"PfeilBreit": document.GeraderPfeil(document.Pt(20, 10), document.Pt(380, 190), document.Strich{Farbe: gruen, Breite: 48}),
+		// F-749 (ADR-0023 Nachtrag 17): Rundung im Streifen weicht über die abgebildeten Ecken auch außerhalb des
+		// Kantenbands ab (Mutant P6). Pfeile verbinden seit Nachtrag 25 ihre Enden (TestEditorPfeilUeberNahtVerbindetEnden).
 		"KastenRund": document.Kasten{Bereich: document.R(document.Pt(40, 30), document.Pt(215, 170)), Eckradius: 60,
 			Strich: document.Strich{Farbe: gruen, Breite: 4}, Fuellung: fuell},
 		// F-765 (ADR-0023 Nachtrag 18): ohne Füllung zeichnet der Editor den Strich selbst je Bereich beschnitten.

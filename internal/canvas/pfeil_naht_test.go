@@ -1,0 +1,97 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package canvas
+
+import (
+	"image"
+	"testing"
+
+	"github.com/Andiministrator/schnapp/internal/document"
+)
+
+// F-1742 (ADR-0023 Nachtrag 25): Ein Pfeil, der nach dem Stauchen quer über die Naht gezogen wird, steht in der Ansicht
+// gerade von Start bis Ende. Er trifft dort, wo er gezeichnet ist, auch über der Naht, und sein Bogengriff sitzt auf
+// der gezeichneten Mitte; Ziehen am Bogengriff biegt ihn durch den Zeiger.
+//
+// sitzungMitAnsicht: Spalten 60 bis 80 des Originals fehlen, Zuschnitt ab (20,10); die Naht liegt in der Ansicht bei
+// x = 40.
+func TestPfeilUeberNahtTrifftUndGreiftInDerAnsicht(t *testing.T) {
+	s, _ := sitzungMitAnsicht(t)
+	s.SetzeWerkzeug(WerkzeugPfeil)
+	s.Druecken(fa(10, 60), TastePrimaer)
+	s.Ziehen(fa(70, 70))
+	s.Ziehen(fa(130, 80))
+	s.Loslassen(fa(130, 80))
+	objs := s.D.Objekte()
+	pf, ok := objs[len(objs)-1].(document.Pfeil)
+	if !ok {
+		t.Fatalf("kein Pfeil angelegt: %T", objs[len(objs)-1])
+	}
+	va := s.D.PfeilAnsicht(pf)
+	if !nah(va.A, document.Pt(10, 60)) || !nah(va.B, document.Pt(130, 80)) {
+		t.Fatalf("Pfeil in der Ansicht %v → %v, Soll (10,60) → (130,80)", va.A, va.B)
+	}
+	if m := va.A.Plus(va.B).Mal(0.5); !nah(va.K, m) {
+		t.Errorf("Pfeil in der Ansicht gebogen: K %v, Mitte %v", va.K, m)
+	}
+	// Treffer auf der gezeichneten Linie dicht an der Naht (Ansicht x = 41): im Original läge der Punkt rechts des
+	// Streifens, die Gerade im Original aber 20 px tiefer im Bild.
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	y := 60 + (41.0-10)/(130-10)*20
+	if id, ok := s.treffer(s.original(fa(41, y))); !ok || id != pf.Kennung() {
+		t.Errorf("Klick auf den Pfeil an der Naht trifft %d %v, Soll %d", id, ok, pf.Kennung())
+	}
+	// Bogengriff auf der gezeichneten Mitte.
+	var bogen document.Punkt
+	for _, g := range GriffeIn(s.D, pf) {
+		if g.Art == GriffBogen {
+			bogen = s.D.ZuAnsicht(g.Ort)
+		}
+	}
+	if !nah(bogen, document.Pt(70, 70)) {
+		t.Errorf("Bogengriff in der Ansicht %v, Soll (70,70)", bogen)
+	}
+	// Ziehen am Bogengriff: die Kurve läuft in der Ansicht durch den Zeiger, Anfang und Ende bleiben.
+	z := s.zieheGriff(pf, GriffBogen, s.D.ZuOriginal(document.Pt(70, 40))).(document.Pfeil)
+	vz := s.D.PfeilAnsicht(z)
+	if !nah(vz.Griff(), document.Pt(70, 40)) || z.A != pf.A || z.B != pf.B {
+		t.Errorf("Bogen nach dem Ziehen: Griff %v (Soll (70,40)), Enden %v %v", vz.Griff(), z.A, z.B)
+	}
+}
+
+// Breiter Streifen (100 px): Gleich rechts der Naht liegt die Gerade im Original rund 17 px neben dem gezeichneten
+// Pfeil, weit außerhalb der Toleranz. Ein Klick dort trifft den Pfeil nur, weil der Treffer in der Ansicht rechnet.
+func TestPfeilUeberBreiterNahtTrifftInDerAnsicht(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 400, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 60, Bis: 160}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(348, 148)) // Ansicht 300×100 mit Rand 24: Zoom 1
+	if s.Abb.Zoom != 1 {
+		t.Fatalf("Zoom %v, Soll 1", s.Abb.Zoom)
+	}
+	s.SetzeWerkzeug(WerkzeugPfeil)
+	s.Druecken(fa(10, 10), TastePrimaer)
+	s.Ziehen(fa(150, 50))
+	s.Ziehen(fa(290, 90))
+	s.Loslassen(fa(290, 90))
+	pf, ok := s.D.Objekte()[0].(document.Pfeil)
+	if !ok {
+		t.Fatal("kein Pfeil angelegt")
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	x := 62.0
+	y := 10 + (x-10)*80/280
+	if id, ok := s.treffer(s.original(fa(x, y))); !ok || id != pf.Kennung() {
+		t.Errorf("Klick auf den gezeichneten Pfeil rechts der Naht trifft %d %v, Soll %d", id, ok, pf.Kennung())
+	}
+	// Gegenprobe: wo nur die Gerade im Original läge, trifft nichts.
+	yo := 10 + (x+100-10)*80/380
+	if id, ok := s.treffer(s.original(fa(x, yo))); ok {
+		t.Errorf("Klick neben dem Pfeil (auf der Geraden im Original) trifft %d", id)
+	}
+}

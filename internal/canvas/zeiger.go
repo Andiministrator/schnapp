@@ -90,7 +90,7 @@ func (s *Sitzung) Zeiger(p *document.Punkt) ZeigerArt {
 		return ZeigerDrehen
 	}
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {
-		if art, ok := GriffTreffer(sel, q, s.toleranz()); ok {
+		if art, ok := griffTrefferIn(s.D, sel, q, s.toleranz()); ok {
 			return drehZeiger(art, document.WinkelVon(sel))
 		}
 	}

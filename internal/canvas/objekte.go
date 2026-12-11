@@ -15,14 +15,16 @@ import (
 // übrigen Objekten an die Reihe (ADR-0053 Nachtrag 4): Ein Klick in ihren hellen Bereich trifft zuerst, was dort
 // sonst liegt, auch unter dem Spotlight.
 func Treffer(objekte []document.Objekt, p document.Punkt, toleranz float64) (int, bool) {
-	return trefferMit(objekte, p, toleranz, nil)
+	return trefferMit(objekte, p, toleranz, nil, nil)
 }
 
 // trefferMit ist Treffer; greifbar meldet zusätzlich Spotlights, die überall greifbar sind (ihr heller Bereich liegt
-// im Verborgenen, ADR-0053 Nachtrag 4 Punkt 2). nil: keines.
-func trefferMit(objekte []document.Objekt, p document.Punkt, toleranz float64, greifbar func(document.Kasten) bool) (int, bool) {
+// im Verborgenen, ADR-0053 Nachtrag 4 Punkt 2). nil: keines. Mit d trifft ein Pfeil dort, wo er in der Ansicht steht
+// (ADR-0023 Nachtrag 25): Zeiger und Pfeil werden in die Ansicht umgerechnet.
+func trefferMit(objekte []document.Objekt, p document.Punkt, toleranz float64, greifbar func(document.Kasten) bool,
+	d *document.Dokument) (int, bool) {
 	for i := len(objekte) - 1; i >= 0; i-- {
-		if !istSpotlight(objekte[i]) && trifft(objekte[i], p, toleranz) {
+		if !istSpotlight(objekte[i]) && trifftIn(d, objekte[i], p, toleranz) {
 			return objekte[i].Kennung(), true
 		}
 	}
@@ -42,7 +44,15 @@ func trefferMit(objekte []document.Objekt, p document.Punkt, toleranz float64, g
 
 // treffer ist Treffer über die greifbaren Objekte der Sitzung (sichtbareObjekte) am Originalpunkt q.
 func (s *Sitzung) treffer(q document.Punkt) (int, bool) {
-	return Treffer(s.sichtbareObjekte(), q, s.toleranz())
+	return trefferMit(s.sichtbareObjekte(), q, s.toleranz(), nil, s.D)
+}
+
+// trifftIn ist trifft im Dokument d: ein Pfeil in der Ansicht (ADR-0023 Nachtrag 25), alles andere im Original.
+func trifftIn(d *document.Dokument, o document.Objekt, p document.Punkt, tol float64) bool {
+	if pf, ok := o.(document.Pfeil); ok && d != nil {
+		return trifft(d.PfeilAnsicht(pf), d.ZuAnsicht(p), tol)
+	}
+	return trifft(o, p, tol)
 }
 
 // trefferKontext ist treffer für den Rechtsklick: Ein Spotlight, dessen heller Bereich ganz im Verborgenen liegt,
@@ -55,7 +65,7 @@ func (s *Sitzung) trefferKontext(q document.Punkt) (int, bool) {
 	imBild := s.D.Sichtbar(document.Rechteck{Min: q, Max: q.Plus(document.Pt(randEps, randEps))})
 	return trefferMit(s.sichtbareObjekte(), q, s.toleranz(), func(k document.Kasten) bool {
 		return imBild && !s.D.SpotlightBereichSichtbar(k)
-	})
+	}, s.D)
 }
 
 // VerborgenesSpotlight meldet, ob die Hauptauswahl ein Spotlight ist, dessen heller Bereich ganz im Verborgenen liegt

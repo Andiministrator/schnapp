@@ -38,8 +38,8 @@
     "name": "ZF6 gesperrte Auswahl zeigt Griffe",
     "datei": "internal/canvas/zeiger.go",
     "paket": "./internal/canvas",
-    "alt": "!ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))",
-    "neu": "!ohneGriffe(s.Werkzeug) {\n\t\tif art, ok := GriffTreffer(sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))"
+    "alt": "!ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {\n\t\tif art, ok := griffTrefferIn(s.D, sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))",
+    "neu": "!ohneGriffe(s.Werkzeug) {\n\t\tif art, ok := griffTrefferIn(s.D, sel, q, s.toleranz()); ok {\n\t\t\treturn drehZeiger(art, document.WinkelVon(sel))"
   },
   {
     "name": "ZF7 Zuschneiden ohne Rahmengriffe",

@@ -556,7 +556,7 @@ Sollwerte in `TestKostenmodellSollwerte`; Mutanten N1–N5, N17, N20 nachgezogen
 
 **Status:** Akzeptiert (Claude Opus 5.5, Karte #286). Ersetzt Nachtrag 15 Punkt 2 für Pfeil und Kasten mit Eckradius.
 
-1. **Pfeil:** Renderer und Editor zeichnen den Strich je sichtbarem Bereich, aber nur mit den Strecken in dessen Nähe
+1. **Pfeil** (für den Pfeil ersetzt durch Nachtrag 25; der Weg gilt weiter für Freihand und Rand): Renderer und Editor zeichnen den Strich je sichtbarem Bereich, aber nur mit den Strecken in dessen Nähe
    (`document.StreckenStuecke`: jede der 48 Strecken samt halber Strichbreite den Bereichen zugeordnet, die sie berührt;
    Aufwand Strecken × berührte Bereiche). Der Renderer füllt je Bereich diese Strecken und ihre runden Gelenke, um den
    Versatz verschoben und beschnitten (`render.strichJeStueck`); der Editor zeichnet den Pfeil einmal auf und spielt
@@ -938,3 +938,26 @@ ging nur über Rückgängig und neu Ziehen.
 7. **Doppelklick:** Ein Druck nach einem Zug über `doppelklickAbstand` ist kein Doppelklick mehr (K-7).
 8. Bewusste Grenze (K-8): Enter übernimmt nur mit Fokus auf der Leinwand; nach einem Klick in die rechte Leiste wirkt
    Enter am fokussierten Knopf. Der Zug am Rahmen holt den Fokus zurück.
+
+## Nachtrag 25 (11.12.2026): Pfeile verbinden ihre Enden in der Ansicht (F-1742, Karte #568)
+
+**Status:** Akzeptiert (Andi, 11.12.2026: „Alle Pfeile gerade“; Claude Opus 5.5). Ersetzt für Pfeil, Linie und geraden
+Textmarker (alle `document.Pfeil`) Nachtrag 15 Punkt 2 und Nachtrag 17 Punkt 1.
+
+Anlass (Meldung Andi): Ein Pfeil, der nach dem Stauchen von einer Seite der Naht zur anderen gezogen wurde, zerfiel in
+zwei versetzte Stücke ohne Mitte. Er liegt im Original und läuft dort über den herausgefallenen Streifen; eine Gerade
+im Original kann nach dem Stauchen nicht gerade aussehen.
+
+1. **Regel:** Ein Pfeil verbindet Anfang und Ende in der Ansicht. Gezeichnet wird `Dokument.PfeilAnsicht`: Anfang und
+   Ende über `ZuAnsicht` abgebildet, der Kontrollpunkt starr zur Mitte der Sehne (`K' = (A'+B')/2 + (K − (A+B)/2)`).
+   Ein gerader Pfeil bleibt gerade, ein gebogener behält seine Biegung. Er wird nicht an Nähten abgeschnitten.
+2. **Gilt für alle Pfeile**, auch für solche, die schon vor dem Stauchen da waren: Sie werden kürzer und zeigen weiter
+   von ihrem Anfang zu ihrem Ende. Ein Ende in einem Streifen liegt auf dessen Naht. Ein Pfeil, dessen Reichweite ganz
+   im Verborgenen liegt, bleibt verborgen (`ObjektSichtbar` unverändert). Das Dateiformat ändert sich nicht.
+3. **Alle Ausgänge gleich:** Renderer (Zeichner ohne Nähte, `zeichner.flach`), Editor, SVG-Export (der Pfeil liegt in
+   Ansichtskoordinaten außerhalb der Kacheln), Treffer (Zeiger und Pfeil in der Ansicht) und Griffe (der Bogengriff
+   sitzt auf der gezeichneten Kurve, `Sitzung.griffe`; Ziehen am Bogengriff rechnet in der Ansicht).
+4. Rand und Schatten eines Pfeils folgen derselben Gestalt.
+
+Freihand und Vieleck bleiben abgeschnitten (ein Vieleck wird beim Anlegen schon mit Punkten an beiden Seiten jeder Naht
+ins Original übertragen, `VieleckZuOriginal`).

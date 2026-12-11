@@ -51,7 +51,9 @@ Naht holt den Teil zurück (jede Naht verdeckt auf beiden Seiten rund 14 Pixel B
 zurück).
 Beides verbirgt nur: Das Original bleibt in der Arbeitsdatei vollständig, Geheimes also vor dem Wegschneiden
 schwärzen — Exporte und Zwischenablage enthalten nur den sichtbaren Teil. Beschriftungen, die ganz in einem
-verborgenen Teil liegen, sind mit verborgen (die Fußzeile nennt ihre Zahl) und kehren mit ihm zurück.
+verborgenen Teil liegen, sind mit verborgen (die Fußzeile nennt ihre Zahl) und kehren mit ihm zurück. Andere
+Beschriftungen über einer Naht sind dort abgeschnitten wie das Bild, nur Pfeile und Linien nicht: Sie verbinden immer
+ihre beiden Enden, ein Pfeil quer über eine Naht bleibt also gerade.
 
 ### Rand, Bildgröße und Bildeffekte
 

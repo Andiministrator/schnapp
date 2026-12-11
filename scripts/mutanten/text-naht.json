@@ -200,13 +200,15 @@
     "paket": "./internal/render",
     "alt": "\tz.strichJeStueckMit(pz.ls, v.Strich, pz.Suche)",
     "neu": "\tz.strichJeStueckMit(pz.ls, v.Strich, v.Strich.Breite/2+1)",
-    "timeout": "5m"
+    "timeout": "5m",
+    "aequivalent": true,
+    "grund": "Seit ADR-0023 Nachtrag 25 zeichnet der Renderer den Pfeil im flachen Zeichner (zeichner.flach): streckenStuecke liefert dort alle Strecken in einem Bereich, die Suchweite wirkt nicht mehr. Der Rand anderer Objekte sucht mit eigener Weite (rand.go)."
   },
   {
     "name": "P3 Renderer: Strecken ohne Strichbreite zugeordnet (F-748)",
     "datei": "internal/render/render.go",
     "paket": "./internal/render",
-    "alt": "z.d.StreckenStuecke(pts, geschlossen, suche)",
+    "alt": "z.d.StreckenStuecke(pts, geschlossen, rand)",
     "neu": "z.d.StreckenStuecke(pts, geschlossen, 0)",
     "timeout": "5m"
   },
@@ -224,7 +226,9 @@
     "paket": "./internal/ui",
     "alt": "e.jeStueckIn(gtx, stuecke, an, vorschau, func(abb func(document.Punkt) f32.Point) {\n\t\t\tfuelleTeile(gtx, pz.Teile",
     "neu": "e.jeStueckIn(gtx, stuecke, an, true, func(abb func(document.Punkt) f32.Point) {\n\t\t\tfuelleTeile(gtx, pz.Teile",
-    "timeout": "5m"
+    "timeout": "5m",
+    "aequivalent": true,
+    "grund": "Seit ADR-0023 Nachtrag 25 rechnet zeichneObjekt einen Pfeil in die Ansicht um und setzt vorschau; jeStueckIn spielt dann nur einmal ohne Bereiche ab, die Stücke wirken nicht mehr (TestEditorPfeilUeberNahtVerbindetEnden)."
   },
   {
     "name": "P6 Editor: runder Kasten über die Abbildung (F-749)",
@@ -529,5 +533,61 @@
     "alt": "\t\tif loch.Max.X-loch.Min.X < mittelpunktFang {\n",
     "neu": "\t\tif false {\n",
     "timeout": "5m"
+  },
+  {
+    "name": "PN1 Renderer: Pfeil abgeschnitten statt in der Ansicht (F-1742)",
+    "datei": "internal/render/render.go",
+    "paket": "./internal/render",
+    "alt": "if p, ok := o.(document.Pfeil); ok && !z.flach {",
+    "neu": "if p, ok := o.(document.Pfeil); ok && !z.flach && false {"
+  },
+  {
+    "name": "PN2 Editor: Pfeil abgeschnitten statt in der Ansicht (F-1742)",
+    "datei": "internal/ui/editor.go",
+    "paket": "./internal/ui",
+    "alt": "if pf, ok := o.(document.Pfeil); ok && !vorschau {",
+    "neu": "if pf, ok := o.(document.Pfeil); ok && !vorschau && false {"
+  },
+  {
+    "name": "PN3 Kontrollpunkt abgebildet statt starr zur Sehne (F-1742)",
+    "datei": "internal/document/dokument.go",
+    "paket": "./internal/render",
+    "alt": "\tp.K = a.Plus(b).Mal(0.5).Plus(p.K.Minus(p.A.Plus(p.B).Mal(0.5)))\n",
+    "neu": "\tp.K = d.ZuAnsicht(p.K)\n"
+  },
+  {
+    "name": "PN4 Treffer eines Pfeils im Original (F-1742)",
+    "datei": "internal/canvas/objekte.go",
+    "paket": "./internal/canvas",
+    "alt": "if pf, ok := o.(document.Pfeil); ok && d != nil {\n\t\treturn trifft(d.PfeilAnsicht(pf), d.ZuAnsicht(p), tol)",
+    "neu": "if pf, ok := o.(document.Pfeil); ok && d != nil && false {\n\t\treturn trifft(d.PfeilAnsicht(pf), d.ZuAnsicht(p), tol)"
+  },
+  {
+    "name": "PN5 Bogengriff an der abgebildeten Originalmitte (F-1742)",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "\t\t\t\tgs[i].Ort = d.ZuOriginal(d.PfeilAnsicht(pf).Griff())\n",
+    "neu": "\t\t\t\tgs[i].Ort = pf.Griff()\n"
+  },
+  {
+    "name": "PN6 Bogen im Original gezogen (F-1742)",
+    "datei": "internal/canvas/griffe.go",
+    "paket": "./internal/canvas",
+    "alt": "if pf, ok := o.(document.Pfeil); ok && art == GriffBogen {",
+    "neu": "if pf, ok := o.(document.Pfeil); ok && art == GriffBogen && false {"
+  },
+  {
+    "name": "PN7 SVG-Export: Pfeil über der Naht in den Kacheln (F-1742)",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "if pf, ok := o.(document.Pfeil); ok && d.PfeilUeberNaht(pf) {",
+    "neu": "if pf, ok := o.(document.Pfeil); ok && false && d.PfeilUeberNaht(pf) {"
+  },
+  {
+    "name": "PN8 SVG-Export: weitere Kachelfolge mit Bild (F-1742)",
+    "datei": "internal/fileformat/export.go",
+    "paket": "./internal/fileformat",
+    "alt": "if err := s.kacheln(d, original, kachelObjekteID(i), false, true); err != nil {",
+    "neu": "if err := s.kacheln(d, original, kachelObjekteID(i), true, true); err != nil {"
   }
 ]

@@ -137,7 +137,7 @@ func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) docum
 // zurückgenommen wird, dass o im Bild sichtbar bleibt.
 func (s *Sitzung) begrenzeGriff(o document.Objekt, art GriffArt, q document.Punkt) document.Objekt {
 	h := q
-	for _, g := range Griffe(o) {
+	for _, g := range GriffeIn(s.D, o) {
 		if g.Art == art {
 			h = g.Ort
 		}

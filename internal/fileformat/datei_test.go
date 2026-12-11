@@ -484,6 +484,7 @@ func TestExportSVG(t *testing.T) {
 	if err := ExportiereSVG(&buf, d); err != nil {
 		t.Fatal(err)
 	}
+	buf2 := bytes.NewBuffer(append([]byte(nil), buf.Bytes()...))
 	// Gültiges XML; eine Kachel je sichtbarem Rechteck: Spalten 2..30, 33..78 × Zeilen 3..20, 25..58 = 4.
 	dec := xml.NewDecoder(&buf)
 	dec.Strict = true
@@ -504,10 +505,16 @@ func TestExportSVG(t *testing.T) {
 			}
 		}
 	}
-	// Kacheln ab 0,0, ohne Lage im Original (F-225); die Verschiebung steht in einem transform.
-	want := []string{"0 0 73 50", "0 0 28 17", "0 0 45 17", "0 0 28 33", "0 0 45 33"}
+	// Kacheln ab 0,0, ohne Lage im Original (F-225); die Verschiebung steht in einem transform. Der Pfeil des Dokuments
+	// reicht über eine Naht und steht in Ansichtskoordinaten zwischen den Objekten (ADR-0023 Nachtrag 25); die Objekte
+	// danach liegen in einer zweiten Folge derselben vier Kacheln, ohne Bild.
+	k := []string{"0 0 28 17", "0 0 45 17", "0 0 28 33", "0 0 45 33"}
+	want := append(append([]string{"0 0 73 50"}, k...), k...)
 	if !reflect.DeepEqual(kacheln, want) {
 		t.Errorf("viewBoxen %v, want %v", kacheln, want)
+	}
+	if n := strings.Count(buf2.String(), "<image"); n != 4 {
+		t.Errorf("%d eingebettete Bildteile, Soll 4 (eins je Kachel, nur in der ersten Folge)", n)
 	}
 	if g := d.Groesse(); g != image.Pt(73, 50) {
 		t.Errorf("Größe %v", g)

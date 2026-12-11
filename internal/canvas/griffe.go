@@ -100,12 +100,31 @@ func Griffe(o document.Objekt) []Griff {
 	return nil
 }
 
+// GriffeIn ist Griffe im Dokument d: Der Bogengriff eines Pfeils sitzt auf der Kurve, die in der Ansicht gezeichnet ist
+// (ADR-0023 Nachtrag 25, F-1742), als Originalpunkt. Ohne Naht unter dem Pfeil ist das dieselbe Stelle wie in Griffe.
+func GriffeIn(d *document.Dokument, o document.Objekt) []Griff {
+	gs := Griffe(o)
+	if pf, ok := o.(document.Pfeil); ok && d != nil {
+		for i := range gs {
+			if gs[i].Art == GriffBogen {
+				gs[i].Ort = d.ZuOriginal(d.PfeilAnsicht(pf).Griff())
+			}
+		}
+	}
+	return gs
+}
+
 // GriffTreffer liefert den Griff von o, der p (Original) innerhalb von toleranz trifft; liegen mehrere gleich nah,
 // gewinnt der zuerst genannte.
 func GriffTreffer(o document.Objekt, p document.Punkt, toleranz float64) (GriffArt, bool) {
+	return griffTrefferIn(nil, o, p, toleranz)
+}
+
+// griffTrefferIn ist GriffTreffer mit den Griffen im Dokument d (GriffeIn).
+func griffTrefferIn(d *document.Dokument, o document.Objekt, p document.Punkt, toleranz float64) (GriffArt, bool) {
 	var best GriffArt
 	bestAbstand := toleranz
-	for _, g := range Griffe(o) {
+	for _, g := range GriffeIn(d, o) {
 		if a := p.Minus(g.Ort).Laenge(); a <= bestAbstand && (best == 0 || a < bestAbstand) {
 			best, bestAbstand = g.Art, a
 		}
@@ -227,6 +246,12 @@ func zieheGriffGedreht(o document.Objekt, dr document.Drehung, art GriffArt, p d
 // zieheGriff ist ZieheGriff in der Ansicht der Sitzung: Bei der Lupe folgen Größe und Seitenverhältnis der Quelle in
 // der Ansicht (ADR-0033 Nachtrag 2 Punkt 2); ZieheGriff allein kennt keine Ansicht und nimmt die Quelle im Original.
 func (s *Sitzung) zieheGriff(o document.Objekt, art GriffArt, p document.Punkt) document.Objekt {
+	if pf, ok := o.(document.Pfeil); ok && art == GriffBogen {
+		// Der Bogengriff liegt auf der Kurve in der Ansicht (ADR-0023 Nachtrag 25): dort durch den Zeiger legen und den
+		// Kontrollpunkt zurückrechnen; Anfang und Ende bleiben.
+		va := s.D.PfeilAnsicht(pf).MitGriff(s.D.ZuAnsicht(p))
+		return s.D.PfeilBogenAusAnsicht(pf, va.K)
+	}
 	if l, ok := o.(document.Lupe); ok {
 		return zieheLupenGriff(l, art, p, s.quellGroesse)
 	}

@@ -3,8 +3,8 @@
     "name": "GV1 Griffquadrate achsparallel (F-1396)",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\twinkel := document.WinkelVon(o)\n\tfor _, gr := range canvas.Griffe(o) {",
-    "neu": "\twinkel := 0.0\n\tfor _, gr := range canvas.Griffe(o) {"
+    "alt": "\twinkel := document.WinkelVon(o)\n\tfor _, gr := range canvas.GriffeIn(e.s.D, o) {",
+    "neu": "\twinkel := 0.0\n\tfor _, gr := range canvas.GriffeIn(e.s.D, o) {"
   },
   {
     "name": "GV2 Griffecken ungedreht (F-1396)",

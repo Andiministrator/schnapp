@@ -503,11 +503,17 @@ func leseTextStil(t *document.Text, a map[string]string) {
 // objekte schreibt die Objekte in Original-Koordinaten; mit behalten != nil nur die, für die behalten true liefert
 // (Export: nur Objekte, die in die Ansicht reichen).
 func (s *schreiber) objekte(d *document.Dokument, behalten func(document.Objekt) bool) {
+	s.gruppen = wirksameGruppen(d.ObjekteOhneZug())
+	s.objekteListe(d, d.ObjekteOhneZug(), behalten) // ein laufender Zug zählt nicht (F-409)
+}
+
+// objekteListe schreibt die Objekte der Liste wie objekte (Gruppen aus s.gruppen); der SVG-Export schreibt so Teile der
+// Objekte in eigene Schichten (Pfeile über einer Naht in der Ansicht, ADR-0023 Nachtrag 25).
+func (s *schreiber) objekteListe(d *document.Dokument, liste []document.Objekt, behalten func(document.Objekt) bool) {
 	s.WriteString(`<g`)
 	s.attr("s:ebene", "objekte")
 	s.WriteString(`>`)
-	s.gruppen = wirksameGruppen(d.ObjekteOhneZug())
-	for _, o := range d.ObjekteOhneZug() { // ein laufender Zug zählt nicht (F-409)
+	for _, o := range liste {
 		if behalten != nil && !behalten(o) {
 			continue
 		}

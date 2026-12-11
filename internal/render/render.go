@@ -401,6 +401,19 @@ type zeichner struct {
 	// gerichtet: Polygone behalten ihre Richtung beim Rastern (Füllregel nonzero mit Löchern, Spotlight ADR-0053);
 	// sonst dreht raster jedes auf positive Fläche, damit gleich gerichtete Teile sich nicht aufheben.
 	gerichtet bool
+	// flach: Die Koordinaten sind schon Ansicht (ein Pfeil nach Dokument.PfeilAnsicht, ADR-0023 Nachtrag 25); keine
+	// Abbildung, keine Nähte, ein einziger Bereich (inAnsicht).
+	flach bool
+}
+
+// inAnsicht liefert für einen Pfeil den flachen Zeichner und den Pfeil in der Ansicht (ADR-0023 Nachtrag 25, F-1742):
+// Er verbindet seine Enden über Nähte hinweg, statt abgeschnitten zu werden. Alles andere bleibt, wie es ist.
+func (z zeichner) inAnsicht(o document.Objekt) (zeichner, document.Objekt) {
+	if p, ok := o.(document.Pfeil); ok && !z.flach {
+		z.flach = true
+		return z, z.d.PfeilAnsicht(p)
+	}
+	return z, o
 }
 
 func (z zeichner) trocken() bool { return z.bild == nil }
@@ -441,7 +454,46 @@ func (z zeichner) schliessen() {
 	}
 }
 
-func (z zeichner) ansicht(p document.Punkt) document.Punkt { return z.d.ZuAnsicht(p) }
+func (z zeichner) ansicht(p document.Punkt) document.Punkt {
+	if z.flach {
+		return p
+	}
+	return z.d.ZuAnsicht(p)
+}
+
+// ganz ist im flachen Zeichner der eine Bereich: die ganze Ansicht ohne Versatz.
+func (z zeichner) ganz() document.Stueck {
+	return document.Stueck{Quelle: document.R(document.Pt(float64(z.rand.Min.X), float64(z.rand.Min.Y)),
+		document.Pt(float64(z.rand.Max.X), float64(z.rand.Max.Y)))}
+}
+
+// stuecke ist Dokument.Stuecke, im flachen Zeichner der eine Bereich.
+func (z zeichner) stuecke(r document.Rechteck) []document.Stueck {
+	if z.flach {
+		return []document.Stueck{z.ganz()}
+	}
+	return z.d.Stuecke(r)
+}
+
+// streckenStuecke ist Dokument.StreckenStuecke, im flachen Zeichner alle Strecken in dem einen Bereich.
+func (z zeichner) streckenStuecke(pts []document.Punkt, geschlossen bool, rand float64) []document.StreckenStueck {
+	if !z.flach {
+		return z.d.StreckenStuecke(pts, geschlossen, rand)
+	}
+	n := len(pts)
+	if n == 0 {
+		return nil
+	}
+	strecken := n - 1 // Zählung wie Dokument.StreckenStuecke
+	if geschlossen && n > 1 || n == 1 {
+		strecken = n
+	}
+	alle := make([]int, strecken)
+	for i := range alle {
+		alle[i] = i
+	}
+	return []document.StreckenStueck{{Stueck: z.ganz(), Strecken: alle}}
+}
 
 // jeStueck ruft f je sichtbarem Bereich der Ansicht, den r (Original) berührt (document.Stuecke), mit einem Zeichner,
 // der auf diesen Bereich beschnitten ist, und der Abbildung Original → Ansicht in diesem Bereich (p + Versatz). So
@@ -449,7 +501,7 @@ func (z zeichner) ansicht(p document.Punkt) document.Punkt { return z.d.ZuAnsich
 // zwischen abgebildeten Ecken gerade verbunden (F-695, ADR-0023 Nachtrag 14). Für achsparallele Rechtecke ist das
 // dasselbe wie die Abbildung der Ecken.
 func (z zeichner) jeStueck(r document.Rechteck, f func(zs zeichner, abb func(document.Punkt) document.Punkt)) {
-	for _, st := range z.d.Stuecke(r) {
+	for _, st := range z.stuecke(r) {
 		zs, ok := z.aufStueck(st)
 		if !ok {
 			continue
@@ -483,6 +535,7 @@ func huelleVon(pts []document.Punkt, rand float64) document.Rechteck {
 // Deckkraft eingemischt (Gruppendeckkraft, ADR-0032 Punkte 2 und 10): Schaft und Spitze, Schild und Schrift überlagern
 // sich nicht doppelt. Im Trockenlauf zählt das Einmischen wie eine Füllung über dem Umriss.
 func (z zeichner) ebene(o document.Objekt) error {
+	z, o = z.inAnsicht(o)
 	p := o.Ebenenwerte().Deckkraft()
 	schatten := document.SchattenWirkt(o) // ein Spotlight wirft keinen (ADR-0053 Nachtrag 1)
 	mult := o.Ebenenwerte().Multipliziert()
@@ -517,6 +570,7 @@ func (z zeichner) ebene(o document.Objekt) error {
 // sie je sichtbarem Bereich, ihre Tinte liegt also innerhalb der abgebildeten Grenzen. Die Erweiterung um die starren
 // Anker bleibt als großzügiges Obermaß (F-583).
 func (z zeichner) ebenenRahmen(o document.Objekt) image.Rectangle {
+	z, o = z.inAnsicht(o)
 	g := o.Grenzen()
 	rand := 2.0
 	if t, ok := o.(document.Text); ok && t.Spitze != nil {
@@ -652,6 +706,7 @@ func mischeMultipliziert(p []byte, s color.NRGBA, ma uint32) {
 }
 
 func (z zeichner) objekt(o document.Objekt) error {
+	z, o = z.inAnsicht(o)
 	z.randZeichnen(o) // Rand unter dem Objekt, in derselben Ebene (ADR-0021 Nachtrag 31 Punkt 2)
 	switch v := o.(type) {
 	case document.Pfeil:
@@ -1286,7 +1341,7 @@ func (z zeichner) strichJeStueckMit(ls linienStrich, s document.Strich, suche fl
 	}
 	punkte := make([]document.Punkt, 0, gesamt)
 	var polys [][]document.Punkt
-	for _, st := range z.d.StreckenStuecke(pts, geschlossen, suche) {
+	for _, st := range z.streckenStuecke(pts, geschlossen, suche) {
 		zs, ok := z.aufStueck(st.Stueck)
 		if !ok {
 			continue
@@ -1328,7 +1383,7 @@ func (z zeichner) kastenStrich(ks document.KastenStrich, farbe color.NRGBA) {
 		return
 	}
 	gesehen, marke := make([]int, len(ks.Teile)), 0
-	for _, st := range z.d.StreckenStuecke(ks.Umriss, true, ks.Rand) {
+	for _, st := range z.streckenStuecke(ks.Umriss, true, ks.Rand) {
 		zs, ok := z.aufStueck(st.Stueck)
 		if !ok {
 			continue

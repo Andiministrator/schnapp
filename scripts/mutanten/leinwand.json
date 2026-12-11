@@ -199,8 +199,8 @@
     "name": "LW30 Export ohne Leinwand-Rechteck",
     "datei": "internal/fileformat/export.go",
     "paket": "./internal/fileformat",
-    "alt": "if l := d.Leinwand(); l.A > 0 && kr != bildteil {",
-    "neu": "if l := d.Leinwand(); l.A > 0 && false {"
+    "alt": "if l := d.Leinwand(); bild && l.A > 0 && kr != bildteil {",
+    "neu": "if l := d.Leinwand(); bild && l.A > 0 && false {"
   },
   {
     "name": "LW31 Export-Bild nicht aufs Original begrenzt",

@@ -9,71 +9,104 @@ import (
 	"github.com/Andiministrator/schnapp/internal/document"
 )
 
-// F-748, F-749 (ADR-0023 Nachtrag 17): Pfeil und runder Kasten über einer Naht sind abgeschnitten wie im SVG-Export:
-// außerhalb des Kantenbands gleicht das gestauchte Bild dem ungestauchten. Vorher bildete der Renderer die 48
-// Stützpunkte bzw. die Ecken ab und zog dazwischen neu (Sitzungs-Kritik 25.11. A-4, A-5, C-4).
-
-func TestPfeilUeberNahtWieAbgeschnitten(t *testing.T) {
-	rot := color.NRGBA{R: 200, A: 255}
-	for _, breite := range []float64{4, 12, 24, 32, 48} {
-		for _, fall := range []struct {
-			name     string
-			a, b     document.Punkt
-			von, bis int
-		}{
-			{"flach, Streifen 150-190", document.Pt(20, 40), document.Pt(380, 160), 150, 190},
-			{"schräg, Streifen 100-300", document.Pt(20, 10), document.Pt(380, 190), 100, 300},
-			{"Spitze im Streifen", document.Pt(20, 40), document.Pt(240, 120), 150, 190},
-		} {
-			o := document.GeraderPfeil(fall.a, fall.b, document.Strich{Farbe: rot, Breite: breite})
-			links, rechts, _ := vergleicheUmNaht(t, o, fall.von, fall.bis, rot)
-			if links != 0 || rechts != 0 {
-				t.Errorf("Breite %v, %s: abweichend links %d, rechts %d (Soll 0)", breite, fall.name, links, rechts)
-			}
-		}
+// pfeilInAnsicht vergleicht den Pfeil o im w×h-Dokument mit dem Streifen [von, bis) gegen denselben Pfeil in der
+// Ansicht (Dokument.PfeilAnsicht) auf einem ungestauchten Bild der Ansichtsgröße. Außerhalb des Kantenbands müssen
+// beide gleich sein. Rückgabe: abweichende und farbige Pixel (Farbe des Pfeils) rechts der Naht.
+func pfeilInAnsicht(t *testing.T, o document.Pfeil, w, h, von, bis int) (abweichend, farbig int) {
+	t.Helper()
+	d := weissesDokument(t, w, h)
+	hinzu(t, d, o)
+	if err := d.SetzeStreifen([]document.Streifen{{Von: von, Bis: bis}}); err != nil {
+		t.Fatal(err)
 	}
-}
-
-// Langer Pfeil: 48 Stützpunkte liegen weiter auseinander als das Kantenband breit ist.
-func TestLangerPfeilUeberNahtWieAbgeschnitten(t *testing.T) {
-	baue := func() *document.Dokument {
-		d := weissesDokument(t, 3200, 3200)
-		hinzu(t, d, document.GeraderPfeil(document.Pt(20, 20), document.Pt(3100, 3100), document.Strich{Farbe: qaSchwarz, Breite: 6}))
-		return d
-	}
-	voll, err := Bild(baue())
+	gestaucht, err := Bild(d)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, s := range [][2]int{{1000, 1040}, {1030, 1070}, {1040, 1090}} {
-		d := baue()
-		if err := d.SetzeStreifen([]document.Streifen{{Von: s[0], Bis: s[1]}}); err != nil {
-			t.Fatal(err)
-		}
-		g, err := Bild(d)
-		if err != nil {
-			t.Fatal(err)
-		}
-		band, breite := int(document.KantenBandHalb)*d.KantenFaktor()+4, s[1]-s[0]
-		l, r := 0, 0
-		for y := 0; y < 3200; y++ {
-			for x := s[0] - 200; x < s[0]-band; x++ {
-				if !fastGleich(g.NRGBAAt(x, y), voll.NRGBAAt(x, y)) {
-					l++
-				}
+	ref := weissesDokument(t, w-(bis-von), h)
+	hinzu(t, ref, d.PfeilAnsicht(o))
+	soll, err := Bild(ref)
+	if err != nil {
+		t.Fatal(err)
+	}
+	band := int(document.KantenBandHalb)*d.KantenFaktor() + 4
+	for y := 0; y < h; y++ {
+		for x := 0; x < w-(bis-von); x++ {
+			if x >= von-band && x < von+band {
+				continue
 			}
-			for x := s[0] + band; x < s[0]+200; x++ {
-				if !fastGleich(g.NRGBAAt(x, y), voll.NRGBAAt(x+breite, y)) {
-					r++
-				}
+			g := gestaucht.NRGBAAt(x, y)
+			if !fastGleich(g, soll.NRGBAAt(x, y)) {
+				abweichend++
+			}
+			if x >= von+band && g == o.Strich.Farbe {
+				farbig++
 			}
 		}
-		if l+r != 0 {
-			t.Errorf("Streifen %v: abweichend links %d, rechts %d (Soll 0)", s, l, r)
+	}
+	return abweichend, farbig
+}
+
+// F-1742 (ADR-0023 Nachtrag 25): Ein Pfeil über einer Naht verbindet seine Enden in der Ansicht, gerade oder mit seiner
+// Biegung; außerhalb des Kantenbands gleicht das gestauchte Bild dem Pfeil, der in der Ansicht gezeichnet ist. Vorher
+// war er abgeschnitten wie das Bild (Nachtrag 17): zwei versetzte Stücke ohne Mitte.
+func TestPfeilUeberNahtVerbindetEnden(t *testing.T) {
+	rot := color.NRGBA{R: 200, A: 255}
+	for _, breite := range []float64{4, 12, 24, 48} {
+		for _, fall := range []struct {
+			name     string
+			a, b     document.Punkt
+			biegung  document.Punkt
+			von, bis int
+		}{
+			{"flach, Streifen 150-190", document.Pt(20, 40), document.Pt(380, 160), document.Pt(0, 0), 150, 190},
+			{"schräg, Streifen 100-300", document.Pt(20, 10), document.Pt(380, 190), document.Pt(0, 0), 100, 300},
+			{"Spitze im Streifen", document.Pt(20, 40), document.Pt(170, 120), document.Pt(0, 0), 150, 190},
+			{"gebogen", document.Pt(20, 150), document.Pt(380, 150), document.Pt(0, -60), 150, 190},
+		} {
+			o := document.GeraderPfeil(fall.a, fall.b, document.Strich{Farbe: rot, Breite: breite})
+			o = o.MitGriff(o.Griff().Plus(fall.biegung))
+			abw, farbig := pfeilInAnsicht(t, o, 400, 200, fall.von, fall.bis)
+			if abw != 0 {
+				t.Errorf("Breite %v, %s: %d Pixel abweichend vom Pfeil in der Ansicht (Soll 0)", breite, fall.name, abw)
+			}
+			if fall.name != "Spitze im Streifen" && farbig == 0 {
+				t.Errorf("Breite %v, %s: rechts der Naht kein Pfeil", breite, fall.name)
+			}
 		}
 	}
 }
 
+// Ein gerader Pfeil quer über die Naht steht in der Ansicht auf einer Geraden: Mitte der Sehne und Kontrollpunkt
+// fallen zusammen, auch wenn die Mitte im Original im Streifen liegt.
+func TestPfeilAnsichtBleibtGerade(t *testing.T) {
+	d := weissesDokument(t, 400, 200)
+	// Der Streifen liegt nicht mittig unter dem Pfeil: Die abgebildete Mitte des Originals (200 → 150) ist dann nicht
+	// die Mitte der Sehne in der Ansicht (175).
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 150, Bis: 200}}); err != nil {
+		t.Fatal(err)
+	}
+	p := d.PfeilAnsicht(document.GeraderPfeil(document.Pt(20, 40), document.Pt(380, 160), document.Strich{Breite: 4}))
+	if m := p.A.Plus(p.B).Mal(0.5); p.K.Minus(m).Laenge() > 1e-9 {
+		t.Errorf("Kontrollpunkt %v, Mitte der Sehne %v", p.K, m)
+	}
+	if p.A != document.Pt(20, 40) || p.B != document.Pt(330, 160) {
+		t.Errorf("Enden in der Ansicht %v %v", p.A, p.B)
+	}
+}
+
+// Langer Pfeil über vielen Pixeln: verbindet seine Enden wie der kurze.
+func TestLangerPfeilUeberNahtVerbindetEnden(t *testing.T) {
+	o := document.GeraderPfeil(document.Pt(20, 20), document.Pt(3100, 3100), document.Strich{Farbe: qaSchwarz, Breite: 6})
+	for _, s := range [][2]int{{1000, 1040}, {1040, 1090}} {
+		if abw, _ := pfeilInAnsicht(t, o, 3200, 3200, s[0], s[1]); abw != 0 {
+			t.Errorf("Streifen %v: %d Pixel abweichend (Soll 0)", s, abw)
+		}
+	}
+}
+
+// F-749 (ADR-0023 Nachtrag 17): Ein runder Kasten über einer Naht ist abgeschnitten wie im SVG-Export: außerhalb des
+// Kantenbands gleicht das gestauchte Bild dem ungestauchten.
 func TestRunderKastenUeberNahtWieAbgeschnitten(t *testing.T) {
 	gruen := color.NRGBA{G: 160, A: 255}
 	for _, fall := range []struct {
@@ -92,9 +125,9 @@ func TestRunderKastenUeberNahtWieAbgeschnitten(t *testing.T) {
 	}
 }
 
-// Pruefe bleibt über vielen Nähten schnell, obwohl der Pfeil je Bereich zeichnet: Jeder Bereich baut nur die Strecken in
-// seiner Nähe (document.StreckenStuecke), nicht den ganzen Pfeil (F-136). Sollwert: die Zahl der Füllungen, also der
-// berührten Bereiche plus die Spitze, nicht Nähte mal Strecken.
+// Pruefe bleibt über vielen Nähten schnell für Linienzüge, die je Bereich zeichnen (Freihand, Rand): Jeder Bereich baut
+// nur die Strecken in seiner Nähe (document.StreckenStuecke), nicht den ganzen Zug (F-136). Sollwert: die Zahl der
+// berührten Bereiche, nicht Nähte mal Strecken. Der Pfeil selbst zeichnet seit ADR-0023 Nachtrag 25 in der Ansicht.
 func TestPfeilUeberVielenNaehtenNurBeruehrteBereiche(t *testing.T) {
 	d := weissesDokument(t, 4200, 520)
 	if err := d.SetzeStreifen(spaltenStreifen(1023, 4)); err != nil {

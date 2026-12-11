@@ -1,0 +1,26 @@
+# Sichtprobe Karte #568 (F-1742): Ein Pfeil, der NACH dem Stauchen quer über die Naht gezogen wird, steht in der Ansicht
+# gerade von Start bis Ende.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/pfeil-nach-stauchen-568.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Rechte Leiste eingeklappt, Fenster 1600 breit: Das Bild 1200x800 steht bei 100 % ab Fensterpunkt (226,100). Nach dem
+# Stauchen der Bildspalten 425 bis 615 ist es 1010 breit und steht ab (321,100); die Naht liegt bei Fensterpunkt 746.
+# Erwartet:
+#  01 Gestauchtes Bild mit Naht bei x = 746, noch ohne Pfeil.
+#  02 Pfeil von (500,300) nach (1000,700) quer über die Naht: eine Gerade von Start bis Spitze, ohne Lücke und
+#     ohne Versatz an der Naht.
+#  03 Pfeil gewählt (Werkzeug Auswählen, Klick auf seine Mitte): Griffe an Start und Ende dort, wo gezogen wurde.
+warte 800
+taste Strg+Umschalt+B
+warte 200
+taste X
+ziehe 651 860 841 860 12
+taste Enter
+warte 500
+foto 01-gestaucht
+taste A
+ziehe 500 300 1000 700 24
+warte 300
+foto 02-pfeil
+taste V
+klick 750 500
+warte 300
+foto 03-gewaehlt

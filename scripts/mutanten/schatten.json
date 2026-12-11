@@ -164,7 +164,7 @@
     "name": "SH24 Editor ohne Schatten",
     "datei": "internal/ui/editor.go",
     "paket": "./internal/ui",
-    "alt": "\t\te.zeichneSchatten(gtx, o)\n",
+    "alt": "\t\te.zeichneSchatten(gtx, o) // ein Pfeil im Original: render.Schattenbild rechnet ihn selbst in die Ansicht\n",
     "neu": ""
   },
   {

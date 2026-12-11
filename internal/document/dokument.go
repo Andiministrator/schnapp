@@ -251,6 +251,40 @@ func (d *Dokument) ZuOriginal(p Punkt) Punkt {
 	return Punkt{d.abbX.zuOriginal(p.X), d.abbY.zuOriginal(p.Y)}
 }
 
+// PfeilAnsicht ist der Pfeil p, wie er in der Ansicht steht (ADR-0023 Nachtrag 25, F-1742): Anfang und Ende abgebildet,
+// der Kontrollpunkt starr zur Mitte der Sehne. Ein gerader Pfeil bleibt gerade, ein gebogener behält seine Biegung;
+// über einer Naht verbindet er seine Enden, statt abgeschnitten zu werden.
+func (d *Dokument) PfeilAnsicht(p Pfeil) Pfeil {
+	a, b := d.ZuAnsicht(p.A), d.ZuAnsicht(p.B)
+	p.K = a.Plus(b).Mal(0.5).Plus(p.K.Minus(p.A.Plus(p.B).Mal(0.5)))
+	p.A, p.B = a, b
+	return p
+}
+
+// PfeilUeberNaht meldet, ob die Reichweite von p einen Streifen berührt. Sonst ist PfeilAnsicht dort eine reine
+// Verschiebung, und ein Ausgang, der in Kacheln abschneidet (SVG-Export), zeigt dasselbe wie der Pfeil in der Ansicht.
+func (d *Dokument) PfeilUeberNaht(p Pfeil) bool {
+	r := Reichweite(p)
+	for _, s := range d.streifen {
+		lo, hi := r.Min.X, r.Max.X
+		if s.Zeilen {
+			lo, hi = r.Min.Y, r.Max.Y
+		}
+		if hi >= float64(s.Von) && lo <= float64(s.Bis) {
+			return true
+		}
+	}
+	return false
+}
+
+// PfeilBogenAusAnsicht liefert p mit dem Kontrollpunkt, der in der Ansicht kAnsicht ist (Umkehrung von PfeilAnsicht für
+// K; Anfang und Ende bleiben, wie sie sind).
+func (d *Dokument) PfeilBogenAusAnsicht(p Pfeil, kAnsicht Punkt) Pfeil {
+	a, b := d.ZuAnsicht(p.A), d.ZuAnsicht(p.B)
+	p.K = p.A.Plus(p.B).Mal(0.5).Plus(kAnsicht.Minus(a.Plus(b).Mal(0.5)))
+	return p
+}
+
 // Ansichtsbild liefert die Pixel der Ansicht: Original, beschnitten und gestaucht, ohne Objekte.
 func (d *Dokument) Ansichtsbild() *image.NRGBA { return d.bildAus(d.abbX, d.abbY) }
 

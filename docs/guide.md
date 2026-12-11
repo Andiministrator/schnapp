@@ -48,7 +48,9 @@ out; *Image → Whole image* or a double-click with the tool shows the whole ima
 remove rows, horizontally for columns; the seam shows a transparent gap between two torn paper edges (white in JPEG) — **Seam style** in the *Image* menu (once there is a seam) switches to a wave or a zigzag, `[capture] seam` sets the style of new screenshots; double-click a seam to bring the part back (each seam hides about 14 pixels of image on either side, scaled up on very large screenshots, and a seam closer to the edge than about 24 pixels is cropped off instead); a part
 reaching the edge of the image is cropped off instead and comes back with *Whole image*). Both only hide: the original stays complete in the working
 file, so redact anything secret before cropping it away — exports and the clipboard contain only the visible part.
-Annotations lying entirely in a hidden part are hidden too (the footer says how many) and come back with it.
+Annotations lying entirely in a hidden part are hidden too (the footer says how many) and come back with it. Other
+annotations reaching across a seam are cut there like the image, except arrows and lines: they always join their two
+ends, so an arrow drawn across a seam stays straight.
 
 ### Margin, image size and image effects
 

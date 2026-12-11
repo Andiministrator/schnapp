@@ -258,24 +258,100 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 	// Bildeffekte (ADR-0060 Punkt 7): Die viewBox umfasst Rahmen und Schatten, die Inhalte behalten ihre Koordinaten.
 	er := d.EffektRahmen()
 	s.attr("viewBox", fmt.Sprintf("%d %d %d %d", er.Min.X, er.Min.Y, er.Dx(), er.Dy()))
-	z := d.Zuschnitt()
-	st := d.Streifen()
 	// Objekte, die ganz außerhalb aller sichtbaren Kacheln liegen (weggeschnitten oder weggestaucht), kommen nicht in
 	// die Datei — sonst stünde etwa ein Text dort im Klartext im XML (F-66). Dieselbe Regel gilt im Renderer und im
 	// Editor (Dokument.ObjektSichtbar, ADR-0023 Punkt 7).
-	s.WriteString(`><defs><g id="objekte">`)
 	// Ausgeblendete Ebenen und solche mit Deckkraft 0 % fehlen, wie im Renderer: nichts Unsichtbares geht im Klartext
 	// hinaus (ADR-0032 Punkt 4, F-585).
 	// Eine Sprechblase, von der nur das Dreieck sichtbar ist, kommt ohne Text und Striche (F-692).
 	s.ohneText = func(t document.Text) bool { schrift, _ := d.TextSichtbar(t); return !schrift }
-	s.objekte(d, func(o document.Objekt) bool { return exportiert(d, o) })
-	s.WriteString(`</g></defs>`)
+	s.gruppen = wirksameGruppen(d.ObjekteOhneZug())
+	schichten := exportSchichten(d)
+	s.WriteString(`><defs>`)
+	for i, sch := range schichten {
+		if sch.ansicht {
+			continue
+		}
+		s.WriteString(`<g`)
+		s.attr("id", kachelObjekteID(i))
+		s.WriteString(`>`)
+		s.objekteListe(d, sch.objekte, nil)
+		s.WriteString(`</g>`)
+	}
+	s.WriteString(`</defs>`)
 	effektGruppen := s.effekteAuf(d)
 	// Gibt es Nähte, liegen die Kacheln unter der Maske, die den Spalt jeder Naht leer lässt (ADR-0023 Nachtrag 7).
 	maske := s.naehteDefs(d)
 	if maske {
 		s.WriteString(`<g mask="url(#spalt)">`)
 	}
+	if err := s.kacheln(d, original, kachelObjekteID(0), true, true); err != nil {
+		return err
+	}
+	for i, sch := range schichten {
+		switch {
+		case sch.ansicht: // Pfeile über einer Naht in Ansichtskoordinaten (ADR-0023 Nachtrag 25)
+			s.objekteListe(d, sch.objekte, nil)
+		case i > 0: // eine weitere Folge in den Kacheln, ohne Bild darunter
+			if err := s.kacheln(d, original, kachelObjekteID(i), false, true); err != nil {
+				return err
+			}
+		}
+	}
+	if maske {
+		s.WriteString(`</g>`)
+		s.naehteUse(d)
+	}
+	s.WriteString(strings.Repeat(`</g>`, effektGruppen))
+	s.WriteString("</svg>\n")
+	_, err := io.WriteString(w, s.String())
+	return err
+}
+
+// exportSchicht ist eine Folge von Objekten in Zeichenreihenfolge: in den Kacheln (Original-Koordinaten, je Kachel
+// abgeschnitten) oder, mit ansicht, Pfeile über einer Naht in Ansichtskoordinaten (Dokument.PfeilAnsicht, ADR-0023
+// Nachtrag 25), die über Nähte hinweg ihre Enden verbinden.
+type exportSchicht struct {
+	ansicht bool
+	objekte []document.Objekt
+}
+
+// exportSchichten teilt die exportierten Objekte (exportiert) in Schichten, die Reihenfolge bleibt. Die erste ist immer
+// eine in den Kacheln (auch leer, mit dem Bild darunter); ohne Pfeil über einer Naht ist es nur sie, wie vor Nachtrag 25.
+func exportSchichten(d *document.Dokument) []exportSchicht {
+	r := []exportSchicht{{}}
+	for _, o := range d.ObjekteOhneZug() { // ein laufender Zug zählt nicht (F-409)
+		if !exportiert(d, o) {
+			continue
+		}
+		ansicht := false
+		if pf, ok := o.(document.Pfeil); ok && d.PfeilUeberNaht(pf) {
+			ansicht, o = true, d.PfeilAnsicht(pf)
+		}
+		if r[len(r)-1].ansicht != ansicht {
+			r = append(r, exportSchicht{ansicht: ansicht})
+		}
+		r[len(r)-1].objekte = append(r[len(r)-1].objekte, o)
+	}
+	return r
+}
+
+// kachelObjekteID ist die Kennung der Objektgruppe der Schicht i in den defs; die erste heißt wie bisher „objekte“.
+func kachelObjekteID(i int) string {
+	if i == 0 {
+		return "objekte"
+	}
+	return "objekte-" + strconv.Itoa(i)
+}
+
+// kacheln schreibt die sichtbaren Bereiche der Ansicht als verschachtelte svg-Elemente: mit bild Leinwand und
+// Bildteil, mit objekte darüber die Gruppe id. Jede Kachel schneidet ab, was über sie hinausreicht.
+func (s *schreiber) kacheln(d *document.Dokument, original *image.NRGBA, id string, bild, objekte bool) error {
+	if !bild && !objekte {
+		return nil
+	}
+	z := d.Zuschnitt()
+	st := d.Streifen()
 	ay := 0
 	for _, zy := range intervalle(z.Min.Y, z.Max.Y, st, true) {
 		ax := 0
@@ -286,7 +362,7 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 			kr := image.Rect(zx[0], zy[0], zx[1], zy[1])
 			bildteil := kr.Intersect(original.Rect)
 			var kachel bytes.Buffer
-			if !bildteil.Empty() {
+			if bild && !bildteil.Empty() {
 				if err := png.Encode(&kachel, original.SubImage(bildteil)); err != nil {
 					return err
 				}
@@ -303,7 +379,7 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 			s.WriteString(`><g`)
 			s.attr("transform", fmt.Sprintf("translate(%d %d)", -zx[0], -zy[0]))
 			s.WriteString(`>`)
-			if l := d.Leinwand(); l.A > 0 && kr != bildteil {
+			if l := d.Leinwand(); bild && l.A > 0 && kr != bildteil {
 				s.WriteString(`<rect`)
 				s.attr("x", strconv.Itoa(zx[0]))
 				s.attr("y", strconv.Itoa(zy[0]))
@@ -312,7 +388,7 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 				s.farbeSVG("fill", l)
 				s.WriteString(`/>`)
 			}
-			if !bildteil.Empty() {
+			if bild && !bildteil.Empty() {
 				s.WriteString(`<image`)
 				s.attr("x", strconv.Itoa(bildteil.Min.X))
 				s.attr("y", strconv.Itoa(bildteil.Min.Y))
@@ -321,19 +397,17 @@ func exportiereSVG(w io.Writer, d *document.Dokument) error {
 				s.attr("href", "data:image/png;base64,"+base64.StdEncoding.EncodeToString(kachel.Bytes()))
 				s.WriteString(`/>`)
 			}
-			s.WriteString(`<use href="#objekte"/></g></svg>`)
+			if objekte {
+				s.WriteString(`<use`)
+				s.attr("href", "#"+id)
+				s.WriteString(`/>`)
+			}
+			s.WriteString(`</g></svg>`)
 			ax += b
 		}
 		ay += zy[1] - zy[0]
 	}
-	if maske {
-		s.WriteString(`</g>`)
-		s.naehteUse(d)
-	}
-	s.WriteString(strings.Repeat(`</g>`, effektGruppen))
-	s.WriteString("</svg>\n")
-	_, err := io.WriteString(w, s.String())
-	return err
+	return nil
 }
 
 // exportiert meldet, ob der SVG-Export o schreibt: sichtbar in einer Kachel, Ebene nicht ausgeblendet, Deckkraft über 0

@@ -2273,7 +2273,14 @@ func (e *editor) zeichneObjekt(gtx layout.Context, o document.Objekt, an func(do
 		defer paint.PushOpacity(gtx.Ops, float32(p)/100).Pop()
 	}
 	if !vorschau { // Schatten unter dem Objekt, in der Deckkraft der Ebene (ADR-0021 Nachtrag 26 Punkt 4)
-		e.zeichneSchatten(gtx, o)
+		e.zeichneSchatten(gtx, o) // ein Pfeil im Original: render.Schattenbild rechnet ihn selbst in die Ansicht
+	}
+	if pf, ok := o.(document.Pfeil); ok && !vorschau {
+		// Ein Pfeil verbindet seine Enden in der Ansicht, über Nähte hinweg (ADR-0023 Nachtrag 25, F-1742): in die
+		// Ansicht umgerechnet und ohne Bereiche gezeichnet wie in der Vorschau.
+		o = e.s.D.PfeilAnsicht(pf)
+		an = func(p document.Punkt) f32.Point { return f32.Pt(float32(p.X), float32(p.Y)) }
+		vorschau = true
 	}
 	e.zeichneRand(gtx, o, an, vorschau) // unter dem Objekt, in derselben Ebene (ADR-0021 Nachtrag 31)
 	if dr := document.DrehungVon(o); !dr.Null() && e.zeichneGedreht(gtx, o, dr, an, vorschau) {
@@ -3065,7 +3072,7 @@ func (e *editor) zeichneAuswahl(gtx layout.Context) {
 	}
 	e.zeichneDrehgriff(gtx) // über der Mitte der Oberkante, unter den Griffen (ADR-0062 Punkt 5)
 	winkel := document.WinkelVon(o)
-	for _, gr := range canvas.Griffe(o) {
+	for _, gr := range canvas.GriffeIn(e.s.D, o) {
 		griffQuadrat(gtx, fe(gr.Ort), h, winkel)
 	}
 }

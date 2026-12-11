@@ -369,7 +369,7 @@ func (s *Sitzung) druecken(p document.Punkt, t Taste, leertaste bool) {
 		return
 	}
 	if sel, ok := s.D.Objekt(s.Auswahl); ok && !ohneGriffe(s.Werkzeug) && sel.Ebenenwerte().Bearbeitbar() {
-		if art, ok := GriffTreffer(sel, q, s.toleranz()); ok && s.seitengriffGilt(sel, art, q) && s.D.BeginneZug(sel.Kennung()) == nil {
+		if art, ok := griffTrefferIn(s.D, sel, q, s.toleranz()); ok && s.seitengriffGilt(sel, art, q) && s.D.BeginneZug(sel.Kennung()) == nil {
 			s.zug, s.griff, s.startObj = zugGriff, art, sel
 			return
 		}

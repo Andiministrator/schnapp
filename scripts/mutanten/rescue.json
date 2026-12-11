@@ -432,15 +432,15 @@
     "name": "Z1 F-409 Kopie trägt das Objekt im Zug",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/rescue",
-    "alt": "range d.ObjekteOhneZug() {",
-    "neu": "range d.Objekte() {"
+    "alt": "s.objekteListe(d, d.ObjekteOhneZug(), behalten)",
+    "neu": "s.objekteListe(d, d.Objekte(), behalten)"
   },
   {
     "name": "Z2 F-409 Kopie trägt das Objekt im Zug (Oberfläche)",
     "datei": "internal/fileformat/svg.go",
     "paket": "./internal/ui",
-    "alt": "range d.ObjekteOhneZug() {",
-    "neu": "range d.Objekte() {"
+    "alt": "s.objekteListe(d, d.ObjekteOhneZug(), behalten)",
+    "neu": "s.objekteListe(d, d.Objekte(), behalten)"
   },
   {
     "name": "Z3 F-409 neues Objekt im Zug nicht ausgelassen",
