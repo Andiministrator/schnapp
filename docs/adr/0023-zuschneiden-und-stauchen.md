@@ -710,9 +710,10 @@ Zusatz 11.12.2026 (F-1744): Ein Schatten (ADR-0021 Nachtrag 26) entstand je Band
 Band; an jeder Bandgrenze brach er ab, und ein Objekt in einem anderen Band warf keinen Schatten herein (bis 239 Stufen
 gegen ein Band). Jetzt kennt der Zeichner neben seinem Band die ganze Ansicht (`zeichner.voll`): Den Umriss eines
 Objekts mit Schatten rechnet er in der ganzen Ansicht, Objekt und Schatten entstehen in einem Fenster um das Band, das
-um die doppelte Reichweite der Unschärfe übersteht (die Kastenfilter sehen außerhalb 0, ihr Fehler wandert je Lauf um
-seinen Radius nach innen), eingemischt wird nur das Band. Gleich wie in einem Band bis auf 2 je Kanal
-(`TestObjektebeneSchattenUeberBaender`, Mutanten SH70 bis SH73). Ein Band zeichnet dafür Objekte mit Schatten auch
+um rad = ⌈1,5·Weich⌉+1 übersteht (die Kastenfilter sehen außerhalb 0, ihr Fehler wandert je Lauf um seinen Radius nach
+innen; die Summe der Radien bleibt für jedes Weich bis 200 unter rad, Verify aec6ad6c), gerastert wird das Objekt nur
+im Fenster, eingemischt nur das Band. Gleich wie in einem Band bis auf 2 je Kanal
+(`TestObjektebeneSchattenUeberBaender`, Mutanten SH70 bis SH74). Ein Band zeichnet dafür Objekte mit Schatten auch
 außerhalb seiner Zeilen; der Mehraufwand wächst mit der Zahl der Bänder und der Unschärfe, trifft aber nur Dokumente
 über der Bereichsgrenze.
 

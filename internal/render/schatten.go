@@ -187,9 +187,10 @@ func Schattenbild(d *document.Dokument, o document.Objekt) (*image.NRGBA, error)
 
 // schattenEbene zeichnet o mit Schatten und mischt beides mit der Deckkraft p ein (ebene); r ist der Umriss von o in der
 // ganzen Ansicht (z.ansichtGanz). Rastert der Zeichner nur ein Band (Objektebene), entstehen Objekt und Schatten in einem
-// Fenster um das Band, das um die doppelte Reichweite der Unschärfe übersteht: Die Kastenfilter sehen außerhalb des
-// Fensters 0, ihr Fehler wandert je Lauf um seinen Radius nach innen und erreicht das Band nicht. Das Objekt wird dafür
-// auch außerhalb des Bands gezeichnet, soweit es den Schatten im Fenster wirft (F-1744).
+// Fenster um das Band, das um rad = ⌈1,5·Weich⌉+1 übersteht: Die Kastenfilter sehen außerhalb des Fensters 0, ihr Fehler
+// wandert je Lauf um seinen Radius nach innen; die Summe der Radien (bzw. der Gaußradius ⌈3σ⌉) bleibt für jedes Weich
+// unter rad und erreicht das Band nicht. Das Objekt wird dafür auch außerhalb des Bands gezeichnet, soweit es den
+// Schatten im Fenster wirft, und nur dort gerastert (F-1744).
 func (z zeichner) schattenEbene(o document.Objekt, r image.Rectangle, p int) error {
 	s := o.Ebenenwerte().Schatten
 	ganz := z.ansichtGanz()
@@ -204,15 +205,16 @@ func (z zeichner) schattenEbene(o document.Objekt, r image.Rectangle, p int) err
 	if z.trocken() {
 		return z.objekt(o)
 	}
-	fenster, objRahmen := gesamt, r
+	fenster, objRahmen, objRand := gesamt, r, ganz
 	if ziel != gesamt {
 		rad := int(math.Ceil(1.5*s.Weich)) + 1
-		fenster = gesamt.Intersect(z.rand.Inset(-2 * rad))
+		fenster = gesamt.Intersect(z.rand.Inset(-rad))
 		v := schattenVersatz(s)
 		objRahmen = r.Intersect(fenster.Union(fenster.Sub(v)))
+		objRand = objRahmen // nur das Fenster rastern, nicht die ganze Hülle des Objekts (Verify aec6ad6c V-1)
 	}
 	zo := z
-	zo.rand, zo.voll = ganz, image.Rectangle{}
+	zo.rand, zo.voll = objRand, image.Rectangle{}
 	zo.bild = image.NewNRGBA(objRahmen)
 	if err := zo.objekt(o); err != nil {
 		return err

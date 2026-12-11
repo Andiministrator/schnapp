@@ -486,7 +486,7 @@
     "name": "SH71 Fenster ohne Überstand um das Band (F-1744)",
     "datei": "internal/render/schatten.go",
     "paket": "./internal/render",
-    "alt": "fenster = gesamt.Intersect(z.rand.Inset(-2 * rad))",
+    "alt": "fenster = gesamt.Intersect(z.rand.Inset(-rad))",
     "neu": "fenster = gesamt.Intersect(z.rand.Inset(-0 * rad))"
   },
   {
@@ -500,7 +500,14 @@
     "name": "SH73 Objekt nur im Band gezeichnet (F-1744)",
     "datei": "internal/render/schatten.go",
     "paket": "./internal/render",
-    "alt": "\tzo.rand, zo.voll = ganz, image.Rectangle{}\n",
-    "neu": "\tzo.voll = image.Rectangle{}\n"
+    "alt": "\tzo.rand, zo.voll = objRand, image.Rectangle{}\n",
+    "neu": "\tzo.rand, zo.voll = z.rand, image.Rectangle{}\n\t_ = objRand\n"
+  },
+  {
+    "name": "SH74 Fenster nur halb so weit wie die Unschärfe (F-1744)",
+    "datei": "internal/render/schatten.go",
+    "paket": "./internal/render",
+    "alt": "fenster = gesamt.Intersect(z.rand.Inset(-rad))",
+    "neu": "fenster = gesamt.Intersect(z.rand.Inset(-rad / 2))"
   }
 ]

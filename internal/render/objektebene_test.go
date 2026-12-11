@@ -102,6 +102,7 @@ func TestObjektebeneSchattenUeberBaender(t *testing.T) {
 	schatten := document.Schatten{An: true, Winkel: 300, Laenge: 30, Weich: 14, Farbe: color.NRGBA{A: 200}}
 	scharf := document.Schatten{An: true, Winkel: 270, Laenge: 45, Farbe: color.NRGBA{B: 90, A: 255}}
 	klein := document.Schatten{An: true, Winkel: 200, Laenge: 6, Weich: 3, Farbe: color.NRGBA{R: 90, A: 160}}
+	weit := document.Schatten{An: true, Winkel: 80, Laenge: 20, Weich: 60, Farbe: color.NRGBA{A: 230}}
 	st := []document.Streifen{{Von: 70, Bis: 80}, {Zeilen: true, Von: 140, Bis: 150}}
 	for _, streifen := range [][]document.Streifen{nil, st} {
 		d := opakDokument(t, 300, 260, document.KanteZacken, 0)
@@ -117,6 +118,11 @@ func TestObjektebeneSchattenUeberBaender(t *testing.T) {
 			document.Pt(280, 24)), Fuellung: color.NRGBA{G: 200, A: 255}})
 		hinzu(t, d, document.Nummer{Ebene: document.Ebene{Schatten: klein}, Mitte: document.Pt(240, 200), Radius: 18,
 			Wert: 3, Farbe: rot})
+		// Verify aec6ad6c V-3: multiplizierend gemischt, Text, und eine Unschärfe weit über die Bandhöhe (8 Bänder: 32 Zeilen)
+		hinzu(t, d, document.Kasten{Ebene: document.Ebene{Schatten: klein, Mischung: document.MischMultiplizieren},
+			Bereich: document.R(document.Pt(60, 150), document.Pt(200, 190)), Fuellung: color.NRGBA{R: 255, G: 230, A: 255}})
+		hinzu(t, d, document.Text{Ebene: document.Ebene{Schatten: weit}, Ort: document.Pt(40, 200), Inhalt: "Schatten",
+			Schriftgrad: 26, Farbe: color.NRGBA{A: 255}})
 		eins, err := objektebene(d, 1)
 		if err != nil {
 			t.Fatal(err)
