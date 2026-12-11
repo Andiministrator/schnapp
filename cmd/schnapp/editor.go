@@ -20,6 +20,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/render"
 	"github.com/Andiministrator/schnapp/internal/rescue"
 	"github.com/Andiministrator/schnapp/internal/saveprogress"
+	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/ui"
 )
 
@@ -37,7 +38,7 @@ var editorStarten = ui.EditorMit
 // [capture] seam (ADR-0023 Nachtrag 6): Ein einfaches PNG/JPEG (auch eine beschädigte oder neuere Arbeitsdatei, die als
 // Bild geöffnet wird) ist ein neues Dokument und bekommt diese Form; eine Arbeitsdatei behält ihre eigene.
 func oeffneImEditor(pfad string, ohneGrenze bool, kante document.Kante) error {
-	orte, err := library.OrteAus(os.Getenv)
+	orte, err := bibliotheksOrte()
 	if err != nil {
 		return err
 	}
@@ -191,7 +192,7 @@ func bearbeiteNeu(a abgelegt) error {
 	if err != nil {
 		return err
 	}
-	orte, err := library.OrteAus(os.Getenv)
+	orte, err := bibliotheksOrte()
 	if err != nil {
 		return err
 	}
@@ -557,6 +558,10 @@ func speicherFehler(err error) error {
 		text = i18n.T("Not enough disk space.")
 	case errors.Is(err, library.ErrKeinHeim):
 		text = i18n.T("No home directory (HOME is not set).")
+	case errors.Is(err, library.ErrAblage):
+		text = i18n.T("The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash.")
+	case errors.Is(err, library.ErrMuster):
+		text = i18n.T("The file name pattern in settings.ini ([library] name) is invalid.")
 	default:
 		text = i18n.T("The file could not be written.")
 	}
@@ -643,8 +648,19 @@ func nutzerFehlerBlatt(err error) string {
 		return i18n.T("The selection overlay did not close in time.")
 	case errors.Is(err, library.ErrKeinHeim):
 		return i18n.T("No home directory (HOME is not set).")
+	case errors.Is(err, library.ErrAblage):
+		return i18n.T("The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash.")
+	case errors.Is(err, library.ErrMuster):
+		return i18n.T("The file name pattern in settings.ini ([library] name) is invalid.")
 	case errors.Is(err, render.ErrZuAufwendig):
 		return i18n.T("This file has too many or too large annotations to open. To open it anyway, use --ignore-limit.")
 	}
 	return err.Error()
+}
+
+// bibliotheksOrte sind die Orte der Bibliothek nach der Umgebung und [library] folder und name (ADR-0016 Nachtrag 13).
+// Warnungen zur Datei meldet der Start schon; hier zählt nur der gültige Wert.
+func bibliotheksOrte() (library.Orte, error) {
+	e, _ := settings.Lade()
+	return library.OrteMit(os.Getenv, e.Ablage, e.Dateiname)
 }

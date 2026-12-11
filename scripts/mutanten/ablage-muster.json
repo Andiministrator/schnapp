@@ -1,0 +1,254 @@
+[
+  {
+    "name": "AM1 leeres Muster ohne Voreinstellung",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\tif s == \"\" {\n\t\ts = VorgabeMuster\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "AM2 .png am Ende bleibt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "strings.EqualFold(s[len(s)-4:], \".png\")",
+    "neu": "false"
+  },
+  {
+    "name": "AM3 Backslash erlaubt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "unicode.IsControl(r) || r == '\\\\'",
+    "neu": "unicode.IsControl(r)"
+  },
+  {
+    "name": "AM4 beliebig viele Stufen",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "len(stufen) > maxMusterStufen",
+    "neu": "false"
+  },
+  {
+    "name": "AM5 leere Stufe erlaubt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif st == \"\" {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "AM6 Punkt am Anfang erlaubt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "strings.HasPrefix(st, \".\")",
+    "neu": "false"
+  },
+  {
+    "name": "AM7 Stufe beliebig lang",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "len(st) > maxStufeBytes",
+    "neu": "false"
+  },
+  {
+    "name": "AM8 agents als erste Stufe",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "i == 0 && st == AgentenOrdner && len(stufen) > 1",
+    "neu": "false"
+  },
+  {
+    "name": "AM9 {n} im Ordner",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\tif i != len(stufen)-1 {\n",
+    "neu": "\t\t\t\tif false {\n"
+  },
+  {
+    "name": "AM10 einzelne } erlaubt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif st[a] == '}' {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "AM11 unbekannter Platzhalter",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif !enthaelt(platzhalter, n) {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "AM12 Zähler zusätzlich angehängt",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "if !m.zaehler && n > 1 {",
+    "neu": "if n > 1 {"
+  },
+  {
+    "name": "AM13 Monat statt Minute",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\"{minute}\", t.Format(\"04\")",
+    "neu": "\"{minute}\", t.Format(\"01\")"
+  },
+  {
+    "name": "AM14 Muster ignoriert",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "mu, err := LeseMuster(b.Orte.Muster)",
+    "neu": "mu, err := LeseMuster(\"\")"
+  },
+  {
+    "name": "AM15 Zeit nicht in der Zone",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "t := m.Erstellt.In(b.Zone)",
+    "neu": "t := m.Erstellt"
+  },
+  {
+    "name": "AM16 Unterordner ohne eigene Rechte",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\tordner = filepath.Join(ordner, st)\n\t\tif err := eigenerOrdner(ordner); err != nil {\n\t\t\treturn Eintrag{}, err\n\t\t}\n",
+    "neu": "\t\tordner = filepath.Join(ordner, st)\n\t\t_ = os.MkdirAll(ordner, 0o755)\n"
+  },
+  {
+    "name": "AO1 Ordner ohne eigenen Index",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\to.Index = filepath.Join(filepath.Dir(o.Index), \"bibliothek-\"+kennung+\".jsonl\")\n",
+    "neu": ""
+  },
+  {
+    "name": "AO2 Ordner ohne eigene Vorschau",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\to.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), \"vorschau-\"+kennung)\n",
+    "neu": ""
+  },
+  {
+    "name": "AO3 Heim erlaubt",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "ordner == heim || inOrdner(ordner, heim)",
+    "neu": "inOrdner(ordner, heim)"
+  },
+  {
+    "name": "AO4 über dem Heim erlaubt",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "ordner == heim || inOrdner(ordner, heim)",
+    "neu": "ordner == heim"
+  },
+  {
+    "name": "AO5 relativ erlaubt",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\tcase !filepath.IsAbs(ordner):\n\t\treturn falsch(\"kein absoluter Pfad\")\n",
+    "neu": ""
+  },
+  {
+    "name": "AO6 eigene Ordner erlaubt",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "ordner == eigen || inOrdner(eigen, ordner) || inOrdner(ordner, eigen)",
+    "neu": "ordner == eigen"
+  },
+  {
+    "name": "AO7 Muster nicht geprüft",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\tif _, err := LeseMuster(muster); err != nil {\n\t\treturn Orte{}, err\n\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "AO8 Muster nicht übernommen",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\to.Muster = muster\n",
+    "neu": ""
+  },
+  {
+    "name": "AO9 Tilde nicht aufgelöst",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\t\tordner = filepath.Join(heim, ordner[1:])\n",
+    "neu": ""
+  },
+  {
+    "name": "AS1 folder ohne Formprüfung",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tif AblageForm(wert) {\n",
+    "neu": "\t\t\tif true {\n"
+  },
+  {
+    "name": "AS2 name ohne Prüfung",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "\t\t\tif _, err := library.LeseMuster(wert); err == nil {\n",
+    "neu": "\t\t\tif true {\n"
+  },
+  {
+    "name": "AS3 Tilde ohne Schrägstrich",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "w == \"~\" || strings.HasPrefix(w, \"~/\")",
+    "neu": "strings.HasPrefix(w, \"~\")"
+  },
+  {
+    "name": "AS4 Steuerzeichen im Ordner",
+    "datei": "internal/settings/einstellungen.go",
+    "paket": "./internal/settings",
+    "alt": "strings.ContainsFunc(w, unicode.IsControl)",
+    "neu": "strings.ContainsFunc(w, unicode.IsControl) && false"
+  },
+  {
+    "name": "AU1 Tafel speichert ungültigen Ordner",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif f := t.bibliothekFehler(); f != \"\" {\n",
+    "neu": "\tif f := t.bibliothekFehler(); false {\n_ = f\n"
+  },
+  {
+    "name": "AU2 Tafel ohne Formprüfung",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif !settings.AblageForm(t.wert.Ablage) {\n",
+    "neu": "\tif false {\n"
+  },
+  {
+    "name": "AU3 Steuerzeichen getippt",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t\tif unicode.IsControl(r) {\n",
+    "neu": "\t\t\tif unicode.IsControl(r) && false {\n"
+  },
+  {
+    "name": "AU4 Vorschau ohne Ordner",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tdatei = ordner + \"/\" + datei\n",
+    "neu": ""
+  },
+  {
+    "name": "AU5 Musterfehler als Ordnerfehler",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tif errors.Is(err, library.ErrMuster) {\n",
+    "neu": "\t\tif false {\n"
+  },
+  {
+    "name": "AC1 Kommandozeile ohne Einstellung",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return library.OrteMit(os.Getenv, e.Ablage, e.Dateiname)",
+    "neu": "return library.OrteMit(os.Getenv, \"\", e.Dateiname)"
+  },
+  {
+    "name": "AC2 unerlaubter Ordner ohne Text",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase errors.Is(err, library.ErrAblage):\n\t\treturn i18n.T(",
+    "neu": "\tcase false:\n\t\treturn i18n.T("
+  }
+]

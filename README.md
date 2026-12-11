@@ -23,8 +23,8 @@ needs to go. Schnapp is also a simple image editor.
 - A delay with a visible countdown over the chosen area, the mouse pointer if you want it, a shutter sound.
 - A long page as one image (*Scrolling capture*): Schnapp scrolls the chosen area and joins the parts, or you scroll
   yourself while it keeps capturing.
-- Every screenshot lands in a library (`~/Pictures/schnapp/YYYY-MM/`) with previews, keywords, search and a bar of
-  recent captures in the editor.
+- Every screenshot lands in a library (`~/Pictures/schnapp/YYYY-MM/`, folder and file names adjustable) with previews,
+  keywords, search and a bar of recent captures in the editor.
 
 **Annotate**
 - Arrows (straight or bent, nine kinds of heads), lines, freehand strokes, a highlighter, boxes, ellipses, polygons.

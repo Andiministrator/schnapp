@@ -130,12 +130,6 @@ func schreibeAtomarGeprueft(ziel string, schreibe func(io.Writer) error, vorUmbe
 	return nil
 }
 
-// zeitname liefert Ordner und Dateiname (ohne Endung) zu einer Erstellzeit.
-func (b *Bibliothek) zeitname(t time.Time) (monat, name string) {
-	t = t.In(b.Zone)
-	return t.Format("2006-01"), t.Format("2006-01-02_15-04-05")
-}
-
 // Ablegen schreibt die Arbeitsdatei in die Ablage, hängt eine Zeile an den Index und schreibt das Vorschaubild.
 // sichtbar ist das fertige Bild (vom Aufrufer gerendert, siehe fileformat.SchreibeArbeitsdatei). Fehlt m.Erstellt,
 // gilt die aktuelle Zeit. Scheitert nur Index oder Vorschau, liefert Ablegen den Eintrag samt ErrIndex bzw.
@@ -170,24 +164,34 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 	m.Erstellt = m.Erstellt.UTC().Truncate(time.Second)
 	m.Schlagworte = bereinige(m.Schlagworte)
 
-	monat, name := b.zeitname(m.Erstellt)
-	ordner := filepath.Join(b.Orte.Ablage, unter, monat)
-	ordnerKette := []string{b.Orte.Ablage}
-	if unter != "" {
-		ordnerKette = append(ordnerKette, filepath.Join(b.Orte.Ablage, unter))
-		monat = unter + "/" + monat
+	// Ordner und Name nach [library] name (ADR-0016 Nachtrag 13), in der Ortszeit.
+	mu, err := LeseMuster(b.Orte.Muster)
+	if err != nil {
+		return Eintrag{}, err
 	}
-	for _, o := range append(ordnerKette, ordner) {
-		if err := eigenerOrdner(o); err != nil {
+	t := m.Erstellt.In(b.Zone)
+	unterRel, _ := mu.Name(t, 1)
+	stufen := []string{}
+	if unter != "" {
+		stufen = append(stufen, unter)
+	}
+	if unterRel != "" {
+		stufen = append(stufen, strings.Split(unterRel, "/")...)
+	}
+	ordner := b.Orte.Ablage
+	if err := eigenerOrdner(ordner); err != nil {
+		return Eintrag{}, err
+	}
+	for _, st := range stufen {
+		ordner = filepath.Join(ordner, st)
+		if err := eigenerOrdner(ordner); err != nil {
 			return Eintrag{}, err
 		}
 	}
 	// Neuer Name: exklusiv anlegen, nie überschreiben — auch nicht gegen einen zweiten Schnapp-Prozess (F-48).
 	dn, err := schreibeNeu(ordner, func(n int) string {
-		if n == 1 {
-			return name + ".png"
-		}
-		return fmt.Sprintf("%s-%d.png", name, n)
+		_, datei := mu.Name(t, n)
+		return datei
 	}, func(w io.Writer) error {
 		return fileformat.SchreibeArbeitsdatei(w, d, sichtbar, m)
 	})
@@ -198,7 +202,7 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 		}
 		folge = err // abgelegt, aber eine temporäre Kopie blieb liegen (F-274): gilt als Erfolg mit Warnung
 	}
-	rel := monat + "/" + dn
+	rel := strings.Join(append(stufen, dn), "/")
 	g := d.Groesse()
 	e := Eintrag{Pfad: rel, Erstellt: m.Erstellt, Breite: g.X, Hoehe: g.Y, Schlagworte: m.Schlagworte,
 		Quelle: m.Quelle, Bearbeitet: m.Bearbeitet}

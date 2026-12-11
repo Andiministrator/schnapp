@@ -20,7 +20,6 @@ import (
 
 	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/i18n"
-	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/notify"
 	"github.com/Andiministrator/schnapp/internal/settings"
 )
@@ -109,9 +108,9 @@ func echterKopieAnbieter() kopieAnbieter {
 	return kopieAnbieter{ablage: ablageAusUmgebung, loesche: capture.LoescheKopie, starteHelfer: starteKopieHelfer}
 }
 
-// ablageAusUmgebung ist die Ablage der Bibliothek nach der Umgebung des Prozesses.
+// ablageAusUmgebung ist die Ablage der Bibliothek nach der Umgebung des Prozesses und [library] folder.
 func ablageAusUmgebung() (string, error) {
-	o, err := library.OrteAus(os.Getenv)
+	o, err := bibliotheksOrte()
 	if err != nil {
 		return "", err
 	}

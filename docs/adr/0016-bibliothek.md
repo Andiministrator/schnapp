@@ -319,3 +319,36 @@ Speichern (Strg+S oder Schließen): Dann fehlte die Aufnahme während der Arbeit
 - **Wasserlinie.** Bleiben jüngere Dateien ungelesen (Grenze) oder nicht erneuert (Stand inzwischen anders), setzt `Abgleich` die Änderungszeit des geschriebenen Index knapp unter die älteste davon (bei nicht erneuerten an ihrer jetzigen Zeit, F-1155), damit der nächste Lauf sie wieder sieht. Sonst stellt er den Index auf die jüngste gelesene Datei, nie auf „jetzt“: Was während des Laufs geändert wird, bleibt jünger (Verify V-1). Waren alle gelesenen richtig und ist nichts zu schreiben, stempelt er ebenso, damit sie nicht bei jedem Lauf neu gelesen werden (K417-3). Gelesen wird nach Zeit, bei gleicher Zeit nach Pfad; an der Grenze geht es weiter, solange die Zeit gleich bleibt, sonst käme ein Lauf bei mehr als 500 gleich alten Dateien nie weiter (Verify V-3).
 - **Grenzen:** Ablage und Index-Cache können auf Dateisystemen mit verschiedenen Uhren liegen. Geht die Uhr der Ablage vor, werden jüngere Dateien einmal gelesen, der Stempel folgt ihrer Zeit, danach sind sie nicht mehr jünger; geht sie nach, erkennt nur der Merker des Prozesses eine veraltete Zeile, für andere Prozesse bleibt der Neuaufbau (Indexdatei löschen, Nachtrag 6). Ein Prozess, der nach `ErrIndex` endet, verliert seinen Merker; dann gilt nur die Änderungszeit. Eine Datei, die in genau dem Augenblick zwischen ihrem Lesen und dem Stempel mit gescheitertem Index geschrieben wird und dabei die Zeit der jüngsten gelesenen nicht übersteigt, wird übersehen (Nanosekunden-Auflösung macht das praktisch unmöglich).
 - Tests `internal/library/abgleich_veraltet_test.go`; Mutanten AV1 bis AV23 in `scripts/mutanten/bibliothek-haertung.json` (HB12, HB21, HB36, HB39 nachgezogen); Verify (Fable) V-1 bis V-3 eingearbeitet, V-4 mit F-1155; nach der Sitzungs-QA (29.11.) streicht der Abgleich einen Merker nur bei unverändertem Stand der Datei (Naht `nachLesenHaken`, AV23).
+
+## Nachtrag 13 (11.12.2026, Claude Opus 5.5, Karte #562): Ablageordner und Dateinamen einstellbar (A-50)
+
+Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Platzhaltern. Entschieden von Claude.
+
+1. **`[library] folder`:** der Ordner der Ablage. Leer (Voreinstellung) heißt `<Bilderordner>/schnapp` wie bisher.
+   Sonst ein absoluter Pfad oder einer, der mit `~/` beginnt. Abgelehnt werden das Heimverzeichnis selbst, jeder Ordner
+   darüber (auch `/`), Schnapps eigene Daten- und Cacheordner und der Papierkorb, auch jeder Ordner darin oder darüber. Die
+   Datei prüft nur die Form (Warnung wie bei jedem ungültigen Wert); die Lage prüft `library.OrteMit` beim Start einer
+   Aufnahme. Scheitert sie, nimmt Schnapp nicht auf und nennt den Grund, statt still in einen anderen Ordner zu legen.
+2. **Ein Index je Ordner:** Die Indexzeilen sind relativ zur Ablage. Für einen anderen Ordner als den voreingestellten
+   heißen Index und Vorschauordner `bibliothek-<Kennung>.jsonl` und `vorschau-<Kennung>`, die Kennung sind 12
+   Hexziffern aus SHA-256 des Ordners. Der voreingestellte Ordner behält die bisherigen Namen. Ein Wechsel verschiebt
+   nichts: Alte Aufnahmen bleiben, wo sie sind; die Bibliothek zeigt die des eingestellten Ordners und baut ihren Index
+   beim ersten Laden aus den Dateien auf. Wer zurückwechselt, findet die alte Bibliothek wieder.
+3. **`[library] name`:** Muster des Dateinamens, relativ zur Ablage, ohne Endung (`.png` hängt Schnapp an; ein
+   angegebenes `.png` am Ende fällt weg). Voreinstellung `{year}-{month}/{date}_{time}`, also das bisherige Schema.
+   Platzhalter: `{year}`, `{month}`, `{day}`, `{hour}`, `{minute}`, `{second}`, `{date}` (`2026-12-11`), `{time}`
+   (`14-35-12`), alle in der Ortszeit der Aufnahme, und `{n}`, ein Zähler ab 1. Ein `/` trennt Unterordner (höchstens
+   vier Stufen). Ungültig: unbekannte Platzhalter, einzelne Klammern, Steuerzeichen, `\`, `/` am Anfang oder Ende, leere
+   Stufen, Stufen, die mit `.` beginnen, `agents` als erste Stufe (Agenten-Ablage), `{n}` außerhalb der letzten Stufe,
+   mehr als 200 Bytes je Stufe. Monitor-, Fenster- und Programmnamen gibt es noch nicht als Platzhalter: Die Aufnahme
+   reicht sie nicht bis zur Ablage durch (Karte #566). Freitext aus Fenstertiteln bräuchte dann eine Bereinigung.
+4. **Zusammenstöße** wie bisher exklusiv (Nachtrag 4): Ohne `{n}` hängt Schnapp `-2`, `-3` … an, mit `{n}` zählt der
+   Platzhalter selbst hoch.
+5. **Agenten** legen wie bisher unter `agents/` ab, darunter nach demselben Muster.
+6. **Aufräumen und Papierkorb** greifen nur innerhalb des eingestellten Ordners und nur an Aufnahmen (PNG mit
+   `snAP`), wie bisher. Liegt die Ablage im Bilderordner selbst, zählen dort auch ältere Arbeitsdateien ohne
+   Schlagworte und Bearbeitung zu den Aufnahmen. Das sagt die Tafel. Liegt die Kopie des Desktop-Portals in der Ablage,
+   löscht Schnapp sie nicht (ADR-0079 Nachtrag 1).
+7. **Tafel:** Im Reiter Library zwei Textzeilen, Ordner und Name; unter dem Namen eine Vorschau des nächsten Namens.
+   Ein ungültiger Wert speichert nichts und nennt den Grund. Wirkung ab der nächsten Aufnahme; die offene Bibliothek
+   zeigt den neuen Ordner nach einem Neustart.

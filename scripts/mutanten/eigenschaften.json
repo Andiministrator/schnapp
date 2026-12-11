@@ -175,8 +175,8 @@
     "name": "E25 Copyright der Tafel schreibt in den Autor",
     "datei": "internal/ui/einstellungen_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tif tafelZeilen[z].schluessel == \"copyright\" {",
-    "neu": "\tif false {"
+    "alt": "\tcase \"general.copyright\":\n\t\treturn &t.wert.Copyright\n",
+    "neu": ""
   },
   {
     "name": "E26 Rettungskopie ohne Eigenschaften",

@@ -45,7 +45,7 @@ func beschrifte(a Aufruf, aus, fehler io.Writer, kante document.Kante) int {
 	if code != exitOK {
 		return code
 	}
-	orte, err := library.OrteAus(os.Getenv)
+	orte, err := bibliotheksOrte()
 	if err != nil {
 		fmt.Fprintf(fehler, i18n.T("Cannot annotate %s: %s")+"\n", a.Datei, nutzerFehler(err))
 		return exitFehler

@@ -227,8 +227,8 @@
     "name": "M33 Orte der Bibliothek aus der Umgebung (F-461)",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "return library.OrteAus(nurHeim)",
-    "neu": "return library.OrteAus(os.Getenv)"
+    "alt": "return library.OrteMit(nurHeim, e.Ablage, e.Dateiname)",
+    "neu": "return library.OrteMit(os.Getenv, e.Ablage, e.Dateiname)"
   },
   {
     "name": "M34 Ziel in Ablage oder Vorschau erlaubt (F-462)",

@@ -114,7 +114,7 @@ func echteAnschluesse() anschluesse {
 		monitore: ui.Monitore,
 		overlay:  ui.OverlayMit,
 		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
-			orte, err := library.OrteAus(os.Getenv)
+			orte, err := bibliotheksOrte()
 			if err != nil {
 				return "", library.Stand{}, err
 			}
@@ -140,7 +140,7 @@ func echteAnschluesse() anschluesse {
 		},
 		letzterPfad: selection.LetzterPfad(os.Getenv),
 		aufraeumen: func(e library.Einstellung, jetzt time.Time) (library.AufraeumErgebnis, error) {
-			orte, err := library.OrteAus(os.Getenv)
+			orte, err := bibliotheksOrte()
 			if err != nil {
 				return library.AufraeumErgebnis{}, err
 			}

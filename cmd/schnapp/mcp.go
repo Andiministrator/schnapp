@@ -204,7 +204,11 @@ func (an *mcpAnschluesse) mitHeim(heim string, umgebung func(string) string) {
 	}
 	ini, _ := settings.AgentenPfadIn(heim) // heim ist absolut, also kein Fehler; derselbe Ort wie der Reiter Agents (F-625)
 	an.lade = func() (settings.Einstellungen, []string) { return settings.LadeDatei(ini) }
-	an.orte = func() (library.Orte, error) { return library.OrteAus(nurHeim) }
+	// [library] folder und name aus derselben Datei (ADR-0016 Nachtrag 13); Warnungen meldet einstellungen().
+	an.orte = func() (library.Orte, error) {
+		e, _ := settings.LadeDatei(ini)
+		return library.OrteMit(nurHeim, e.Ablage, e.Dateiname)
+	}
 	an.letzterPfad = selection.LetzterPfad(nurHeim)
 	an.einstellungsOrt = "~/.config/schnapp/settings.ini" // ohne Heimpfad an den Agenten (Sitzungs-QA A-4)
 	an.startWarnung = ""
@@ -1122,6 +1126,10 @@ func agentGrund(err error) string {
 		return "the file has too many or too large annotations."
 	case errors.Is(err, library.ErrKeinHeim):
 		return "the home directory is unknown."
+	case errors.Is(err, library.ErrAblage):
+		return "the library folder in the user's settings is not allowed; the user has to change [library] folder."
+	case errors.Is(err, library.ErrMuster):
+		return "the file name pattern in the user's settings is invalid; the user has to change [library] name."
 	case errors.Is(err, errLetzterVeraltet):
 		return "the monitor of the last area has changed; the user has to select the area again."
 	// Quellen portal und wlroots (ADR-0079, ADR-0080; Kritik 10.12. Befund 3, Kritik Abschluss S19 D-4): beide melden

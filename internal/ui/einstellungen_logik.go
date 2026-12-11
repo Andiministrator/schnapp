@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"gioui.org/io/key"
@@ -93,6 +95,9 @@ var tafelZeilen = [...]tafelZeile{
 	{reiterAufnahme, "capture", "backend", artAuswahl},
 	// Kopie des Desktop-Portals (ADR-0079 Nachtrag 1 Punkt 2): am Ende, im Reiter Capture.
 	{reiterAufnahme, "capture", "portal-copy", artAuswahl},
+	// Ordner und Dateinamen der Ablage (ADR-0016 Nachtrag 13): am Ende, im Reiter Library.
+	{reiterBibliothek, "library", "folder", artText},
+	{reiterBibliothek, "library", "name", artText},
 }
 
 // Ziele der Tastatur hinter den Feldern eines Reiters (tafel.ziele).
@@ -557,6 +562,17 @@ func (t *tafel) tippe(s string) {
 	if z := t.ziel(); z >= 0 && tafelZeilen[z].art == artZahl {
 		t.zahlTippe(s)
 	}
+	if z := t.ziel(); z >= 0 && tafelZeilen[z].art == artText && tafelZeilen[z].abschnitt == "library" {
+		// Ordner und Muster (ADR-0016 Nachtrag 13): Steuerzeichen fallen weg, über der Grenze wird abgeschnitten
+		p := t.textWert(z)
+		*p = kuerzeRunen(*p+strings.Map(func(r rune) rune {
+			if unicode.IsControl(r) {
+				return -1
+			}
+			return r
+		}, s), maxBibliothekText)
+		return
+	}
 	if z := t.ziel(); z >= 0 && tafelZeilen[z].art == artText {
 		// eine Zeile wie in „Properties…“: Steuerzeichen fallen weg, über der Grenze wird abgeschnitten
 		p := t.textWert(z)
@@ -567,12 +583,68 @@ func (t *tafel) tippe(s string) {
 	}
 }
 
-// textWert ist der Wert der Textzeile z (Autor oder Copyright).
+// textWert ist der Wert der Textzeile z (Autor, Copyright, Ordner oder Muster der Ablage).
 func (t *tafel) textWert(z int) *string {
-	if tafelZeilen[z].schluessel == "copyright" {
+	switch tafelZeilen[z].abschnitt + "." + tafelZeilen[z].schluessel {
+	case "general.copyright":
 		return &t.wert.Copyright
+	case "library.folder":
+		return &t.wert.Ablage
+	case "library.name":
+		return &t.wert.Dateiname
 	}
 	return &t.wert.Autor
+}
+
+// maxBibliothekText begrenzt Ordner und Muster in der Tafel (Runen); die Datei prüft genauer.
+const maxBibliothekText = 1024
+
+// kuerzeRunen schneidet s nach n Runen ab.
+func kuerzeRunen(s string, n int) string {
+	if utf8.RuneCountInString(s) <= n {
+		return s
+	}
+	return string([]rune(s)[:n])
+}
+
+// bibliothekUmgebung ist die Umgebung, gegen die die Tafel den Ordner der Ablage prüft; Tests ersetzen sie.
+var bibliothekUmgebung = os.Getenv
+
+// jetztFuerVorschau ist die Zeit der Vorschau des Dateinamens; Tests ersetzen sie.
+var jetztFuerVorschau = time.Now
+
+// bibliothekFehler prüft Ordner und Muster der Ablage vor dem Speichern (ADR-0016 Nachtrag 13 Punkt 7); leer: gültig.
+func (t *tafel) bibliothekFehler() string {
+	if t.wert.Ablage == t.geladen.Ablage && t.wert.Dateiname == t.geladen.Dateiname {
+		return "" // unverändert: nichts zu prüfen, auch wenn die Datei Ungültiges trägt (das meldet der Leser)
+	}
+	if !settings.AblageForm(t.wert.Ablage) {
+		return i18n.T("Could not save the settings: the folder must be an absolute path or start with ~/.")
+	}
+	if _, err := library.OrteMit(bibliothekUmgebung, t.wert.Ablage, t.wert.Dateiname); err != nil {
+		if errors.Is(err, library.ErrMuster) {
+			return i18n.T("Could not save the settings: the file name pattern is invalid.")
+		}
+		return i18n.T("Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash).")
+	}
+	return ""
+}
+
+// erklaerung ist der graue Text unter der Zeile z; unter dem Muster mit Vorschau des nächsten Namens.
+func (t *tafel) erklaerung(z int) string {
+	if tafelZeilen[z].abschnitt+"."+tafelZeilen[z].schluessel != "library.name" {
+		return zeileErklaerung(z)
+	}
+	s := i18n.T("Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}.")
+	m, err := library.LeseMuster(t.wert.Dateiname)
+	if err != nil {
+		return s + " " + i18n.T("This pattern is invalid.")
+	}
+	ordner, datei := m.Name(jetztFuerVorschau(), 1)
+	if ordner != "" {
+		datei = ordner + "/" + datei
+	}
+	return s + " " + fmt.Sprintf(i18n.T("Next name: %s"), datei)
 }
 
 // errKeinOrt: Es gibt keinen Ort für die Einstellungsdatei (settings.Pfad scheiterte ohne Grund).
@@ -586,6 +658,10 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 	if t.zahlFehler {
 		t.fehler = fmt.Sprintf(i18n.T("Could not save the settings: “%s” must be a number from 1 to %d."),
 			zeileTitel(zahlZeile()), library.MaxTage)
+		return false, false
+	}
+	if f := t.bibliothekFehler(); f != "" {
+		t.fehler = f
 		return false, false
 	}
 	var agenten, uebrige []settings.Aenderung
@@ -675,7 +751,7 @@ func reiterWirkung(r tafelReiter) string {
 		return i18n.T("Applies from the next capture.")
 	case reiterBibliothek:
 		// Die Leiste der letzten Aufnahmen folgt sofort (ADR-0034 Nachtrag 2), das Aufräumen läuft beim Start.
-		return i18n.T("Recent captures apply immediately, clean-up at the next start.")
+		return i18n.T("Recent captures now, folder and name from the next capture, clean-up at start.")
 	case reiterAgenten:
 		return i18n.T("Applies immediately.")
 	}
@@ -733,6 +809,10 @@ func zeileTitel(z int) string {
 		return i18n.T("Clean up")
 	case "library.cleanup-days":
 		return i18n.T("After days")
+	case "library.folder":
+		return i18n.T("Folder")
+	case "library.name":
+		return i18n.T("File name")
 	case "agents.confirm":
 		return i18n.T("Before each capture")
 	case "agents.image":
@@ -800,6 +880,8 @@ func zeileErklaerung(z int) string {
 		return i18n.T("The bar with the latest captures; also View → Recent captures.")
 	case "library.cleanup-days":
 		return i18n.T("Older than this number of days, checked at start.")
+	case "library.folder":
+		return i18n.T("Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits.")
 	}
 	return ""
 }

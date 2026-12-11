@@ -1573,8 +1573,8 @@ msgstr "Die andere Aufnahme wurde nicht geöffnet: Diese wurde inzwischen geänd
 msgid "The other capture was not opened: the export is still open."
 msgstr "Die andere Aufnahme wurde nicht geöffnet: Der Export ist noch offen."
 
-msgid "Recent captures apply immediately, clean-up at the next start."
-msgstr "Letzte Aufnahmen gelten sofort, das Aufräumen beim nächsten Start."
+msgid "Recent captures now, folder and name from the next capture, clean-up at start."
+msgstr "Letzte Aufnahmen sofort, Ordner und Name ab der nächsten Aufnahme, Aufräumen beim Start."
 
 # Volle Ansicht der Bibliothek (ADR-0036 Punkte 3 und 4). „month“ sind die Namen der Monate in den Überschriften des
 # Rasters (Go kennt nur englische Namen).
@@ -3707,3 +3707,36 @@ msgstr "Nicht jeder Monitor meldet einen eindeutigen Namen und eine Lage, die Mo
 
 msgid "The compositor could not capture the screen."
 msgstr "Der Compositor konnte den Monitor nicht aufnehmen."
+
+msgid "The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash."
+msgstr "Der Ordner der Bibliothek in settings.ini ([library] folder) ist nicht erlaubt: nicht das Heimverzeichnis oder ein Ordner darüber, keiner von Schnapps eigenen Ordnern, nicht der Papierkorb."
+
+msgid "The file name pattern in settings.ini ([library] name) is invalid."
+msgstr "Das Muster der Dateinamen in settings.ini ([library] name) ist ungültig."
+
+msgid "Could not save the settings: the folder must be an absolute path or start with ~/."
+msgstr "Einstellungen nicht gespeichert: Der Ordner muss ein absoluter Pfad sein oder mit ~/ beginnen."
+
+msgid "Could not save the settings: the file name pattern is invalid."
+msgstr "Einstellungen nicht gespeichert: Das Muster der Dateinamen ist ungültig."
+
+msgid "Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash)."
+msgstr "Einstellungen nicht gespeichert: Dieser Ordner ist nicht erlaubt (Heimverzeichnis oder darüber, Schnapps eigene Ordner oder der Papierkorb)."
+
+msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
+msgstr "Platzhalter: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / legt einen Unterordner an. Leer: {year}-{month}/{date}_{time}."
+
+msgid "This pattern is invalid."
+msgstr "Dieses Muster ist ungültig."
+
+msgid "Next name: %s"
+msgstr "Nächster Name: %s"
+
+msgid "Folder"
+msgstr "Ordner"
+
+msgid "File name"
+msgstr "Dateiname"
+
+msgid "Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits."
+msgstr "Wohin neue Aufnahmen kommen. Leer: „schnapp“ im Bilderordner. Jeder Ordner hat seine eigene Bibliothek; ältere Aufnahmen bleiben, wo sie sind. Im Bilderordner selbst zählt das Aufräumen auch ältere Arbeitsdateien ohne Schlagworte und Bearbeitung."

@@ -561,7 +561,7 @@ func (e *editor) zeichneEinstellungen(gtx layout.Context) {
 		tafelKnopf(gtx, &t.feldKnopf[z], r)
 		t.rahmen.feld[z] = fensterR(r)
 		y += fh
-		if s := zeileErklaerung(z); s != "" {
+		if s := t.erklaerung(z); s != "" {
 			er := e.tafelText(gtx, s, unit.Sp(12), farbeNebentext, max(feldB, W-feldX-dp(24)), 0, false)
 			er.setze(gtx, image.Pt(feldX, y+dp(4)))
 			y += dp(4) + er.groesse.Y

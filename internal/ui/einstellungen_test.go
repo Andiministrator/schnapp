@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/key"
@@ -739,5 +740,59 @@ func TestTafelPortalKopie(t *testing.T) {
 	}
 	if zeileTitel(z) == "" || zeileErklaerung(z) == "" {
 		t.Error("Zeile ohne Namen oder Erklärung")
+	}
+}
+
+// ADR-0016 Nachtrag 13 Punkt 7: Ordner und Muster im Reiter Library als Textzeilen; unter dem Muster die Vorschau des
+// nächsten Namens; ein unerlaubter Ordner oder ein ungültiges Muster speichert nichts und nennt den Grund.
+func TestTafelBibliothekOrt(t *testing.T) {
+	testEditor(t)
+	tf := offeneTafel(t, "")
+	p, _ := settings.Pfad()
+	alt := jetztFuerVorschau
+	jetztFuerVorschau = func() time.Time { return time.Date(2026, 12, 11, 14, 35, 12, 0, time.Local) }
+	t.Cleanup(func() { jetztFuerVorschau = alt })
+	ordner, name := tafelZeileVon(t, "library", "folder"), tafelZeileVon(t, "library", "name")
+	if tafelZeilen[ordner].reiter != reiterBibliothek || tafelZeilen[name].art != artText || zeileTitel(ordner) == "" ||
+		zeileTitel(name) == "" || zeileErklaerung(ordner) == "" {
+		t.Fatal("Zeilen fehlen")
+	}
+	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: 2026-12/2026-12-11_14-35-12.png") {
+		t.Errorf("Vorschau der Voreinstellung: %q", s)
+	}
+	tf.waehleReiter(reiterBibliothek)
+	tippe := func(z int, s string) {
+		tf.setzeFokus(slices.Index(tf.ziele(), z))
+		tf.tippe(s)
+	}
+	tippe(name, "Shot {date}/{n}\x07")
+	if tf.wert.Dateiname != "Shot {date}/{n}" {
+		t.Errorf("Muster %q: Steuerzeichen nicht entfernt", tf.wert.Dateiname)
+	}
+	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: Shot 2026-12-11/1.png") {
+		t.Errorf("Vorschau: %q", s)
+	}
+	tf.taste(key.NameDeleteBackward, 0)
+	if s := tf.erklaerung(name); !strings.Contains(s, "invalid") {
+		t.Errorf("ungültiges Muster ohne Hinweis: %q", s)
+	}
+	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); ok || geschrieben || !strings.Contains(tf.fehler, "pattern") {
+		t.Errorf("ungültiges Muster: %v %v %q", geschrieben, ok, tf.fehler)
+	}
+	tf.tippe("}")
+	for _, f := range []struct{ wert, fehler string }{{"relativ", "absolute"}, {"/", "not allowed"}, {"~", "not allowed"}} {
+		tf.wert.Ablage = f.wert
+		if geschrieben, ok := tf.speichere(settings.SchreibeDatei); ok || geschrieben || !strings.Contains(tf.fehler, f.fehler) {
+			t.Errorf("%q: %v %v %q", f.wert, geschrieben, ok, tf.fehler)
+		}
+	}
+	tf.wert.Ablage = ""
+	tippe(ordner, "~/Aufnahmen")
+	tf.fehler = ""
+	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); !ok || !geschrieben || tf.fehler != "" {
+		t.Fatalf("speichern: %v %v %q", geschrieben, ok, tf.fehler)
+	}
+	if b, _ := os.ReadFile(p); !strings.HasSuffix(string(b), "\n[library]\nfolder = ~/Aufnahmen\nname = Shot {date}/{n}\n") {
+		t.Errorf("Datei: %q", b)
 	}
 }

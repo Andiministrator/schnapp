@@ -532,7 +532,7 @@ func TestRollweise(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Rollen, warn)
 		}
 	}
-	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-5]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright, backend, portal-copy
+	if w := Werte(Einstellungen{})[len(Werte(Einstellungen{}))-7]; w.Schluessel != "scroll-input" || w.Wert != "portal" { // dahinter author, copyright, backend, portal-copy, folder, name
 		t.Errorf("leerer Wert schreibt %+v, erwartet portal", w)
 	}
 }
@@ -553,8 +553,8 @@ func TestAufnahmeschicht(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.Schicht, warn)
 		}
 	}
-	if w := Werte(Einstellungen{}); w[len(w)-2] != (Aenderung{"capture", "backend", "auto"}) {
-		t.Errorf("leerer Wert schreibt %+v, erwartet capture.backend = auto vor portal-copy", w[len(w)-2])
+	if w := Werte(Einstellungen{}); w[len(w)-4] != (Aenderung{"capture", "backend", "auto"}) {
+		t.Errorf("leerer Wert schreibt %+v, erwartet capture.backend = auto vor portal-copy", w[len(w)-4])
 	}
 }
 
@@ -575,7 +575,34 @@ func TestPortalKopie(t *testing.T) {
 			t.Errorf("%q: %q, Warnungen %q", f.wert, e.PortalKopie, warn)
 		}
 	}
-	if w := Werte(Einstellungen{}); w[len(w)-1] != (Aenderung{"capture", "portal-copy", "ask"}) {
-		t.Errorf("leerer Wert schreibt %+v, erwartet capture.portal-copy = ask am Ende", w[len(w)-1])
+	if w := Werte(Einstellungen{}); w[len(w)-3] != (Aenderung{"capture", "portal-copy", "ask"}) {
+		t.Errorf("leerer Wert schreibt %+v, erwartet capture.portal-copy = ask vor folder und name", w[len(w)-3])
+	}
+}
+
+// ADR-0016 Nachtrag 13: [library] folder prüft nur die Form, [library] name das Muster; Werte schreibt beide am Ende.
+func TestAblageUndDateiname(t *testing.T) {
+	for _, f := range []struct {
+		folder, name   string
+		ablage, muster string
+		warnungen      int
+	}{
+		{"~/Screenshots", "{date}_{time}", "~/Screenshots", "{date}_{time}", 0},
+		{"/daten/aufnahmen", "{year}/shot-{n}", "/daten/aufnahmen", "{year}/shot-{n}", 0},
+		{"~", "x", "~", "x", 0},
+		{"relativ", "{kaputt}", "", "", 2},
+		{"~nutzer/x", "/x", "", "", 2},
+		{"/a\x01b", "a/", "", "", 2},
+	} {
+		e, warn := Parse("", "[library]\nfolder = "+f.folder+"\nname = "+f.name+"\n")
+		if e.Ablage != f.ablage || e.Dateiname != f.muster || len(warn) != f.warnungen {
+			t.Errorf("%q %q: %q %q, Warnungen %q", f.folder, f.name, e.Ablage, e.Dateiname, warn)
+		}
+	}
+	if !AblageForm("") || AblageForm("/"+strings.Repeat("x", 4096)) || AblageForm("/a\nb") || AblageForm("/\xff") {
+		t.Error("AblageForm")
+	}
+	if w := Werte(Einstellungen{}); w[len(w)-2] != (Aenderung{"library", "folder", ""}) || w[len(w)-1] != (Aenderung{"library", "name", ""}) {
+		t.Errorf("Ende der Werte: %+v", w[len(w)-2:])
 	}
 }

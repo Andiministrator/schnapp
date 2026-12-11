@@ -93,6 +93,8 @@ func Werte(e Einstellungen) []Aenderung {
 		kopie = KopieFragen
 	}
 	r = append(r, Aenderung{"capture", "portal-copy", string(kopie)})
+	// [library] folder und name am Ende (ADR-0016 Nachtrag 13): Die Stellen der übrigen Zeilen bleiben.
+	r = append(r, Aenderung{"library", "folder", e.Ablage}, Aenderung{"library", "name", e.Dateiname})
 	return r
 }
 

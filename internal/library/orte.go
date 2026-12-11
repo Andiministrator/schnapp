@@ -7,7 +7,10 @@ package library
 
 import (
 	"bufio"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -27,10 +30,75 @@ type Orte struct {
 	Index      string // <Datenordner>/schnapp/bibliothek.jsonl
 	Vorschau   string // <Cacheordner>/schnapp/vorschau
 	Papierkorb string // <Datenordner>/Trash (freedesktop-Papierkorb des Nutzers)
+	// Muster der Dateinamen ([library] name, ADR-0016 Nachtrag 13); leer: VorgabeMuster.
+	Muster string
 }
 
 // ErrKeinHeim meldet, dass die Umgebung kein absolutes Heimverzeichnis liefert.
 var ErrKeinHeim = errors.New("library: kein absolutes Heimverzeichnis (HOME)")
+
+// ErrAblage: Der eingestellte Ordner der Ablage ([library] folder) ist nicht erlaubt; der Text sagt warum.
+var ErrAblage = errors.New("library: Ordner der Ablage nicht erlaubt")
+
+// OrteMit ist OrteAus mit den Einstellungen [library] folder (ordner, leer: Voreinstellung) und name (muster) nach
+// ADR-0016 Nachtrag 13. Ein anderer Ordner als der voreingestellte hat einen eigenen Index und Vorschauordner. Ein
+// unzulässiger Ordner oder ein ungültiges Muster ist ein Fehler: Dann wird nicht aufgenommen.
+func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehler error) {
+	defer errprefix.Defer("library", &fehler)
+	o, err := OrteAus(umgebung)
+	if err != nil {
+		return Orte{}, err
+	}
+	if _, err := LeseMuster(muster); err != nil {
+		return Orte{}, err
+	}
+	o.Muster = muster
+	if ordner == "" {
+		return o, nil
+	}
+	ab, err := pruefeAblage(umgebung("HOME"), ordner, o)
+	if err != nil {
+		return Orte{}, err
+	}
+	if ab == o.Ablage {
+		return o, nil
+	}
+	h := sha256.Sum256([]byte(ab))
+	kennung := hex.EncodeToString(h[:6])
+	o.Ablage = ab
+	o.Index = filepath.Join(filepath.Dir(o.Index), "bibliothek-"+kennung+".jsonl")
+	o.Vorschau = filepath.Join(filepath.Dir(o.Vorschau), "vorschau-"+kennung)
+	return o, nil
+}
+
+// pruefeAblage macht aus ordner (absolut oder „~/…“) einen sauberen absoluten Pfad und lehnt ab, was Nachtrag 13
+// Punkt 1 verbietet: Heimverzeichnis und alles darüber, Schnapps eigene Ordner und den Papierkorb.
+func pruefeAblage(heim, ordner string, o Orte) (string, error) {
+	falsch := func(grund string) (string, error) { return "", fmt.Errorf("%w: %s", ErrAblage, grund) }
+	heim = filepath.Clean(heim)
+	switch {
+	case ordner == "~" || strings.HasPrefix(ordner, "~/"):
+		ordner = filepath.Join(heim, ordner[1:])
+	case !filepath.IsAbs(ordner):
+		return falsch("kein absoluter Pfad")
+	}
+	ordner = filepath.Clean(ordner)
+	if ordner == heim || inOrdner(ordner, heim) {
+		return falsch("Heimverzeichnis oder darüber")
+	}
+	for _, eigen := range []string{filepath.Dir(o.Index), filepath.Dir(o.Vorschau), o.Papierkorb} {
+		if ordner == eigen || inOrdner(eigen, ordner) || inOrdner(ordner, eigen) {
+			return falsch("in einem Ordner von Schnapp oder im Papierkorb")
+		}
+	}
+	return ordner, nil
+}
+
+// inOrdner meldet, ob pfad echt unter ordner liegt (beide sauber und absolut).
+func inOrdner(ordner, pfad string) bool {
+	r, err := filepath.Rel(ordner, pfad)
+	return err == nil && r != "." && r != ".." && !strings.HasPrefix(r, "../")
+}
 
 // OrteAus bestimmt die Orte aus einer Umgebung (Umgebungsvariable → Wert, leer wenn nicht gesetzt). Das Programm
 // übergibt os.Getenv, Tests ihre eigene Umgebung.

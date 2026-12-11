@@ -128,6 +128,7 @@ func TestWerteDeckenParse(t *testing.T) {
 	anders.Rollen = RollenManuell
 	anders.Schicht = "portal"
 	anders.PortalKopie = KopieLoeschen
+	anders.Ablage, anders.Dateiname = "~/Screenshots", "{date}/{time}-{n}"
 	anders.Bibliothek.An, anders.Bibliothek.Tage = false, 7
 	anders.Leiste = false
 	anders.Werkzeugleiste.Namen = true

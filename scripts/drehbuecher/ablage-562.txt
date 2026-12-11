@@ -1,0 +1,38 @@
+# Sichtprobe ADR-0016 Nachtrag 13 (Karte #562): Ordner und Muster der Dateinamen im Reiter Library, mit Vorschau.
+# Aufruf: scripts/probe.sh --drehbuch scripts/drehbuecher/ablage-562.txt --bild scripts/drehbuecher/testbild-1200x800.png
+# Danach tmp/probe/home/.config/schnapp/settings.ini ansehen (erwartet: [library] folder = ~/Aufnahmen und
+# name = Shot {date}/{n}).
+# Erwartet:
+#  01 Reiter „Library“: unter „After days“ die Zeilen „Folder“ (beim ersten Lauf leer, Erklärung mit „schnapp“ im Bilderordner) und
+#     „File name“ (leer), darunter die Platzhalter und „Next name: JJJJ-MM/JJJJ-MM-TT_hh-mm-ss.png“.
+#  02 Ordner getippt: „~/Aufnahmen“ im Feld mit Fokusrahmen.
+#  03 Muster getippt: „Shot {date}/{n}“, Vorschau „Next name: Shot JJJJ-MM-TT/1.png“.
+#  04 Rücktaste: „Shot {date}/{n“, Vorschau „This pattern is invalid.“
+#  05 Enter: Fuß rot „Could not save the settings: the file name pattern is invalid.“, Tafel bleibt offen.
+#  06 „}“ und Enter: Tafel zu, Fußzeile des Editors „Settings saved“.
+warte 1500
+taste Strg+,
+warte 500
+klick 490 336
+warte 300
+foto 01-bibliothek
+taste Tab
+taste Tab
+taste Tab
+schreibe ~/Aufnahmen
+warte 300
+foto 02-ordner
+taste Tab
+schreibe Shot {date}/{n}
+warte 300
+foto 03-muster
+taste Rücktaste
+warte 300
+foto 04-ungueltig
+taste Enter
+warte 300
+foto 05-fehler
+schreibe }
+taste Enter
+warte 500
+foto 06-gespeichert

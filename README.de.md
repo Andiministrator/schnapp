@@ -25,8 +25,8 @@ Bildbearbeitungsprogramm.
 - Verzögerung mit sichtbarem Countdown über dem gewählten Bereich, auf Wunsch mit Mauszeiger, Auslösegeräusch.
 - Eine lange Seite als ein Bild (*Lange Seite aufnehmen*): Schnapp rollt den gewählten Bereich und setzt die Teile
   zusammen, oder du rollst selbst, während es weiter aufnimmt.
-- Jedes Bildschirmfoto landet in einer Bibliothek (`~/Bilder/schnapp/JJJJ-MM/`) mit Vorschauen, Schlagworten, Suche
-  und einer Leiste der letzten Aufnahmen im Editor.
+- Jedes Bildschirmfoto landet in einer Bibliothek (`~/Bilder/schnapp/JJJJ-MM/`, Ordner und Dateinamen einstellbar) mit
+  Vorschauen, Schlagworten, Suche und einer Leiste der letzten Aufnahmen im Editor.
 
 **Beschriften**
 - Pfeile (gerade oder gebogen, neun Arten von Spitzen), Linien, Freihand-Striche, Textmarker, Kästen, Ellipsen,

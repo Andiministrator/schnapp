@@ -392,6 +392,14 @@ msgid "No home directory (HOME is not set)."
 msgstr ""
 
 #: cmd/schnapp/editor.go
+msgid "The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash."
+msgstr ""
+
+#: cmd/schnapp/editor.go
+msgid "The file name pattern in settings.ini ([library] name) is invalid."
+msgstr ""
+
+#: cmd/schnapp/editor.go
 msgid "The file does not exist."
 msgstr ""
 
@@ -2548,6 +2556,30 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Could not save the settings: the folder must be an absolute path or start with ~/."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Could not save the settings: the file name pattern is invalid."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash)."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "This pattern is invalid."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Next name: %s"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "Could not save the settings: “%s” must be a number from 1 to %d."
 msgstr ""
 
@@ -2588,7 +2620,7 @@ msgid "Applies from the next capture."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Recent captures apply immediately, clean-up at the next start."
+msgid "Recent captures now, folder and name from the next capture, clean-up at start."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2657,6 +2689,14 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "After days"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Folder"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "File name"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2765,6 +2805,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "Older than this number of days, checked at start."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

@@ -24,6 +24,8 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/Andiministrator/schnapp/internal/capture"
 	"github.com/Andiministrator/schnapp/internal/document"
@@ -142,6 +144,9 @@ type Einstellungen struct {
 	// PortalKopie ist [capture] portal-copy: ask (Voreinstellung), keep oder delete (ADR-0079 Nachtrag 1 Punkt 2).
 	PortalKopie Kopiewahl
 	Bibliothek  library.Einstellung // [library] cleanup, cleanup-days
+	// Ablage ist [library] folder, Dateiname [library] name (ADR-0016 Nachtrag 13); leer: Voreinstellung. Die Datei
+	// prüft nur die Form; ob der Ordner erlaubt ist, prüft library.OrteMit.
+	Ablage, Dateiname string
 	// Leiste ist [library] bar: die Leiste der letzten Aufnahmen unter dem Bild (ADR-0036 Punkt 2, ADR-0018 Nachtrag 6),
 	// yes (Voreinstellung) oder no; true/false gelten auch.
 	Leiste  bool
@@ -443,6 +448,16 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 			case "false":
 				e.Bibliothek.An, gueltig = false, true
 			}
+		case "library.folder":
+			bekannterSchluessel = true
+			if AblageForm(wert) {
+				e.Ablage, gueltig = wert, true
+			}
+		case "library.name":
+			bekannterSchluessel = true
+			if _, err := library.LeseMuster(wert); err == nil {
+				e.Dateiname, gueltig = wert, true
+			}
 		case "library.bar":
 			bekannterSchluessel = true
 			if w, ok := janein(wert); ok {
@@ -498,4 +513,19 @@ func Parse(name, inhalt string) (Einstellungen, []string) {
 		warn = append(warn, fmt.Sprintf(i18n.N("… and %d more warning", "… and %d more warnings", zuviele), zuviele))
 	}
 	return e, warn
+}
+
+// maxAblage begrenzt [library] folder (PATH_MAX).
+const maxAblage = 4096
+
+// AblageForm prüft die Form von [library] folder: leer, absolut oder mit „~/“ am Anfang, ohne Steuerzeichen, nicht
+// länger als PATH_MAX (ADR-0016 Nachtrag 13 Punkt 1). Die Lage prüft library.OrteMit.
+func AblageForm(w string) bool {
+	if w == "" {
+		return true
+	}
+	if len(w) > maxAblage || !utf8.ValidString(w) || strings.ContainsFunc(w, unicode.IsControl) {
+		return false
+	}
+	return strings.HasPrefix(w, "/") || w == "~" || strings.HasPrefix(w, "~/")
 }

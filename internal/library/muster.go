@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package library
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+	"unicode"
+)
+
+// VorgabeMuster ist das Muster der Dateinamen ohne Einstellung: `2026-12/2026-12-11_14-35-12` (ADR-0016 Nachtrag 13).
+const VorgabeMuster = "{year}-{month}/{date}_{time}"
+
+const (
+	maxMusterStufen = 4   // Unterordner und Datei zusammen
+	maxStufeBytes   = 200 // je Stufe; Platz für „-NNNN.png“ unter NAME_MAX
+)
+
+// Muster ist ein geprüftes Muster der Dateinamen ([library] name).
+type Muster struct {
+	stufen  []string
+	zaehler bool // {n} in der letzten Stufe
+}
+
+// ErrMuster: Das Muster der Dateinamen ist ungültig; der Text sagt warum.
+var ErrMuster = errors.New("library: ungültiges Muster der Dateinamen")
+
+// platzhalter sind die erlaubten Namen in geschweiften Klammern.
+var platzhalter = []string{"year", "month", "day", "hour", "minute", "second", "date", "time", "n"}
+
+// LeseMuster prüft s ([library] name); leer gilt VorgabeMuster. Ein `.png` am Ende fällt weg.
+func LeseMuster(s string) (Muster, error) {
+	if s == "" {
+		s = VorgabeMuster
+	}
+	if len(s) > 4 && strings.EqualFold(s[len(s)-4:], ".png") {
+		s = s[:len(s)-4]
+	}
+	falsch := func(grund string) (Muster, error) { return Muster{}, fmt.Errorf("%w: %s", ErrMuster, grund) }
+	for _, r := range s {
+		if unicode.IsControl(r) || r == '\\' {
+			return falsch("Steuerzeichen oder Backslash")
+		}
+	}
+	stufen := strings.Split(s, "/")
+	if len(stufen) > maxMusterStufen {
+		return falsch("zu viele Unterordner")
+	}
+	var m Muster
+	for i, st := range stufen {
+		if st == "" {
+			return falsch("leere Stufe (/ am Anfang, am Ende oder doppelt)")
+		}
+		if strings.HasPrefix(st, ".") {
+			return falsch("Stufe beginnt mit einem Punkt")
+		}
+		if len(st) > maxStufeBytes {
+			return falsch("Stufe zu lang")
+		}
+		if i == 0 && st == AgentenOrdner && len(stufen) > 1 {
+			return falsch("erste Stufe ist der Ordner der Agenten")
+		}
+		namen, err := platzhalterIn(st)
+		if err != nil {
+			return falsch(err.Error())
+		}
+		for _, n := range namen {
+			if n == "n" {
+				if i != len(stufen)-1 {
+					return falsch("{n} nur im Dateinamen")
+				}
+				m.zaehler = true
+			}
+		}
+	}
+	m.stufen = stufen
+	return m, nil
+}
+
+// platzhalterIn liefert die Platzhalter einer Stufe; Fehler bei unbekannten oder einzelnen Klammern.
+func platzhalterIn(st string) ([]string, error) {
+	var namen []string
+	for {
+		a := strings.IndexAny(st, "{}")
+		if a < 0 {
+			return namen, nil
+		}
+		if st[a] == '}' {
+			return nil, errors.New("einzelne }")
+		}
+		e := strings.IndexByte(st[a:], '}')
+		if e < 0 {
+			return nil, errors.New("einzelne {")
+		}
+		n := st[a+1 : a+e]
+		if !enthaelt(platzhalter, n) {
+			return nil, fmt.Errorf("unbekannter Platzhalter {%s}", n)
+		}
+		namen = append(namen, n)
+		st = st[a+e+1:]
+	}
+}
+
+func enthaelt(l []string, s string) bool {
+	for _, x := range l {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// Name setzt Zeit t (in ihrer Zone) und Zähler n ein und liefert den Ordner relativ zur Ablage (mit `/`, leer: die
+// Ablage selbst) und den Dateinamen samt `.png`. Ohne {n} im Muster hängt n > 1 `-n` an (ADR-0016 Nachtrag 13 Punkt 4).
+func (m Muster) Name(t time.Time, n int) (ordner, datei string) {
+	r := strings.NewReplacer(
+		"{year}", t.Format("2006"), "{month}", t.Format("01"), "{day}", t.Format("02"),
+		"{hour}", t.Format("15"), "{minute}", t.Format("04"), "{second}", t.Format("05"),
+		"{date}", t.Format("2006-01-02"), "{time}", t.Format("15-04-05"), "{n}", strconv.Itoa(n))
+	stufen := make([]string, len(m.stufen))
+	for i, st := range m.stufen {
+		stufen[i] = r.Replace(st)
+	}
+	datei = stufen[len(stufen)-1]
+	if !m.zaehler && n > 1 {
+		datei += "-" + strconv.Itoa(n)
+	}
+	return strings.Join(stufen[:len(stufen)-1], "/"), datei + ".png"
+}
