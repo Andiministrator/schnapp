@@ -403,8 +403,8 @@
     "name": "FH57 Bisektion verschiebt die Gestalt nicht (F-1038)",
     "datei": "internal/canvas/sichtbar.go",
     "paket": "./internal/canvas",
-    "alt": "\t\treturn document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)}",
-    "neu": "\t\treturn document.Rechteck{Min: g.Min, Max: g.Max}"
+    "alt": "\t\treturn s.gestaltSichtbar(document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)})",
+    "neu": "\t\treturn s.gestaltSichtbar(document.Rechteck{Min: g.Min, Max: g.Max})"
   },
   {
     "name": "FH58 Merker zerlegt jedes Bild neu (F-1038)",

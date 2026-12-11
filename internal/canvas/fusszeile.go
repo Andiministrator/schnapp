@@ -97,7 +97,7 @@ func (s *Sitzung) auswahlRahmen() (document.Rechteck, bool) {
 		if !ok {
 			continue
 		}
-		g := gestaltIn(s.D, o)
+		g := gestalt(o)
 		if !da {
 			r, da = g, true
 			continue

@@ -960,6 +960,13 @@ im Original kann nach dem Stauchen nicht gerade aussehen.
    sitzt auf der gezeichneten Kurve, `canvas.GriffeIn`; Ziehen am Bogengriff rechnet in der Ansicht; Auswahlrahmen, Gestalt
    und Hilfslinien am Griff folgen dem Pfeil in der Ansicht). Beschreibung für fremde Leser: `docs/format.md` §7.3 und §8.1.
 4. Rand und Schatten eines Pfeils folgen derselben Gestalt.
+5. **Nach Verify und Kritik (11.12.2026, F-1743, Kritik K-1 bis K-3):** Der SVG-Export legt die Pfeile der
+   Ansichtsschicht in ein svg der Ansichtsgröße, das sie wie eine Kachel beschneidet (auch ohne Naht-Maske, mit Rahmen
+   oder Bildschatten); `PfeilUeberNaht` zählt nur Streifen im Zuschnitt. Der Drehgriff eines einzeln gewählten Pfeils
+   steht über der Mitte seines Rahmens in der Ansicht. Sichtbarkeitsgrenze beim Verschieben, Fußzeile, Doppeln und
+   Verborgen-Zähler rechnen weiter mit der Gestalt im Original, deren Ecken `ZuAnsicht` abbildet: Ein Rechteck der Ansicht
+   über `ZuOriginal` zurückzurechnen wüchse an einer Naht um die Streifenbreite (K-1). Grenze: Der gemeinsame Rahmen
+   mehrerer gewählter Objekte und sein Drehgriff rechnen im Original.
 
 Freihand und Vieleck bleiben abgeschnitten (ein Vieleck wird beim Anlegen schon mit Punkten an beiden Seiten jeder Naht
 ins Original übertragen, `VieleckZuOriginal`).

@@ -649,5 +649,26 @@
     "paket": "./internal/ui",
     "alt": "for _, gr := range canvas.GriffeIn(e.s.D, o) {",
     "neu": "for _, gr := range canvas.Griffe(o) {"
+  },
+  {
+    "name": "PN-K3 Drehgriff eines Pfeils über der Mitte im Original (Kritik 11.12. abends K-3)",
+    "datei": "internal/canvas/drehung.go",
+    "paket": "./internal/canvas",
+    "alt": "if pf, ok := s.einzelnerPfeil(); ok && dr.Null() {",
+    "neu": "if pf, ok := s.einzelnerPfeil(); ok && dr.Null() && false {"
+  },
+  {
+    "name": "PN-K2a Hilfslinien am Bogengriff im Original (Kritik 11.12. abends K-2)",
+    "datei": "internal/canvas/einrasten.go",
+    "paket": "./internal/canvas",
+    "alt": "for _, gr := range GriffeIn(d, o) {",
+    "neu": "for _, gr := range Griffe(o) {"
+  },
+  {
+    "name": "PN-K2b Auswahlrahmen eines Pfeils im Original (Kritik 11.12. abends K-2)",
+    "datei": "internal/ui/lupe.go",
+    "paket": "./internal/ui",
+    "alt": "if p, ok := o.(document.Pfeil); ok && d != nil {\n\t\tg := d.PfeilAnsicht(p).Grenzen()",
+    "neu": "if p, ok := o.(document.Pfeil); ok && d != nil && false {\n\t\tg := d.PfeilAnsicht(p).Grenzen()"
   }
 ]

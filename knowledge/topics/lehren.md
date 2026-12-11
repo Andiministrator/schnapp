@@ -2887,3 +2887,28 @@ Stand: 2026-12-11 (laufend ergänzt, zuletzt 11.12. nachmittags: replaces_id beh
   `open` sonst ohne Frist; erst `fstat` auf dem offenen Deskriptor entscheidet, ob es eine reguläre Datei ist.
 - **Registerdateien mit `register-schreiben.mjs`, Commit-Nachricht per Datei:** In dieser Sitzung liefen Findings
   zuerst per Wegwerf-Skript und Commits per `-F -` mit Heredoc; das Kompaktblatt verlangt beides anders.
+
+## Übernahmeliste, Pfeil über der Naht (11.12.2026 abends, Karten #567, #568, F-1739 bis F-1744)
+
+- **Ein Stand je Zeile, der das Bearbeiten übersteht:** Größe und Änderungszeit ändern sich mit jedem Speichern; die
+  Erstellzeit im snAP-Block bleibt. Wer eine Datei über einen Namen wiederfinden will, der neu vergeben werden kann,
+  merkt sich ein Merkmal, das nur diese Datei trägt (F-1739).
+- **„Jüngste noch gültige Zeile“, nicht „letzte passende“** (Verify W-4): Nach Papierkorb und Wiederherstellen kann
+  eine ältere Zeile wieder stimmen. Rückwärts prüfen, mit Obergrenze.
+- **Eine Darstellungsregel ändern heißt jede Stelle aufzählen, die die Lage braucht:** Renderer, Editor, SVG, Treffer,
+  Griffe, Bogen-Ziehen, Auswahlrahmen, Drehgriff, Sichtbarkeitsgrenze, Fußzeile, Einrasten, Schatten, Rand. Bei F-1742
+  fand jeder Prüflauf weitere (Verify W-1 bis W-5, Kritik K-1 bis K-3).
+- **Ein Rechteck der Ansicht nie über `ZuOriginal` zurückrechnen und im Original weiterrechnen:** Eine Kante auf oder
+  hinter einer Naht landet am fernen Rand des Streifens; das Rechteck wächst um die Streifenbreite (Kritik K-1: ein
+  Pfeil ließ sich so aus dem Bild schieben). Zurückrechnen nur, wenn die Ecken sofort wieder mit `ZuAnsicht`
+  abgebildet werden (Rahmen, Griffe).
+- **Testfälle asymmetrisch anlegen:** Liegt der Streifen mittig unter dem Pfeil, fallen die Mitte im Original und die
+  Mitte in der Ansicht zusammen; zwei Mutanten (PN3, PN-K3) überlebten nur deshalb.
+- **Ein Test, der seine Erwartung aus der geprüften Funktion rechnet, prüft sie nicht:** Der Rendervergleich gegen
+  `PfeilAnsicht` ließ einen Fehler in `PfeilAnsicht` selbst durch; dafür braucht es einen Test mit festen Zahlen.
+- **Rastervergleich rsvg gegen Renderer als dauerhafter Test:** Die Gegenproben des Verify (`pfeil_naht_raster_test.go`)
+  fanden den einzigen echten Unterschied im Export; als Test bleiben sie.
+- **Eine Verify-Nacharbeit mit neuem Produktcode braucht je Stelle einen Test oder Mutanten**, sonst ist sie der
+  ungeprüfteste Teil der Sitzung (K-1 kam aus der Nacharbeit 1ce71e6f).
+- **Mit wenig Kontext gearbeitet, trotzdem die Werkzeuge nehmen:** Findings liefen auch hier per Wegwerf-Skript statt
+  `register-schreiben.mjs`, Commits per Heredoc; beim nächsten Mal das Kompaktblatt befolgen.

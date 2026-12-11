@@ -138,3 +138,101 @@ func TestPfeilUeberBreiterNahtBogenUndKontext(t *testing.T) {
 		t.Errorf("Rechtsklick auf die gezeichnete Linie bei %v: Objekt %v, Auswahl %d (Soll %d)", p, objekt, s.Auswahl, neu.Kennung())
 	}
 }
+
+// pfeilNahtSitzung: Bild 400×100, Spalten 100 bis 200 gestaucht, Ansicht 300×100 bei Zoom 1 (Fensterrand 24).
+func pfeilNahtSitzung(t *testing.T) *Sitzung {
+	t.Helper()
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 400, 100)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 100, Bis: 200}}); err != nil {
+		t.Fatal(err)
+	}
+	s := NeueSitzung(d)
+	s.SetzeFenster(image.Pt(348, 148))
+	if s.Abb.Zoom != 1 {
+		t.Fatalf("Zoom %v, Soll 1", s.Abb.Zoom)
+	}
+	return s
+}
+
+// Kritik 11.12. abends K-1: Ein Pfeil mit einem Ende im Streifen bleibt beim Verschieben im Bild. begrenzeVerschieben
+// prüft den verschobenen Pfeil in der Ansicht; ein über ZuOriginal zurückgerechnetes Rechteck wüchse an der Naht um
+// die Streifenbreite, und der Pfeil ließe sich ganz hinausschieben.
+func TestPfeilEndeImStreifenBleibtImBild(t *testing.T) {
+	for _, f := range []struct {
+		name string
+		a, b document.Punkt
+		d    document.Punkt
+	}{
+		{"Ende im Streifen, nach links", document.Pt(50, 50), document.Pt(150, 50), document.Pt(-1000, 0)},
+		{"Ende knapp im Streifen, nach links", document.Pt(50, 50), document.Pt(101, 50), document.Pt(-1000, 0)},
+		{"Anfang im Streifen, nach rechts", document.Pt(150, 50), document.Pt(250, 50), document.Pt(1000, 0)},
+		{"ohne Streifen, nach links", document.Pt(210, 50), document.Pt(300, 50), document.Pt(-1000, 0)},
+	} {
+		s := pfeilNahtSitzung(t)
+		pf := document.GeraderPfeil(f.a, f.b, document.Strich{Breite: 4})
+		n := Verschiebe(pf, s.begrenzeVerschieben(pf, f.d)).(document.Pfeil)
+		g := s.D.PfeilAnsicht(n).Gestalt()
+		if sichtbar := min(g.Max.X, 300) - max(g.Min.X, 0); sichtbar < MinSichtbar-1e-6 {
+			t.Errorf("%s: nach dem Verschieben %.1f px sichtbar, Soll mindestens %v", f.name, sichtbar, MinSichtbar)
+		}
+	}
+	// Über die Zeigerereignisse: wählen, weit nach links ziehen, loslassen.
+	s := pfeilNahtSitzung(t)
+	id, err := s.D.Hinzufuegen(document.GeraderPfeil(document.Pt(50, 50), document.Pt(150, 50), document.Strich{Breite: 4}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.Druecken(fa(75, 50), TastePrimaer)
+	for x := 70.0; x >= -400; x -= 10 {
+		s.Ziehen(fa(x, 50))
+	}
+	s.Loslassen(fa(-400, 50))
+	o, _ := s.D.Objekt(id)
+	if g := s.D.PfeilAnsicht(o.(document.Pfeil)).Gestalt(); g.Max.X < MinSichtbar-1e-6 {
+		t.Errorf("Pfeil per Zug aus dem Bild geschoben: rechte Kante in der Ansicht %.1f", g.Max.X)
+	}
+}
+
+// Kritik 11.12. abends K-3: Der Drehgriff eines einzelnen Pfeils über der Naht steht über der Mitte seines Rahmens in
+// der Ansicht, nicht über der Mitte im Original (die liegt hier im Streifen, also auf der Naht).
+func TestDrehgriffPfeilUeberNahtUeberRahmenmitte(t *testing.T) {
+	s := pfeilNahtSitzung(t)
+	pf := document.GeraderPfeil(document.Pt(50, 60), document.Pt(350, 60), document.Strich{Breite: 4}) // Mitte im Original 200 → Naht bei 100, gezeichnet 150
+	id, err := s.D.Hinzufuegen(pf)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.SetzeWerkzeug(WerkzeugAuswahl)
+	s.WaehleEbene(id)
+	_, fuss, ok := s.Drehgriff()
+	if !ok {
+		t.Fatal("kein Drehgriff")
+	}
+	g := s.D.PfeilAnsicht(pf).Grenzen()
+	if mx := (g.Min.X + g.Max.X) / 2; s.Abb.ZuAnsicht(fuss).Minus(document.Pt(mx, g.Min.Y)).Laenge() > 1e-6 {
+		t.Errorf("Fuß des Drehgriffs in der Ansicht %v, Soll (%v,%v)", s.Abb.ZuAnsicht(fuss), mx, g.Min.Y)
+	}
+}
+
+// Kritik 11.12. abends K-2: Die Hilfslinien beim Ziehen am Bogengriff gehören zum gezeichneten Griff (GriffeIn).
+func TestLinienAmBogengriffUeberNaht(t *testing.T) {
+	s := pfeilNahtSitzung(t)
+	pf := document.GeraderPfeil(document.Pt(50, 20), document.Pt(250, 80), document.Strich{Breite: 4})
+	var bogen document.Punkt
+	for _, g := range GriffeIn(s.D, pf) {
+		if g.Art == GriffBogen {
+			bogen = g.Ort
+		}
+	}
+	linien := []Hilfslinie{{Waagrecht: false, Lage: bogen.X}, {Waagrecht: true, Lage: bogen.Y}}
+	if got := linienAmGriff(s.D, linien, pf, GriffBogen); len(got) != 2 {
+		t.Errorf("Linien am gezeichneten Bogengriff %v: behalten %v, Soll beide", bogen, got)
+	}
+	if pf.Griff() == bogen {
+		t.Fatal("Vorbedingung: Bogengriff im Original und gezeichnet fallen zusammen")
+	}
+}

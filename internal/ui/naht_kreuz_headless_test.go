@@ -175,3 +175,28 @@ func TestEditorBogengriffUeberNahtAufDerKurve(t *testing.T) {
 		t.Errorf("%d Griffpixel an der abgebildeten Mitte des Originals (10,20), Soll 0", n)
 	}
 }
+
+// Kritik 11.12. abends K-2: Der Auswahlrahmen eines gebogenen Pfeils mit einem Ende im Streifen umschließt den Pfeil in
+// der Ansicht: auswahlRechtecke(d, o) rechnet ihn zurück ins Original, die Abbildung der Ecken trifft ihn genau.
+func TestAuswahlrahmenPfeilUeberNahtInDerAnsicht(t *testing.T) {
+	d, err := document.Neu(image.NewNRGBA(image.Rect(0, 0, 400, 200)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 150, Bis: 250}}); err != nil {
+		t.Fatal(err)
+	}
+	pf := document.GeraderPfeil(document.Pt(100, 150), document.Pt(200, 150), document.Strich{Breite: 4})
+	pf = pf.MitGriff(pf.Griff().Plus(document.Pt(0, -80)))
+	rs := auswahlRechtecke(d, pf)
+	if len(rs) != 1 {
+		t.Fatalf("%d Rechtecke", len(rs))
+	}
+	soll := d.PfeilAnsicht(pf).Grenzen()
+	if lo, hi := d.ZuAnsicht(rs[0].Min), d.ZuAnsicht(rs[0].Max); lo.Minus(soll.Min).Laenge() > 1e-9 || hi.Minus(soll.Max).Laenge() > 1e-9 {
+		t.Errorf("Rahmen in der Ansicht %v–%v, Soll %v–%v", lo, hi, soll.Min, soll.Max)
+	}
+	if ohne := auswahlRechtecke(nil, pf); ohne[0] != pf.Grenzen() {
+		t.Errorf("ohne Dokument %v, Soll die Grenzen im Original %v", ohne[0], pf.Grenzen())
+	}
+}

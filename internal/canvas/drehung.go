@@ -445,15 +445,36 @@ func (s *Sitzung) Drehgriff() (griff, fuss document.Punkt, ok bool) {
 	w := dr.Winkel * math.Pi / 180
 	aussen := document.Pt(math.Sin(w), -math.Cos(w)) // nach außen über der Oberkante, gedreht
 	mx := (r.Min.X + r.Max.X) / 2
-	fuss = s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Min.Y))))
+	oben := s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Min.Y))))
+	unten := s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Max.Y))))
+	if pf, ok := s.einzelnerPfeil(); ok && dr.Null() {
+		// Ein Pfeil steht in der Ansicht (ADR-0023 Nachtrag 25), sein Auswahlrahmen auch: der Griff über dessen Mitte,
+		// nicht über der Mitte im Original, die auf einer Naht liegen kann (Kritik 11.12. abends K-3).
+		g := s.D.PfeilAnsicht(pf).Grenzen()
+		m := (g.Min.X + g.Max.X) / 2
+		oben, unten = s.Abb.ZuFenster(document.Pt(m, g.Min.Y)), s.Abb.ZuFenster(document.Pt(m, g.Max.Y))
+	}
+	fuss = oben
 	griff = fuss.Plus(aussen.Mal(s.drehAbstandPx()))
 	if !s.inLeinwand(griff) {
-		unten := s.Abb.ZuFenster(s.D.ZuAnsicht(dr.Gedreht(document.Pt(mx, r.Max.Y))))
 		if g := unten.Minus(aussen.Mal(s.drehAbstandPx())); s.inLeinwand(g) {
 			return g, unten, true
 		}
 	}
 	return griff, fuss, true
+}
+
+// einzelnerPfeil ist der Pfeil, wenn genau er gewählt ist (kein gemeinsamer Rahmen mehrerer).
+func (s *Sitzung) einzelnerPfeil() (document.Pfeil, bool) {
+	if s.AnzahlGewaehlt() != 1 || s.drehMehr != nil {
+		return document.Pfeil{}, false
+	}
+	o, ok := s.D.Objekt(s.Auswahl)
+	if !ok {
+		return document.Pfeil{}, false
+	}
+	pf, ok := o.(document.Pfeil)
+	return pf, ok
 }
 
 // drehgriffRahmen ist der Rahmen (ungedreht, Original), über dem der Drehgriff steht, und die Drehung, mit der er im

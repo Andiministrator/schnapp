@@ -38,16 +38,6 @@ func (s *Sitzung) gestaltSichtbar(g document.Rechteck) (x, y bool) {
 	return ok(lo.X, hi.X, float64(gr.X)), ok(lo.Y, hi.Y, float64(gr.Y))
 }
 
-// gestaltIn ist gestalt im Dokument d: Ein Pfeil steht in der Ansicht (ADR-0023 Nachtrag 25), seine Gestalt dort
-// zurück ins Original gerechnet, damit die Abbildung der Ecken wieder genau sie trifft (Verify 85a9d74f W-5).
-func gestaltIn(d *document.Dokument, o document.Objekt) document.Rechteck {
-	if p, ok := o.(document.Pfeil); ok && d != nil {
-		g := d.PfeilAnsicht(p).Gestalt()
-		return document.R(d.ZuOriginal(g.Min), d.ZuOriginal(g.Max))
-	}
-	return gestalt(o)
-}
-
 // gestalt ist das Rechteck um das Sichtbare von o: beim Pfeil samt Köpfen und ohne Kontrollpunkt (Pfeil.Gestalt,
 // F-829), sonst die Grenzen.
 func gestalt(o document.Objekt) document.Rechteck {
@@ -128,16 +118,19 @@ func (s *Sitzung) begrenzeVerschieben(o document.Objekt, d document.Punkt) docum
 		e.Y += (d.Y - e.Y) * uy
 		return e
 	}
-	g := gestaltIn(s.D, o)
-	um := func(v document.Punkt) document.Rechteck {
-		return document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)}
+	// Mit der Gestalt im Original wie sichtbarIn: Ihre Ecken bildet ZuAnsicht ab, auch beim Pfeil über einer Naht.
+	// Ein Rechteck der Ansicht über ZuOriginal zurückzurechnen wüchse dort um die Streifenbreite, und ein Pfeil mit
+	// einem Ende im Streifen ließe sich ganz hinausschieben (Kritik 11.12. abends K-1).
+	g := gestalt(o)
+	sicht := func(v document.Punkt) (bool, bool) {
+		return s.gestaltSichtbar(document.Rechteck{Min: g.Min.Plus(v), Max: g.Max.Plus(v)})
 	}
 	tx := begrenzeSichtbar(func(t float64) bool {
-		x, _ := s.gestaltSichtbar(um(document.Pt(d.X*t, 0)))
+		x, _ := sicht(document.Pt(d.X*t, 0))
 		return x
 	})
 	ty := begrenzeSichtbar(func(t float64) bool {
-		_, y := s.gestaltSichtbar(um(document.Pt(0, d.Y*t)))
+		_, y := sicht(document.Pt(0, d.Y*t))
 		return y
 	})
 	return document.Pt(d.X*tx, d.Y*ty)
