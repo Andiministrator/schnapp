@@ -115,10 +115,18 @@ func TestPaketstand(t *testing.T) {
 	if v := einmal(t, spec, "schnapp.spec Version", regexp.MustCompile(`(?m)^Version:\s+(\S+)$`)); v != pkgver {
 		t.Errorf("packaging/copr/schnapp.spec Version %q, PKGBUILD pkgver %q", v, pkgver)
 	}
-	// Die Go-Mindestversion der Spec folgt go.mod (sonst bricht der COPR-Bau nach einem Heben, Kritik K-A7).
-	goMod := einmal(t, lies(t, "go.mod"), "go.mod go", regexp.MustCompile(`(?m)^go (\S+)$`))
+	// Die Go-Mindestversion der Spec folgt go.mod (sonst bricht der COPR-Bau nach einem Heben, Kritik K-A7), und zwar der
+	// toolchain-Zeile, wenn es eine gibt: Die Spec baut mit GOTOOLCHAIN=local, ein älteres Distro-Go trüge sonst die
+	// Schwachstelle, derentwegen toolchain gehoben wurde (F-1713, GO-2026-7038). Lieber scheitert der Bau.
+	gm := lies(t, "go.mod")
+	goMod := einmal(t, gm, "go.mod go", regexp.MustCompile(`(?m)^go (\S+)$`))
+	if m := regexp.MustCompile(`(?m)^toolchain go(\S+)$`).FindAllStringSubmatch(gm, -1); len(m) == 1 {
+		goMod = m[0][1]
+	} else if len(m) > 1 {
+		t.Errorf("go.mod: %d toolchain-Zeilen", len(m))
+	}
 	if v := einmal(t, spec, "schnapp.spec golang", regexp.MustCompile(`(?m)^BuildRequires:\s+golang >= (\S+)$`)); v != goMod {
-		t.Errorf("schnapp.spec verlangt golang >= %s, go.mod sagt %s", v, goMod)
+		t.Errorf("schnapp.spec verlangt golang >= %s, go.mod (toolchain, sonst go) sagt %s", v, goMod)
 	}
 	release := einmal(t, spec, "schnapp.spec Release", regexp.MustCompile(`(?m)^Release:\s+(\d+)%\{\?dist\}$`))
 	if i := strings.Index(spec, "\n%changelog\n"); i < 0 {

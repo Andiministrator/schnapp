@@ -2,6 +2,8 @@ module github.com/Andiministrator/schnapp/ocr
 
 go 1.27
 
+toolchain go1.27.5
+
 require (
 	github.com/danlock/gogosseract v0.0.11-0ad3421
 	golang.org/x/image v0.48.0

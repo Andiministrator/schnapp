@@ -24,7 +24,7 @@ Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 Source1:        %{name}-%{version}-vendor.tar.gz
 
 ExclusiveArch:  x86_64
-BuildRequires:  golang >= 1.27.4
+BuildRequires:  golang >= 1.27.5
 BuildRequires:  gcc
 BuildRequires:  pkgconfig(wayland-client)
 BuildRequires:  pkgconfig(wayland-cursor)

@@ -164,7 +164,10 @@ Chroot):**
    | `epel-9-x86_64` | RHEL 9 + EPEL | nein — nur CentOS Stream 9; im COPR-Bau grün (07.12.2026), installiert unter AlmaLinux 9 und Rocky 9 |
    | `centos-stream-9-x86_64` | CentOS Stream 9 | ja (`centos:stream9`), Rückfall für `epel-9` |
 
-   Nicht anhaken: `fedora-44-x86_64` (nur Go 1.26, Schnapp braucht 1.27.4), `rhel+epel-10-x86_64` (echtes RHEL 10,
+   Go-Mindestfassung: die Spec verlangt die `toolchain` aus `go.mod` (seit 0.13.0 Go 1.27.5, F-1713). Ein Chroot, dessen
+   Distribution älter ist (am 11.12.2026 alle vier Ziele mit 1.27.4: Fedora 45, Rawhide, CentOS Stream 9 und 10), baut nicht, bis die Distribution nachzieht;
+   `pruefen.sh` meldet ihn als übersprungen.
+   Nicht anhaken: `fedora-44-x86_64` (nur Go 1.26, Schnapp braucht 1.27.5), `rhel+epel-10-x86_64` (echtes RHEL 10,
    ungeprüft; `epel-10` deckt RHEL-10-Abkömmlinge über CentOS Stream ab), die `alma*`-, `rhel-*`- und
    `centos-stream+epel-next`-Chroots (COPR rät selbst zu `epel-*`). Unter „Other options“ Internetzugriff aus (die Spec
    baut mit vendorten Modulen), „Follow Fedora branching“ an. Beschreibung und Installationshinweis selbst schreiben
