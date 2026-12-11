@@ -371,3 +371,14 @@ Grundlage ist ADR-0078 (Aufnahmeschicht wählen, Fähigkeiten je Schicht).
 4. **Die stille Plakette bleibt** (`stilleAnzeige`): Sie fängt den Fall, dass layer-shell gemeldet wird, die Plakette
    aber zur Laufzeit nicht aufgeht. Sie ist kein Weg für Compositoren ohne layer-shell.
 5. **Tests:** `TestScrollOhneStill`, `TestScrollOhneEbenen` (Kommandozeile), `TestLangeSeiteGrau` (Menü).
+
+## Nachtrag 13 (11.12.2026, Claude Opus 5.5, Karte #536): Speicher und Ablegen eines hohen Ergebnisses (F-1643)
+
+1. **Spitze bleibt beim Doppelten:** `stitch` hält den Körper zeilenweise; `Bild()` baut daraus das zusammenhängende
+   Ergebnis, beide liegen kurz zugleich im Speicher. Ein zusammenhängender Puffer, der selbst das Ergebnis wird, wächst
+   über Umkopieren und erreicht dabei bis zu 2,25-fach; kleiner geht es nur mit Speicher außerhalb des Go-Heaps
+   (`mremap`), den nach der Aufnahme niemand freigibt. Das lohnt nicht: Die größte Seite (1920 × 32 768) hat 252 MB
+   Rohgröße, die Spitze liegt bei rund 500 MB. Die frühere dritte Kopie entfällt seit `alsNRGBA` (Sprint 17).
+2. **Keine eigene Rückmeldung beim Ablegen:** Ablegen des größten Ergebnisses (Arbeitsdatei mit Original und Ansicht,
+   Vorschau) dauert gemessen 2 s auf vier Kernen. Danach steht der Pfad auf stdout, der Auslöser klingt und der Editor
+   öffnet. Eine Anzeige für diese Zeit wäre eine weitere Benachrichtigung, die kurz darauf wieder verschwindet.
