@@ -390,5 +390,12 @@
     "paket": "./internal/library",
     "alt": "\treturn e.Agent() || (b.Orte.agentenRel != \"\" && strings.HasPrefix(e.Pfad, b.Orte.agentenRel))",
     "neu": "\treturn e.Agent()"
+  },
+  {
+    "name": "AM-U1 Neuaufbau bricht an unlesbarem Unterordner ab (F-1752)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tif pfad != wurzel && errors.Is(err, fs.ErrPermission) {",
+    "neu": "\t\t\tif false && pfad != wurzel && errors.Is(err, fs.ErrPermission) {"
   }
 ]

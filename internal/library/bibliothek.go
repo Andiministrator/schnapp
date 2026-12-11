@@ -408,6 +408,8 @@ type NeuaufbauErgebnis struct {
 	// TempReste: liegen gebliebene temporäre Dateien von Schnapp, die sich nicht entfernen ließen (F-274); jede ist
 	// womöglich ein zweiter Name einer Aufnahme und zeigt nach dem Schwärzen noch den alten Stand.
 	TempReste []string
+	// Uebergangen: unlesbare Teile unter der Ablage (absolute Pfade); ihre Aufnahmen fehlen im Index (F-1752).
+	Uebergangen []string
 }
 
 // Neuaufbau liest alle PNG-Dateien unter der Ablage, übernimmt die Arbeitsdateien von Schnapp und schreibt den
@@ -471,6 +473,17 @@ func (b *Bibliothek) neuaufbau() (NeuaufbauErgebnis, []heilAuftrag, error) {
 	jetzt := time.Now()
 	err = filepath.WalkDir(wurzel, func(pfad string, d fs.DirEntry, err error) error {
 		if err != nil {
+			// Ein unlesbarer Teil unter der Wurzel (etwa lost+found, wenn [library] folder die Wurzel einer Platte
+			// ist) hält den Neuaufbau nicht auf; er fehlt im Index (F-1752, ADR-0016 Nachtrag 13 Punkt 2). Ist die
+			// Wurzel selbst unlesbar, bleibt es ein Fehler. VerwaisteVorschauen behält den Fehler: Dort gälten die
+			// Vorschaubilder des übergangenen Teils sonst als verwaist.
+			if pfad != wurzel && errors.Is(err, fs.ErrPermission) {
+				erg.Uebergangen = append(erg.Uebergangen, pfad)
+				if d != nil && d.IsDir() {
+					return fs.SkipDir
+				}
+				return nil
+			}
 			return err
 		}
 		if d.Type().IsRegular() && strings.HasPrefix(d.Name(), tempPraefix) {
