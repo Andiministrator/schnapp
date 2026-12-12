@@ -89,6 +89,7 @@ func oeffneOhneBibliothek(pfad string, ohneGrenze bool, kante document.Kante, sp
 		return err
 	}
 	ui.SetzeExportOhneGrenze(ohneGrenze)
+	ui.SetzeOhneAblage(true) // „New capture“ grau: eine Aufnahme scheiterte an der Vorabprüfung (F-1764)
 	gesperrt := func(*document.Dokument) (ui.Gespeichert, error) { return ui.Gespeichert{}, speicherFehler(sperre) }
 	return editorStarten(ui.Geoeffnet{Titel: filepath.Base(abs), Dokument: g.Dokument, Speichern: gesperrt, Rettung: r.ui(),
 		Pfad: func() string { return abs }, OhneGrenze: ohneGrenze}, nil)

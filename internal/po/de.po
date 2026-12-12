@@ -3758,3 +3758,6 @@ msgstr "Dateiname"
 
 msgid "Where new captures go. Empty: “schnapp” in your Pictures folder. Each folder has its own library; older captures stay where they are. Redacting an older capture from another folder saves a redacted copy here; the older file stays as it is. If you choose the Pictures folder itself, clean-up also counts older working files there without tags and edits."
 msgstr "Wohin neue Aufnahmen kommen. Leer: „schnapp“ im Bilderordner. Jeder Ordner hat seine eigene Bibliothek; ältere Aufnahmen bleiben, wo sie sind. Wer eine ältere Aufnahme aus einem anderen Ordner schwärzt, speichert hier eine geschwärzte Kopie; die ältere Datei bleibt, wie sie ist. Im Bilderordner selbst zählt das Aufräumen auch ältere Arbeitsdateien ohne Schlagworte und Bearbeitung."
+
+msgid "Not available: the library folder is not allowed. Correct it under Settings, Library, and start Schnapp again."
+msgstr "Nicht verfügbar: Der Ordner der Bibliothek ist nicht erlaubt. Berichtige ihn unter Einstellungen, Bibliothek, und starte Schnapp neu."

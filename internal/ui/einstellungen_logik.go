@@ -139,7 +139,10 @@ type tafel struct {
 	pfadFehler     error
 	agentenDatei   string
 	agentenOhneOrt bool
-	fokus          int // Stelle in ziele()
+	// agentenAblageAlt: Die Agenten-Datei trägt andere [library] folder/name als die eigene (etwa vor F-1757 gespeichert);
+	// Save gleicht sie an, auch ohne Änderung in der Tafel (F-1765).
+	agentenAblageAlt bool
+	fokus            int // Stelle in ziele()
 	// Zahlfeld: getippter Text, solange zahlNeu falsch ist; zahlFehler: der Text ist keine gültige Zahl.
 	// zahlVorher: der Wert vor dem Tippen; solange der Text ungültig ist, gilt er (F-626).
 	zahlText   string
@@ -168,7 +171,7 @@ func (t *tafel) oeffne(werte settings.Einstellungen, warn []string, pfad string,
 	t.offen, t.reiter, t.fehler = true, reiterAllgemein, ""
 	t.arch.vor, t.arch.hinweis = nil, "" // eine Vorschau gilt nur bis zum Schließen (ADR-0064 Nachtrag 1)
 	t.geladen, t.wert = werte, werte
-	t.pfad, t.pfadFehler, t.agentenDatei, t.agentenOhneOrt = pfad, nil, "", false
+	t.pfad, t.pfadFehler, t.agentenDatei, t.agentenOhneOrt, t.agentenAblageAlt = pfad, nil, "", false, false
 	t.warnZeilen, t.warnMehr, t.warnDatei = warnungenZaehlen(pfad, warn)
 	t.sprachen = sprachen
 	if s := werte.Sprache; s != "" && !slices.Contains(t.sprachen, s) {
@@ -190,6 +193,7 @@ func (t *tafel) agentenOrt(ort string, lade func(string) (settings.Einstellungen
 	werte, warn := lade(ort)
 	t.agentenDatei = ort
 	t.geladen.Agenten, t.wert.Agenten = werte.Agenten, werte.Agenten
+	t.agentenAblageAlt = werte.Ablage != t.geladen.Ablage || werte.Dateiname != t.geladen.Dateiname
 	z, m, d := warnungenZaehlen(ort, warn)
 	t.warnZeilen += z
 	t.warnMehr = t.warnMehr || m
@@ -678,6 +682,12 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 			uebrige = append(uebrige, a)
 		}
 	}
+	if t.agentenDatei != "" && t.agentenAblageAlt {
+		// Ältere Abweichung (F-1765): die Werte der Tafel auch dann in die Agenten-Datei, wenn sie unverändert sind.
+		agenten = slices.DeleteFunc(agenten, func(a settings.Aenderung) bool { return a.Abschnitt == "library" })
+		agenten = append(agenten, settings.Aenderung{Abschnitt: "library", Schluessel: "folder", Wert: t.wert.Ablage},
+			settings.Aenderung{Abschnitt: "library", Schluessel: "name", Wert: t.wert.Dateiname})
+	}
 	// Agenten zuerst: Scheitert danach die andere Datei, gilt das Abschalten für den Server schon.
 	if len(agenten) > 0 {
 		if err := schreibe(t.agentenDatei, agenten); err != nil {
@@ -685,6 +695,7 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 			return false, false
 		}
 		t.geladen.Agenten = t.wert.Agenten
+		t.agentenAblageAlt = false
 		geschrieben = true
 	}
 	if len(uebrige) > 0 {

@@ -514,8 +514,8 @@
     "name": "AM-P4 Verweis als Papierkorb genommen (F-1754)",
     "datei": "internal/library/papierkorb_datentraeger.go",
     "paket": "./internal/library",
-    "alt": "if !st.IsDir() || !ok || int(sys.Uid) != os.Getuid() {",
-    "neu": "if !ok || sys == nil {"
+    "alt": "\tcase !st.IsDir() || !ok:",
+    "neu": "\tcase !ok:"
   },
   {
     "name": "AM-P5 Datenträger-Papierkorb für alle lesbar (F-1754)",
@@ -523,5 +523,75 @@
     "paket": "./internal/library",
     "alt": "os.Mkdir(k, rechteOrdner)",
     "neu": "os.Mkdir(k, 0o755)"
+  },
+  {
+    "name": "AM-V6 Wurzel ohne Tauschschutz genommen (F-1766)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tif err := tauschsicher(wurzel); err != nil {",
+    "neu": "\tif err := tauschsicher(wurzel); false && err != nil {"
+  },
+  {
+    "name": "AM-V7 Papierkorb für andere beschreibbar genommen (F-1766)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tcase st.Mode().Perm()&0o022 != 0:",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "AM-V8 Besitzer des Papierkorbs ungeprüft (F-1763)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tcase int(sys.Uid) != eigeneUid():",
+    "neu": "\tcase int(sys.Uid) < 0:"
+  },
+  {
+    "name": "AM-V9 files/info als Verweis genommen (F-1766)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif wurzel != \"\" {\n\t\t\tif err := korbOrdnerSicher(o); err != nil {",
+    "neu": "\t\tif false {\n\t\t\tif err := korbOrdnerSicher(o); err != nil {"
+  },
+  {
+    "name": "AM-V10 Wurzelsuche hört nicht am Gerätewechsel auf (F-1763)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "so.Sys().(*syscall.Stat_t).Dev != geraet {",
+    "neu": "so.Sys().(*syscall.Stat_t).Dev == geraet+1 {"
+  },
+  {
+    "name": "AM-V11 Rel-Schutz der .trashinfo fehlt (F-1763)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if err != nil || r == \"..\" || strings.HasPrefix(r, \"../\") {",
+    "neu": "if err != nil {"
+  },
+  {
+    "name": "AM-V12 New capture ohne Bibliothek nicht grau (F-1764)",
+    "datei": "internal/ui/neueaufnahme.go",
+    "paket": "./internal/ui",
+    "alt": "\tif ohneAblage.Load() {",
+    "neu": "\tif false {"
+  },
+  {
+    "name": "AM-V13 Editor ohne Bibliothek sperrt New capture nicht (F-1764)",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tui.SetzeOhneAblage(true)",
+    "neu": "\tui.SetzeOhneAblage(false)"
+  },
+  {
+    "name": "AM-V14 ältere Abweichung der Agenten-Datei bleibt (F-1765)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.agentenDatei != \"\" && t.agentenAblageAlt {",
+    "neu": "\tif false && t.agentenAblageAlt {"
+  },
+  {
+    "name": "AM-V15 echte Anschlüsse ohne Vorabprüfung (F-1762)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t\tpruefeAblage: func() error {\n\t\t\t_, err := bibliotheksOrte()\n\t\t\treturn err\n\t\t},\n",
+    "neu": ""
   }
 ]

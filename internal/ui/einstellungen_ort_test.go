@@ -252,3 +252,40 @@ func TestTafelAblageAuchFuerAgenten(t *testing.T) {
 		t.Errorf("eigene Datei:\n%s", s)
 	}
 }
+
+// F-1765: Trägt die eigene Datei schon einen Ordner (vor F-1757 gespeichert), die Agenten-Datei aber keinen, gleicht
+// Save ohne jede Änderung in der Tafel an; die eigene Datei bleibt unberührt. Danach ist nichts mehr zu tun.
+func TestTafelAgentenAblageAngleichen(t *testing.T) {
+	heim := t.TempDir()
+	setzeHeim(t, heim)
+	t.Setenv("HOME", heim)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	server, _ := settings.AgentenPfad()
+	eigene := filepath.Join(xdg, "schnapp", "settings.ini")
+	if err := os.MkdirAll(filepath.Dir(eigene), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(eigene, []byte("[library]\nfolder = ~/Alt\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w, _ := settings.LadeDatei(eigene)
+	tf := &tafel{}
+	tf.oeffne(w, nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	if !tf.agentenAblageAlt {
+		t.Fatal("Abweichung nicht erkannt")
+	}
+	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); !ok || !geschrieben {
+		t.Fatalf("speichern: %v %v %q", geschrieben, ok, tf.fehler)
+	}
+	if a, _ := settings.LadeDatei(server); a.Ablage != "~/Alt" {
+		t.Errorf("Agenten-Datei: folder %q", a.Ablage)
+	}
+	if s := leseIni(t, eigene); s != "[library]\nfolder = ~/Alt\n" {
+		t.Errorf("eigene Datei verändert:\n%s", s)
+	}
+	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); !ok || geschrieben {
+		t.Errorf("zweites Speichern schrieb noch einmal: %v %v", geschrieben, ok)
+	}
+}

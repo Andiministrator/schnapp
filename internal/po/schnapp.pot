@@ -4003,6 +4003,10 @@ msgid "Properties…"
 msgstr ""
 
 #: internal/ui/neueaufnahme.go
+msgid "Not available: the library folder is not allowed. Correct it under Settings, Library, and start Schnapp again."
+msgstr ""
+
+#: internal/ui/neueaufnahme.go
 msgid "Not available: this window was started on an inherited Wayland connection."
 msgstr ""
 

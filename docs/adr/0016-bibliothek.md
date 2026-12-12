@@ -426,14 +426,14 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    hält den Neuaufbau nicht auf; seine Aufnahmen fehlen im Index. `NeuaufbauErgebnis.Uebergangen` nennt ihn, gemeldet
    wird er dem Nutzer nicht (Grenze, Verify Sitzung 11.12. V-6). Eine unlesbare Ablage selbst bleibt ein Fehler.
 
-## Nachtrag 16 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-2 und A-3, F-1748, F-1749): Ablage vor der Aufnahme prüfen, Editor ohne Bibliothek
+## Nachtrag 16 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-2, A-3, A-9, A-11, A-12, F-1748, F-1749, F-1754, F-1757, F-1758; Verify F-1762 bis F-1767): Ablage vor der Aufnahme prüfen, Editor ohne Bibliothek, Agenten-Datei, Papierkorb des Datenträgers
 
 1. **Prüfung vor der Aufnahme (F-1748):** Nachtrag 13 Punkt 1 verlangt die Prüfung „beim Start einer Aufnahme“; sie lief
    aber erst beim Ablegen, nach Countdown, Overlay oder Scroll-Aufnahme. Jetzt prüft `anschluesse.Ausfuehren` Ordner und
    Muster (`bibliotheksOrte`) vor allem anderen; scheitert sie, endet der Lauf mit Exit 1 und Meldung (ohne Terminal als
    Benachrichtigung), ohne dass Monitore, Overlay oder Quelle gerufen werden. Mit `--output` gilt die Bibliothek nicht,
    dort wird nicht geprüft. `schnapp mcp` prüft ohne `output` ebenso vor Dialog und Aufnahme. Die Prüfung liest nur
-   `settings.ini` und löst Symlinks auf; die Startzeit ändert sich nicht messbar (Kernprinzip 4).
+   `settings.ini` und löst Symlinks auf, dieselbe Arbeit, die vorher beim Ablegen lief (Kernprinzip 4; nicht gemessen).
 2. **Der wahre Grund (F-1749):** Statt der Aufzählung aller Verbote nennt die Meldung den Grund, aus dem der Ordner
    abgelehnt wurde: Symlink ohne erreichbares Ziel, kein absoluter Pfad, Heimverzeichnis oder darüber, eigener Ordner
    oder Papierkorb (`library.ErrAblageSymlink`, `…Relativ`, `…Heim`, `…Eigen`, alle auch `ErrAblage`). So auch in der
@@ -463,3 +463,12 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    wie bisher. Kein Kopieren und Löschen. Tests `papierkorb_datentraeger_test.go` (TestMain sperrt die echte Wurzel),
    Mutanten AM-P1 bis AM-P5. Grenze: Bind-Mounts auf demselben Gerät sieht die Suche der Wurzel nicht; dann bleibt es
    bei `ErrAnderesDateisystem`.
+7. **Nachträge aus dem Verify-Lauf (Sonnet, F-1762 bis F-1767):** Die echte Verdrahtung ist getestet
+   (`TestAblageVorabpruefungEchtVerdrahtet`, auch `ModusScroll`). Im Editor ohne Bibliothek ist „New capture“ grau mit
+   Grund (`ui.SetzeOhneAblage`), sonst minimierte sich das Fenster und die neue Aufnahme scheiterte an der
+   Vorabprüfung. Weicht die Agenten-Datei bei `folder`/`name` von der eigenen ab (vor F-1757 gespeichert), gleicht
+   Save sie an, auch ohne Änderung in der Tafel. Der Datenträger-Papierkorb verlangt eine Wurzel, in der niemand sonst
+   Einträge tauschen kann (nicht für Gruppe oder andere beschreibbar, oder mit Sticky-Bit), und Papierkorb, `files`
+   und `info` als echte eigene Ordner ohne Schreibrecht für andere; die Besitzerprüfung hat eine Naht (`eigeneUid`),
+   die Wurzelsuche einen Test ohne Naht. Restgrenze: Zwischen Prüfung und Umbenennen bleibt ein Fenster, in dem nur
+   der Benutzer selbst oder root den Papierkorb tauschen kann.

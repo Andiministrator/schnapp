@@ -12,6 +12,7 @@ import (
 	"os"
 	"os/exec"
 	"strconv"
+	"sync/atomic"
 	"syscall"
 	"time"
 
@@ -73,9 +74,23 @@ var neueAufnahmeStart = func(programm string, args []string) error {
 // stderrWeitergeben entscheidet, ob die neue Aufnahme die Fehlerausgabe erbt: nur zur Diagnose und nie als Pipe (F-1012).
 func stderrWeitergeben(debug, pipe bool) bool { return debug && !pipe }
 
+// ohneAblage: Der Editor läuft ohne Bibliothek, weil [library] folder oder name ungültig ist (F-1749). Eine neue
+// Aufnahme scheiterte dann an der Vorabprüfung, das minimierte Fenster bliebe verschwunden (F-1764).
+var ohneAblage atomic.Bool
+
+// SetzeOhneAblage legt fest, ob der nächste Editor ohne Bibliothek läuft (cmd/schnapp, oeffneOhneBibliothek).
+func SetzeOhneAblage(an bool) { ohneAblage.Store(an) }
+
+// OhneAblage liefert die Einstellung von SetzeOhneAblage (für Tests der Verdrahtung).
+func OhneAblage() bool { return ohneAblage.Load() }
+
 // neueAufnahmeGrau ist der Grund, warum „New capture“ nicht geht (leer: geht): Mit geerbtem WAYLAND_SOCKET fände der
 // neue Prozess den Compositor nicht sicher (wie der Halter der Zwischenablage, ADR-0024 Nachtrag 5).
+// Ohne Bibliothek ebenso nicht (ohneAblage).
 func neueAufnahmeGrau() string {
+	if ohneAblage.Load() {
+		return i18n.T("Not available: the library folder is not allowed. Correct it under Settings, Library, and start Schnapp again.")
+	}
 	if wlclip.HalterMoeglich(os.Getenv) != nil {
 		return i18n.T("Not available: this window was started on an inherited Wayland connection.")
 	}

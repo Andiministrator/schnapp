@@ -279,6 +279,12 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 		if err := os.MkdirAll(o, rechteOrdner); err != nil {
 			return Verschoben{}, err
 		}
+		// Auf dem Datenträger auch files und info: echte eigene Ordner, kein Verweis (F-1766).
+		if wurzel != "" {
+			if err := korbOrdnerSicher(o); err != nil {
+				return Verschoben{}, fmt.Errorf("%w (%v)", ErrAnderesDateisystem, err)
+			}
+		}
 	}
 	absolut, err := filepath.Abs(quelle)
 	if err != nil {

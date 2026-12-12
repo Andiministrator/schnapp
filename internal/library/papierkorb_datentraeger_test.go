@@ -117,4 +117,125 @@ func TestPapierkorbDesDatentraegersVerweis(t *testing.T) {
 	if n := namen(t, fremd); len(n) != 0 {
 		t.Errorf("in den fremden Ordner geschrieben: %v", n)
 	}
+	// Eine gewöhnliche Datei (0600, eigene) an seiner Stelle ist auch kein Papierkorb: Das fängt nur die Ordnerprüfung.
+	korb := filepath.Join(wurzel, ".Trash-"+strconv.Itoa(os.Getuid()))
+	if err := os.Remove(korb); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(korb, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("Datei statt Ordner: %v", err)
+	}
+}
+
+// F-1763: Die echte Wurzelsuche (ohne Naht) liefert einen Vorfahren auf demselben Gerät, über dem das Gerät wechselt
+// oder nichts mehr kommt.
+func TestDateisystemWurzelEchtesGeraet(t *testing.T) {
+	ordner, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	w, err := echteDateisystemWurzel(ordner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	geraet := func(p string) uint64 {
+		st, err := os.Stat(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return uint64(st.Sys().(*syscall.Stat_t).Dev)
+	}
+	if r, err := filepath.Rel(w, ordner); err != nil || strings.HasPrefix(r, "..") {
+		t.Fatalf("Wurzel %q liegt nicht über %q", w, ordner)
+	}
+	if geraet(w) != geraet(ordner) {
+		t.Errorf("Wurzel %q auf anderem Gerät als %q", w, ordner)
+	}
+	if oben := filepath.Dir(w); oben != w && geraet(oben) == geraet(w) {
+		t.Errorf("über der Wurzel %q liegt %q noch auf demselben Gerät", w, oben)
+	}
+	if w != ordner {
+		// Ein Ordner darunter hat dieselbe Wurzel.
+		if w2, _ := echteDateisystemWurzel(filepath.Dir(ordner)); w2 != w {
+			t.Errorf("Wurzel des Elternordners %q, Soll %q", w2, w)
+		}
+	}
+}
+
+// F-1763: Gehört der Papierkorb einem anderen Benutzer, bleibt die Aufnahme liegen.
+func TestPapierkorbDesDatentraegersFremderBesitzer(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	alt := eigeneUid
+	eigeneUid = func() int { return alt() + 1 } // der Ordner, den Schnapp anlegt, gehört dann „einem anderen“
+	t.Cleanup(func() { eigeneUid = alt })
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("fremder Besitzer: %v, Datei da %v", err, a.dateiDa(t, a.alt))
+	}
+}
+
+// F-1763: Liegt die Datei nicht unter der gemeldeten Wurzel, entsteht keine .trashinfo mit „../“.
+func TestPapierkorbDesDatentraegersNichtUnterWurzel(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	fremd := wurzelIn(t, t.TempDir())
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("nicht unter der Wurzel: %v", err)
+	}
+	if n := namen(t, filepath.Join(fremd, ".Trash-"+strconv.Itoa(os.Getuid()), "info")); len(n) != 0 {
+		t.Errorf("Reservierung liegt noch: %v", n)
+	}
+}
+
+// F-1766: Eine Wurzel, die andere beschreiben können, ohne Sticky-Bit, nimmt Schnapp nicht; mit Sticky-Bit schon. Ein
+// vorhandener Papierkorb, den andere beschreiben können, oder ein Verweis als files gilt nicht.
+func TestPapierkorbDesDatentraegersTauschsicher(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	st, err := os.Stat(wurzel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wurzel, st.Mode()) })
+	if err := os.Chmod(wurzel, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) {
+		t.Fatalf("offene Wurzel: %v", err)
+	}
+	if err := os.Chmod(wurzel, 0o777|os.ModeSticky); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); err != nil {
+		t.Fatalf("Wurzel mit Sticky-Bit: %v", err)
+	}
+	korb := filepath.Join(wurzel, ".Trash-"+strconv.Itoa(os.Getuid()))
+	if err := os.Chmod(korb, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.jung.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.jung) {
+		t.Fatalf("Papierkorb 0777: %v", err)
+	}
+	if err := os.Chmod(korb, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	dateien := filepath.Join(korb, "files")
+	if err := os.Rename(dateien, filepath.Join(korb, "files-alt")); err != nil {
+		t.Fatal(err)
+	}
+	fremd := t.TempDir()
+	if err := os.Symlink(fremd, dateien); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.jung.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.jung) {
+		t.Fatalf("files als Verweis: %v", err)
+	}
+	if n := namen(t, fremd); len(n) != 0 {
+		t.Errorf("durch den Verweis geschrieben: %v", n)
+	}
 }

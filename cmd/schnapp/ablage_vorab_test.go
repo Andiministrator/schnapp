@@ -3,6 +3,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -23,7 +24,7 @@ import (
 // die Bibliothek nicht, dort wird nicht geprüft.
 func TestAblageVorDerAufnahmeGeprueft(t *testing.T) {
 	i18n.Setze(nil)
-	for _, modus := range []Modus{ModusBereich, ModusBildschirm, ModusFenster, ModusWiederholen} {
+	for _, modus := range []Modus{ModusBereich, ModusBildschirm, ModusFenster, ModusWiederholen, ModusScroll} {
 		l := neuerLauf(t)
 		var gerufen []string
 		l.an.quelle = func(capture.Erkannt) (capture.Quelle, error) { gerufen = append(gerufen, "quelle"); return l.q, nil }
@@ -92,8 +93,12 @@ func TestEditorTrotzUngueltigerAblage(t *testing.T) {
 	editorStarten = func(g ui.Geoeffnet, a *ui.Anbindung) error { geo, anb, gestartet = g, a, true; return nil }
 	t.Cleanup(func() { editorStarten = altE })
 
+	t.Cleanup(func() { ui.SetzeOhneAblage(false) })
 	if err := oeffneImEditor(bild, false, document.KanteAbriss); err != nil {
 		t.Fatalf("Öffnen: %v", err)
+	}
+	if !ui.OhneAblage() {
+		t.Error("„New capture“ nicht gesperrt (F-1764)")
 	}
 	if !gestartet || anb != nil || geo.Dokument == nil || geo.Aussen {
 		t.Fatalf("Editor gestartet %v, Anbindung %v, Dokument %v, Aussen %v", gestartet, anb, geo.Dokument != nil, geo.Aussen)
@@ -162,5 +167,37 @@ func TestMcpAnleitungAlleDesktops(t *testing.T) {
 	}
 	if strings.Contains(mcpAnleitung, "on a KDE Plasma (Wayland) desktop") {
 		t.Error("Anleitung nennt nur KDE Plasma")
+	}
+}
+
+// F-1762: Die echten Anschlüsse prüfen die Ablage wirklich (die Closure in echteAnschluesse), und der MCP-Server mit
+// seiner echten Einstellungsdatei (mitHeim) lehnt vor Dialog und Aufnahme ab — nicht nur mit Attrappen.
+func TestAblageVorabpruefungEchtVerdrahtet(t *testing.T) {
+	i18n.Setze(nil)
+	heim := t.TempDir()
+	t.Setenv("HOME", heim)
+	for _, name := range []string{"XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME"} {
+		t.Setenv(name, "")
+	}
+	ini := filepath.Join(heim, ".config", "schnapp", "settings.ini")
+	if err := os.MkdirAll(filepath.Dir(ini), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(ini, []byte("[agents]\ncapture = yes\nconfirm = no\n[library]\nfolder = /\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	an := echteAnschluesse()
+	if an.pruefeAblage == nil {
+		t.Fatal("echteAnschluesse ohne Vorabprüfung der Ablage")
+	}
+	if err := an.pruefeAblage(); !errors.Is(err, library.ErrAblageHeim) {
+		t.Errorf("Vorabprüfung: %v, Soll ErrAblageHeim", err)
+	}
+
+	l := neuerMcpLauf(t)
+	l.an.mitHeim(heim, func(string) string { return "" })
+	e := l.rufe(t, "capture_screen", `{"screen":"DP-1"}`)
+	if !e.Fehler || len(l.schritte) != 0 || !strings.Contains(text(e), "home folder") {
+		t.Errorf("MCP mit echter Datei: %q, Schritte %v", text(e), l.schritte)
 	}
 }
