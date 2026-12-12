@@ -59,8 +59,8 @@
     "name": "M9 Agenten-Aufnahme in der normalen Ablage",
     "datei": "cmd/schnapp/mcp.go",
     "paket": "./cmd/schnapp",
-    "alt": "library.Neu(o).AblegenAgent(d, sichtbar, fileformat.Metadaten{})",
-    "neu": "library.Neu(o).Ablegen(d, sichtbar, fileformat.Metadaten{})"
+    "alt": "library.Neu(o).AblegenAgentMit(d, sichtbar, fileformat.Metadaten{}, h)",
+    "neu": "library.Neu(o).AblegenMit(d, sichtbar, fileformat.Metadaten{}, h)"
   },
   {
     "name": "M10 output nach der umask",

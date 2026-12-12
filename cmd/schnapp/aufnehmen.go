@@ -45,8 +45,9 @@ type anschluesse struct {
 	monitore func() ([]ui.Monitor, error)
 	overlay  func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error)
 	// ablegen liefert den absoluten Pfad der Datei und ihren Stand unmittelbar nach dem Schreiben (F-110: Ändert sie
-	// sich danach, etwa durch ein Skript, das den Pfad von stdout liest, merkt es das Speichern im Editor).
-	ablegen func(d *document.Dokument) (string, library.Stand, error)
+	// sich danach, etwa durch ein Skript, das den Pfad von stdout liest, merkt es das Speichern im Editor). h ist die
+	// Herkunft der Aufnahme für die Platzhalter {screen}, {window}, {app} (ADR-0016 Nachtrag 18).
+	ablegen func(d *document.Dokument, h library.Herkunft) (string, library.Stand, error)
 	// pruefeAblage prüft [library] folder und name vor jeder Aufnahme in die Bibliothek (ADR-0016 Nachtrag 13 Punkt 1,
 	// F-1748): Ein Fehler beendet den Lauf, bevor Countdown, Overlay oder Quelle laufen. nil = keine Prüfung.
 	pruefeAblage func() error
@@ -116,7 +117,7 @@ func echteAnschluesse() anschluesse {
 		},
 		monitore: ui.Monitore,
 		overlay:  ui.OverlayMit,
-		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
+		ablegen: func(d *document.Dokument, h library.Herkunft) (string, library.Stand, error) {
 			orte, err := bibliotheksOrte()
 			if err != nil {
 				return "", library.Stand{}, err
@@ -125,7 +126,7 @@ func echteAnschluesse() anschluesse {
 			if err != nil {
 				return "", library.Stand{}, err
 			}
-			e, err := library.Neu(orte).Ablegen(d, sichtbar, fileformat.Metadaten{})
+			e, err := library.Neu(orte).AblegenMit(d, sichtbar, fileformat.Metadaten{}, h)
 			if e.Pfad == "" {
 				return "", library.Stand{}, err
 			}
@@ -361,7 +362,8 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if err != nil {
 			return an.meldeFehler(t, fehler, err), nil
 		}
-		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+		h := library.Herkunft{Bildschirm: b.Bildschirm, Fenster: b.Fenster, Programm: b.Programm}
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), h, t, aus, fehler)
 
 	case t.Modus == ModusWiederholen:
 		l, err := selection.LadeLetzten(an.letzterPfad)
@@ -389,7 +391,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if b.Pixel.Bounds().Size() != l.Groesse || !l.SkalaPasst(b.Skala) {
 			return an.meldeText(t, fehler, i18n.T("The monitor of the last area has changed. Select a new area with --region.")), nil
 		}
-		return an.speichere(b.Pixel, l.Bereich, t, aus, fehler)
+		return an.speichere(b.Pixel, l.Bereich, library.Herkunft{Bildschirm: l.Monitor}, t, aus, fehler)
 
 	case t.Modus == ModusBildschirm && t.Ziel.Name != "":
 		if warteAufZiel(sichtbar.Ziel{Monitor: t.Ziel.Name}) {
@@ -400,14 +402,14 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 			return an.meldeFehler(t, fehler, err), nil
 		}
 		an.merke(t.Ziel.Name, b.Pixel, b.Skala, b.Pixel.Bounds(), fehler)
-		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), library.Herkunft{Bildschirm: t.Ziel.Name}, t, aus, fehler)
 
 	case t.Modus == ModusBildschirm && t.Ziel.Wahl == settings.WahlZeiger:
 		b, err := q.AktiverBildschirm(ctx, opt)
 		if err != nil {
 			return an.meldeFehler(t, fehler, err), nil
 		}
-		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), library.Herkunft{Bildschirm: b.Bildschirm}, t, aus, fehler)
 
 	case t.Modus == ModusBildschirm && t.Ziel.Wahl == settings.WahlAlle:
 		// Alle Monitore zusammengesetzt (CaptureWorkspace). Ohne Monitorname gibt es keinen „letzten Bereich“ zu merken.
@@ -415,7 +417,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if err != nil {
 			return an.meldeFehler(t, fehler, err), nil
 		}
-		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), library.Herkunft{}, t, aus, fehler) // alle Monitore: kein Name
 	}
 
 	// Ohne Overlay wählt der Nutzer im Dialog des Desktops (ADR-0079 Punkt 2); die Scroll-Aufnahme ist dort schon
@@ -425,7 +427,7 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		if err != nil {
 			return an.meldeFehler(t, fehler, err), nil
 		}
-		return an.speichere(b.Pixel, b.Pixel.Bounds(), t, aus, fehler)
+		return an.speichere(b.Pixel, b.Pixel.Bounds(), library.Herkunft{Bildschirm: b.Bildschirm}, t, aus, fehler)
 	}
 	// Overlay: --region (Bereich) oder --screen mit der Einstellung pick (Monitor per Klick).
 	modus := selection.ModusBereich
@@ -532,14 +534,15 @@ func (an anschluesse) aufnehmen(t Auftrag, aus, fehler io.Writer) (int, *abgeleg
 		bilder, pixel, bild = nil, nil, nil // die eingefrorenen Monitorbilder braucht der Lauf nicht mehr
 		return an.scrolle(ctx, q, name, groesse, skala, e, t, rs, aus, fehler)
 	}
-	return an.speichere(bild, e.Bereich, t, aus, fehler)
+	return an.speichere(bild, e.Bereich, library.Herkunft{Bildschirm: name}, t, aus, fehler)
 }
 
 // speichere legt den Bereich als neue Aufnahme in der Bibliothek ab und schreibt den Pfad nach aus. Das Original
 // der Arbeitsdatei ist nur der gewählte Bereich, nicht der ganze Monitor: Was der Nutzer nicht gewählt hat, gehört
 // nicht in die Datei (Kernprinzip 3). Den Editor öffnet nicht speichere, sondern Ausfuehren nach der Rückkehr (F-112);
 // zurück kommt die abgelegte Aufnahme. document.Neu kopiert den Bereich: Das Dokument hält das Monitorbild nicht fest.
-func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
+// h ist die Herkunft für den Dateinamen (ADR-0016 Nachtrag 18); mit --output gilt kein Muster, h bleibt ungenutzt.
+func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, h library.Herkunft, t Auftrag, aus, fehler io.Writer) (int, *abgelegt) {
 	// Die Messung endet mit dem Ablegen; die Editor-Sitzung misst eine eigene Zeile (sonst stand die ganze
 	// Bearbeitungszeit unter „Speichern“, Echtlauf #86).
 	start := time.Now()
@@ -575,7 +578,7 @@ func (an anschluesse) speichere(b *image.NRGBA, bereich image.Rectangle, t Auftr
 		gibPfadAus(aus, fehler, t.JSON, ergebnis{Path: abs, Width: d.Groesse().X, Height: d.Groesse().Y}) // Exit 0 auch ohne Zeile, wie unten (F-180)
 		return exitOK, nil
 	}
-	pfad, stand, err := an.ablegen(d)
+	pfad, stand, err := an.ablegen(d, h)
 	diagnose(fehler, "Ablegen in der Bibliothek: %v", time.Since(start).Round(time.Millisecond))
 	if err != nil && !(pfad != "" && errors.Is(err, library.ErrTempRest)) {
 		// Ohne Pfad und ohne Paketpräfix wie beim Editor (F-117, F-303, F-305): Der Nutzer sieht den übersetzten

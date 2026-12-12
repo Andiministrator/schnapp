@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,6 +24,7 @@ const kwinDienst = "org.kde.KWin"
 const (
 	zeitgrenze            = 10 * time.Second
 	zeitgrenzeInteraktiv  = 5 * time.Minute
+	zeitgrenzeFensterInfo = 2 * time.Second       // getWindowInfo nach der Fensteraufnahme; die Aufnahme liegt schon vor
 	fehlerNichtBerechtigt = ".Error.NoAuthorized" // hinter dem Schnittstellennamen
 	fehlerAbgebrochen     = ".Error.Cancelled"
 )
@@ -52,6 +55,8 @@ type transport interface {
 	// capture ruft die Methode auf. args sind die Parameter vor den Optionen. Zurück kommt die Antwort-Map
 	// und die Quelle der Pixel (der Aufrufer schließt sie).
 	capture(ctx context.Context, s schnittstelle, methode string, args []any, opt map[string]dbus.Variant) (map[string]dbus.Variant, datenquelle, error)
+	// fensterInfo ruft org.kde.KWin.getWindowInfo(uuid) auf /KWin; bei unbekannter Kennung kommt eine leere Map.
+	fensterInfo(ctx context.Context, uuid string) (map[string]dbus.Variant, error)
 	Close() error
 }
 
@@ -162,7 +167,42 @@ func (k *KWin) aufnehmen(ctx context.Context, methode string, args []any, opt Op
 		return nil, fehlerUebersetzen(methode, err)
 	}
 	defer daten.Close()
-	return auswerten(antwort, daten, name)
+	b, err := auswerten(antwort, daten, name)
+	if err != nil {
+		return nil, err
+	}
+	// Fensteraufnahme: KWin nennt die Kennung des Fensters ("windowId"); Titel und Programm nur für den Dateinamen
+	// (ADR-0016 Nachtrag 18 Punkt 1).
+	if id, ok := antwort["windowId"].Value().(string); ok && id != "" {
+		b.Fenster, b.Programm = k.fensterAngaben(ctx, id)
+	}
+	return b, nil
+}
+
+// fensterAngaben fragt KWin nach Titel und Programm des Fensters id. Programm ist die Desktop-Datei ohne „.desktop“,
+// sonst die Fensterklasse. Scheitert die Frage, bleiben beide leer: Die Aufnahme gilt trotzdem.
+func (k *KWin) fensterAngaben(ctx context.Context, id string) (fenster, programm string) {
+	ctx, abbruch := context.WithTimeout(ctx, zeitgrenzeFensterInfo)
+	defer abbruch()
+	info, err := k.t.fensterInfo(ctx, id)
+	if err != nil {
+		diagnose("getWindowInfo: %v", err)
+		return "", ""
+	}
+	fenster, _ = info["caption"].Value().(string)
+	if d, _ := info["desktopFile"].Value().(string); d != "" {
+		programm = strings.TrimSuffix(d, ".desktop")
+	} else {
+		programm, _ = info["resourceClass"].Value().(string)
+	}
+	return fenster, programm
+}
+
+// diagnose schreibt nur mit gesetztem SCHNAPP_DEBUG nach stderr (Fehlersuche bei echten Läufen).
+func diagnose(format string, args ...any) {
+	if os.Getenv("SCHNAPP_DEBUG") != "" {
+		fmt.Fprintf(os.Stderr, "[capture] "+format+"\n", args...)
+	}
 }
 
 // fehlerUebersetzen macht aus den bekannten KWin-Fehlernamen die erkennbaren Fehlerwerte.

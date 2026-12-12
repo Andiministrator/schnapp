@@ -61,6 +61,13 @@ func (t *dbusTransport) version(ctx context.Context, s schnittstelle) (uint32, e
 	return n, nil
 }
 
+// fensterInfo fragt KWin nach den Angaben eines Fensters (Methode getWindowInfo der Schnittstelle org.kde.KWin).
+func (t *dbusTransport) fensterInfo(ctx context.Context, uuid string) (map[string]dbus.Variant, error) {
+	var info map[string]dbus.Variant
+	err := t.conn.Object(kwinDienst, "/KWin").CallWithContext(ctx, "org.kde.KWin.getWindowInfo", 0, uuid).Store(&info)
+	return info, err
+}
+
 func (t *dbusTransport) capture(ctx context.Context, s schnittstelle, methode string, args []any, opt map[string]dbus.Variant) (map[string]dbus.Variant, datenquelle, error) {
 	aufruf := append(append([]any{}, args...), opt)
 	var antwort map[string]dbus.Variant

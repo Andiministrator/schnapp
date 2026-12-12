@@ -22,6 +22,7 @@ import (
 	sichtbar "github.com/Andiministrator/schnapp/internal/countdown"
 	"github.com/Andiministrator/schnapp/internal/document"
 	"github.com/Andiministrator/schnapp/internal/i18n"
+	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/scroll"
 	"github.com/Andiministrator/schnapp/internal/selection"
@@ -238,7 +239,7 @@ func (an anschluesse) scrolle(ctx context.Context, q capture.Quelle, name string
 	}
 	bild := alsNRGBA(erg.Bild)
 	erg.Bild = nil
-	code, ab := an.speichere(bild, bild.Rect, t, aus, fehler)
+	code, ab := an.speichere(bild, bild.Rect, library.Herkunft{Bildschirm: name}, t, aus, fehler)
 	if durchSignal && code == exitOK {
 		// Wie die Signalwache (ADR-0030 Nachtrag 1): Das Bild ist abgelegt und sein Pfad genannt, der Aufruf endet
 		// trotzdem mit Exit 1 und einer Meldung, damit ein Skript das Signal sieht, und ohne Editor: Wer abbricht, will

@@ -645,16 +645,25 @@ func (t *tafel) erklaerung(z int) string {
 	if tafelZeilen[z].abschnitt+"."+tafelZeilen[z].schluessel != "library.name" {
 		return zeileErklaerung(z)
 	}
-	s := i18n.T("Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}.")
+	s := i18n.T("Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n} {screen} {window} {app}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}.")
+	if strings.Contains(t.wert.Dateiname, "{window}") {
+		// Fenstertitel tragen oft Privates, etwa den Betreff einer Mail (ADR-0016 Nachtrag 18 Punkt 7).
+		s += " " + i18n.T("Window titles can contain private text, such as the subject of a mail.")
+	}
 	m, err := library.LeseMuster(t.wert.Dateiname)
 	if err != nil {
 		return s + " " + i18n.T("This pattern is invalid.")
 	}
-	ordner, datei := m.Name(jetztFuerVorschau(), 1)
+	ordner, datei := m.Name(jetztFuerVorschau(), 1, vorschauHerkunft())
 	if ordner != "" {
 		datei = ordner + "/" + datei
 	}
 	return s + " " + fmt.Sprintf(i18n.T("Next name: %s"), datei)
+}
+
+// vorschauHerkunft sind die Beispielwerte für {screen}, {window} und {app} in der Vorschau des nächsten Namens.
+func vorschauHerkunft() library.Herkunft {
+	return library.Herkunft{Bildschirm: "DP-1", Fenster: i18n.T("Example window"), Programm: "firefox"}
 }
 
 // errKeinOrt: Es gibt keinen Ort für die Einstellungsdatei (settings.Pfad scheiterte ohne Grund).

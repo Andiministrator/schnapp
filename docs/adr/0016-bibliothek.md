@@ -343,6 +343,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Stufen, Stufen, die mit `.` beginnen, `agents` als erste Stufe (Agenten-Ablage), `{n}` außerhalb der letzten Stufe,
    mehr als 200 Bytes je Stufe. Monitor-, Fenster- und Programmnamen gibt es noch nicht als Platzhalter: Die Aufnahme
    reicht sie nicht bis zur Ablage durch (Karte #566). Freitext aus Fenstertiteln bräuchte dann eine Bereinigung.
+   (Seit Nachtrag 18 gibt es `{screen}`, `{window}` und `{app}`.)
 4. **Zusammenstöße** wie bisher exklusiv (Nachtrag 4): Ohne `{n}` hängt Schnapp `-2`, `-3` … an, mit `{n}` zählt der
    Platzhalter selbst hoch.
 5. **Agenten** legen wie bisher unter `agents/` ab, darunter nach demselben Muster.
@@ -563,3 +564,46 @@ zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
    `flatpak override` erscheint in `/.flatpak-info`; dort steht die aufgelöste Liste, `!…` und `:reset` erscheinen
    nicht, `:ro` und `:create` wörtlich. `freigegeben` braucht keine Änderung. Nicht gemessen: `host` auf Fedora Atomic (zurückgestellt, Andi 12.12.2026;
    die GNOME-VM ist kein Atomic).
+
+## Nachtrag 18 (12.12.2026, Claude Opus 5.5; Karte #566): Platzhalter {screen}, {window}, {app}
+
+Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. Entschieden vom Orchestrator der Sitzung.
+
+1. **Woher die Angaben kommen:** `capture.Bild` trägt neben `Bildschirm` die Felder `Fenster` (Titel) und `Programm`.
+   Nur die KWin-Schicht füllt sie: Meldet KWin in der Antwort einer Aufnahme `windowId` (ScreenShot2/3 bei
+   `CaptureInteractive` kind 0), fragt `KWin.fensterAngaben` über die Naht `transport.fensterInfo` die Methode
+   `org.kde.KWin.getWindowInfo(s)` auf `/KWin` (Dienst `org.kde.KWin`; Antwort `a{sv}`, leer bei unbekannter Kennung;
+   Quelle: invent.kde.org/plasma/kwin `src/dbusinterface.cpp`, `src/org.kde.KWin.xml`). `Fenster` ist `caption`,
+   `Programm` ist `desktopFile` ohne `.desktop`, sonst `resourceClass`. Fehler, Zeitgrenze (2 s) oder leere Antwort lassen
+   beide leer; die Aufnahme gilt trotzdem (nur eine Zeile mit `SCHNAPP_DEBUG`). Portal und wlroots haben keine
+   Fensteraufnahme mit Titel; dort bleiben die Felder leer.
+2. **Platzhalter:** `{screen}` (Name des Monitors, etwa `DP-1`), `{window}` (Fenstertitel), `{app}` (Programm), in jeder
+   Stufe erlaubt. `library.Herkunft{Bildschirm, Fenster, Programm}` trägt die Werte; `Muster.Name` und
+   `Muster.ErsteFreieNummer` bekommen sie als Argument. Die Längenprüfung von `LeseMuster` rechnet mit der größten
+   eingesetzten Breite: 32, 60 und 40 Bytes.
+3. **Freitext bereinigen** (`bereinigeFreitext`): ungültiges UTF-8 fällt weg; Leerraum, Steuerzeichen, unsichtbare Format-
+   und Trennzeichen (Cf, Zl, Zp) sowie `/` und `\` werden zu einem Leerzeichen, Folgen davon zu einem; Leerzeichen und
+   Punkte am Rand fallen weg; dann auf die Breite aus Punkt 2 gekürzt, an einer Zeichengrenze, und der Rand erneut
+   bereinigt. Leer heißt: Der Platzhalter fällt weg.
+4. **Nach dem Einsetzen** (`stufeBereinigen`, `Muster.Name`): je Stufe Leerraum am Rand weg, Folgen zu einem
+   Leerzeichen, Punkte am Anfang weg. Das letzte geht über die Vorgabe hinaus: Ein leerer Platzhalter vor einem Punkt
+   (`{app}.{n}`) ließe sonst einen versteckten Namen entstehen; die Bereinigung des Freitexts allein schließt das nicht
+   aus. Eine leere Ordner-Stufe fällt weg, ein leerer Dateiname heißt `capture`. Ist die erste Ordner-Stufe danach gleich
+   `agents` (`library.AgentenOrdner`), bekommt sie ein `_` vorangestellt, sonst hielte die Bibliothek die Aufnahme für
+   die eines Agenten. `ErsteFreieNummer` rechnet mit derselben Bereinigung (NUL statt der Zahl).
+5. **Durchreichen:** `anschluesse.speichere` und `anschluesse.ablegen` bekommen die Herkunft; die Bibliothek legt mit
+   `AblegenMit` und `AblegenAgentMit` ab, `Ablegen` und `AblegenAgent` bleiben als Hülle mit leerer Herkunft (Editor,
+   Zwischenablage, Übernahme). Werte: benannter Monitor der angefragte Name; Monitor am Zeiger und Auswahl im Dialog
+   des Desktops `Bild.Bildschirm`; Bereich und Monitor per Klick im Overlay der Monitor der Wahl; Wiederholen der
+   gemerkte Monitor; alle Monitore leer; Fenster `Bildschirm`, `Fenster`, `Programm` des Bilds; Scroll-Aufnahme der
+   Monitor der Bereichswahl; MCP (`capture_screen`, `capture_repeat`) `Bild.Bildschirm`. Mit `--output` gilt kein
+   Muster.
+6. **Kernprinzip 3:** Fenstertitel und Programm stehen nie in den Metadaten der Datei (`snAP`, `fileformat.Metadaten`),
+   nur im Namen, wenn der Nutzer das Muster so einstellt.
+7. **Tafel:** Die Vorschau des nächsten Namens setzt Beispielwerte ein (`DP-1`, „Example window“ übersetzt, `firefox`).
+   Enthält das Muster `{window}`, sagt die Tafel, dass Fenstertitel Privates enthalten können, etwa den Betreff einer
+   Mail.
+8. **Prüfung:** `TestBereinigeFreitext`, `TestMusterHerkunft`, `TestAblegenMitHerkunft` (auch: nichts davon in den
+   Metadaten), `TestFensterAngaben` (Attrappe: Werte, Fehler, Vorrang der Desktop-Datei, keine Frage ohne `windowId`),
+   `TestHerkunftDurchgereicht`, `TestMcpHerkunft`, `TestScrollAufnahme`, `TestTafelBibliothekOrt`; Mutanten HK1 bis
+   HK14 (`scripts/mutanten/dateiname-herkunft.json`). Nicht echt geprüft: `getWindowInfo` gegen ein laufendes KWin.

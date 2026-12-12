@@ -104,7 +104,7 @@ func TestAufnahmeWarntBeiTempRestOhnePfad(t *testing.T) {
 	ordner := t.TempDir()
 	roh := fmt.Errorf("remove %s/.schnapp-tmp-1: %w", ordner, fs.ErrPermission)
 	ablegen := func(l *lauf) {
-		l.an.ablegen = func(d *document.Dokument) (string, library.Stand, error) {
+		l.an.ablegen = func(d *document.Dokument, _ library.Herkunft) (string, library.Stand, error) {
 			l.abgelegt = append(l.abgelegt, d)
 			return ordner + "/datei.png", l.stand, fmt.Errorf("%w: %v", library.ErrTempRest, roh)
 		}

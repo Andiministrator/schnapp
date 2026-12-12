@@ -1,0 +1,100 @@
+[
+  {
+    "name": "HK1 Schrägstrich im Freitext bleibt stehen (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/' || r == '\\\\'",
+    "neu": "unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '\\\\'"
+  },
+  {
+    "name": "HK2 Format- und Trennzeichen im Freitext bleiben (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/'",
+    "neu": "unicode.IsControl(r) || r == '/'"
+  },
+  {
+    "name": "HK3 ungültiges UTF-8 bleibt (als Ersatzzeichen) (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "range strings.ToValidUTF8(s, \"\")",
+    "neu": "range s"
+  },
+  {
+    "name": "HK4 Rand nach dem Kürzen nicht bereinigt (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "s = randWeg(s[:k])",
+    "neu": "s = s[:k]"
+  },
+  {
+    "name": "HK5 Kürzen mitten im Zeichen (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "for k > 0 && !utf8.RuneStart(s[k]) {",
+    "neu": "for false && k > 0 && !utf8.RuneStart(s[k]) {"
+  },
+  {
+    "name": "HK6 leere Ordner-Stufe bleibt (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif s == \"\" {\n\t\t\tcontinue // die Ordnerebene fällt weg",
+    "neu": "\t\tif false {\n\t\t\tcontinue // die Ordnerebene fällt weg"
+  },
+  {
+    "name": "HK7 leerer Dateiname statt capture (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "datei = \"capture\"",
+    "neu": "datei = \"\""
+  },
+  {
+    "name": "HK8 erster Ordner agents ohne Unterstrich (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "if len(ordnerStufen) == 0 && s == AgentenOrdner {",
+    "neu": "if false && len(ordnerStufen) == 0 && s == AgentenOrdner {"
+  },
+  {
+    "name": "HK9 Punkt am Anfang einer Stufe bleibt (Karte #566)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "return strings.TrimLeft(s, \" .\")",
+    "neu": "return strings.TrimLeft(s, \" \")"
+  },
+  {
+    "name": "HK10 Fensterklasse vor Desktop-Datei (Karte #566)",
+    "datei": "internal/capture/kwin.go",
+    "paket": "./internal/capture",
+    "alt": "if d, _ := info[\"desktopFile\"].Value().(string); d != \"\" {",
+    "neu": "if d, _ := info[\"desktopFile\"].Value().(string); false && d != \"\" {"
+  },
+  {
+    "name": "HK11 Endung .desktop bleibt (Karte #566)",
+    "datei": "internal/capture/kwin.go",
+    "paket": "./internal/capture",
+    "alt": "programm = strings.TrimSuffix(d, \".desktop\")",
+    "neu": "programm = strings.TrimSuffix(d, \"\")"
+  },
+  {
+    "name": "HK12 Fenstertitel und Programm nicht durchgereicht (Karte #566)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "h := library.Herkunft{Bildschirm: b.Bildschirm, Fenster: b.Fenster, Programm: b.Programm}",
+    "neu": "h := library.Herkunft{Bildschirm: b.Bildschirm}"
+  },
+  {
+    "name": "HK13 Monitor der Bereichswahl nicht durchgereicht (Karte #566)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "library.Herkunft{Bildschirm: name}, t, aus, fehler)",
+    "neu": "library.Herkunft{}, t, aus, fehler)"
+  },
+  {
+    "name": "HK14 MCP ohne Monitorname (Karte #566)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "an.legeAb(d, sichtbar, library.Herkunft{Bildschirm: bildschirm})",
+    "neu": "an.legeAb(d, sichtbar, library.Herkunft{Bildschirm: bildschirm[:0]})"
+  }
+]

@@ -160,6 +160,7 @@ type scrollLauf struct {
 	an       anschluesse
 	erg      ui.OverlayErgebnis
 	abgelegt []*document.Dokument
+	herkunft []library.Herkunft // je Ablegen (ADR-0016 Nachtrag 18)
 	klaenge  int
 	rollErr  error
 	selbst   bool // [capture] scroll-input = manual
@@ -210,8 +211,9 @@ func neuerScrollLauf(t *testing.T) *scrollLauf {
 			}
 			return l.erg, nil
 		},
-		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
+		ablegen: func(d *document.Dokument, h library.Herkunft) (string, library.Stand, error) {
 			l.abgelegt = append(l.abgelegt, d)
+			l.herkunft = append(l.herkunft, h)
 			l.zuBeimAblegen = append(l.zuBeimAblegen, l.w.zu)
 			return "/ablage/2026-12/lang.png", library.Stand{}, nil
 		},
@@ -249,6 +251,9 @@ func TestScrollAufnahme(t *testing.T) {
 	}
 	if len(l.abgelegt) != 1 {
 		t.Fatalf("%d Dokumente", len(l.abgelegt))
+	}
+	if l.herkunft[0] != (library.Herkunft{Bildschirm: "S"}) { // {screen}: der Monitor der Bereichswahl
+		t.Errorf("Herkunft %+v", l.herkunft[0])
 	}
 	o := l.abgelegt[0].Original()
 	if o.Bounds() != image.Rect(0, 0, sBereich.Dx(), sSeite) {

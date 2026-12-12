@@ -41,6 +41,8 @@ type quelleAttrappe struct {
 	alleErr     error
 	fenster     *image.NRGBA
 	fensterErr  error
+	fensterBild capture.Bild // Bildschirm, Fenster, Programm der Fensteraufnahme (ADR-0016 Nachtrag 18)
+	aktivName   string       // Bildschirm, den AktiverBildschirm meldet
 	aufrufe     []string
 	geschlossen bool
 	skala       float64            // 0 = 1
@@ -64,7 +66,7 @@ func (q *quelleAttrappe) Bildschirm(_ context.Context, name string, opt capture.
 func (q *quelleAttrappe) AktiverBildschirm(_ context.Context, opt capture.Optionen) (*capture.Bild, error) {
 	q.optionen = append(q.optionen, opt)
 	q.aufrufe = append(q.aufrufe, "Aktiv")
-	return &capture.Bild{Pixel: q.aktiv, Skala: 1}, nil
+	return &capture.Bild{Pixel: q.aktiv, Skala: 1, Bildschirm: q.aktivName}, nil
 }
 
 func (q *quelleAttrappe) Alle(_ context.Context, opt capture.Optionen) (*capture.Bild, error) {
@@ -82,7 +84,9 @@ func (q *quelleAttrappe) Fenster(_ context.Context, opt capture.Optionen) (*capt
 	if q.fensterErr != nil {
 		return nil, q.fensterErr
 	}
-	return &capture.Bild{Pixel: q.fenster, Skala: 1}, nil
+	b := q.fensterBild
+	b.Pixel, b.Skala = q.fenster, 1
+	return &b, nil
 }
 
 func (q *quelleAttrappe) Close() error { q.geschlossen = true; return nil }
@@ -94,6 +98,7 @@ type lauf struct {
 	overlayErg ui.OverlayErgebnis
 	overlayErr error
 	abgelegt   []*document.Dokument
+	herkunft   []library.Herkunft // je Ablegen
 	ablegenErr error
 	stand      library.Stand // Stand, den die Attrappe von ablegen meldet
 }
@@ -120,11 +125,12 @@ func neuerLauf(t *testing.T) *lauf {
 			}
 			return l.overlayErg, l.overlayErr
 		},
-		ablegen: func(d *document.Dokument) (string, library.Stand, error) {
+		ablegen: func(d *document.Dokument, h library.Herkunft) (string, library.Stand, error) {
 			if l.ablegenErr != nil {
 				return "", library.Stand{}, l.ablegenErr
 			}
 			l.abgelegt = append(l.abgelegt, d)
+			l.herkunft = append(l.herkunft, h)
 			return "/ablage/2026-11/datei.png", l.stand, nil
 		},
 		letzterPfad: filepath.Join(t.TempDir(), "state", "schnapp", "last-area.json"),

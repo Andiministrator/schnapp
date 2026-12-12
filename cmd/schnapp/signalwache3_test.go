@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/Andiministrator/schnapp/internal/document"
+	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/rescue"
 )
 
@@ -221,7 +222,7 @@ func TestOutputSignalNachSchreibenGibtErgebniszeile(t *testing.T) {
 	})
 	var aus, fehler bytes.Buffer
 	b := testbild(20, 10, 3)
-	code, _ := anschluesse{}.speichere(b, image.Rect(0, 0, 20, 10), Auftrag{Ausgabe: ziel, JSON: true}, &aus, &fehler)
+	code, _ := anschluesse{}.speichere(b, image.Rect(0, 0, 20, 10), library.Herkunft{}, Auftrag{Ausgabe: ziel, JSON: true}, &aus, &fehler)
 	if code != exitFehler || !strings.Contains(fehler.String(), "written completely") || !strings.Contains(aus.String(), `"path"`) {
 		t.Fatalf("Code %d, aus %q, fehler %q", code, aus.String(), fehler.String())
 	}
@@ -232,7 +233,7 @@ func TestOutputSignalNachSchreibenGibtErgebniszeile(t *testing.T) {
 	aus.Reset()
 	fehler.Reset()
 	setzeNaht(t, func(w io.Writer, inhalt []byte, abgebrochen func() bool) error { return errors.New("test: kaputt") })
-	code, _ = anschluesse{}.speichere(b, image.Rect(0, 0, 20, 10), Auftrag{Ausgabe: filepath.Join(dir, "zwei.png"), JSON: true}, &aus, &fehler)
+	code, _ = anschluesse{}.speichere(b, image.Rect(0, 0, 20, 10), library.Herkunft{}, Auftrag{Ausgabe: filepath.Join(dir, "zwei.png"), JSON: true}, &aus, &fehler)
 	if code != exitFehler || aus.Len() != 0 {
 		t.Errorf("Fehlschlag: Code %d, aus %q", code, aus.String())
 	}

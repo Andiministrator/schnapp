@@ -39,6 +39,10 @@ type Bild struct {
 	Pixel      *image.NRGBA
 	Skala      float64 // devicePixelRatio laut KWin; 1, wenn KWin keine Angabe macht
 	Bildschirm string  // Name des Bildschirms; leer bei Fensteraufnahmen ohne Angabe
+	// Fenster und Programm nennen bei einer Fensteraufnahme Titel und Programm des Fensters, soweit die Schicht sie kennt
+	// (bisher nur KWin); sonst leer. Sie dienen nur dem Dateinamen (ADR-0016 Nachtrag 18), nie den Metadaten der Datei.
+	Fenster  string
+	Programm string
 }
 
 // Quelle ist die Aufnahmeschicht. Alle Aufrufe brauchen eine Zeitgrenze oder einen abbrechbaren Context.

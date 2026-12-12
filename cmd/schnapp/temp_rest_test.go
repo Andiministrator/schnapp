@@ -198,7 +198,7 @@ func TestEchtesAblegenReichtTempRestWeiter(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pfad, _, err := echteAnschluesse().ablegen(d)
+	pfad, _, err := echteAnschluesse().ablegen(d, library.Herkunft{})
 	if pfad == "" || !errors.Is(err, library.ErrTempRest) {
 		t.Fatalf("Pfad %q, Fehler %v (Soll: Pfad der Aufnahme und ErrTempRest)", pfad, err)
 	}
@@ -212,7 +212,7 @@ func TestEchtesAblegenReichtTempRestWeiter(t *testing.T) {
 func TestAufnahmeWarntBeiTempRest(t *testing.T) {
 	i18n.Setze(nil)
 	l := neuerLauf(t)
-	l.an.ablegen = func(d *document.Dokument) (string, library.Stand, error) {
+	l.an.ablegen = func(d *document.Dokument, _ library.Herkunft) (string, library.Stand, error) {
 		l.abgelegt = append(l.abgelegt, d)
 		return "/ablage/2026-11/datei.png", l.stand, errors.Join(library.ErrTempRest, errors.New("Entfernen scheitert"))
 	}

@@ -276,8 +276,8 @@
     "name": "AM21 Zähler füllt Lücken (F-1733)",
     "datei": "internal/library/bibliothek.go",
     "paket": "./internal/library",
-    "alt": "start := mu.ErsteFreieNummer(t, ordner)",
-    "neu": "start := 1 + 0*mu.ErsteFreieNummer(t, ordner)"
+    "alt": "start := mu.ErsteFreieNummer(t, ordner, h)",
+    "neu": "start := 1 + 0*mu.ErsteFreieNummer(t, ordner, h)"
   },
   {
     "name": "AM22 Symlinks nicht aufgelöst (F-1734)",

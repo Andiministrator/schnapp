@@ -42,7 +42,7 @@ func TestMusterName(t *testing.T) {
 			t.Errorf("%q: %v", f.muster, err)
 			continue
 		}
-		if o, n := m.Name(zeit, f.n); o != f.ordner || n != f.name {
+		if o, n := m.Name(zeit, f.n, Herkunft{}); o != f.ordner || n != f.name {
 			t.Errorf("%q, %d: %q %q, erwartet %q %q", f.muster, f.n, o, n, f.ordner, f.name)
 		}
 	}
@@ -278,7 +278,7 @@ func TestMusterLaengeNachEinsetzen(t *testing.T) {
 	if err != nil {
 		t.Fatalf("23 × {date}: %v", err)
 	}
-	if _, n := m.Name(time.Now(), 10000); len(n) > 255 {
+	if _, n := m.Name(time.Now(), 10000, Herkunft{}); len(n) > 255 {
 		t.Errorf("Name %d Bytes", len(n))
 	}
 }
@@ -304,7 +304,7 @@ func TestZaehlerOhneLuecken(t *testing.T) {
 	if e := ablegenEins(t, b, zeit, 9); e.Pfad != "Shot 4.png" {
 		t.Errorf("vierte heißt %q, Soll „Shot 4.png“", e.Pfad)
 	}
-	if m, _ := LeseMuster("{n}-{n}"); m.ErsteFreieNummer(zeit, o.Ablage) != 1 {
+	if m, _ := LeseMuster("{n}-{n}"); m.ErsteFreieNummer(zeit, o.Ablage, Herkunft{}) != 1 {
 		t.Error("mehrere {n}: Start nicht 1")
 	}
 }

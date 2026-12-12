@@ -26,6 +26,17 @@ type attrappe struct {
 	letzteOpt          map[string]dbus.Variant
 	geschlossen        bool
 	quelleGeschlossen  bool
+	info               map[string]dbus.Variant // Antwort von getWindowInfo
+	infoFehler         error
+	infoKennung        string // zuletzt erfragte Fensterkennung
+}
+
+func (a *attrappe) fensterInfo(_ context.Context, uuid string) (map[string]dbus.Variant, error) {
+	a.infoKennung = uuid
+	if a.infoFehler != nil {
+		return nil, a.infoFehler
+	}
+	return a.info, nil
 }
 
 func (a *attrappe) version(_ context.Context, s schnittstelle) (uint32, error) {
@@ -303,5 +314,55 @@ func TestAktiverBildschirm(t *testing.T) {
 	}
 	if v, _ := a.letzteOpt["native-resolution"].Value().(bool); !v {
 		t.Error("native-resolution fehlt")
+	}
+}
+
+// ADR-0016 Nachtrag 18 Punkt 1: Nach einer Fensteraufnahme mit "windowId" fragt Schnapp KWin nach Titel und Programm;
+// die Desktop-Datei (ohne Endung) geht vor der Fensterklasse. Fehler oder leere Antwort lassen beide leer.
+func TestFensterAngaben(t *testing.T) {
+	mitID := func() map[string]dbus.Variant {
+		m := gueltigeAntwort()
+		delete(m, "screen")
+		m["windowId"] = dbus.MakeVariant("{0a1b2c3d-0000-4000-8000-000000000001}")
+		return m
+	}
+	faelle := []struct {
+		name              string
+		info              map[string]dbus.Variant
+		fehler            error
+		fenster, programm string
+	}{
+		{"Desktop-Datei vor Klasse", map[string]dbus.Variant{
+			"caption": dbus.MakeVariant("Posteingang — Mail"), "desktopFile": dbus.MakeVariant("org.kde.kmail2.desktop"),
+			"resourceClass": dbus.MakeVariant("kmail")}, nil, "Posteingang — Mail", "org.kde.kmail2"},
+		{"Desktop-Datei ohne Endung", map[string]dbus.Variant{
+			"desktopFile": dbus.MakeVariant("firefox"), "resourceClass": dbus.MakeVariant("Navigator")}, nil, "", "firefox"},
+		{"nur Klasse", map[string]dbus.Variant{
+			"caption": dbus.MakeVariant("Terminal"), "desktopFile": dbus.MakeVariant(""),
+			"resourceClass": dbus.MakeVariant("konsole")}, nil, "Terminal", "konsole"},
+		{"leere Antwort", map[string]dbus.Variant{}, nil, "", ""},
+		{"falsche Typen", map[string]dbus.Variant{"caption": dbus.MakeVariant(uint32(1)),
+			"desktopFile": dbus.MakeVariant(uint32(2))}, nil, "", ""},
+		{"Fehler", map[string]dbus.Variant{"caption": dbus.MakeVariant("x")}, errors.New("org.freedesktop.DBus.Error.UnknownMethod"), "", ""},
+	}
+	for _, f := range faelle {
+		a := &attrappe{version3: true, antwort: mitID(), daten: gueltigeDaten(), info: f.info, infoFehler: f.fehler}
+		b, err := neu(a).Fenster(context.Background(), Optionen{})
+		if err != nil {
+			t.Fatalf("%s: %v", f.name, err)
+		}
+		if b.Fenster != f.fenster || b.Programm != f.programm {
+			t.Errorf("%s: Fenster %q, Programm %q; Soll %q, %q", f.name, b.Fenster, b.Programm, f.fenster, f.programm)
+		}
+		if a.infoKennung != "{0a1b2c3d-0000-4000-8000-000000000001}" {
+			t.Errorf("%s: erfragte Kennung %q", f.name, a.infoKennung)
+		}
+	}
+	// Ohne "windowId" (Bildschirmaufnahme) fragt Schnapp nicht.
+	a := &attrappe{version3: true, antwort: gueltigeAntwort(), daten: gueltigeDaten(),
+		info: map[string]dbus.Variant{"caption": dbus.MakeVariant("x")}}
+	b, err := neu(a).Bildschirm(context.Background(), "DP-1", Optionen{})
+	if err != nil || b.Fenster != "" || b.Programm != "" || a.infoKennung != "" {
+		t.Errorf("ohne windowId: %+v %v, gefragt %q", b, err, a.infoKennung)
 	}
 }

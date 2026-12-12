@@ -3744,8 +3744,14 @@ msgstr "Einstellungen nicht gespeichert: Das Muster der Dateinamen ist ungültig
 msgid "Could not save the settings: this folder is not allowed: %s."
 msgstr "Einstellungen nicht gespeichert: Dieser Ordner ist nicht erlaubt: %s."
 
-msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
-msgstr "Platzhalter: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / legt einen Unterordner an. Leer: {year}-{month}/{date}_{time}."
+msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n} {screen} {window} {app}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
+msgstr "Platzhalter: {year} {month} {day} {hour} {minute} {second} {date} {time} {n} {screen} {window} {app}; / legt einen Unterordner an. Leer: {year}-{month}/{date}_{time}."
+
+msgid "Window titles can contain private text, such as the subject of a mail."
+msgstr "Fenstertitel können Privates enthalten, etwa den Betreff einer Mail."
+
+msgid "Example window"
+msgstr "Beispielfenster"
 
 msgid "This pattern is invalid."
 msgstr "Dieses Muster ist ungültig."

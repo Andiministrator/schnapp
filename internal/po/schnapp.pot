@@ -2600,7 +2600,11 @@ msgid "Could not save the settings: this folder is not allowed: %s."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
+msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n} {screen} {window} {app}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Window titles can contain private text, such as the subject of a mail."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
@@ -2609,6 +2613,10 @@ msgstr ""
 
 #: internal/ui/einstellungen_logik.go
 msgid "Next name: %s"
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
+msgid "Example window"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

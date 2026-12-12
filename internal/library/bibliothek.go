@@ -136,7 +136,14 @@ func schreibeAtomarGeprueft(ziel string, schreibe func(io.Writer) error, vorUmbe
 // ErrVorschau.
 func (b *Bibliothek) Ablegen(d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten) (_ Eintrag, fehler error) {
 	defer errprefix.Defer("library", &fehler)
-	return b.ablegen("", d, sichtbar, m)
+	return b.ablegen("", d, sichtbar, m, Herkunft{})
+}
+
+// AblegenMit wie Ablegen, mit der Herkunft der Aufnahme für die Platzhalter {screen}, {window}, {app} (ADR-0016
+// Nachtrag 18). Die Herkunft geht nur in den Namen, nicht in die Metadaten.
+func (b *Bibliothek) AblegenMit(d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten, h Herkunft) (_ Eintrag, fehler error) {
+	defer errprefix.Defer("library", &fehler)
+	return b.ablegen("", d, sichtbar, m, h)
 }
 
 // AgentenOrdner ist der Unterordner der Ablage für Aufnahmen über den MCP-Server (ADR-0030 Nachtrag 2): Ablage
@@ -146,7 +153,13 @@ const AgentenOrdner = "agents"
 // AblegenAgent wie Ablegen, aber im Unterordner AgentenOrdner.
 func (b *Bibliothek) AblegenAgent(d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten) (_ Eintrag, fehler error) {
 	defer errprefix.Defer("library", &fehler)
-	return b.ablegen(AgentenOrdner, d, sichtbar, m)
+	return b.ablegen(AgentenOrdner, d, sichtbar, m, Herkunft{})
+}
+
+// AblegenAgentMit wie AblegenAgent, mit der Herkunft der Aufnahme (ADR-0016 Nachtrag 18).
+func (b *Bibliothek) AblegenAgentMit(d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten, h Herkunft) (_ Eintrag, fehler error) {
+	defer errprefix.Defer("library", &fehler)
+	return b.ablegen(AgentenOrdner, d, sichtbar, m, h)
 }
 
 // Agent meldet, ob der Eintrag eine Agenten-Aufnahme ist (liegt unter AgentenOrdner). Ohne die Bibliothek sieht er nur
@@ -161,8 +174,8 @@ func (b *Bibliothek) IstAgent(e Eintrag) bool {
 	return e.Agent() || (b.Orte.agentenRel != "" && strings.HasPrefix(e.Pfad, b.Orte.agentenRel))
 }
 
-// ablegen legt unter dem Unterordner unter der Ablage ab (leer = direkt in der Ablage).
-func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten) (Eintrag, error) {
+// ablegen legt unter dem Unterordner unter der Ablage ab (leer = direkt in der Ablage). h füllt nur den Namen.
+func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.Image, m fileformat.Metadaten, h Herkunft) (Eintrag, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if m.Erstellt.IsZero() {
@@ -177,7 +190,7 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 		return Eintrag{}, err
 	}
 	t := m.Erstellt.In(b.Zone)
-	unterRel, _ := mu.Name(t, 1)
+	unterRel, _ := mu.Name(t, 1, h)
 	stufen := []string{}
 	if unter != "" {
 		stufen = append(stufen, unter)
@@ -201,9 +214,9 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 		}
 	}
 	// Neuer Name: exklusiv anlegen, nie überschreiben — auch nicht gegen einen zweiten Schnapp-Prozess (F-48).
-	start := mu.ErsteFreieNummer(t, ordner) // mit {n}: nach der höchsten vorhandenen, keine Lücken (K-7)
+	start := mu.ErsteFreieNummer(t, ordner, h) // mit {n}: nach der höchsten vorhandenen, keine Lücken (K-7)
 	dn, err := schreibeNeu(ordner, func(n int) string {
-		_, datei := mu.Name(t, start+n-1)
+		_, datei := mu.Name(t, start+n-1, h)
 		return datei
 	}, func(w io.Writer) error {
 		return fileformat.SchreibeArbeitsdatei(w, d, sichtbar, m)

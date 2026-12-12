@@ -760,6 +760,16 @@ func TestTafelBibliothekOrt(t *testing.T) {
 	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: 2026-12/2026-12-11_14-35-12.png") {
 		t.Errorf("Vorschau der Voreinstellung: %q", s)
 	}
+	if s := tf.erklaerung(name); strings.Contains(s, "private") {
+		t.Errorf("Hinweis zu Fenstertiteln ohne {window}: %q", s)
+	}
+	// Nachtrag 18 Punkt 7: Beispielwerte für {screen}, {window}, {app}; mit {window} der Hinweis auf private Titel.
+	tf.wert.Dateiname = "{app}/{screen} {window}"
+	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: firefox/DP-1 Example window.png") ||
+		!strings.Contains(s, "Window titles can contain private text") {
+		t.Errorf("Vorschau mit Herkunft: %q", s)
+	}
+	tf.wert.Dateiname = ""
 	tf.waehleReiter(reiterBibliothek)
 	tippe := func(z int, s string) {
 		tf.setzeFokus(slices.Index(tf.ziele(), z))

@@ -31,7 +31,16 @@ type Muster struct {
 var ErrMuster = errors.New("library: ungültiges Muster der Dateinamen")
 
 // platzhalter sind die erlaubten Namen in geschweiften Klammern.
-var platzhalter = []string{"year", "month", "day", "hour", "minute", "second", "date", "time", "n"}
+var platzhalter = []string{"year", "month", "day", "hour", "minute", "second", "date", "time", "n", "screen", "window", "app"}
+
+// Herkunft sind die Angaben der Aufnahme für die Platzhalter {screen}, {window} und {app} (ADR-0016 Nachtrag 18). Leere
+// Felder lassen ihren Platzhalter weg. Fenstertitel und Programm stehen nur im Namen, nie in den Metadaten der Datei
+// (Kernprinzip 3).
+type Herkunft struct {
+	Bildschirm string // Name des Monitors, z. B. DP-1
+	Fenster    string // Fenstertitel
+	Programm   string // Programm des Fensters (Desktop-Datei ohne Endung oder Fensterklasse)
+}
 
 // LeseMuster prüft s ([library] name); leer gilt VorgabeMuster. Ein `.png` am Ende fällt weg.
 func LeseMuster(s string) (Muster, error) {
@@ -98,8 +107,10 @@ func LeseMuster(s string) (Muster, error) {
 // V-5).
 const nameMax = 255 - len(".trashinfo")
 
-// breite ist die größte Länge eines eingesetzten Platzhalters in Bytes ({n} bis sechs Stellen).
-var breite = map[string]int{"year": 4, "month": 2, "day": 2, "hour": 2, "minute": 2, "second": 2, "date": 10, "time": 8, "n": 6}
+// breite ist die größte Länge eines eingesetzten Platzhalters in Bytes ({n} bis sechs Stellen; Freitext gekürzt von
+// bereinigeFreitext).
+var breite = map[string]int{"year": 4, "month": 2, "day": 2, "hour": 2, "minute": 2, "second": 2, "date": 10, "time": 8, "n": 6,
+	"screen": 32, "window": 60, "app": 40}
 
 // eingesetztLaenge ist die größte Länge der Stufe st nach dem Einsetzen (Platzhalter vorher geprüft).
 func eingesetztLaenge(st string) int {
@@ -143,36 +154,101 @@ func enthaelt(l []string, s string) bool {
 	return false
 }
 
-// Name setzt Zeit t (in ihrer Zone) und Zähler n ein und liefert den Ordner relativ zur Ablage (mit `/`, leer: die
-// Ablage selbst) und den Dateinamen samt `.png`. Ohne {n} im Muster hängt n > 1 `-n` an (ADR-0016 Nachtrag 13 Punkt 4).
-func (m Muster) Name(t time.Time, n int) (ordner, datei string) {
-	r := strings.NewReplacer(
+// ersetzer setzt Zeit t (in ihrer Zone), den Text n für {n} und die bereinigte Herkunft h ein.
+func ersetzer(t time.Time, n string, h Herkunft) *strings.Replacer {
+	return strings.NewReplacer(
 		"{year}", t.Format("2006"), "{month}", t.Format("01"), "{day}", t.Format("02"),
 		"{hour}", t.Format("15"), "{minute}", t.Format("04"), "{second}", t.Format("05"),
-		"{date}", t.Format("2006-01-02"), "{time}", t.Format("15-04-05"), "{n}", strconv.Itoa(n))
-	stufen := make([]string, len(m.stufen))
-	for i, st := range m.stufen {
-		stufen[i] = r.Replace(st)
+		"{date}", t.Format("2006-01-02"), "{time}", t.Format("15-04-05"), "{n}", n,
+		"{screen}", bereinigeFreitext(h.Bildschirm, breite["screen"]),
+		"{window}", bereinigeFreitext(h.Fenster, breite["window"]),
+		"{app}", bereinigeFreitext(h.Programm, breite["app"]))
+}
+
+// leerFolge ist ein Zeichen, das bereinigeFreitext durch ein Leerzeichen ersetzt: Leerraum, Steuerzeichen, unsichtbare
+// Format- und Trennzeichen (F-1751) und die Pfadtrenner.
+func leerFolge(r rune) bool {
+	return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/' || r == '\\'
+}
+
+// randWeg nimmt Leerzeichen und Punkte am Anfang und Ende weg: Kein Name beginnt mit einem Punkt (versteckte Datei, „..“).
+func randWeg(s string) string { return strings.Trim(s, " .") }
+
+// bereinigeFreitext macht aus einem Fenstertitel, Programm- oder Monitornamen ein Stück Dateinamen (ADR-0016 Nachtrag 18
+// Punkt 3): ungültiges UTF-8 fällt weg; Leerraum, Steuer-, Format- und Trennzeichen und `/` `\` werden zu einem
+// Leerzeichen, Folgen davon zu einem; Leerzeichen und Punkte am Rand fallen weg; dann auf höchstens max Bytes gekürzt, an
+// einer Zeichengrenze, und der Rand erneut bereinigt. Leer heißt: Der Platzhalter fällt weg.
+func bereinigeFreitext(s string, max int) string {
+	var b strings.Builder
+	luecke := false
+	for _, r := range strings.ToValidUTF8(s, "") {
+		if leerFolge(r) {
+			luecke = true
+			continue
+		}
+		if luecke && b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		luecke = false
+		b.WriteRune(r)
 	}
-	datei = stufen[len(stufen)-1]
+	s = randWeg(b.String())
+	if len(s) > max {
+		k := max
+		for k > 0 && !utf8.RuneStart(s[k]) {
+			k--
+		}
+		s = randWeg(s[:k])
+	}
+	return s
+}
+
+// stufeBereinigen räumt eine Stufe nach dem Einsetzen auf (Nachtrag 18 Punkt 4): Leerraumfolgen werden ein Leerzeichen,
+// Leerzeichen am Rand und Punkte am Anfang fallen weg (ein leerer Platzhalter vor einem Punkt ließe sonst einen
+// versteckten Namen entstehen).
+func stufeBereinigen(s string) string {
+	s = strings.Join(strings.FieldsFunc(s, unicode.IsSpace), " ")
+	return strings.TrimLeft(s, " .")
+}
+
+// Name setzt Zeit t (in ihrer Zone), Zähler n und die Herkunft h ein und liefert den Ordner relativ zur Ablage (mit
+// `/`, leer: die Ablage selbst) und den Dateinamen samt `.png`. Ohne {n} im Muster hängt n > 1 `-n` an (ADR-0016
+// Nachtrag 13 Punkt 4). Ein leerer Ordner fällt weg, ein leerer Dateiname heißt „capture“; heißt der erste Ordner wie
+// der Ordner der Agenten, bekommt er ein `_` vorangestellt (Nachtrag 18 Punkt 4).
+func (m Muster) Name(t time.Time, n int, h Herkunft) (ordner, datei string) {
+	r := ersetzer(t, strconv.Itoa(n), h)
+	var ordnerStufen []string
+	for _, st := range m.stufen[:len(m.stufen)-1] {
+		s := stufeBereinigen(r.Replace(st))
+		if s == "" {
+			continue // die Ordnerebene fällt weg
+		}
+		if len(ordnerStufen) == 0 && s == AgentenOrdner {
+			s = "_" + s // sonst hielte die Bibliothek die Aufnahme für die eines Agenten
+		}
+		ordnerStufen = append(ordnerStufen, s)
+	}
+	datei = stufeBereinigen(r.Replace(m.stufen[len(m.stufen)-1]))
+	if datei == "" {
+		datei = "capture"
+	}
 	if !m.zaehler && n > 1 {
 		datei += "-" + strconv.Itoa(n)
 	}
-	return strings.Join(stufen[:len(stufen)-1], "/"), datei + ".png"
+	return strings.Join(ordnerStufen, "/"), datei + ".png"
 }
 
 // ErsteFreieNummer ist der Startwert von {n} im Ordner ordner zur Zeit t: eins mehr als die höchste Nummer, die dort
 // schon nach diesem Muster vergeben ist, sonst 1. So füllt der Zähler keine Lücken (eine gelöschte Nummer kommt nicht
-// wieder, Kritik 11.12. K-7). Ohne {n} oder mit mehreren {n} im Namen 1.
-func (m Muster) ErsteFreieNummer(t time.Time, ordner string) int {
+// wieder, Kritik 11.12. K-7). Ohne {n} oder mit mehreren {n} im Namen 1. h ist die Herkunft wie bei Name.
+func (m Muster) ErsteFreieNummer(t time.Time, ordner string, h Herkunft) int {
 	letzte := m.stufen[len(m.stufen)-1]
 	if !m.zaehler || strings.Count(letzte, "{n}") != 1 {
 		return 1
 	}
-	vor, nach, _ := strings.Cut(letzte, "{n}")
-	ohneN := Muster{stufen: []string{vor + "\x00" + nach}}
-	_, roh := ohneN.Name(t, 1)
-	vor, nach, _ = strings.Cut(strings.TrimSuffix(roh, ".png"), "\x00")
+	// Ein NUL statt der Zahl: Die Bereinigung lässt es stehen (kein Leerraum, kein Punkt) wie eine Ziffernfolge, und kein
+	// bereinigter Freitext enthält eines.
+	vor, nach, _ := strings.Cut(stufeBereinigen(ersetzer(t, "\x00", h).Replace(letzte)), "\x00")
 	nach += ".png"
 	es, err := os.ReadDir(ordner)
 	if err != nil {

@@ -837,7 +837,7 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 		an.bieteKopie(nil, e.PortalKopie) // die zurückgenommene Frage kommt wieder, dem Agenten nichts Neues
 		return mcp.FehlerErgebnis("Cancelled; nothing was captured.")
 	}
-	b, bereich, ks, err := an.nimm(ctx, erkannt, a, letzter)
+	b, bereich, bildschirm, ks, err := an.nimm(ctx, erkannt, a, letzter)
 	// Die Kopie des Portals liegt nach jeder Aufnahme da, auch wenn das Bild danach verworfen wird: Jedes Ergebnis ab
 	// hier nennt sie (ADR-0079 Nachtrag 1 Punkt 6, F-1668).
 	if text := an.bieteKopie(ks, e.PortalKopie).agentText(); text != "" {
@@ -902,7 +902,7 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 		}
 	} else {
 		var ab agentAblage
-		ab, err = an.legeAb(d, sichtbar)
+		ab, err = an.legeAb(d, sichtbar, library.Herkunft{Bildschirm: bildschirm})
 		pfad = ab.abs
 		if err != nil {
 			diagnose(an.fehler, "Ablegen: %v", err)
@@ -1011,12 +1011,13 @@ func (an mcpAnschluesse) frageZuruecknehmen(ctx context.Context) bool {
 	return true // es war etwas offen: die Wartezeit danach gilt ihm, auch wenn das Schließen unsicher ist (N4-3)
 }
 
-// nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, und die Kopien, die das Portal
-// dabei in den Bilderordner gelegt hat (auch bei einem Fehler).
-func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a aufnahme, l selection.Letzter) (_ *image.NRGBA, _ image.Rectangle, ks []capture.Kopie, _ error) {
+// nimm führt die Aufnahme aus und liefert das Bild samt dem Bereich, der davon gilt, den Namen des Monitors (leer bei
+// allen Monitoren oder ohne Angabe; für {screen}, ADR-0016 Nachtrag 18) und die Kopien, die das Portal dabei in den
+// Bilderordner gelegt hat (auch bei einem Fehler).
+func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a aufnahme, l selection.Letzter) (_ *image.NRGBA, _ image.Rectangle, bildschirm string, ks []capture.Kopie, _ error) {
 	q, err := an.quelle(erkannt)
 	if err != nil {
-		return nil, image.Rectangle{}, nil, err
+		return nil, image.Rectangle{}, "", nil, err
 	}
 	defer q.Close()
 	defer func() {
@@ -1029,10 +1030,10 @@ func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a au
 	case a.letzter:
 		b, err = q.Bildschirm(ctx, l.Monitor, capture.Optionen{})
 		if err == nil && (b.Pixel.Bounds().Size() != l.Groesse || !l.SkalaPasst(b.Skala)) {
-			return nil, image.Rectangle{}, nil, errLetzterVeraltet
+			return nil, image.Rectangle{}, "", nil, errLetzterVeraltet
 		}
 		if err == nil {
-			return b.Pixel, l.Bereich, nil, nil
+			return b.Pixel, l.Bereich, b.Bildschirm, nil, nil
 		}
 	case a.alle:
 		b, err = q.Alle(ctx, capture.Optionen{})
@@ -1042,9 +1043,9 @@ func (an mcpAnschluesse) nimm(ctx context.Context, erkannt capture.Erkannt, a au
 		b, err = q.AktiverBildschirm(ctx, capture.Optionen{})
 	}
 	if err != nil {
-		return nil, image.Rectangle{}, nil, err
+		return nil, image.Rectangle{}, "", nil, err
 	}
-	return b.Pixel, b.Pixel.Bounds(), nil, nil
+	return b.Pixel, b.Pixel.Bounds(), b.Bildschirm, nil, nil
 }
 
 // erkenneSchicht erkennt die Aufnahmeschicht nach [capture] backend und prüft, ob sie die Aufnahme trägt (ADR-0078
@@ -1089,13 +1090,13 @@ type agentAblage struct {
 	standOK  bool
 }
 
-// legeAb legt die Aufnahme unter agents/ ab.
-func (an mcpAnschluesse) legeAb(d *document.Dokument, sichtbar image.Image) (agentAblage, error) {
+// legeAb legt die Aufnahme unter agents/ ab; h füllt die Platzhalter des Musters (ADR-0016 Nachtrag 18).
+func (an mcpAnschluesse) legeAb(d *document.Dokument, sichtbar image.Image, h library.Herkunft) (agentAblage, error) {
 	o, err := an.orte()
 	if err != nil {
 		return agentAblage{}, err
 	}
-	e, err := library.Neu(o).AblegenAgent(d, sichtbar, fileformat.Metadaten{})
+	e, err := library.Neu(o).AblegenAgentMit(d, sichtbar, fileformat.Metadaten{}, h)
 	if e.Pfad == "" {
 		return agentAblage{}, err
 	}
