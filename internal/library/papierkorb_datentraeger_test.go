@@ -314,3 +314,38 @@ func TestPapierkorbDesDatentraegersFremderStickyBesitzer(t *testing.T) {
 		t.Fatalf("Sticky-Wurzel des Benutzers: %v", err)
 	}
 }
+
+// F-1777, F-1779: Darf der Benutzer an der Wurzel nichts anlegen, heißt der Fehler ErrKorbNichtAnlegbar (nicht nur
+// „another file system“); nach außen trägt kein Fehler einen Pfad oder deutschen Innentext über die Fehlerwerte hinaus.
+func TestPapierkorbDesDatentraegersNichtAnlegbar(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root darf überall anlegen")
+	}
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	st, err := os.Stat(wurzel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wurzel, st.Mode()) })
+	if err := os.Chmod(wurzel, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	_, err = a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if !errors.Is(err, ErrAnderesDateisystem) || !errors.Is(err, ErrKorbNichtAnlegbar) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("Wurzel 0555: %v", err)
+	}
+	erlaubt := strings.Join([]string{ErrAnderesDateisystem.Error(), ErrKorbNichtAnlegbar.Error()}, ": ")
+	if !strings.HasSuffix(err.Error(), erlaubt) || strings.Contains(err.Error(), wurzel) {
+		t.Errorf("Fehlertext %q trägt mehr als die Fehlerwerte", err.Error())
+	}
+	// Ein unsicherer Papierkorb ebenso nur mit Fehlerwerten.
+	if err := os.Chmod(wurzel, 0o777); err != nil {
+		t.Fatal(err)
+	}
+	_, err = a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if !errors.Is(err, ErrKorbUnsicher) || strings.Contains(err.Error(), wurzel) || strings.Contains(err.Error(), "Wurzel") {
+		t.Errorf("unsicher: %q", err)
+	}
+}

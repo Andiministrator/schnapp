@@ -324,3 +324,30 @@ func TestTafelAgentenAblageNurGueltig(t *testing.T) {
 		t.Errorf("Agenten-Datei: folder %q, capture %v", a.Ablage, a.Agenten.Aufnehmen)
 	}
 }
+
+// F-1778: Wiederholtes Zeichnen des Reiters Agents prüft die Ablage nur einmal je Wertpaar.
+func TestTafelAblageGueltigZwischengespeichert(t *testing.T) {
+	heim := t.TempDir()
+	setzeHeim(t, heim)
+	t.Setenv("HOME", heim)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	server, _ := settings.AgentenPfad()
+	eigene := filepath.Join(xdg, "schnapp", "settings.ini")
+	w := settings.Voreinstellungen()
+	w.Ablage = "~/Alt"
+	tf := &tafel{}
+	tf.oeffne(w, nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	vorher := ablagePruefungen
+	for range 50 {
+		_ = tf.agentenHinweis()
+	}
+	if n := ablagePruefungen - vorher; n != 1 {
+		t.Errorf("%d Prüfungen für 50 Bilder, Soll 1", n)
+	}
+	tf.wert.Ablage = "/"
+	if tf.ablageGueltig() || ablagePruefungen-vorher != 2 {
+		t.Errorf("nach Änderung nicht neu geprüft: %d", ablagePruefungen-vorher)
+	}
+}

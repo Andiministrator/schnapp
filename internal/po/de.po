@@ -3770,3 +3770,6 @@ msgstr "der Papierkorb dieses Datenträgers ist für andere beschreibbar oder ni
 
 msgid "The file of the agents has a different library folder or file name pattern; Save replaces it with the one shown here."
 msgstr "Die Datei der Agenten hat einen anderen Ordner oder ein anderes Muster der Dateinamen für die Bibliothek; Speichern ersetzt sie durch die hier gezeigten."
+
+msgid "there is no write access at the top folder of that disk, or it is mounted read-only"
+msgstr "an der obersten Ebene dieses Datenträgers fehlt das Schreibrecht, oder er ist nur lesbar eingehängt"

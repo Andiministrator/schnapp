@@ -3375,6 +3375,10 @@ msgid "the file is not a Schnapp capture"
 msgstr ""
 
 #: internal/ui/fehlergruende.go
+msgid "there is no write access at the top folder of that disk, or it is mounted read-only"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
 msgid "the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk"
 msgstr ""
 

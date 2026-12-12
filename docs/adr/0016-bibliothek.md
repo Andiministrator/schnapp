@@ -496,3 +496,12 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
      Fehlerwerte (`datentraegerFehler`): Die Oberfläche hängt den Text hinter einem Fehlerwert an.
    - **Angleichen (F-1771):** nur gültige Werte (`ablageGueltig`), und der Reiter Agents kündigt es an.
    - **Tests (F-1773):** Gruppen-Schreibrecht für Wurzel und Papierkorb.
+10. **Dritter Verify-Lauf (Sonnet, F-1774 bis F-1780):** In `freigegeben` gilt der genaueste Eintrag über dem Ordner
+    (längster Pfad, bei gleichem Pfad der spätere): `:ro` oder `!…` dort sperren auch unter `home` oder `host`, eine
+    beschreibbare Freigabe unter `:ro` gibt frei (F-1774, F-1776). `:reset` zählt nicht (setzt Geerbtes zurück;
+    ob es in `/.flatpak-info` steht, prüft die Echtprobe vor der Einreichung). Ein Verweis muss geschrieben und aufgelöst
+    freigegeben sein (F-1775). Kein Schreibrecht an der Wurzel oder nur lesbar eingehängt heißt
+    `library.ErrKorbNichtAnlegbar` mit eigenem Text in der Oberfläche (F-1777); ein Test hält fest, dass Fehler nach
+    außen nur die Fehlerwerte tragen (F-1779). `ablageGueltig` merkt sich die letzte Antwort je Wertpaar, der Reiter
+    Agents prüft nicht mehr bei jedem Bild (F-1778). Die Voreinstellung gilt im Flatpak auch ganz ohne Freigaben (Test,
+    F-1780). Mutanten AM-S8 bis AM-S12, AM-V21 bis AM-V24.

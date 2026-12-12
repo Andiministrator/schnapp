@@ -139,10 +139,20 @@ func echteDateisystemWurzel(p string) (string, error) {
 // erkennbar (die Oberfläche nennt den Grund, F-1770), alles andere ist ErrAnderesDateisystem ohne Zusatz, denn die
 // Oberfläche hängt den Text hinter einem Fehlerwert an (keine Pfade, keine deutschen Innentexte).
 func datentraegerFehler(err error) error {
-	if errors.Is(err, ErrKorbUnsicher) {
+	switch {
+	case errors.Is(err, ErrKorbUnsicher):
 		return errKorbUnsicherAussen
+	case errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS):
+		return errKorbNichtAnlegbarAussen // kein Schreibrecht an der Wurzel oder nur lesbar (F-1777)
 	}
 	return ErrAnderesDateisystem
 }
 
-var errKorbUnsicherAussen = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbUnsicher)
+// ErrKorbNichtAnlegbar: An der Wurzel des Datenträgers lässt sich kein Papierkorb anlegen (kein Schreibrecht, nur
+// lesbar eingehängt; F-1777).
+var ErrKorbNichtAnlegbar = errors.New("library: Papierkorb des Datenträgers nicht anlegbar")
+
+var (
+	errKorbUnsicherAussen      = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbUnsicher)
+	errKorbNichtAnlegbarAussen = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbNichtAnlegbar)
+)

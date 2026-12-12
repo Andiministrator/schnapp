@@ -23,41 +23,43 @@ var xdgOrdner = map[string][2]string{
 }
 
 // freigegeben meldet, ob ab (absolut, sauber) im Flatpak unter einer beschreibbaren Freigabe liegt, laut
-// [Context] filesystems in /.flatpak-info (ADR-0016 Nachtrag 16 Punkt 8, F-1768, F-1772). Bekannt sind host, home,
-// ~/…, absolute Pfade und xdg-<Benutzerordner>[/…]; :ro zählt nicht, eine Verneinung (!…) über ab sperrt. Was sich nicht
-// lesen oder nicht deuten lässt, gilt als nicht freigegeben: lieber ablehnen als im flüchtigen Heim ablegen.
+// [Context] filesystems in /.flatpak-info (ADR-0016 Nachtrag 16 Punkte 8 und 9, F-1768, F-1772, F-1774 bis F-1776).
+// Bekannt sind host, home, ~/…, absolute Pfade und xdg-<Benutzerordner>[/…]. Es gilt der genaueste Eintrag über dem
+// Ordner (wie Flatpak den spezifischeren Pfad einbindet; bei gleichem Pfad der spätere): :ro oder eine Verneinung (!…)
+// dort sperren, auch unter einer allgemeineren beschreibbaren Freigabe. Einträge mit :reset setzen nur Geerbtes zurück
+// und zählen nicht. Ein Verweis muss geschrieben und aufgelöst freigegeben sein (F-1775). Was sich nicht lesen oder nicht
+// deuten lässt, gilt als nicht freigegeben: lieber ablehnen als im flüchtigen Heim ablegen.
 func freigegeben(ab string, umgebung func(string) string) bool {
 	heim := filepath.Clean(umgebung("HOME"))
 	konfig := filepath.Join(heim, ".config")
 	if k := umgebung("XDG_CONFIG_HOME"); filepath.IsAbs(k) {
 		konfig = filepath.Clean(k)
 	}
-	echt := aufgeloestOder(ab)
-	unter := func(p string) bool {
-		for _, q := range []string{ab, echt} {
-			if q == p || inOrdner(p, q) {
-				return true
-			}
-		}
-		return false
+	type regel struct {
+		pfad      string
+		schreiben bool
 	}
-	ja := false
+	var regeln []regel
 	for _, eintrag := range flatpakFreigaben() {
 		nein := strings.HasPrefix(eintrag, "!")
-		eintrag = strings.TrimPrefix(eintrag, "!")
-		pfad, modus, _ := strings.Cut(eintrag, ":")
-		p := freigabePfad(pfad, heim, konfig)
-		if p == "" || !unter(p) {
+		pfad, modus, _ := strings.Cut(strings.TrimPrefix(eintrag, "!"), ":")
+		if modus == "reset" {
 			continue
 		}
-		if nein {
-			return false
-		}
-		if modus != "ro" {
-			ja = true
+		if p := freigabePfad(pfad, heim, konfig); p != "" {
+			regeln = append(regeln, regel{pfad: p, schreiben: !nein && modus != "ro"})
 		}
 	}
-	return ja
+	gilt := func(q string) bool {
+		bester, ja := -1, false
+		for _, r := range regeln {
+			if (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {
+				bester, ja = len(r.pfad), r.schreiben
+			}
+		}
+		return ja
+	}
+	return gilt(ab) && gilt(aufgeloestOder(ab))
 }
 
 // freigabePfad deutet einen Eintrag von filesystems ohne Modus; leer: unbekannt oder ohne Bezug zur Ablage.

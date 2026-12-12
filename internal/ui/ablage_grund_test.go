@@ -38,3 +38,12 @@ func TestFehlerGrundKorbUnsicher(t *testing.T) {
 		t.Errorf("ohne Zusatz: %q", g)
 	}
 }
+
+// F-1777: Ohne Schreibrecht an der Wurzel nennt die Meldung genau das.
+func TestFehlerGrundKorbNichtAnlegbar(t *testing.T) {
+	i18n.Setze(nil)
+	err := fmt.Errorf("library: %w", fmt.Errorf("%w: %w", library.ErrAnderesDateisystem, library.ErrKorbNichtAnlegbar))
+	if g := fehlerGrund(err); !strings.Contains(g, "no write access") || strings.Contains(g, "Papierkorb") {
+		t.Errorf("Grund %q", g)
+	}
+}

@@ -142,7 +142,8 @@ type tafel struct {
 	// agentenAblageAlt: Die Agenten-Datei trägt andere [library] folder/name als die eigene (etwa vor F-1757 gespeichert);
 	// Save gleicht sie an, auch ohne Änderung in der Tafel (F-1765).
 	agentenAblageAlt bool
-	fokus            int // Stelle in ziele()
+	gueltigFuer      ablagePruefung // letzte Antwort von ablageGueltig (F-1778)
+	fokus            int            // Stelle in ziele()
 	// Zahlfeld: getippter Text, solange zahlNeu falsch ist; zahlFehler: der Text ist keine gültige Zahl.
 	// zahlVorher: der Wert vor dem Tippen; solange der Text ungültig ist, gilt er (F-626).
 	zahlText   string
@@ -172,6 +173,7 @@ func (t *tafel) oeffne(werte settings.Einstellungen, warn []string, pfad string,
 	t.arch.vor, t.arch.hinweis = nil, "" // eine Vorschau gilt nur bis zum Schließen (ADR-0064 Nachtrag 1)
 	t.geladen, t.wert = werte, werte
 	t.pfad, t.pfadFehler, t.agentenDatei, t.agentenOhneOrt, t.agentenAblageAlt = pfad, nil, "", false, false
+	t.gueltigFuer = ablagePruefung{} // das Dateisystem kann sich seit dem letzten Öffnen geändert haben
 	t.warnZeilen, t.warnMehr, t.warnDatei = warnungenZaehlen(pfad, warn)
 	t.sprachen = sprachen
 	if s := werte.Sprache; s != "" && !slices.Contains(t.sprachen, s) {
@@ -941,10 +943,30 @@ func (t *tafel) fussWarnung() string {
 
 // ablageGueltig meldet, ob Ordner und Muster der Tafel gelten (wie bibliothekFehler, auch unverändert): Nur dann
 // gleicht Save die Agenten-Datei an (F-1771), sonst wanderte ein abgelehnter Ordner zu den Agenten.
+//
+// Der Reiter Agents fragt bei jedem Zeichnen (agentenHinweis); geprüft wird nur, wenn sich Ordner oder Muster seit der
+// letzten Frage geändert haben (F-1778): Die Prüfung geht aufs Dateisystem, auf einer langsamen Ablage stockte sonst
+// jedes Bild.
 func (t *tafel) ablageGueltig() bool {
-	if !settings.AblageForm(t.wert.Ablage) {
-		return false
+	if g := t.gueltigFuer; g.gefragt && g.ablage == t.wert.Ablage && g.muster == t.wert.Dateiname {
+		return g.ok
 	}
-	_, err := library.OrteMit(bibliothekUmgebung, t.wert.Ablage, t.wert.Dateiname)
-	return err == nil
+	ok := settings.AblageForm(t.wert.Ablage)
+	if ok {
+		_, err := library.OrteMit(bibliothekUmgebung, t.wert.Ablage, t.wert.Dateiname)
+		ok = err == nil
+	}
+	t.gueltigFuer = ablagePruefung{gefragt: true, ablage: t.wert.Ablage, muster: t.wert.Dateiname, ok: ok}
+	ablagePruefungen++
+	return ok
 }
+
+// ablagePruefung ist das letzte Ergebnis von ablageGueltig mit den Werten, für die es gilt.
+type ablagePruefung struct {
+	gefragt        bool
+	ablage, muster string
+	ok             bool
+}
+
+// ablagePruefungen zählt die Prüfungen von ablageGueltig (Tests).
+var ablagePruefungen int

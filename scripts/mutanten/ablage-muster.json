@@ -612,15 +612,15 @@
     "name": "AM-S3 nur lesende Freigabe gilt (F-1768)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\tif modus != \"ro\" {",
-    "neu": "\t\tif modus != \"ro\" || true {"
+    "alt": "schreiben: !nein && modus != \"ro\"",
+    "neu": "schreiben: !nein"
   },
   {
     "name": "AM-S4 Verneinung der Freigabe übergangen (F-1768)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\tif nein {\n\t\t\treturn false\n\t\t}\n",
-    "neu": "\t\tif nein && false {\n\t\t\treturn false\n\t\t}\n"
+    "alt": "schreiben: !nein && modus != \"ro\"",
+    "neu": "schreiben: (nein || !nein) && modus != \"ro\""
   },
   {
     "name": "AM-S5 xdg-Freigaben nicht gedeutet (F-1768)",
@@ -633,15 +633,15 @@
     "name": "AM-S6 Unterordner einer Freigabe abgelehnt (F-1772)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\t\tif q == p || inOrdner(p, q) {",
-    "neu": "\t\t\tif q == p {"
+    "alt": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {",
+    "neu": "\t\t\tif q == r.pfad && len(r.pfad) >= bester {"
   },
   {
     "name": "AM-S7 vorhandener Ordner gilt als freigegeben (F-1768)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\treturn ja\n}",
-    "neu": "\t_, err := os.Stat(ab)\n\treturn ja || err == nil\n}"
+    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
+    "neu": "\t_, err := os.Stat(ab)\n\treturn (gilt(ab) && gilt(aufgeloestOder(ab))) || err == nil"
   },
   {
     "name": "AM-V16 Sticky-Wurzel eines Fremden genommen (F-1769)",
@@ -661,8 +661,8 @@
     "name": "AM-V18 unsicherer Papierkorb ohne Grund (F-1770)",
     "datei": "internal/library/papierkorb_datentraeger.go",
     "paket": "./internal/library",
-    "alt": "\tif errors.Is(err, ErrKorbUnsicher) {\n\t\treturn errKorbUnsicherAussen",
-    "neu": "\tif false {\n\t\treturn errKorbUnsicherAussen"
+    "alt": "\tcase errors.Is(err, ErrKorbUnsicher):\n\t\treturn errKorbUnsicherAussen",
+    "neu": "\tcase false:\n\t\treturn errKorbUnsicherAussen"
   },
   {
     "name": "AM-V19 abgelehnter Ordner wird angeglichen (F-1771)",
@@ -676,6 +676,69 @@
     "datei": "internal/ui/fehlergruende.go",
     "paket": "./internal/ui",
     "alt": "\t\t{library.ErrKorbUnsicher, i18n.T(",
+    "neu": "\t\t{errors.New(\"anders\"), i18n.T("
+  },
+  {
+    "name": "AM-S8 späterer statt genauester Eintrag (F-1774)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {",
+    "neu": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && bester >= -1 {"
+  },
+  {
+    "name": "AM-S9 :reset als Verneinung (F-1776)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif modus == \"reset\" {\n\t\t\tcontinue\n\t\t}\n",
+    "neu": ""
+  },
+  {
+    "name": "AM-S10 Verweis nur geschrieben geprüft (F-1775)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
+    "neu": "\treturn gilt(ab)"
+  },
+  {
+    "name": "AM-S11 Verweis nur aufgelöst geprüft (F-1775)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
+    "neu": "\treturn gilt(aufgeloestOder(ab))"
+  },
+  {
+    "name": "AM-S12 Voreinstellung im Flatpak nicht immer gültig (F-1780)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\tif imSandkasten(umgebung) && ab != o.Ablage && !freigegeben(ab, umgebung) {",
+    "neu": "\tif imSandkasten(umgebung) && !freigegeben(ab, umgebung) {"
+  },
+  {
+    "name": "AM-V21 nicht anlegbarer Papierkorb ohne Grund (F-1777)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tcase errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "AM-V22 Fehler nach außen mit Innentext (F-1779)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\t\treturn errKorbUnsicherAussen\n",
+    "neu": "\t\treturn fmt.Errorf(\"%w (%v)\", errKorbUnsicherAussen, err)\n"
+  },
+  {
+    "name": "AM-V23 ablageGueltig ohne Zwischenspeicher (F-1778)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif g := t.gueltigFuer; g.gefragt && g.ablage == t.wert.Ablage && g.muster == t.wert.Dateiname {",
+    "neu": "\tif g := t.gueltigFuer; false && g.gefragt {"
+  },
+  {
+    "name": "AM-V24 Oberfläche nennt nicht anlegbaren Papierkorb nicht (F-1777)",
+    "datei": "internal/ui/fehlergruende.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t{library.ErrKorbNichtAnlegbar, i18n.T(",
     "neu": "\t\t{errors.New(\"anders\"), i18n.T("
   }
 ]

@@ -91,8 +91,60 @@ func TestAblageImSandkasten(t *testing.T) {
 	if _, err := OrteMit(flatpak, "~/Documents/a", ""); !errors.Is(err, ErrAblageSandbox) {
 		t.Errorf("xdg-documents ist ~/Dokumente, nicht ~/Documents: %v", err)
 	}
-	// Ohne FLATPAK_ID (MCP-Server) erkennt /.flatpak-info die Sandbox; ohne Freigaben gilt nur die Voreinstellung.
+	// F-1774: Der genaueste Eintrag gilt — :ro unter home sperrt, eine beschreibbare Freigabe unter :ro gibt frei.
+	freigaben("home;~/Pictures:ro;~/Pictures/schnapp:create;")
+	if _, err := OrteMit(flatpak, "~/Pictures/shots", ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf(":ro unter home: %v", err)
+	}
+	if _, err := OrteMit(flatpak, "~/Pictures/schnapp/x", ""); err != nil {
+		t.Errorf("beschreibbar unter :ro: %v", err)
+	}
+	if _, err := OrteMit(flatpak, "~/Aufnahmen", ""); err != nil {
+		t.Errorf("home neben :ro: %v", err)
+	}
+	freigaben("~/Pictures:ro;home;") // der genauere Eintrag gilt auch, wenn er vorn steht
+	if _, err := OrteMit(flatpak, "~/Pictures/shots", ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf(":ro vor home: %v", err)
+	}
+	freigaben("host;!host:reset;")
+	if _, err := OrteMit(flatpak, "/srv/x", ""); err != nil {
+		t.Errorf(":reset nach host: %v", err)
+	}
+	// F-1776: !…:reset setzt nur Geerbtes zurück; eine spätere Freigabe hebt eine Verneinung desselben Pfads auf.
+	freigaben("!host:reset;home;!~/Weg;~/Weg;")
+	if _, err := OrteMit(flatpak, "~/x", ""); err != nil {
+		t.Errorf("!host:reset: %v", err)
+	}
+	if _, err := OrteMit(flatpak, "~/Weg/x", ""); err != nil {
+		t.Errorf("spätere Freigabe nach Verneinung: %v", err)
+	}
+	// F-1775: Ein Verweis muss geschrieben und aufgelöst freigegeben sein.
+	draussen := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(heim, "Frei"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(draussen, filepath.Join(heim, "Frei", "nach-draussen")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(heim, "Frei"), filepath.Join(heim, "von-draussen")); err != nil {
+		t.Fatal(err)
+	}
+	freigaben("~/Frei;")
+	if _, err := OrteMit(flatpak, "~/Frei/nach-draussen", ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf("Verweis aus der Freigabe nach außen: %v", err)
+	}
+	if _, err := OrteMit(flatpak, "~/von-draussen", ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf("Verweis von außen in die Freigabe: %v", err)
+	}
+	if _, err := OrteMit(flatpak, "~/Frei/a", ""); err != nil {
+		t.Errorf("in der Freigabe: %v", err)
+	}
+	// F-1780: Die Voreinstellung gilt auch ausdrücklich eingestellt und ganz ohne Freigaben.
 	freigaben("")
+	if _, err := OrteMit(flatpak, "~/Pictures/schnapp", ""); err != nil {
+		t.Errorf("Voreinstellung ausdrücklich, ohne Freigaben: %v", err)
+	}
+	// Ohne FLATPAK_ID (MCP-Server) erkennt /.flatpak-info die Sandbox; ohne Freigaben gilt nur die Voreinstellung.
 	if _, err := OrteMit(umgebung(""), "~/Pictures/schnapp/x", ""); !errors.Is(err, ErrAblageSandbox) {
 		t.Errorf("/.flatpak-info ohne Freigaben: %v", err)
 	}

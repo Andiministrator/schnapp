@@ -38,7 +38,9 @@ Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
 
 **Eigener Ablageordner (`[library] folder`, F-1750, F-1768):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`) nimmt
 Schnapp einen eingestellten Ordner nur, wenn er unter einer beschreibbaren Freigabe aus `[Context] filesystems` in
-`/.flatpak-info` liegt (`host`, `home`, `~/…`, absolute Pfade, `xdg-<Benutzerordner>[/…]`; `:ro` zählt nicht, `!…` sperrt);
+`/.flatpak-info` liegt (`host`, `home`, `~/…`, absolute Pfade, `xdg-<Benutzerordner>[/…]`; es gilt der genaueste Eintrag über
+dem Ordner, `:ro` oder `!…` dort sperren auch unter `home`; `:reset` zählt nicht; ein Verweis muss geschrieben und
+aufgelöst freigegeben sein);
 darunter darf er noch fehlen. Etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
 Sonst lehnen Aufnahme, Tafel und MCP-Server ihn mit Grund ab. Dass ein Ordner in der Sandbox vorhanden ist, sagt nichts:
 Auch der Bilderordner als Elternordner von `xdg-pictures/schnapp` ist da, aber flüchtig (ADR-0016 Nachtrag 16 Punkt 9).

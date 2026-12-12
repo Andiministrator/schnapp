@@ -57,6 +57,7 @@ func fehlerGrund(err error) string {
 		{library.ErrPfad, i18n.T("the capture is not inside the library folder")},
 		{library.ErrFremd, i18n.T("the file is not a Schnapp capture")},
 		// vor ErrAnderesDateisystem: der genauere Grund (F-1770)
+		{library.ErrKorbNichtAnlegbar, i18n.T("there is no write access at the top folder of that disk, or it is mounted read-only")},
 		{library.ErrKorbUnsicher, i18n.T("the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk")},
 		{library.ErrAnderesDateisystem, i18n.T("the trash is on another file system")},
 	} {
