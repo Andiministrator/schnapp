@@ -2936,3 +2936,13 @@ Stand: 2026-12-11 (laufend ergänzt, zuletzt 11.12. nachmittags: replaces_id beh
 - **Prüfmuster und `git push` getrennt aufrufen:** Ein langer kombinierter Aufruf mit `push` wurde einmal abgelehnt;
   einzeln liefen beide.
 
+- **Fremde Formate erst gegen die Spezifikation lesen, dann deuten:** Die Flatpak-Freigabe brauchte vier Verify-Läufe
+  (F-1750, F-1768, F-1774, F-1781): „Ordner vorhanden“ statt „freigegeben“, dann „irgendein rw“ statt „genauester
+  Eintrag“, dann Verweise nur einseitig, dann `host` als `/`. Alles stand in flatpak-metadata(5). Bei einem Parser für
+  ein fremdes Format zuerst die Manpage ganz lesen und die Fälle als Testtabelle schreiben, dann bauen.
+- **Ein Fix kann den Nachbarfall brechen:** Der Fix für Verweise (F-1775) brach ein Heim hinter einem Verweis (F-1781).
+  Zu jedem Fix, der eine Bedingung verschärft, den legitimen Gegenfall als Test dazuschreiben.
+- **Die Oberfläche hängt den Text hinter einem Fehlerwert an:** `fmt.Errorf("%w (%v)", Wert, err)` bringt Pfade und
+  deutsche Innentexte in die Meldung (`ui.fehlerGrund`). Nach außen nur blanke Fehlerwerte oder Systemfehler ohne Pfad.
+- **perl mit `|` als Trenner zerschießt Code mit `||`:** Für Ersetzungen in Go-Dateien das Edit-Werkzeug oder Python
+  nehmen (orte.go am 12.12.).
