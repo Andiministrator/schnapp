@@ -139,6 +139,26 @@ func TestAblageImSandkasten(t *testing.T) {
 	if _, err := OrteMit(flatpak, "~/Frei/a", ""); err != nil {
 		t.Errorf("in der Freigabe: %v", err)
 	}
+	// F-1782: host schließt /tmp, /var, /run, /root … aus, /run/media nicht; home/… ist ~/….
+	freigaben("host;")
+	for _, f := range []string{"/tmp/shots", "/var/tmp/shots", "/run/user/1000/x", "/root/x"} {
+		if _, err := OrteMit(flatpak, f, ""); !errors.Is(err, ErrAblageSandbox) {
+			t.Errorf("host, %s: %v", f, err)
+		}
+	}
+	for _, f := range []string{"/srv/x", "/run/media/u/stick/x"} {
+		if _, err := OrteMit(flatpak, f, ""); err != nil {
+			t.Errorf("host, %s: %v", f, err)
+		}
+	}
+	freigaben("host;/var/lib/shots;")
+	if _, err := OrteMit(flatpak, "/var/lib/shots/a", ""); err != nil {
+		t.Errorf("ausdrücklich unter einer Ausnahme von host: %v", err)
+	}
+	freigaben("home/Shots;")
+	if _, err := OrteMit(flatpak, "~/Shots/a", ""); err != nil {
+		t.Errorf("home/Shots: %v", err)
+	}
 	// F-1780: Die Voreinstellung gilt auch ausdrücklich eingestellt und ganz ohne Freigaben.
 	freigaben("")
 	if _, err := OrteMit(flatpak, "~/Pictures/schnapp", ""); err != nil {
@@ -154,5 +174,38 @@ func TestAblageImSandkasten(t *testing.T) {
 	}
 	if _, err := OrteMit(flatpak, "~/Pictures/schnapp/x", ""); !errors.Is(err, ErrAblageSandbox) {
 		t.Errorf("FLATPAK_ID ohne Info: %v", err)
+	}
+}
+
+// F-1781: Liegt das Heim hinter einem Verweis (/home → /var/home), gelten home, ~/… und xdg-… trotzdem; der aufgelöste
+// Ordner wird gegen die aufgelösten Freigaben gehalten.
+func TestAblageImSandkastenHeimHinterVerweis(t *testing.T) {
+	echt := t.TempDir()
+	heim := filepath.Join(t.TempDir(), "heim")
+	if err := os.Symlink(echt, heim); err != nil {
+		t.Fatal(err)
+	}
+	info := filepath.Join(t.TempDir(), "flatpak-info")
+	alt := flatpakInfo
+	flatpakInfo = info
+	t.Cleanup(func() { flatpakInfo = alt })
+	flatpak := func(k string) string {
+		switch k {
+		case "HOME":
+			return heim
+		case "FLATPAK_ID":
+			return "x"
+		}
+		return ""
+	}
+	for _, fall := range []struct{ freigabe, ordner string }{
+		{"home;", "~/Aufnahmen"}, {"~/Aufnahmen;", "~/Aufnahmen"}, {"xdg-pictures;", "~/Pictures/shots"},
+	} {
+		if err := os.WriteFile(info, []byte("[Context]\nfilesystems="+fall.freigabe+"\n"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := OrteMit(flatpak, fall.ordner, ""); err != nil {
+			t.Errorf("%s %s: %v", fall.freigabe, fall.ordner, err)
+		}
 	}
 }

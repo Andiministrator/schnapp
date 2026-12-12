@@ -505,3 +505,12 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
     außen nur die Fehlerwerte tragen (F-1779). `ablageGueltig` merkt sich die letzte Antwort je Wertpaar, der Reiter
     Agents prüft nicht mehr bei jedem Bild (F-1778). Die Voreinstellung gilt im Flatpak auch ganz ohne Freigaben (Test,
     F-1780). Mutanten AM-S8 bis AM-S12, AM-V21 bis AM-V24.
+11. **Vierter Verify-Lauf (Fable, F-1781 bis F-1785):** Der Fix von F-1775 brach ein Heim hinter einem Verweis
+    (`/home` → `/var/home`): Jetzt wird der geschriebene Ordner gegen die geschriebenen und der aufgelöste gegen die
+    aufgelösten Freigaben gehalten (F-1781). `host` schließt nach flatpak-metadata(5) `/app`, `/bin`, `/boot`, `/efi`,
+    `/etc`, `/lib*`, `/proc`, `/root`, `/run` (außer `/run/media`), `/sbin`, `/tmp`, `/usr` und `/var` aus; `home/…`
+    ist `~/…` (F-1782). Save prüft die Ablage frisch, statt die für den Hinweis gemerkte Antwort zu nehmen (F-1783).
+    Systemfehler des Datenträger-Papierkorbs (kein Platz, Ordner weg, E/A-Fehler) kommen ohne Pfad als dieser Fehler
+    heraus, die Oberfläche nennt ihn (F-1784). Tests `TestAblageImSandkastenHeimHinterVerweis`,
+    `TestDatentraegerFehlerSystemfehlerOhnePfad`, `TestTafelAblageGueltigFrischBeimSpeichern`; Mutanten AM-S13 bis
+    AM-S16, AM-V25 bis AM-V28.

@@ -633,15 +633,15 @@
     "name": "AM-S6 Unterordner einer Freigabe abgelehnt (F-1772)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {",
-    "neu": "\t\t\tif q == r.pfad && len(r.pfad) >= bester {"
+    "alt": "\t\t\tif (q == p || inOrdner(p, q)) && len(p) >= bester {",
+    "neu": "\t\t\tif q == p && len(p) >= bester {"
   },
   {
     "name": "AM-S7 vorhandener Ordner gilt als freigegeben (F-1768)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
-    "neu": "\t_, err := os.Stat(ab)\n\treturn (gilt(ab) && gilt(aufgeloestOder(ab))) || err == nil"
+    "alt": "\treturn gilt(ab, false) && gilt(aufgeloestOder(ab), true)",
+    "neu": "\t_, err := os.Stat(ab)\n\treturn (gilt(ab, false) && gilt(aufgeloestOder(ab), true)) || err == nil"
   },
   {
     "name": "AM-V16 Sticky-Wurzel eines Fremden genommen (F-1769)",
@@ -682,8 +682,8 @@
     "name": "AM-S8 späterer statt genauester Eintrag (F-1774)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {",
-    "neu": "\t\t\tif (q == r.pfad || inOrdner(r.pfad, q)) && bester >= -1 {"
+    "alt": "\t\t\tif (q == p || inOrdner(p, q)) && len(p) >= bester {",
+    "neu": "\t\t\tif (q == p || inOrdner(p, q)) && bester >= -1 {"
   },
   {
     "name": "AM-S9 :reset als Verneinung (F-1776)",
@@ -696,15 +696,15 @@
     "name": "AM-S10 Verweis nur geschrieben geprüft (F-1775)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
-    "neu": "\treturn gilt(ab)"
+    "alt": "\treturn gilt(ab, false) && gilt(aufgeloestOder(ab), true)",
+    "neu": "\treturn gilt(ab, false)"
   },
   {
     "name": "AM-S11 Verweis nur aufgelöst geprüft (F-1775)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\treturn gilt(ab) && gilt(aufgeloestOder(ab))",
-    "neu": "\treturn gilt(aufgeloestOder(ab))"
+    "alt": "\treturn gilt(ab, false) && gilt(aufgeloestOder(ab), true)",
+    "neu": "\treturn gilt(aufgeloestOder(ab), true)"
   },
   {
     "name": "AM-S12 Voreinstellung im Flatpak nicht immer gültig (F-1780)",
@@ -740,5 +740,61 @@
     "paket": "./internal/ui",
     "alt": "\t\t{library.ErrKorbNichtAnlegbar, i18n.T(",
     "neu": "\t\t{errors.New(\"anders\"), i18n.T("
+  },
+  {
+    "name": "AM-S13 Freigaben nicht aufgelöst (F-1781)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\tp = aufgeloestOder(p) // Heim oder Freigabe hinter einem Verweis (F-1781)",
+    "neu": "\t\t\t\tp = r.pfad"
+  },
+  {
+    "name": "AM-S14 host ohne Ausnahmen (F-1782)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tfor _, aus := range hostAusnahmen {",
+    "neu": "\t\t\tfor _, aus := range hostAusnahmen[:0] {"
+  },
+  {
+    "name": "AM-S15 /run/media unter host gesperrt (F-1782)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tregeln = append(regeln, regel{pfad: \"/run/media\", schreiben: modus != \"ro\"})\n",
+    "neu": ""
+  },
+  {
+    "name": "AM-S16 home/… unbekannt (F-1782)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\tcase strings.HasPrefix(e, \"home/\"):",
+    "neu": "\tcase false && strings.HasPrefix(e, \"home/\"):"
+  },
+  {
+    "name": "AM-V25 Systemfehler mit Pfad (F-1784)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\t\treturn &fs.PathError{Op: pe.Op, Err: pe.Err}",
+    "neu": "\t\treturn pe"
+  },
+  {
+    "name": "AM-V26 Systemfehler als anderes Dateisystem (F-1784)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tvar pe *fs.PathError\n\tif errors.As(err, &pe) {",
+    "neu": "\tvar pe *fs.PathError\n\tif false && errors.As(err, &pe) {"
+  },
+  {
+    "name": "AM-V27 Speichern mit gemerkter Antwort (F-1783)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.gueltigFuer = ablagePruefung{} // vor dem Schreiben",
+    "neu": "\t_ = ablagePruefung{} // vor dem Schreiben"
+  },
+  {
+    "name": "AM-V28 Öffnen behält gemerkte Antwort (F-1785)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tt.gueltigFuer = ablagePruefung{} // das Dateisystem kann",
+    "neu": "\t_ = ablagePruefung{} // das Dateisystem kann"
   }
 ]

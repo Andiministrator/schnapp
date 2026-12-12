@@ -349,3 +349,19 @@ func TestPapierkorbDesDatentraegersNichtAnlegbar(t *testing.T) {
 		t.Errorf("unsicher: %q", err)
 	}
 }
+
+// F-1784: Ein Systemfehler beim Anlegen des Datenträger-Papierkorbs bleibt dieser Fehler (kein „another file system“),
+// trägt aber keinen Pfad.
+func TestDatentraegerFehlerSystemfehlerOhnePfad(t *testing.T) {
+	err := datentraegerFehler(&os.PathError{Op: "mkdir", Path: "/geheim/.Trash-1000", Err: syscall.ENOSPC})
+	if !errors.Is(err, syscall.ENOSPC) || errors.Is(err, ErrAnderesDateisystem) || strings.Contains(err.Error(), "geheim") {
+		t.Errorf("ENOSPC: %v", err)
+	}
+	err = datentraegerFehler(&os.LinkError{Op: "rename", Old: "/geheim/a", New: "/geheim/b", Err: syscall.EIO})
+	if !errors.Is(err, syscall.EIO) || strings.Contains(err.Error(), "geheim") {
+		t.Errorf("EIO: %v", err)
+	}
+	if err := datentraegerFehler(errors.New("sonst")); err != ErrAnderesDateisystem {
+		t.Errorf("sonst: %v", err)
+	}
+}

@@ -688,6 +688,7 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 			uebrige = append(uebrige, a)
 		}
 	}
+	t.gueltigFuer = ablagePruefung{} // vor dem Schreiben frisch prüfen, die gemerkte Antwort kann veraltet sein (F-1783)
 	if t.agentenDatei != "" && t.agentenAblageAlt && t.ablageGueltig() {
 		// Ältere Abweichung (F-1765): die Werte der Tafel auch dann in die Agenten-Datei, wenn sie unverändert sind.
 		agenten = slices.DeleteFunc(agenten, func(a settings.Aenderung) bool { return a.Abschnitt == "library" })

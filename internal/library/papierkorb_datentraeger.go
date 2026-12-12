@@ -145,6 +145,16 @@ func datentraegerFehler(err error) error {
 	case errors.Is(err, fs.ErrPermission), errors.Is(err, syscall.EROFS):
 		return errKorbNichtAnlegbarAussen // kein Schreibrecht an der Wurzel oder nur lesbar (F-1777)
 	}
+	// Ein Systemfehler (kein Platz, Ordner weg, Ein-/Ausgabefehler) bleibt dieser Fehler, nur ohne Pfad: Die Oberfläche
+	// nennt ihn dann selbst (F-1784).
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		return &fs.PathError{Op: pe.Op, Err: pe.Err}
+	}
+	var le *os.LinkError
+	if errors.As(err, &le) {
+		return &os.LinkError{Op: le.Op, Err: le.Err}
+	}
 	return ErrAnderesDateisystem
 }
 

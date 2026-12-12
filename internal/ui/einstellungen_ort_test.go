@@ -351,3 +351,40 @@ func TestTafelAblageGueltigZwischengespeichert(t *testing.T) {
 		t.Errorf("nach Änderung nicht neu geprüft: %d", ablagePruefungen-vorher)
 	}
 }
+
+// F-1783, F-1785: Save prüft frisch, statt die gemerkte Antwort zu nehmen; ein neues Öffnen fragt neu.
+func TestTafelAblageGueltigFrischBeimSpeichern(t *testing.T) {
+	heim := t.TempDir()
+	setzeHeim(t, heim)
+	t.Setenv("HOME", heim)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	server, _ := settings.AgentenPfad()
+	eigene := filepath.Join(xdg, "schnapp", "settings.ini")
+	w := settings.Voreinstellungen()
+	w.Ablage = "~/Alt"
+	tf := &tafel{}
+	tf.oeffne(w, nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	if !strings.Contains(tf.agentenHinweis(), "different library folder") {
+		t.Fatalf("Hinweis %q", tf.agentenHinweis())
+	}
+	// F-1785: neues Öffnen vergisst die Antwort.
+	vorher := ablagePruefungen
+	tf.oeffne(w, nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	_ = tf.agentenHinweis()
+	if ablagePruefungen == vorher {
+		t.Error("neues Öffnen nahm die gemerkte Antwort")
+	}
+	// Draußen wird ~/Alt ein Verweis aufs Heim: jetzt abgelehnt. Save darf ihn nicht zu den Agenten schreiben.
+	if err := os.Symlink(heim, filepath.Join(heim, "Alt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := tf.speichere(settings.SchreibeDatei); !ok {
+		t.Fatalf("speichern: %q", tf.fehler)
+	}
+	if a, _ := settings.LadeDatei(server); a.Ablage != "" {
+		t.Errorf("veraltete Antwort: Agenten-Datei folder %q", a.Ablage)
+	}
+}

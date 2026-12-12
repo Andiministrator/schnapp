@@ -46,21 +46,39 @@ func freigegeben(ab string, umgebung func(string) string) bool {
 		if modus == "reset" {
 			continue
 		}
-		if p := freigabePfad(pfad, heim, konfig); p != "" {
-			regeln = append(regeln, regel{pfad: p, schreiben: !nein && modus != "ro"})
+		p := freigabePfad(pfad, heim, konfig)
+		if p == "" {
+			continue
+		}
+		regeln = append(regeln, regel{pfad: p, schreiben: !nein && modus != "ro"})
+		if pfad == "host" && !nein {
+			// host teilt nicht alles: flatpak-metadata(5) nimmt diese Ordner aus, /run/media gehört wieder dazu (F-1782).
+			for _, aus := range hostAusnahmen {
+				regeln = append(regeln, regel{pfad: aus})
+			}
+			regeln = append(regeln, regel{pfad: "/run/media", schreiben: modus != "ro"})
 		}
 	}
-	gilt := func(q string) bool {
+	gilt := func(q string, aufloesen bool) bool {
 		bester, ja := -1, false
 		for _, r := range regeln {
-			if (q == r.pfad || inOrdner(r.pfad, q)) && len(r.pfad) >= bester {
-				bester, ja = len(r.pfad), r.schreiben
+			p := r.pfad
+			if aufloesen {
+				p = aufgeloestOder(p) // Heim oder Freigabe hinter einem Verweis (F-1781)
+			}
+			if (q == p || inOrdner(p, q)) && len(p) >= bester {
+				bester, ja = len(p), r.schreiben
 			}
 		}
 		return ja
 	}
-	return gilt(ab) && gilt(aufgeloestOder(ab))
+	// Geschrieben gegen die geschriebenen Freigaben, aufgelöst gegen die aufgelösten (F-1775, F-1781).
+	return gilt(ab, false) && gilt(aufgeloestOder(ab), true)
 }
+
+// hostAusnahmen sind die Ordner, die die Freigabe host nicht einschließt (flatpak-metadata(5)).
+var hostAusnahmen = []string{"/app", "/bin", "/boot", "/efi", "/etc", "/lib", "/lib32", "/lib64", "/proc", "/root",
+	"/run", "/sbin", "/tmp", "/usr", "/var"}
 
 // freigabePfad deutet einen Eintrag von filesystems ohne Modus; leer: unbekannt oder ohne Bezug zur Ablage.
 func freigabePfad(e, heim, konfig string) string {
@@ -71,6 +89,8 @@ func freigabePfad(e, heim, konfig string) string {
 		return heim
 	case strings.HasPrefix(e, "~/"):
 		return filepath.Join(heim, e[2:])
+	case strings.HasPrefix(e, "home/"): // Schreibweise für ~/… seit flatpak 1.10 (F-1782)
+		return filepath.Join(heim, e[5:])
 	case strings.HasPrefix(e, "/"):
 		return filepath.Clean(e)
 	case strings.HasPrefix(e, "xdg-"):
