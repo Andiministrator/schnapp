@@ -206,8 +206,8 @@
     "name": "AU2 Tafel ohne Formprüfung",
     "datei": "internal/ui/einstellungen_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tif !settings.AblageForm(t.wert.Ablage) {\n",
-    "neu": "\tif false {\n"
+    "alt": "\tif !settings.AblageForm(t.wert.Ablage) {\n\t\treturn i18n.T(",
+    "neu": "\tif false {\n\t\treturn i18n.T("
   },
   {
     "name": "AU3 Steuerzeichen getippt",
@@ -584,8 +584,8 @@
     "name": "AM-V14 ältere Abweichung der Agenten-Datei bleibt (F-1765)",
     "datei": "internal/ui/einstellungen_logik.go",
     "paket": "./internal/ui",
-    "alt": "\tif t.agentenDatei != \"\" && t.agentenAblageAlt {",
-    "neu": "\tif false && t.agentenAblageAlt {"
+    "alt": "\tif t.agentenDatei != \"\" && t.agentenAblageAlt && t.ablageGueltig() {",
+    "neu": "\tif false && t.agentenAblageAlt && t.ablageGueltig() {"
   },
   {
     "name": "AM-V15 echte Anschlüsse ohne Vorabprüfung (F-1762)",
@@ -598,8 +598,8 @@
     "name": "AM-S1 Flatpak nimmt fehlenden Ordner (F-1750)",
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
-    "alt": "\tif imSandkasten(umgebung) {",
-    "neu": "\tif false && imSandkasten(umgebung) {"
+    "alt": "\tif imSandkasten(umgebung) && ab != o.Ablage && !freigegeben(ab, umgebung) {",
+    "neu": "\tif false {"
   },
   {
     "name": "AM-S2 /.flatpak-info nicht erkannt (F-1750)",
@@ -607,5 +607,75 @@
     "paket": "./internal/library",
     "alt": "\t_, err := os.Stat(flatpakInfo)\n\treturn err == nil\n",
     "neu": "\treturn false\n"
+  },
+  {
+    "name": "AM-S3 nur lesende Freigabe gilt (F-1768)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif modus != \"ro\" {",
+    "neu": "\t\tif modus != \"ro\" || true {"
+  },
+  {
+    "name": "AM-S4 Verneinung der Freigabe übergangen (F-1768)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif nein {\n\t\t\treturn false\n\t\t}\n",
+    "neu": "\t\tif nein && false {\n\t\t\treturn false\n\t\t}\n"
+  },
+  {
+    "name": "AM-S5 xdg-Freigaben nicht gedeutet (F-1768)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\treturn filepath.Join(benutzerordner(filepath.Join(konfig, \"user-dirs.dirs\"), heim, x[0], x[1]), rest)",
+    "neu": "\t\treturn filepath.Join(heim, x[1], rest)"
+  },
+  {
+    "name": "AM-S6 Unterordner einer Freigabe abgelehnt (F-1772)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tif q == p || inOrdner(p, q) {",
+    "neu": "\t\t\tif q == p {"
+  },
+  {
+    "name": "AM-S7 vorhandener Ordner gilt als freigegeben (F-1768)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\treturn ja\n}",
+    "neu": "\t_, err := os.Stat(ab)\n\treturn ja || err == nil\n}"
+  },
+  {
+    "name": "AM-V16 Sticky-Wurzel eines Fremden genommen (F-1769)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tif st.Mode()&os.ModeSticky == 0 || !vertraut(st) {",
+    "neu": "\tif st.Mode()&os.ModeSticky == 0 {"
+  },
+  {
+    "name": "AM-V17 .Trash eines Fremden genommen (F-1769)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "st.Mode()&os.ModeSticky != 0 && vertraut(st) {",
+    "neu": "st.Mode()&os.ModeSticky != 0 {"
+  },
+  {
+    "name": "AM-V18 unsicherer Papierkorb ohne Grund (F-1770)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\tif errors.Is(err, ErrKorbUnsicher) {\n\t\treturn errKorbUnsicherAussen",
+    "neu": "\tif false {\n\t\treturn errKorbUnsicherAussen"
+  },
+  {
+    "name": "AM-V19 abgelehnter Ordner wird angeglichen (F-1771)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\tif t.agentenDatei != \"\" && t.agentenAblageAlt && t.ablageGueltig() {",
+    "neu": "\tif t.agentenDatei != \"\" && t.agentenAblageAlt {"
+  },
+  {
+    "name": "AM-V20 Oberfläche nennt den unsicheren Papierkorb nicht (F-1770)",
+    "datei": "internal/ui/fehlergruende.go",
+    "paket": "./internal/ui",
+    "alt": "\t\t{library.ErrKorbUnsicher, i18n.T(",
+    "neu": "\t\t{errors.New(\"anders\"), i18n.T("
   }
 ]

@@ -2521,6 +2521,10 @@ msgid "Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "The file of the agents has a different library folder or file name pattern; Save replaces it with the one shown here."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "The home directory of the user is unknown: agents (schnapp mcp) find no settings file and keep the defaults, whatever this tab saves."
 msgstr ""
 
@@ -3368,6 +3372,10 @@ msgstr ""
 
 #: internal/ui/fehlergruende.go
 msgid "the file is not a Schnapp capture"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk"
 msgstr ""
 
 #: internal/ui/fehlergruende.go

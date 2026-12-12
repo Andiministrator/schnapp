@@ -17,6 +17,7 @@ import (
 // Datenträger-Papierkorbs setzen mit wurzelIn eine Wurzel in ihrem eigenen Ordner.
 func TestMain(m *testing.M) {
 	dateisystemWurzel = func(string) (string, error) { return "", errors.New("Test: kein zweites Dateisystem") }
+	flatpakInfo = filepath.Join(os.TempDir(), "schnapp-test-keine-flatpak-info") // Tests in einer Sandbox lesen sonst die echte
 	os.Exit(m.Run())
 }
 
@@ -237,5 +238,79 @@ func TestPapierkorbDesDatentraegersTauschsicher(t *testing.T) {
 	}
 	if n := namen(t, fremd); len(n) != 0 {
 		t.Errorf("durch den Verweis geschrieben: %v", n)
+	}
+}
+
+// F-1773: Auch Schreibrecht nur für die Gruppe macht Wurzel und Papierkorb unsicher; der Fehler nennt ErrKorbUnsicher.
+func TestPapierkorbDesDatentraegersGruppe(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	st, err := os.Stat(wurzel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wurzel, st.Mode()) })
+	if err := os.Chmod(wurzel, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !errors.Is(err, ErrKorbUnsicher) {
+		t.Fatalf("Wurzel 0770: %v", err)
+	}
+	if err := os.Chmod(wurzel, 0o750); err != nil {
+		t.Fatal(err)
+	}
+	korb := filepath.Join(wurzel, ".Trash-"+strconv.Itoa(os.Getuid()))
+	if err := os.Mkdir(korb, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(korb, 0o770); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrKorbUnsicher) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("Papierkorb 0770: %v", err)
+	}
+	if err := os.Chmod(korb, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); err != nil {
+		t.Fatalf("Wurzel 0750, Papierkorb 0700: %v", err)
+	}
+}
+
+// F-1769: Gehört eine Sticky-Wurzel oder $topdir/.Trash weder root noch dem Benutzer, könnte ihr Besitzer Einträge
+// tauschen: Die Wurzel gilt dann nicht, .Trash wird übergangen (dann .Trash-$uid).
+func TestPapierkorbDesDatentraegersFremderStickyBesitzer(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	alt := vertrauterBesitzer
+	vertrauterBesitzer = func(int) bool { return false } // jeder Besitzer gilt als fremd
+	t.Cleanup(func() { vertrauterBesitzer = alt })
+	gemein := filepath.Join(wurzel, ".Trash")
+	if err := os.Mkdir(gemein, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(gemein, 0o777|os.ModeSticky); err != nil {
+		t.Fatal(err)
+	}
+	v, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if err != nil || !strings.Contains(v.Papierkorb, ".Trash-") {
+		t.Fatalf(".Trash eines Fremden: %q, %v", v.Papierkorb, err)
+	}
+	st, err := os.Stat(wurzel)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(wurzel, st.Mode()) })
+	if err := os.Chmod(wurzel, 0o777|os.ModeSticky); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := a.b.InPapierkorb(a.jung.Pfad, a.jetzt); !errors.Is(err, ErrKorbUnsicher) || !a.dateiDa(t, a.jung) {
+		t.Fatalf("Sticky-Wurzel eines Fremden: %v", err)
+	}
+	vertrauterBesitzer = alt
+	if _, err := a.b.InPapierkorb(a.jung.Pfad, a.jetzt); err != nil {
+		t.Fatalf("Sticky-Wurzel des Benutzers: %v", err)
 	}
 }

@@ -479,3 +479,20 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    `/run/user/…/doc`, die Bibliothek bräuchte eine dauerhafte Freigabe) und statt eines gesperrten Felds (ein mit
    `flatpak override` freigegebener Ordner soll gehen). Der voreingestellte Ordner (`xdg-pictures/schnapp:create`) gilt
    immer. Test `TestAblageImSandkasten`, Mutanten AM-S1 und AM-S2; `docs/flatpak-hinweise.md`, `docs/settings.md`.
+9. **Zweiter Verify-Lauf (Fable, F-1768 bis F-1773), berichtigt Punkte 7 und 8:**
+   - **Flatpak (F-1768, F-1772):** „vorhanden“ heißt nicht „freigegeben“: Der Bilderordner ist als Elternordner von
+     `xdg-pictures/schnapp` in der Sandbox da, aber flüchtig. Punkt 8 ist ersetzt: Ein eingestellter Ordner gilt im
+     Flatpak nur unter einer beschreibbaren Freigabe aus `[Context] filesystems` in `/.flatpak-info` (`host`, `home`,
+     `~/…`, absolut, `xdg-<Benutzerordner>[/…]` nach `user-dirs.dirs`; `:ro` zählt nicht, eine Verneinung `!…` über dem
+     Ordner sperrt; Unlesbares gilt als nicht freigegeben). Unter einer Freigabe darf er fehlen und wird angelegt.
+     `library.freigegeben`, Test `TestAblageImSandkasten`. Annahme, nicht gemessen: `flatpak override` erscheint in
+     `/.flatpak-info` (Echtprobe vor der Flathub-Einreichung, Karte #514).
+   - **Sticky-Besitzer (F-1769):** Punkt 7 nannte als Restfenster „nur Benutzer und root“; in einem Sticky-Ordner darf
+     aber auch dessen Besitzer Einträge tauschen. Jetzt gelten `$topdir/.Trash` und eine für andere beschreibbare
+     Sticky-Wurzel nur, wenn sie root oder dem Benutzer gehören (`vertraut`, Naht `vertrauterBesitzer`). Damit stimmt
+     die Restgrenze von Punkt 7.
+   - **Grund nennen (F-1770):** `library.ErrKorbUnsicher` neben `ErrAnderesDateisystem`; die Oberfläche nennt die
+     Einhängeoptionen, `docs/settings.md` die Folge (ntfs ohne `uid`/`umask`, `umask=000`). Nach außen nur blanke
+     Fehlerwerte (`datentraegerFehler`): Die Oberfläche hängt den Text hinter einem Fehlerwert an.
+   - **Angleichen (F-1771):** nur gültige Werte (`ablageGueltig`), und der Reiter Agents kündigt es an.
+   - **Tests (F-1773):** Gruppen-Schreibrecht für Wurzel und Papierkorb.

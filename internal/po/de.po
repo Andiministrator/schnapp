@@ -3764,3 +3764,9 @@ msgstr "Nicht verfügbar: Der Ordner der Bibliothek ist nicht erlaubt. Berichtig
 
 msgid "it is not shared with the Flatpak sandbox; it has to exist and be allowed, for example with flatpak override --filesystem"
 msgstr "er ist für die Flatpak-Sandbox nicht freigegeben; er muss vorhanden und erlaubt sein, etwa mit flatpak override --filesystem"
+
+msgid "the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk"
+msgstr "der Papierkorb dieses Datenträgers ist für andere beschreibbar oder nicht deiner; prüfe die Einhängeoptionen (uid, umask) des Datenträgers"
+
+msgid "The file of the agents has a different library folder or file name pattern; Save replaces it with the one shown here."
+msgstr "Die Datei der Agenten hat einen anderen Ordner oder ein anderes Muster der Dateinamen für die Bibliothek; Speichern ersetzt sie durch die hier gezeigten."

@@ -224,8 +224,12 @@ func gleicheDatei(a, b string) bool {
 func (t *tafel) agentenHinweis() string {
 	switch {
 	case t.agentenDatei != "":
-		return fmt.Sprintf(i18n.T("Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file, folder and file name pattern of the library both."),
+		s := fmt.Sprintf(i18n.T("Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file, folder and file name pattern of the library both."),
 			t.agentenDatei, t.pfad)
+		if t.agentenAblageAlt && t.ablageGueltig() {
+			s += " " + i18n.T("The file of the agents has a different library folder or file name pattern; Save replaces it with the one shown here.")
+		}
+		return s
 	case t.agentenOhneOrt:
 		return i18n.T("The home directory of the user is unknown: agents (schnapp mcp) find no settings file and keep the defaults, whatever this tab saves.")
 	}
@@ -682,7 +686,7 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 			uebrige = append(uebrige, a)
 		}
 	}
-	if t.agentenDatei != "" && t.agentenAblageAlt {
+	if t.agentenDatei != "" && t.agentenAblageAlt && t.ablageGueltig() {
 		// Ältere Abweichung (F-1765): die Werte der Tafel auch dann in die Agenten-Datei, wenn sie unverändert sind.
 		agenten = slices.DeleteFunc(agenten, func(a settings.Aenderung) bool { return a.Abschnitt == "library" })
 		agenten = append(agenten, settings.Aenderung{Abschnitt: "library", Schluessel: "folder", Wert: t.wert.Ablage},
@@ -933,4 +937,14 @@ func (t *tafel) fussWarnung() string {
 			"%d lines in settings.ini are invalid and stay as they are.", t.warnZeilen), t.warnZeilen)
 	}
 	return ""
+}
+
+// ablageGueltig meldet, ob Ordner und Muster der Tafel gelten (wie bibliothekFehler, auch unverändert): Nur dann
+// gleicht Save die Agenten-Datei an (F-1771), sonst wanderte ein abgelehnter Ordner zu den Agenten.
+func (t *tafel) ablageGueltig() bool {
+	if !settings.AblageForm(t.wert.Ablage) {
+		return false
+	}
+	_, err := library.OrteMit(bibliothekUmgebung, t.wert.Ablage, t.wert.Dateiname)
+	return err == nil
 }

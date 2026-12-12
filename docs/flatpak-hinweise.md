@@ -36,11 +36,13 @@ Ohne eigenes Recht über Portale: Öffnen/Speichern/Export (FileChooser, Documen
 Aufnahmeschicht `portal` (`org.freedesktop.portal.Screenshot`, ADR-0079; `org.freedesktop.portal.Desktop` ist im
 Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
 
-**Eigener Ablageordner (`[library] folder`, F-1750):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`) nimmt Schnapp
-einen eingestellten Ordner nur, wenn er schon vorhanden ist, also freigegeben (etwa
-`flatpak override --user --filesystem=~/Dokumente/shots io.github.andiministrator.Schnapp`); sonst lehnen Aufnahme,
-Tafel und MCP-Server ihn mit Grund ab. Ein nicht freigegebener Ordner entstünde sonst im flüchtigen Heim der Sandbox,
-und die Aufnahmen verschwänden mit ihr (ADR-0016 Nachtrag 16 Punkt 8).
+**Eigener Ablageordner (`[library] folder`, F-1750, F-1768):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`) nimmt
+Schnapp einen eingestellten Ordner nur, wenn er unter einer beschreibbaren Freigabe aus `[Context] filesystems` in
+`/.flatpak-info` liegt (`host`, `home`, `~/…`, absolute Pfade, `xdg-<Benutzerordner>[/…]`; `:ro` zählt nicht, `!…` sperrt);
+darunter darf er noch fehlen. Etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
+Sonst lehnen Aufnahme, Tafel und MCP-Server ihn mit Grund ab. Dass ein Ordner in der Sandbox vorhanden ist, sagt nichts:
+Auch der Bilderordner als Elternordner von `xdg-pictures/schnapp` ist da, aber flüchtig (ADR-0016 Nachtrag 16 Punkt 9).
+Nicht im echten Flatpak-Bau gemessen, ob `flatpak override` in `/.flatpak-info` erscheint (Echtprobe vor der Einreichung).
 
 ## Aufnahmeschichten im Sandkasten (ADR-0078 bis ADR-0080)
 

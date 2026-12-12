@@ -264,7 +264,7 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	}
 	korb, wurzel, kerr := datentraegerKorb(quelle)
 	if kerr != nil {
-		return Verschoben{}, fmt.Errorf("%w (%v)", ErrAnderesDateisystem, kerr)
+		return Verschoben{}, datentraegerFehler(kerr)
 	}
 	return b.verschiebeIn(korb, wurzel, rel, quelle, jetzt)
 }
@@ -282,7 +282,7 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 		// Auf dem Datenträger auch files und info: echte eigene Ordner, kein Verweis (F-1766).
 		if wurzel != "" {
 			if err := korbOrdnerSicher(o); err != nil {
-				return Verschoben{}, fmt.Errorf("%w (%v)", ErrAnderesDateisystem, err)
+				return Verschoben{}, datentraegerFehler(err)
 			}
 		}
 	}
@@ -301,7 +301,7 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 		}
 		r, err := filepath.Rel(wurzel, filepath.Join(echt, filepath.Base(absolut)))
 		if err != nil || r == ".." || strings.HasPrefix(r, "../") {
-			return Verschoben{}, fmt.Errorf("%w: Datei nicht unter der Wurzel ihres Dateisystems", ErrAnderesDateisystem)
+			return Verschoben{}, ErrAnderesDateisystem // Datei nicht unter der Wurzel ihres Dateisystems
 		}
 		pfad = r
 	}

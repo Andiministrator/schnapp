@@ -276,6 +276,9 @@ func TestTafelAgentenAblageAngleichen(t *testing.T) {
 	if !tf.agentenAblageAlt {
 		t.Fatal("Abweichung nicht erkannt")
 	}
+	if !strings.Contains(tf.agentenHinweis(), "different library folder") {
+		t.Errorf("Hinweis ohne Abweichung: %q", tf.agentenHinweis())
+	}
 	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); !ok || !geschrieben {
 		t.Fatalf("speichern: %v %v %q", geschrieben, ok, tf.fehler)
 	}
@@ -287,5 +290,37 @@ func TestTafelAgentenAblageAngleichen(t *testing.T) {
 	}
 	if geschrieben, ok := tf.speichere(settings.SchreibeDatei); !ok || geschrieben {
 		t.Errorf("zweites Speichern schrieb noch einmal: %v %v", geschrieben, ok)
+	}
+}
+
+// F-1771: Ein abgelehnter Ordner der eigenen Datei wandert nicht in die Agenten-Datei, auch wenn Save etwas anderes
+// schreibt; der Hinweis kündigt dann kein Angleichen an.
+func TestTafelAgentenAblageNurGueltig(t *testing.T) {
+	heim := t.TempDir()
+	setzeHeim(t, heim)
+	t.Setenv("HOME", heim)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	server, _ := settings.AgentenPfad()
+	eigene := filepath.Join(xdg, "schnapp", "settings.ini")
+	if err := os.MkdirAll(filepath.Dir(eigene), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(eigene, []byte("[library]\nfolder = /\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	w, _ := settings.LadeDatei(eigene)
+	tf := &tafel{}
+	tf.oeffne(w, nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	if strings.Contains(tf.agentenHinweis(), "different library folder") {
+		t.Errorf("Hinweis kündigt Angleichen eines abgelehnten Ordners an: %q", tf.agentenHinweis())
+	}
+	tf.schalte(zeilenDes(reiterAgenten)[0])
+	if _, ok := tf.speichere(settings.SchreibeDatei); !ok {
+		t.Fatalf("speichern: %q", tf.fehler)
+	}
+	if a, _ := settings.LadeDatei(server); a.Ablage != "" || !a.Agenten.Aufnehmen {
+		t.Errorf("Agenten-Datei: folder %q, capture %v", a.Ablage, a.Agenten.Aufnehmen)
 	}
 }

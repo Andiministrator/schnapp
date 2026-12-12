@@ -12,9 +12,9 @@ import (
 	"syscall"
 )
 
-// errKorbUnbrauchbar: Der Papierkorb an der Wurzel des Dateisystems ist kein eigener Ordner des Benutzers, oder die
+// ErrKorbUnsicher: Der Papierkorb an der Wurzel des Dateisystems ist kein eigener Ordner des Benutzers, oder die
 // Wurzel lässt andere Benutzer Einträge tauschen.
-var errKorbUnbrauchbar = errors.New("Papierkorb des Datenträgers nicht sicher nutzbar")
+var ErrKorbUnsicher = errors.New("library: Papierkorb des Datenträgers für andere beschreibbar oder nicht eigen")
 
 // eigeneUid ist die Benutzerkennung, der ein Papierkorb gehören muss. Eine Variable als Naht: Tests können keinen
 // Ordner eines anderen Benutzers anlegen.
@@ -44,7 +44,7 @@ func datentraegerKorb(datei string) (korb, wurzel string, err error) {
 	}
 	uid := strconv.Itoa(eigeneUid())
 	gemein := filepath.Join(wurzel, ".Trash")
-	if st, err := os.Lstat(gemein); err == nil && st.IsDir() && st.Mode()&os.ModeSticky != 0 {
+	if st, err := os.Lstat(gemein); err == nil && st.IsDir() && st.Mode()&os.ModeSticky != 0 && vertraut(st) {
 		k := filepath.Join(gemein, uid)
 		if eigenerKorb(k) == nil {
 			return k, wurzel, nil
@@ -64,11 +64,25 @@ func tauschsicher(p string) error {
 	if err != nil {
 		return err
 	}
-	if st.Mode().Perm()&0o022 != 0 && st.Mode()&os.ModeSticky == 0 {
-		return fmt.Errorf("%w: Wurzel für andere beschreibbar ohne Sticky-Bit", errKorbUnbrauchbar)
+	if st.Mode().Perm()&0o022 == 0 {
+		return nil
+	}
+	// In einem Sticky-Ordner darf auch sein Besitzer fremde Einträge umbenennen (F-1769): nur root oder der Benutzer.
+	if st.Mode()&os.ModeSticky == 0 || !vertraut(st) {
+		return fmt.Errorf("%w: Wurzel für andere beschreibbar", ErrKorbUnsicher)
 	}
 	return nil
 }
+
+// vertraut meldet, ob der Ordner root oder dem Benutzer gehört: Nur dann kann sein Besitzer keine fremden Einträge
+// gegen den Willen des Benutzers tauschen (F-1769).
+func vertraut(st os.FileInfo) bool {
+	sys, ok := st.Sys().(*syscall.Stat_t)
+	return ok && vertrauterBesitzer(int(sys.Uid))
+}
+
+// vertrauterBesitzer: root oder der Benutzer. Eine Variable als Naht: Tests können keinen Ordner eines Fremden anlegen.
+var vertrauterBesitzer = func(uid int) bool { return uid == 0 || uid == eigeneUid() }
 
 // eigenerKorb legt den Ordner k mit 0700 an, wenn er fehlt, und verlangt einen echten eigenen Ordner (korbOrdnerSicher).
 func eigenerKorb(k string) error {
@@ -88,11 +102,11 @@ func korbOrdnerSicher(k string) error {
 	sys, ok := st.Sys().(*syscall.Stat_t)
 	switch {
 	case !st.IsDir() || !ok:
-		return fmt.Errorf("%w: %s kein Ordner", errKorbUnbrauchbar, filepath.Base(k))
+		return fmt.Errorf("%w: %s kein Ordner", ErrKorbUnsicher, filepath.Base(k))
 	case int(sys.Uid) != eigeneUid():
-		return fmt.Errorf("%w: %s gehört einem anderen Benutzer", errKorbUnbrauchbar, filepath.Base(k))
+		return fmt.Errorf("%w: %s gehört einem anderen Benutzer", ErrKorbUnsicher, filepath.Base(k))
 	case st.Mode().Perm()&0o022 != 0:
-		return fmt.Errorf("%w: %s für andere beschreibbar", errKorbUnbrauchbar, filepath.Base(k))
+		return fmt.Errorf("%w: %s für andere beschreibbar", ErrKorbUnsicher, filepath.Base(k))
 	}
 	return nil
 }
@@ -120,3 +134,15 @@ func echteDateisystemWurzel(p string) (string, error) {
 		p = oben
 	}
 }
+
+// datentraegerFehler macht aus einem Fehler des Datenträger-Papierkorbs den Fehler nach außen: ErrKorbUnsicher bleibt
+// erkennbar (die Oberfläche nennt den Grund, F-1770), alles andere ist ErrAnderesDateisystem ohne Zusatz, denn die
+// Oberfläche hängt den Text hinter einem Fehlerwert an (keine Pfade, keine deutschen Innentexte).
+func datentraegerFehler(err error) error {
+	if errors.Is(err, ErrKorbUnsicher) {
+		return errKorbUnsicherAussen
+	}
+	return ErrAnderesDateisystem
+}
+
+var errKorbUnsicherAussen = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbUnsicher)

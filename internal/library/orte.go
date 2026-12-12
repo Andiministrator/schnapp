@@ -82,11 +82,10 @@ func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehle
 		return Orte{}, err
 	}
 	// Im Flatpak sieht Schnapp nur freigegebene Ordner; ein anderer entstünde im flüchtigen Heim der Sandbox, die
-	// Aufnahmen verschwänden mit ihr (F-1750). Ein freigegebener Ordner ist da: Schnapp legt hier keinen an.
-	if imSandkasten(umgebung) {
-		if st, err := os.Stat(ab); err != nil || !st.IsDir() {
-			return Orte{}, ErrAblageSandbox
-		}
+	// Aufnahmen verschwänden mit ihr (F-1750). Ob er freigegeben ist, steht in /.flatpak-info, nicht im Dateisystem: Auch
+	// Elternordner einer Freigabe sind in der Sandbox da (F-1768). Unter einer Freigabe darf er fehlen (F-1772).
+	if imSandkasten(umgebung) && ab != o.Ablage && !freigegeben(ab, umgebung) {
+		return Orte{}, ErrAblageSandbox
 	}
 	if ab == o.Ablage {
 		return o, nil
@@ -200,7 +199,12 @@ func OrteAus(umgebung func(string) string) (_ Orte, fehler error) {
 
 // bilderordner liest XDG_PICTURES_DIR aus user-dirs.dirs; fehlt die Datei oder die Zeile, gilt ~/Pictures.
 func bilderordner(datei, heim string) string {
-	vorgabe := filepath.Join(heim, "Pictures")
+	return benutzerordner(datei, heim, "PICTURES", "Pictures")
+}
+
+// benutzerordner liest XDG_<schluessel>_DIR aus user-dirs.dirs; fehlt die Datei oder die Zeile, gilt ~/<vorgabeName>.
+func benutzerordner(datei, heim, schluessel, vorgabeName string) string {
+	vorgabe := filepath.Join(heim, vorgabeName)
 	f, err := os.Open(datei)
 	if err != nil {
 		return vorgabe
@@ -210,7 +214,7 @@ func bilderordner(datei, heim string) string {
 	sc := bufio.NewScanner(f)
 	for sc.Scan() { // die letzte gültige Zeile gewinnt, wie bei einer Shell-Datei
 		z := strings.TrimSpace(sc.Text())
-		wert, ok := strings.CutPrefix(z, "XDG_PICTURES_DIR=")
+		wert, ok := strings.CutPrefix(z, "XDG_"+schluessel+"_DIR=")
 		if !ok {
 			continue
 		}
