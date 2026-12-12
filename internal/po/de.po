@@ -3762,8 +3762,8 @@ msgstr "Wohin neue Aufnahmen kommen. Leer: „schnapp“ im Bilderordner. Jeder 
 msgid "Not available: the library folder is not allowed. Correct it under Settings, Library, and start Schnapp again."
 msgstr "Nicht verfügbar: Der Ordner der Bibliothek ist nicht erlaubt. Berichtige ihn unter Einstellungen, Bibliothek, und starte Schnapp neu."
 
-msgid "it is not shared with the Flatpak sandbox; it has to exist and be allowed, for example with flatpak override --filesystem"
-msgstr "er ist für die Flatpak-Sandbox nicht freigegeben; er muss vorhanden und erlaubt sein, etwa mit flatpak override --filesystem"
+msgid "it is not shared with the Flatpak sandbox for writing; create it and share it, for example with flatpak override --user --filesystem=FOLDER"
+msgstr "er ist für die Flatpak-Sandbox nicht zum Schreiben freigegeben; lege ihn an und gib ihn frei, etwa mit flatpak override --user --filesystem=ORDNER"
 
 msgid "the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk"
 msgstr "der Papierkorb dieses Datenträgers ist für andere beschreibbar oder nicht deiner; prüfe die Einhängeoptionen (uid, umask) des Datenträgers"

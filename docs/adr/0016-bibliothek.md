@@ -426,7 +426,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    hält den Neuaufbau nicht auf; seine Aufnahmen fehlen im Index. `NeuaufbauErgebnis.Uebergangen` nennt ihn, gemeldet
    wird er dem Nutzer nicht (Grenze, Verify Sitzung 11.12. V-6). Eine unlesbare Ablage selbst bleibt ein Fehler.
 
-## Nachtrag 16 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-2, A-3, A-9, A-11, A-12, F-1748, F-1749, F-1754, F-1757, F-1758; Verify F-1762 bis F-1767): Ablage vor der Aufnahme prüfen, Editor ohne Bibliothek, Agenten-Datei, Papierkorb des Datenträgers
+## Nachtrag 16 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-2, A-3, A-4, A-9, A-11, A-12: F-1748, F-1749, F-1750, F-1754, F-1757, F-1758; Verify 1 bis 4: F-1762 bis F-1785; Sitzungskritik und QA: F-1786 bis F-1797): Ablage vor der Aufnahme prüfen, Editor ohne Bibliothek, Agenten-Datei, Papierkorb des Datenträgers, Flatpak-Freigabe
 
 1. **Prüfung vor der Aufnahme (F-1748):** Nachtrag 13 Punkt 1 verlangt die Prüfung „beim Start einer Aufnahme“; sie lief
    aber erst beim Ablegen, nach Countdown, Overlay oder Scroll-Aufnahme. Jetzt prüft `anschluesse.Ausfuehren` Ordner und
@@ -462,7 +462,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Geht das nicht (keine Schreibrechte an der Wurzel, Verweis), bleibt die Aufnahme liegen: `ErrAnderesDateisystem`
    wie bisher. Kein Kopieren und Löschen. Tests `papierkorb_datentraeger_test.go` (TestMain sperrt die echte Wurzel),
    Mutanten AM-P1 bis AM-P5. Grenze: Bind-Mounts auf demselben Gerät sieht die Suche der Wurzel nicht; dann bleibt es
-   bei `ErrAnderesDateisystem`.
+   bei `ErrAnderesDateisystem`. *(Berichtigt durch Punkte 7, 9, 10 und 12: `.Trash` darf auch root gehören, eigene Fehler `ErrKorbUnsicher` und `ErrKorbNichtAnlegbar`; die Grenze zu Bind-Mounts gilt nicht für das Flatpak, dort ist der Papierkorb des Datenträgers abgeschaltet.)*
 7. **Nachträge aus dem Verify-Lauf (Sonnet, F-1762 bis F-1767):** Die echte Verdrahtung ist getestet
    (`TestAblageVorabpruefungEchtVerdrahtet`, auch `ModusScroll`). Im Editor ohne Bibliothek ist „New capture“ grau mit
    Grund (`ui.SetzeOhneAblage`), sonst minimierte sich das Fenster und die neue Aufnahme scheiterte an der
@@ -471,14 +471,14 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Einträge tauschen kann (nicht für Gruppe oder andere beschreibbar, oder mit Sticky-Bit), und Papierkorb, `files`
    und `info` als echte eigene Ordner ohne Schreibrecht für andere; die Besitzerprüfung hat eine Naht (`eigeneUid`),
    die Wurzelsuche einen Test ohne Naht. Restgrenze: Zwischen Prüfung und Umbenennen bleibt ein Fenster, in dem nur
-   der Benutzer selbst oder root den Papierkorb tauschen kann.
+   der Benutzer selbst oder root den Papierkorb tauschen kann. *(Berichtigt durch Punkt 9: Restfenster auch für den Besitzer eines Sticky-Ordners, behoben; Angleichen nur mit gültigen Werten.)*
 8. **Flatpak (F-1750):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`, das zweite auch für den MCP-Server, der seine
    Umgebung nicht nimmt) gilt ein eingestellter Ordner nur, wenn er schon als Ordner vorhanden ist
    (`library.ErrAblageSandbox`). Nicht freigegebene Heimpfade legte `MkdirAll` sonst im flüchtigen Heim der Sandbox an,
    und die Aufnahmen verschwänden mit ihr. Gewählt statt eines Portal-Dialogs (Dokumenten-Portal gibt nur Pfade unter
    `/run/user/…/doc`, die Bibliothek bräuchte eine dauerhafte Freigabe) und statt eines gesperrten Felds (ein mit
    `flatpak override` freigegebener Ordner soll gehen). Der voreingestellte Ordner (`xdg-pictures/schnapp:create`) gilt
-   immer. Test `TestAblageImSandkasten`, Mutanten AM-S1 und AM-S2; `docs/flatpak-hinweise.md`, `docs/settings.md`.
+   immer. Test `TestAblageImSandkasten`, Mutanten AM-S1 und AM-S2; `docs/flatpak-hinweise.md`, `docs/settings.md`. *(Ersetzt durch Punkt 9: „vorhanden“ reicht nicht, maßgeblich sind die Freigaben in `/.flatpak-info`.)*
 9. **Zweiter Verify-Lauf (Fable, F-1768 bis F-1773), berichtigt Punkte 7 und 8:**
    - **Flatpak (F-1768, F-1772):** „vorhanden“ heißt nicht „freigegeben“: Der Bilderordner ist als Elternordner von
      `xdg-pictures/schnapp` in der Sandbox da, aber flüchtig. Punkt 8 ist ersetzt: Ein eingestellter Ordner gilt im
@@ -504,7 +504,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
     `library.ErrKorbNichtAnlegbar` mit eigenem Text in der Oberfläche (F-1777); ein Test hält fest, dass Fehler nach
     außen nur die Fehlerwerte tragen (F-1779). `ablageGueltig` merkt sich die letzte Antwort je Wertpaar, der Reiter
     Agents prüft nicht mehr bei jedem Bild (F-1778). Die Voreinstellung gilt im Flatpak auch ganz ohne Freigaben (Test,
-    F-1780). Mutanten AM-S8 bis AM-S12, AM-V21 bis AM-V24.
+    F-1780). Mutanten AM-S8 bis AM-S12, AM-V21 bis AM-V24. *(Verfeinert durch Punkt 11: geschrieben gegen geschriebene, aufgelöst gegen aufgelöste Freigaben.)*
 11. **Vierter Verify-Lauf (Fable, F-1781 bis F-1785):** Der Fix von F-1775 brach ein Heim hinter einem Verweis
     (`/home` → `/var/home`): Jetzt wird der geschriebene Ordner gegen die geschriebenen und der aufgelöste gegen die
     aufgelösten Freigaben gehalten (F-1781). `host` schließt nach flatpak-metadata(5) `/app`, `/bin`, `/boot`, `/efi`,
@@ -514,3 +514,19 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
     heraus, die Oberfläche nennt ihn (F-1784). Tests `TestAblageImSandkastenHeimHinterVerweis`,
     `TestDatentraegerFehlerSystemfehlerOhnePfad`, `TestTafelAblageGueltigFrischBeimSpeichern`; Mutanten AM-S13 bis
     AM-S16, AM-V25 bis AM-V28.
+12. **Sitzungskritik (Fable) und QA (Sonnet), F-1786 bis F-1797:**
+    - **Papierkorb in der Ablage (F-1786):** Ist die Ablage selbst die Wurzel ihres Dateisystems, liegt `.Trash-$uid`
+      in ihr; Neuaufbau, Abgleich und die Prüfung auf eine leere Ablage übergehen jetzt `.Trash` und `.Trash-*`
+      (`istPapierkorbOrdner`), sonst kam eine weggeworfene Aufnahme beim nächsten Abgleich zurück. Im Flatpak ist der
+      Papierkorb des Datenträgers abgeschaltet: Freigaben sind eigene Einhängungen, jedes Wegwerfen liefe dorthin, und
+      der Papierkorb läge unsichtbar in der Freigabe. Dort bleibt es bei `ErrAnderesDateisystem`, bis das Portal
+      `org.freedesktop.portal.Trash` angebunden ist (F-1797, Sprint 21).
+    - **Freigabe ohne Ordner (F-1787):** Ohne `:create` bindet Flatpak nur vorhandene Pfade ein; eine solche Freigabe
+      zählt nur, wenn ihr Ordner da ist.
+    - **host auf Fedora Atomic (F-1788):** `host` gibt `/home`, `/media`, `/mnt`, `/opt`, `/run/media`, `/srv` auch als
+      Verweise unter `/var` frei (`hostFreigaben`, geschrieben und aufgelöst eingetragen).
+    - **Texte (F-1790):** Der Grund im Flatpak sagt „nicht zum Schreiben freigegeben; anlegen und freigeben“.
+    - Nicht gemessen, Echtprobe vor der Flathub-Einreichung (Karte #514): `flatpak override` in `/.flatpak-info`,
+      `:reset`, `:create`, `host` auf Fedora Atomic, EXDEV beim Wegwerfen.
+    - Tests `TestPapierkorbInDerAblageBleibtDraussen`, `TestPapierkorbDesDatentraegersNichtImFlatpak`,
+      `TestAblageImSandkasten`; Mutanten AM-K1 bis AM-K5.

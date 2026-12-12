@@ -365,3 +365,46 @@ func TestDatentraegerFehlerSystemfehlerOhnePfad(t *testing.T) {
 		t.Errorf("sonst: %v", err)
 	}
 }
+
+// F-1786: Ist die Ablage selbst die Wurzel ihres Dateisystems, liegt der Papierkorb in ihr. Abgleich und Neuaufbau
+// übergehen ihn: Eine weggeworfene Aufnahme kommt nicht zurück in die Bibliothek.
+func TestPapierkorbInDerAblageBleibtDraussen(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzelIn(t, a.b.Orte.Ablage)
+	v, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if err != nil || !strings.Contains(v.Papierkorb, ".Trash-") {
+		t.Fatalf("InPapierkorb: %+v, %v", v, err)
+	}
+	if _, err := a.b.Abgleich(); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range a.indexPfade(t) {
+		if strings.Contains(p, ".Trash") {
+			t.Errorf("Abgleich trug den Papierkorb ein: %s", p)
+		}
+	}
+	if _, err := a.b.Neuaufbau(); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range a.indexPfade(t) {
+		if strings.Contains(p, ".Trash") {
+			t.Errorf("Neuaufbau trug den Papierkorb ein: %s", p)
+		}
+	}
+}
+
+// F-1786: Im Flatpak gibt es keinen Datenträger-Papierkorb (Freigaben sind eigene Einhängungen): Die Aufnahme bleibt
+// liegen, nichts wird an der Wurzel angelegt.
+func TestPapierkorbDesDatentraegersNichtImFlatpak(t *testing.T) {
+	a := neuerBestand(t)
+	exdevImHeim(t, a.b)
+	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
+	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("Flatpak: %v", err)
+	}
+	if _, err := os.Lstat(filepath.Join(wurzel, ".Trash-"+strconv.Itoa(os.Getuid()))); err == nil {
+		t.Error("Papierkorb im Flatpak angelegt")
+	}
+}

@@ -18,3 +18,4 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
+| F-1797 | [B] | P2 | Sprint 21 | **Flatpak: Wegwerfen geht nicht (EXDEV zwischen Einhängungen), Papierkorb-Portal fehlt** (aus F-1786): Im Flatpak meldet „In den Papierkorb“ immer „another file system“. **Prüfbefehl:** im Flatpak-Bau eine Aufnahme wegwerfen, sie liegt im Papierkorb des Desktops (Portal `org.freedesktop.portal.Trash`). | offen (Karte #514) |

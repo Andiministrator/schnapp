@@ -50,13 +50,26 @@ func freigegeben(ab string, umgebung func(string) string) bool {
 		if p == "" {
 			continue
 		}
+		// Ohne :create bindet Flatpak nur ein, was auf dem Rechner schon da ist; sonst entstünde der Ordner im
+		// flüchtigen Heim der Sandbox (F-1787). Eine Verneinung gilt immer.
+		if !nein && modus != "create" {
+			if st, err := os.Stat(p); err != nil || !st.IsDir() {
+				continue
+			}
+		}
 		regeln = append(regeln, regel{pfad: p, schreiben: !nein && modus != "ro"})
 		if pfad == "host" && !nein {
-			// host teilt nicht alles: flatpak-metadata(5) nimmt diese Ordner aus, /run/media gehört wieder dazu (F-1782).
+			// host teilt nicht alles: flatpak-metadata(5) nimmt diese Ordner aus (F-1782) …
 			for _, aus := range hostAusnahmen {
 				regeln = append(regeln, regel{pfad: aus})
 			}
-			regeln = append(regeln, regel{pfad: "/run/media", schreiben: modus != "ro"})
+			// … teilt aber ausdrücklich /home, /media, /opt, /run/media, /srv, auch wo sie Verweise unter /var sind
+			// (Fedora Atomic: /home → /var/home, F-1788). Geschrieben und aufgelöst eintragen, weil ein Heim unter
+			// /var/home auch geschrieben so heißt.
+			for _, frei := range hostFreigaben {
+				regeln = append(regeln, regel{pfad: frei, schreiben: modus != "ro"},
+					regel{pfad: aufgeloestOder(frei), schreiben: modus != "ro"})
+			}
 		}
 	}
 	gilt := func(q string, aufloesen bool) bool {
@@ -75,6 +88,10 @@ func freigegeben(ab string, umgebung func(string) string) bool {
 	// Geschrieben gegen die geschriebenen Freigaben, aufgelöst gegen die aufgelösten (F-1775, F-1781).
 	return gilt(ab, false) && gilt(aufgeloestOder(ab), true)
 }
+
+// hostFreigaben teilt host ausdrücklich (flatpak-metadata(5)); /mnt dazu, weil es auf Fedora Atomic unter /var liegt.
+// Eine Variable als Naht: Tests können /home nicht umbiegen.
+var hostFreigaben = []string{"/home", "/media", "/mnt", "/opt", "/run/media", "/srv"}
 
 // hostAusnahmen sind die Ordner, die die Freigabe host nicht einschließt (flatpak-metadata(5)).
 var hostAusnahmen = []string{"/app", "/bin", "/boot", "/efi", "/etc", "/lib", "/lib32", "/lib64", "/proc", "/root",

@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 )
 
@@ -166,3 +167,11 @@ var (
 	errKorbUnsicherAussen      = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbUnsicher)
 	errKorbNichtAnlegbarAussen = fmt.Errorf("%w: %w", ErrAnderesDateisystem, ErrKorbNichtAnlegbar)
 )
+
+// istPapierkorbOrdner meldet, ob ein Ordner der Papierkorb eines Datenträgers ist ($topdir/.Trash oder .Trash-$uid).
+// Liegt die Ablage an der Wurzel ihres Dateisystems, liegt er in ihr; die Durchläufe der Bibliothek übergehen ihn, sonst
+// kämen weggeworfene Aufnahmen beim nächsten Abgleich zurück (F-1786). Eigene Aufnahmen liegen nie in einem Ordner,
+// der mit „.“ beginnt (Muster, ADR-0016 Nachtrag 13 Punkt 3).
+func istPapierkorbOrdner(name string) bool {
+	return name == ".Trash" || strings.HasPrefix(name, ".Trash-")
+}

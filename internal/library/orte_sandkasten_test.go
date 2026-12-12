@@ -37,8 +37,11 @@ func TestAblageImSandkasten(t *testing.T) {
 		}
 	}
 	bilder := filepath.Join(heim, "Pictures")
-	if err := os.MkdirAll(filepath.Join(bilder, "schnapp"), 0o700); err != nil {
-		t.Fatal(err)
+	for _, o := range []string{filepath.Join(bilder, "schnapp"), filepath.Join(heim, "Dokumente"), filepath.Join(heim, "Weg"),
+		filepath.Join(heim, "Shots")} {
+		if err := os.MkdirAll(o, 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	// Außerhalb des Flatpak: alles wie bisher.
 	if _, err := OrteMit(umgebung(""), "~/Fehlt", ""); err != nil {
@@ -107,7 +110,7 @@ func TestAblageImSandkasten(t *testing.T) {
 		t.Errorf(":ro vor home: %v", err)
 	}
 	freigaben("host;!host:reset;")
-	if _, err := OrteMit(flatpak, "/srv/x", ""); err != nil {
+	if _, err := OrteMit(flatpak, "/daten/x", ""); err != nil { // nicht in hostFreigaben: nur „/“ entscheidet
 		t.Errorf(":reset nach host: %v", err)
 	}
 	// F-1776: !…:reset setzt nur Geerbtes zurück; eine spätere Freigabe hebt eine Verneinung desselben Pfads auf.
@@ -151,7 +154,7 @@ func TestAblageImSandkasten(t *testing.T) {
 			t.Errorf("host, %s: %v", f, err)
 		}
 	}
-	freigaben("host;/var/lib/shots;")
+	freigaben("host;/var/lib/shots:create;")
 	if _, err := OrteMit(flatpak, "/var/lib/shots/a", ""); err != nil {
 		t.Errorf("ausdrücklich unter einer Ausnahme von host: %v", err)
 	}
@@ -159,6 +162,35 @@ func TestAblageImSandkasten(t *testing.T) {
 	if _, err := OrteMit(flatpak, "~/Shots/a", ""); err != nil {
 		t.Errorf("home/Shots: %v", err)
 	}
+	// F-1787: Eine Freigabe ohne vorhandenen Ordner bindet Flatpak nicht ein (außer :create).
+	freigaben("~/Fehlt;")
+	if _, err := OrteMit(flatpak, "~/Fehlt", ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf("Freigabe ohne Ordner: %v", err)
+	}
+	freigaben("~/Fehlt:create;")
+	if _, err := OrteMit(flatpak, "~/Fehlt", ""); err != nil {
+		t.Errorf("Freigabe mit :create: %v", err)
+	}
+	// F-1788: host gibt die Ziele von /home & Co. frei, auch wenn sie unter /var liegen (Fedora Atomic).
+	varHome := filepath.Join(t.TempDir(), "var", "home")
+	if err := os.MkdirAll(varHome, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	homeVerweis := filepath.Join(t.TempDir(), "home")
+	if err := os.Symlink(varHome, homeVerweis); err != nil {
+		t.Fatal(err)
+	}
+	altFrei, altAus := hostFreigaben, hostAusnahmen
+	hostFreigaben, hostAusnahmen = []string{homeVerweis}, []string{filepath.Dir(varHome)}
+	t.Cleanup(func() { hostFreigaben, hostAusnahmen = altFrei, altAus })
+	freigaben("host;")
+	if _, err := OrteMit(flatpak, filepath.Join(varHome, "u", "Shots"), ""); err != nil {
+		t.Errorf("host, Heim unter /var/home: %v", err)
+	}
+	if _, err := OrteMit(flatpak, filepath.Join(filepath.Dir(varHome), "lib", "x"), ""); !errors.Is(err, ErrAblageSandbox) {
+		t.Errorf("host, sonst unter /var: %v", err)
+	}
+	hostFreigaben, hostAusnahmen = altFrei, altAus
 	// F-1780: Die Voreinstellung gilt auch ausdrücklich eingestellt und ganz ohne Freigaben.
 	freigaben("")
 	if _, err := OrteMit(flatpak, "~/Pictures/schnapp", ""); err != nil {
@@ -197,6 +229,11 @@ func TestAblageImSandkastenHeimHinterVerweis(t *testing.T) {
 			return "x"
 		}
 		return ""
+	}
+	for _, o := range []string{"Aufnahmen", "Pictures"} {
+		if err := os.MkdirAll(filepath.Join(echt, o), 0o700); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, fall := range []struct{ freigabe, ordner string }{
 		{"home;", "~/Aufnahmen"}, {"~/Aufnahmen;", "~/Aufnahmen"}, {"xdg-pictures;", "~/Pictures/shots"},

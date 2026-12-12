@@ -262,6 +262,12 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	if !errors.Is(err, ErrAnderesDateisystem) {
 		return v, err
 	}
+	// Im Flatpak sind Freigaben eigene Einhängungen: Jedes Wegwerfen liefe hierher, und der Papierkorb läge in der
+	// Freigabe, wo ihn kein Papierkorb des Desktops zeigt (F-1786). Dort bleibt es bei ErrAnderesDateisystem, bis das
+	// Papierkorb-Portal angebunden ist (F-1797).
+	if imSandkasten(os.Getenv) {
+		return Verschoben{}, ErrAnderesDateisystem
+	}
 	korb, wurzel, kerr := datentraegerKorb(quelle)
 	if kerr != nil {
 		return Verschoben{}, datentraegerFehler(kerr)

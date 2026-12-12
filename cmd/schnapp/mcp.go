@@ -1197,7 +1197,7 @@ func agentAblageGrund(err error) string {
 	case errors.Is(err, library.ErrAblageEigen):
 		return "it lies in one of Schnapp's own folders or in the trash, or contains one of them"
 	case errors.Is(err, library.ErrAblageSandbox):
-		return "it is not shared with the Flatpak sandbox; the user has to create it and allow it, for example with flatpak override --filesystem"
+		return "it is not shared with the Flatpak sandbox for writing; the user has to create it and share it, for example with flatpak override --user --filesystem=FOLDER"
 	}
 	return "not the home folder or above it, not one of Schnapp's own folders, not the trash"
 }

@@ -472,6 +472,9 @@ func (b *Bibliothek) neuaufbau() (NeuaufbauErgebnis, []heilAuftrag, error) {
 	}
 	jetzt := time.Now()
 	err = filepath.WalkDir(wurzel, func(pfad string, d fs.DirEntry, err error) error {
+		if d != nil && d.IsDir() && pfad != wurzel && istPapierkorbOrdner(d.Name()) {
+			return fs.SkipDir // Papierkorb des Datenträgers an der Wurzel der Ablage (F-1786)
+		}
 		if err != nil {
 			// Ein unlesbarer Teil unter der Wurzel (etwa lost+found, wenn [library] folder die Wurzel einer Platte
 			// ist) hält den Neuaufbau nicht auf; er fehlt im Index (F-1752, ADR-0016 Nachtrag 13 Punkt 2). Ist die
@@ -769,6 +772,9 @@ func (b *Bibliothek) ohneIndexzeile(bekannt map[string]bool) []kandidat {
 	}
 	var ks []kandidat
 	_ = filepath.WalkDir(wurzel, func(pfad string, d fs.DirEntry, err error) error {
+		if d != nil && d.IsDir() && pfad != wurzel && istPapierkorbOrdner(d.Name()) {
+			return fs.SkipDir // Papierkorb des Datenträgers an der Wurzel der Ablage (F-1786)
+		}
 		if err != nil {
 			return nil // unlesbarer Teil: weiter
 		}
@@ -816,6 +822,9 @@ func (b *Bibliothek) ablageOhneAufnahme() bool {
 	}
 	gefunden := false
 	_ = filepath.WalkDir(wurzel, func(pfad string, d fs.DirEntry, err error) error {
+		if d != nil && d.IsDir() && pfad != wurzel && istPapierkorbOrdner(d.Name()) {
+			return fs.SkipDir // Papierkorb des Datenträgers an der Wurzel der Ablage (F-1786)
+		}
 		if err != nil {
 			return nil // unlesbarer Teil: weitersuchen
 		}

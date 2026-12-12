@@ -759,8 +759,8 @@
     "name": "AM-S15 /run/media unter host gesperrt (F-1782)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",
-    "alt": "\t\t\tregeln = append(regeln, regel{pfad: \"/run/media\", schreiben: modus != \"ro\"})\n",
-    "neu": ""
+    "alt": "\"/opt\", \"/run/media\", \"/srv\"}",
+    "neu": "\"/opt\", \"/srv\"}"
   },
   {
     "name": "AM-S16 home/… unbekannt (F-1782)",
@@ -796,5 +796,40 @@
     "paket": "./internal/ui",
     "alt": "\tt.gueltigFuer = ablagePruefung{} // das Dateisystem kann",
     "neu": "\t_ = ablagePruefung{} // das Dateisystem kann"
+  },
+  {
+    "name": "AM-K1 Papierkorb-Ordner in der Ablage nicht übergangen (F-1786)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "\treturn name == \".Trash\" || strings.HasPrefix(name, \".Trash-\")",
+    "neu": "\treturn name == \"\" && strings.HasPrefix(name, \".Trash-\")"
+  },
+  {
+    "name": "AM-K2 Datenträger-Papierkorb im Flatpak (F-1786)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif imSandkasten(os.Getenv) {\n\t\treturn Verschoben{}, ErrAnderesDateisystem",
+    "neu": "\tif false {\n\t\treturn Verschoben{}, ErrAnderesDateisystem"
+  },
+  {
+    "name": "AM-K3 Freigabe ohne vorhandenen Ordner gilt (F-1787)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif !nein && modus != \"create\" {",
+    "neu": "\t\tif false && modus != \"create\" {"
+  },
+  {
+    "name": "AM-K4 host ohne ausdrückliche Freigaben (F-1788)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\tfor _, frei := range hostFreigaben {",
+    "neu": "\t\t\tfor _, frei := range hostFreigaben[:0] {"
+  },
+  {
+    "name": "AM-K5 host-Freigaben nur geschrieben (F-1788)",
+    "datei": "internal/library/sandkasten.go",
+    "paket": "./internal/library",
+    "alt": "\t\t\t\t\tregel{pfad: aufgeloestOder(frei), schreiben: modus != \"ro\"})",
+    "neu": "\t\t\t\t\tregel{pfad: frei, schreiben: modus != \"ro\"})"
   }
 ]
