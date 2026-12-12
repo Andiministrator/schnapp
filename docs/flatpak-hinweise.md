@@ -90,8 +90,19 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
 9. **App-ID:** ADR-0013 schlägt `io.github.andiministrator.Schnapp` vor (GitHub-Konto als Präfix). Desktop-Datei und
    Symbol tragen im Paket die App-ID als Namen (`Icon=<App-ID>`).
 10. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
-   Versionen; es gibt sie noch nicht.
+   Versionen: `data/io.github.andiministrator.Schnapp.metainfo.xml` (Inhalt von Andi, Release-Einträge von Claude).
 11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; das gehört in die Einreichung.
+
+**Prüfbau wie bei Flathub (12.12.2026, Andis Manifest an v0.13.0):** Bauen mit
+`flatpak run --filesystem="$PWD" --command=flathub-build org.flatpak.Builder --install <Manifest>` (setzt
+`--mirror-screenshots-url` und `--compose-url-policy=full`, legt `repo/` an), dann
+`flatpak run --filesystem="$PWD" --command=flatpak-builder-lint org.flatpak.Builder manifest <Manifest>` und `… repo repo`.
+`--filesystem="$PWD"` braucht es, weil der Linter selbst als Flatpak den Projektordner nicht sieht. Stammt der
+Zwischenspeicher `.flatpak-builder` aus einem Bau ohne diese Optionen, überspringt `flathub-build` das Spiegeln der
+Screenshots („Media directory does not exist“), und der Linter meldet `appstream-screenshots-not-mirrored-in-ostree`
+und `appstream-external-screenshot-url` (beide ohne Ausnahme). Abhilfe: `.flatpak-builder`, `builddir`, `repo` leeren
+und neu bauen. Ergebnis danach: nur die Warnung `finish-args-only-wayland`; Warnungen blockieren nicht und brauchen keine
+Ausnahme (Linter-Doku). Schnapp ist absichtlich nur Wayland (ADR-0007, Gio mit `nox11`), also kein `fallback-x11`.
 
 **Papierkorb im Flatpak (F-1786, F-1797):** Freigaben sind eigene Einhängungen, Umbenennen in den Papierkorb scheitert
 dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nachtrag 16 Punkt 6) ist im Flatpak
