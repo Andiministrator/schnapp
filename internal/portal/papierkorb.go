@@ -19,9 +19,41 @@ const papierkorbMethode = "org.freedesktop.portal.Trash.TrashFile"
 // ErrPapierkorbAbgelehnt: Das Portal hat die Datei nicht verschoben (Ergebnis nicht 1).
 var ErrPapierkorbAbgelehnt = errors.New("portal: der Papierkorb hat die Datei nicht angenommen")
 
+// verbindePapierkorb baut die Verbindung zum Sitzungsbus auf; Naht für Tests.
+var verbindePapierkorb = func() (*dbus.Conn, error) { return dbus.ConnectSessionBus() }
+
+// verbindeMitFrist baut die Verbindung auf, aber nicht länger als ctx erlaubt: ConnectSessionBus kennt keine Frist, und
+// ein Bus, der beim Aufbau nicht antwortet, hielte den Ruf (und darüber die Sperre der Bibliothek) sonst unbegrenzt
+// (Verify S21 V-2). Kommt die Verbindung nach der Frist doch noch, wird sie geschlossen.
+func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
+	type ergebnis struct {
+		c   *dbus.Conn
+		err error
+	}
+	fertig := make(chan ergebnis, 1)
+	go func() {
+		c, err := verbindePapierkorb()
+		fertig <- ergebnis{c, err}
+	}()
+	select {
+	case e := <-fertig:
+		return e.c, e.err
+	case <-ctx.Done():
+		go func() {
+			if e := <-fertig; e.c != nil {
+				_ = e.c.Close()
+			}
+		}()
+		return nil, ctx.Err()
+	}
+}
+
 // papierkorbRuf ruft TrashFile mit dem Deskriptor fd auf dem Sitzungsbus auf; Naht für Tests.
 var papierkorbRuf = func(ctx context.Context, fd int) (uint32, error) {
-	c, err := dbus.ConnectSessionBus()
+	c, err := verbindeMitFrist(ctx)
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		return 0, err
+	}
 	if err != nil {
 		return 0, errKeinPortal(err)
 	}

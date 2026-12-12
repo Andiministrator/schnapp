@@ -51,7 +51,7 @@ func TestMusterName(t *testing.T) {
 func TestMusterUngueltig(t *testing.T) {
 	for _, s := range []string{
 		"/{date}", "{date}/", "a//b", "{datum}", "{date", "date}", "a}{b", "a\\b", "a\tb", "a\nb",
-		".versteckt", "a/.b", "agents/{date}", "Agents/{date}", "{n}/{date}", "a/b/c/d/e", strings.Repeat("x", 201),
+		".versteckt", "a/.b", "agents/{date}", "Agents/{date}", "-{n}", "a/-{date}", "{n}/{date}", "a/b/c/d/e", strings.Repeat("x", 201),
 		"{}", "{{date}}",
 		// F-1751: ungültiges UTF-8, unsichtbare Format- und Trennzeichen, Leerraum am Rand einer Stufe.
 		"Aufn\xe4hme-{n}", "\xff\xfe{n}", "Aufn\u202ehme-{n}", "a\u2028{n}", "a\u200b{n}", " {date}", "{date} ",

@@ -831,5 +831,12 @@
     "paket": "./internal/library",
     "alt": "strings.EqualFold(st, AgentenOrdner)",
     "neu": "st == AgentenOrdner"
+  },
+  {
+    "name": "AM-S21-2 Bindestrich am Anfang einer Stufe erlaubt (Verify S21 V-4)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "if strings.HasPrefix(st, \"-\") {",
+    "neu": "if false && strings.HasPrefix(st, \"-\") {"
   }
 ]

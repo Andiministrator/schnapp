@@ -127,3 +127,24 @@ func TestPapierkorbAufEigenemBus(t *testing.T) {
 		t.Errorf("Portal hängt: %v nach %v", err, time.Since(beginn))
 	}
 }
+
+// Verify S21 V-2: Hängt schon der Aufbau der Verbindung zum Bus, beendet die Frist des Aufrufers den Ruf mit einem
+// Fehler (nicht „kein Portal“); eine verspätete Verbindung wird danach geschlossen.
+func TestPapierkorbVerbindungMitFrist(t *testing.T) {
+	alt := verbindePapierkorb
+	t.Cleanup(func() { verbindePapierkorb = alt })
+	los := make(chan struct{})
+	verbindePapierkorb = func() (*dbus.Conn, error) {
+		<-los
+		return nil, errors.New("Test: zu spät")
+	}
+	// Nach 2 s gibt der Aufbau auf: Ohne Frist endete der Ruf dann mit „kein Portal“ statt zu hängen (schneller Mutant).
+	time.AfterFunc(2*time.Second, func() { close(los) })
+	ctx, ende := context.WithTimeout(context.Background(), 100*time.Millisecond)
+	defer ende()
+	beginn := time.Now()
+	err := InDenPapierkorb(ctx, 3)
+	if !errors.Is(err, context.DeadlineExceeded) || time.Since(beginn) > 5*time.Second {
+		t.Fatalf("Aufbau hängt: %v nach %v", err, time.Since(beginn))
+	}
+}

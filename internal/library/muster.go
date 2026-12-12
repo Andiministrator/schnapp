@@ -76,6 +76,9 @@ func LeseMuster(s string) (Muster, error) {
 		if strings.HasPrefix(st, ".") {
 			return falsch("Stufe beginnt mit einem Punkt")
 		}
+		if strings.HasPrefix(st, "-") { // die Bereinigung nähme ihn still weg (Verify S21 V-4)
+			return falsch("Stufe beginnt mit einem Bindestrich")
+		}
 		if strings.TrimSpace(st) != st {
 			// Die Datei liest den Wert ohne Leerraum am Rand, die Tafel mit; so gilt in beiden dasselbe (F-1751).
 			return falsch("Leerzeichen am Anfang oder Ende einer Stufe")

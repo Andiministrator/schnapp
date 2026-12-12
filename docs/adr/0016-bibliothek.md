@@ -648,7 +648,8 @@ Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; all
    `TestPapierkorbPortalVerdrahtet` prüft Anbindung, Deskriptor und Frist (`fristPapierkorb`, 10 s). Der Bus-Test
    prüft ein Portal, das nicht antwortet: Die Frist des Aufrufers beendet den Ruf mit Fehler.
 7. **Zeitgrenze je Lauf** (K-3): Ein Lauf von `Aufraeumen`, `InPapierkorb` oder `InPapierkorbMehrere` gibt dem Portal
-   insgesamt `portalZeit` (5 s); danach geht keine Aufnahme mehr ans Portal, die übrigen bleiben liegen
+   insgesamt `portalZeit` (5 s) in Rufen (gezählt wird die Dauer um `ueberPortal`, nicht die Wanduhr, sonst zählte das
+   Lesen der Kandidaten beim Aufräumen mit; Verify V-1); danach geht keine Aufnahme mehr ans Portal, die übrigen bleiben liegen
    (`ErrPapierkorbPortal`). Mit der Frist eines Rufs hält ein Lauf die Sperre der Bibliothek so höchstens etwa 15 s,
    so lange wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2). Eine eigene Bus-Verbindung je Ruf bleibt: Sie
    kostet Millisekunden und hält die Naht schlicht. Zu Nachtrag 17 Punkt 7 und zur Commit-Message von 218875b9: Bei
@@ -662,3 +663,11 @@ Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; all
     `TestPortalFehlerAberDateiWeg`, `TestPortalZeitgrenzeJeLauf`, `TestPapierkorbPortalVerdrahtet`,
     `TestPapierkorbAufEigenemBus`; Mutanten HK19 bis HK23, AM-S21, PP-S21-1 bis PP-S21-6. HK2 entfällt: Zeilen- und
     Absatztrenner deckt schon `unicode.IsSpace`, der Mutant war gleichwertig.
+11. **Verify-Lauf über die Nacharbeit** (Sonnet 5.5, `48592f95..4f901326`, V-1 bis V-4, F-1807 bis F-1810): Die
+    Zeitgrenze zählt nur die Portal-Rufe (`portalVerbraucht`, Punkt 7). Der Aufbau der Bus-Verbindung läuft ebenfalls
+    unter der Frist (`verbindeMitFrist`; `ConnectSessionBus` kennt keine, ein Bus, der beim Aufbau nicht antwortet,
+    hielt sonst unbegrenzt; eine verspätete Verbindung wird geschlossen). `LeseMuster` lehnt eine Stufe mit führendem
+    Bindestrich ab wie eine mit Punkt, statt ihn still wegzunehmen (`-{n}` war bis dahin gültig und ergab danach
+    `5.png`; eine solche Einstellung gilt jetzt als ungültig wie jede andere). Tests
+    `TestAufraeumenBeginntNeuenPortalLauf`, `TestPapierkorbVerbindungMitFrist`, `TestPortalZeitgrenzeJeLauf` (auch der
+    Wert von `portalZeit`); Mutanten PP-S21-2 (neu gefasst), PP-S21-7 bis PP-S21-10, AM-S21-2; HK19 umbenannt.

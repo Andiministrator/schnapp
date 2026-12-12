@@ -119,7 +119,7 @@
     "neu": "start := mu.ErsteFreieNummer(t, ordner, Herkunft{})"
   },
   {
-    "name": "HK19 Formatzeichen werden Leerzeichen statt wegzufallen (Kritik S21 K-8)",
+    "name": "HK19 Formatzeichen bleiben im Freitext stehen (Kritik S21 K-8)",
     "datei": "internal/library/muster.go",
     "paket": "./internal/library",
     "alt": "if unicode.Is(unicode.Cf, r) {",

@@ -73,8 +73,8 @@
     "name": "PP11 versagtes Portal je Aufnahme erneut gefragt (Kritik 12.12. K-5)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "if b.portalAus || (!b.portalBis",
-    "neu": "if false && b.portalAus || (!b.portalBis"
+    "alt": "if b.portalAus || b.portalVerbraucht >= portalZeit {",
+    "neu": "if false && b.portalAus || b.portalVerbraucht >= portalZeit {"
   },
   {
     "name": "PP12 Fehler der Naht nicht als Versagen des Portals (Kritik 12.12. K-5)",
@@ -101,15 +101,15 @@
     "name": "PP-S21-1 keine Zeitgrenze je Lauf (Kritik S21 K-3)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "if b.portalAus || (!b.portalBis.IsZero() && portalUhr().After(b.portalBis)) {",
+    "alt": "if b.portalAus || b.portalVerbraucht >= portalZeit {",
     "neu": "if b.portalAus {"
   },
   {
-    "name": "PP-S21-2 Zeitgrenze beginnt nicht neu (Kritik S21 K-3)",
+    "name": "PP-S21-2 verbrauchte Portalzeit nicht zurückgesetzt (Kritik S21 K-3, Verify S21 V-3)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "b.portalBis = portalUhr().Add(portalZeit)",
-    "neu": "b.portalBis = portalUhr()"
+    "alt": "\tb.portalAus = false\n\tb.portalVerbraucht = 0\n",
+    "neu": "\tb.portalAus = false\n"
   },
   {
     "name": "PP-S21-3 nach Portal-Fehler nicht nachgeprüft (Kritik S21 K-7)",
@@ -138,5 +138,33 @@
     "paket": "./cmd/schnapp",
     "alt": "return inDenPapierkorb(ctx, fd)",
     "neu": "return inDenPapierkorb(ctx, 0)"
+  },
+  {
+    "name": "PP-S21-7 Dauer der Portal-Rufe nicht gezählt (Verify S21 V-1)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "b.portalVerbraucht += portalUhr().Sub(beginn)",
+    "neu": "_ = beginn"
+  },
+  {
+    "name": "PP-S21-8 Aufräumen beginnt keinen neuen Portal-Lauf (Verify S21 V-3)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tb.portalNeu()\n\tg, err := b.lade()",
+    "neu": "\tg, err := b.lade()"
+  },
+  {
+    "name": "PP-S21-9 Portalzeit je Lauf zu lang (Verify S21 V-3)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "const portalZeit = 5 * time.Second",
+    "neu": "const portalZeit = 500 * time.Second"
+  },
+  {
+    "name": "PP-S21-10 Verbindungsaufbau ohne Frist (Verify S21 V-2)",
+    "datei": "internal/portal/papierkorb.go",
+    "paket": "./internal/portal",
+    "alt": "c, err := verbindeMitFrist(ctx)",
+    "neu": "c, err := verbindePapierkorb()"
   }
 ]

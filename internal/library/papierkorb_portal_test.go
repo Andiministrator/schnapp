@@ -184,8 +184,12 @@ func TestPortalFehlerAberDateiWeg(t *testing.T) {
 }
 
 // Kritik S21 K-3: Ein Lauf gibt dem Portal insgesamt portalZeit. Ist sie um, geht keine weitere Aufnahme ans Portal,
-// die übrigen bleiben liegen (ErrPapierkorbPortal); der nächste Lauf beginnt mit neuer Zeit.
+// die übrigen bleiben liegen (ErrPapierkorbPortal); der nächste Lauf beginnt mit neuer Zeit. Gezählt wird nur die Zeit in den
+// Rufen (Verify S21 V-1); mit der Frist eines Rufs (10 s) hält ein Lauf die Sperre so höchstens etwa 15 s.
 func TestPortalZeitgrenzeJeLauf(t *testing.T) {
+	if portalZeit > 5*time.Second {
+		t.Fatalf("portalZeit %v: mit 10 s je Ruf hielte ein Lauf die Sperre länger als 15 s", portalZeit)
+	}
 	b, _ := neueBibliothek(t)
 	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
 	alt := zeit("2026-05-01T10:00:00Z")
@@ -200,7 +204,7 @@ func TestPortalZeitgrenzeJeLauf(t *testing.T) {
 	aufrufe := 0
 	naht(t, func(int) error {
 		aufrufe++
-		uhr = uhr.Add(portalZeit) // jeder Ruf braucht die ganze Zeit
+		uhr = uhr.Add(portalZeit * 3 / 5) // jeder Ruf braucht drei Fünftel der Zeit: der dritte kommt nicht mehr dran
 		return os.Remove(filepath.Join(b.Orte.Ablage, filepath.FromSlash(rels[aufrufe-1])))
 	})
 	fehler, ierr := b.InPapierkorbMehrere(rels, zeit("2026-11-19T12:00:00Z"))
@@ -209,5 +213,23 @@ func TestPortalZeitgrenzeJeLauf(t *testing.T) {
 	}
 	if _, err := b.InPapierkorb(rels[2], zeit("2026-11-19T12:00:00Z")); err != nil || aufrufe != 3 {
 		t.Fatalf("neuer Lauf: %v (Aufrufe %d)", err, aufrufe)
+	}
+}
+
+// Verify S21 V-3: Auch das Aufräumen beginnt einen neuen Lauf; ein Versagen oder eine verbrauchte Zeit aus einem früheren
+// Lauf derselben Bibliothek hält es nicht vom Portal fern.
+func TestAufraeumenBeginntNeuenPortalLauf(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
+	e := ablegen(t, b, fileformat.Metadaten{Erstellt: zeit("2026-05-01T10:00:00Z")})
+	aufrufe := 0
+	naht(t, func(int) error {
+		aufrufe++
+		return os.Remove(filepath.Join(b.Orte.Ablage, filepath.FromSlash(e.Pfad)))
+	})
+	b.portalAus, b.portalVerbraucht = true, portalZeit // Stand nach einem gescheiterten Lauf
+	erg, err := b.Aufraeumen(zeit("2026-11-19T12:00:00Z"), Voreinstellung)
+	if err != nil || aufrufe != 1 || len(erg.Verschoben) != 1 {
+		t.Fatalf("Aufräumen: %+v %v (Aufrufe %d)", erg, err, aufrufe)
 	}
 }

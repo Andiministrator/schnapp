@@ -272,11 +272,13 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	if imSandkasten(os.Getenv) {
 		// Hat das Portal in diesem Lauf schon versagt (fehlt, Frist, Ablehnung), nicht je Aufnahme erneut warten
 		// (Kritik 12.12. K-5): Die übrigen bleiben liegen.
-		if b.portalAus || (!b.portalBis.IsZero() && portalUhr().After(b.portalBis)) {
+		if b.portalAus || b.portalVerbraucht >= portalZeit {
 			b.portalAus = true
 			return Verschoben{}, ErrPapierkorbPortal
 		}
+		beginn := portalUhr()
 		portalFehler, err := ueberPortal(quelle)
+		b.portalVerbraucht += portalUhr().Sub(beginn)
 		if portalFehler {
 			b.portalAus = true
 		}
@@ -384,19 +386,20 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 // kein Portal angebunden, im Flatpak bleibt dann jede Aufnahme liegen (ErrPapierkorbPortal).
 var PortalPapierkorb func(fd int) error
 
-// portalZeit ist die Zeit, die ein Lauf (Aufräumen, Wegwerfen) dem Portal insgesamt gibt. Danach geht keine weitere
-// Aufnahme ans Portal. Mit der Frist eines Rufs (10 s, cmd/schnapp) hält ein Lauf mu so höchstens etwa 15 s, so lange,
+// portalZeit ist die Zeit, die ein Lauf (Aufräumen, Wegwerfen) dem Portal insgesamt in Rufen gibt (gemessen um
+// ueberPortal, ohne das Lesen der Kandidaten, Verify S21 V-1). Ist sie verbraucht, geht keine weitere Aufnahme ans
+// Portal. Mit der Frist eines Rufs (10 s, cmd/schnapp) hält ein Lauf mu so höchstens etwa 15 s, so lange,
 // wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2; Kritik S21 K-3). Ein Ruf dauert sonst Millisekunden.
 const portalZeit = 5 * time.Second
 
-// portalUhr ist die Uhr der Zeitgrenze; Naht für Tests.
+// portalUhr misst die Dauer der Portal-Rufe; Naht für Tests.
 var portalUhr = time.Now
 
 // portalNeu beginnt einen Lauf: Das Portal gilt wieder als verfügbar (Kritik 12.12. K-5), die Zeitgrenze beginnt neu.
 // Läuft unter b.mu.
 func (b *Bibliothek) portalNeu() {
 	b.portalAus = false
-	b.portalBis = portalUhr().Add(portalZeit)
+	b.portalVerbraucht = 0
 }
 
 // ueberPortal öffnet quelle zum Schreiben, ohne einem Verweis zu folgen, prüft am offenen Deskriptor, dass es eine
