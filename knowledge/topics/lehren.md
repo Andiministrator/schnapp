@@ -94,9 +94,11 @@ Stand: 2026-12-12 (laufend ergänzt, zuletzt 12.12.: fremde Formate erst gegen d
   Weg den Fall heute tatsächlich abfängt.
 - **Zwei gleich große Summanden verdecken sich.** BF39 strich die Punkte des Körpers; die Sichtbarkeit zählt etwa
   ebenso viel, und die Schranke „mindestens die Punkte“ hielt weiter. Schranken über die Summe aller Teile legen.
-- **Ein Push an `mutanten.yml` oder `scripts/mutanten/*.go` startet den zählenden Lauf.** Ein Handstart zählt nicht
-  (Eingaben über die API nicht sichtbar). Deshalb den Push mit so einer Änderung bewusst ans Ende der Nacharbeit
-  legen, sonst prüft der Lauf einen Zwischenstand.
+- **Ein Push an `mutanten.yml` oder `scripts/mutanten/*.go` startet den zählenden Lauf.** Den Push mit so einer
+  Änderung bewusst ans Ende der Nacharbeit legen, sonst prüft der Lauf einen Zwischenstand. Seit 12.12. (ADR-0076
+  Nachtrag 5) zählt auch ein Start von Hand mit leerem `seit`, weil der Laufname die Eingaben trägt. Vorher war er
+  über die API nicht von einem eingeschränkten Lauf zu unterscheiden. Eine Prüfregel, die an fehlender Sichtbarkeit
+  scheitert, lässt sich oft heilen, indem man das Fehlende sichtbar macht.
 - **Ändert sich eine Regel, ändert sich der Kritiker-Prompt mit.** Der Kritiker prüfte den Klarnamen mit dem alten
   Prüfmuster und meldete ihn als [S]; die Entscheidung stand nur in `CLAUDE.local.md`. Neue Entscheidungen, die ein
   Prüfmuster ändern, in den Prompt nehmen.

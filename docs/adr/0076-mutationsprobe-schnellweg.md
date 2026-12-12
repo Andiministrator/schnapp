@@ -135,3 +135,18 @@ Punkt 5 von Nachtrag 3 ließ eine Lücke: Ein Muster, das passt, aber nicht baut
 5. **Ausgangslage:** Je Test-Aufruf (Paket, Tags, Modul) baut der Lauf einmal ohne Mutation. Scheitert das, ist jeder
    Mutant des Pakets FEHLER „Ausgangslage baut nicht“, ohne eigenen Bau (K-5). Die Meldung zeigt den Anfang der
    Compilerausgabe, dort steht der erste Fehler. In der CI mit `-annotationen` (K-4).
+
+## Nachtrag 5 (12.12.2026, Andi: „run-name einbauen und pushen“)
+
+Ein Start von Hand zählte für den Sprint-Abschluss nicht (F-1671, Sitzungskritik 10.12. K-4): Die API zeigt die
+Eingaben `seit` und `voll` nicht, ein eingeschränkter Lauf sah aus wie ein voller. So hätte der Abschluss von
+Sprint 20 ohne neuen Anlass bis zum nächsten Plan-Lauf am Montag gewartet.
+
+1. **`run-name`** in `mutanten.yml` schreibt die Eingaben in den Laufnamen: `mutanten (von Hand, seit="…",
+   voll=…)`, sonst `mutanten (<Ereignis>)`. Die API liefert ihn als `display_title`. Der Name entsteht aus dem
+   Workflow, nicht aus der Commit-Nachricht.
+2. **Für den Abschluss zählt** neben Plan und Push ein Start von Hand mit leerem `seit` (`voll` gleich, beides prüft
+   alle Mutanten). Ein `seit` aus Leerzeichen steht im Namen und zählt nicht. Starts von Hand vor diesem Nachtrag
+   heißen nur `mutanten` und zählen weiter nicht. Abfrage in `docs/qa/sprint-abschluss.md` Phase 3.
+3. Punkt 6 von Nachtrag 3 gilt wieder: Fehlt ein zählender Lauf, startet Andi ihn auf der Seite des Workflows.
+   Claude kann ihn nicht starten (`gh` ist abgemeldet, F-376).

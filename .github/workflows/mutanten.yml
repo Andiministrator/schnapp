@@ -1,4 +1,8 @@
 name: mutanten
+# Der Laufname trägt die Eingaben eines Starts von Hand. Die API zeigt sie sonst nicht, und ein mit `seit`
+# eingeschränkter Lauf wäre von einem vollen nicht zu unterscheiden (ADR-0076 Nachtrag 5, F-1671). Er erscheint als
+# `display_title`; ein voller Start von Hand heißt `mutanten (von Hand, seit="", voll=…)`.
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('mutanten (von Hand, seit="{0}", voll={1})', inputs.seit, inputs.voll) || format('mutanten ({0})', github.event_name) }}
 
 # Mutationsprobe in der CI (Karte #539, ADR-0076 Nachtrag 3): alle Mutanten echt, aufgeteilt auf 20 Jobs (ganze Gruppen,
 # nach Größe verteilt, `-teil K/N`). Der echte Lauf baut jeden Mutanten; ein veraltetes Muster, das nicht mehr baut, ist

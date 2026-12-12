@@ -52,14 +52,15 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
     Vor jedem Push, der Mutanten oder ihre Produktdateien ändert, zusätzlich mit Bau (F-1712):
     `go run . -wurzel ../.. -trocken -bau -seit origin/main`.
   - Echt laufen alle Mutanten in der CI (Workflow `mutanten`, montags und donnerstags, 20 Teile). Es zählt nur der
-    jüngste **abgeschlossene volle** Lauf (Plan oder Push; ein Start von Hand zählt nicht, auch ohne `seit`, Sitzungskritik 10.12.
-    K-4). Er muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode
-    enthalten. Abfrage:
-    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push")][0] | .head_sha+" "+.conclusion'`,
-    dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet ihn ein Push
-    mit einer nötigen Änderung an `scripts/mutanten/*.go` oder `mutanten.yml`, sonst der nächste Plan-Lauf. Ein Start von
-    Hand (`workflow_dispatch`) zählt nicht: Die API zeigt seine Eingaben nicht, ob er mit `seit` eingeschränkt war, ist
-    nicht nachprüfbar (Kritik Abschluss S19 B-1, F-1671).
+    jüngste **abgeschlossene volle** Lauf: Plan, Push oder ein Start von Hand mit leerem `seit` (ADR-0076 Nachtrag 5:
+    der Laufname trägt die Eingaben; Starts von Hand vor diesem Nachtrag zählen nicht, Sitzungskritik 10.12. K-4). Er
+    muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode enthalten.
+    Abfrage:
+    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push" or (.event == "workflow_dispatch" and (.display_title | startswith("mutanten (von Hand, seit=\"\","))))][0] | .head_sha+" "+.conclusion+" "+.display_title'`,
+    dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet ihn Andi
+    auf der Seite des Workflows von Hand (`seit` leer lassen), oder ein Push mit einer nötigen Änderung an
+    `scripts/mutanten/*.go` oder `mutanten.yml`, sonst der nächste Plan-Lauf. Ein Start mit `seit` zählt nie
+    (Kritik Abschluss S19 B-1, F-1671).
   - Bei Rot die Annotationen der Jobs lesen (`…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`):
     Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
     äquivalent. Lokal nur die Nacharbeit prüfen (`-nur`, `-gruppe`).
