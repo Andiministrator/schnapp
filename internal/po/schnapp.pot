@@ -3386,6 +3386,10 @@ msgstr ""
 msgid "the trash is on another file system"
 msgstr ""
 
+#: internal/ui/fehlergruende.go
+msgid "the trash portal of the desktop did not take the file"
+msgstr ""
+
 #: internal/ui/festebreite.go
 msgid "Fixed width"
 msgstr ""

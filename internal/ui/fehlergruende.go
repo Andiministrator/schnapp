@@ -60,6 +60,7 @@ func fehlerGrund(err error) string {
 		{library.ErrKorbNichtAnlegbar, i18n.T("there is no write access at the top folder of that disk, or it is mounted read-only")},
 		{library.ErrKorbUnsicher, i18n.T("the trash of that disk is writable for other users or not your own; check the mount options (uid, umask) of the disk")},
 		{library.ErrAnderesDateisystem, i18n.T("the trash is on another file system")},
+		{library.ErrPapierkorbPortal, i18n.T("the trash portal of the desktop did not take the file")}, // Flatpak (F-1797)
 	} {
 		if errors.Is(err, f.wert) {
 			// Was hinter dem Fehlerwert steht (etwa der Schlüssel bei ErrUngueltig), bleibt als Zusatz stehen.

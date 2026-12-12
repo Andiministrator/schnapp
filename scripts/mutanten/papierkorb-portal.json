@@ -1,0 +1,51 @@
+[
+  {
+    "name": "PP1 Im Flatpak eigener Papierkorb statt Portal (F-1797)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif imSandkasten(os.Getenv) {\n\t\tif err := ueberPortal(quelle); err != nil {",
+    "neu": "\tif false && imSandkasten(os.Getenv) {\n\t\tif err := ueberPortal(quelle); err != nil {"
+  },
+  {
+    "name": "PP2 Deskriptor nur zum Lesen offen (F-1797)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "os.OpenFile(quelle, os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)",
+    "neu": "os.OpenFile(quelle, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)"
+  },
+  {
+    "name": "PP3 Ablehnung des Portals übergangen (F-1797)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if err := PortalPapierkorb(int(f.Fd())); err != nil {",
+    "neu": "if err := PortalPapierkorb(int(f.Fd())); false && err != nil {"
+  },
+  {
+    "name": "PP4 Ohne Portal gilt als weggeworfen (F-1797)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif PortalPapierkorb == nil {\n\t\treturn ErrPapierkorbPortal\n\t}",
+    "neu": "\tif PortalPapierkorb == nil {\n\t\treturn nil\n\t}"
+  },
+  {
+    "name": "PP5 Portal-Ergebnis außer 0 gilt als Erfolg (F-1797)",
+    "datei": "internal/portal/papierkorb.go",
+    "paket": "./internal/portal",
+    "alt": "case ergebnis != 1:",
+    "neu": "case ergebnis == 0:"
+  },
+  {
+    "name": "PP6 Fehlender Dienst nicht als ErrKeinPortal (F-1797)",
+    "datei": "internal/portal/papierkorb.go",
+    "paket": "./internal/portal",
+    "alt": "case err != nil && keinDienst(err):",
+    "neu": "case false && err != nil && keinDienst(err):"
+  },
+  {
+    "name": "PP7 Portal-Fehler mit Zusatz nach außen (F-1797, F-1779)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn ErrPapierkorbPortal\n\t}",
+    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn fmt.Errorf(\"%w: %v\", ErrPapierkorbPortal, err)\n\t}"
+  }
+]

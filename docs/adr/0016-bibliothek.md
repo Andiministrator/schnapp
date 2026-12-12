@@ -530,3 +530,29 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
       `:reset`, `:create`, `host` auf Fedora Atomic, EXDEV beim Wegwerfen.
     - Tests `TestPapierkorbInDerAblageBleibtDraussen`, `TestPapierkorbDesDatentraegersNichtImFlatpak`,
       `TestAblageImSandkasten`; Mutanten AM-K1 bis AM-K5.
+
+## Nachtrag 17 (12.12.2026, Claude Opus 5.5; Karte #514, F-1797): Wegwerfen im Flatpak über das Papierkorb-Portal
+
+Im Flatpak scheiterte jedes Wegwerfen: Der Papierkorb im Heim der Sandbox (`~/.var/app/…/data/Trash`) ist eine eigene
+Einhängung, `rename` liefert EXDEV, und selbst ein gelungenes Verschieben läge in einem Papierkorb, den der Desktop nicht
+zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
+
+1. **Portal `org.freedesktop.portal.Trash`, Methode `TrashFile(h fd) → u`** (Version 1; 1 heißt verschoben, jeder andere
+   Wert gescheitert). xdg-desktop-portal setzt es selbst um, ohne Backend des Desktops: Es sucht den Pfad des
+   Deskriptors auf dem Rechner, prüft per statx, dass dort dieselbe Datei liegt, und legt sie nach freedesktop in den
+   Papierkorb ihres Datenträgers oder des Heims (Quelle: `desktop-portal/trash.c`, `data/org.freedesktop.portal.Trash.xml`
+   im Repo flatpak/xdg-desktop-portal, gelesen 12.12.2026). Verlangt ist ein zum Schreiben geöffneter Deskriptor.
+2. **Im Flatpak immer das Portal**, nie der eigene Papierkorb: `verschiebe` öffnet die Aufnahme mit
+   `O_RDWR|O_NOFOLLOW` (kein Verweis wird verfolgt), prüft am offenen Deskriptor, dass es eine gewöhnliche Datei ist,
+   und reicht ihn an die Naht `library.PortalPapierkorb`. Gesetzt wird sie beim Start von
+   `cmd/schnapp` auf `portal.InDenPapierkorb` (eigener Ruf auf dem Sitzungsbus, Frist 10 s). Die Bibliothek kennt D-Bus
+   nicht.
+3. **Fehler:** Fehlt das Portal oder lehnt es ab, bleibt die Aufnahme liegen: `library.ErrPapierkorbPortal`, eigener
+   Text in der Oberfläche („the trash portal of the desktop did not take the file“). Kein Rückfall auf den Papierkorb
+   der Sandbox. Außerhalb des Flatpaks bleibt alles wie bisher.
+4. **`Verschoben.Papierkorb`** bleibt beim Portal leer: Das Portal sagt nicht, wohin es die Datei gelegt hat. Kein
+   Aufrufer liest den Wert außerhalb der Tests.
+5. **Prüfung:** Bus-Test mit einem nachgebauten Portal auf eigenem Bus (`internal/portal/papierkorb_bus_test.go`:
+   Deskriptor zeigt auf die Datei, ist zum Schreiben offen, Ergebnis 0 und fehlender Dienst), Tests der Bibliothek mit
+   Naht (`TestPapierkorbImFlatpakUeberPortal`), Mutanten PP1 bis PP7 (`scripts/mutanten/papierkorb-portal.json`; AM-K2 aus
+   Nachtrag 16 Punkt 12 entfällt, PP1 ersetzt ihn). Echtprobe im Flatpak-Bau vor der Flathub-Einreichung (Karte #514).

@@ -94,7 +94,9 @@ Nicht im echten Flatpak-Bau gemessen, ob `flatpak override` in `/.flatpak-info` 
 
 **Papierkorb im Flatpak (F-1786, F-1797):** Freigaben sind eigene Einhängungen, Umbenennen in den Papierkorb scheitert
 dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nachtrag 16 Punkt 6) ist im Flatpak
-abgeschaltet, er läge in der Freigabe, wo ihn kein Papierkorb des Desktops zeigt. Wegwerfen meldet dort „another file
-system“, bis das Portal `org.freedesktop.portal.Trash` angebunden ist (F-1797, Karte #514). Echtprobe vor der
+abgeschaltet, er läge in der Freigabe, wo ihn kein Papierkorb des Desktops zeigt. Seit ADR-0016 Nachtrag 17 wirft
+Schnapp im Flatpak immer über das Portal `org.freedesktop.portal.Trash` weg (`TrashFile` mit einem zum Schreiben
+offenen Deskriptor; xdg-desktop-portal legt die Datei selbst in den Papierkorb des Desktops, ohne Backend). Fehlt das
+Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es. Kein eigenes Recht im Manifest nötig. Echtprobe vor der
 Einreichung: Erscheint `flatpak override` unter `[Context] filesystems` in `/.flatpak-info`, wie stehen `:reset` und
 `!…` dort, zählt `xdg-pictures/schnapp:create` als beschreibbar, und gilt `host` auf Fedora Atomic für `/var/home`?

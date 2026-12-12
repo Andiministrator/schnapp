@@ -1735,6 +1735,9 @@ msgstr "die Datei ist keine Aufnahme von Schnapp"
 msgid "the trash is on another file system"
 msgstr "der Papierkorb liegt auf einem anderen Dateisystem"
 
+msgid "the trash portal of the desktop did not take the file"
+msgstr "das Papierkorb-Portal des Desktops hat die Datei nicht angenommen"
+
 msgid "This text lies in a compressed area. Restore cut-out areas (Image menu) to edit it."
 msgstr "Dieser Text liegt im gestauchten Bereich. Zum Bearbeiten Gestauchtes zurückholen (Menü Bild)."
 

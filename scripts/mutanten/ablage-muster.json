@@ -805,13 +805,6 @@
     "neu": "\treturn name == \"\" && strings.HasPrefix(name, \".Trash-\")"
   },
   {
-    "name": "AM-K2 Datenträger-Papierkorb im Flatpak (F-1786)",
-    "datei": "internal/library/aufraeumen.go",
-    "paket": "./internal/library",
-    "alt": "\tif imSandkasten(os.Getenv) {\n\t\treturn Verschoben{}, ErrAnderesDateisystem",
-    "neu": "\tif false {\n\t\treturn Verschoben{}, ErrAnderesDateisystem"
-  },
-  {
     "name": "AM-K3 Freigabe ohne vorhandenen Ordner gilt (F-1787)",
     "datei": "internal/library/sandkasten.go",
     "paket": "./internal/library",

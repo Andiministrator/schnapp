@@ -442,10 +442,84 @@ func TestPapierkorbDesDatentraegersNichtImFlatpak(t *testing.T) {
 	exdevImHeim(t, a.b)
 	wurzel := wurzelIn(t, filepath.Dir(a.b.Orte.Ablage))
 	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
-	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrAnderesDateisystem) || !a.dateiDa(t, a.alt) {
-		t.Fatalf("Flatpak: %v", err)
+	alt := PortalPapierkorb
+	PortalPapierkorb = nil // kein Portal angebunden: kein Rückfall auf einen eigenen Papierkorb (ADR-0016 Nachtrag 17)
+	t.Cleanup(func() { PortalPapierkorb = alt })
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); !errors.Is(err, ErrPapierkorbPortal) || !a.dateiDa(t, a.alt) {
+		t.Fatalf("Flatpak ohne Portal: %v", err)
 	}
 	if _, err := os.Lstat(filepath.Join(wurzel, ".Trash-"+strconv.Itoa(os.Getuid()))); err == nil {
 		t.Error("Papierkorb im Flatpak angelegt")
 	}
+}
+
+// ADR-0016 Nachtrag 17, F-1797: Im Flatpak geht jedes Wegwerfen über das Papierkorb-Portal, auch ohne EXDEV, mit einem
+// zum Schreiben offenen Deskriptor auf genau die Aufnahme; der Papierkorb der Sandbox bleibt leer. Lehnt das Portal ab,
+// bleibt die Aufnahme im Index, und der Fehler ist ErrPapierkorbPortal ohne Zusatz.
+func TestPapierkorbImFlatpakUeberPortal(t *testing.T) {
+	a := neuerBestand(t)
+	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
+	quelle := filepath.Join(a.b.Orte.Ablage, filepath.FromSlash(a.alt.Pfad))
+	soll, err := os.Stat(quelle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var aufrufe int
+	var portalFehler error
+	alt := PortalPapierkorb
+	t.Cleanup(func() { PortalPapierkorb = alt })
+	PortalPapierkorb = func(fd int) error {
+		aufrufe++
+		var st syscall.Stat_t
+		if err := syscall.Fstat(fd, &st); err != nil {
+			t.Errorf("Deskriptor: %v", err)
+		} else if st.Ino != soll.Sys().(*syscall.Stat_t).Ino || st.Dev != soll.Sys().(*syscall.Stat_t).Dev {
+			t.Error("Deskriptor zeigt nicht auf die Aufnahme")
+		}
+		modus, err := fcntlModus(fd)
+		if err != nil || modus&syscall.O_ACCMODE != syscall.O_RDWR {
+			t.Errorf("Deskriptor nicht zum Schreiben offen: %#x, %v", modus, err)
+		}
+		return portalFehler
+	}
+
+	portalFehler = errors.New("Test: Portal lehnt ab /geheimer/pfad")
+	_, err = a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if !errors.Is(err, ErrPapierkorbPortal) || strings.Contains(err.Error(), "geheimer") || aufrufe != 1 {
+		t.Fatalf("Portal lehnt ab: %v (Aufrufe %d)", err, aufrufe)
+	}
+	if treffer, _ := a.b.Suchen(Anfrage{}); !trifftPfad(treffer, a.alt.Pfad) {
+		t.Error("abgelehnte Aufnahme fiel aus dem Index")
+	}
+
+	portalFehler = nil
+	v, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt)
+	if err != nil || v.Pfad != a.alt.Pfad || v.Papierkorb != "" || aufrufe != 2 {
+		t.Fatalf("über das Portal: %+v, %v (Aufrufe %d)", v, err, aufrufe)
+	}
+	if treffer, _ := a.b.Suchen(Anfrage{}); trifftPfad(treffer, a.alt.Pfad) {
+		t.Error("weggeworfene Aufnahme steht noch im Index")
+	}
+	if eintraege, _ := os.ReadDir(filepath.Join(a.b.Orte.Papierkorb, "files")); len(eintraege) != 0 {
+		t.Errorf("Papierkorb der Sandbox benutzt: %v", eintraege)
+	}
+}
+
+// fcntlModus liest die Zugriffsart eines Deskriptors (F_GETFL).
+func fcntlModus(fd int) (int, error) {
+	r, _, e := syscall.Syscall(syscall.SYS_FCNTL, uintptr(fd), syscall.F_GETFL, 0)
+	if e != 0 {
+		return 0, e
+	}
+	return int(r), nil
+}
+
+// trifftPfad meldet, ob ein Treffer den Pfad rel hat.
+func trifftPfad(treffer []Eintrag, rel string) bool {
+	for _, e := range treffer {
+		if e.Pfad == rel {
+			return true
+		}
+	}
+	return false
 }

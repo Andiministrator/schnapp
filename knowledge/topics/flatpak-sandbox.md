@@ -26,7 +26,18 @@ Entscheidung: ADR-0016 Nachtrag 16 Punkte 8 bis 12.
 - In einem Sticky-Ordner darf auch sein Besitzer fremde Einträge umbenennen.
 - Ist die Ablage selbst `$topdir`, liegt der Papierkorb in ihr; Durchläufe müssen ihn übergehen.
 - Im Flatpak sind Freigaben eigene Einhängungen (`rename` scheitert mit EXDEV); der Weg dort ist das Portal
-  `org.freedesktop.portal.Trash` (F-1797).
+  `org.freedesktop.portal.Trash` (F-1797, ADR-0016 Nachtrag 17).
+
+## Papierkorb-Portal (xdg-desktop-portal, `desktop-portal/trash.c`, gelesen 12.12.2026)
+
+- `TrashFile(h fd) → u`, Version 1. Ergebnis 1 heißt verschoben, 0 gescheitert, andere Werte „may be returned in the
+  future“: nur 1 als Erfolg werten.
+- Das Portal setzt es selbst um, ohne Backend des Desktops. Es sucht den Pfad des Deskriptors auf dem Rechner, öffnet
+  ihn dort neu und vergleicht Inode und Gerät per statx (sonst „Cannot determine path on the host“), dann freedesktop:
+  Papierkorb des Heims oder `$topdir/.Trash/$uid` bzw. `.Trash-$uid`.
+- Der Deskriptor muss **zum Schreiben** offen sein („File descriptor is not opened for writing“); die Doku sagt:
+  „allowed to trash a file if they can open it in r/w mode“. Schnapp öffnet `O_RDWR|O_NOFOLLOW`.
+- Zugang über die Berechtigung (Entitlement) `org.freedesktop.portal.Trash`; ein eigenes `finish-args` braucht es nicht.
 
 ## Noch zu messen (Echtprobe vor der Flathub-Einreichung, Karte #514)
 

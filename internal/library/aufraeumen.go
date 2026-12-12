@@ -35,6 +35,9 @@ var (
 	ErrFrist              = errors.New("library: Frist muss zwischen 1 und 36500 Tagen liegen")
 	ErrAnderesDateisystem = errors.New("library: Ablage und Papierkorb liegen auf verschiedenen Dateisystemen")
 	ErrGeschuetzt         = errors.New("library: Datei trägt Schlagworte oder ist bearbeitet (laut Datei)")
+	// ErrPapierkorbPortal: Im Flatpak fehlt das Papierkorb-Portal oder es hat die Datei nicht angenommen; sie bleibt
+	// liegen (ADR-0016 Nachtrag 17).
+	ErrPapierkorbPortal = errors.New("library: das Papierkorb-Portal hat die Datei nicht angenommen")
 )
 
 // Verschoben ist eine in den Papierkorb gelegte Aufnahme.
@@ -258,15 +261,17 @@ func (b *Bibliothek) austragen(weg map[string]bool) error {
 // der freedesktop-Spezifikation ($topdir/.Trash/$uid, sonst $topdir/.Trash-$uid). Geht auch das nicht (etwa keine
 // Schreibrechte an der Wurzel), bleibt die Aufnahme liegen: ErrAnderesDateisystem.
 func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben, error) {
+	// Im Flatpak immer über das Papierkorb-Portal (ADR-0016 Nachtrag 17, F-1797): Der Papierkorb der Sandbox ist eine
+	// eigene Einhängung, die der Desktop nicht zeigt, und Freigaben sind eigene Einhängungen (F-1786).
+	if imSandkasten(os.Getenv) {
+		if err := ueberPortal(quelle); err != nil {
+			return Verschoben{}, err
+		}
+		return Verschoben{Pfad: rel}, nil
+	}
 	v, err := b.verschiebeIn(b.Orte.Papierkorb, "", rel, quelle, jetzt)
 	if !errors.Is(err, ErrAnderesDateisystem) {
 		return v, err
-	}
-	// Im Flatpak sind Freigaben eigene Einhängungen: Jedes Wegwerfen liefe hierher, und der Papierkorb läge in der
-	// Freigabe, wo ihn kein Papierkorb des Desktops zeigt (F-1786). Dort bleibt es bei ErrAnderesDateisystem, bis das
-	// Papierkorb-Portal angebunden ist (F-1797).
-	if imSandkasten(os.Getenv) {
-		return Verschoben{}, ErrAnderesDateisystem
 	}
 	korb, wurzel, kerr := datentraegerKorb(quelle)
 	if kerr != nil {
@@ -356,6 +361,36 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 		return Verschoben{}, err
 	}
 	return Verschoben{Pfad: rel, Papierkorb: ziel}, nil
+}
+
+// PortalPapierkorb legt im Flatpak die Datei hinter dem Deskriptor fd (zum Schreiben offen) in den Papierkorb des
+// Desktops: org.freedesktop.portal.Trash, gesetzt beim Start von cmd/schnapp (portal.InDenPapierkorb mit Frist). nil:
+// kein Portal angebunden, im Flatpak bleibt dann jede Aufnahme liegen (ErrPapierkorbPortal).
+var PortalPapierkorb func(fd int) error
+
+// ueberPortal öffnet quelle zum Schreiben, ohne einem Verweis zu folgen, prüft am offenen Deskriptor, dass es eine
+// gewöhnliche Datei ist, und reicht ihn an PortalPapierkorb. Jeder Fehler des Portals heißt ErrPapierkorbPortal ohne
+// Zusatz (die Oberfläche hängt den Text hinter einem Fehlerwert an, F-1779).
+func ueberPortal(quelle string) error {
+	if PortalPapierkorb == nil {
+		return ErrPapierkorbPortal
+	}
+	f, err := os.OpenFile(quelle, os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() {
+		return fmt.Errorf("%w: keine gewöhnliche Datei", ErrPfad)
+	}
+	if err := PortalPapierkorb(int(f.Fd())); err != nil {
+		return ErrPapierkorbPortal
+	}
+	return nil
 }
 
 // entferneEigeneInfo löscht eine .trashinfo, die dieser Lauf eben selbst exklusiv angelegt hat (Reservierung

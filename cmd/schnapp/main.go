@@ -7,6 +7,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -18,6 +19,7 @@ import (
 	"github.com/Andiministrator/schnapp/internal/i18n"
 	"github.com/Andiministrator/schnapp/internal/library"
 	"github.com/Andiministrator/schnapp/internal/po"
+	"github.com/Andiministrator/schnapp/internal/portal"
 	"github.com/Andiministrator/schnapp/internal/settings"
 	"github.com/Andiministrator/schnapp/internal/ui"
 	"github.com/Andiministrator/schnapp/internal/wlclip"
@@ -50,6 +52,7 @@ func main() {
 		os.Exit(code)
 	}
 	starteSprache(settings.Lade)
+	library.PortalPapierkorb = portalPapierkorb // Wegwerfen im Flatpak (ADR-0016 Nachtrag 17)
 	if code, ok := kopieHelferEinstieg(args, wlclip.SchliesseGeerbteAb, laufeKopieHelfer); ok {
 		os.Exit(code)
 	}
@@ -321,4 +324,12 @@ func bildschirmeJSON(liste []ui.Monitor) bildschirmListe {
 		j.Screens = append(j.Screens, bildschirmJSON{m.Name, m.Breite, m.Hoehe, m.Bruch})
 	}
 	return j
+}
+
+// portalPapierkorb legt die Datei hinter fd über das Papierkorb-Portal weg, mit einer Frist, damit ein hängendes
+// Portal das Wegwerfen nicht festhält (ADR-0016 Nachtrag 17, F-1797).
+func portalPapierkorb(fd int) error {
+	ctx, abbrechen := context.WithTimeout(context.Background(), 10*time.Second)
+	defer abbrechen()
+	return portal.InDenPapierkorb(ctx, fd)
 }
