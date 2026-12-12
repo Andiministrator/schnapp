@@ -39,5 +39,13 @@ tar -xzf "$arbeit/quellen/schnapp-$version.tar.gz" -C "$arbeit/baum" --strip-com
 export GOTOOLCHAIN=auto GOFLAGS=-mod=mod GOPATH="$arbeit/gopath" GOMODCACHE="$arbeit/gopath/pkg/mod"
 sh "$hier/../vendor-archiv.sh" "$arbeit/baum" "$arbeit/quellen/schnapp-$version-vendor.tar.gz"
 
+# Source2: offizielles Go der Mindestfassung für Ziele mit älterem Distro-Go (EPEL 9 und 10, ADR-0075 Nachtrag 7). Die
+# Spec prüft die Summe im Bau noch einmal; hier fällt ein falsches Archiv schon beim SRPM auf.
+go_min="$(sed -n 's/^%global go_min //p' "$spec")"
+go_summe="$(sed -n 's/^%global go_sha256 \([0-9a-f]\{64\}\)$/\1/p' "$spec")"
+[ -n "$go_min" ] && [ -n "$go_summe" ] || { echo "srpm.sh: go_min oder go_sha256 fehlt in der Spec" >&2; exit 1; }
+curl -fsSL -o "$arbeit/quellen/go$go_min.linux-amd64.tar.gz" "https://go.dev/dl/go$go_min.linux-amd64.tar.gz"
+echo "$go_summe  $arbeit/quellen/go$go_min.linux-amd64.tar.gz" | sha256sum -c --quiet -
+
 rpmbuild -bs --define "_sourcedir $arbeit/quellen" --define "_srcrpmdir $aus" "$spec"
 # Der Arbeitsordner bleibt liegen: das Skript läuft nur in Wegwerf-Umgebungen (COPR-Chroot, Container).

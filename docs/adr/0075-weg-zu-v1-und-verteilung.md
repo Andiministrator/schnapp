@@ -183,3 +183,25 @@ noch nicht, Releases kamen alle ein bis zwei Tage.
    erfüllt die Bedingung „einige Wochen ohne neue Fehlerberichte“.
 3. **Freigabe-Sprint v1.0 (Mitte Januar 2027):** Dateiformat festschreiben (ADR-0006), erste Release ohne
    Pre-release-Kennzeichen; danach Einreichungen bei Debian, Fedora und nixpkgs (Punkt 4, Karten #515, #516, #499).
+
+## Nachtrag 7 (12.12.2026, Karte #571): COPR — offizielles Go, wo die Distribution nachhinkt
+
+Anlass: Die COPR-Bauten 11473628 und 11476691 (0.13.0) scheiterten in `epel-9`, `epel-10` und `centos-stream-9` an
+„No matching package to install: 'golang >= 1.27.5'“. CentOS Stream 9 und 10 hatten am 12.12.2026 noch Go 1.27.4,
+das GO-2026-7038 trägt (F-1709, F-1713). Andi, 12.12.2026: „die 0.14 sollten wir dort wieder grün bekommen“.
+Entschieden von Claude („arbeite selbstständig“), nach dem Vorbild der Flake (F-1711) und des AppImage-Baus.
+
+1. **Source2 = offizielles Go der Mindestfassung.** Die Spec nennt `%global go_min` (die `toolchain` aus `go.mod`) und
+   `%global go_sha256` (dieselbe Summe wie `packaging/appimage/bauen.sh`, Quelle go.dev). `srpm.sh` lädt
+   `go<go_min>.linux-amd64.tar.gz` im Netz-Schritt „make srpm“ und prüft die Summe; das SRPM trägt das Archiv.
+2. **Wahl im Bau:** `BuildRequires: golang` ohne Mindestfassung. Ist das Go der Distribution älter als `go_min`, prüft
+   `%build` die Summe erneut, packt Source2 im Bauordner aus und stellt es vorn in den `PATH`. Sonst baut das Go der
+   Distribution, Source2 bleibt ungenutzt. Der Bau bleibt offline (`GOPROXY=off`, `GOTOOLCHAIN=local`), Punkt 1 aus
+   Nachtrag 3 gilt weiter. Zieht CentOS nach, entfällt der Umweg von selbst.
+3. **Kein Netz im Bau, kein eigenes golang-Paket im Repo.** Verworfen: „Internet im Bau“ mit `GOTOOLCHAIN=auto`
+   (Projekteinstellung bei Andi, macht jeden Bau netzabhängig) und ein eigenes golang 1.27.5 im COPR-Projekt (überschriebe
+   bei Nutzern das golang der Distribution). Das offizielle Fedora-Paket ab v1.0 darf keine Werkzeugkette mitbringen;
+   dort gilt dann das Go der Distribution.
+4. **Prüfung:** `scripts/paketstand` hält `go_min` gleich der `toolchain`, Archivname und Summe gleich dem AppImage-Bau und
+   verbietet eine Mindestfassung an `BuildRequires: golang`. `packaging/copr/pruefen.sh` überspringt kein Ziel mehr und
+   zeigt je Ziel die Zeile `go version` aus dem Bau. Release 0.13.0-2 trägt die Änderung; Andi stößt danach einen Bau an.

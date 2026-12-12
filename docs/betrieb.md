@@ -165,16 +165,15 @@ Chroot):**
    | `epel-9-x86_64` | RHEL 9 + EPEL | nein — nur CentOS Stream 9; im COPR-Bau grün (07.12.2026), installiert unter AlmaLinux 9 und Rocky 9 |
    | `centos-stream-9-x86_64` | CentOS Stream 9 | ja (`centos:stream9`), Rückfall für `epel-9` |
 
-   Go-Mindestfassung: die Spec verlangt die `toolchain` aus `go.mod` (seit 0.13.0 Go 1.27.5, F-1713). Ein Chroot, dessen
-   Distribution älter ist (am 11.12.2026 alle vier Ziele mit 1.27.4: Fedora 45, Rawhide, CentOS Stream 9 und 10), baut nicht, bis die Distribution nachzieht;
-   `pruefen.sh` meldet ihn als übersprungen.
+   Go-Mindestfassung: `%global go_min` in der Spec, gleich der `toolchain` aus `go.mod` (seit 0.13.0 Go 1.27.5, F-1713).
+   Hat ein Chroot ein älteres Go (am 12.12.2026 CentOS Stream 9 und 10 mit 1.27.4), baut die Spec mit dem offiziellen Go
+   aus Source2 (Prüfsumme wie im AppImage-Bau, ADR-0075 Nachtrag 7); `pruefen.sh` zeigt je Ziel, welches Go gebaut hat.
    Nicht anhaken: `fedora-44-x86_64` (nur Go 1.26, Schnapp braucht 1.27.5), `rhel+epel-10-x86_64` (echtes RHEL 10,
    ungeprüft; `epel-10` deckt RHEL-10-Abkömmlinge über CentOS Stream ab), die `alma*`-, `rhel-*`- und
    `centos-stream+epel-next`-Chroots (COPR rät selbst zu `epel-*`). Unter „Other options“ Internetzugriff aus (die Spec
    baut mit vendorten Modulen), „Follow Fedora branching“ an. Beschreibung und Installationshinweis selbst schreiben
    (`dnf copr enable andiministrator/schnapp`, dann `dnf install schnapp`); als Kontakt die Issues-Seite, keine Mailadresse.
-   Scheitert `epel-9` künftig an der Go-Version von RHEL 9, das Chroot abwählen — `centos-stream-9` bleibt. Erster Bau
-   07.12.2026 (v0.10.0): alle fünf grün, ADR-0075 Nachtrag 3 Punkt 6. Projekt: `andiministrator/schnapp`.
+   Erster Bau 07.12.2026 (v0.10.0): alle fünf grün, ADR-0075 Nachtrag 3 Punkt 6. Projekt: `andiministrator/schnapp`.
 3. „Packages“ → „New Package“ → „SCM“: Paketname `schnapp`, Clone URL `https://github.com/Andiministrator/schnapp.git`,
    Committish `main`, Subdirectory leer, Spec File `packaging/copr/schnapp.spec`, SRPM build method `make srpm`.
    „Auto-rebuild“ aus lassen (sonst baut jeder Push dieselbe Version neu).

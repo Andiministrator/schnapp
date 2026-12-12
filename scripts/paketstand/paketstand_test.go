@@ -117,7 +117,7 @@ func TestPaketstand(t *testing.T) {
 	}
 	// Die Go-Mindestversion der Spec folgt go.mod (sonst bricht der COPR-Bau nach einem Heben, Kritik K-A7), und zwar der
 	// toolchain-Zeile, wenn es eine gibt: Die Spec baut mit GOTOOLCHAIN=local, ein älteres Distro-Go trüge sonst die
-	// Schwachstelle, derentwegen toolchain gehoben wurde (F-1713, GO-2026-7038). Lieber scheitert der Bau.
+	// Schwachstelle, derentwegen toolchain gehoben wurde (F-1713, GO-2026-7038).
 	gm := lies(t, "go.mod")
 	goMod := einmal(t, gm, "go.mod go", regexp.MustCompile(`(?m)^go (\S+)$`))
 	if m := regexp.MustCompile(`(?m)^toolchain go(\S+)$`).FindAllStringSubmatch(gm, -1); len(m) == 1 {
@@ -125,8 +125,22 @@ func TestPaketstand(t *testing.T) {
 	} else if len(m) > 1 {
 		t.Errorf("go.mod: %d toolchain-Zeilen", len(m))
 	}
-	if v := einmal(t, spec, "schnapp.spec golang", regexp.MustCompile(`(?m)^BuildRequires:\s+golang >= (\S+)$`)); v != goMod {
-		t.Errorf("schnapp.spec verlangt golang >= %s, go.mod (toolchain, sonst go) sagt %s", v, goMod)
+	// Seit ADR-0075 Nachtrag 7 baut die Spec bei älterem Distro-Go mit dem offiziellen Go aus Source2 (go_min, go_sha256);
+	// Archiv und Summe sind dieselben wie im AppImage-Bau, damit eine Hebung nicht nur an einer Stelle landet.
+	goMin := einmal(t, spec, "schnapp.spec go_min", regexp.MustCompile(`(?m)^%global go_min (\S+)$`))
+	if goMin != goMod {
+		t.Errorf("schnapp.spec go_min %s, go.mod (toolchain, sonst go) sagt %s", goMin, goMod)
+	}
+	goSumme := einmal(t, spec, "schnapp.spec go_sha256", regexp.MustCompile(`(?m)^%global go_sha256 ([0-9a-f]{64})$`))
+	einmal(t, spec, "schnapp.spec Source2", regexp.MustCompile(`(?m)^Source2:\s+(https://go\.dev/dl/go%\{go_min\}\.linux-amd64\.tar\.gz)$`))
+	appimage := lies(t, "packaging/appimage/bauen.sh")
+	if v := einmal(t, appimage, "bauen.sh GO_ARCHIV", regexp.MustCompile(`(?m)^GO_ARCHIV=(\S+)$`)); v != "go"+goMin+".linux-amd64.tar.gz" {
+		t.Errorf("packaging/appimage/bauen.sh GO_ARCHIV %s, schnapp.spec go_min %s", v, goMin)
+	} else if s := einmal(t, appimage, "bauen.sh GO_SHA256", regexp.MustCompile(`(?m)^GO_SHA256=([0-9a-f]{64})$`)); s != goSumme {
+		t.Errorf("schnapp.spec go_sha256 %s, packaging/appimage/bauen.sh GO_SHA256 %s", goSumme, s)
+	}
+	if regexp.MustCompile(`(?m)^BuildRequires:\s+golang\s*>`).MatchString(spec) {
+		t.Errorf("schnapp.spec: BuildRequires golang mit Mindestfassung — EPEL baut dann nicht, go_min regelt das (ADR-0075 Nachtrag 7)")
 	}
 	release := einmal(t, spec, "schnapp.spec Release", regexp.MustCompile(`(?m)^Release:\s+(\d+)%\{\?dist\}$`))
 	if i := strings.Index(spec, "\n%changelog\n"); i < 0 {
