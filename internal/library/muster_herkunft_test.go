@@ -212,3 +212,31 @@ func TestAblegenMeidetAgentenordnerDerVorgabe(t *testing.T) {
 		}
 	}
 }
+
+// F-1798: ablegen fragt ErsteFreieNummer mit derselben Herkunft wie Name. Mit leerer Herkunft fände es x-1 und x-3 nicht,
+// begänne bei 1, und das exklusive Anlegen füllte die Lücke x-2 (Kritik 11.12. K-7).
+func TestAblegenNummerNachHerkunftOhneLuecke(t *testing.T) {
+	ab := t.TempDir()
+	o := Orte{Ablage: filepath.Join(ab, "ablage"), Index: filepath.Join(ab, "idx.jsonl"), Vorschau: filepath.Join(ab, "vor"),
+		Papierkorb: filepath.Join(ab, "Trash"), Muster: "{app}-{n}"}
+	if err := os.MkdirAll(o.Ablage, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"x-1.png", "x-3.png"} {
+		if err := os.WriteFile(filepath.Join(o.Ablage, n), nil, 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := Neu(o)
+	b.Zone = time.UTC
+	img := image.NewNRGBA(image.Rect(0, 0, 4, 3))
+	d, err := document.Neu(img)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, err := b.AblegenMit(d, img, fileformat.Metadaten{Erstellt: time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)},
+		Herkunft{Programm: "x"})
+	if err != nil || e.Pfad != "x-4.png" {
+		t.Errorf("Pfad %q %v, Soll x-4.png", e.Pfad, err)
+	}
+}

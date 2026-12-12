@@ -117,5 +117,12 @@
     "paket": "./internal/library",
     "alt": "if !strings.EqualFold(stufen[i], t) {",
     "neu": "if stufen[i] != t {"
+  },
+  {
+    "name": "HK18 {n} ohne Herkunft gezählt (F-1798)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "start := mu.ErsteFreieNummer(t, ordner, h)",
+    "neu": "start := mu.ErsteFreieNummer(t, ordner, Herkunft{})"
   }
 ]
