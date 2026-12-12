@@ -593,5 +593,19 @@
     "paket": "./cmd/schnapp",
     "alt": "\t\tpruefeAblage: func() error {\n\t\t\t_, err := bibliotheksOrte()\n\t\t\treturn err\n\t\t},\n",
     "neu": ""
+  },
+  {
+    "name": "AM-S1 Flatpak nimmt fehlenden Ordner (F-1750)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\tif imSandkasten(umgebung) {",
+    "neu": "\tif false && imSandkasten(umgebung) {"
+  },
+  {
+    "name": "AM-S2 /.flatpak-info nicht erkannt (F-1750)",
+    "datei": "internal/library/orte.go",
+    "paket": "./internal/library",
+    "alt": "\t_, err := os.Stat(flatpakInfo)\n\treturn err == nil\n",
+    "neu": "\treturn false\n"
   }
 ]

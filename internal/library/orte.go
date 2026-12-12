@@ -56,6 +56,7 @@ var (
 	ErrAblageSymlink = fmt.Errorf("%w: Symlink ohne erreichbares Ziel", ErrAblage) // hängend oder Schleife
 	ErrAblageHeim    = fmt.Errorf("%w: Heimverzeichnis oder darüber", ErrAblage)
 	ErrAblageEigen   = fmt.Errorf("%w: in einem Ordner von Schnapp oder im Papierkorb", ErrAblage)
+	ErrAblageSandbox = fmt.Errorf("%w: im Flatpak nicht freigegeben", ErrAblage)
 )
 
 // OrteMit ist OrteAus mit den Einstellungen [library] folder (ordner, leer: Voreinstellung) und name (muster) nach
@@ -79,6 +80,13 @@ func OrteMit(umgebung func(string) string, ordner, muster string) (_ Orte, fehle
 	ab, err := pruefeAblage(umgebung("HOME"), ordner, o)
 	if err != nil {
 		return Orte{}, err
+	}
+	// Im Flatpak sieht Schnapp nur freigegebene Ordner; ein anderer entstünde im flüchtigen Heim der Sandbox, die
+	// Aufnahmen verschwänden mit ihr (F-1750). Ein freigegebener Ordner ist da: Schnapp legt hier keinen an.
+	if imSandkasten(umgebung) {
+		if st, err := os.Stat(ab); err != nil || !st.IsDir() {
+			return Orte{}, ErrAblageSandbox
+		}
 	}
 	if ab == o.Ablage {
 		return o, nil
@@ -223,3 +231,16 @@ func bilderordner(datei, heim string) string {
 	}
 	return gefunden
 }
+
+// imSandkasten meldet, ob Schnapp im Flatpak läuft: FLATPAK_ID in der Umgebung oder /.flatpak-info (der MCP-Server
+// sieht seine Umgebung nur ohne FLATPAK_ID, ADR-0030 Nachtrag 4). flatpakInfo ist die Naht für Tests.
+func imSandkasten(umgebung func(string) string) bool {
+	if umgebung("FLATPAK_ID") != "" {
+		return true
+	}
+	_, err := os.Stat(flatpakInfo)
+	return err == nil
+}
+
+// flatpakInfo ist die Datei, die Flatpak in jeder Sandbox anlegt.
+var flatpakInfo = "/.flatpak-info"

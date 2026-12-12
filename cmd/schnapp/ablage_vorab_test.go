@@ -127,6 +127,7 @@ func TestAblageGruendeEinzeln(t *testing.T) {
 		library.ErrAblageRelativ: "absolute path",
 		library.ErrAblageHeim:    "home folder",
 		library.ErrAblageEigen:   "Schnapp's own folders",
+		library.ErrAblageSandbox: "Flatpak sandbox",
 	} {
 		eingepackt := fmt.Errorf("library: %w", err)
 		for weg, s := range map[string]string{"nutzer": nutzerFehler(eingepackt), "speichern": speicherFehler(eingepackt).Error(), "agent": agentGrund(eingepackt)} {

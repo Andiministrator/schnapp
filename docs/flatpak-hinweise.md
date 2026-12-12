@@ -36,6 +36,12 @@ Ohne eigenes Recht über Portale: Öffnen/Speichern/Export (FileChooser, Documen
 Aufnahmeschicht `portal` (`org.freedesktop.portal.Screenshot`, ADR-0079; `org.freedesktop.portal.Desktop` ist im
 Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
 
+**Eigener Ablageordner (`[library] folder`, F-1750):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`) nimmt Schnapp
+einen eingestellten Ordner nur, wenn er schon vorhanden ist, also freigegeben (etwa
+`flatpak override --user --filesystem=~/Dokumente/shots io.github.andiministrator.Schnapp`); sonst lehnen Aufnahme,
+Tafel und MCP-Server ihn mit Grund ab. Ein nicht freigegebener Ordner entstünde sonst im flüchtigen Heim der Sandbox,
+und die Aufnahmen verschwänden mit ihr (ADR-0016 Nachtrag 16 Punkt 8).
+
 ## Aufnahmeschichten im Sandkasten (ADR-0078 bis ADR-0080)
 
 - **kwin:** wie nativ, mit dem Recht `--talk-name=org.kde.KWin`; Einschränkung unter Plasma ≤ 6.7 siehe unten, Punkt 1.

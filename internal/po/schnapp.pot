@@ -1245,6 +1245,10 @@ msgid "it lies in one of Schnapp's own folders or in the trash, or contains one 
 msgstr ""
 
 #: internal/ui/ablage_grund.go
+msgid "it is not shared with the Flatpak sandbox; it has to exist and be allowed, for example with flatpak override --filesystem"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
 msgid "not your home folder or a folder above it, not one of Schnapp's own folders, not the trash"
 msgstr ""
 

@@ -22,6 +22,8 @@ func AblageGrund(err error) string {
 		return i18n.T("it is your home folder or a folder above it")
 	case errors.Is(err, library.ErrAblageEigen):
 		return i18n.T("it lies in one of Schnapp's own folders or in the trash, or contains one of them")
+	case errors.Is(err, library.ErrAblageSandbox):
+		return i18n.T("it is not shared with the Flatpak sandbox; it has to exist and be allowed, for example with flatpak override --filesystem")
 	}
 	return i18n.T("not your home folder or a folder above it, not one of Schnapp's own folders, not the trash")
 }

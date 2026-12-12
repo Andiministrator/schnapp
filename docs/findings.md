@@ -18,4 +18,3 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
-| F-1750 | [B] | P2 | Sprint 20 | **Flatpak: `[library] folder` führt aus der Sandbox, Aufnahmen landen im flüchtigen Heim (nicht gemessen)** (Kritik Abschluss S20 A-4): Der Manifest-Entwurf gibt nur `xdg-pictures/schnapp:create` frei; die Tafel nimmt `~/Dokumente/shots` an, `MkdirAll` gelingt im Sandbox-Heim, die Aufnahmen verschwinden mit der Sandbox. Trifft erst den Flathub-Sprint. **Prüfbefehl:** im Flatpak-Bau `folder = ~/x`, aufnehmen, Sandbox beenden: Datei im echten Heim, oder die Tafel lehnt den Ordner ab. **Widerlegungsbedingung:** Flatpak zeigt nicht freigegebene Heimpfade gar nicht (dann scheitert `MkdirAll`); es bleibt F-1748. | offen (Karte im Sprint 20) |

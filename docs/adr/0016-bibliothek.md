@@ -472,3 +472,10 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    und `info` als echte eigene Ordner ohne Schreibrecht für andere; die Besitzerprüfung hat eine Naht (`eigeneUid`),
    die Wurzelsuche einen Test ohne Naht. Restgrenze: Zwischen Prüfung und Umbenennen bleibt ein Fenster, in dem nur
    der Benutzer selbst oder root den Papierkorb tauschen kann.
+8. **Flatpak (F-1750):** Im Flatpak (`FLATPAK_ID` oder `/.flatpak-info`, das zweite auch für den MCP-Server, der seine
+   Umgebung nicht nimmt) gilt ein eingestellter Ordner nur, wenn er schon als Ordner vorhanden ist
+   (`library.ErrAblageSandbox`). Nicht freigegebene Heimpfade legte `MkdirAll` sonst im flüchtigen Heim der Sandbox an,
+   und die Aufnahmen verschwänden mit ihr. Gewählt statt eines Portal-Dialogs (Dokumenten-Portal gibt nur Pfade unter
+   `/run/user/…/doc`, die Bibliothek bräuchte eine dauerhafte Freigabe) und statt eines gesperrten Felds (ein mit
+   `flatpak override` freigegebener Ordner soll gehen). Der voreingestellte Ordner (`xdg-pictures/schnapp:create`) gilt
+   immer. Test `TestAblageImSandkasten`, Mutanten AM-S1 und AM-S2; `docs/flatpak-hinweise.md`, `docs/settings.md`.
