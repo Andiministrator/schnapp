@@ -453,3 +453,13 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    Schlüssel der Bibliothek bleiben in der eigenen. Gelesen werden sie in der Tafel aus der eigenen Datei. Test
    `TestTafelAblageAuchFuerAgenten`, Mutant AM-A8. Die Anleitung des Servers an den Client nennt alle Aufnahmeschichten
    (F-1758, `mcpAnleitung`, `TestMcpAnleitungAlleDesktops`).
+6. **Papierkorb auf einem anderen Dateisystem (F-1754):** ADR-0016 hatte andere Dateisysteme „erst bei Bedarf“
+   vorgesehen; mit `[library] folder` auf einer zweiten Platte ist der Bedarf da. Scheitert das Verschieben in den
+   Papierkorb im Heim mit EXDEV, nimmt `verschiebe` den Papierkorb an der Wurzel jenes Dateisystems nach der
+   freedesktop-Spezifikation: `$topdir/.Trash/$uid`, wenn `$topdir/.Trash` ein echter Ordner mit Sticky-Bit ist, sonst
+   `$topdir/.Trash-$uid` (angelegt mit 0700). Beide müssen echte Ordner des Benutzers sein, kein Verweis. `Path` in der
+   `.trashinfo` steht dort relativ zu `$topdir`. `$topdir` ist der oberste Ordner auf demselben Gerät (`st_dev`).
+   Geht das nicht (keine Schreibrechte an der Wurzel, Verweis), bleibt die Aufnahme liegen: `ErrAnderesDateisystem`
+   wie bisher. Kein Kopieren und Löschen. Tests `papierkorb_datentraeger_test.go` (TestMain sperrt die echte Wurzel),
+   Mutanten AM-P1 bis AM-P5. Grenze: Bind-Mounts auf demselben Gerät sieht die Suche der Wurzel nicht; dann bleibt es
+   bei `ErrAnderesDateisystem`.

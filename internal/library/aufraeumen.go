@@ -252,10 +252,30 @@ func (b *Bibliothek) austragen(weg map[string]bool) error {
 }
 
 // verschiebe legt die Datei quelle (Aufnahme rel) samt .trashinfo in den Papierkorb. Läuft unter b.mu.
+//
+// Liegt die Ablage auf einem anderen Dateisystem als der Papierkorb im Heim (eingestellter Ordner auf einer zweiten
+// Platte, ADR-0016 Nachtrag 16 Punkt 6, F-1754), nimmt Schnapp den Papierkorb an der Wurzel jenes Dateisystems nach
+// der freedesktop-Spezifikation ($topdir/.Trash/$uid, sonst $topdir/.Trash-$uid). Geht auch das nicht (etwa keine
+// Schreibrechte an der Wurzel), bleibt die Aufnahme liegen: ErrAnderesDateisystem.
 func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben, error) {
-	dateien := filepath.Join(b.Orte.Papierkorb, "files")
-	infos := filepath.Join(b.Orte.Papierkorb, "info")
-	for _, o := range []string{b.Orte.Papierkorb, dateien, infos} {
+	v, err := b.verschiebeIn(b.Orte.Papierkorb, "", rel, quelle, jetzt)
+	if !errors.Is(err, ErrAnderesDateisystem) {
+		return v, err
+	}
+	korb, wurzel, kerr := datentraegerKorb(quelle)
+	if kerr != nil {
+		return Verschoben{}, fmt.Errorf("%w (%v)", ErrAnderesDateisystem, kerr)
+	}
+	return b.verschiebeIn(korb, wurzel, rel, quelle, jetzt)
+}
+
+// verschiebeIn legt quelle in den Papierkorb korb. wurzel leer: der Papierkorb im Heim, Path in der .trashinfo
+// absolut; sonst die Wurzel des Dateisystems, zu der Path relativ steht (freedesktop: so bleibt ein Datenträger
+// unter anderem Einhängepunkt rückholbar).
+func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.Time) (Verschoben, error) {
+	dateien := filepath.Join(korb, "files")
+	infos := filepath.Join(korb, "info")
+	for _, o := range []string{korb, dateien, infos} {
 		if err := os.MkdirAll(o, rechteOrdner); err != nil {
 			return Verschoben{}, err
 		}
@@ -266,7 +286,20 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	}
 	basis := filepath.Base(quelle)
 	stamm, endung := strings.TrimSuffix(basis, filepath.Ext(basis)), filepath.Ext(basis)
-	pfadUrl := (&url.URL{Path: absolut}).EscapedPath()
+	pfad := absolut
+	if wurzel != "" {
+		// Die Wurzel ist aufgelöst (datentraegerKorb); der Pfad der Datei wird es hier auch, sonst passte er nicht.
+		echt, err := filepath.EvalSymlinks(filepath.Dir(absolut))
+		if err != nil {
+			return Verschoben{}, err
+		}
+		r, err := filepath.Rel(wurzel, filepath.Join(echt, filepath.Base(absolut)))
+		if err != nil || r == ".." || strings.HasPrefix(r, "../") {
+			return Verschoben{}, fmt.Errorf("%w: Datei nicht unter der Wurzel ihres Dateisystems", ErrAnderesDateisystem)
+		}
+		pfad = r
+	}
+	pfadUrl := (&url.URL{Path: pfad}).EscapedPath()
 	inhalt := "[Trash Info]\nPath=" + pfadUrl + "\nDeletionDate=" + jetzt.In(b.Zone).Format("2006-01-02T15:04:05") + "\n"
 	// Nach der freedesktop-Spezifikation reserviert die .trashinfo den Namen: zuerst exklusiv anlegen (O_EXCL),
 	// dann die Datei verschieben. So überschreibt Schnapp keinen Eintrag, den ein anderes Programm gleichzeitig

@@ -488,5 +488,40 @@
     "paket": "./internal/ui",
     "alt": "\t\tcase t.agentenDatei != \"\" && a.Abschnitt == \"library\" && (a.Schluessel == \"folder\" || a.Schluessel == \"name\"):",
     "neu": "\t\tcase false:"
+  },
+  {
+    "name": "AM-P1 kein Papierkorb des Datenträgers (F-1754)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tkorb, wurzel, kerr := datentraegerKorb(quelle)\n\tif kerr != nil {",
+    "neu": "\tkorb, wurzel, kerr := datentraegerKorb(quelle)\n\tif true || kerr != nil {"
+  },
+  {
+    "name": "AM-P2 Path im Datenträger-Papierkorb absolut (F-1754)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\tpfad = r\n",
+    "neu": ""
+  },
+  {
+    "name": "AM-P3 .Trash ohne Sticky-Bit genommen (F-1754)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "st.IsDir() && st.Mode()&os.ModeSticky != 0",
+    "neu": "st.IsDir()"
+  },
+  {
+    "name": "AM-P4 Verweis als Papierkorb genommen (F-1754)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "if !st.IsDir() || !ok || int(sys.Uid) != os.Getuid() {",
+    "neu": "if !ok || sys == nil {"
+  },
+  {
+    "name": "AM-P5 Datenträger-Papierkorb für alle lesbar (F-1754)",
+    "datei": "internal/library/papierkorb_datentraeger.go",
+    "paket": "./internal/library",
+    "alt": "os.Mkdir(k, rechteOrdner)",
+    "neu": "os.Mkdir(k, 0o755)"
   }
 ]
