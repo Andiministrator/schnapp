@@ -556,3 +556,9 @@ zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
    Deskriptor zeigt auf die Datei, ist zum Schreiben offen, Ergebnis 0 und fehlender Dienst), Tests der Bibliothek mit
    Naht (`TestPapierkorbImFlatpakUeberPortal`), Mutanten PP1 bis PP7 (`scripts/mutanten/papierkorb-portal.json`; AM-K2 aus
    Nachtrag 16 Punkt 12 entfällt, PP1 ersetzt ihn). Echtprobe im Flatpak-Bau vor der Flathub-Einreichung (Karte #514).
+6. **Echtprobe (12.12.2026, xdg-desktop-portal 1.22.1):** Aus dem Flatpak-Bau wirft das Portal eine freigegebene
+   Datei weg (Ergebnis 1, Datei und `.trashinfo` im Papierkorb). Das Portal verlangt `~/.local/share/Trash` mit 0700
+   und lehnt sonst jede Datei ab („Directory already exists with bad permissions“); Schnapp meldet dann
+   `ErrPapierkorbPortal`, die Doku nennt die Ursache. Dazu gemessen, für Nachtrag 16 Punkte 9 bis 12:
+   `flatpak override` erscheint in `/.flatpak-info`; dort steht die aufgelöste Liste, `!…` und `:reset` erscheinen
+   nicht, `:ro` und `:create` wörtlich. `freigegeben` braucht keine Änderung. Offen: `host` auf Fedora Atomic.

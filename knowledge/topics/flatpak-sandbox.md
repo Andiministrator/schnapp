@@ -39,7 +39,19 @@ Entscheidung: ADR-0016 Nachtrag 16 Punkte 8 bis 12.
   „allowed to trash a file if they can open it in r/w mode“. Schnapp öffnet `O_RDWR|O_NOFOLLOW`.
 - Zugang über die Berechtigung (Entitlement) `org.freedesktop.portal.Trash`; ein eigenes `finish-args` braucht es nicht.
 
-## Noch zu messen (Echtprobe vor der Flathub-Einreichung, Karte #514)
+- Das Portal verlangt `~/.local/share/Trash` mit den Rechten 0700. Sonst lehnt es jede Datei ab (Ergebnis 0, im
+  Protokoll „Directory already exists with bad permissions“), auch für Programme außerhalb des Flatpaks. Gemessen am
+  12.12. an einem Papierkorb mit 0755.
 
-`flatpak override` in `/.flatpak-info`, `:reset`, `:create` bei `xdg-pictures/schnapp`, `host` auf Fedora Atomic, EXDEV
-beim Wegwerfen.
+## Gemessen (Echtprobe 12.12.2026, flatpak 1.16/xdg-desktop-portal 1.22.1, Karte #514)
+
+- `flatpak override --user --filesystem=…` erscheint unter `[Context] filesystems` in `/.flatpak-info`, hinter den
+  Freigaben des Manifests. `:ro` und `:create` stehen dort wörtlich; `:create` legt den Ordner auf dem Rechner an.
+- `/.flatpak-info` trägt die **aufgelöste** Liste: `!xdg-pictures/schnapp` (Verneinung der Manifest-Freigabe) ergibt
+  `filesystems=` (leer); `--filesystem=home --nofilesystem=host:reset` ergibt nur `home` (das Geerbte fällt weg);
+  eine Verneinung ohne genau passenden Eintrag (`!home/Bilder` unter `home`) fällt ersatzlos weg. `!…` und `:reset`
+  erscheinen dort also nicht; `sandkasten.go` behandelt sie trotzdem vorsichtig, das schadet nicht.
+- Papierkorb-Portal aus dem Flatpak: `TrashFile` mit `O_RDWR`-Deskriptor auf eine freigegebene Datei → Ergebnis 1,
+  Datei samt `.trashinfo` im Papierkorb des Rechners (gemessen mit eigenem Portal auf eigenem Bus und eigenem
+  `XDG_DATA_HOME`, weil der Papierkorb des Testrechners 0755 hat).
+- Noch offen: `host` auf Fedora Atomic (`/var/home`); möglich in der GNOME-VM (Fedora) auf dem Testrechner.

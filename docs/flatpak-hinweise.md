@@ -45,7 +45,8 @@ geschriebenen und aufgelöst gegen die aufgelösten Freigaben passen);
 darunter darf er noch fehlen. Etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
 Sonst lehnen Aufnahme, Tafel und MCP-Server ihn mit Grund ab. Dass ein Ordner in der Sandbox vorhanden ist, sagt nichts:
 Auch der Bilderordner als Elternordner von `xdg-pictures/schnapp` ist da, aber flüchtig (ADR-0016 Nachtrag 16 Punkt 9).
-Nicht im echten Flatpak-Bau gemessen, ob `flatpak override` in `/.flatpak-info` erscheint (Echtprobe vor der Einreichung).
+Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-info`, dort steht die aufgelöste Liste
+(`!…` und `:reset` erscheinen nicht, `:ro` und `:create` wörtlich; ADR-0016 Nachtrag 17 Punkt 6).
 
 ## Aufnahmeschichten im Sandkasten (ADR-0078 bis ADR-0080)
 
@@ -97,6 +98,6 @@ dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nacht
 abgeschaltet, er läge in der Freigabe, wo ihn kein Papierkorb des Desktops zeigt. Seit ADR-0016 Nachtrag 17 wirft
 Schnapp im Flatpak immer über das Portal `org.freedesktop.portal.Trash` weg (`TrashFile` mit einem zum Schreiben
 offenen Deskriptor; xdg-desktop-portal legt die Datei selbst in den Papierkorb des Desktops, ohne Backend). Fehlt das
-Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es. Kein eigenes Recht im Manifest nötig. Echtprobe vor der
-Einreichung: Erscheint `flatpak override` unter `[Context] filesystems` in `/.flatpak-info`, wie stehen `:reset` und
-`!…` dort, zählt `xdg-pictures/schnapp:create` als beschreibbar, und gilt `host` auf Fedora Atomic für `/var/home`?
+Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es. Kein eigenes Recht im Manifest nötig. Das
+Portal lehnt jede Datei ab, solange `~/.local/share/Trash` nicht 0700 hat (gemessen 12.12., ADR-0016 Nachtrag 17
+Punkt 6). Noch offen vor der Einreichung: gilt `host` auf Fedora Atomic für `/var/home`?
