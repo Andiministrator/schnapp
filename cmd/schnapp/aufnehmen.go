@@ -46,8 +46,11 @@ type anschluesse struct {
 	overlay  func([]ui.MonitorBild, selection.Modus, func(ui.OverlayErgebnis)) (ui.OverlayErgebnis, error)
 	// ablegen liefert den absoluten Pfad der Datei und ihren Stand unmittelbar nach dem Schreiben (F-110: Ändert sie
 	// sich danach, etwa durch ein Skript, das den Pfad von stdout liest, merkt es das Speichern im Editor).
-	ablegen     func(d *document.Dokument) (string, library.Stand, error)
-	letzterPfad string
+	ablegen func(d *document.Dokument) (string, library.Stand, error)
+	// pruefeAblage prüft [library] folder und name vor jeder Aufnahme in die Bibliothek (ADR-0016 Nachtrag 13 Punkt 1,
+	// F-1748): Ein Fehler beendet den Lauf, bevor Countdown, Overlay oder Quelle laufen. nil = keine Prüfung.
+	pruefeAblage func() error
+	letzterPfad  string
 	// aufraeumen räumt die Bibliothek auf; tagesmarke ist die Marke für „höchstens einmal am Tag“. Ohne
 	// aufraeumen (nil) entfällt das Aufräumen.
 	aufraeumen func(e library.Einstellung, jetzt time.Time) (library.AufraeumErgebnis, error)
@@ -137,6 +140,10 @@ func echteAnschluesse() anschluesse {
 				return pfad, stand, err
 			}
 			return pfad, stand, nil
+		},
+		pruefeAblage: func() error {
+			_, err := bibliotheksOrte()
+			return err
 		},
 		letzterPfad: selection.LetzterPfad(os.Getenv),
 		aufraeumen: func(e library.Einstellung, jetzt time.Time) (library.AufraeumErgebnis, error) {
@@ -229,6 +236,14 @@ func (an anschluesse) Ausfuehren(t Auftrag, aus, fehler io.Writer) int {
 			return an.meldeText(t, fehler, fmt.Sprintf(i18n.T("Cannot open %s: %s"), t.Datei, nutzerFehler(err)))
 		}
 		return exitOK
+	}
+	if t.Ausgabe == "" && an.pruefeAblage != nil {
+		// Vor allem anderen: Sonst liefen Countdown, Overlay oder Scroll-Aufnahme durch, und die Pixel gingen beim
+		// Ablegen verloren (F-1748). Die Prüfung liest nur settings.ini und löst Symlinks auf, kostet also kaum Zeit.
+		if err := an.pruefeAblage(); err != nil {
+			diagnose(fehler, "Ablage vor der Aufnahme: %v", err)
+			return an.meldeText(t, fehler, nutzerFehler(err))
+		}
 	}
 	code, neu := an.aufnehmen(t, aus, fehler)
 	if neu != nil && t.Editor && an.bearbeiten != nil {

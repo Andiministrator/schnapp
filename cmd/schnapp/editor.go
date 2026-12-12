@@ -39,6 +39,9 @@ var editorStarten = ui.EditorMit
 // Bild geöffnet wird) ist ein neues Dokument und bekommt diese Form; eine Arbeitsdatei behält ihre eigene.
 func oeffneImEditor(pfad string, ohneGrenze bool, kante document.Kante) error {
 	orte, err := bibliotheksOrte()
+	if errors.Is(err, library.ErrAblage) || errors.Is(err, library.ErrMuster) {
+		return oeffneOhneBibliothek(pfad, ohneGrenze, kante, err)
+	}
 	if err != nil {
 		return err
 	}
@@ -46,18 +49,56 @@ func oeffneImEditor(pfad string, ohneGrenze bool, kante document.Kante) error {
 	// Eine Datei von außen: früher übernommene Aufnahme wiederfinden (ADR-0016 Nachtrag 11).
 	pfad, aussen := vorOeffnen(b, pfad)
 	// Erst auf ein laufendes UmDatei warten, dann laden, dann die Rettung (F-769, F-770).
-	abs, g, stand, r, err := ladeMitRettung(pfad, ohneGrenze, ladeFuerEditor)
+	abs, g, stand, r, err := ladeMitKante(pfad, ohneGrenze, kante)
 	if err != nil {
 		return err
 	}
+	ui.SetzeExportOhneGrenze(ohneGrenze) // auch der Export aus dem Editor prüft das Budget dann nicht (ADR-0033 Nachtrag 4)
+	return editorStarten(geoeffnetFuer(b, abs, g, stand, r, ohneGrenze, aussen), anbindungFuer(b, kante))
+}
+
+// ladeMitKante lädt pfad samt Rettungskopie für den Start des Editors; ein einfaches Bild bekommt die Kantenform kante
+// ([capture] seam, ADR-0023 Nachtrag 6). Scheitert das, ist die Rettungskopie wieder frei (F-784).
+func ladeMitKante(pfad string, ohneGrenze bool, kante document.Kante) (string, *fileformat.Gelesen, library.Stand, *rettung, error) {
+	abs, g, stand, r, err := ladeMitRettung(pfad, ohneGrenze, ladeFuerEditor)
+	if err != nil {
+		return "", nil, library.Stand{}, nil, err
+	}
+	return abs, g, stand, r, kanteVorgeben(g, kante, r)
+}
+
+// kanteVorgeben gibt einem einfachen Bild die Kantenform kante; scheitert das, gibt es die Rettung r frei.
+func kanteVorgeben(g *fileformat.Gelesen, kante document.Kante, r *rettung) error {
 	if g.Fremd {
 		if err := g.Dokument.VorgabeKante(kante); err != nil {
 			r.ende()
 			return err
 		}
 	}
-	ui.SetzeExportOhneGrenze(ohneGrenze) // auch der Export aus dem Editor prüft das Budget dann nicht (ADR-0033 Nachtrag 4)
-	return editorStarten(geoeffnetFuer(b, abs, g, stand, r, ohneGrenze, aussen), anbindungFuer(b, kante))
+	return nil
+}
+
+// oeffneOhneBibliothek öffnet pfad im Editor, obwohl [library] folder oder name ungültig ist (F-1749): Sonst wären der
+// Editor und mit ihm die Einstellungstafel unerreichbar, in der sich der Wert berichtigen lässt. Ohne gültige Ablage
+// gibt es keine Leiste der letzten Aufnahmen und kein Ablegen; Speichern scheitert mit dem wahren Grund (sperre), die
+// Rettungskopie hält die Änderungen trotzdem fest, Export und Kopieren gehen. Die geöffnete Datei bleibt unberührt.
+func oeffneOhneBibliothek(pfad string, ohneGrenze bool, kante document.Kante, sperre error) error {
+	warneOhneBibliothek(nutzerFehler(sperre) + " " + i18n.T("The editor opens without the library: saving is not possible until the setting is corrected (Settings, Library) and Schnapp is started again."))
+	abs, g, _, r, err := ladeMitKante(pfad, ohneGrenze, kante)
+	if err != nil {
+		return err
+	}
+	ui.SetzeExportOhneGrenze(ohneGrenze)
+	gesperrt := func(*document.Dokument) (ui.Gespeichert, error) { return ui.Gespeichert{}, speicherFehler(sperre) }
+	return editorStarten(ui.Geoeffnet{Titel: filepath.Base(abs), Dokument: g.Dokument, Speichern: gesperrt, Rettung: r.ui(),
+		Pfad: func() string { return abs }, OhneGrenze: ohneGrenze}, nil)
+}
+
+// warneOhneBibliothek meldet, dass der Editor ohne Bibliothek öffnet: auf stderr und ohne Terminal als
+// Benachrichtigung (F-1686). Tests ersetzen sie.
+var warneOhneBibliothek = func(text string) {
+	fmt.Fprintln(os.Stderr, text)
+	meldeOhneTerminal(text)
 }
 
 // geoeffnetFuer stellt zusammen, was der Editor für ein Dokument braucht: die Speicherfunktion, die Rettungskopie und
@@ -559,7 +600,7 @@ func speicherFehler(err error) error {
 	case errors.Is(err, library.ErrKeinHeim):
 		text = i18n.T("No home directory (HOME is not set).")
 	case errors.Is(err, library.ErrAblage):
-		text = i18n.T("The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash.")
+		text = ui.AblageText(err)
 	case errors.Is(err, library.ErrMuster):
 		text = i18n.T("The file name pattern in settings.ini ([library] name) is invalid.")
 	default:
@@ -649,7 +690,7 @@ func nutzerFehlerBlatt(err error) string {
 	case errors.Is(err, library.ErrKeinHeim):
 		return i18n.T("No home directory (HOME is not set).")
 	case errors.Is(err, library.ErrAblage):
-		return i18n.T("The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash.")
+		return ui.AblageText(err)
 	case errors.Is(err, library.ErrMuster):
 		return i18n.T("The file name pattern in settings.ini ([library] name) is invalid.")
 	case errors.Is(err, render.ErrZuAufwendig):

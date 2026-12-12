@@ -50,6 +50,14 @@ var ErrKeinHeim = errors.New("library: kein absolutes Heimverzeichnis (HOME)")
 // ErrAblage: Der eingestellte Ordner der Ablage ([library] folder) ist nicht erlaubt; der Text sagt warum.
 var ErrAblage = errors.New("library: Ordner der Ablage nicht erlaubt")
 
+// Die Gründe hinter ErrAblage, damit die Oberfläche den wahren nennt (F-1749): Jeder ist auch ErrAblage.
+var (
+	ErrAblageRelativ = fmt.Errorf("%w: kein absoluter Pfad", ErrAblage)
+	ErrAblageSymlink = fmt.Errorf("%w: Symlink ohne erreichbares Ziel", ErrAblage) // hängend oder Schleife
+	ErrAblageHeim    = fmt.Errorf("%w: Heimverzeichnis oder darüber", ErrAblage)
+	ErrAblageEigen   = fmt.Errorf("%w: in einem Ordner von Schnapp oder im Papierkorb", ErrAblage)
+)
+
 // OrteMit ist OrteAus mit den Einstellungen [library] folder (ordner, leer: Voreinstellung) und name (muster) nach
 // ADR-0016 Nachtrag 13. Ein anderer Ordner als der voreingestellte hat einen eigenen Index; die Vorschaubilder teilen
 // sich alle Bibliotheken, geschlüsselt nach dem Ort der Datei (Nachtrag 15, F-1747): Zeigen zwei Bibliotheken dieselbe
@@ -97,28 +105,28 @@ func aufgeloestOder(p string) string {
 // pruefeAblage macht aus ordner (absolut oder „~/…“) einen sauberen absoluten Pfad und lehnt ab, was Nachtrag 13
 // Punkt 1 verbietet: Heimverzeichnis und alles darüber, Schnapps eigene Ordner und den Papierkorb.
 func pruefeAblage(heim, ordner string, o Orte) (string, error) {
-	falsch := func(grund string) (string, error) { return "", fmt.Errorf("%w: %s", ErrAblage, grund) }
+	falsch := func(grund error) (string, error) { return "", grund }
 	heim = filepath.Clean(heim)
 	switch {
 	case ordner == "~" || strings.HasPrefix(ordner, "~/"):
 		ordner = filepath.Join(heim, ordner[1:])
 	case !filepath.IsAbs(ordner):
-		return falsch("kein absoluter Pfad")
+		return falsch(ErrAblageRelativ)
 	}
 	ordner = filepath.Clean(ordner)
 	// Geprüft wird der geschriebene und der wirkliche Pfad: Ein Symlink auf das Heim oder den Papierkorb darf nicht
 	// durchrutschen (Kritik 11.12. K-8, QA Q-3). Aufgelöst wird der längste vorhandene Teil.
 	if aufgeloest(ordner) == "" {
-		return falsch("Symlink ohne erreichbares Ziel") // hängend oder Schleife (Verify 4502bb5b V-6)
+		return falsch(ErrAblageSymlink) // hängend oder Schleife (Verify 4502bb5b V-6)
 	}
 	for _, p := range []string{ordner, aufgeloest(ordner)} {
 		if p == heim || inOrdner(p, heim) || p == aufgeloest(heim) || inOrdner(p, aufgeloest(heim)) {
-			return falsch("Heimverzeichnis oder darüber")
+			return falsch(ErrAblageHeim)
 		}
 		for _, eigen := range []string{filepath.Dir(o.Index), filepath.Dir(o.Vorschau), o.Papierkorb} {
 			for _, e := range []string{eigen, aufgeloest(eigen)} {
 				if p == e || inOrdner(e, p) || inOrdner(p, e) {
-					return falsch("in einem Ordner von Schnapp oder im Papierkorb")
+					return falsch(ErrAblageEigen)
 				}
 			}
 		}

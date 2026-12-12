@@ -3708,8 +3708,26 @@ msgstr "Nicht jeder Monitor meldet einen eindeutigen Namen und eine Lage, die Mo
 msgid "The compositor could not capture the screen."
 msgstr "Der Compositor konnte den Monitor nicht aufnehmen."
 
-msgid "The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash."
-msgstr "Der Ordner der Bibliothek in settings.ini ([library] folder) ist nicht erlaubt: nicht das Heimverzeichnis oder ein Ordner darüber, keiner von Schnapps eigenen Ordnern, nicht der Papierkorb."
+msgid "The library folder set in settings.ini ([library] folder) is not allowed: %s."
+msgstr "Der Ordner der Bibliothek in settings.ini ([library] folder) ist nicht erlaubt: %s."
+
+msgid "not your home folder or a folder above it, not one of Schnapp's own folders, not the trash"
+msgstr "nicht das Heimverzeichnis oder ein Ordner darüber, keiner von Schnapps eigenen Ordnern, nicht der Papierkorb"
+
+msgid "it is a symbolic link, or lies under one, whose target cannot be reached"
+msgstr "er ist ein Symlink ohne erreichbares Ziel oder liegt unter einem solchen"
+
+msgid "it is not an absolute path and does not start with ~/"
+msgstr "er ist kein absoluter Pfad und beginnt nicht mit ~/"
+
+msgid "it is your home folder or a folder above it"
+msgstr "er ist das Heimverzeichnis oder ein Ordner darüber"
+
+msgid "it lies in one of Schnapp's own folders or in the trash, or contains one of them"
+msgstr "er liegt in einem von Schnapps eigenen Ordnern oder im Papierkorb oder enthält einen davon"
+
+msgid "The editor opens without the library: saving is not possible until the setting is corrected (Settings, Library) and Schnapp is started again."
+msgstr "Der Editor öffnet ohne Bibliothek: Speichern geht erst, wenn die Einstellung berichtigt (Einstellungen, Bibliothek) und Schnapp neu gestartet ist."
 
 msgid "The file name pattern in settings.ini ([library] name) is invalid."
 msgstr "Das Muster der Dateinamen in settings.ini ([library] name) ist ungültig."
@@ -3720,8 +3738,8 @@ msgstr "Einstellungen nicht gespeichert: Der Ordner muss ein absoluter Pfad sein
 msgid "Could not save the settings: the file name pattern is invalid."
 msgstr "Einstellungen nicht gespeichert: Das Muster der Dateinamen ist ungültig."
 
-msgid "Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash)."
-msgstr "Einstellungen nicht gespeichert: Dieser Ordner ist nicht erlaubt (Heimverzeichnis oder darüber, Schnapps eigene Ordner oder der Papierkorb)."
+msgid "Could not save the settings: this folder is not allowed: %s."
+msgstr "Einstellungen nicht gespeichert: Dieser Ordner ist nicht erlaubt: %s."
 
 msgid "Placeholders: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / makes a subfolder. Empty: {year}-{month}/{date}_{time}."
 msgstr "Platzhalter: {year} {month} {day} {hour} {minute} {second} {date} {time} {n}; / legt einen Unterordner an. Leer: {year}-{month}/{date}_{time}."

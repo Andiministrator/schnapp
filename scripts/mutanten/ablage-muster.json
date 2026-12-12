@@ -136,7 +136,7 @@
     "name": "AO5 relativ erlaubt",
     "datei": "internal/library/orte.go",
     "paket": "./internal/library",
-    "alt": "\tcase !filepath.IsAbs(ordner):\n\t\treturn falsch(\"kein absoluter Pfad\")\n",
+    "alt": "\tcase !filepath.IsAbs(ordner):\n\t\treturn falsch(ErrAblageRelativ)\n",
     "neu": ""
   },
   {
@@ -241,8 +241,8 @@
     "name": "AC2 unerlaubter Ordner ohne Text",
     "datei": "cmd/schnapp/editor.go",
     "paket": "./cmd/schnapp",
-    "alt": "\tcase errors.Is(err, library.ErrAblage):\n\t\treturn i18n.T(",
-    "neu": "\tcase false:\n\t\treturn i18n.T("
+    "alt": "\tcase errors.Is(err, library.ErrAblage):\n\t\treturn ui.AblageText(err)",
+    "neu": "\tcase false:\n\t\treturn ui.AblageText(err)"
   },
   {
     "name": "AM17 eingestellter Ordner wird umgestellt (F-1729)",
@@ -432,5 +432,54 @@
     "paket": "./internal/library",
     "alt": "\to.wurzel = aufgeloestOder(ab)\n",
     "neu": "\to.wurzel = ab\n"
+  },
+  {
+    "name": "AM-A1 Ablage nicht vor der Aufnahme geprüft (F-1748)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif t.Ausgabe == \"\" && an.pruefeAblage != nil {",
+    "neu": "\tif false && an.pruefeAblage != nil {"
+  },
+  {
+    "name": "AM-A2 Ablage auch bei --output geprüft (F-1748)",
+    "datei": "cmd/schnapp/aufnehmen.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif t.Ausgabe == \"\" && an.pruefeAblage != nil {",
+    "neu": "\tif an.pruefeAblage != nil {"
+  },
+  {
+    "name": "AM-A3 MCP prüft die Ablage erst beim Ablegen (F-1748)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\t} else if an.orte != nil {",
+    "neu": "\t} else if false {"
+  },
+  {
+    "name": "AM-A4 Editor ohne Bibliothek entfällt (F-1749)",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif errors.Is(err, library.ErrAblage) || errors.Is(err, library.ErrMuster) {\n\t\treturn oeffneOhneBibliothek(",
+    "neu": "\tif false {\n\t\treturn oeffneOhneBibliothek("
+  },
+  {
+    "name": "AM-A5 Speichern ohne Bibliothek scheitert nicht (F-1749)",
+    "datei": "cmd/schnapp/editor.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return ui.Gespeichert{}, speicherFehler(sperre) }",
+    "neu": "return ui.Gespeichert{}, nil }"
+  },
+  {
+    "name": "AM-A6 Symlink-Grund fällt auf die Aufzählung (F-1749)",
+    "datei": "internal/ui/ablage_grund.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tcase errors.Is(err, library.ErrAblageSymlink):",
+    "neu": "\tcase false:"
+  },
+  {
+    "name": "AM-A7 MCP-Ziel nennt den Grund nicht (F-1749)",
+    "datei": "cmd/schnapp/mcp.go",
+    "paket": "./cmd/schnapp",
+    "alt": "\tif errors.Is(err, library.ErrAblage) || errors.Is(err, library.ErrMuster) { // F-1749",
+    "neu": "\tif false { // F-1749"
   }
 ]

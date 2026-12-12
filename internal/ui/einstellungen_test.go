@@ -780,7 +780,7 @@ func TestTafelBibliothekOrt(t *testing.T) {
 		t.Errorf("ungültiges Muster: %v %v %q", geschrieben, ok, tf.fehler)
 	}
 	tf.tippe("}")
-	for _, f := range []struct{ wert, fehler string }{{"relativ", "absolute"}, {"/", "not allowed"}, {"~", "not allowed"}} {
+	for _, f := range []struct{ wert, fehler string }{{"relativ", "the folder must be an absolute path"}, {"/", "not allowed: it is your home folder or a folder above it"}, {"~", "not allowed: it is your home folder"}} {
 		tf.wert.Ablage = f.wert
 		if geschrieben, ok := tf.speichere(settings.SchreibeDatei); ok || geschrieben || !strings.Contains(tf.fehler, f.fehler) {
 			t.Errorf("%q: %v %v %q", f.wert, geschrieben, ok, tf.fehler)

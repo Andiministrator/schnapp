@@ -264,6 +264,10 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: cmd/schnapp/editor.go
+msgid "The editor opens without the library: saving is not possible until the setting is corrected (Settings, Library) and Schnapp is started again."
+msgstr ""
+
+#: cmd/schnapp/editor.go
 msgid "Saved, but the file has too many or too large annotations to be opened again. Remove some before closing."
 msgstr ""
 
@@ -389,10 +393,6 @@ msgstr ""
 
 #: cmd/schnapp/editor.go
 msgid "No home directory (HOME is not set)."
-msgstr ""
-
-#: cmd/schnapp/editor.go
-msgid "The library folder set in settings.ini ([library] folder) is not allowed: not your home folder or a folder above it, not one of Schnapp's own folders, not the trash."
 msgstr ""
 
 #: cmd/schnapp/editor.go
@@ -1226,6 +1226,30 @@ msgstr ""
 
 #: internal/settings/werkzeugstile.go
 msgid "Key %q is set twice in section [%s]; the second one is ignored."
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "it is a symbolic link, or lies under one, whose target cannot be reached"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "it is not an absolute path and does not start with ~/"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "it is your home folder or a folder above it"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "it lies in one of Schnapp's own folders or in the trash, or contains one of them"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "not your home folder or a folder above it, not one of Schnapp's own folders, not the trash"
+msgstr ""
+
+#: internal/ui/ablage_grund.go
+msgid "The library folder set in settings.ini ([library] folder) is not allowed: %s."
 msgstr ""
 
 #: internal/ui/aufnahmeschicht.go
@@ -2564,7 +2588,7 @@ msgid "Could not save the settings: the file name pattern is invalid."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash)."
+msgid "Could not save the settings: this folder is not allowed: %s."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

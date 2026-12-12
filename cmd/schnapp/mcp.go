@@ -522,6 +522,9 @@ func liegtIn(basis, p string) bool {
 // nicht geben. Das Schreiben legt die Datei danach exklusiv an; diese Prüfung erspart nur Dialog und Aufnahme.
 func (an mcpAnschluesse) pruefeZiel(name, pfad string) error {
 	o, err := an.orte()
+	if errors.Is(err, library.ErrAblage) || errors.Is(err, library.ErrMuster) { // F-1749: den wahren Grund nennen
+		return fmt.Errorf("%s cannot be checked: %s", name, strings.TrimSuffix(agentGrund(err), "."))
+	}
 	if err != nil {
 		return fmt.Errorf("%s cannot be checked because the location of the Schnapp library is unknown", name)
 	}
@@ -775,6 +778,13 @@ func (an mcpAnschluesse) nimmAuf(ctx context.Context, a aufnahme, ausgabe string
 		}
 		if err := an.pruefeZiel("output", ausgabe); err != nil {
 			return mcp.FehlerErgebnis(err.Error() + ".")
+		}
+	} else if an.orte != nil {
+		// Vor Dialog und Aufnahme: Eine unerlaubte Ablage oder ein ungültiges Muster fiele sonst erst beim Ablegen auf,
+		// die Aufnahme wäre verloren (ADR-0016 Nachtrag 13 Punkt 1, F-1748).
+		if _, err := an.orte(); err != nil {
+			diagnose(an.fehler, "Ablage: %v", err)
+			return mcp.FehlerErgebnis("Nothing was captured: " + agentGrund(err))
 		}
 	}
 	// Vor dem Dialog: Was die Schicht nicht trägt, braucht keine Zustimmung (ADR-0078 Nachtrag 1 Punkt 1).
@@ -1143,7 +1153,7 @@ func agentGrund(err error) string {
 	case errors.Is(err, library.ErrKeinHeim):
 		return "the home directory is unknown."
 	case errors.Is(err, library.ErrAblage):
-		return "the library folder in the user's settings is not allowed; the user has to change [library] folder."
+		return "the library folder in the user's settings is not allowed (" + agentAblageGrund(err) + "); the user has to change [library] folder."
 	case errors.Is(err, library.ErrMuster):
 		return "the file name pattern in the user's settings is invalid; the user has to change [library] name."
 	case errors.Is(err, errLetzterVeraltet):
@@ -1168,6 +1178,21 @@ func agentGrund(err error) string {
 		return "the desktop portal did not answer in time; nothing was captured."
 	}
 	return "unexpected error (details on the standard error output of the server)."
+}
+
+// agentAblageGrund ist der englische Grund hinter library.ErrAblage (F-1749), ohne Pfad.
+func agentAblageGrund(err error) string {
+	switch {
+	case errors.Is(err, library.ErrAblageSymlink):
+		return "it is a symbolic link, or lies under one, whose target cannot be reached"
+	case errors.Is(err, library.ErrAblageRelativ):
+		return "it is not an absolute path and does not start with ~/"
+	case errors.Is(err, library.ErrAblageHeim):
+		return "it is the home folder or a folder above it"
+	case errors.Is(err, library.ErrAblageEigen):
+		return "it lies in one of Schnapp's own folders or in the trash, or contains one of them"
+	}
+	return "not the home folder or above it, not one of Schnapp's own folders, not the trash"
 }
 
 // datum liest RFC 3339 oder JJJJ-MM-TT (lokale Mitternacht).

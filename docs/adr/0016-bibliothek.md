@@ -425,3 +425,25 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
 7. **Unlesbare Teile beim Neuaufbau (F-1752):** Ein unlesbarer Unterordner im eingestellten Ordner (etwa `lost+found`)
    hält den Neuaufbau nicht auf; seine Aufnahmen fehlen im Index. `NeuaufbauErgebnis.Uebergangen` nennt ihn, gemeldet
    wird er dem Nutzer nicht (Grenze, Verify Sitzung 11.12. V-6). Eine unlesbare Ablage selbst bleibt ein Fehler.
+
+## Nachtrag 16 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 20 A-2 und A-3, F-1748, F-1749): Ablage vor der Aufnahme prüfen, Editor ohne Bibliothek
+
+1. **Prüfung vor der Aufnahme (F-1748):** Nachtrag 13 Punkt 1 verlangt die Prüfung „beim Start einer Aufnahme“; sie lief
+   aber erst beim Ablegen, nach Countdown, Overlay oder Scroll-Aufnahme. Jetzt prüft `anschluesse.Ausfuehren` Ordner und
+   Muster (`bibliotheksOrte`) vor allem anderen; scheitert sie, endet der Lauf mit Exit 1 und Meldung (ohne Terminal als
+   Benachrichtigung), ohne dass Monitore, Overlay oder Quelle gerufen werden. Mit `--output` gilt die Bibliothek nicht,
+   dort wird nicht geprüft. `schnapp mcp` prüft ohne `output` ebenso vor Dialog und Aufnahme. Die Prüfung liest nur
+   `settings.ini` und löst Symlinks auf; die Startzeit ändert sich nicht messbar (Kernprinzip 4).
+2. **Der wahre Grund (F-1749):** Statt der Aufzählung aller Verbote nennt die Meldung den Grund, aus dem der Ordner
+   abgelehnt wurde: Symlink ohne erreichbares Ziel, kein absoluter Pfad, Heimverzeichnis oder darüber, eigener Ordner
+   oder Papierkorb (`library.ErrAblageSymlink`, `…Relativ`, `…Heim`, `…Eigen`, alle auch `ErrAblage`). So auch in der
+   Einstellungstafel (`ui.AblageGrund`) und für Agenten (`agentAblageGrund`, englisch).
+3. **Editor ohne Bibliothek (F-1749):** Ist `[library] folder` oder `name` ungültig, öffnet `schnapp DATEI` den Editor
+   trotzdem, sonst wäre die Einstellungstafel unerreichbar, in der sich der Wert berichtigen lässt. Ohne gültige Ablage
+   gibt es keine Leiste der letzten Aufnahmen, kein Ablegen aus der Zwischenablage und keinen Wechsel; Speichern scheitert
+   mit dem wahren Grund (gilt als ungesichert, ADR-0020 Nachtrag 7), die Rettungskopie hält die Änderungen, Export und
+   Kopieren gehen. Beim Öffnen warnt Schnapp auf stderr und ohne Terminal als Benachrichtigung. Der Wert gilt erst nach
+   einem Neustart, wie jede Änderung von `folder` für ein offenes Fenster (Nachtrag 13). Kein stiller Rückfall auf den
+   voreingestellten Ordner.
+4. **Prüfung:** `cmd/schnapp/ablage_vorab_test.go` (Vorabprüfung je Modus, `--output` ohne Prüfung, Editor mit hängendem
+   Symlink, Gründe auf allen Wegen, MCP mit und ohne `output`).

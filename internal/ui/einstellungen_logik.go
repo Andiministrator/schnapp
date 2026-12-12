@@ -625,7 +625,7 @@ func (t *tafel) bibliothekFehler() string {
 		if errors.Is(err, library.ErrMuster) {
 			return i18n.T("Could not save the settings: the file name pattern is invalid.")
 		}
-		return i18n.T("Could not save the settings: this folder is not allowed (your home folder or above it, Schnapp's own folders or the trash).")
+		return fmt.Sprintf(i18n.T("Could not save the settings: this folder is not allowed: %s."), AblageGrund(err))
 	}
 	return ""
 }
