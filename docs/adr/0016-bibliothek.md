@@ -622,4 +622,5 @@ Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. 
    Metadaten), `TestFensterAngaben` (Attrappe: Werte, Fehler, Vorrang der Desktop-Datei, keine Frage ohne `windowId`),
    `TestHerkunftDurchgereicht`, `TestMcpHerkunft`, `TestScrollAufnahme`, `TestTafelBibliothekOrt`; Mutanten HK1 bis
    HK17 (`scripts/mutanten/dateiname-herkunft.json`; HK15 bis HK17 und `TestAblegenMeidetAgentenordnerDerVorgabe` aus
-   der Kritik 12.12. abends). Nicht echt geprüft: `getWindowInfo` gegen ein laufendes KWin.
+   der Kritik 12.12. abends), HK18 und `TestAblegenNummerNachHerkunftOhneLuecke` (F-1798). Echtprobe gegen KWin:
+   `scripts/drehbuecher/fenster-587.sh` (12.12.2026, Karte #587; Programm und Titel kamen an).

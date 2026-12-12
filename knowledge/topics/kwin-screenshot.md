@@ -134,4 +134,6 @@ mit der Antwort `a{sv}`: unter anderem `caption` (Titel), `resourceClass` (Fenst
 der Desktop-Datei; kann ein absoluter Pfad sein, Schnapp nimmt nur den letzten Bestandteil ohne `.desktop`). Bei einer
 unbekannten UUID kommt eine leere Map. Schnapp fragt mit 2 s Frist; Fehler oder leere Antwort lassen die Felder leer,
 die Aufnahme gilt trotzdem. Quelle: invent.kde.org/plasma/kwin `src/dbusinterface.cpp` und `src/org.kde.KWin.xml`,
-gelesen 12.12.2026 (`../sources-visited.md`). Echtprobe gegen ein laufendes KWin offen (Karte #587).
+gelesen 12.12.2026 (`../sources-visited.md`). Echtprobe 12.12.2026 (Karte #587, KWin 6.8.4, `scripts/drehbuecher/fenster-587.sh` im virtuellen KWin): kwrite mit
+`probe-587.txt` ergibt bei `{app}_{window}_{n}` den Namen `org.kde.kwrite_probe-587.txt — KWrite_1.png` — `desktopFile`
+kommt als reiner Name (ohne Pfad), `caption` mit dem Gedankenstrich von KDE.
