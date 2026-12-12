@@ -40,7 +40,7 @@ Sandkasten immer erreichbar). Kein Netz, kein Zugriff auf das ganze Home.
 Schnapp einen eingestellten Ordner nur, wenn er unter einer beschreibbaren Freigabe aus `[Context] filesystems` in
 `/.flatpak-info` liegt (`host`, `home`, `~/…`, absolute Pfade, `xdg-<Benutzerordner>[/…]`; es gilt der genaueste Eintrag über
 dem Ordner, `:ro` oder `!…` dort sperren auch unter `home`; `:reset` zählt nicht; `host` ohne `/tmp`, `/var`, `/run`
-(außer `/run/media`), `/root` und die Systemordner; `home/…` wie `~/…`; ein Verweis muss geschrieben gegen die
+(außer `/run/media`), `/root` und die Systemordner, gibt aber `/home`, `/media`, `/mnt`, `/opt`, `/srv` auch als Verweise unter `/var` frei (Fedora Atomic); `home/…` wie `~/…`; eine Freigabe ohne `:create` zählt nur, wenn ihr Ordner vorhanden ist; ein Verweis muss geschrieben gegen die
 geschriebenen und aufgelöst gegen die aufgelösten Freigaben passen);
 darunter darf er noch fehlen. Etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
 Sonst lehnen Aufnahme, Tafel und MCP-Server ihn mit Grund ab. Dass ein Ordner in der Sandbox vorhanden ist, sagt nichts:
@@ -91,3 +91,10 @@ Nicht im echten Flatpak-Bau gemessen, ob `flatpak override` in `/.flatpak-info` 
 10. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
    Versionen; es gibt sie noch nicht.
 11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; das gehört in die Einreichung.
+
+**Papierkorb im Flatpak (F-1786, F-1797):** Freigaben sind eigene Einhängungen, Umbenennen in den Papierkorb scheitert
+dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nachtrag 16 Punkt 6) ist im Flatpak
+abgeschaltet, er läge in der Freigabe, wo ihn kein Papierkorb des Desktops zeigt. Wegwerfen meldet dort „another file
+system“, bis das Portal `org.freedesktop.portal.Trash` angebunden ist (F-1797, Karte #514). Echtprobe vor der
+Einreichung: Erscheint `flatpak override` unter `[Context] filesystems` in `/.flatpak-info`, wie stehen `:reset` und
+`!…` dort, zählt `xdg-pictures/schnapp:create` als beschreibbar, und gilt `host` auf Fedora Atomic für `/var/home`?
