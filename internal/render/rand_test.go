@@ -222,7 +222,8 @@ func TestRandEndenGewachsen(t *testing.T) {
 }
 
 // Punkt 5: Der Rand einer Linie wird in jedem Bereich gezeichnet, den er berührt, auch wo die Linie selbst den
-// Bereich nicht erreicht (Suche mit hw + b, nicht mit der halben Breite der Linie).
+// Bereich nicht erreicht. Seit F-1742 zeichnet der Renderer Pfeil und Linie über einer Naht flach in der Ansicht; die
+// Bereichssuche (Suche mit hw + b) prüft TestRandFreihandUeberNaht.
 func TestRandUeberNaht(t *testing.T) {
 	d := weissesDokument(t, 120, 120)
 	if err := d.SetzeStreifen([]document.Streifen{{Zeilen: true, Von: 52, Bis: 55}}); err != nil {
@@ -232,6 +233,25 @@ func TestRandUeberNaht(t *testing.T) {
 	p = p.MitKoepfen(document.KopfKeine, document.KopfKeine)
 	p.Rand = document.Rand{Farbe: randRot, Breite: 16}
 	hinzu(t, d, p)
+	b := bild(t, d)
+	// Original y = 66 liegt im Bereich unter der Naht, 16 Pixel unter der Linie (Rand bis 69); in der Ansicht 3 höher.
+	if c := b.NRGBAAt(60, 63); c.R < 200 || c.G > 80 {
+		t.Errorf("Rand unter der Naht %v, will rot", c)
+	}
+}
+
+// Wie TestRandUeberNaht, aber mit einem Freihandstrich: Pfeil und Linie zeichnet der Renderer über einer Naht seit
+// F-1742 flach in der Ansicht, nur noch der Freihandstrich läuft über die Bereichssuche mit Suche = hw + b + 1
+// (Mutant rand/RA2 überlebte so im Lauf 48977538649).
+func TestRandFreihandUeberNaht(t *testing.T) {
+	d := weissesDokument(t, 120, 120)
+	if err := d.SetzeStreifen([]document.Streifen{{Zeilen: true, Von: 52, Bis: 55}}); err != nil {
+		t.Fatal(err)
+	}
+	f := document.NeuerFreihand([]document.Punkt{document.Pt(20, 50), document.Pt(100, 50)},
+		document.Strich{Farbe: schwarz, Breite: 6})
+	f.Rand = document.Rand{Farbe: randRot, Breite: 16}
+	hinzu(t, d, f)
 	b := bild(t, d)
 	// Original y = 66 liegt im Bereich unter der Naht, 16 Pixel unter der Linie (Rand bis 69); in der Ansicht 3 höher.
 	if c := b.NRGBAAt(60, 63); c.R < 200 || c.G > 80 {

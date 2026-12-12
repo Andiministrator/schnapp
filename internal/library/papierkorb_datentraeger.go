@@ -118,18 +118,30 @@ func korbOrdnerSicher(k string) error {
 var dateisystemWurzel = echteDateisystemWurzel
 
 func echteDateisystemWurzel(p string) (string, error) {
-	st, err := os.Stat(p)
+	return wurzelNachGeraet(p, func(q string) (uint64, error) {
+		st, err := os.Stat(q)
+		if err != nil {
+			return 0, err
+		}
+		return uint64(st.Sys().(*syscall.Stat_t).Dev), nil
+	})
+}
+
+// wurzelNachGeraet steigt von p auf, solange der Elternordner auf demselben Gerät liegt. geraet ist die Naht für den
+// Test mit erfundenen Geräten: Im Runner der CI liegt das temporäre Verzeichnis oft auf dem Gerät von /, dann zeigt die
+// echte Suche keinen Gerätewechsel (Mutant ablage-muster/AM-V10 überlebte so im Lauf 48977538649).
+func wurzelNachGeraet(p string, geraet func(string) (uint64, error)) (string, error) {
+	eigenes, err := geraet(p)
 	if err != nil {
 		return "", err
 	}
-	geraet := st.Sys().(*syscall.Stat_t).Dev
 	for {
 		oben := filepath.Dir(p)
 		if oben == p {
 			return p, nil
 		}
-		so, err := os.Stat(oben)
-		if err != nil || so.Sys().(*syscall.Stat_t).Dev != geraet {
+		g, err := geraet(oben)
+		if err != nil || g != eigenes {
 			return p, nil
 		}
 		p = oben

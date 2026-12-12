@@ -125,13 +125,23 @@ func TestMcpAbbruchWaehrendDesAblegens(t *testing.T) {
 		ctx, abbrechen := context.WithCancel(context.Background())
 		defer abbrechen()
 		orte := l.an.orte
-		l.an.orte = func() (library.Orte, error) { // legeAb fragt die Orte, nachdem alles geprüft ist
-			abbrechen()
+		aufrufe := 0
+		l.an.orte = func() (library.Orte, error) {
+			// Der erste Aufruf ist die Vorprüfung vor der Aufnahme (F-1748), der zweite legeAb nach allen Prüfungen.
+			// Bräche schon der erste ab, endete der Lauf vor der Aufnahme und die Prüfung nach dem Ablegen bliebe
+			// ungetestet (Mutant cmd-mcp/M61 überlebte so im Lauf 48977538649).
+			aufrufe++
+			if aufrufe == 2 {
+				abbrechen()
+			}
 			return orte()
 		}
 		e := l.rufeMit(t, ctx, "capture_screen", `{}`, mcp.Kunde{})
 		if !e.Fehler || !strings.Contains(text(e), "discarded") {
 			t.Errorf("%+v", e)
+		}
+		if aufrufe != 2 {
+			t.Errorf("Orte %d-mal gefragt, Soll 2 (Vorprüfung, Ablegen)", aufrufe)
 		}
 		if p := pngsIn(t, l.orte.Ablage); len(p) != 0 {
 			t.Errorf("in der Ablage blieb: %v", p)

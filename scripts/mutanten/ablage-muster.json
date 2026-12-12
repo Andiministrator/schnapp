@@ -556,8 +556,8 @@
     "name": "AM-V10 Wurzelsuche hört nicht am Gerätewechsel auf (F-1763)",
     "datei": "internal/library/papierkorb_datentraeger.go",
     "paket": "./internal/library",
-    "alt": "so.Sys().(*syscall.Stat_t).Dev != geraet {",
-    "neu": "so.Sys().(*syscall.Stat_t).Dev == geraet+1 {"
+    "alt": "if err != nil || g != eigenes {",
+    "neu": "if err != nil || g == eigenes+1 {"
   },
   {
     "name": "AM-V11 Rel-Schutz der .trashinfo fehlt (F-1763)",

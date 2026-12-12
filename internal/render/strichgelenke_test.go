@@ -306,3 +306,34 @@ func TestPfeilKehrtwendeAlleRichtungen(t *testing.T) {
 		}
 	}
 }
+
+// F-748: Ein Freihandstrich über einer Naht wird je Bereich versetzt gezeichnet, nicht über die in die Ansicht
+// abgebildeten Stützpunkte. Pfeil und Linie verbinden ihre Enden seit F-1742 in der Ansicht und laufen nicht mehr durch
+// strichJeStueckMit; nur noch der Freihandstrich prüft die Versetzung je Bereich (Mutant strichgelenke/SG11 überlebte
+// so im Lauf 48977538649). Die Spalten 50 bis 80 fallen heraus. Original (92, 92) erscheint in der Ansicht bei
+// (62, 92); abgebildete Stützpunkte gäben die Gerade von (20, 20) nach (80, 110), bei x = 62 um y = 83. Prüfpunkte
+// außerhalb der ausgefransten Kante der Naht (rund 8 Pixel zu jeder Seite).
+func TestFreihandUeberNahtJeBereich(t *testing.T) {
+	schwarz := color.NRGBA{A: 255}
+	d := weissesDokument(t, 140, 140)
+	if err := d.SetzeStreifen([]document.Streifen{{Von: 50, Bis: 80}}); err != nil {
+		t.Fatal(err)
+	}
+	hinzu(t, d, document.NeuerFreihand([]document.Punkt{document.Pt(20, 20), document.Pt(110, 110)},
+		document.Strich{Farbe: schwarz, Breite: 6}))
+	b := bild(t, d)
+	for _, f := range []struct {
+		x, y    int
+		schwarz bool
+		was     string
+	}{
+		{62, 94, true, "Strich rechts der Naht, je Bereich versetzt"},
+		{62, 80, false, "keine Gerade über die Naht"},
+		{25, 25, true, "Strich links der Naht"},
+	} {
+		c := b.NRGBAAt(f.x, f.y)
+		if dunkel := c.A > 200 && c.R < 80; dunkel != f.schwarz {
+			t.Errorf("(%d, %d) %v: %s", f.x, f.y, c, f.was)
+		}
+	}
+}

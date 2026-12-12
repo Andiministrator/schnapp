@@ -166,6 +166,47 @@ func TestDateisystemWurzelEchtesGeraet(t *testing.T) {
 	}
 }
 
+// F-1763: Die Suche hört am ersten Gerätewechsel auf, auch wenn weiter oben wieder das eigene Gerät kommt, und ein
+// Fehler am Elternordner beendet sie ebenso. Erfundene Geräte, weil der Runner der CI oft keinen Wechsel zwischen dem
+// temporären Verzeichnis und / hat (Mutant AM-V10, Lauf 48977538649).
+func TestWurzelNachGeraetErfunden(t *testing.T) {
+	geraete := map[string]uint64{
+		"/":                 1,
+		"/mnt":              1,
+		"/mnt/platte":       2,
+		"/mnt/platte/a":     2,
+		"/mnt/platte/a/b":   2,
+		"/mnt/platte/a/b/c": 3,
+		"/x":                5,
+		"/x/y":              1, // wieder das Gerät von /: die Suche bleibt trotzdem hier
+	}
+	geraet := func(p string) (uint64, error) {
+		if g, ok := geraete[p]; ok {
+			return g, nil
+		}
+		return 0, os.ErrPermission
+	}
+	for _, f := range []struct{ von, soll string }{
+		{"/mnt/platte/a/b", "/mnt/platte"},
+		{"/mnt/platte", "/mnt/platte"},
+		{"/mnt/platte/a/b/c", "/mnt/platte/a/b/c"},
+		{"/mnt", "/"},
+		{"/x/y", "/x/y"},
+	} {
+		if w, err := wurzelNachGeraet(f.von, geraet); err != nil || w != f.soll {
+			t.Errorf("Wurzel von %s = %q, %v; Soll %s", f.von, w, err, f.soll)
+		}
+	}
+	// Ein unlesbarer Elternordner beendet die Suche dort.
+	delete(geraete, "/mnt/platte")
+	if w, err := wurzelNachGeraet("/mnt/platte/a/b", geraet); err != nil || w != "/mnt/platte/a" {
+		t.Errorf("unlesbarer Elternordner: %q, %v", w, err)
+	}
+	if _, err := wurzelNachGeraet("/fehlt", geraet); err == nil {
+		t.Error("unlesbarer Ausgangsordner ohne Fehler")
+	}
+}
+
 // F-1763: Gehört der Papierkorb einem anderen Benutzer, bleibt die Aufnahme liegen.
 func TestPapierkorbDesDatentraegersFremderBesitzer(t *testing.T) {
 	a := neuerBestand(t)
