@@ -52,7 +52,6 @@ func main() {
 		os.Exit(code)
 	}
 	starteSprache(settings.Lade)
-	library.PortalPapierkorb = portalPapierkorb // Wegwerfen im Flatpak (ADR-0016 Nachtrag 17)
 	if code, ok := kopieHelferEinstieg(args, wlclip.SchliesseGeerbteAb, laufeKopieHelfer); ok {
 		os.Exit(code)
 	}
@@ -326,10 +325,20 @@ func bildschirmeJSON(liste []ui.Monitor) bildschirmListe {
 	return j
 }
 
+// Wegwerfen im Flatpak (ADR-0016 Nachtrag 17). Beim Laden des Pakets gesetzt, nicht erst in main, damit ein Test die
+// Verdrahtung sieht (Kritik S21 K-2).
+func init() { library.PortalPapierkorb = portalPapierkorb }
+
+// fristPapierkorb ist die Frist eines Rufs an das Papierkorb-Portal; library begrenzt dazu die Zeit eines ganzen Laufs.
+const fristPapierkorb = 10 * time.Second
+
+// inDenPapierkorb ist der Ruf an das Portal; Naht für Tests.
+var inDenPapierkorb = portal.InDenPapierkorb
+
 // portalPapierkorb legt die Datei hinter fd über das Papierkorb-Portal weg, mit einer Frist, damit ein hängendes
 // Portal das Wegwerfen nicht festhält (ADR-0016 Nachtrag 17, F-1797).
 func portalPapierkorb(fd int) error {
-	ctx, abbrechen := context.WithTimeout(context.Background(), 10*time.Second)
+	ctx, abbrechen := context.WithTimeout(context.Background(), fristPapierkorb)
 	defer abbrechen()
-	return portal.InDenPapierkorb(ctx, fd)
+	return inDenPapierkorb(ctx, fd)
 }

@@ -79,7 +79,7 @@ func (b *Bibliothek) Aufraeumen(jetzt time.Time, e Einstellung) (_ AufraeumErgeb
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
+	b.portalNeu()
 	g, err := b.lade()
 	if err != nil {
 		return erg, err
@@ -178,7 +178,7 @@ func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fe
 	defer errprefix.Defer("library", &fehler)
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
+	b.portalNeu()
 	v, err := b.inPapierkorbEine(rel, jetzt)
 	if err != nil {
 		return Verschoben{}, err
@@ -197,7 +197,7 @@ func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fe
 func (b *Bibliothek) InPapierkorbMehrere(rels []string, jetzt time.Time) (fehler []error, indexFehler error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
+	b.portalNeu()
 	fehler = make([]error, len(rels))
 	weg := make(map[string]bool, len(rels))
 	for i, rel := range rels {
@@ -272,7 +272,8 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	if imSandkasten(os.Getenv) {
 		// Hat das Portal in diesem Lauf schon versagt (fehlt, Frist, Ablehnung), nicht je Aufnahme erneut warten
 		// (Kritik 12.12. K-5): Die übrigen bleiben liegen.
-		if b.portalAus {
+		if b.portalAus || (!b.portalBis.IsZero() && portalUhr().After(b.portalBis)) {
+			b.portalAus = true
 			return Verschoben{}, ErrPapierkorbPortal
 		}
 		portalFehler, err := ueberPortal(quelle)
@@ -383,6 +384,21 @@ func (b *Bibliothek) verschiebeIn(korb, wurzel, rel, quelle string, jetzt time.T
 // kein Portal angebunden, im Flatpak bleibt dann jede Aufnahme liegen (ErrPapierkorbPortal).
 var PortalPapierkorb func(fd int) error
 
+// portalZeit ist die Zeit, die ein Lauf (Aufräumen, Wegwerfen) dem Portal insgesamt gibt. Danach geht keine weitere
+// Aufnahme ans Portal. Mit der Frist eines Rufs (10 s, cmd/schnapp) hält ein Lauf mu so höchstens etwa 15 s, so lange,
+// wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2; Kritik S21 K-3). Ein Ruf dauert sonst Millisekunden.
+const portalZeit = 5 * time.Second
+
+// portalUhr ist die Uhr der Zeitgrenze; Naht für Tests.
+var portalUhr = time.Now
+
+// portalNeu beginnt einen Lauf: Das Portal gilt wieder als verfügbar (Kritik 12.12. K-5), die Zeitgrenze beginnt neu.
+// Läuft unter b.mu.
+func (b *Bibliothek) portalNeu() {
+	b.portalAus = false
+	b.portalBis = portalUhr().Add(portalZeit)
+}
+
 // ueberPortal öffnet quelle zum Schreiben, ohne einem Verweis zu folgen, prüft am offenen Deskriptor, dass es eine
 // gewöhnliche Datei ist, und reicht ihn an PortalPapierkorb. Jeder Fehler des Portals heißt ErrPapierkorbPortal ohne
 // Zusatz (die Oberfläche hängt den Text hinter einem Fehlerwert an, F-1779). Ist die Datei nicht zum Schreiben zu
@@ -409,6 +425,11 @@ func ueberPortal(quelle string) (portalFehler bool, err error) {
 		return false, fmt.Errorf("%w: keine gewöhnliche Datei", ErrPfad)
 	}
 	if err := PortalPapierkorb(int(f.Fd())); err != nil {
+		// Die Frist bricht nur unseren Ruf ab; das Portal kann die Datei trotzdem schon weggeworfen haben. Ist sie weg,
+		// gilt sie als verschoben, damit Index und Vorschau nicht stehen bleiben (Kritik S21 K-7).
+		if _, lerr := os.Lstat(quelle); errors.Is(lerr, fs.ErrNotExist) {
+			return true, nil
+		}
 		return true, ErrPapierkorbPortal
 	}
 	// Ein Erfolg von außen wird nachgeprüft: Liegt die Datei noch da, gilt sie nicht als weggeworfen, und Index und

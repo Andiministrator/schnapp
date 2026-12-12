@@ -342,6 +342,8 @@ func TestFensterAngaben(t *testing.T) {
 		{"nur Klasse", map[string]dbus.Variant{
 			"caption": dbus.MakeVariant("Terminal"), "desktopFile": dbus.MakeVariant(""),
 			"resourceClass": dbus.MakeVariant("konsole")}, nil, "Terminal", "konsole"},
+		{"Klasse als Pfad", map[string]dbus.Variant{
+			"resourceClass": dbus.MakeVariant("/x/bin/app")}, nil, "", "app"},
 		{"leere Antwort", map[string]dbus.Variant{}, nil, "", ""},
 		{"falsche Typen", map[string]dbus.Variant{"caption": dbus.MakeVariant(uint32(1)),
 			"desktopFile": dbus.MakeVariant(uint32(2))}, nil, "", ""},

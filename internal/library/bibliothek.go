@@ -65,6 +65,10 @@ type Bibliothek struct {
 	// portalAus: Im laufenden Aufräumen oder Wegwerfen hat das Papierkorb-Portal schon versagt; die übrigen Aufnahmen
 	// gehen nicht mehr ans Portal (Kritik 12.12. K-5). Unter mu.
 	portalAus bool
+	// portalBis: Ende der Zeit, die ein Lauf dem Portal gibt (portalZeit); danach bleiben die übrigen liegen, damit ein
+	// langsames Portal mu nicht länger hält als die Frist des Speicherns beim Beenden (Kritik S21 K-3). Null: keine
+	// Grenze. Unter mu.
+	portalBis time.Time
 }
 
 // Neu legt eine Bibliothek an den gegebenen Orten an. Es wird nichts auf der Platte angelegt.

@@ -23,6 +23,7 @@ type papierkorbPortal struct {
 	aufrufe   int
 	ino, dev  uint64
 	schreiben bool
+	warte     chan struct{} // nicht nil: antwortet erst, wenn es geschlossen ist (Portal hängt)
 }
 
 func (p *papierkorbPortal) TrashFile(fd dbus.UnixFD) (uint32, *dbus.Error) {
@@ -35,6 +36,12 @@ func (p *papierkorbPortal) TrashFile(fd dbus.UnixFD) (uint32, *dbus.Error) {
 	modus, err := unix.FcntlInt(uintptr(fd), unix.F_GETFL, 0)
 	if err != nil {
 		return 0, dbus.MakeFailedError(err)
+	}
+	p.mu.Lock()
+	warte := p.warte
+	p.mu.Unlock()
+	if warte != nil {
+		<-warte
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -103,5 +110,20 @@ func TestPapierkorbAufEigenemBus(t *testing.T) {
 	}
 	if err := InDenPapierkorb(ctx, -1); !errors.Is(err, ErrKeineDatei) {
 		t.Errorf("ohne Deskriptor: %v", err)
+	}
+
+	// Ein Portal, das nicht antwortet: Die Frist des Aufrufers beendet den Ruf mit einem Fehler, nicht als „kein Portal“
+	// (Kritik S21 K-2, ADR-0016 Nachtrag 17 Punkt 7).
+	warte := make(chan struct{})
+	t.Cleanup(func() { close(warte) })
+	p.mu.Lock()
+	p.warte, p.ergebnis = warte, 1
+	p.mu.Unlock()
+	kurz, kurzEnde := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer kurzEnde()
+	beginn := time.Now()
+	err = InDenPapierkorb(kurz, int(f.Fd()))
+	if err == nil || errors.Is(err, ErrKeinPortal) || time.Since(beginn) > 5*time.Second {
+		t.Errorf("Portal hängt: %v nach %v", err, time.Since(beginn))
 	}
 }

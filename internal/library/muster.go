@@ -83,7 +83,7 @@ func LeseMuster(s string) (Muster, error) {
 		if len(st) > maxStufeBytes || eingesetztLaenge(st)+len("-10000.png") > nameMax {
 			return falsch("Stufe zu lang") // auch nach dem Einsetzen unter NAME_MAX (Kritik 11.12. K-5)
 		}
-		if i == 0 && st == AgentenOrdner && len(stufen) > 1 {
+		if i == 0 && strings.EqualFold(st, AgentenOrdner) && len(stufen) > 1 { // jede Schreibung (Kritik S21 K-8)
 			return falsch("erste Stufe ist der Ordner der Agenten")
 		}
 		namen, err := platzhalterIn(st)
@@ -165,23 +165,31 @@ func ersetzer(t time.Time, n string, h Herkunft) *strings.Replacer {
 		"{app}", bereinigeFreitext(h.Programm, breite["app"]))
 }
 
-// leerFolge ist ein Zeichen, das bereinigeFreitext durch ein Leerzeichen ersetzt: Leerraum, Steuerzeichen, unsichtbare
-// Format- und Trennzeichen (F-1751) und die Pfadtrenner.
+// fremdZeichen lehnen FAT, exFAT, NTFS und SMB in Namen ab (`<>:"|?*`, Kritik S21 K-1); `$` und Backtick setzen in
+// Skripten etwas ein (K-4).
+const fremdZeichen = `<>:"|?*$` + "`"
+
+// leerFolge ist ein Zeichen, das bereinigeFreitext durch ein Leerzeichen ersetzt: Leerraum (mit Zeilen- und
+// Absatztrennern, F-1751), Steuerzeichen, die Pfadtrenner und fremdZeichen.
 func leerFolge(r rune) bool {
-	return unicode.IsSpace(r) || unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/' || r == '\\'
+	return unicode.IsSpace(r) || unicode.IsControl(r) || r == '/' || r == '\\' ||
+		strings.ContainsRune(fremdZeichen, r)
 }
 
 // randWeg nimmt Leerzeichen und Punkte am Anfang und Ende weg: Kein Name beginnt mit einem Punkt (versteckte Datei, „..“).
 func randWeg(s string) string { return strings.Trim(s, " .") }
 
 // bereinigeFreitext macht aus einem Fenstertitel, Programm- oder Monitornamen ein Stück Dateinamen (ADR-0016 Nachtrag 18
-// Punkt 3): ungültiges UTF-8 fällt weg; Leerraum, Steuer-, Format- und Trennzeichen und `/` `\` werden zu einem
+// Punkt 3): ungültiges UTF-8 und unsichtbare Formatzeichen fallen weg; die Zeichen aus leerFolge werden zu einem
 // Leerzeichen, Folgen davon zu einem; Leerzeichen und Punkte am Rand fallen weg; dann auf höchstens max Bytes gekürzt, an
 // einer Zeichengrenze, und der Rand erneut bereinigt. Leer heißt: Der Platzhalter fällt weg.
 func bereinigeFreitext(s string, max int) string {
 	var b strings.Builder
 	luecke := false
 	for _, r := range strings.ToValidUTF8(s, "") {
+		if unicode.Is(unicode.Cf, r) {
+			continue // fällt weg, statt ein Wort zu trennen (weiches Trennzeichen, Kritik S21 K-8)
+		}
 		if leerFolge(r) {
 			luecke = true
 			continue
@@ -204,11 +212,12 @@ func bereinigeFreitext(s string, max int) string {
 }
 
 // stufeBereinigen räumt eine Stufe nach dem Einsetzen auf (Nachtrag 18 Punkt 4): Leerraumfolgen werden ein Leerzeichen,
-// Leerzeichen am Rand und Punkte am Anfang fallen weg (ein leerer Platzhalter vor einem Punkt ließe sonst einen
-// versteckten Namen entstehen).
+// Leerzeichen am Rand, Punkte und Bindestriche am Anfang fallen weg (ein leerer Platzhalter vor einem Punkt ließe sonst
+// einen versteckten Namen entstehen, einer vor einem Bindestrich einen Namen, den Programme als Option lesen, Kritik S21
+// K-4).
 func stufeBereinigen(s string) string {
 	s = strings.Join(strings.FieldsFunc(s, unicode.IsSpace), " ")
-	return strings.TrimLeft(s, " .")
+	return strings.TrimLeft(s, " .-")
 }
 
 // Name setzt Zeit t (in ihrer Zone), Zähler n und die Herkunft h ein und liefert den Ordner relativ zur Ablage (mit
@@ -223,7 +232,7 @@ func (m Muster) Name(t time.Time, n int, h Herkunft) (ordner, datei string) {
 		if s == "" {
 			continue // die Ordnerebene fällt weg
 		}
-		if len(ordnerStufen) == 0 && s == AgentenOrdner {
+		if len(ordnerStufen) == 0 && strings.EqualFold(s, AgentenOrdner) {
 			s = "_" + s // sonst hielte die Bibliothek die Aufnahme für die eines Agenten
 		}
 		ordnerStufen = append(ordnerStufen, s)

@@ -159,3 +159,55 @@ func TestUeberPortalNurGewoehnlicheDatei(t *testing.T) {
 		t.Errorf("Ziel des Verweises: %v", err)
 	}
 }
+
+// Kritik S21 K-7: Meldet das Portal einen Fehler (etwa die Frist), hat die Datei aber schon weggeworfen, gilt sie als
+// verschoben: Eintrag und Vorschau gehen, wie bei einem Erfolg. Liegt sie noch da, bleibt es beim Fehler.
+func TestPortalFehlerAberDateiWeg(t *testing.T) {
+	a := neuerBestand(t)
+	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
+	quelle := filepath.Join(a.b.Orte.Ablage, filepath.FromSlash(a.alt.Pfad))
+	naht(t, func(int) error {
+		if err := os.Remove(quelle); err != nil {
+			t.Error(err)
+		}
+		return errors.New("Test: Frist abgelaufen")
+	})
+	if _, err := a.b.InPapierkorb(a.alt.Pfad, a.jetzt); err != nil {
+		t.Fatalf("Datei weg trotz Fehler: %v", err)
+	}
+	if treffer, _ := a.b.Suchen(Anfrage{}); trifftPfad(treffer, a.alt.Pfad) {
+		t.Error("weggeworfene Aufnahme steht noch im Index")
+	}
+	if _, err := os.Stat(a.b.VorschauPfad(a.alt.Pfad)); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("Vorschau blieb: %v", err)
+	}
+}
+
+// Kritik S21 K-3: Ein Lauf gibt dem Portal insgesamt portalZeit. Ist sie um, geht keine weitere Aufnahme ans Portal,
+// die übrigen bleiben liegen (ErrPapierkorbPortal); der nächste Lauf beginnt mit neuer Zeit.
+func TestPortalZeitgrenzeJeLauf(t *testing.T) {
+	b, _ := neueBibliothek(t)
+	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
+	alt := zeit("2026-05-01T10:00:00Z")
+	var rels []string
+	for i := range 3 {
+		rels = append(rels, ablegen(t, b, fileformat.Metadaten{Erstellt: alt.Add(time.Duration(i) * time.Minute)}).Pfad)
+	}
+	uhr := time.Date(2026, 12, 12, 20, 0, 0, 0, time.UTC)
+	altUhr := portalUhr
+	t.Cleanup(func() { portalUhr = altUhr })
+	portalUhr = func() time.Time { return uhr }
+	aufrufe := 0
+	naht(t, func(int) error {
+		aufrufe++
+		uhr = uhr.Add(portalZeit) // jeder Ruf braucht die ganze Zeit
+		return os.Remove(filepath.Join(b.Orte.Ablage, filepath.FromSlash(rels[aufrufe-1])))
+	})
+	fehler, ierr := b.InPapierkorbMehrere(rels, zeit("2026-11-19T12:00:00Z"))
+	if ierr != nil || aufrufe != 2 || fehler[0] != nil || fehler[1] != nil || !errors.Is(fehler[2], ErrPapierkorbPortal) {
+		t.Fatalf("Zeitgrenze: %v %v (Aufrufe %d)", fehler, ierr, aufrufe)
+	}
+	if _, err := b.InPapierkorb(rels[2], zeit("2026-11-19T12:00:00Z")); err != nil || aufrufe != 3 {
+		t.Fatalf("neuer Lauf: %v (Aufrufe %d)", err, aufrufe)
+	}
+}

@@ -27,20 +27,23 @@ func TestBereinigeFreitext(t *testing.T) {
 		{"Posteingang — Mail", 60, "Posteingang — Mail"},
 		{"  a\t\tb\n c  ", 60, "a b c"},
 		{"../../etc/passwd", 60, "etc passwd"},
-		{`C:\Daten\x`, 60, "C: Daten x"},
+		{`C:\Daten\x`, 60, "C Daten x"},
 		{"a/b", 60, "a b"},
 		{"...versteckt.", 60, "versteckt"},
 		{". . .", 60, ""},
 		{"", 60, ""},
 		{"\x00\x01\x1f\x7f", 60, ""},
-		{"Aufn\xe4hme", 60, "Aufnhme"},            // ungültiges UTF-8 fällt weg
-		{"ab\u202edc", 60, "ab dc"},               // Richtungswechsel
-		{"a\u200bb\u2028c\u2029d", 60, "a b c d"}, // Format- und Trennzeichen
-		{"a\u00a0\u00a0b", 60, "a b"},             // geschütztes Leerzeichen
-		{"abcdef", 3, "abc"},                      // gekürzt
-		{"ab cdef", 3, "ab"},                      // nach dem Kürzen kein Leerzeichen am Ende
-		{"a.bcdef", 2, "a"},                       // und kein Punkt
-		{"ääää", 5, "ää"},                         // an einer Zeichengrenze (ä hat 2 Bytes)
+		{"Aufn\xe4hme", 60, "Aufnhme"},                                  // ungültiges UTF-8 fällt weg
+		{"ab\u202edc", 60, "abdc"},                                      // Richtungswechsel fällt weg
+		{"a\u200bb\u2028c\u2029d", 60, "ab c d"},                        // Formatzeichen fallen weg, Trennzeichen werden Leerzeichen
+		{"Silben\u00adtrennung", 60, "Silbentrennung"},                  // weiches Trennzeichen (Kritik S21 K-8)
+		{`Re: Angebot? | Mail: "x" <a*b>`, 60, "Re Angebot Mail x a b"}, // FAT/NTFS-fremd (K-1)
+		{"\x24(id) `x`", 60, "(id) x"},                                  // Einsetzen in Skripten (K-4)
+		{"a\u00a0\u00a0b", 60, "a b"},                                   // geschütztes Leerzeichen
+		{"abcdef", 3, "abc"},                                            // gekürzt
+		{"ab cdef", 3, "ab"},                                            // nach dem Kürzen kein Leerzeichen am Ende
+		{"a.bcdef", 2, "a"},                                             // und kein Punkt
+		{"ääää", 5, "ää"},                                               // an einer Zeichengrenze (ä hat 2 Bytes)
 		{strings.Repeat("x", 100), 60, strings.Repeat("x", 60)},
 	} {
 		g := bereinigeFreitext(f.ein, f.max)
@@ -81,6 +84,9 @@ func TestMusterHerkunft(t *testing.T) {
 		{"{window}", Herkunft{Fenster: strings.Repeat("w", 80)}, 1, "", strings.Repeat("w", 60) + ".png"},
 		{"{app}", Herkunft{Programm: strings.Repeat("a", 80)}, 1, "", strings.Repeat("a", 40) + ".png"},
 		{"{screen}", Herkunft{Bildschirm: strings.Repeat("s", 80)}, 1, "", strings.Repeat("s", 32) + ".png"},
+		{"{app}-{n}", Herkunft{}, 1, "", "1.png"}, // kein Bindestrich am Anfang (K-4)
+		{"{window}", Herkunft{Fenster: "-rf ~"}, 1, "", "rf ~.png"},
+		{"{app}/{time}", Herkunft{Programm: "Agents"}, 1, "_Agents", "09-05-07.png"}, // jede Schreibung (K-8)
 	} {
 		m, err := LeseMuster(f.muster)
 		if err != nil {
@@ -92,7 +98,7 @@ func TestMusterHerkunft(t *testing.T) {
 			t.Errorf("%q %+v %d: %q %q, Soll %q %q", f.muster, f.h, f.n, o, n, f.ordner, f.name)
 		}
 		for _, st := range append(strings.Split(o, "/"), n) {
-			if strings.HasPrefix(st, ".") || strings.HasPrefix(st, " ") || strings.ContainsAny(st, "\\\x00") {
+			if strings.HasPrefix(st, ".") || strings.HasPrefix(st, " ") || strings.HasPrefix(st, "-") || strings.ContainsAny(st, "\\\x00") {
 				t.Errorf("%q: Stufe %q", f.muster, st)
 			}
 		}
@@ -161,6 +167,21 @@ func TestAblegenMitHerkunft(t *testing.T) {
 		}
 		if s := fmt.Sprintf("%+v", k); strings.Contains(s, "Geheim") || strings.Contains(s, "kmail") || strings.Contains(s, "DP-1") {
 			t.Errorf("Herkunft in den Metadaten: %s", s)
+		}
+		// Auch kein Block außerhalb der gelesenen Metadaten und keine Vorschau trägt sie (Kritik S21 K-6).
+		for _, p := range []string{filepath.Join(o.Ablage, filepath.FromSlash(e.Pfad)), b.VorschauPfad(e.Pfad)} {
+			bs, err := os.ReadFile(p)
+			if errors.Is(err, os.ErrNotExist) {
+				continue
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, w := range []string{"Geheim", "kmail", "DP-1"} {
+				if strings.Contains(string(bs), w) {
+					t.Errorf("%q in den Bytes von %s", w, filepath.Base(p))
+				}
+			}
 		}
 	}
 	want := []string{"org.kde.kmail2/Geheimer Betreff 1.png", "org.kde.kmail2/Geheimer Betreff 2.png", "1.png",

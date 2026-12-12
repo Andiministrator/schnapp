@@ -52,7 +52,7 @@
     "name": "AM8 agents als erste Stufe",
     "datei": "internal/library/muster.go",
     "paket": "./internal/library",
-    "alt": "i == 0 && st == AgentenOrdner && len(stufen) > 1",
+    "alt": "i == 0 && strings.EqualFold(st, AgentenOrdner) && len(stufen) > 1",
     "neu": "false"
   },
   {
@@ -824,5 +824,12 @@
     "paket": "./internal/library",
     "alt": "\t\t\t\t\tregel{pfad: aufgeloestOder(frei), schreiben: modus != \"ro\"})",
     "neu": "\t\t\t\t\tregel{pfad: frei, schreiben: modus != \"ro\"})"
+  },
+  {
+    "name": "AM-S21 agents als erste Stufe nur in gleicher Schreibung (Kritik S21 K-8)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "strings.EqualFold(st, AgentenOrdner)",
+    "neu": "st == AgentenOrdner"
   }
 ]

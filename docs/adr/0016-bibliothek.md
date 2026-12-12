@@ -544,9 +544,9 @@ zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
    Papierkorb ihres Datenträgers oder des Heims (Quelle: `desktop-portal/trash.c`, `data/org.freedesktop.portal.Trash.xml`
    im Repo flatpak/xdg-desktop-portal, gelesen 12.12.2026). Verlangt ist ein zum Schreiben geöffneter Deskriptor.
 2. **Im Flatpak immer das Portal**, nie der eigene Papierkorb: `verschiebe` öffnet die Aufnahme mit
-   `O_RDWR|O_NOFOLLOW` (kein Verweis wird verfolgt), prüft am offenen Deskriptor, dass es eine gewöhnliche Datei ist,
-   und reicht ihn an die Naht `library.PortalPapierkorb`. Gesetzt wird sie beim Start von
-   `cmd/schnapp` auf `portal.InDenPapierkorb` (eigener Ruf auf dem Sitzungsbus, Frist 10 s). Die Bibliothek kennt D-Bus
+   `O_RDWR|O_NOFOLLOW|O_NONBLOCK` (kein Verweis wird verfolgt, ein FIFO blockiert das Öffnen nicht), prüft am offenen
+   Deskriptor, dass es eine gewöhnliche Datei ist, und reicht ihn an die Naht `library.PortalPapierkorb`. Gesetzt wird
+   sie beim Laden von `cmd/schnapp` (`init`, Nachtrag 19) auf `portal.InDenPapierkorb` (eigener Ruf auf dem Sitzungsbus, Frist 10 s). Die Bibliothek kennt D-Bus
    nicht.
 3. **Fehler:** Fehlt das Portal oder lehnt es ab, bleibt die Aufnahme liegen: `library.ErrPapierkorbPortal`, eigener
    Text in der Oberfläche („the trash portal of the desktop did not take the file“). Kein Rückfall auf den Papierkorb
@@ -624,3 +624,41 @@ Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. 
    HK17 (`scripts/mutanten/dateiname-herkunft.json`; HK15 bis HK17 und `TestAblegenMeidetAgentenordnerDerVorgabe` aus
    der Kritik 12.12. abends), HK18 und `TestAblegenNummerNachHerkunftOhneLuecke` (F-1798). Echtprobe gegen KWin:
    `scripts/drehbuecher/fenster-587.sh` (12.12.2026, Karte #587; Programm und Titel kamen an).
+
+## Nachtrag 19 (12.12.2026, Claude Opus 5.5; Kritik Abschluss Sprint 21 K-1 bis K-8: F-1799 bis F-1806): Freitext härter, Papierkorb-Portal mit Zeitgrenze
+
+Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; alle acht Funde vor v0.14.0 behoben.
+
+1. **Zeichen, die Dateisysteme ablehnen** (K-1): `bereinigeFreitext` macht zusätzlich `< > : " | ? *` (FAT, exFAT, NTFS,
+   SMB lehnen sie ab; ein Fenstertitel mit `:` oder `|` ließ das Ablegen auf einem Stick scheitern) sowie `$` und Backtick
+   (K-4: setzen in Skripten etwas ein) zu Leerzeichen. Nur der eingesetzte Freitext; was der Nutzer selbst ins Muster
+   schreibt, bleibt seine Wahl.
+2. **Kein Bindestrich am Anfang einer Stufe** (K-4): `stufeBereinigen` nimmt nach Punkten auch Bindestriche am Anfang
+   weg (`{app}-{n}` ohne Programm ergab `-1.png`, ein Titel `-rf ~` den Namen `-rf ~.png`, den Programme als Option
+   lesen). `ErsteFreieNummer` nutzt dieselbe Bereinigung und bleibt damit gleich.
+3. **Fensterklasse ohne Ordner** (K-5): Wie bei der Desktop-Datei (Nachtrag 18 Punkt 1) zählt bei `resourceClass` nur
+   der letzte Bestandteil; ein Pfad trüge sonst Ordner- und Benutzernamen in `{app}`.
+4. **Formatzeichen fallen weg** (K-8): Unsichtbare Formatzeichen (Cf: weiches Trennzeichen, Richtungszeichen, Breite
+   null) werden entfernt statt zu Leerzeichen (Nachtrag 18 Punkt 3); sie zerrissen sonst Wörter. Zeilen- und
+   Absatztrenner zählen weiter als Leerraum (`unicode.IsSpace`).
+5. **Agenten-Ordner in jeder Schreibung** (K-8): `LeseMuster` lehnt `agents` als erste Stufe in jeder Schreibung ab,
+   `Muster.Name` stellt einer ersten Stufe, die so heißt, in jeder Schreibung `_` voran — wie `agentenordnerMeiden`.
+   Ein Programm `Agents` landet so auf einem Dateisystem ohne Groß-/Kleinschreibung nicht im Agenten-Ordner.
+6. **Verdrahtung und Frist geprüft** (K-2): `cmd/schnapp` setzt `library.PortalPapierkorb` in `init` statt in `main`;
+   `TestPapierkorbPortalVerdrahtet` prüft Anbindung, Deskriptor und Frist (`fristPapierkorb`, 10 s). Der Bus-Test
+   prüft ein Portal, das nicht antwortet: Die Frist des Aufrufers beendet den Ruf mit Fehler.
+7. **Zeitgrenze je Lauf** (K-3): Ein Lauf von `Aufraeumen`, `InPapierkorb` oder `InPapierkorbMehrere` gibt dem Portal
+   insgesamt `portalZeit` (5 s); danach geht keine Aufnahme mehr ans Portal, die übrigen bleiben liegen
+   (`ErrPapierkorbPortal`). Mit der Frist eines Rufs hält ein Lauf die Sperre der Bibliothek so höchstens etwa 15 s,
+   so lange wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2). Eine eigene Bus-Verbindung je Ruf bleibt: Sie
+   kostet Millisekunden und hält die Naht schlicht. Zu Nachtrag 17 Punkt 7 und zur Commit-Message von 218875b9: Bei
+   `InPapierkorb` (eine Datei) wirkt `portalAus` nicht über den Lauf hinaus; jeder Aufruf beginnt neu.
+8. **Nach einem Portal-Fehler nachgeprüft** (K-7): Meldet das Portal einen Fehler (etwa die Frist), ist die Datei aber
+   schon weg, gilt sie als verschoben; Index und Vorschau gehen. Wirft das Portal sie erst nach der Nachprüfung weg,
+   räumt der nächste Abgleich den Eintrag auf.
+9. **Kein Leck in Rohbytes** (K-6): `TestAblegenMitHerkunft` sucht Titel, Programm und Monitor auch in den Bytes der
+   Datei und der Vorschau, nicht nur in den gelesenen Metadaten.
+10. **Prüfung:** `TestBereinigeFreitext`, `TestMusterHerkunft`, `TestFensterAngaben` (Klasse als Pfad),
+    `TestPortalFehlerAberDateiWeg`, `TestPortalZeitgrenzeJeLauf`, `TestPapierkorbPortalVerdrahtet`,
+    `TestPapierkorbAufEigenemBus`; Mutanten HK19 bis HK23, AM-S21, PP-S21-1 bis PP-S21-6. HK2 entfällt: Zeilen- und
+    Absatztrenner deckt schon `unicode.IsSpace`, der Mutant war gleichwertig.

@@ -196,7 +196,10 @@ func (k *KWin) fensterAngaben(ctx context.Context, id string) (fenster, programm
 		// K-7). Nur der letzte Bestandteil zählt.
 		programm = strings.TrimSuffix(path.Base(d), ".desktop")
 	} else {
-		programm, _ = info["resourceClass"].Value().(string)
+		// Die Fensterklasse wählt das Programm selbst und kann ebenso ein Pfad sein (Kritik S21 K-5).
+		if c, _ := info["resourceClass"].Value().(string); c != "" {
+			programm = path.Base(c)
+		}
 	}
 	return fenster, programm
 }

@@ -45,8 +45,8 @@
     "name": "PP7 Portal-Fehler mit Zusatz nach außen (F-1797, F-1779)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, ErrPapierkorbPortal\n\t}",
-    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, fmt.Errorf(\"%w: %v\", ErrPapierkorbPortal, err)\n\t}"
+    "alt": "\t\treturn true, ErrPapierkorbPortal\n\t}\n\t// Ein Erfolg von außen",
+    "neu": "\t\treturn true, fmt.Errorf(\"%w: %v\", ErrPapierkorbPortal, err)\n\t}\n\t// Ein Erfolg von außen"
   },
   {
     "name": "PP8 Verweis wird verfolgt (Kritik 12.12. K-9)",
@@ -73,21 +73,21 @@
     "name": "PP11 versagtes Portal je Aufnahme erneut gefragt (Kritik 12.12. K-5)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\t\tif b.portalAus {",
-    "neu": "\t\tif false && b.portalAus {"
+    "alt": "if b.portalAus || (!b.portalBis",
+    "neu": "if false && b.portalAus || (!b.portalBis"
   },
   {
     "name": "PP12 Fehler der Naht nicht als Versagen des Portals (Kritik 12.12. K-5)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, ErrPapierkorbPortal",
-    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn false, ErrPapierkorbPortal"
+    "alt": "\t\treturn true, ErrPapierkorbPortal\n\t}\n\t// Ein Erfolg von außen",
+    "neu": "\t\treturn false, ErrPapierkorbPortal\n\t}\n\t// Ein Erfolg von außen"
   },
   {
     "name": "PP13 einzelnes Wegwerfen erbt das Versagen eines früheren Laufs (Kritik 12.12. K-5)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tb.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)\n\tv, err := b.inPapierkorbEine(rel, jetzt)",
+    "alt": "\tb.portalNeu()\n\tv, err := b.inPapierkorbEine(rel, jetzt)",
     "neu": "\tv, err := b.inPapierkorbEine(rel, jetzt)"
   },
   {
@@ -96,5 +96,47 @@
     "paket": "./internal/library",
     "alt": "if errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EROFS) {",
     "neu": "if false {"
+  },
+  {
+    "name": "PP-S21-1 keine Zeitgrenze je Lauf (Kritik S21 K-3)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if b.portalAus || (!b.portalBis.IsZero() && portalUhr().After(b.portalBis)) {",
+    "neu": "if b.portalAus {"
+  },
+  {
+    "name": "PP-S21-2 Zeitgrenze beginnt nicht neu (Kritik S21 K-3)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "b.portalBis = portalUhr().Add(portalZeit)",
+    "neu": "b.portalBis = portalUhr()"
+  },
+  {
+    "name": "PP-S21-3 nach Portal-Fehler nicht nachgeprüft (Kritik S21 K-7)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if _, lerr := os.Lstat(quelle); errors.Is(lerr, fs.ErrNotExist) {",
+    "neu": "if _, lerr := os.Lstat(quelle); false && errors.Is(lerr, fs.ErrNotExist) {"
+  },
+  {
+    "name": "PP-S21-4 Portal nicht angebunden (Kritik S21 K-2)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "func init() { library.PortalPapierkorb = portalPapierkorb }",
+    "neu": "func init() {}"
+  },
+  {
+    "name": "PP-S21-5 Frist des Rufs zu lang (Kritik S21 K-2)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "const fristPapierkorb = 10 * time.Second",
+    "neu": "const fristPapierkorb = 100 * time.Second"
+  },
+  {
+    "name": "PP-S21-6 falscher Deskriptor an das Portal (Kritik S21 K-2)",
+    "datei": "cmd/schnapp/main.go",
+    "paket": "./cmd/schnapp",
+    "alt": "return inDenPapierkorb(ctx, fd)",
+    "neu": "return inDenPapierkorb(ctx, 0)"
   }
 ]

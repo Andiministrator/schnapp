@@ -3,15 +3,8 @@
     "name": "HK1 Schrägstrich im Freitext bleibt stehen (Karte #566)",
     "datei": "internal/library/muster.go",
     "paket": "./internal/library",
-    "alt": "unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/' || r == '\\\\'",
-    "neu": "unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '\\\\'"
-  },
-  {
-    "name": "HK2 Format- und Trennzeichen im Freitext bleiben (Karte #566)",
-    "datei": "internal/library/muster.go",
-    "paket": "./internal/library",
-    "alt": "unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) || r == '/'",
-    "neu": "unicode.IsControl(r) || r == '/'"
+    "alt": "|| r == '/' || r == '\\\\' ||",
+    "neu": "|| r == '\\\\' ||"
   },
   {
     "name": "HK3 ungültiges UTF-8 bleibt (als Ersatzzeichen) (Karte #566)",
@@ -52,15 +45,15 @@
     "name": "HK8 erster Ordner agents ohne Unterstrich (Karte #566)",
     "datei": "internal/library/muster.go",
     "paket": "./internal/library",
-    "alt": "if len(ordnerStufen) == 0 && s == AgentenOrdner {",
-    "neu": "if false && len(ordnerStufen) == 0 && s == AgentenOrdner {"
+    "alt": "if len(ordnerStufen) == 0 && strings.EqualFold(s, AgentenOrdner) {",
+    "neu": "if false && len(ordnerStufen) == 0 && strings.EqualFold(s, AgentenOrdner) {"
   },
   {
     "name": "HK9 Punkt am Anfang einer Stufe bleibt (Karte #566)",
     "datei": "internal/library/muster.go",
     "paket": "./internal/library",
-    "alt": "return strings.TrimLeft(s, \" .\")",
-    "neu": "return strings.TrimLeft(s, \" \")"
+    "alt": "return strings.TrimLeft(s, \" .-\")",
+    "neu": "return strings.TrimLeft(s, \" -\")"
   },
   {
     "name": "HK10 Fensterklasse vor Desktop-Datei (Karte #566)",
@@ -124,5 +117,40 @@
     "paket": "./internal/library",
     "alt": "start := mu.ErsteFreieNummer(t, ordner, h)",
     "neu": "start := mu.ErsteFreieNummer(t, ordner, Herkunft{})"
+  },
+  {
+    "name": "HK19 Formatzeichen werden Leerzeichen statt wegzufallen (Kritik S21 K-8)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "if unicode.Is(unicode.Cf, r) {",
+    "neu": "if false && unicode.Is(unicode.Cf, r) {"
+  },
+  {
+    "name": "HK20 FAT-fremde Zeichen und $ bleiben im Freitext (Kritik S21 K-1, K-4)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "strings.ContainsRune(fremdZeichen, r)",
+    "neu": "false"
+  },
+  {
+    "name": "HK21 Bindestrich am Anfang einer Stufe bleibt (Kritik S21 K-4)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "return strings.TrimLeft(s, \" .-\")",
+    "neu": "return strings.TrimLeft(s, \" .\")"
+  },
+  {
+    "name": "HK22 Agenten-Ordner im Namen nur in gleicher Schreibung (Kritik S21 K-8)",
+    "datei": "internal/library/muster.go",
+    "paket": "./internal/library",
+    "alt": "strings.EqualFold(s, AgentenOrdner)",
+    "neu": "s == AgentenOrdner"
+  },
+  {
+    "name": "HK23 Fensterklasse als Pfad bleibt ganz (Kritik S21 K-5)",
+    "datei": "internal/capture/kwin.go",
+    "paket": "./internal/capture",
+    "alt": "programm = path.Base(c)",
+    "neu": "programm = c"
   }
 ]
