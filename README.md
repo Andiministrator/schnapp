@@ -213,9 +213,10 @@ are written in German.
 
 ## Status
 
-Version 0.13.0 takes screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway,
-Hyprland, labwc, niri, Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland have not been tried in a
-real session yet. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
+Version 0.14.0 lets you choose the folder and the file names of captures, with placeholders for date, time, a counter,
+the monitor and, under KDE, the window title and program, and it works in the Flatpak sandbox. Version 0.13.0 took
+screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway, Hyprland, labwc, niri,
+Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland have not been tried in a real session yet. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
 not possible there (`[capture] backend`), and `nix develop` set up everything for development. Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
 an export writes only with *Include metadata*, and brought a COPR repository for Fedora and RHEL. Version 0.10.0 was the first release with packages: deb, rpm, Arch and an AppImage on the
 [release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. Version 0.9.0 added delayed capture with a visible countdown, a shutter sound, an eyedropper

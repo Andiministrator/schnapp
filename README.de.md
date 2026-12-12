@@ -225,8 +225,9 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.13.0 nimmt nicht mehr nur unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das
-Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
+Version 0.14.0 lässt Ordner und Dateinamen der Aufnahmen wählen, mit Platzhaltern für Datum, Uhrzeit, einen Zähler,
+den Monitor und unter KDE Fenstertitel und Programm, und läuft im Flatpak. Version 0.13.0 nahm erstmals nicht nur
+unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
 Hyprland sind noch nicht in einer echten Sitzung erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
 erlaubt, und sagte klar, wenn dort etwas nicht geht (`[capture] backend`), und `nix develop` richtete alles für die
 Entwicklung ein. Version 0.11.0 davor nahm

@@ -55,6 +55,15 @@
   </screenshots>
 
   <releases>
+    <release version="0.14.0" date="2026-12-12">
+      <description>
+        <ul>
+          <li>Choose the folder and the pattern of the file names, with placeholders for monitor, window title and program</li>
+          <li>Move captures to the trash through the portal in the Flatpak</li>
+          <li>Arrows stay joined across cut-out seams</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.13.0" date="2026-12-11">
       <description>
         <ul>
