@@ -2976,3 +2976,20 @@ Stand: 2026-12-12 (laufend ergänzt, zuletzt 12.12. abends: Erfolg von außen na
   Mutantenläufe ließ mit `startswith` auch `seit="",x"` durch, denn `",x` ist ein gültiger Ref-Name, und er übersah
   Starts auf anderen Zweigen. Erlaubte Namen ganz ausschreiben, den Zweig dazu prüfen und den Filter gegen eine kleine
   Datei mit den Grenzfällen laufen lassen.
+
+## 12.12.2026 abends — Sprint-Abschluss 21 (F-1799 bis F-1806, COPR mit offiziellem Go)
+
+- **Fremder Text im Dateinamen muss auf jedem Dateisystem gültig sein** (K-1): Linux erlaubt `: ? * " < > |`, FAT,
+  exFAT, NTFS und SMB nicht. Ein Fenstertitel mit `|` ließ das Ablegen auf einem Stick scheitern, die Aufnahme war weg.
+  Wer fremden Text in einen Namen setzt, bereinigt für das strengste Ziel, und ein Name beginnt nie mit `-` (sonst liest
+  ihn das nächste Programm als Option).
+- **Was beim Paketladen verdrahtet wird, gehört in `init`, nicht mitten in `main`** (K-2): Eine Zuweisung in `main`
+  sieht kein Test; fällt sie weg, bleibt alles grün und das Programm kaputt. In `init` prüft ein Test sie samt Frist.
+- **Eine Frist je Ruf ist keine Frist je Lauf** (K-3): Zehn Sekunden je Ruf unter einer Sperre ergeben bei N Dateien
+  N × 10 s. Wo eine Sperre gehalten wird, braucht der ganze Lauf eine eigene Grenze, abgestimmt auf die Fristen, die auf
+  dieselbe Sperre warten.
+- **Hinkt die Distribution mit Go nach, trägt das SRPM das offizielle Archiv** (ADR-0075 Nachtrag 7): Mindestfassung
+  absenken hieße mit bekannter Schwachstelle bauen, Internet im Bau macht jeden Bau netzabhängig. Source2 mit Prüfsumme,
+  im Bau nur genutzt, wenn das Distro-Go zu alt ist, hält den Bau offline und entfällt von selbst.
+- **`until ! pgrep -f MUSTER` findet sich selbst**: Die Warteschleife trägt das Muster in der eigenen Befehlszeile und
+  endet nie. Auf das Ende eines eigenen Hintergrundlaufs wartet man über dessen Benachrichtigung, nicht über pgrep.
