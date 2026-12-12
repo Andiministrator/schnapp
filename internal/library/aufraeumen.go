@@ -388,8 +388,9 @@ var PortalPapierkorb func(fd int) error
 
 // portalZeit ist die Zeit, die ein Lauf (Aufräumen, Wegwerfen) dem Portal insgesamt in Rufen gibt (gemessen um
 // ueberPortal, ohne das Lesen der Kandidaten, Verify S21 V-1). Ist sie verbraucht, geht keine weitere Aufnahme ans
-// Portal. Mit der Frist eines Rufs (10 s, cmd/schnapp) hält ein Lauf mu so höchstens etwa 15 s, so lange,
-// wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2; Kritik S21 K-3). Ein Ruf dauert sonst Millisekunden.
+// Portal. Mit der Frist eines Rufs (10 s, cmd/schnapp) verbringt ein Lauf unter mu so höchstens
+// etwa 15 s in Portal-Rufen, so lange, wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2; Kritik S21 K-3);
+// das Lesen der Kandidaten beim Aufräumen kommt dazu wie außerhalb des Flatpaks (Verify 2 S21 W-4). Ein Ruf dauert sonst Millisekunden.
 const portalZeit = 5 * time.Second
 
 // portalUhr misst die Dauer der Portal-Rufe; Naht für Tests.

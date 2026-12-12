@@ -185,10 +185,11 @@ func TestPortalFehlerAberDateiWeg(t *testing.T) {
 
 // Kritik S21 K-3: Ein Lauf gibt dem Portal insgesamt portalZeit. Ist sie um, geht keine weitere Aufnahme ans Portal,
 // die übrigen bleiben liegen (ErrPapierkorbPortal); der nächste Lauf beginnt mit neuer Zeit. Gezählt wird nur die Zeit in den
-// Rufen (Verify S21 V-1); mit der Frist eines Rufs (10 s) hält ein Lauf die Sperre so höchstens etwa 15 s.
+// Rufen (Verify S21 V-1); mit der Frist eines Rufs (10 s) verbringt ein Lauf so höchstens etwa 15 s in
+// Portal-Rufen.
 func TestPortalZeitgrenzeJeLauf(t *testing.T) {
 	if portalZeit > 5*time.Second {
-		t.Fatalf("portalZeit %v: mit 10 s je Ruf hielte ein Lauf die Sperre länger als 15 s", portalZeit)
+		t.Fatalf("portalZeit %v: mit 10 s je Ruf verbrächte ein Lauf mehr als 15 s in Portal-Rufen", portalZeit)
 	}
 	b, _ := neueBibliothek(t)
 	t.Setenv("FLATPAK_ID", "io.github.andiministrator.Schnapp")
@@ -200,7 +201,16 @@ func TestPortalZeitgrenzeJeLauf(t *testing.T) {
 	uhr := time.Date(2026, 12, 12, 20, 0, 0, 0, time.UTC)
 	altUhr := portalUhr
 	t.Cleanup(func() { portalUhr = altUhr })
-	portalUhr = func() time.Time { return uhr }
+	// Zwischen den Rufen vergeht viel Zeit (Lesen, Prüfen): vor jedem Ruf 2 × portalZeit. Gezählt werden darf nur die Zeit
+	// im Ruf, sonst käme schon der zweite nicht dran (Verify 2 S21 W-1).
+	ablesungen := 0
+	portalUhr = func() time.Time {
+		ablesungen++
+		if ablesungen%2 == 1 {
+			uhr = uhr.Add(2 * portalZeit)
+		}
+		return uhr
+	}
 	aufrufe := 0
 	naht(t, func(int) error {
 		aufrufe++

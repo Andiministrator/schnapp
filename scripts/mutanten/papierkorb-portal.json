@@ -165,6 +165,20 @@
     "datei": "internal/portal/papierkorb.go",
     "paket": "./internal/portal",
     "alt": "c, err := verbindeMitFrist(ctx)",
-    "neu": "c, err := verbindePapierkorb()"
+    "neu": "c, err := verbindePapierkorb(ctx)"
+  },
+  {
+    "name": "PP-S21-11 verspätete Verbindung bleibt offen (Verify 2 S21 W-2)",
+    "datei": "internal/portal/papierkorb.go",
+    "paket": "./internal/portal",
+    "alt": "_ = e.c.Close()",
+    "neu": "_ = e.c"
+  },
+  {
+    "name": "PP-S21-12 Zeit zwischen den Rufen mitgezählt (Verify 2 S21 W-1)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "b.portalVerbraucht += portalUhr().Sub(beginn)",
+    "neu": "b.portalVerbraucht += portalUhr().Sub(beginn) + 2*portalZeit"
   }
 ]

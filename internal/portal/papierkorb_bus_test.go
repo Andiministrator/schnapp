@@ -128,23 +128,42 @@ func TestPapierkorbAufEigenemBus(t *testing.T) {
 	}
 }
 
-// Verify S21 V-2: Hängt schon der Aufbau der Verbindung zum Bus, beendet die Frist des Aufrufers den Ruf mit einem
-// Fehler (nicht „kein Portal“); eine verspätete Verbindung wird danach geschlossen.
+// Verify S21 V-2, Verify 2 S21 W-2: Hängt schon der Aufbau der Verbindung zum Bus, beendet die Frist des Aufrufers den
+// Ruf mit einem Fehler (nicht „kein Portal“). Kommt die Verbindung danach doch noch, wird sie geschlossen.
 func TestPapierkorbVerbindungMitFrist(t *testing.T) {
+	eigenerBus(t)
 	alt := verbindePapierkorb
 	t.Cleanup(func() { verbindePapierkorb = alt })
 	los := make(chan struct{})
-	verbindePapierkorb = func() (*dbus.Conn, error) {
+	spaet := make(chan *dbus.Conn, 1)
+	verbindePapierkorb = func(context.Context) (*dbus.Conn, error) {
 		<-los
-		return nil, errors.New("Test: zu spät")
+		c, err := dbus.ConnectSessionBus() // ohne Frist: das Schließen muss von verbindeMitFrist kommen
+		if err == nil {
+			spaet <- c
+		}
+		return c, err
 	}
-	// Nach 2 s gibt der Aufbau auf: Ohne Frist endete der Ruf dann mit „kein Portal“ statt zu hängen (schneller Mutant).
-	time.AfterFunc(2*time.Second, func() { close(los) })
+	// Nach 300 ms kommt die Verbindung: Ohne Frist endete der Ruf dann mit „kein Portal“ statt zu hängen.
+	time.AfterFunc(300*time.Millisecond, func() { close(los) })
 	ctx, ende := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer ende()
 	beginn := time.Now()
-	err := InDenPapierkorb(ctx, 3)
-	if !errors.Is(err, context.DeadlineExceeded) || time.Since(beginn) > 5*time.Second {
+	// Zurück vor der verspäteten Verbindung (300 ms): sonst hat erst sie den Ruf beendet, nicht die Frist.
+	if err := InDenPapierkorb(ctx, 3); !errors.Is(err, context.DeadlineExceeded) || time.Since(beginn) >= 250*time.Millisecond {
 		t.Fatalf("Aufbau hängt: %v nach %v", err, time.Since(beginn))
+	}
+	var c *dbus.Conn
+	select {
+	case c = <-spaet:
+	case <-time.After(5 * time.Second):
+		t.Fatal("keine verspätete Verbindung")
+	}
+	for i := 0; c.Connected() && i < 100; i++ {
+		time.Sleep(20 * time.Millisecond)
+	}
+	if c.Connected() {
+		_ = c.Close()
+		t.Error("verspätete Verbindung blieb offen")
 	}
 }

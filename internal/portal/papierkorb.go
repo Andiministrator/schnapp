@@ -19,12 +19,16 @@ const papierkorbMethode = "org.freedesktop.portal.Trash.TrashFile"
 // ErrPapierkorbAbgelehnt: Das Portal hat die Datei nicht verschoben (Ergebnis nicht 1).
 var ErrPapierkorbAbgelehnt = errors.New("portal: der Papierkorb hat die Datei nicht angenommen")
 
-// verbindePapierkorb baut die Verbindung zum Sitzungsbus auf; Naht für Tests.
-var verbindePapierkorb = func() (*dbus.Conn, error) { return dbus.ConnectSessionBus() }
+// verbindePapierkorb baut die Verbindung zum Sitzungsbus auf. Mit WithContext schließt godbus eine Verbindung, deren
+// Anmeldung oder Hello bei Ablauf von ctx noch hängt, selbst (Verify 2 S21 W-3). Naht für Tests.
+var verbindePapierkorb = func(ctx context.Context) (*dbus.Conn, error) {
+	return dbus.ConnectSessionBus(dbus.WithContext(ctx))
+}
 
-// verbindeMitFrist baut die Verbindung auf, aber nicht länger als ctx erlaubt: ConnectSessionBus kennt keine Frist, und
-// ein Bus, der beim Aufbau nicht antwortet, hielte den Ruf (und darüber die Sperre der Bibliothek) sonst unbegrenzt
-// (Verify S21 V-2). Kommt die Verbindung nach der Frist doch noch, wird sie geschlossen.
+// verbindeMitFrist baut die Verbindung auf, aber nicht länger als ctx erlaubt: Die Suche nach der Adresse und das
+// Verbinden selbst kennen keine Frist, und ein Bus, der dabei nicht antwortet, hielte den Ruf (und darüber die Sperre
+// der Bibliothek) sonst unbegrenzt (Verify S21 V-2). Kommt die Verbindung nach der Frist doch noch, wird sie
+// geschlossen.
 func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
 	type ergebnis struct {
 		c   *dbus.Conn
@@ -32,7 +36,7 @@ func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
 	}
 	fertig := make(chan ergebnis, 1)
 	go func() {
-		c, err := verbindePapierkorb()
+		c, err := verbindePapierkorb(ctx)
 		fertig <- ergebnis{c, err}
 	}()
 	select {
@@ -51,7 +55,7 @@ func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
 // papierkorbRuf ruft TrashFile mit dem Deskriptor fd auf dem Sitzungsbus auf; Naht für Tests.
 var papierkorbRuf = func(ctx context.Context, fd int) (uint32, error) {
 	c, err := verbindeMitFrist(ctx)
-	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+	if errors.Is(err, context.DeadlineExceeded) { // cmd/schnapp gibt nur eine Frist, keinen Abbruch
 		return 0, err
 	}
 	if err != nil {

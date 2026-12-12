@@ -650,8 +650,9 @@ Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; all
 7. **Zeitgrenze je Lauf** (K-3): Ein Lauf von `Aufraeumen`, `InPapierkorb` oder `InPapierkorbMehrere` gibt dem Portal
    insgesamt `portalZeit` (5 s) in Rufen (gezählt wird die Dauer um `ueberPortal`, nicht die Wanduhr, sonst zählte das
    Lesen der Kandidaten beim Aufräumen mit; Verify V-1); danach geht keine Aufnahme mehr ans Portal, die übrigen bleiben liegen
-   (`ErrPapierkorbPortal`). Mit der Frist eines Rufs hält ein Lauf die Sperre der Bibliothek so höchstens etwa 15 s,
-   so lange wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2). Eine eigene Bus-Verbindung je Ruf bleibt: Sie
+   (`ErrPapierkorbPortal`). Mit der Frist eines Rufs verbringt ein Lauf unter der Sperre der Bibliothek so höchstens etwa
+   15 s in Portal-Rufen, so lange wie das Speichern beim Beenden wartet (ADR-0020 Nachtrag 2); das Lesen der Kandidaten
+   beim Aufräumen kommt dazu wie außerhalb des Flatpaks (Verify 2 W-4). Eine eigene Bus-Verbindung je Ruf bleibt: Sie
    kostet Millisekunden und hält die Naht schlicht. Zu Nachtrag 17 Punkt 7 und zur Commit-Message von 218875b9: Bei
    `InPapierkorb` (eine Datei) wirkt `portalAus` nicht über den Lauf hinaus; jeder Aufruf beginnt neu.
 8. **Nach einem Portal-Fehler nachgeprüft** (K-7): Meldet das Portal einen Fehler (etwa die Frist), ist die Datei aber
@@ -665,9 +666,19 @@ Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; all
     Absatztrenner deckt schon `unicode.IsSpace`, der Mutant war gleichwertig.
 11. **Verify-Lauf über die Nacharbeit** (Sonnet 5.5, `48592f95..4f901326`, V-1 bis V-4, F-1807 bis F-1810): Die
     Zeitgrenze zählt nur die Portal-Rufe (`portalVerbraucht`, Punkt 7). Der Aufbau der Bus-Verbindung läuft ebenfalls
-    unter der Frist (`verbindeMitFrist`; `ConnectSessionBus` kennt keine, ein Bus, der beim Aufbau nicht antwortet,
+    unter der Frist (`verbindeMitFrist`: Adresssuche und Verbinden kennen keine, ein Bus, der dabei nicht antwortet,
     hielt sonst unbegrenzt; eine verspätete Verbindung wird geschlossen). `LeseMuster` lehnt eine Stufe mit führendem
     Bindestrich ab wie eine mit Punkt, statt ihn still wegzunehmen (`-{n}` war bis dahin gültig und ergab danach
     `5.png`; eine solche Einstellung gilt jetzt als ungültig wie jede andere). Tests
     `TestAufraeumenBeginntNeuenPortalLauf`, `TestPapierkorbVerbindungMitFrist`, `TestPortalZeitgrenzeJeLauf` (auch der
     Wert von `portalZeit`); Mutanten PP-S21-2 (neu gefasst), PP-S21-7 bis PP-S21-10, AM-S21-2; HK19 umbenannt.
+12. **Zweiter Verify-Lauf** (Fable 5.2, `4f901326..acbfb915`, W-1 bis W-4, F-1811 bis F-1814): `verbindePapierkorb`
+    gibt `dbus.WithContext(ctx)` mit; godbus schließt damit eine Verbindung, deren Anmeldung oder Hello bei Ablauf der
+    Frist noch hängt, selbst, und es bleibt keine Goroutine mit offenem Socket liegen (die Aussage in Punkt 11, die
+    Verbindung kenne keine Frist, galt nur für Adresssuche und Verbinden). Der Zweig für einen abgebrochenen Kontext
+    entfällt (`cmd/schnapp` gibt nur eine Frist). Der Test der Zeitgrenze lässt die Uhr auch zwischen den Rufen laufen
+    (eine Wanduhr-Grenze fiele auf), der Bus-Test prüft, dass die verspätete Verbindung geschlossen wird und die Frist
+    den Ruf beendet, nicht die Verbindung. Die Aussage „höchstens etwa 15 s“ gilt für die Zeit in Portal-Rufen (Punkt
+    7). Mutanten PP-S21-11, PP-S21-12; PP-S21-10 an die neue Naht angepasst. Ohne Mutant bleibt `WithContext` selbst:
+    Ein Bus, der bei der Anmeldung hängt, lässt sich im Test nur mit eigenem Socket nachbauen, und dort prüfte der Test
+    godbus, nicht Schnapp.

@@ -66,8 +66,8 @@ type Bibliothek struct {
 	// gehen nicht mehr ans Portal (Kritik 12.12. K-5). Unter mu.
 	portalAus bool
 	// portalVerbraucht: Zeit, die das Portal in diesem Lauf schon in Rufen verbracht hat; ab portalZeit bleiben die
-	// übrigen liegen, damit ein langsames Portal mu nicht länger hält als die Frist des Speicherns beim Beenden (Kritik
-	// S21 K-3). Nur die Rufe zählen, nicht das Lesen der Kandidaten (Verify S21 V-1). Unter mu.
+	// übrigen liegen, damit ein langsames Portal mu nicht länger in Rufen hält als die Frist des Speicherns beim Beenden
+	// (Kritik S21 K-3). Nur die Rufe zählen, nicht das Lesen der Kandidaten (Verify S21 V-1). Unter mu.
 	portalVerbraucht time.Duration
 }
 
