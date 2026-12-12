@@ -561,4 +561,5 @@ zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
    und lehnt sonst jede Datei ab („Directory already exists with bad permissions“); Schnapp meldet dann
    `ErrPapierkorbPortal`, die Doku nennt die Ursache. Dazu gemessen, für Nachtrag 16 Punkte 9 bis 12:
    `flatpak override` erscheint in `/.flatpak-info`; dort steht die aufgelöste Liste, `!…` und `:reset` erscheinen
-   nicht, `:ro` und `:create` wörtlich. `freigegeben` braucht keine Änderung. Offen: `host` auf Fedora Atomic.
+   nicht, `:ro` und `:create` wörtlich. `freigegeben` braucht keine Änderung. Nicht gemessen: `host` auf Fedora Atomic (zurückgestellt, Andi 12.12.2026;
+   die GNOME-VM ist kein Atomic).

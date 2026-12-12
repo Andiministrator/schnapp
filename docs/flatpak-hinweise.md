@@ -100,4 +100,5 @@ Schnapp im Flatpak immer über das Portal `org.freedesktop.portal.Trash` weg (`T
 offenen Deskriptor; xdg-desktop-portal legt die Datei selbst in den Papierkorb des Desktops, ohne Backend). Fehlt das
 Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es. Kein eigenes Recht im Manifest nötig. Das
 Portal lehnt jede Datei ab, solange `~/.local/share/Trash` nicht 0700 hat (gemessen 12.12., ADR-0016 Nachtrag 17
-Punkt 6). Noch offen vor der Einreichung: gilt `host` auf Fedora Atomic für `/var/home`?
+Punkt 6). Nicht gemessen: ob `host` auf Fedora Atomic `/var/home` freigibt (zurückgestellt, Andi 12.12.2026; blockiert die
+Einreichung nicht, die Voreinstellung `xdg-pictures/schnapp` gilt immer, die Logik prüfen Tests, F-1788).

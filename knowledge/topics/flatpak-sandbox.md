@@ -54,4 +54,5 @@ Entscheidung: ADR-0016 Nachtrag 16 Punkte 8 bis 12.
 - Papierkorb-Portal aus dem Flatpak: `TrashFile` mit `O_RDWR`-Deskriptor auf eine freigegebene Datei → Ergebnis 1,
   Datei samt `.trashinfo` im Papierkorb des Rechners (gemessen mit eigenem Portal auf eigenem Bus und eigenem
   `XDG_DATA_HOME`, weil der Papierkorb des Testrechners 0755 hat).
-- Noch offen: `host` auf Fedora Atomic (`/var/home`); möglich in der GNOME-VM (Fedora) auf dem Testrechner.
+- Nicht gemessen: `host` auf Fedora Atomic (`/var/home`). Die GNOME-VM ist ein normales Fedora (Cloud-Abbild), kein
+  Atomic; zurückgestellt (Andi 12.12.), eine Messung bräuchte eine Silverblue-VM.
