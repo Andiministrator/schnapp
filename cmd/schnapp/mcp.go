@@ -274,6 +274,12 @@ func mcpSignale(kanal <-chan os.Signal, abbrechen func(), beende func(int), fehl
 	}
 }
 
+// mcpAnleitung ist die Anleitung des Servers an den Client (instructions); sie nennt alle Aufnahmeschichten (ADR-0078,
+// F-1758), nicht nur KDE.
+const mcpAnleitung = "Schnapp takes screenshots on a Linux Wayland desktop (KDE Plasma, wlroots compositors such as Sway or Hyprland, " +
+	"or others through the desktop portal). Capturing, reading the library and " +
+	"annotating files need the user's consent in the settings file; a denied call says which switch is missing."
+
 // laufeMcp bedient einen Client über stdin/stdout, bis stdin endet oder ein Signal kommt.
 func laufeMcp(ein io.Reader, aus, fehler io.Writer, an mcpAnschluesse) int {
 	if err := probeGuard(); err != nil {
@@ -300,8 +306,7 @@ func laufeMcp(ein io.Reader, aus, fehler io.Writer, an mcpAnschluesse) int {
 	defer close(fertig)
 	go mcpSignale(kanal, abbrechen, beendeProzess, fehler, fertig)
 	s := &mcp.Server{Name: "schnapp", Version: versionsText(), Log: fehler, Werkzeuge: an.werkzeuge(),
-		Anleitung: "Schnapp takes screenshots on a KDE Plasma (Wayland) desktop. Capturing, reading the library and " +
-			"annotating files need the user's consent in the settings file; a denied call says which switch is missing."}
+		Anleitung: mcpAnleitung}
 	err := s.Bediene(ctx, ein, aus)
 	an.ruecknahmeAmEnde()
 	if err != nil {

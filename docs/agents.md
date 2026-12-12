@@ -272,7 +272,10 @@ replace an existing file.
 Consent lives only in `settings.ini` under the user's real home directory (`~/.config/schnapp/settings.ini`, home taken
 from the user database). The server ignores `HOME` and `XDG_*` from its environment — the agent's client sets that
 environment — and takes the settings, the library and the last area from the real home directory instead; if the
-environment points elsewhere, it says so on standard error. It reads the file on every call and never writes it:
+environment points elsewhere, it says so on standard error. `[library] folder` and `name` come from this file too; if
+your own `XDG_CONFIG_HOME` points to another file, the settings panel saves these two keys to both files. With a folder
+that is not allowed, the server refuses a capture into the library before the confirmation dialog and says why. It
+reads the file on every call and never writes it:
 
 ```ini
 [agents]

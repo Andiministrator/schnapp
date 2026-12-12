@@ -447,3 +447,9 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
    voreingestellten Ordner.
 4. **Prüfung:** `cmd/schnapp/ablage_vorab_test.go` (Vorabprüfung je Modus, `--output` ohne Prüfung, Editor mit hängendem
    Symlink, Gründe auf allen Wegen, MCP mit und ohne `output`).
+5. **Agenten-Datei (F-1757):** `schnapp mcp` liest `[library] folder` und `name` aus seiner Datei im echten Heim
+   (ADR-0030 Nachtrag 4: nicht aus der Umgebung). Zeigt `XDG_CONFIG_HOME` auf eine andere Datei, schreibt die
+   Einstellungstafel diese beiden Schlüssel in beide Dateien, wie den Reiter Agents in die Agenten-Datei; die übrigen
+   Schlüssel der Bibliothek bleiben in der eigenen. Gelesen werden sie in der Tafel aus der eigenen Datei. Test
+   `TestTafelAblageAuchFuerAgenten`, Mutant AM-A8. Die Anleitung des Servers an den Client nennt alle Aufnahmeschichten
+   (F-1758, `mcpAnleitung`, `TestMcpAnleitungAlleDesktops`).

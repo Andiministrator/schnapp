@@ -220,7 +220,7 @@ func gleicheDatei(a, b string) bool {
 func (t *tafel) agentenHinweis() string {
 	switch {
 	case t.agentenDatei != "":
-		return fmt.Sprintf(i18n.T("Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file."),
+		return fmt.Sprintf(i18n.T("Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file, folder and file name pattern of the library both."),
 			t.agentenDatei, t.pfad)
 	case t.agentenOhneOrt:
 		return i18n.T("The home directory of the user is unknown: agents (schnapp mcp) find no settings file and keep the defaults, whatever this tab saves.")
@@ -666,9 +666,15 @@ func (t *tafel) speichere(schreibe func(string, []settings.Aenderung) error) (ge
 	}
 	var agenten, uebrige []settings.Aenderung
 	for _, a := range settings.Unterschiede(t.geladen, t.wert) {
-		if t.agentenDatei != "" && a.Abschnitt == "agents" {
+		switch {
+		case t.agentenDatei != "" && a.Abschnitt == "agents":
 			agenten = append(agenten, a)
-		} else {
+		case t.agentenDatei != "" && a.Abschnitt == "library" && (a.Schluessel == "folder" || a.Schluessel == "name"):
+			// Ordner und Muster der Ablage gelten auch für Agenten, und `schnapp mcp` liest sie aus seiner Datei
+			// (ADR-0016 Nachtrag 13, F-1757): in beide Dateien.
+			agenten = append(agenten, a)
+			uebrige = append(uebrige, a)
+		default:
 			uebrige = append(uebrige, a)
 		}
 	}

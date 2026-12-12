@@ -2513,7 +2513,7 @@ msgid "Import"
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
-msgid "Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file."
+msgid "Agents (schnapp mcp) read %s, not %s from XDG_CONFIG_HOME. This tab edits the file of the agents; the other tabs edit the other file, folder and file name pattern of the library both."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go

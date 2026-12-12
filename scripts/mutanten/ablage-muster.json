@@ -481,5 +481,12 @@
     "paket": "./cmd/schnapp",
     "alt": "\tif errors.Is(err, library.ErrAblage) || errors.Is(err, library.ErrMuster) { // F-1749",
     "neu": "\tif false { // F-1749"
+  },
+  {
+    "name": "AM-A8 Ordner und Muster nicht in die Agenten-Datei (F-1757)",
+    "datei": "internal/ui/einstellungen_logik.go",
+    "paket": "./internal/ui",
+    "alt": "\t\tcase t.agentenDatei != \"\" && a.Abschnitt == \"library\" && (a.Schluessel == \"folder\" || a.Schluessel == \"name\"):",
+    "neu": "\t\tcase false:"
   }
 ]

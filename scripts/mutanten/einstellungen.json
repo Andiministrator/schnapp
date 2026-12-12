@@ -199,8 +199,8 @@
     "name": "S29 F-625 Agenten werden nach XDG geschrieben",
     "datei": "internal/ui/einstellungen_logik.go",
     "paket": "./internal/ui",
-    "alt": "if t.agentenDatei != \"\" && a.Abschnitt == \"agents\" {",
-    "neu": "if false && a.Abschnitt == \"agents\" {"
+    "alt": "\t\tcase t.agentenDatei != \"\" && a.Abschnitt == \"agents\":",
+    "neu": "\t\tcase false && a.Abschnitt == \"agents\":"
   },
   {
     "name": "S30 F-625 kein Hinweis mit beiden Orten",

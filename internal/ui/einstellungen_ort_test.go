@@ -217,3 +217,38 @@ func TestTafelZahlUngueltigSpeichertNicht(t *testing.T) {
 	}
 	l.taste(key.NameEscape, 0)
 }
+
+// F-1757: Liest `schnapp mcp` eine andere Datei, schreibt die Tafel Ordner und Muster der Ablage in beide: Sie gelten
+// auch für Agenten. Andere Schlüssel der Bibliothek bleiben in der eigenen Datei.
+func TestTafelAblageAuchFuerAgenten(t *testing.T) {
+	heim := t.TempDir()
+	setzeHeim(t, heim)
+	t.Setenv("HOME", heim)
+	xdg := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", xdg)
+	server, _ := settings.AgentenPfad()
+	eigene := filepath.Join(xdg, "schnapp", "settings.ini")
+	tf := &tafel{}
+	tf.oeffne(settings.Voreinstellungen(), nil, eigene, nil)
+	tf.agentenOrt(server, settings.LadeDatei)
+	if tf.agentenDatei != server || !strings.Contains(tf.agentenHinweis(), "library both") {
+		t.Fatalf("agentenDatei %q, Hinweis %q", tf.agentenDatei, tf.agentenHinweis())
+	}
+	tf.wert.Ablage, tf.wert.Dateiname = "~/Aufnahmen", "{date}/{n}"
+	tf.wert.Bibliothek.Tage = 30
+	if _, ok := tf.speichere(settings.SchreibeDatei); !ok {
+		t.Fatalf("speichern: %q", tf.fehler)
+	}
+	for _, p := range []string{eigene, server} {
+		w, warn := settings.LadeDatei(p)
+		if w.Ablage != "~/Aufnahmen" || w.Dateiname != "{date}/{n}" || len(warn) != 0 {
+			t.Errorf("%s: folder %q, name %q, %v", p, w.Ablage, w.Dateiname, warn)
+		}
+	}
+	if s := leseIni(t, server); strings.Contains(s, "cleanup-days") {
+		t.Errorf("Datei der Agenten trägt mehr als Ordner und Muster:\n%s", s)
+	}
+	if s := leseIni(t, eigene); !strings.Contains(s, "cleanup-days = 30") {
+		t.Errorf("eigene Datei:\n%s", s)
+	}
+}

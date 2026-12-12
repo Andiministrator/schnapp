@@ -152,3 +152,15 @@ func TestMcpAblageVorDerAufnahme(t *testing.T) {
 }
 
 func strconvQuote(s string) string { return fmt.Sprintf("%q", s) }
+
+// F-1758: Die Anleitung an den Client nennt alle Aufnahmeschichten, nicht nur KDE (wie docs/agents.md).
+func TestMcpAnleitungAlleDesktops(t *testing.T) {
+	for _, s := range []string{"KDE Plasma", "wlroots", "desktop portal"} {
+		if !strings.Contains(mcpAnleitung, s) {
+			t.Errorf("Anleitung ohne %q: %s", s, mcpAnleitung)
+		}
+	}
+	if strings.Contains(mcpAnleitung, "on a KDE Plasma (Wayland) desktop") {
+		t.Error("Anleitung nennt nur KDE Plasma")
+	}
+}
