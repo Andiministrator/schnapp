@@ -1671,6 +1671,7 @@ Ausgelagerte Findings aus `docs/findings.md`. Einträge hier sind abgeschlossen 
 | F-1794 | [D] | P3 | Sprint 20 | **docs/agents.md: Satz zum Angleichen holprig** (QA F-H). | behoben 12.12.2026 (Karte #586) |
 | F-1795 | [V] | P3 | Sprint 20 | **Trailer: 46e76b17, 91c1de43, 6ca0752c, aeb18abb beheben Befunde des Fable-Kritikers, nennen aber nur Opus** (QA F-I); 6ca0752c eher `feat`; lange Betreffzeilen. | akzeptiert 12.12.2026 (gepushte Geschichte wird nicht umgeschrieben; Regel „Modell, dessen Befunde ein Commit behebt“ künftig auch für Nacharbeit aus der Abschluss-Kritik; Lehre in knowledge/topics/lehren.md) |
 | F-1796 | [D] | P3 | Sprint 20 | **Karte #581: Titel nennt verworfene Lösung (Portal, gesperrtes Feld)** (QA F-J). | behoben 12.12.2026 (Karte #586: Titel berichtigt) |
+| F-1797 | [B] | P2 | Sprint 21 | **Flatpak: Wegwerfen geht nicht (EXDEV zwischen Einhängungen), Papierkorb-Portal fehlt** (aus F-1786): Im Flatpak meldet „In den Papierkorb“ immer „another file system“. **Prüfbefehl:** im Flatpak-Bau eine Aufnahme wegwerfen, sie liegt im Papierkorb des Desktops (Portal `org.freedesktop.portal.Trash`). | behoben (Karte #514, e9368a14: ADR-0016 Nachtrag 17, `library.PortalPapierkorb`, `portal.InDenPapierkorb`, Mutanten PP1 bis PP7; Echtprobe 12.12. aus dem Flatpak-Bau: Ergebnis 1, Datei im Papierkorb, Nachtrag 17 Punkt 6; das Portal verlangt `~/.local/share/Trash` mit 0700) |
 
 ## Archiviert (aus Sektion "Behoben / Akzeptiert")
 
