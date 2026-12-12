@@ -18,4 +18,3 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
-| F-1798 | [V] | P3 | Sprint 21 | **{n} mit Herkunft: Lücken-Schutz ungetestet** (Bericht des Umsetzungs-Agenten zu Karte #566): Nimmt `ablegen` in `internal/library/bibliothek.go` für `mu.ErsteFreieNummer` die leere Herkunft statt `h`, merkt es kein Test, weil das exklusive Anlegen trotzdem hochzählt; ein Muster wie `{app}-{n}` füllte dann Lücken (Kritik 11.12. K-7). **Prüfbefehl:** Test in `internal/library`: Ablage mit Muster `{app}-{n}`, Herkunft `Programm: "x"`, vorhanden `x-1.png` und `x-3.png` → neue Aufnahme heißt `x-4.png`; Mutant „ErsteFreieNummer mit Herkunft{}“ wird rot. **Widerlegungsbedingung:** —. | behoben (Karte #587): `TestAblegenNummerNachHerkunftOhneLuecke` in `internal/library/muster_herkunft_test.go`, Mutant HK18 in `scripts/mutanten/dateiname-herkunft.json` rot (12.12.2026) |
