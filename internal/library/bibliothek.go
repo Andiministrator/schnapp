@@ -62,6 +62,9 @@ type Bibliothek struct {
 	// veraltet sind Pfade, deren Indexzeile nach dem Schreiben der Datei nicht nachgeführt wurde (ErrIndex beim Ersetzen,
 	// F-1154). Abgleich liest sie unabhängig von der Änderungszeit, bis ihre Zeile stimmt. Unter mu.
 	veraltet map[string]bool
+	// portalAus: Im laufenden Aufräumen oder Wegwerfen hat das Papierkorb-Portal schon versagt; die übrigen Aufnahmen
+	// gehen nicht mehr ans Portal (Kritik 12.12. K-5). Unter mu.
+	portalAus bool
 }
 
 // Neu legt eine Bibliothek an den gegebenen Orten an. Es wird nichts auf der Platte angelegt.
@@ -198,6 +201,9 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 	if unterRel != "" {
 		stufen = append(stufen, strings.Split(unterRel, "/")...)
 	}
+	if unter == "" {
+		agentenordnerMeiden(stufen, b.Orte.agentenRel)
+	}
 	// In einem eingestellten Ordner nur anlegen, vorhandene Rechte nicht umstellen (Kritik 11.12. K-3).
 	anlegen := eigenerOrdner
 	if b.Orte.Fremd {
@@ -240,6 +246,24 @@ func (b *Bibliothek) ablegen(unter string, d *document.Dokument, sichtbar image.
 		folge = errors.Join(folge, err)
 	}
 	return e, folge
+}
+
+// agentenordnerMeiden stellt der Stufe ein `_` voran, mit der die Ordnerstufen einer Nutzer-Aufnahme genau den
+// Agenten-Ordner der voreingestellten Ablage agentenRel treffen (Kritik 12.12. K-6): Liegt der eingestellte Ordner über
+// der Vorgabe, ergäbe etwa `{window}/{app}/{date}` mit Titel „schnapp“ und Programm „agents“ sonst eine Aufnahme, die
+// IstAgent für die eines Agenten hält. Verglichen wird ohne Beachtung der Groß-/Kleinschreibung (Dateisysteme, die sie
+// nicht unterscheiden). Wie Nachtrag 18 Punkt 4 für die erste Stufe.
+func agentenordnerMeiden(stufen []string, agentenRel string) {
+	teile := strings.Split(strings.TrimSuffix(agentenRel, "/"), "/")
+	if agentenRel == "" || len(stufen) < len(teile) {
+		return
+	}
+	for i, t := range teile {
+		if !strings.EqualFold(stufen[i], t) {
+			return
+		}
+	}
+	stufen[len(teile)-1] = "_" + stufen[len(teile)-1]
 }
 
 // bereinige entfernt leere und doppelte Schlagworte (Groß-/Kleinschreibung egal, das erste gewinnt).

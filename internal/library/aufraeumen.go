@@ -38,6 +38,9 @@ var (
 	// ErrPapierkorbPortal: Im Flatpak fehlt das Papierkorb-Portal oder es hat die Datei nicht angenommen; sie bleibt
 	// liegen (ADR-0016 Nachtrag 17).
 	ErrPapierkorbPortal = errors.New("library: das Papierkorb-Portal hat die Datei nicht angenommen")
+	// ErrPapierkorbSchreibschutz: Im Flatpak ist die Aufnahme nicht zum Schreiben zu öffnen (Rechte 0444, Freigabe nur
+	// lesbar); das Portal verlangt einen beschreibbaren Deskriptor, sie bleibt liegen (Kritik 12.12. K-4).
+	ErrPapierkorbSchreibschutz = errors.New("library: im Flatpak lassen sich nur beschreibbare Aufnahmen in den Papierkorb legen")
 )
 
 // Verschoben ist eine in den Papierkorb gelegte Aufnahme.
@@ -76,6 +79,7 @@ func (b *Bibliothek) Aufraeumen(jetzt time.Time, e Einstellung) (_ AufraeumErgeb
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
 	g, err := b.lade()
 	if err != nil {
 		return erg, err
@@ -174,6 +178,7 @@ func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fe
 	defer errprefix.Defer("library", &fehler)
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
 	v, err := b.inPapierkorbEine(rel, jetzt)
 	if err != nil {
 		return Verschoben{}, err
@@ -192,6 +197,7 @@ func (b *Bibliothek) InPapierkorb(rel string, jetzt time.Time) (_ Verschoben, fe
 func (b *Bibliothek) InPapierkorbMehrere(rels []string, jetzt time.Time) (fehler []error, indexFehler error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
+	b.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)
 	fehler = make([]error, len(rels))
 	weg := make(map[string]bool, len(rels))
 	for i, rel := range rels {
@@ -264,7 +270,16 @@ func (b *Bibliothek) verschiebe(rel, quelle string, jetzt time.Time) (Verschoben
 	// Im Flatpak immer über das Papierkorb-Portal (ADR-0016 Nachtrag 17, F-1797): Der Papierkorb der Sandbox ist eine
 	// eigene Einhängung, die der Desktop nicht zeigt, und Freigaben sind eigene Einhängungen (F-1786).
 	if imSandkasten(os.Getenv) {
-		if err := ueberPortal(quelle); err != nil {
+		// Hat das Portal in diesem Lauf schon versagt (fehlt, Frist, Ablehnung), nicht je Aufnahme erneut warten
+		// (Kritik 12.12. K-5): Die übrigen bleiben liegen.
+		if b.portalAus {
+			return Verschoben{}, ErrPapierkorbPortal
+		}
+		portalFehler, err := ueberPortal(quelle)
+		if portalFehler {
+			b.portalAus = true
+		}
+		if err != nil {
 			return Verschoben{}, err
 		}
 		return Verschoben{Pfad: rel}, nil
@@ -370,27 +385,38 @@ var PortalPapierkorb func(fd int) error
 
 // ueberPortal öffnet quelle zum Schreiben, ohne einem Verweis zu folgen, prüft am offenen Deskriptor, dass es eine
 // gewöhnliche Datei ist, und reicht ihn an PortalPapierkorb. Jeder Fehler des Portals heißt ErrPapierkorbPortal ohne
-// Zusatz (die Oberfläche hängt den Text hinter einem Fehlerwert an, F-1779).
-func ueberPortal(quelle string) error {
+// Zusatz (die Oberfläche hängt den Text hinter einem Fehlerwert an, F-1779). Ist die Datei nicht zum Schreiben zu
+// öffnen, kommt ErrPapierkorbSchreibschutz (K-4). Meldet das Portal Erfolg, muss die Datei weg sein, sonst
+// ErrPapierkorbPortal (K-3). portalFehler: Das Portal selbst hat versagt (fehlt, Frist, Ablehnung), nicht die eine
+// Datei; dann versucht der Lauf es nicht weiter (K-5).
+func ueberPortal(quelle string) (portalFehler bool, err error) {
 	if PortalPapierkorb == nil {
-		return ErrPapierkorbPortal
+		return true, ErrPapierkorbPortal
 	}
 	f, err := os.OpenFile(quelle, os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
-		return err
+		if errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EROFS) {
+			return false, ErrPapierkorbSchreibschutz
+		}
+		return false, err
 	}
 	defer f.Close()
 	st, err := f.Stat()
 	if err != nil {
-		return err
+		return false, err
 	}
 	if !st.Mode().IsRegular() {
-		return fmt.Errorf("%w: keine gewöhnliche Datei", ErrPfad)
+		return false, fmt.Errorf("%w: keine gewöhnliche Datei", ErrPfad)
 	}
 	if err := PortalPapierkorb(int(f.Fd())); err != nil {
-		return ErrPapierkorbPortal
+		return true, ErrPapierkorbPortal
 	}
-	return nil
+	// Ein Erfolg von außen wird nachgeprüft: Liegt die Datei noch da, gilt sie nicht als weggeworfen, und Index und
+	// Vorschau bleiben (K-3).
+	if _, err := os.Lstat(quelle); !errors.Is(err, fs.ErrNotExist) {
+		return false, ErrPapierkorbPortal
+	}
+	return false, nil
 }
 
 // entferneEigeneInfo löscht eine .trashinfo, die dieser Lauf eben selbst exklusiv angelegt hat (Reservierung

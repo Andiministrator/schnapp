@@ -2608,6 +2608,10 @@ msgid "Window titles can contain private text, such as the subject of a mail."
 msgstr ""
 
 #: internal/ui/einstellungen_logik.go
+msgid "Window title and app are only known for window captures on KDE; elsewhere they stay empty and are left out."
+msgstr ""
+
+#: internal/ui/einstellungen_logik.go
 msgid "This pattern is invalid."
 msgstr ""
 
@@ -3396,6 +3400,10 @@ msgstr ""
 
 #: internal/ui/fehlergruende.go
 msgid "the trash portal of the desktop did not take the file"
+msgstr ""
+
+#: internal/ui/fehlergruende.go
+msgid "in the Flatpak only writable captures can be moved to the trash"
 msgstr ""
 
 #: internal/ui/festebreite.go

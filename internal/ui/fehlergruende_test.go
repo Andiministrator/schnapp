@@ -65,6 +65,7 @@ func TestFehlerGrundUebersetzt(t *testing.T) {
 		{library.ErrPfad, "die Aufnahme liegt nicht im Ordner der Bibliothek"},
 		{library.ErrFremd, "die Datei ist keine Aufnahme von Schnapp"},
 		{library.ErrAnderesDateisystem, "der Papierkorb liegt auf einem anderen Dateisystem"},
+		{library.ErrPapierkorbSchreibschutz, "im Flatpak lassen sich nur beschreibbare Aufnahmen in den Papierkorb legen"},
 	} {
 		if g := fehlerGrund(f.wert); g != f.soll {
 			t.Errorf("%q: %q, Soll %q", f.wert, g, f.soll)

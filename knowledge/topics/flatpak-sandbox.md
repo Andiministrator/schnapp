@@ -36,7 +36,9 @@ Entscheidung: ADR-0016 Nachtrag 16 Punkte 8 bis 12.
   ihn dort neu und vergleicht Inode und Gerät per statx (sonst „Cannot determine path on the host“), dann freedesktop:
   Papierkorb des Heims oder `$topdir/.Trash/$uid` bzw. `.Trash-$uid`.
 - Der Deskriptor muss **zum Schreiben** offen sein („File descriptor is not opened for writing“); die Doku sagt:
-  „allowed to trash a file if they can open it in r/w mode“. Schnapp öffnet `O_RDWR|O_NOFOLLOW`.
+  „allowed to trash a file if they can open it in r/w mode“. Schnapp öffnet `O_RDWR|O_NOFOLLOW`. Eine schreibgeschützte
+  Datei (0444, Freigabe mit `:ro`) ist damit im Flatpak nicht wegzuwerfen; Schnapp meldet das eigens (Kritik 12.12. K-4).
+  Ein gemeldeter Erfolg wird mit `Lstat` nachgeprüft (K-3).
 - Zugang über die Berechtigung (Entitlement) `org.freedesktop.portal.Trash`; ein eigenes `finish-args` braucht es nicht.
 
 - Das Portal verlangt `~/.local/share/Trash` mit den Rechten 0700. Sonst lehnt es jede Datei ab (Ergebnis 0, im

@@ -183,3 +183,32 @@ func TestAblegenMitHerkunft(t *testing.T) {
 		t.Errorf("Programm agents: %q %v, Agent %v", e.Pfad, err, b.IstAgent(e))
 	}
 }
+
+// Kritik 12.12. K-6: Liegt der eingestellte Ordner über der voreingestellten Ablage, trifft ein Muster mit Titel
+// „schnapp“ und Programm „agents“ nicht deren Agenten-Ordner, auch nicht in anderer Schreibung; die Aufnahme bleibt
+// eine Nutzer-Aufnahme. Ein Muster, das den Ordner nur teilweise trifft, bleibt unberührt.
+func TestAblegenMeidetAgentenordnerDerVorgabe(t *testing.T) {
+	env, heim := umgebung(t, nil)
+	o, err := OrteMit(env, filepath.Join(heim, "Pictures"), "{window}/{app}/{date}")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := Neu(o)
+	b.Zone = time.UTC
+	zeit := time.Date(2026, 12, 3, 10, 0, 0, 0, time.UTC)
+	for _, f := range []struct {
+		h    Herkunft
+		soll string
+	}{
+		{Herkunft{Fenster: "schnapp", Programm: "agents"}, "schnapp/_agents/2026-12-03.png"},
+		{Herkunft{Fenster: "Schnapp", Programm: "AGENTS"}, "Schnapp/_AGENTS/2026-12-03.png"},
+		{Herkunft{Fenster: "schnapp", Programm: "agent"}, "schnapp/agent/2026-12-03.png"},
+		{Herkunft{Fenster: "andere", Programm: "agents"}, "andere/agents/2026-12-03.png"},
+	} {
+		d := neuesDokument(t, 4, 3)
+		e, err := b.AblegenMit(d, d.Original(), fileformat.Metadaten{Erstellt: zeit}, f.h)
+		if err != nil || e.Pfad != f.soll || b.IstAgent(e) {
+			t.Errorf("%+v: %q %v, Agent %v; Soll %q", f.h, e.Pfad, err, b.IstAgent(e), f.soll)
+		}
+	}
+}

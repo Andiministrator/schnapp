@@ -1738,6 +1738,9 @@ msgstr "der Papierkorb liegt auf einem anderen Dateisystem"
 msgid "the trash portal of the desktop did not take the file"
 msgstr "das Papierkorb-Portal des Desktops hat die Datei nicht angenommen"
 
+msgid "in the Flatpak only writable captures can be moved to the trash"
+msgstr "im Flatpak lassen sich nur beschreibbare Aufnahmen in den Papierkorb legen"
+
 msgid "This text lies in a compressed area. Restore cut-out areas (Image menu) to edit it."
 msgstr "Dieser Text liegt im gestauchten Bereich. Zum Bearbeiten Gestauchtes zurückholen (Menü Bild)."
 
@@ -3749,6 +3752,9 @@ msgstr "Platzhalter: {year} {month} {day} {hour} {minute} {second} {date} {time}
 
 msgid "Window titles can contain private text, such as the subject of a mail."
 msgstr "Fenstertitel können Privates enthalten, etwa den Betreff einer Mail."
+
+msgid "Window title and app are only known for window captures on KDE; elsewhere they stay empty and are left out."
+msgstr "Fenstertitel und Programm sind nur bei Fensteraufnahmen unter KDE bekannt; sonst bleiben sie leer und fallen weg."
 
 msgid "Example window"
 msgstr "Beispielfenster"

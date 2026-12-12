@@ -73,8 +73,8 @@
     "name": "HK11 Endung .desktop bleibt (Karte #566)",
     "datei": "internal/capture/kwin.go",
     "paket": "./internal/capture",
-    "alt": "programm = strings.TrimSuffix(d, \".desktop\")",
-    "neu": "programm = strings.TrimSuffix(d, \"\")"
+    "alt": "programm = strings.TrimSuffix(path.Base(d), \".desktop\")",
+    "neu": "programm = strings.TrimSuffix(path.Base(d), \"\")"
   },
   {
     "name": "HK12 Fenstertitel und Programm nicht durchgereicht (Karte #566)",
@@ -96,5 +96,26 @@
     "paket": "./cmd/schnapp",
     "alt": "an.legeAb(d, sichtbar, library.Herkunft{Bildschirm: bildschirm})",
     "neu": "an.legeAb(d, sichtbar, library.Herkunft{Bildschirm: bildschirm[:0]})"
+  },
+  {
+    "name": "HK15 Desktop-Datei als Pfad mit Ordnern (Kritik 12.12. K-7)",
+    "datei": "internal/capture/kwin.go",
+    "paket": "./internal/capture",
+    "alt": "strings.TrimSuffix(path.Base(d), \".desktop\")",
+    "neu": "strings.TrimSuffix(path.Clean(d), \".desktop\")"
+  },
+  {
+    "name": "HK16 Agenten-Ordner der Vorgabe nicht gemieden (Kritik 12.12. K-6)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "\tstufen[len(teile)-1] = \"_\" + stufen[len(teile)-1]",
+    "neu": "\t_ = teile"
+  },
+  {
+    "name": "HK17 Agenten-Ordner der Vorgabe nur in gleicher Schreibung (Kritik 12.12. K-6)",
+    "datei": "internal/library/bibliothek.go",
+    "paket": "./internal/library",
+    "alt": "if !strings.EqualFold(stufen[i], t) {",
+    "neu": "if stufen[i] != t {"
   }
 ]

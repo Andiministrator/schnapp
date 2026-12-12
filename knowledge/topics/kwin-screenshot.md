@@ -125,3 +125,13 @@ bindet; Schnapp wird mit Argument gestartet. Später xdg-desktop-portal `GlobalS
 Für eine Farbe vom ganzen Bildschirm liefert KWin `org.kde.kwin.ColorPicker.pick` auf `/ColorPicker` die Antwort `(u)`
 mit 0xAARRGGBB. Eine Berechtigung braucht der Aufruf nicht. Der Effekt verlangt OpenGL-Compositing; der virtuelle KWin
 hat ihn. Quelle: `../sources/kwin-colorpicker.md`.
+
+## Fensterangaben über getWindowInfo (ADR-0016 Nachtrag 18, Karte #566, 12.12.2026)
+
+Nach einer Fensteraufnahme (`CaptureInteractive` mit kind 0) trägt die Antwort von KWin `windowId`, die UUID des
+gewählten Fensters. Titel und Programm liefert dann `org.kde.KWin`, Objekt `/KWin`, Methode `getWindowInfo(s uuid)`
+mit der Antwort `a{sv}`: unter anderem `caption` (Titel), `resourceClass` (Fensterklasse) und `desktopFile` (Name
+der Desktop-Datei; kann ein absoluter Pfad sein, Schnapp nimmt nur den letzten Bestandteil ohne `.desktop`). Bei einer
+unbekannten UUID kommt eine leere Map. Schnapp fragt mit 2 s Frist; Fehler oder leere Antwort lassen die Felder leer,
+die Aufnahme gilt trotzdem. Quelle: invent.kde.org/plasma/kwin `src/dbusinterface.cpp` und `src/org.kde.KWin.xml`,
+gelesen 12.12.2026 (`../sources-visited.md`). Echtprobe gegen ein laufendes KWin offen (Karte #587).

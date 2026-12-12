@@ -556,14 +556,24 @@ zeigt. Nachtrag 16 Punkt 12 hat den Datenträger-Papierkorb dort abgeschaltet.
 5. **Prüfung:** Bus-Test mit einem nachgebauten Portal auf eigenem Bus (`internal/portal/papierkorb_bus_test.go`:
    Deskriptor zeigt auf die Datei, ist zum Schreiben offen, Ergebnis 0 und fehlender Dienst), Tests der Bibliothek mit
    Naht (`TestPapierkorbImFlatpakUeberPortal`), Mutanten PP1 bis PP7 (`scripts/mutanten/papierkorb-portal.json`; AM-K2 aus
-   Nachtrag 16 Punkt 12 entfällt, PP1 ersetzt ihn). Echtprobe im Flatpak-Bau vor der Flathub-Einreichung (Karte #514).
-6. **Echtprobe (12.12.2026, xdg-desktop-portal 1.22.1):** Aus dem Flatpak-Bau wirft das Portal eine freigegebene
-   Datei weg (Ergebnis 1, Datei und `.trashinfo` im Papierkorb). Das Portal verlangt `~/.local/share/Trash` mit 0700
+   Nachtrag 16 Punkt 12 entfällt, PP1 ersetzt ihn). Echtprobe im Flatpak-Bau: Punkt 6.
+6. **Echtprobe (12.12.2026, xdg-desktop-portal 1.22.1):** Gemessen zuerst mit einem eigenen Portal auf eigenem Bus und
+   mit eigenem `XDG_DATA_HOME` (der Papierkorb des Testrechners hatte 0755), danach, nach `chmod 700` auf Wunsch des
+   Nutzers, mit dem echten Portal der Sitzung: Aus dem Flatpak-Bau wirft das Portal eine freigegebene Datei weg
+   (Ergebnis 1, Datei und `.trashinfo` im Papierkorb). Das Portal verlangt `~/.local/share/Trash` mit 0700
    und lehnt sonst jede Datei ab („Directory already exists with bad permissions“); Schnapp meldet dann
    `ErrPapierkorbPortal`, die Doku nennt die Ursache. Dazu gemessen, für Nachtrag 16 Punkte 9 bis 12:
    `flatpak override` erscheint in `/.flatpak-info`; dort steht die aufgelöste Liste, `!…` und `:reset` erscheinen
    nicht, `:ro` und `:create` wörtlich. `freigegeben` braucht keine Änderung. Nicht gemessen: `host` auf Fedora Atomic (zurückgestellt, Andi 12.12.2026;
    die GNOME-VM ist kein Atomic).
+7. **Nachprüfung (Kritik 12.12.2026 abends, K-3 bis K-5, K-9):** Meldet das Portal Erfolg, prüft `ueberPortal` mit
+   `Lstat`, dass die Datei weg ist; liegt sie noch da, kommt `ErrPapierkorbPortal`, Index und Vorschau bleiben.
+   Eine schreibgeschützte Aufnahme (Rechte 0444, Freigabe mit `:ro`) lässt sich im Flatpak nicht wegwerfen, weil das
+   Portal einen beschreibbaren Deskriptor verlangt; das Öffnen scheitert mit EACCES, EPERM oder EROFS, Schnapp meldet
+   `library.ErrPapierkorbSchreibschutz` („in the Flatpak only writable captures can be moved to the trash“). Versagt
+   das Portal selbst (fehlt, Frist, Ablehnung), fragt ein Lauf von `Aufraeumen` oder `InPapierkorbMehrere` es für die
+   übrigen Aufnahmen nicht mehr; sie bleiben liegen und werden gemeldet (sonst wartete das tägliche Aufräumen vor dem
+   Editor N × 10 s). Tests `internal/library/papierkorb_portal_test.go`, Mutanten PP8 bis PP14.
 
 ## Nachtrag 18 (12.12.2026, Claude Opus 5.5; Karte #566): Platzhalter {screen}, {window}, {app}
 
@@ -574,7 +584,8 @@ Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. 
    `CaptureInteractive` kind 0), fragt `KWin.fensterAngaben` über die Naht `transport.fensterInfo` die Methode
    `org.kde.KWin.getWindowInfo(s)` auf `/KWin` (Dienst `org.kde.KWin`; Antwort `a{sv}`, leer bei unbekannter Kennung;
    Quelle: invent.kde.org/plasma/kwin `src/dbusinterface.cpp`, `src/org.kde.KWin.xml`). `Fenster` ist `caption`,
-   `Programm` ist `desktopFile` ohne `.desktop`, sonst `resourceClass`. Fehler, Zeitgrenze (2 s) oder leere Antwort lassen
+   `Programm` ist `desktopFile` ohne Ordner (KWin kann einen absoluten Pfad liefern, Kritik 12.12. K-7) und ohne
+   `.desktop`, sonst `resourceClass`. Fehler, Zeitgrenze (2 s) oder leere Antwort lassen
    beide leer; die Aufnahme gilt trotzdem (nur eine Zeile mit `SCHNAPP_DEBUG`). Portal und wlroots haben keine
    Fensteraufnahme mit Titel; dort bleiben die Felder leer.
 2. **Platzhalter:** `{screen}` (Name des Monitors, etwa `DP-1`), `{window}` (Fenstertitel), `{app}` (Programm), in jeder
@@ -590,7 +601,10 @@ Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. 
    (`{app}.{n}`) ließe sonst einen versteckten Namen entstehen; die Bereinigung des Freitexts allein schließt das nicht
    aus. Eine leere Ordner-Stufe fällt weg, ein leerer Dateiname heißt `capture`. Ist die erste Ordner-Stufe danach gleich
    `agents` (`library.AgentenOrdner`), bekommt sie ein `_` vorangestellt, sonst hielte die Bibliothek die Aufnahme für
-   die eines Agenten. `ErsteFreieNummer` rechnet mit derselben Bereinigung (NUL statt der Zahl).
+   die eines Agenten. Liegt der eingestellte Ordner über der voreingestellten Ablage, prüft `ablegen` zusätzlich den
+   ganzen Ordnerpfad einer Nutzer-Aufnahme gegen deren Agenten-Ordner (`schnapp/agents/`, ohne Beachtung der
+   Groß-/Kleinschreibung); trifft er ihn, bekommt die Stufe `agents` ein `_` (Kritik 12.12. K-6).
+   `ErsteFreieNummer` rechnet mit derselben Bereinigung (NUL statt der Zahl).
 5. **Durchreichen:** `anschluesse.speichere` und `anschluesse.ablegen` bekommen die Herkunft; die Bibliothek legt mit
    `AblegenMit` und `AblegenAgentMit` ab, `Ablegen` und `AblegenAgent` bleiben als Hülle mit leerer Herkunft (Editor,
    Zwischenablage, Übernahme). Werte: benannter Monitor der angefragte Name; Monitor am Zeiger und Auswahl im Dialog
@@ -602,8 +616,10 @@ Nachtrag 13 Punkt 3 hatte Monitor-, Fenster- und Programmnamen zurückgestellt. 
    nur im Namen, wenn der Nutzer das Muster so einstellt.
 7. **Tafel:** Die Vorschau des nächsten Namens setzt Beispielwerte ein (`DP-1`, „Example window“ übersetzt, `firefox`).
    Enthält das Muster `{window}`, sagt die Tafel, dass Fenstertitel Privates enthalten können, etwa den Betreff einer
-   Mail.
+   Mail. Enthält es `{window}` oder `{app}`, sagt sie, dass beide nur bei Fensteraufnahmen unter KDE bekannt sind und
+   sonst wegfallen (Kritik 12.12. K-8).
 8. **Prüfung:** `TestBereinigeFreitext`, `TestMusterHerkunft`, `TestAblegenMitHerkunft` (auch: nichts davon in den
    Metadaten), `TestFensterAngaben` (Attrappe: Werte, Fehler, Vorrang der Desktop-Datei, keine Frage ohne `windowId`),
    `TestHerkunftDurchgereicht`, `TestMcpHerkunft`, `TestScrollAufnahme`, `TestTafelBibliothekOrt`; Mutanten HK1 bis
-   HK14 (`scripts/mutanten/dateiname-herkunft.json`). Nicht echt geprüft: `getWindowInfo` gegen ein laufendes KWin.
+   HK17 (`scripts/mutanten/dateiname-herkunft.json`; HK15 bis HK17 und `TestAblegenMeidetAgentenordnerDerVorgabe` aus
+   der Kritik 12.12. abends). Nicht echt geprüft: `getWindowInfo` gegen ein laufendes KWin.

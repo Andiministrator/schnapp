@@ -480,6 +480,12 @@ func TestPapierkorbImFlatpakUeberPortal(t *testing.T) {
 		if err != nil || modus&syscall.O_ACCMODE != syscall.O_RDWR {
 			t.Errorf("Deskriptor nicht zum Schreiben offen: %#x, %v", modus, err)
 		}
+		if portalFehler == nil {
+			// wie das echte Portal: die Datei verlässt die Ablage (K-3 prüft das nach)
+			if err := os.Remove(quelle); err != nil {
+				t.Error(err)
+			}
+		}
 		return portalFehler
 	}
 

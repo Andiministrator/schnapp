@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"strings"
 	"sync"
 	"time"
@@ -179,8 +180,8 @@ func (k *KWin) aufnehmen(ctx context.Context, methode string, args []any, opt Op
 	return b, nil
 }
 
-// fensterAngaben fragt KWin nach Titel und Programm des Fensters id. Programm ist die Desktop-Datei ohne „.desktop“,
-// sonst die Fensterklasse. Scheitert die Frage, bleiben beide leer: Die Aufnahme gilt trotzdem.
+// fensterAngaben fragt KWin nach Titel und Programm des Fensters id. Programm ist die Desktop-Datei ohne Ordner und
+// „.desktop“, sonst die Fensterklasse. Scheitert die Frage, bleiben beide leer: Die Aufnahme gilt trotzdem.
 func (k *KWin) fensterAngaben(ctx context.Context, id string) (fenster, programm string) {
 	ctx, abbruch := context.WithTimeout(ctx, zeitgrenzeFensterInfo)
 	defer abbruch()
@@ -191,7 +192,9 @@ func (k *KWin) fensterAngaben(ctx context.Context, id string) (fenster, programm
 	}
 	fenster, _ = info["caption"].Value().(string)
 	if d, _ := info["desktopFile"].Value().(string); d != "" {
-		programm = strings.TrimSuffix(d, ".desktop")
+		// KWin kann einen absoluten Pfad liefern; dann trüge {app} Ordnernamen, auch einen Benutzernamen (Kritik 12.12.
+		// K-7). Nur der letzte Bestandteil zählt.
+		programm = strings.TrimSuffix(path.Base(d), ".desktop")
 	} else {
 		programm, _ = info["resourceClass"].Value().(string)
 	}

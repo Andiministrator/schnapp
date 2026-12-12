@@ -337,6 +337,8 @@ func TestFensterAngaben(t *testing.T) {
 			"resourceClass": dbus.MakeVariant("kmail")}, nil, "Posteingang — Mail", "org.kde.kmail2"},
 		{"Desktop-Datei ohne Endung", map[string]dbus.Variant{
 			"desktopFile": dbus.MakeVariant("firefox"), "resourceClass": dbus.MakeVariant("Navigator")}, nil, "", "firefox"},
+		{"Desktop-Datei als Pfad", map[string]dbus.Variant{
+			"desktopFile": dbus.MakeVariant("/x/y/foo.desktop"), "resourceClass": dbus.MakeVariant("Foo")}, nil, "", "foo"},
 		{"nur Klasse", map[string]dbus.Variant{
 			"caption": dbus.MakeVariant("Terminal"), "desktopFile": dbus.MakeVariant(""),
 			"resourceClass": dbus.MakeVariant("konsole")}, nil, "Terminal", "konsole"},

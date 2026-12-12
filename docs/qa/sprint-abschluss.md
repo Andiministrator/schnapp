@@ -56,11 +56,13 @@ ausgelassen, der Fehler F-1650 steckte genau dort).
     der Laufname trägt die Eingaben; Starts von Hand vor diesem Nachtrag zählen nicht, Sitzungskritik 10.12. K-4). Er
     muss ohne Beanstandung sein, und sein Commit muss alle Änderungen des Sprints an Produkt- und Testcode enthalten.
     Abfrage:
-    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.event == "schedule" or .event == "push" or (.event == "workflow_dispatch" and (.display_title | startswith("mutanten (von Hand, seit=\"\","))))][0] | .head_sha+" "+.conclusion+" "+.display_title'`,
+    `curl -s -A ci-check "https://api.github.com/repos/Andiministrator/schnapp/actions/workflows/mutanten.yml/runs?status=completed&per_page=20" | jq -r '[.workflow_runs[] | select(.head_branch == "main" and (.event == "schedule" or .event == "push" or (.event == "workflow_dispatch" and (.display_title == "mutanten (von Hand, seit=\"\", voll=false)" or .display_title == "mutanten (von Hand, seit=\"\", voll=true)"))))][0] | .head_sha+" "+.conclusion+" "+.display_title'`,
     dann `git merge-base --is-ancestor <letzter Produkt-Commit> <head_sha>`. Fehlt ein solcher Lauf, startet ihn Andi
     auf der Seite des Workflows von Hand (`seit` leer lassen), oder ein Push mit einer nötigen Änderung an
     `scripts/mutanten/*.go` oder `mutanten.yml`, sonst der nächste Plan-Lauf. Ein Start mit `seit` zählt nie
-    (Kritik Abschluss S19 B-1, F-1671).
+    (Kritik Abschluss S19 B-1, F-1671). Der Filter vergleicht den ganzen Laufnamen, nicht nur seinen Anfang (ein
+    `seit` wie `",x` ist ein gültiger Ref-Name und ergäbe sonst einen passenden Anfang), und verlangt `main`, weil ein
+    Start von Hand auf jedem Zweig geht (Kritik 12.12. K-2).
   - Bei Rot die Annotationen der Jobs lesen (`…/actions/runs/<id>/jobs`, dann `…/check-runs/<Job-Id>/annotations`):
     Jeder Mutant mit ÜBERLEBT oder FEHLER bekommt einen Test, ein Finding oder, mit Grund, die Markierung als
     äquivalent. Lokal nur die Nacharbeit prüfen (`-nur`, `-gruppe`).

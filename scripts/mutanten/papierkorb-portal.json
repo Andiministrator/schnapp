@@ -3,8 +3,8 @@
     "name": "PP1 Im Flatpak eigener Papierkorb statt Portal (F-1797)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif imSandkasten(os.Getenv) {\n\t\tif err := ueberPortal(quelle); err != nil {",
-    "neu": "\tif false && imSandkasten(os.Getenv) {\n\t\tif err := ueberPortal(quelle); err != nil {"
+    "alt": "\tif imSandkasten(os.Getenv) {\n\t\t// Hat das Portal",
+    "neu": "\tif false && imSandkasten(os.Getenv) {\n\t\t// Hat das Portal"
   },
   {
     "name": "PP2 Deskriptor nur zum Lesen offen (F-1797)",
@@ -24,8 +24,8 @@
     "name": "PP4 Ohne Portal gilt als weggeworfen (F-1797)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif PortalPapierkorb == nil {\n\t\treturn ErrPapierkorbPortal\n\t}",
-    "neu": "\tif PortalPapierkorb == nil {\n\t\treturn nil\n\t}"
+    "alt": "\tif PortalPapierkorb == nil {\n\t\treturn true, ErrPapierkorbPortal\n\t}",
+    "neu": "\tif PortalPapierkorb == nil {\n\t\treturn false, nil\n\t}"
   },
   {
     "name": "PP5 Portal-Ergebnis außer 0 gilt als Erfolg (F-1797)",
@@ -45,7 +45,56 @@
     "name": "PP7 Portal-Fehler mit Zusatz nach außen (F-1797, F-1779)",
     "datei": "internal/library/aufraeumen.go",
     "paket": "./internal/library",
-    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn ErrPapierkorbPortal\n\t}",
-    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn fmt.Errorf(\"%w: %v\", ErrPapierkorbPortal, err)\n\t}"
+    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, ErrPapierkorbPortal\n\t}",
+    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, fmt.Errorf(\"%w: %v\", ErrPapierkorbPortal, err)\n\t}"
+  },
+  {
+    "name": "PP8 Verweis wird verfolgt (Kritik 12.12. K-9)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "os.O_RDWR|syscall.O_NOFOLLOW|syscall.O_NONBLOCK",
+    "neu": "os.O_RDWR|syscall.O_NONBLOCK"
+  },
+  {
+    "name": "PP9 keine Prüfung auf gewöhnliche Datei am Deskriptor (Kritik 12.12. K-9)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif !st.Mode().IsRegular() {\n\t\treturn false, fmt.Errorf",
+    "neu": "\tif false && !st.Mode().IsRegular() {\n\t\treturn false, fmt.Errorf"
+  },
+  {
+    "name": "PP10 Erfolg des Portals nicht nachgeprüft (Kritik 12.12. K-3)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if _, err := os.Lstat(quelle); !errors.Is(err, fs.ErrNotExist) {",
+    "neu": "if _, err := os.Lstat(quelle); false && !errors.Is(err, fs.ErrNotExist) {"
+  },
+  {
+    "name": "PP11 versagtes Portal je Aufnahme erneut gefragt (Kritik 12.12. K-5)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\t\tif b.portalAus {",
+    "neu": "\t\tif false && b.portalAus {"
+  },
+  {
+    "name": "PP12 Fehler der Naht nicht als Versagen des Portals (Kritik 12.12. K-5)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn true, ErrPapierkorbPortal",
+    "neu": "\tif err := PortalPapierkorb(int(f.Fd())); err != nil {\n\t\treturn false, ErrPapierkorbPortal"
+  },
+  {
+    "name": "PP13 einzelnes Wegwerfen erbt das Versagen eines früheren Laufs (Kritik 12.12. K-5)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "\tb.portalAus = false // neuer Lauf: das Portal gilt wieder als verfügbar (K-5)\n\tv, err := b.inPapierkorbEine(rel, jetzt)",
+    "neu": "\tv, err := b.inPapierkorbEine(rel, jetzt)"
+  },
+  {
+    "name": "PP14 Schreibschutz nicht erkannt (Kritik 12.12. K-4)",
+    "datei": "internal/library/aufraeumen.go",
+    "paket": "./internal/library",
+    "alt": "if errors.Is(err, syscall.EACCES) || errors.Is(err, syscall.EPERM) || errors.Is(err, syscall.EROFS) {",
+    "neu": "if false {"
   }
 ]

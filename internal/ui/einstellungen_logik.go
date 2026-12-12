@@ -650,6 +650,10 @@ func (t *tafel) erklaerung(z int) string {
 		// Fenstertitel tragen oft Privates, etwa den Betreff einer Mail (ADR-0016 Nachtrag 18 Punkt 7).
 		s += " " + i18n.T("Window titles can contain private text, such as the subject of a mail.")
 	}
+	if strings.Contains(t.wert.Dateiname, "{window}") || strings.Contains(t.wert.Dateiname, "{app}") {
+		// Die Vorschau setzt Beispielwerte ein; gefüllt sind beide nur bei Fensteraufnahmen unter KDE (Kritik 12.12. K-8).
+		s += " " + i18n.T("Window title and app are only known for window captures on KDE; elsewhere they stay empty and are left out.")
+	}
 	m, err := library.LeseMuster(t.wert.Dateiname)
 	if err != nil {
 		return s + " " + i18n.T("This pattern is invalid.")

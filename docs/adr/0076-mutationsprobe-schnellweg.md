@@ -147,6 +147,9 @@ Sprint 20 ohne neuen Anlass bis zum nächsten Plan-Lauf am Montag gewartet.
    Workflow, nicht aus der Commit-Nachricht.
 2. **Für den Abschluss zählt** neben Plan und Push ein Start von Hand mit leerem `seit` (`voll` gleich, beides prüft
    alle Mutanten). Ein `seit` aus Leerzeichen steht im Namen und zählt nicht. Starts von Hand vor diesem Nachtrag
-   heißen nur `mutanten` und zählen weiter nicht. Abfrage in `docs/qa/sprint-abschluss.md` Phase 3.
+   heißen nur `mutanten` und zählen weiter nicht. Abfrage in `docs/qa/sprint-abschluss.md` Phase 3. Sie prüft den
+   Laufnamen auf Gleichheit mit `mutanten (von Hand, seit="", voll=false)` oder `… voll=true)`, nicht auf den Anfang
+   (ein `seit` wie `",x` ergäbe sonst einen passenden Anfang), und verlangt für jedes Ereignis den Zweig `main`
+   (Kritik 12.12. K-2).
 3. Punkt 6 von Nachtrag 3 gilt wieder: Fehlt ein zählender Lauf, startet Andi ihn auf der Seite des Workflows.
    Claude kann ihn nicht starten (`gh` ist abgemeldet, F-376).

@@ -760,14 +760,19 @@ func TestTafelBibliothekOrt(t *testing.T) {
 	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: 2026-12/2026-12-11_14-35-12.png") {
 		t.Errorf("Vorschau der Voreinstellung: %q", s)
 	}
-	if s := tf.erklaerung(name); strings.Contains(s, "private") {
+	if s := tf.erklaerung(name); strings.Contains(s, "private") || strings.Contains(s, "only known for window captures") {
 		t.Errorf("Hinweis zu Fenstertiteln ohne {window}: %q", s)
 	}
 	// Nachtrag 18 Punkt 7: Beispielwerte für {screen}, {window}, {app}; mit {window} der Hinweis auf private Titel.
 	tf.wert.Dateiname = "{app}/{screen} {window}"
 	if s := tf.erklaerung(name); !strings.Contains(s, "Next name: firefox/DP-1 Example window.png") ||
-		!strings.Contains(s, "Window titles can contain private text") {
+		!strings.Contains(s, "Window titles can contain private text") || !strings.Contains(s, "only known for window captures on KDE") {
 		t.Errorf("Vorschau mit Herkunft: %q", s)
+	}
+	// Kritik 12.12. K-8: auch nur mit {app} der Hinweis, wann die Werte gefüllt sind; der zu privaten Titeln nicht.
+	tf.wert.Dateiname = "{app}/{n}"
+	if s := tf.erklaerung(name); !strings.Contains(s, "only known for window captures on KDE") || strings.Contains(s, "private") {
+		t.Errorf("Hinweis mit {app}: %q", s)
 	}
 	tf.wert.Dateiname = ""
 	tf.waehleReiter(reiterBibliothek)

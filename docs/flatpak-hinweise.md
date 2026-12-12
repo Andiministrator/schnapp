@@ -109,7 +109,10 @@ dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nacht
 abgeschaltet, er läge in der Freigabe, wo ihn kein Papierkorb des Desktops zeigt. Seit ADR-0016 Nachtrag 17 wirft
 Schnapp im Flatpak immer über das Portal `org.freedesktop.portal.Trash` weg (`TrashFile` mit einem zum Schreiben
 offenen Deskriptor; xdg-desktop-portal legt die Datei selbst in den Papierkorb des Desktops, ohne Backend). Fehlt das
-Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es. Kein eigenes Recht im Manifest nötig. Das
+Portal oder lehnt es ab, bleibt die Aufnahme liegen, und Schnapp sagt es; das tägliche Aufräumen fragt es dann im
+selben Lauf nicht weiter. Eine schreibgeschützte Aufnahme (0444, Freigabe mit `:ro`) bleibt ebenso liegen, weil das
+Portal einen beschreibbaren Deskriptor verlangt (`ErrPapierkorbSchreibschutz`, Kritik 12.12. K-4). Meldet das Portal
+Erfolg, prüft Schnapp, dass die Datei weg ist. Kein eigenes Recht im Manifest nötig. Das
 Portal lehnt jede Datei ab, solange `~/.local/share/Trash` nicht 0700 hat (gemessen 12.12., ADR-0016 Nachtrag 17
 Punkt 6). Nicht gemessen: ob `host` auf Fedora Atomic `/var/home` freigibt (zurückgestellt, Andi 12.12.2026; blockiert die
 Einreichung nicht, die Voreinstellung `xdg-pictures/schnapp` gilt immer, die Logik prüfen Tests, F-1788).
