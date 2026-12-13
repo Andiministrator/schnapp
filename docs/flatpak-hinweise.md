@@ -103,6 +103,10 @@ Screenshots („Media directory does not exist“), und der Linter meldet `appst
 und `appstream-external-screenshot-url` (beide ohne Ausnahme). Abhilfe: `.flatpak-builder`, `builddir`, `repo` leeren
 und neu bauen. Ergebnis danach: nur die Warnung `finish-args-only-wayland`; Warnungen blockieren nicht und brauchen keine
 Ausnahme (Linter-Doku). Schnapp ist absichtlich nur Wayland (ADR-0007, Gio mit `nox11`), also kein `fallback-x11`.
+**13.12.2026, Andis Manifest an v0.14.0** (Tag-Archiv und Vendor-Archiv, Summe des Vendor-Archivs wie bei v0.13.0, weil
+die Go-Module gleich blieben): `flathub-build` grün ohne Leeren des Zwischenspeichers, Screenshots gespiegelt, Linter
+über Manifest und Repo wieder nur `finish-args-only-wayland`; `schnapp --version` und `schnapp-ocr --version` melden
+0.14.0. Nicht geprüft: Bau für aarch64, den Flathub ohne `flathub.json` (`only-arches`) mitbaut.
 
 **Papierkorb im Flatpak (F-1786, F-1797):** Freigaben sind eigene Einhängungen, Umbenennen in den Papierkorb scheitert
 dort mit EXDEV. Der Papierkorb an der Wurzel eines Datenträgers (ADR-0016 Nachtrag 16 Punkt 6) ist im Flatpak
