@@ -1,6 +1,6 @@
 pkgbase = schnapp
 	pkgdesc = Screenshot and annotation tool for Wayland
-	pkgver = 0.13.0
+	pkgver = 0.14.0
 	pkgrel = 1
 	url = https://github.com/Andiministrator/schnapp
 	arch = x86_64
@@ -15,7 +15,7 @@ pkgbase = schnapp
 	optdepends = tesseract-data-deu: German text recognition with tesseract
 	optdepends = sound-theme-freedesktop: shutter sound
 	optdepends = libcanberra: play the shutter sound
-	source = schnapp-0.13.0.tar.gz::https://github.com/Andiministrator/schnapp/archive/refs/tags/v0.13.0.tar.gz
-	sha256sums = f605afd6e92bca73b170f05ab23a1428d5999680c91e2868d2cff40e7cf29bb8
+	source = schnapp-0.14.0.tar.gz::https://github.com/Andiministrator/schnapp/archive/refs/tags/v0.14.0.tar.gz
+	sha256sums = 3e7d269ebc568717246268411104afac664c2edafd41038b648bf3fa009a860f
 
 pkgname = schnapp

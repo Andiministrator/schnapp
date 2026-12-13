@@ -17,8 +17,8 @@
 %global go_sha256 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 
 Name:           schnapp
-Version:        0.13.0
-Release:        2%{?dist}
+Version:        0.14.0
+Release:        1%{?dist}
 Summary:        Screenshot and annotation tool for Wayland
 
 # Schnapp is GPL-3.0-or-later; the other identifiers come from the compiled-in Go modules and, for schnapp-ocr, from
@@ -105,6 +105,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 
 %changelog
+* Sun Dec 13 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.14.0-1
+- Choose the folder and the pattern of the file names; move to the trash through the portal in the Flatpak
+
 * Sat Dec 12 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.13.0-2
 - Build with the official Go 1.27.5 toolchain where the distribution has an older Go (EPEL 9 and 10)
 
