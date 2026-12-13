@@ -8,11 +8,11 @@ package notify
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 	"strings"
 	"time"
 
+	"github.com/Andiministrator/schnapp/internal/appid"
 	"github.com/Andiministrator/schnapp/internal/errprefix"
 	"github.com/godbus/dbus/v5"
 )
@@ -39,7 +39,7 @@ var ErrKeineKennung = errors.New("notify: Antwort ohne Kennung")
 var rufe func(ctx context.Context, methode string, args []any) ([]any, error)
 
 // Zeige schickt eine Benachrichtigung mit Titel und Text und liefert ihre Kennung (für Schliesse). Der Absendername
-// ist „Schnapp“, das Symbol `schnapp`.
+// ist „Schnapp“, das Symbol die Kennung aus internal/appid (nativ `schnapp`).
 func Zeige(ctx context.Context, titel, text string) (id uint32, fehler error) {
 	defer errprefix.Defer("notify", &fehler)
 	// critical: auch bei „Nicht stören“ sichtbar (Plasma-Voreinstellung); der Hinweis ist der einzige sichtbare
@@ -99,9 +99,11 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 		// „R&D“ in einer Meldung würde sonst zum Verweis oder verstümmelt (Kritik 11.12. K-6).
 		text = maskiere(text)
 	}
-	args := []any{"Schnapp", ersetzt, eintrag, titel, text, aktionen, map[string]dbus.Variant{
+	// Symbol und Desktop-Datei (app_icon, desktop-entry) nennen dieselbe Kennung wie die Fenster: nativ „schnapp“, im
+	// Flatpak die App-ID aus /.flatpak-info, nie FLATPAK_ID aus der Umgebung (F-1832, F-1835, internal/appid).
+	args := []any{"Schnapp", ersetzt, appid.Kennung, titel, text, aktionen, map[string]dbus.Variant{
 		"urgency":       dbus.MakeVariant(dringlich),
-		"desktop-entry": dbus.MakeVariant(eintrag),
+		"desktop-entry": dbus.MakeVariant(appid.Kennung),
 	}, ms}
 	body, err := ruf(ctx, methode, args)
 	if err != nil {
@@ -305,16 +307,4 @@ func echt(ctx context.Context, m string, args []any) ([]any, error) {
 	}
 	call := c.Object(dienst, pfad).CallWithContext(ctx, m, 0, args...)
 	return call.Body, call.Err
-}
-
-// eintrag ist Symbol und Desktop-Datei der Hinweise (app_icon, desktop-entry). Im Flatpak heißen beide nach der
-// App-ID (rename-desktop-file, rename-icon); flatpak setzt sie als FLATPAK_ID, sonst gilt „schnapp“ (F-1832, wie
-// ui.AppID, ADR-0017 Nachtrag 11).
-var eintrag = desktopEintrag(os.Getenv)
-
-func desktopEintrag(umgebung func(string) string) string {
-	if id := umgebung("FLATPAK_ID"); id != "" {
-		return id
-	}
-	return "schnapp"
 }

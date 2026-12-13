@@ -3,24 +3,17 @@
 package ui
 
 import (
-	"os"
-
 	"gioui.org/app"
+
+	"github.com/Andiministrator/schnapp/internal/appid"
 )
 
-// AppID ist die Kennung der Fenster bei Wayland (xdg_toplevel.app_id). Sie muss zum Namen der Desktop-Datei
-// schnapp.desktop passen, sonst findet KDE das Symbol nicht und zeigt das Wayland-Ersatzsymbol. Gio nähme sonst den
-// Namen der Programmdatei, und ein umbenannter Bau (etwa tmp/schnapp-340) verlöre das Symbol (ADR-0017 Nachtrag 10).
-// Im Flatpak heißen Desktop-Datei und Symbol nach der App-ID (rename-desktop-file, rename-icon im Manifest); dort
-// gilt deshalb FLATPAK_ID, das flatpak jedem Sandkasten setzt (ADR-0017 Nachtrag 11, F-1825).
-var AppID = appID(os.Getenv)
+// Die Kennung der Fenster bei Wayland (xdg_toplevel.app_id) muss zum Namen der Desktop-Datei passen, sonst findet KDE
+// das Symbol nicht und zeigt das Wayland-Ersatzsymbol. Gio nähme sonst den Namen der Programmdatei, und ein umbenannter
+// Bau (etwa tmp/schnapp-340) verlöre das Symbol (ADR-0017 Nachtrag 10). Im Flatpak ist es die App-ID aus
+// /.flatpak-info, nie FLATPAK_ID aus der Umgebung (ADR-0017 Nachtrag 11, F-1825, F-1835); die Auswahl trifft
+// internal/appid für Fenster und Hinweise gemeinsam (F-1838).
+func init() { setzeKennung() }
 
-// appID wählt die Kennung: im Flatpak FLATPAK_ID, sonst fest „schnapp“.
-func appID(umgebung func(string) string) string {
-	if id := umgebung("FLATPAK_ID"); id != "" {
-		return id
-	}
-	return "schnapp"
-}
-
-func init() { app.ID = AppID }
+// setzeKennung übernimmt appid.Kennung als Fensterkennung; Naht für den Test der Verdrahtung (F-1837).
+func setzeKennung() { app.ID = appid.Kennung }

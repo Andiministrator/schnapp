@@ -3,7 +3,7 @@
 # und stellt es mit .flatpakref, .flatpakrepo und index.html unter https://andiministrator.github.io/schnapp/ online.
 # Von Hand (workflow_dispatch) mit dem Tag einer veröffentlichten Release, etwa nach einem Fehlschlag.
 # Der private Schlüssel gehört als Secret FLATPAK_GPG_PRIVATE_KEY an die Umgebung github-pages (ohne Passphrase;
-# die Umgebung lässt nur main und Tags v* zu, F-1822; Umzug vom Repo-Secret: docs/betrieb.md Schritt 4) und wird nur im Container dieses Laufs eingelesen;
+# die Umgebung lässt nur main und Tags v* zu, F-1822; seit 13.12.2026 dort, docs/betrieb.md Schritt 4) und wird nur im Container dieses Laufs eingelesen;
 # der öffentliche Teil liegt als packaging/flatpak/schnapp-flatpak.gpg im Repo.
 name: flatpak-repo
 

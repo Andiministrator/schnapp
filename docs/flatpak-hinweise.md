@@ -102,8 +102,9 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
    GNOME), und Einfügen eines Bilds über data-control scheitert. Echtprobe steht aus.
 13. **MCP mit `confirm` (F-1823, nicht gemessen):** Die Prozessbindung scheitert im Flatpak (ADR-0030 Nachtrag 5,
    Grenze); mit `confirm` nimmt `schnapp mcp` dort nicht auf.
-14. **Fensterkennung:** `xdg_toplevel.app_id` ist im Flatpak `FLATPAK_ID`, ebenso Symbol und `desktop-entry` der
-   Hinweise (ADR-0017 Nachtrag 11, F-1825, F-1832). Ob die Taskleiste damit das Symbol zeigt, ist nicht gemessen (#600).
+14. **Fensterkennung:** `xdg_toplevel.app_id` ist im Flatpak die App-ID aus `/.flatpak-info` (nicht `FLATPAK_ID` aus der
+   Umgebung), ebenso Symbol und `desktop-entry` der Hinweise (ADR-0017 Nachträge 11 und 12, F-1825, F-1832, F-1835). Ob
+   Taskleiste und Hinweise damit das Symbol zeigen, ist nicht gemessen (#600).
 
 **Prüfbau wie bei Flathub (12.12.2026, Andis Manifest an v0.13.0):** Bauen mit
 `flatpak run --filesystem="$PWD" --command=flathub-build org.flatpak.Builder --install <Manifest>` (setzt

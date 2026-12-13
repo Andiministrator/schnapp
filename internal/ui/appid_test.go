@@ -8,16 +8,14 @@ import (
 	"testing"
 
 	"gioui.org/app"
+
+	"github.com/Andiministrator/schnapp/internal/appid"
 )
 
-// ADR-0017 Nachtrag 10: Die Kennung der Fenster ist fest „schnapp“ und passt zur Desktop-Datei, unabhängig vom Namen
-// der Programmdatei.
+// ADR-0017 Nachtrag 10: Die native Kennung der Fenster passt zur Desktop-Datei, unabhängig vom Namen der
+// Programmdatei.
 func TestAppIDPasstZurDesktopDatei(t *testing.T) {
-	// Unabhängig von der Umgebung des Testlaufs (F-1832): die Auswahl ohne FLATPAK_ID, nicht die Paketvariable.
-	nativ := appID(func(string) string { return "" })
-	if app.ID != AppID || nativ != "schnapp" {
-		t.Fatalf("app.ID %q, nativ %q", app.ID, nativ)
-	}
+	nativ := appid.Nativ
 	if _, err := os.Stat("../../data/" + nativ + ".desktop.in"); err != nil {
 		t.Fatalf("keine Desktop-Datei zur Kennung: %v", err)
 	}
@@ -27,29 +25,31 @@ func TestAppIDPasstZurDesktopDatei(t *testing.T) {
 	}
 }
 
-// ADR-0017 Nachtrag 11 (F-1825): Im Flatpak heißen Desktop-Datei und Symbol nach der App-ID; die Fensterkennung folgt
-// FLATPAK_ID, außerhalb bleibt sie „schnapp“. Die App-ID des Manifests ist dieselbe wie die der Metainfo.
+// F-1837: Die Fensterkennung ist appid.Kennung, beim Start und nach einem Wechsel der Quelle. Unabhängig von der
+// Umgebung des Testlaufs, weil die Kennung gesetzt wird statt gelesen.
+func TestAppIDFolgtKennung(t *testing.T) {
+	if app.ID != appid.Kennung {
+		t.Fatalf("beim Start app.ID %q, appid.Kennung %q", app.ID, appid.Kennung)
+	}
+	alt := appid.Kennung
+	t.Cleanup(func() { appid.Kennung = alt; setzeKennung() })
+	appid.Kennung = "org.beispiel.Probe"
+	setzeKennung()
+	if app.ID != "org.beispiel.Probe" {
+		t.Errorf("app.ID %q folgt der Kennung nicht", app.ID)
+	}
+}
+
+// ADR-0017 Nachtrag 11 (F-1825): Im Flatpak heißen Desktop-Datei und Symbol nach der App-ID. Manifest (id,
+// rename-…) und Metainfo nennen dieselbe App-ID; die Auswahl selbst prüft internal/appid.
 func TestAppIDImFlatpak(t *testing.T) {
-	leer := func(string) string { return "" }
-	if got := appID(leer); got != "schnapp" {
-		t.Errorf("ohne FLATPAK_ID: %q", got)
-	}
-	flatpak := func(k string) string {
-		if k == "FLATPAK_ID" {
-			return "io.github.andiministrator.Schnapp"
-		}
-		return ""
-	}
-	if got := appID(flatpak); got != "io.github.andiministrator.Schnapp" {
-		t.Errorf("mit FLATPAK_ID: %q", got)
-	}
 	manifest, err := os.ReadFile("../../packaging/flatpak/io.github.andiministrator.Schnapp.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
 	m := string(manifest)
-	for _, zeile := range []string{"\nid: io.github.andiministrator.Schnapp\n", "\nrename-desktop-file: " + "schnapp" + ".desktop\n",
-		"\nrename-icon: " + "schnapp" + "\n"} {
+	for _, zeile := range []string{"\nid: io.github.andiministrator.Schnapp\n", "\nrename-desktop-file: " + appid.Nativ + ".desktop\n",
+		"\nrename-icon: " + appid.Nativ + "\n"} {
 		if !strings.Contains(m, zeile) {
 			t.Errorf("Manifest ohne %q", strings.TrimSpace(zeile))
 		}

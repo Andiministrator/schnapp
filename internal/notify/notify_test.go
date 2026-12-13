@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/Andiministrator/schnapp/internal/appid"
 	"github.com/godbus/dbus/v5"
 )
 
@@ -338,18 +339,26 @@ func TestTextMaskiertBeiMarkup(t *testing.T) {
 	}
 }
 
-// F-1832: Im Flatpak heißen Symbol und Desktop-Datei nach der App-ID; die Hinweise nennen dann FLATPAK_ID.
-func TestDesktopEintragImFlatpak(t *testing.T) {
-	if got := desktopEintrag(func(string) string { return "" }); got != "schnapp" {
-		t.Errorf("ohne FLATPAK_ID: %q", got)
-	}
-	flatpak := func(k string) string {
-		if k == "FLATPAK_ID" {
-			return "io.github.andiministrator.Schnapp"
+// F-1832, F-1836: Symbol (app_icon) und desktop-entry des Hinweises sind appid.Kennung, nativ wie im Flatpak.
+func TestHinweisNenntKennung(t *testing.T) {
+	alt := appid.Kennung
+	t.Cleanup(func() { appid.Kennung = alt })
+	for _, kennung := range []string{appid.Nativ, "io.github.andiministrator.Schnapp"} {
+		appid.Kennung = kennung
+		var args []any
+		mitAttrappe(t, func(_ context.Context, a []any) ([]any, error) {
+			args = a
+			return []any{uint32(1)}, nil
+		})
+		if _, err := Zeige(context.Background(), "a", "b"); err != nil {
+			t.Fatal(err)
 		}
-		return ""
-	}
-	if got := desktopEintrag(flatpak); got != "io.github.andiministrator.Schnapp" {
-		t.Errorf("mit FLATPAK_ID: %q", got)
+		if len(args) != 8 || args[2] != kennung {
+			t.Fatalf("app_icon bei Kennung %q: %v", kennung, args)
+		}
+		hints, ok := args[6].(map[string]dbus.Variant)
+		if !ok || hints["desktop-entry"].Value() != kennung {
+			t.Errorf("desktop-entry bei Kennung %q: %v", kennung, args[6])
+		}
 	}
 }

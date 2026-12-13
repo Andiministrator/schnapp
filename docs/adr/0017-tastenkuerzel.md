@@ -189,3 +189,15 @@ Desktop-Datei und Symbol auf die App-ID um (`rename-desktop-file`, `rename-icon`
 setzt, sonst bleibt sie `schnapp`. `TestAppIDImFlatpak` hält Auswahl, Manifest (`id`, `rename-…`) und die App-ID der
 Metainfo gleich. Die Hinweise nennen im Flatpak dieselbe Kennung als Symbol und `desktop-entry` (F-1832,
 `internal/notify`). Eine Echtprobe der Taskleiste im Flatpak steht aus (Karte #600).
+
+## Nachtrag 12 (13.12.2026, F-1835 bis F-1838): Kennung aus /.flatpak-info, eine Quelle für Fenster und Hinweise
+
+**Status:** Akzeptiert (Claude Opus 5.5, zweiter Verify-Lauf zum Abschluss Sprint 22). Nachtrag 11 nahm im Flatpak
+`FLATPAK_ID` aus der Umgebung. Bei `schnapp mcp` setzt die Umgebung aber der Agenten-Client, auch über eine `.mcp.json`
+in einem fremden Repo (ADR-0030 Nachtrag 4 Punkt 1); der Hinweis über eine Agenten-Aufnahme ließ sich so unter Symbol
+und `desktop-entry` eines anderen Programms zeigen. Die Kennung bestimmt jetzt allein `internal/appid`: im Sandkasten
+der Schlüssel `name` im Abschnitt `[Application]` von `/.flatpak-info` (legt flatpak schreibgeschützt an), wenn er die
+Form einer App-ID hat, sonst `schnapp`. Fenster (`internal/ui`, `app.ID`) und Hinweise (`internal/notify`, `app_icon`
+und `desktop-entry`) lesen dieselbe Variable `appid.Kennung`; die zwei wortgleichen Kopien der Auswahl sind weg.
+Tests halten Auswahl (`internal/appid`), Verdrahtung der Fenster (`TestAppIDFolgtKennung`) und die Argumente des
+Hinweises (`TestHinweisNenntKennung`); Mutanten `scripts/mutanten/appid.json`.

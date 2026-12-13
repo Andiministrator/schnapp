@@ -125,7 +125,7 @@ Alle Programmpakete liegen unter `internal/` (ADR-0027, Modulpfad `github.com/An
 - **ui** — Gio: Overlay, Editor (`oberflaeche.go`, Menüs `kuerzel.go`, Leisten, Tafeln), Bibliothek; Gio gepatcht in `third_party/gio` (ADR-0015).
 - **library**/**libview** — Ablage, Index, Vorschauen, Suche, Papierkorb (ADR-0016, ADR-0036); **settings** — `settings.ini`, `tools.ini`, `styles.ini`, `colors.ini` (ADR-0018).
 - **rescue** — Rettungskopie (ADR-0029); **wlclip** — Halter der Zwischenablage (ADR-0024); **portal** — Desktop-Portal (Dateidialoge, Drucken, Übergabe); **mcp** + `cmd/schnapp` — Agenten-Schnittstelle, `--annotate`/`--export` (ADR-0030, `docs/agents.md`).
-- Weitere: `internal/fonts`, `internal/icons`, `internal/ocr`, `internal/countdown`, `internal/sound`, `internal/wlwire`, `internal/wloutputs`, `internal/saveprogress`, `internal/notify`, `internal/probeguard`, `internal/annotate`, `internal/scroll` (Ablauf der Scroll-Aufnahme), `internal/stitch` (Zusammensetzen, ADR-0073).
+- Weitere: `internal/appid` (Kennung für Fenster und Hinweise, im Flatpak aus `/.flatpak-info`), `internal/fonts`, `internal/icons`, `internal/ocr`, `internal/countdown`, `internal/sound`, `internal/wlwire`, `internal/wloutputs`, `internal/saveprogress`, `internal/notify`, `internal/probeguard`, `internal/annotate`, `internal/scroll` (Ablauf der Scroll-Aufnahme), `internal/stitch` (Zusammensetzen, ADR-0073).
 
 ## Entwicklungsstand
 

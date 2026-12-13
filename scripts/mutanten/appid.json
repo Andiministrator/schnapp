@@ -1,0 +1,12 @@
+[
+  {"name": "M1 Kennung aus der Umgebung statt aus flatpak-info (F-1835)", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\troh, err := os.ReadFile(pfad)\n\tif err != nil {\n\t\treturn Nativ\n\t}", "neu": "\tif id := os.Getenv(\"FLATPAK_ID\"); id != \"\" {\n\t\treturn id\n\t}\n\troh, err := os.ReadFile(pfad)\n\tif err != nil {\n\t\treturn Nativ\n\t}"},
+  {"name": "M2 name aus jedem Abschnitt", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\t\tif abschnitt != \"[Application]\" {", "neu": "\t\tif false && abschnitt != \"[Application]\" {"},
+  {"name": "M3 ungültiger Name übernommen", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\t\t\tif wert = strings.TrimSpace(wert); gueltig(wert) {", "neu": "\t\t\tif wert = strings.TrimSpace(wert); wert != \"\" {"},
+  {"name": "M4 zwei Teile genügen", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\tif len(teile) < 3 {", "neu": "\tif len(teile) < 2 {"},
+  {"name": "M5 leere Teile erlaubt", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\t\tif t == \"\" {\n\t\t\treturn false\n\t\t}", "neu": "\t\tif false && t == \"\" {\n\t\t\treturn false\n\t\t}"},
+  {"name": "M6 fremde Zeichen erlaubt", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\t\t\t\treturn false\n\t\t\t}\n\t\t}\n\t}\n\treturn true", "neu": "\t\t\t\tcontinue\n\t\t\t}\n\t\t}\n\t}\n\treturn true"},
+  {"name": "M7 Länge unbegrenzt", "datei": "internal/appid/appid.go", "paket": "./internal/appid", "alt": "\tif id == \"\" || len(id) > 255 {", "neu": "\tif id == \"\" {"},
+  {"name": "M8 Hinweis-Symbol fest schnapp (F-1836)", "datei": "internal/notify/notify.go", "paket": "./internal/notify", "alt": "\targs := []any{\"Schnapp\", ersetzt, appid.Kennung, titel,", "neu": "\targs := []any{\"Schnapp\", ersetzt, \"schnapp\", titel,"},
+  {"name": "M9 desktop-entry fest schnapp (F-1836)", "datei": "internal/notify/notify.go", "paket": "./internal/notify", "alt": "\t\t\"desktop-entry\": dbus.MakeVariant(appid.Kennung),", "neu": "\t\t\"desktop-entry\": dbus.MakeVariant(\"schnapp\"),"},
+  {"name": "M10 Fensterkennung fest schnapp (F-1837)", "datei": "internal/ui/appid.go", "paket": "./internal/ui", "alt": "func setzeKennung() { app.ID = appid.Kennung }", "neu": "func setzeKennung() { app.ID = appid.Nativ }"}
+]

@@ -66,8 +66,8 @@
     "name": "VM10 Notify ohne Aktionen",
     "datei": "internal/notify/notify.go",
     "paket": "./internal/notify",
-    "alt": "\targs := []any{\"Schnapp\", ersetzt, \"schnapp\", titel, text, aktionen,",
-    "neu": "\targs := []any{\"Schnapp\", ersetzt, \"schnapp\", titel, text, []string{},"
+    "alt": "\targs := []any{\"Schnapp\", ersetzt, appid.Kennung, titel, text, aktionen,",
+    "neu": "\targs := []any{\"Schnapp\", ersetzt, appid.Kennung, titel, text, []string{},"
   },
   {
     "name": "VM11 fremdes Signal als Aktion",
