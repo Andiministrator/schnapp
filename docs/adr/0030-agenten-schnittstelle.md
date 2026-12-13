@@ -227,8 +227,9 @@ Bericht zu Karte #203). F-491 fiel in der sichereren Richtung: absichern statt n
    Nachtrag 6 (Elternprozess zugelassen, Verbindung vererbt).* Zeigt die Umgebung
    **beides** auf einen fremden Compositor, nimmt auch die Aufnahme von dort auf; der echte Bildschirm bleibt
    unberührt. Ohne `confirm` gibt es keinen Dialog und nichts zu binden; die Hinweise laufen über denselben Bus wie
-   die Aufnahme. **Grenze:** Prozessnummern gelten im eigenen PID-Namensraum; für ein Flatpak ist die Bindung neu zu
-   prüfen (vor Flathub). Wer das Kommando des Servers setzt, kann ohnehin beliebigen Code als der Mensch ausführen —
+   die Aufnahme. **Grenze:** Prozessnummern gelten im eigenen PID-Namensraum. Im Flatpak (ADR-0082) liegt der Compositor
+   außerhalb davon; SO_PEERCRED liefert dann nach der Semantik des Kernels die PID 0, und `w > 0` in `pruefeSitzung`
+   lässt die Prüfung scheitern: `confirm` nimmt im Flatpak nicht auf, statt falsch zu binden (nicht gemessen, F-1823). Wer das Kommando des Servers setzt, kann ohnehin beliebigen Code als der Mensch ausführen —
    die Prüfung schützt gegen eine fremde Umgebung, nicht gegen ein fremdes Programm.
 2. **Sperre auch nach dem Fokus (F-481).** Das erste Bild ist womöglich noch nicht zu sehen, wenn es gezeichnet wird.
    Die Sperre von 600 ms beginnt deshalb mit dem ersten Bild **und** neu mit dem ersten Bild nach jedem Erhalt des

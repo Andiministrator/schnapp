@@ -2,8 +2,9 @@
 # .flatpak-Datei, prüft sie gegen SHA256SUMS, legt daraus ein frisches, signiertes Repo an (nur die jüngste Fassung)
 # und stellt es mit .flatpakref, .flatpakrepo und index.html unter https://andiministrator.github.io/schnapp/ online.
 # Von Hand (workflow_dispatch) mit dem Tag einer veröffentlichten Release, etwa nach einem Fehlschlag.
-# Der private Schlüssel liegt nur als Secret FLATPAK_GPG_PRIVATE_KEY bei GitHub (ohne Passphrase) und wird nur im
-# Container dieses Laufs eingelesen; der öffentliche Teil liegt als packaging/flatpak/schnapp-flatpak.gpg im Repo.
+# Der private Schlüssel liegt nur als Secret FLATPAK_GPG_PRIVATE_KEY der Umgebung github-pages bei GitHub (ohne
+# Passphrase; die Umgebung lässt nur main und Tags v* zu, F-1822) und wird nur im Container dieses Laufs eingelesen;
+# der öffentliche Teil liegt als packaging/flatpak/schnapp-flatpak.gpg im Repo.
 name: flatpak-repo
 
 on:
@@ -30,8 +31,11 @@ jobs:
   repo:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Das Secret hängt an der Umgebung, nicht am Repo: nur Läufe, die die Umgebung zulässt, sehen es (F-1822).
+    environment: github-pages
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      # Per Digest fest (F-1821): dieses Abbild liest den privaten Schlüssel ein.
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:4af4be9319276c61228212d1c712c8492e8825def18db7bdd5a88af51bb78e60
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
@@ -45,7 +49,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::kein Tag vX.Y.Z: $TAG"; exit 1 ;; esac
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::kein Tag vX.Y.Z: $TAG"; exit 1; }
           datei="schnapp-${TAG#v}-x86_64.flatpak"
           mkdir -p "$RUNNER_TEMP/laden"
           gh release download "$TAG" --dir "$RUNNER_TEMP/laden" --pattern "$datei" --pattern SHA256SUMS
@@ -69,6 +73,8 @@ jobs:
             || { echo "::error::Secret und packaging/flatpak/schnapp-flatpak.gpg sind verschiedene Schlüssel"; exit 1; }
           export GPG_SCHLUESSEL
           packaging/flatpak/flatpak.sh repo "$RUNNER_TEMP/laden/schnapp-${TAG#v}-x86_64.flatpak" "$RUNNER_TEMP/seite"
+          # Agent beenden, damit er den Schlüssel nicht über diesen Schritt hinaus hält (F-1822).
+          gpgconf --kill gpg-agent
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: ${{ runner.temp }}/seite

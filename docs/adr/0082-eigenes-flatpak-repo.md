@@ -37,7 +37,7 @@ braucht (Freigaben aus `/.flatpak-info`, Papierkorb über das Portal, ADR-0016 N
    auf), der private Teil liegt nur als Secret `FLATPAK_GPG_PRIVATE_KEY` bei GitHub, der öffentliche als
    `packaging/flatpak/schnapp-flatpak.gpg` im Repo. Signiert wird nur im Runner.
 5. **Kein Flathub**, auch nicht später ohne neue Entscheidung. Die Flathub-Teile in Doku und Wissensbasis werden auf
-   „verworfen“ gestellt; `flathub/` (Andis Manifest, gitignoriert) bleibt seine Sache.
+   „verworfen“ gestellt; `flathub/` (Andis Manifest) hat Andi am 13.12.2026 gelöscht.
 
 ## Folgen
 - Installieren: `flatpak install https://andiministrator.github.io/schnapp/schnapp.flatpakref` oder die
@@ -49,3 +49,23 @@ braucht (Freigaben aus `/.flatpak-info`, Papierkorb über das Portal, ADR-0016 N
 - Geht der Schlüssel verloren, braucht es einen neuen; Nutzer müssen die Quelle dann einmal neu hinzufügen. Andi
   sichert den privaten Teil.
 - Das Repo steht erst mit dem ersten Tag nach dieser Entscheidung, der die `.flatpak`-Datei mitbringt.
+
+## Nachtrag 1 (13.12.2026, Kritik zum Abschluss Sprint 22)
+
+1. **Die `.flatpak`-Datei trägt keine Update-Quelle (F-1819, ändert Punkt 2).** Mit `--repo-url` und `--gpg-keys`
+   legt flatpak beim Installieren eine Quelle mit Signaturprüfung an und verlangt dann eine Signatur des Commits; das
+   Bau-Repo im Job `flatpak` ist unsigniert, die Installation brach ab („GPG verification enabled, but no signatures
+   found“, lokal nachgemessen). Signieren im Job `flatpak` hieße den Schlüssel in einen zweiten Workflow legen. Die
+   Datei ist deshalb nur zum Installieren ohne Repo da und bekommt keine Updates; Updates gibt es über die
+   `.flatpakref`. Der Job `flatpak` probt jetzt die Installation der Datei und den Repo-Schritt unsigniert (F-1820).
+2. **Container per Digest (F-1821).** Beide Workflows nehmen das Abbild
+   `ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08` fest per `sha256`; heben heißt Digest ändern und
+   neu proben.
+3. **Secret an der Umgebung (F-1822, ändert Punkt 4).** `FLATPAK_GPG_PRIVATE_KEY` liegt als Secret der Umgebung
+   `github-pages` (lässt nur `main` und Tags `v*` zu), der Job `repo` nennt die Umgebung; der gpg-agent wird nach dem
+   Signieren beendet.
+4. **Go-Fassung im Bau (F-1824).** `packaging/flatpak/go-fassung-pruefen.sh` bricht den Bau ab, wenn das Go der
+   SDK-Erweiterung älter ist als die `toolchain` aus `go.mod` und `ocr/go.mod` (13.12.: Erweiterung 26.08 mit 1.27.5).
+5. **Fensterkennung (F-1825).** Im Flatpak ist `xdg_toplevel.app_id` gleich `FLATPAK_ID` (ADR-0017 Nachtrag 11).
+6. **Offen, im Backlog:** MCP-Bestätigung im Flatpak (F-1823, ADR-0030), Zwischenablage im Flatpak unter KDE (F-1826),
+   Verlängerung des Schlüssels und Schutz vor älterem Tag (F-1827), Vendor-Archiv nur einmal (F-1831).

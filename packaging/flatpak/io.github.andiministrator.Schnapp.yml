@@ -38,6 +38,7 @@ modules:
         path: vendor.tar.gz
         strip-components: 0
     build-commands:
+      - sh packaging/flatpak/go-fassung-pruefen.sh
       - go build -tags novulkan,nox11 -ldflags "-X main.version=@VERSION@" -o /app/bin/schnapp ./cmd/schnapp
       - cd ocr && CGO_ENABLED=0 go build -ldflags "-X main.version=@VERSION@" -o /app/bin/schnapp-ocr .
       - install -Dm644 data/schnapp.desktop /app/share/applications/schnapp.desktop

@@ -163,8 +163,8 @@ flatpak install https://andiministrator.github.io/schnapp/schnapp.flatpakref
 ```
 
 Updates then come with `flatpak update` or in Discover and GNOME Software. The runtime comes from Flathub, and flatpak
-adds that remote if it is missing. Each release also carries a `.flatpak` file. Installing it sets up the same
-repository for updates. Schnapp is not on Flathub.
+adds that remote if it is missing. Each release also carries a `.flatpak` file for installing without the repository.
+It gets no updates; install from the `.flatpakref` for those. Schnapp is not on Flathub.
 
 In the sandbox Schnapp can write only to `~/Pictures/schnapp`, the default library folder. To use another folder,
 share it first, for example `flatpak override --user --filesystem=~/Documents io.github.andiministrator.Schnapp`.

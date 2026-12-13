@@ -133,17 +133,17 @@ jobs:
           # Im Probelauf nur einen Tag (Pakete mit Version +git…, nur für Angemeldete abrufbar; Verify S16 V-4)
           retention-days: ${{ env.TAG != '' && 7 || 1 }}
 
-  # Flatpak-Datei für die Release (ADR-0082 Punkt 2): Bau im Container von Flathub (flatpak-builder, Runtime 26.08),
-  # dann build-bundle mit Adresse und Schlüssel des eigenen Repos. Bei einem Tag ist der öffentliche Schlüssel Pflicht.
+  # Flatpak-Datei für die Release (ADR-0082 Punkt 2 und Nachtrag 1): Bau im Container von Flathub (flatpak-builder,
+  # Runtime 26.08), dann build-bundle ohne Update-Quelle. Danach geprobt, was später sonst erst echt liefe: die
+  # Installation der Datei und der Repo-Schritt von flatpak-repo, unsigniert (F-1819, F-1820).
   flatpak:
     needs: bauen
     runs-on: ubuntu-latest
     timeout-minutes: 60
     container:
-      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      # Per Digest fest wie die übrigen Abbilder (F-1821); heben heißt Digest ändern und neu proben.
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08@sha256:4af4be9319276c61228212d1c712c8492e8825def18db7bdd5a88af51bb78e60
       options: --privileged
-    env:
-      SCHLUESSEL_PFLICHT: ${{ github.ref_type == 'tag' && '1' || '0' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -163,6 +163,14 @@ jobs:
           cache: false
       - name: Flatpak-Datei bündeln
         run: packaging/flatpak/flatpak.sh buendeln "$(cat flatpak-quellen/version)" repo flatpak-aus
+      - name: Installation und Repo-Schritt proben
+        run: |
+          datei="flatpak-aus/schnapp-$(cat flatpak-quellen/version)-x86_64.flatpak"
+          flatpak --user install -y --noninteractive --no-deps "$datei"
+          flatpak --user info io.github.andiministrator.Schnapp
+          packaging/flatpak/flatpak.sh repo "$datei" "$RUNNER_TEMP/repo-probe"
+          ostree --repo="$RUNNER_TEMP/repo-probe/flatpak" refs
+          gh --version
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: flatpak

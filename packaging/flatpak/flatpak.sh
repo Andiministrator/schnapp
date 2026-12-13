@@ -12,11 +12,13 @@
 #   flatpak.sh lokal [ORDNER]                    alles auf diesem Rechner (flatpak-builder als Flatpak
 #                                                org.flatpak.Builder), Ergebnis unter ORDNER (Vorgabe tmp/flatpak/lauf.XXXXXX)
 #
-# Schlüssel: Liegt packaging/flatpak/schnapp-flatpak.gpg (öffentlicher Teil), trägt die .flatpak-Datei Adresse und
-# Schlüssel des Repos (Updates aus dem Repo) und die .flatpakref/.flatpakrepo den Schlüssel. Fehlt er, entsteht eine
-# Datei ohne Update-Quelle; mit SCHLUESSEL_PFLICHT=1 (bei einem Tag) ist das ein Fehler. Signiert wird in „repo“ nur,
-# wenn GPG_SCHLUESSEL eine Schlüsselkennung nennt (im Runner, nie auf einem Rechner; gpg ruft dieses Skript dann über
-# flatpak auf, GNUPGHOME wie gesetzt). Ohne GPG_SCHLUESSEL ist das Repo unsigniert und taugt nur zur Probe.
+# Die .flatpak-Datei trägt weder Adresse noch Schlüssel des Repos (ADR-0082 Nachtrag 1, F-1819): Ein eingebetteter
+# Schlüssel lässt flatpak beim Installieren eine Signatur des Commits verlangen, und die hat das Bau-Repo nicht
+# („GPG verification enabled, but no signatures found“). Sie installiert ohne Update-Quelle; Updates gibt es über die
+# .flatpakref. Den öffentlichen Schlüssel packaging/flatpak/schnapp-flatpak.gpg tragen .flatpakref und .flatpakrepo.
+# Signiert wird in „repo“ nur, wenn GPG_SCHLUESSEL eine Schlüsselkennung nennt (im Runner, nie auf einem Rechner; gpg
+# ruft dieses Skript dann über flatpak auf, GNUPGHOME wie gesetzt); dann ist der öffentliche Schlüssel Pflicht. Ohne
+# GPG_SCHLUESSEL ist das Repo unsigniert und taugt nur zur Probe.
 set -eu
 
 APP=io.github.andiministrator.Schnapp
@@ -54,14 +56,7 @@ buendeln() {
 	[ -n "$version" ] && [ -n "$repo" ] && [ -n "$ordner" ] || fehler "Aufruf: flatpak.sh buendeln VERSION REPO ORDNER"
 	mkdir -p -- "$ordner"
 	datei="$ordner/schnapp-$version-x86_64.flatpak"
-	if [ -f "$schluessel" ]; then
-		flatpak build-bundle --arch=x86_64 --runtime-repo="$RUNTIME_REPO" --repo-url="$REPO_URL" \
-			--gpg-keys="$schluessel" "$repo" "$datei" "$APP" "$ZWEIG"
-	else
-		[ "${SCHLUESSEL_PFLICHT:-0}" = 1 ] && fehler "$schluessel fehlt (Pflicht bei einem Tag, ADR-0082 Punkt 4)"
-		echo "::warning::flatpak.sh: $schluessel fehlt — .flatpak-Datei ohne Update-Quelle" >&2
-		flatpak build-bundle --arch=x86_64 --runtime-repo="$RUNTIME_REPO" "$repo" "$datei" "$APP" "$ZWEIG"
-	fi
+	flatpak build-bundle --arch=x86_64 --runtime-repo="$RUNTIME_REPO" "$repo" "$datei" "$APP" "$ZWEIG"
 	echo "flatpak.sh: $datei"
 }
 
@@ -76,6 +71,7 @@ repo() {
 	ostree init --mode=archive-z2 --repo="$ziel/flatpak"
 	set --
 	if [ -n "${GPG_SCHLUESSEL:-}" ]; then
+		[ -f "$schluessel" ] || fehler "$schluessel fehlt: ohne ihn könnte kein Nutzer das signierte Repo prüfen"
 		set -- --gpg-sign="$GPG_SCHLUESSEL"
 		[ -n "${GNUPGHOME:-}" ] && set -- "$@" --gpg-homedir="$GNUPGHOME"
 	else

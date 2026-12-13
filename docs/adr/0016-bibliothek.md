@@ -487,7 +487,7 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
      `~/…`, absolut, `xdg-<Benutzerordner>[/…]` nach `user-dirs.dirs`; `:ro` zählt nicht, eine Verneinung `!…` über dem
      Ordner sperrt; Unlesbares gilt als nicht freigegeben). Unter einer Freigabe darf er fehlen und wird angelegt.
      `library.freigegeben`, Test `TestAblageImSandkasten`. Annahme, nicht gemessen: `flatpak override` erscheint in
-     `/.flatpak-info` (Echtprobe vor der Flathub-Einreichung, Karte #514).
+     `/.flatpak-info` (gemessen am 12.12.2026 im Flatpak-Bau, ce7b6fda; Flathub seit 13.12.2026 verworfen, ADR-0082).
    - **Sticky-Besitzer (F-1769):** Punkt 7 nannte als Restfenster „nur Benutzer und root“; in einem Sticky-Ordner darf
      aber auch dessen Besitzer Einträge tauschen. Jetzt gelten `$topdir/.Trash` und eine für andere beschreibbare
      Sticky-Wurzel nur, wenn sie root oder dem Benutzer gehören (`vertraut`, Naht `vertrauterBesitzer`). Damit stimmt
@@ -527,8 +527,8 @@ Wunsch Andis (11.12.2026): Ordner und Muster der Dateinamen einstellbar, mit Pla
     - **host auf Fedora Atomic (F-1788):** `host` gibt `/home`, `/media`, `/mnt`, `/opt`, `/run/media`, `/srv` auch als
       Verweise unter `/var` frei (`hostFreigaben`, geschrieben und aufgelöst eingetragen).
     - **Texte (F-1790):** Der Grund im Flatpak sagt „nicht zum Schreiben freigegeben; anlegen und freigeben“.
-    - Nicht gemessen, Echtprobe vor der Flathub-Einreichung (Karte #514): `flatpak override` in `/.flatpak-info`,
-      `:reset`, `:create`, `host` auf Fedora Atomic, EXDEV beim Wegwerfen.
+    - Gemessen am 12.12.2026 im Flatpak-Bau (ce7b6fda, Nachtrag 17): `flatpak override` in `/.flatpak-info`, `:reset`,
+      `:create`; EXDEV beim Wegwerfen behebt Nachtrag 17 (Portal). Offen: `host` auf Fedora Atomic (zurückgestellt).
     - Tests `TestPapierkorbInDerAblageBleibtDraussen`, `TestPapierkorbDesDatentraegersNichtImFlatpak`,
       `TestAblageImSandkasten`; Mutanten AM-K1 bis AM-K5.
 

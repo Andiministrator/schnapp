@@ -4,7 +4,7 @@
 (`packaging/flatpak/`), geschrieben von Claude; gebaut wird je Tag im Workflow `release`, das Repo entsteht beim
 Veröffentlichen im Workflow `flatpak-repo` auf GitHub Pages (Einrichtung in `docs/betrieb.md`). Lokal:
 `packaging/flatpak/flatpak.sh lokal` (Ergebnis unter `tmp/flatpak/lauf.XXXXXX/aus/`). Die Abschnitte unten über
-Rechte und Sandkasten gelten weiter; was dort über Andis Flathub-Manifest (`flathub/`, gitignoriert) und die
+Rechte und Sandkasten gelten weiter; was dort über Andis Flathub-Manifest (`flathub/`, am 13.12. gelöscht) und die
 Einreichung steht, ist Geschichte.
 
 Frühere Fassung (10.12.2026, Karte #514; erste Fassung 06.12.2026, Karte #463): Das Flathub-Manifest schrieb Andi
@@ -67,7 +67,7 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
   Sandkasten über das Dokumenten-Portal weiter (Pfad unter `/run/user/<uid>/doc/`). Ob das Angebot „Kopie löschen“
   (E-30, ADR-0079 Punkt 6) dort die Datei im Bilderordner löschen darf oder still scheitert, zeigt nur die Echtprobe.
 
-## Was im Sandkasten anders ist (vor einer Einreichung klären)
+## Was im Sandkasten anders ist
 
 1. **Aufnahme-Berechtigung unter Plasma ≤ 6.7:** KWin vergleicht den Programmpfad mit `Exec=` einer installierten
    Desktop-Datei; die exportierte Flatpak-Datei startet `flatpak run …`. Unter Plasma ≤ 6.7 wird die Aufnahme deshalb
@@ -85,7 +85,7 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
 5. **Texterkennung:** tesseract ist nicht in der Laufzeit; Schnapp nimmt dann `schnapp-ocr` (mitgebaut, langsamer).
 6. **Auslösegeräusch:** `canberra-gtk-play`, `pw-play` und `paplay` fehlen im Sandkasten; ohne zusätzliches Modul
    bleibt Schnapp still (ADR-0066).
-7. **Go-Module ohne Netz:** Flathub baut ohne Netz. Seit Karte #551 hängt der Release-Workflow je Tag das Archiv
+7. **Go-Module ohne Netz:** Der Flatpak-Bau läuft ohne Netz (heute `packaging/flatpak/`, ADR-0082). Seit Karte #551 hängt der Release-Workflow je Tag das Archiv
    `schnapp-X.Y.Z-vendor.tar.gz` an (`packaging/vendor-archiv.sh`: `vendor/` und `ocr/vendor/`, reproduzierbar). Das
    Manifest kann es als zweite `archive`-Quelle mit `sha256` neben dem Tarball des Tags nehmen; gebaut wird dann mit
    `-mod=vendor` (Muster: `packaging/obs/PKGBUILD`, `packaging/copr/schnapp.spec`). `third_party/gio` liegt im Quellbaum.
@@ -94,9 +94,15 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
    flatpak-builder selbst (Angaben `rename-desktop-file`, `rename-icon` in der Referenz).
 9. **App-ID:** ADR-0013 schlägt `io.github.andiministrator.Schnapp` vor (GitHub-Konto als Präfix). Desktop-Datei und
    Symbol tragen im Paket die App-ID als Namen (`Icon=<App-ID>`).
-10. **AppStream:** Flathub verlangt eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
+10. **AppStream:** Software-Zentren brauchen eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
    Versionen: `data/io.github.andiministrator.Schnapp.metainfo.xml` (Inhalt von Andi, Release-Einträge von Claude).
-11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; das gehört in die Einreichung.
+11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; die README sagt es.
+12. **Zwischenablage unter KDE (F-1826, nicht gemessen):** KWin bietet Clients im Sandkasten kein
+   `ext_data_control_manager_v1` an. Dann bleibt Kopiertes vermutlich nur, solange der Editor offen ist (wie unter
+   GNOME), und Einfügen eines Bilds über data-control scheitert. Echtprobe steht aus.
+13. **MCP mit `confirm` (F-1823, nicht gemessen):** Die Prozessbindung scheitert im Flatpak (ADR-0030 Nachtrag 5,
+   Grenze); mit `confirm` nimmt `schnapp mcp` dort nicht auf.
+14. **Fensterkennung:** `xdg_toplevel.app_id` ist im Flatpak `FLATPAK_ID` (ADR-0017 Nachtrag 11).
 
 **Prüfbau wie bei Flathub (12.12.2026, Andis Manifest an v0.13.0):** Bauen mit
 `flatpak run --filesystem="$PWD" --command=flathub-build org.flatpak.Builder --install <Manifest>` (setzt

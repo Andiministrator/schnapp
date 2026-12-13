@@ -134,7 +134,7 @@ Punkt 6 „kein Flatpak-Bundle“ ist überholt (ADR-0082). Der Job `flatpak` ba
 `ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08` aus den Quellen, die `bauen` vorbereitet
 (`packaging/flatpak/flatpak.sh vorbereiten`: Manifest, `git archive`, Vendor-Archiv), eine
 `schnapp-X.Y.Z-x86_64.flatpak`. `veroeffentlichen` wartet auf beide Jobs, nimmt die Datei in die Anhänge und bildet
-`SHA256SUMS` neu. Bei einem Tag ist der öffentliche Repo-Schlüssel `packaging/flatpak/schnapp-flatpak.gpg` Pflicht
-(`SCHLUESSEL_PFLICHT=1`), im Probelauf entsteht ohne ihn eine Datei ohne Update-Quelle. Signiert wird nicht hier,
+`SHA256SUMS` neu. Die Datei trägt keine Update-Quelle (ADR-0082 Nachtrag 1, F-1819); der Job probt ihre Installation
+und den Repo-Schritt unsigniert (F-1820). Signiert wird nicht hier,
 sondern erst im Workflow `flatpak-repo` beim Veröffentlichen (ADR-0082 Punkt 3); dieser Workflow hat als einziger
 den privaten Schlüssel (Secret `FLATPAK_GPG_PRIVATE_KEY`). Die eigenen Anhänge bleiben unsigniert (Punkt 6).

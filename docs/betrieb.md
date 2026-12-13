@@ -224,9 +224,11 @@ baut `packaging/flatpak/flatpak.sh lokal` dasselbe (ohne Signatur).
    (beim Passphrase-Dialog leer lassen und bestätigen).
 2. Fingerabdruck merken: `FPR=$(gpg --list-keys --with-colons "Schnapp Flatpak" | awk -F: '$1=="fpr"{print $10; exit}')`
 3. Öffentlichen Teil ins Repo legen: `gpg --export "$FPR" > packaging/flatpak/schnapp-flatpak.gpg` — Claude committet.
-4. Privaten Teil als Secret: `gpg --armor --export-secret-keys "$FPR" | wl-copy`, dann auf GitHub *Settings → Secrets
-   and variables → Actions → New repository secret*, Name `FLATPAK_GPG_PRIVATE_KEY`, einfügen, speichern; danach
-   `wl-copy --clear`.
+4. Privaten Teil als Secret der **Umgebung** `github-pages` (nicht des Repos, F-1822; die Umgebung legt Schritt 5 an,
+   also nach Schritt 5 und 6): `gpg --armor --export-secret-keys "$FPR" | wl-copy`, dann auf GitHub *Settings →
+   Environments → github-pages → Environment secrets → Add environment secret*, Name `FLATPAK_GPG_PRIVATE_KEY`,
+   einfügen, speichern; danach `wl-copy --clear`. Ein gleichnamiges Repo-Secret (*Settings → Secrets and variables →
+   Actions*) gibt es dann nicht.
 5. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 6. *Settings → Environments → github-pages → Deployment branches and tags*: eine Regel für Tags `v*` ergänzen (sonst
    lehnt GitHub das Ausrollen aus dem Release-Lauf ab).

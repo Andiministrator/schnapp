@@ -113,8 +113,10 @@ Klon-Probe für genau diesen Commit wiederholen (Sitzungs-QA 07.12., Q-5). Nach 
 `curl -s -A ci-check https://api.github.com/repos/Andiministrator/schnapp/releases | jq -r '.[0].tag_name'` den neuen
 Tag, sobald die Release veröffentlicht ist (ohne Anmeldung listet die API keine Entwürfe); `…/releases/latest` liefert
 404, solange jede Release Pre-release ist (bis v1.0, ADR-0075). Der Tag startet `.github/workflows/release.yml`; dessen Lauf abfragen wie den von `test` (Workflow `release`, gleicher
-SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und sechs Anhängen (deb, rpm, Arch, AppImage, Vendor-Archiv `schnapp-X.Y.Z-vendor.tar.gz`, `SHA256SUMS`) liegt
-auf der Release-Seite; veröffentlichen klickt Andi. Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
+SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und sieben Anhängen (deb, rpm, Arch, AppImage, `schnapp-X.Y.Z-x86_64.flatpak`, Vendor-Archiv `schnapp-X.Y.Z-vendor.tar.gz`, `SHA256SUMS`; seit v0.14.1, ADR-0082) liegt
+auf der Release-Seite; veröffentlichen klickt Andi. Danach muss der Workflow `flatpak-repo` zum Tag grün sein, und
+`curl -s -o /dev/null -w '%{http_code}' https://andiministrator.github.io/schnapp/schnapp.flatpakref` liefert 200;
+`flatpak remote-ls https://andiministrator.github.io/schnapp/flatpak/` zeigt die neue Fassung (`docs/betrieb.md`, Abschnitt Flatpak). Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.
 
 ## Vorgezogener Code ohne Aufrufer (`[K]` P0/P1, F-1614)

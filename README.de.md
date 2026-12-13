@@ -171,8 +171,8 @@ flatpak install https://andiministrator.github.io/schnapp/schnapp.flatpakref
 ```
 
 Updates kommen dann mit `flatpak update` oder in Discover und GNOME Software. Die Laufzeit kommt von Flathub, flatpak
-richtet diese Quelle ein, falls sie fehlt. Jede Release trägt außerdem eine `.flatpak`-Datei. Wer sie installiert,
-bekommt dasselbe Repository für Updates. Auf Flathub ist Schnapp nicht.
+richtet diese Quelle ein, falls sie fehlt. Jede Release trägt außerdem eine `.flatpak`-Datei zum Installieren ohne das
+Repository. Sie bekommt keine Updates, dafür über die `.flatpakref` installieren. Auf Flathub ist Schnapp nicht.
 
 In der Sandbox darf Schnapp nur nach `~/Bilder/schnapp` schreiben, in den voreingestellten Bibliotheksordner. Einen
 anderen Ordner vorher freigeben, etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.

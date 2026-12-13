@@ -43,9 +43,9 @@ auf stdout; eine Probe auf diesem Rechner (tesseract 5.5.4, Bild 1600 × 1000) d
 6. **Zwischenablage:** Text wie das Bild (ADR-0024): im Fenster über Gio, nach dem Schließen hält `wlclip` ihn weiter,
    mit den Typen `text/plain;charset=utf-8`, `text/plain` und `UTF8_STRING`. Der Halter bekommt dafür einen Textmodus
    (Nachtrag zu ADR-0024 bei der Umsetzung).
-7. **Flatpak (später, vor Flathub):** Die Sandbox sieht das `tesseract` des Systems nicht. Der Flatpak-Bau bündelt
-   tesseract, leptonica und die Sprachdaten `eng` und `deu` als Module; weitere Sprachen über eine Erweiterung. Bis
-   dahin ist der Eintrag im Flatpak grau. Kein `flatpak-spawn --host` (bräuchte eine weite Freigabe).
+7. **Flatpak (Stand 13.12.2026, ADR-0082):** Die Sandbox sieht das `tesseract` des Systems nicht. Das Flatpak bündelt
+   nur `schnapp-ocr` (eingebaute Erkennung, langsamer); der Eintrag ist also nicht grau. tesseract, leptonica und
+   Sprachdaten als Module bleiben eine Möglichkeit. Kein `flatpak-spawn --host` (bräuchte eine weite Freigabe).
 8. **Agenten** (`schnapp mcp`, `--annotate`) bekommen die Erkennung in diesem Schritt nicht.
 
 ## Erwogene Alternativen

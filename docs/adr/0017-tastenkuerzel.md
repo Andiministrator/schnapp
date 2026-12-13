@@ -180,3 +180,11 @@ ohne Vorgabe auf den Namen der Programmdatei; KDE sucht dazu eine gleichnamige D
 Kennung jetzt fest auf `schnapp` (`ui.AppID`, passend zu `schnapp.desktop` und `Icon=schnapp`); ein Test hält
 Kennung, Desktop-Vorlage und Symbolnamen gleich. Ein Umzug auf eine Kennung in umgekehrter Domänenschreibweise
 (Flathub) ändert Kennung, Desktop-Datei und Symbol gemeinsam.
+
+## Nachtrag 11 (13.12.2026, F-1825): Fensterkennung im Flatpak
+
+**Status:** Akzeptiert (Claude Opus 5.5, Kritik zum Abschluss Sprint 22). Im Flatpak benennt flatpak-builder
+Desktop-Datei und Symbol auf die App-ID um (`rename-desktop-file`, `rename-icon`, ADR-0082). Die feste Kennung
+`schnapp` aus Nachtrag 10 passte dort zu keiner Desktop-Datei. `ui.AppID` nimmt deshalb `FLATPAK_ID`, wenn flatpak es
+setzt, sonst bleibt sie `schnapp`. `TestAppIDImFlatpak` hält Auswahl, Manifest (`id`, `rename-…`) und die App-ID der
+Metainfo gleich. Eine Echtprobe der Taskleiste im Flatpak steht aus (Karte zu F-1823/F-1826).

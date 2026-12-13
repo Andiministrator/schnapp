@@ -42,7 +42,7 @@ Stand 21.11.2026. Je Eintrag: Frage · Impact · Tendenz · muss entschieden sei
 - **Ergebnis:** AUR und Arch-Paketquellen: kein `schnapp`. GitHub: 129 Treffer mit „schnapp“ im Namen, davon ein
   ähnliches Werkzeug `pricerc/schnapp` (periodische Screenshots mit Web-Annotation, 0 Sterne, ohne Paket);
   `schnapps` ist ein Snapshot-Werkzeug von Turris OS (Router, anderes Feld). Flathub-Suche über die API nicht
-  auswertbar, Websuche ohne Treffer. Marke nicht geprüft. Vor einer Flathub-Einreichung dort erneut suchen.
+  auswertbar, Websuche ohne Treffer. Marke nicht geprüft. Vor einer Flathub-Einreichung dort erneut suchen (Flathub seit 13.12.2026 verworfen, ADR-0082).
 - **Frage:** Gibt es „Schnapp" auf GitHub, Flathub, in Debian/Arch/Fedora, als Marke?
 - **Impact:** mittel — Umbenennung nach Veröffentlichung ist teuer.
 - **Tendenz:** Prüfung kurz vor dem ersten öffentlichen Push, Ergebnis in Spurensicherung.
@@ -77,7 +77,7 @@ Stand 21.11.2026. Je Eintrag: Frage · Impact · Tendenz · muss entschieden sei
 - **Impact:** mittel — betrifft Forks und Pakete in Distributionen; nachträglich schwer zurückzuholen.
 - **Tendenz:** Code GPL, Logo mit kurzer Markenregel (frei nutzbar, um auf Schnapp zu verweisen; Abwandlungen nicht
   als Schnapp ausgeben) — wie bei vielen freien Projekten.
-- **Vor:** erste Veröffentlichung eines Pakets (Flathub).
+- **Vor:** erste Veröffentlichung eines Pakets (ursprünglich Flathub; Flathub ist seit 13.12.2026 verworfen, ADR-0082).
 
 ## E-13: Ansprache in der deutschen Oberfläche — ENTSCHIEDEN 19.11.2026 (Andi folgt der Tendenz)
 - Möglichst ohne Anrede formulieren; wo nötig „du“.
