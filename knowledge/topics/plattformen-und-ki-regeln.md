@@ -26,6 +26,12 @@ ersetzt (laut GamingOnLinux und Linuxiac; Wortlaut vor einer Einreichung in Flat
   Abschnitt „Generative AI policy“, Stand 04.10.2026): „Flathub manifests must not contain AI-generated or AI-assisted
   content. Disclosure does not exempt manifests from this restriction.“ Erlaubt ist KI „only for research,
   discussion, or debugging“, wenn nichts Erzeugtes in App oder Paketierung landet.
+- **Erneut geprüft am 13.12.2026** (docs.flathub.org/docs/for-app-authors/requirements, Anker `#generative-ai-policy`;
+  letzter Commit der Quelldatei 04.10.2026): unverändert. Dazu: „AI tools or agents must not open or automate Flathub
+  submission pull requests“, „Submitters must not request AI-agent reviews“, die Offenlegung muss „the affected parts
+  and approximate extent“ nennen. Einen festen Ort für die Offenlegung (Formularfeld, PR-Vorlage) nennen weder
+  `requirements` noch `submission`; der PR geht über die Weboberfläche gegen den Zweig `new-pr`, Titel
+  „Add <App-ID>“. Naheliegend ist die Offenlegung im PR-Text, den Andi schreibt.
 - **Folge für die Zusammenarbeit (Karte #514):** Claude schreibt keine Manifest-Zeilen, auch nicht als
   Vorschlag zum Umschreiben (das wäre „AI-assisted“). Claude darf erklären, auf Doku zeigen, Fakten über Schnapp
   liefern (`docs/flatpak-hinweise.md`), Fragen beantworten und Fehlermeldungen deuten; formulieren muss Andi.
