@@ -55,10 +55,12 @@ func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
 // papierkorbRuf ruft TrashFile mit dem Deskriptor fd auf dem Sitzungsbus auf; Naht für Tests.
 var papierkorbRuf = func(ctx context.Context, fd int) (uint32, error) {
 	c, err := verbindeMitFrist(ctx)
-	if errors.Is(err, context.DeadlineExceeded) { // cmd/schnapp gibt nur eine Frist, keinen Abbruch
-		return 0, err
-	}
 	if err != nil {
+		// Ist die Frist um (oder der Ruf abgebrochen), ist das kein fehlendes Portal: WithContext schließt die hängende
+		// Verbindung selbst, und deren Lesefehler kann vor ctx.Done ankommen (Kritik 2 S21 K-1).
+		if ctx.Err() != nil {
+			return 0, ctx.Err()
+		}
 		return 0, errKeinPortal(err)
 	}
 	defer c.Close()

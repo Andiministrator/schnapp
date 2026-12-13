@@ -679,6 +679,12 @@ Kritiker Fable 5.2 über `cbdc9701..48592f95`. Entschieden vom Orchestrator; all
     entfällt (`cmd/schnapp` gibt nur eine Frist). Der Test der Zeitgrenze lässt die Uhr auch zwischen den Rufen laufen
     (eine Wanduhr-Grenze fiele auf), der Bus-Test prüft, dass die verspätete Verbindung geschlossen wird und die Frist
     den Ruf beendet, nicht die Verbindung. Die Aussage „höchstens etwa 15 s“ gilt für die Zeit in Portal-Rufen (Punkt
-    7). Mutanten PP-S21-11, PP-S21-12; PP-S21-10 an die neue Naht angepasst. Ohne Mutant bleibt `WithContext` selbst:
-    Ein Bus, der bei der Anmeldung hängt, lässt sich im Test nur mit eigenem Socket nachbauen, und dort prüfte der Test
-    godbus, nicht Schnapp.
+    7). Mutanten PP-S21-11, PP-S21-12; PP-S21-10 an die neue Naht angepasst. Ohne Mutant bleibt `WithContext` selbst (ein Bus, der bei der Anmeldung hängt, lässt sich nur mit eigenem Socket
+    nachbauen); die Folge für Schnapp, die Einordnung des Fehlers, prüft Punkt 13.
+13. **Sitzungskritik 13.12.** (Fable 5.2, `acbfb915..a5104ace`, K-1 bis K-7; Sitzungs-QA Sonnet 5.5, Q-1 bis Q-3;
+    F-1815 bis F-1817): Schließt godbus die hängende Verbindung bei Fristablauf selbst, kann deren Lesefehler vor
+    `ctx.Done` ankommen; `papierkorbRuf` meldet deshalb bei jedem Fehler mit abgelaufenem oder abgebrochenem Kontext
+    `ctx.Err()`, nie `ErrKeinPortal` (`TestPapierkorbFristNieAlsKeinPortal`, Mutant PP-S21-13). Dazu Doku: README
+    (GNOME und Hyprland in Testmaschinen erprobt, Flatpak vorbereitet statt „läuft“), Release-Notizen im Repo
+    (Vorschau zeigt ein Beispiel, `{n}` füllt keine Lücken), Metainfo-Datum 2026-12-13, Lehren-Stand, Quellenlog,
+    `docs/architektur.md`.

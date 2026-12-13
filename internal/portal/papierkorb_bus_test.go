@@ -167,3 +167,27 @@ func TestPapierkorbVerbindungMitFrist(t *testing.T) {
 		t.Error("verspätete Verbindung blieb offen")
 	}
 }
+
+// Kritik 2 S21 K-1: Schließt godbus die hängende Verbindung bei Fristablauf selbst (WithContext), kommt ihr Lesefehler
+// fast gleichzeitig mit ctx.Done an. Gemeldet wird trotzdem immer die Frist, nie „kein Portal“; ebenso ein Abbruch.
+func TestPapierkorbFristNieAlsKeinPortal(t *testing.T) {
+	alt := verbindePapierkorb
+	t.Cleanup(func() { verbindePapierkorb = alt })
+	verbindePapierkorb = func(ctx context.Context) (*dbus.Conn, error) {
+		<-ctx.Done()
+		return nil, errors.New("Test: use of closed network connection")
+	}
+	for i := range 50 {
+		ctx, ende := context.WithTimeout(context.Background(), time.Millisecond)
+		err := InDenPapierkorb(ctx, 3)
+		ende()
+		if !errors.Is(err, context.DeadlineExceeded) || errors.Is(err, ErrKeinPortal) {
+			t.Fatalf("Lauf %d: %v", i, err)
+		}
+	}
+	ctx, abbrechen := context.WithCancel(context.Background())
+	abbrechen()
+	if err := InDenPapierkorb(ctx, 3); !errors.Is(err, context.Canceled) {
+		t.Errorf("Abbruch: %v", err)
+	}
+}

@@ -66,8 +66,8 @@ the format is specified in [`docs/format.md`](docs/format.md).
 
 - Linux on Wayland. On **KDE Plasma 6** KWin captures the screen. On Sway, Hyprland, labwc, niri, Wayfire and
   COSMIC Schnapp uses their Wayland screen capture protocols, elsewhere the desktop portal, for example on GNOME. Schnapp picks the way itself; `[capture] backend` in [`docs/settings.md`](docs/settings.md) sets it. Tried
-  on KDE Plasma and, nested, on Sway, labwc, niri, Wayfire and COSMIC. GNOME and Hyprland have not been tried in a
-  real session yet.
+  on KDE Plasma and, nested, on Sway, labwc, niri, Wayfire and COSMIC, and in test machines with GNOME and with
+  Hyprland.
 - To build: Go 1.27 or newer, a C compiler and the development files of `libwayland`, `libegl` and `libxkbcommon`
   (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Optional: `tesseract` with the language data you need for *Copy text from image*; without it Schnapp uses its own
@@ -214,9 +214,9 @@ are written in German.
 ## Status
 
 Version 0.14.0 lets you choose the folder and the file names of captures, with placeholders for date, time, a counter,
-the monitor and, under KDE, the window title and program, and it works in the Flatpak sandbox. Version 0.13.0 took
+the monitor and, under KDE, the window title and program, and it is ready for the Flatpak sandbox; the Flathub package follows. Version 0.13.0 took
 screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway, Hyprland, labwc, niri,
-Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland have not been tried in a real session yet. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
+Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland were tried in test machines. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
 not possible there (`[capture] backend`), and `nix develop` set up everything for development. Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
 an export writes only with *Include metadata*, and brought a COPR repository for Fedora and RHEL. Version 0.10.0 was the first release with packages: deb, rpm, Arch and an AppImage on the
 [release page](https://github.com/Andiministrator/schnapp/releases), and a Nix flake for NixOS. Version 0.9.0 added delayed capture with a visible countdown, a shutter sound, an eyedropper

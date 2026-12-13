@@ -55,7 +55,7 @@
   </screenshots>
 
   <releases>
-    <release version="0.14.0" date="2026-12-12">
+    <release version="0.14.0" date="2026-12-13">
       <description>
         <ul>
           <li>Choose the folder and the pattern of the file names, with placeholders for monitor, window title and program</li>

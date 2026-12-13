@@ -180,5 +180,12 @@
     "paket": "./internal/library",
     "alt": "b.portalVerbraucht += portalUhr().Sub(beginn)",
     "neu": "b.portalVerbraucht += portalUhr().Sub(beginn) + 2*portalZeit"
+  },
+  {
+    "name": "PP-S21-13 Fristablauf beim Aufbau als „kein Portal“ (Kritik 2 S21 K-1)",
+    "datei": "internal/portal/papierkorb.go",
+    "paket": "./internal/portal",
+    "alt": "\t\tif ctx.Err() != nil {\n\t\t\treturn 0, ctx.Err()\n\t\t}\n\t\treturn 0, errKeinPortal(err)",
+    "neu": "\t\treturn 0, errKeinPortal(err)"
   }
 ]

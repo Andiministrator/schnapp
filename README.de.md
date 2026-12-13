@@ -74,8 +74,7 @@ zeigt sie also an. Das Format ist in [`docs/format.md`](docs/format.md) (englisc
   Wayfire und COSMIC nimmt Schnapp über deren Wayland-Protokolle zur Bildschirmaufnahme auf, sonst über das
   Desktop-Portal, etwa unter GNOME. Den Weg wählt Schnapp selbst; `[capture] backend` in
   [`docs/settings.md`](docs/settings.md) (englisch) legt ihn fest. Ausprobiert unter KDE Plasma und, verschachtelt,
-  unter Sway, labwc, niri, Wayfire und COSMIC. GNOME und Hyprland sind in einer echten Sitzung noch nicht
-  ausprobiert.
+  unter Sway, labwc, niri, Wayfire und COSMIC, dazu in Testmaschinen mit GNOME und mit Hyprland.
 - Zum Bauen: Go 1.27 oder neuer, ein C-Compiler und die Entwicklungsdateien von `libwayland`, `libegl` und
   `libxkbcommon` (Debian/Ubuntu: `libwayland-dev libegl-dev libxkbcommon-dev`).
 - Wahlweise `tesseract` mit den nötigen Sprachdaten für *Text aus dem Bild kopieren*; ohne nimmt Schnapp sein eigenes,
@@ -226,9 +225,9 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 ## Stand
 
 Version 0.14.0 lässt Ordner und Dateinamen der Aufnahmen wählen, mit Platzhaltern für Datum, Uhrzeit, einen Zähler,
-den Monitor und unter KDE Fenstertitel und Programm, und läuft im Flatpak. Version 0.13.0 nahm erstmals nicht nur
+den Monitor und unter KDE Fenstertitel und Programm, und ist für die Flatpak-Sandbox vorbereitet; das Paket auf Flathub folgt. Version 0.13.0 nahm erstmals nicht nur
 unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
-Hyprland sind noch nicht in einer echten Sitzung erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
+Hyprland sind in Testmaschinen erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
 erlaubt, und sagte klar, wenn dort etwas nicht geht (`[capture] backend`), und `nix develop` richtete alles für die
 Entwicklung ein. Version 0.11.0 davor nahm
 lange Seiten durch Rollen auf, gab Bildern Titel, Autor, Copyright und Beschreibung, die ein Export nur mit *Metadaten
