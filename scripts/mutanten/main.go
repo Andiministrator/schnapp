@@ -66,10 +66,9 @@ func wende(text string, m Mutant) (string, error) {
 	return strings.Replace(text, m.Alt, m.Neu, 1), nil
 }
 
-// ausgelassen nennt die Ordner der obersten Ebene, die nicht in die Kopie kommen (flathub: gitignoriertes Repo des
-// Flathub-Manifests samt Bau-Cache von flatpak-builder, Karte #514; ssh: Projektschlüssel, die nicht in liegen
-// gebliebene Laufordner gehören).
-var ausgelassen = map[string]bool{"tmp": true, ".git": true, ".claude": true, "flathub": true, "ssh": true}
+// ausgelassen nennt die Ordner der obersten Ebene, die nicht in die Kopie kommen (ssh: Projektschlüssel, die nicht in
+// liegen gebliebene Laufordner gehören).
+var ausgelassen = map[string]bool{"tmp": true, ".git": true, ".claude": true, "ssh": true}
 
 // kopiereBaum kopiert quelle nach ziel (neu anzulegen). Auf oberster Ebene fallen die Ordner aus ausgelassen weg.
 func kopiereBaum(quelle, ziel string) error {

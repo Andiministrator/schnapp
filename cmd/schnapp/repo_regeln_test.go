@@ -13,11 +13,10 @@ import (
 
 // F-725 (CONTRIBUTING.md): Jede eigene Quelldatei (Go, Shell) beginnt mit dem SPDX-Kopf, und Testdateien heißen nach
 // dem, was sie prüfen, nicht nach einer Karte, Kritik oder einem Prüflauf. Fremdcode (third_party/, internal/raster16/
-// mit eigener BSD-Lizenz), der Arbeitsordner tmp/ und der gitignorierte Flatpak-Prüfbau flathub/ (docs/flatpak-hinweise.md,
-// sein .flatpak-builder trägt fremde Vendor-Dateien) zählen nicht.
+// mit eigener BSD-Lizenz) und der Arbeitsordner tmp/ zählen nicht.
 func TestRepoRegelnSPDXUndTestnamen(t *testing.T) {
 	wurzel := filepath.Join("..", "..")
-	auslassen := map[string]bool{"third_party": true, "tmp": true, ".git": true, ".claude": true, "raster16": true, "flathub": true}
+	auslassen := map[string]bool{"third_party": true, "tmp": true, ".git": true, ".claude": true, "raster16": true}
 	// Namen nach Kritik, Prüflauf, Karte, Finding, Sprint oder Runde (Kritik C-5); eine Zahl allein als letzter Teil
 	// (`farbwahl_220_test.go`) ebenso, Sachnamen mit Zahl in der Mitte (`sha_256_…`) nicht.
 	arbeitsschritt := regexp.MustCompile(`(kritik|_qa|verify|(^|_)qs[0-9]+|_k[0-9]+|_f[0-9]+|karte[0-9]+|sprint[0-9]+|nacharbeit|runde[0-9]+|_s[0-9]+|_[0-9]{3})_test\.go$|(kritik|(^|_)qa_|_verify)`)
