@@ -35,8 +35,11 @@ func verbindeMitFrist(ctx context.Context) (*dbus.Conn, error) {
 		err error
 	}
 	fertig := make(chan ergebnis, 1)
+	// Die Naht vorher lesen: Die Goroutine kann den Ruf überleben (Frist um), und ein Test setzt die Naht in seinem
+	// Cleanup zurück, während sie noch läuft (Data Race, F-1818).
+	verbinde := verbindePapierkorb
 	go func() {
-		c, err := verbindePapierkorb(ctx)
+		c, err := verbinde(ctx)
 		fertig <- ergebnis{c, err}
 	}()
 	select {
