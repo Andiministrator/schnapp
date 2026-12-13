@@ -8,6 +8,7 @@ package notify
 import (
 	"context"
 	"errors"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -98,9 +99,9 @@ func schicke(ctx context.Context, ersetzt uint32, titel, text string, dringlich 
 		// „R&D“ in einer Meldung würde sonst zum Verweis oder verstümmelt (Kritik 11.12. K-6).
 		text = maskiere(text)
 	}
-	args := []any{"Schnapp", ersetzt, "schnapp", titel, text, aktionen, map[string]dbus.Variant{
+	args := []any{"Schnapp", ersetzt, eintrag, titel, text, aktionen, map[string]dbus.Variant{
 		"urgency":       dbus.MakeVariant(dringlich),
-		"desktop-entry": dbus.MakeVariant("schnapp"),
+		"desktop-entry": dbus.MakeVariant(eintrag),
 	}, ms}
 	body, err := ruf(ctx, methode, args)
 	if err != nil {
@@ -304,4 +305,16 @@ func echt(ctx context.Context, m string, args []any) ([]any, error) {
 	}
 	call := c.Object(dienst, pfad).CallWithContext(ctx, m, 0, args...)
 	return call.Body, call.Err
+}
+
+// eintrag ist Symbol und Desktop-Datei der Hinweise (app_icon, desktop-entry). Im Flatpak heißen beide nach der
+// App-ID (rename-desktop-file, rename-icon); flatpak setzt sie als FLATPAK_ID, sonst gilt „schnapp“ (F-1832, wie
+// ui.AppID, ADR-0017 Nachtrag 11).
+var eintrag = desktopEintrag(os.Getenv)
+
+func desktopEintrag(umgebung func(string) string) string {
+	if id := umgebung("FLATPAK_ID"); id != "" {
+		return id
+	}
+	return "schnapp"
 }

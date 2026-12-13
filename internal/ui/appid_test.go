@@ -13,14 +13,16 @@ import (
 // ADR-0017 Nachtrag 10: Die Kennung der Fenster ist fest „schnapp“ und passt zur Desktop-Datei, unabhängig vom Namen
 // der Programmdatei.
 func TestAppIDPasstZurDesktopDatei(t *testing.T) {
-	if app.ID != AppID || AppID != "schnapp" {
-		t.Fatalf("app.ID %q", app.ID)
+	// Unabhängig von der Umgebung des Testlaufs (F-1832): die Auswahl ohne FLATPAK_ID, nicht die Paketvariable.
+	nativ := appID(func(string) string { return "" })
+	if app.ID != AppID || nativ != "schnapp" {
+		t.Fatalf("app.ID %q, nativ %q", app.ID, nativ)
 	}
-	if _, err := os.Stat("../../data/" + AppID + ".desktop.in"); err != nil {
+	if _, err := os.Stat("../../data/" + nativ + ".desktop.in"); err != nil {
 		t.Fatalf("keine Desktop-Datei zur Kennung: %v", err)
 	}
-	roh, err := os.ReadFile("../../data/" + AppID + ".desktop.in")
-	if err != nil || !strings.Contains(string(roh), "\nIcon="+AppID+"\n") {
+	roh, err := os.ReadFile("../../data/" + nativ + ".desktop.in")
+	if err != nil || !strings.Contains(string(roh), "\nIcon="+nativ+"\n") {
 		t.Errorf("Symbol der Desktop-Datei passt nicht zur Kennung")
 	}
 }

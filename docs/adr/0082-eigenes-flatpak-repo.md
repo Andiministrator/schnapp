@@ -61,9 +61,10 @@ braucht (Freigaben aus `/.flatpak-info`, Papierkorb über das Portal, ADR-0016 N
 2. **Container per Digest (F-1821).** Beide Workflows nehmen das Abbild
    `ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08` fest per `sha256`; heben heißt Digest ändern und
    neu proben.
-3. **Secret an der Umgebung (F-1822, ändert Punkt 4).** `FLATPAK_GPG_PRIVATE_KEY` liegt als Secret der Umgebung
+3. **Secret an der Umgebung (F-1822, ändert Punkt 4).** `FLATPAK_GPG_PRIVATE_KEY` gehört als Secret an die Umgebung
    `github-pages` (lässt nur `main` und Tags `v*` zu), der Job `repo` nennt die Umgebung; der gpg-agent wird nach dem
-   Signieren beendet.
+   Signieren beendet. Den Umzug des Secrets macht Andi (`docs/betrieb.md` Schritt 4); bis dahin liest der Job das
+   Repo-Secret.
 4. **Go-Fassung im Bau (F-1824).** `packaging/flatpak/go-fassung-pruefen.sh` bricht den Bau ab, wenn das Go der
    SDK-Erweiterung älter ist als die `toolchain` aus `go.mod` und `ocr/go.mod` (13.12.: Erweiterung 26.08 mit 1.27.5).
 5. **Fensterkennung (F-1825).** Im Flatpak ist `xdg_toplevel.app_id` gleich `FLATPAK_ID` (ADR-0017 Nachtrag 11).

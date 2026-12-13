@@ -231,7 +231,8 @@ baut `packaging/flatpak/flatpak.sh lokal` dasselbe (ohne Signatur).
    Actions*) gibt es dann nicht.
 5. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
 6. *Settings → Environments → github-pages → Deployment branches and tags*: eine Regel für Tags `v*` ergänzen (sonst
-   lehnt GitHub das Ausrollen aus dem Release-Lauf ab).
+   lehnt GitHub das Ausrollen aus dem Release-Lauf ab). Keine „Required reviewers“ und keine Wartezeit setzen: beide
+   Jobs von `flatpak-repo` nennen die Umgebung, jede Release bräuchte sonst zwei Freigaben.
 7. Den Schlüssel sichern (er liegt in Andis Schlüsselbund). Geht er verloren, braucht es einen neuen, und Nutzer
    müssen die Quelle einmal neu hinzufügen.
 

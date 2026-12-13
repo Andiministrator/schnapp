@@ -337,3 +337,19 @@ func TestTextMaskiertBeiMarkup(t *testing.T) {
 		}
 	}
 }
+
+// F-1832: Im Flatpak heißen Symbol und Desktop-Datei nach der App-ID; die Hinweise nennen dann FLATPAK_ID.
+func TestDesktopEintragImFlatpak(t *testing.T) {
+	if got := desktopEintrag(func(string) string { return "" }); got != "schnapp" {
+		t.Errorf("ohne FLATPAK_ID: %q", got)
+	}
+	flatpak := func(k string) string {
+		if k == "FLATPAK_ID" {
+			return "io.github.andiministrator.Schnapp"
+		}
+		return ""
+	}
+	if got := desktopEintrag(flatpak); got != "io.github.andiministrator.Schnapp" {
+		t.Errorf("mit FLATPAK_ID: %q", got)
+	}
+}
