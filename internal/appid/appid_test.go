@@ -31,6 +31,12 @@ func TestKennungAusFlatpakInfo(t *testing.T) {
 		{"[Application]\nname=org.beispiel/../x\n", Nativ},
 		{"[Application]\nname=org..x\n", Nativ},
 		{"", Nativ},
+		// F-1843: Zeilenenden CRLF, Kommentare, doppelter Abschnitt, ungültiger erster name.
+		{"[Application]\r\nname=io.github.andiministrator.Schnapp\r\n", "io.github.andiministrator.Schnapp"},
+		{"[Application]\n#name=org.beispiel.Kommentar\nname=io.github.andiministrator.Schnapp\n", "io.github.andiministrator.Schnapp"},
+		{"[Application]\n# name=org.beispiel.Kommentar\n", Nativ},
+		{"[Application]\nname=io.github.andiministrator.Schnapp\n[Application]\nname=org.beispiel.Zweit\n", "io.github.andiministrator.Schnapp"},
+		{"[Application]\nname=kaputt\nname=org.beispiel.Zweit\n", Nativ},
 	}
 	for _, f := range faelle {
 		pfad := filepath.Join(t.TempDir(), "flatpak-info")

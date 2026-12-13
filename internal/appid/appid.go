@@ -58,8 +58,10 @@ func name(inhalt string) string {
 	return Nativ
 }
 
-// gueltig prüft die Form einer App-ID nach der flatpak-Doku: mindestens drei Teile, getrennt durch Punkte, jeder aus
-// Buchstaben, Ziffern, _ und -, höchstens 255 Zeichen.
+// gueltig prüft nur die grobe Form einer App-ID: mindestens drei Teile, getrennt durch Punkte, jeder aus Buchstaben,
+// Ziffern, _ und -, höchstens 255 Zeichen. Die strengeren Regeln von flatpak (etwa keine Ziffer am Anfang eines Teils)
+// prüft flatpak selbst, bevor es /.flatpak-info schreibt; hier geht es nur darum, keinen Pfad oder Unsinn als Kennung
+// weiterzugeben (F-1842).
 func gueltig(id string) bool {
 	if id == "" || len(id) > 255 {
 		return false

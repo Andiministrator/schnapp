@@ -188,7 +188,9 @@ Desktop-Datei und Symbol auf die App-ID um (`rename-desktop-file`, `rename-icon`
 `schnapp` aus Nachtrag 10 passte dort zu keiner Desktop-Datei. `ui.AppID` nimmt deshalb `FLATPAK_ID`, wenn flatpak es
 setzt, sonst bleibt sie `schnapp`. `TestAppIDImFlatpak` hält Auswahl, Manifest (`id`, `rename-…`) und die App-ID der
 Metainfo gleich. Die Hinweise nennen im Flatpak dieselbe Kennung als Symbol und `desktop-entry` (F-1832,
-`internal/notify`). Eine Echtprobe der Taskleiste im Flatpak steht aus (Karte #600).
+`internal/notify`). Eine Echtprobe der Taskleiste im Flatpak steht aus (Karte #600). *Die Auswahl über `FLATPAK_ID` und
+`ui.AppID` ist überholt durch Nachtrag 12: Die Kennung kommt aus `/.flatpak-info` (`internal/appid`), `TestAppIDImFlatpak`
+prüft nur noch Manifest und Metainfo (F-1844).*
 
 ## Nachtrag 12 (13.12.2026, F-1835 bis F-1838): Kennung aus /.flatpak-info, eine Quelle für Fenster und Hinweise
 
