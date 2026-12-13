@@ -18,4 +18,3 @@ Im selben Zug gefundene und behobene Befunde brauchen beides nicht; dort steht d
 
 | ID | Typ | P | Sprint | Beschreibung | Status |
 |---|---|---|---|---|---|
-| F-1818 | [K] | P1 | Sprint 22 | **Workflow test auf main rot seit 9fc0ce28: Data Race in `internal/portal`** (bemerkt 13.12. beim Abfragen der CI zu 7e2adcd7): `verbindeMitFrist` liest die Naht `verbindePapierkorb` in einer Goroutine, die den Ruf nach Ablauf der Frist überlebt; `TestPapierkorbVerbindungMitFrist` und `TestPapierkorbFristNieAlsKeinPortal` setzen die Naht im Cleanup zurück, während sie noch läuft. `go test -race ./internal/portal` scheitert sporadisch (lokal 1 von 5). Die CI zu 9fc0ce28, 4ccd6a6e, ba89d453 und 7e2adcd7 war rot, ohne dass es auffiel. | behoben (Karte folgt im selben Zug): Naht vor dem Start der Goroutine gelesen; `go test -race -count=20 ./internal/portal` grün |
