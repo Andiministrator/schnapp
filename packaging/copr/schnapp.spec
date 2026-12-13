@@ -17,7 +17,7 @@
 %global go_sha256 174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91
 
 Name:           schnapp
-Version:        0.14.0
+Version:        0.14.1
 Release:        1%{?dist}
 Summary:        Screenshot and annotation tool for Wayland
 
@@ -105,6 +105,9 @@ desktop-file-validate %{buildroot}%{_datadir}/applications/schnapp.desktop
 %{_datadir}/icons/hicolor/scalable/apps/schnapp.svg
 
 %changelog
+* Sun Dec 13 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.14.1-1
+- Flatpak from its own repository; windows and notifications in the Flatpak carry the app ID
+
 * Sun Dec 13 2026 Andiministrator <355946+Andiministrator@users.noreply.github.com> - 0.14.0-1
 - Choose the folder and the pattern of the file names; move to the trash through the portal in the Flatpak
 
