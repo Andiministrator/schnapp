@@ -1,0 +1,90 @@
+# Flatpak-Repo auf GitHub Pages (ADR-0082 Punkt 3): Wenn Andi eine Release veröffentlicht, lädt dieser Workflow deren
+# .flatpak-Datei, prüft sie gegen SHA256SUMS, legt daraus ein frisches, signiertes Repo an (nur die jüngste Fassung)
+# und stellt es mit .flatpakref, .flatpakrepo und index.html unter https://andiministrator.github.io/schnapp/ online.
+# Von Hand (workflow_dispatch) mit dem Tag einer veröffentlichten Release, etwa nach einem Fehlschlag.
+# Der private Schlüssel liegt nur als Secret FLATPAK_GPG_PRIVATE_KEY bei GitHub (ohne Passphrase) und wird nur im
+# Container dieses Laufs eingelesen; der öffentliche Teil liegt als packaging/flatpak/schnapp-flatpak.gpg im Repo.
+name: flatpak-repo
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag einer veröffentlichten Release (vX.Y.Z)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  repo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      # Skript und öffentlicher Schlüssel vom Stand von main, nicht vom Tag: so gilt ein später hinterlegter Schlüssel.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Flatpak-Datei der Release laden und prüfen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          case "$TAG" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::kein Tag vX.Y.Z: $TAG"; exit 1 ;; esac
+          datei="schnapp-${TAG#v}-x86_64.flatpak"
+          mkdir -p "$RUNNER_TEMP/laden"
+          gh release download "$TAG" --dir "$RUNNER_TEMP/laden" --pattern "$datei" --pattern SHA256SUMS
+          cd "$RUNNER_TEMP/laden"
+          grep -q -- "  $datei\$" SHA256SUMS || { echo "::error::$datei steht nicht in SHA256SUMS"; exit 1; }
+          grep -- "  $datei\$" SHA256SUMS | sha256sum --check --strict
+      - name: Repo anlegen und signieren
+        env:
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+        run: |
+          [ -n "$FLATPAK_GPG_PRIVATE_KEY" ] || { echo "::error::Secret FLATPAK_GPG_PRIVATE_KEY fehlt"; exit 1; }
+          [ -f packaging/flatpak/schnapp-flatpak.gpg ] || { echo "::error::packaging/flatpak/schnapp-flatpak.gpg fehlt"; exit 1; }
+          export GNUPGHOME="$RUNNER_TEMP/gnupg"
+          mkdir -m 700 -p "$GNUPGHOME"
+          printf '%s\n' "$FLATPAK_GPG_PRIVATE_KEY" | gpg --batch --quiet --import
+          GPG_SCHLUESSEL="$(gpg --batch --with-colons --list-secret-keys | awk -F: '$1 == "fpr" { print $10; exit }')"
+          oeffentlich="$(gpg --batch --with-colons --import-options show-only --import packaging/flatpak/schnapp-flatpak.gpg \
+            | awk -F: '$1 == "fpr" { print $10; exit }')"
+          # Signiert das Secret mit einem anderen Schlüssel als dem im Repo, könnte kein Nutzer das Repo prüfen.
+          [ -n "$GPG_SCHLUESSEL" ] && [ "$GPG_SCHLUESSEL" = "$oeffentlich" ] \
+            || { echo "::error::Secret und packaging/flatpak/schnapp-flatpak.gpg sind verschiedene Schlüssel"; exit 1; }
+          export GPG_SCHLUESSEL
+          packaging/flatpak/flatpak.sh repo "$RUNNER_TEMP/laden/schnapp-${TAG#v}-x86_64.flatpak" "$RUNNER_TEMP/seite"
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/seite
+
+  veroeffentlichen:
+    needs: repo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    # Die Umgebung github-pages muss Tags v* zulassen (Settings → Environments → github-pages), sonst lehnt GitHub
+    # das Ausrollen aus einem Release-Lauf ab (docs/betrieb.md).
+    environment:
+      name: github-pages
+      url: ${{ steps.ausrollen.outputs.page_url }}
+    steps:
+      - id: ausrollen
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

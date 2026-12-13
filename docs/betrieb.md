@@ -209,6 +209,36 @@ Tarball-Summe und die Summe des Vendor-Assets, `sha256sum` der von der Release-S
 
 **Je Tag:** Andi veröffentlicht die Release; danach hebt Claude `packaging/obs/PKGBUILD`, und Andi lädt die neue Datei hoch (die alte ersetzen). OBS baut neu.
 
+## Flatpak: eigenes Repo auf GitHub Pages (ADR-0082)
+
+Je Tag baut der Workflow `release` (Job `flatpak`) `schnapp-X.Y.Z-x86_64.flatpak` und legt sie zu den Anhängen. Sobald
+Andi die Release veröffentlicht, legt der Workflow `flatpak-repo` daraus ein signiertes Repo an und stellt es unter
+`https://andiministrator.github.io/schnapp/` online (`flatpak/`, `schnapp.flatpakref`, `schnapp.flatpakrepo`). Lokal
+baut `packaging/flatpak/flatpak.sh lokal` dasselbe (ohne Signatur).
+
+**Einmalig (Maintainer).** Claude ruft gpg nie auf, die Befehle tippt Andi in seinem Terminal:
+
+1. Signierschlüssel nur für dieses Repo, ohne Passphrase (das Secret schützt GitHub; mit Passphrase könnte der
+   Runner nicht signieren), RSA 4096, drei Jahre gültig:
+   `gpg --quick-gen-key "Schnapp Flatpak <355946+Andiministrator@users.noreply.github.com>" rsa4096 sign 3y`
+   (beim Passphrase-Dialog leer lassen und bestätigen).
+2. Fingerabdruck merken: `FPR=$(gpg --list-keys --with-colons "Schnapp Flatpak" | awk -F: '$1=="fpr"{print $10; exit}')`
+3. Öffentlichen Teil ins Repo legen: `gpg --export "$FPR" > packaging/flatpak/schnapp-flatpak.gpg` — Claude committet.
+4. Privaten Teil als Secret: `gpg --armor --export-secret-keys "$FPR" | wl-copy`, dann auf GitHub *Settings → Secrets
+   and variables → Actions → New repository secret*, Name `FLATPAK_GPG_PRIVATE_KEY`, einfügen, speichern; danach
+   `wl-copy --clear`.
+5. *Settings → Pages → Build and deployment → Source*: **GitHub Actions**.
+6. *Settings → Environments → github-pages → Deployment branches and tags*: eine Regel für Tags `v*` ergänzen (sonst
+   lehnt GitHub das Ausrollen aus dem Release-Lauf ab).
+7. Den Schlüssel sichern (er liegt in Andis Schlüsselbund). Geht er verloren, braucht es einen neuen, und Nutzer
+   müssen die Quelle einmal neu hinzufügen.
+
+**Vor Ablauf (drei Jahre):** Gültigkeit verlängern (`gpg --quick-set-expire "$FPR" 3y`), Schritt 3 und 4 wiederholen.
+
+**Je Tag:** nichts von Hand. Nach dem Veröffentlichen prüft Claude, ob `flatpak-repo` grün ist und
+`flatpak remote-ls https://andiministrator.github.io/schnapp/flatpak/` die neue Fassung zeigt. Schlägt der Lauf fehl,
+startet man ihn nach der Behebung von Hand (*Actions → flatpak-repo → Run workflow*, Tag angeben).
+
 ## CachyOS (Paketwunsch, ADR-0075 Nachtrag 5 Punkt 5)
 
 > **Wartet auf das AUR-Paket** (Karte #512): CachyOS übernimmt bevorzugt Pakete, die es im AUR gibt.

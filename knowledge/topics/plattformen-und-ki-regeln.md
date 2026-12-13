@@ -15,6 +15,11 @@ Begründung: unklarer Urheberrechtsstatus, kaum Schutz gegen schädlichen Code. 
 
 ## Flathub — erlaubt mit Offenlegung, aber mit harten Grenzen
 
+**Verworfen am 13.12.2026 (Andi, ADR-0082):** Nach grünem Prüfbau abgebrochen. Gründe: Manifest und alle Texte der
+Einreichung ohne KI-Hilfe (die `AGENTS.md` im Repo flathub/flathub weist Agenten an, beim Ausfüllen nicht zu helfen),
+PR-Vorlage verlangt ein Video der App als Flatpak, Apps mit kurzer Geschichte werden „in der Regel“ nicht angenommen.
+Statt dessen eigenes Flatpak-Repo auf GitHub Pages. Die Regeln unten bleiben als Stand für eine spätere Neubewertung.
+
 Verlauf: Mai 2026 Verbot fast aller KI-erzeugten Apps, Oktober 2026 zurückgenommen und durch eine Offenlegungspflicht
 ersetzt (laut GamingOnLinux und Linuxiac; Wortlaut vor einer Einreichung in Flathubs Doku selbst prüfen).
 - KI-erzeugten Code, Doku, Paketierung **offenlegen** (welche Teile, ungefährer Umfang).

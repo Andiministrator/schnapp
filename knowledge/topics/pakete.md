@@ -74,8 +74,8 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
   CachyOS/wiki), der Tracker CachyOS/distribution nimmt per Vorlage keine neuen Pakete (**belegt**). Das Team übernimmt
   bevorzugt AUR-Pakete mit Nachfrage (Forum, 10.12.2026); die Repos gelten nur für CachyOS und Arch, nicht Manjaro
   oder EndeavourOS (**belegt**, Repository-Richtlinie); ein PKGBUILD per Fork und PR an `CachyOS/CachyOS-PKGBUILDS` nach den Arch
-  Packaging Guidelines (**belegt**, README gelesen). Folgerung: Auf aktuellem CachyOS reichen AUR (Karte #512) oder
-  Flathub, damit Schnapp in der grafischen Verwaltung erscheint.
+  Packaging Guidelines (**belegt**, README gelesen). Folgerung: Auf aktuellem CachyOS reicht das AUR (Karte #512), damit Schnapp in der grafischen Verwaltung
+  erscheint (Flathub am 13.12.2026 verworfen, ADR-0082; das eigene Flatpak-Repo erscheint dort erst nach einmaligem Hinzufügen).
 - **Arch `[extra]`:** ein Package Maintainer übernimmt ein AUR-Paket; die Leitlinien nennen als Richtwert 1 % in
   pkgstats oder 10 Stimmen im AUR (Suchtreffer zu den Package Maintainer guidelines; das ArchWiki war gesperrt).
   Ein eigener Antrag ist nicht vorgesehen (Vermutung, keine Quelle).
@@ -84,8 +84,8 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
   übernimmt, ist **unbelegt** (Allgemeinwissen).
 - **Linux Mint (Anwendungsverwaltung):** deb aus Ubuntu/Mint plus Flathub; seit Mint 22 zeigt sie **in der
   Voreinstellung** nur verifizierte Flatpaks, abschaltbar (omgubuntu, itsfoss, linuxiac 2024, Suchtreffer; spätere
-  Mint-Fassungen ungeprüft). Für Mint also Flathub mit Verifizierung; wie die Verifizierung für `io.github.*` läuft,
-  ist noch zu lesen. Die App-ID ist nicht festgelegt: ADR-0013 und `docs/flatpak-hinweise.md` schlagen
+  Mint-Fassungen ungeprüft). Flathub ist seit 13.12.2026 verworfen (ADR-0082): Unter Mint bleibt das eigene Flatpak-Repo (Quelle einmal
+  hinzufügen; ob die Anwendungsverwaltung unverifizierte Flatpaks aus fremden Quellen zeigt, ist ungeprüft) oder das deb. Die App-ID ist nicht festgelegt: ADR-0013 und `docs/flatpak-hinweise.md` schlagen
   `io.github.andiministrator.Schnapp` vor, ein lokaler Testbau vom 07.12. lief als `io.github.andiministrator.schnapp`.
   Ein deb über Debian → Ubuntu erst ab v1.0 (Karte Debian).
 
@@ -108,7 +108,7 @@ Belegstand: was als „belegt“ steht, ist gelesen; „Suchtreffer“ heißt nu
   werden (Ausnahme für bekannte Beitragende), Software braucht eine „established and mature release history“, neue
   Projekte sind „not good candidates“, Laufzeittest vor der Annahme Pflicht. Folgerung: offizielles Void-Paket vor
   v1.0 und durch uns nicht realistisch; ein Template, das Claude schreibt, darf dort nicht eingereicht werden.
-  Weg für Nutzer: Flatpak (Flathub), auf Void-glibc das AppImage (glibc ≥ 2.34), Nix; ein Template im eigenen Repo
+  Weg für Nutzer: Flatpak (eigenes Repo, ADR-0082), auf Void-glibc das AppImage (glibc ≥ 2.34), Nix; ein Template im eigenen Repo
   für `xbps-src` wäre möglich, aber Pflegeaufwand ohne Reichweite.
 - **Alpine (`aports`), belegt (`AI-policy.md` im Repo, gelesen über die GitLab-API, die Webansicht hat eine
   Bot-Sperre):** KI erlaubt, der Einreichende muss verstehen und prüfen; Maintainer schließen, wenn „no person is

@@ -1,9 +1,14 @@
 # Flatpak: Bauprobe, Rechte, Hinweise für das Manifest
 
-Stand 10.12.2026, Karte #514 (Sprint 19; erste Fassung 06.12.2026, Karte #463). **Das Flathub-Manifest schreibt Andi selbst** — Flathub verlangt, dass es
-weder KI-erzeugt noch KI-unterstützt ist, und KI öffnet keine Einreichung
-(`knowledge/topics/plattformen-und-ki-regeln.md`). Dieses Dokument nennt nur, was Schnapp im Sandkasten braucht und
-was eine Bauprobe ergeben hat. Das Manifest liegt im gitignorierten Ordner `flathub/` (eigenes git-Repo, später das Repo der App bei Flathub); hier steht keine Zeile daraus.
+**Stand 13.12.2026: Flathub verworfen, eigenes Repo (ADR-0082, Karte #596).** Das Manifest liegt jetzt im Repo
+(`packaging/flatpak/`), geschrieben von Claude; gebaut wird je Tag im Workflow `release`, das Repo entsteht beim
+Veröffentlichen im Workflow `flatpak-repo` auf GitHub Pages (Einrichtung in `docs/betrieb.md`). Lokal:
+`packaging/flatpak/flatpak.sh lokal` (Ergebnis unter `tmp/flatpak/lauf.XXXXXX/aus/`). Die Abschnitte unten über
+Rechte und Sandkasten gelten weiter; was dort über Andis Flathub-Manifest (`flathub/`, gitignoriert) und die
+Einreichung steht, ist Geschichte.
+
+Frühere Fassung (10.12.2026, Karte #514; erste Fassung 06.12.2026, Karte #463): Das Flathub-Manifest schrieb Andi
+selbst, weil Flathub KI-Hilfe am Manifest verbietet (`knowledge/topics/plattformen-und-ki-regeln.md`).
 
 ## Bauprobe (06.12.2026)
 

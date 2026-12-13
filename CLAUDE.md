@@ -86,7 +86,7 @@ Repo öffentlich wird.
 **Schnapp** (Befehl `schnapp`) ist ein Screenshot- und Beschriftungswerkzeug für Linux/Wayland, Vorbild Snagit:
 schnell aufnehmen, beschriften (Pfeile auch gebogen, Kästen, Schritt-Nummern, Stempel), schwärzen, stauchen, teilen —
 und nebenbei ein einfaches Bildbearbeitungsprogramm. Zielgruppe zuerst Andi selbst (KDE), später öffentlich
-(GPL-3.0, GitHub, ggf. Flathub). ksnip und Spectacle sind zu umständlich und können zu wenig.
+(GPL-3.0, GitHub, Pakete und eigenes Flatpak-Repo, ADR-0082). ksnip und Spectacle sind zu umständlich und können zu wenig.
 
 Herkunft: Anforderungen und Entscheidungen des Maintainers vom 18.11.2026, übernommen in [`docs/anforderungen.md`](docs/anforderungen.md) sowie ADR-0003 und ADR-0007 bis ADR-0013.
 

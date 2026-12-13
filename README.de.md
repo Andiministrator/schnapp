@@ -161,7 +161,21 @@ Für andere Distributionen gibt es ein AppImage (x86_64, glibc ab 2.34, Wayland-
 xkbcommon kommen vom System. Unter KDE Plasma 6.7 und älter kann das AppImage nicht aufnehmen (KWin bindet die
 Berechtigung an den Pfad eines installierten Programms); dort ein Paket oder `install.sh` nehmen.
 
-Flatpak ist geplant.
+### Flatpak
+
+Ab der nächsten Release gibt es Schnapp als Flatpak aus einem eigenen Repository (x86_64, Wayland-Desktop). Mit
+Updates installieren:
+
+```sh
+flatpak install https://andiministrator.github.io/schnapp/schnapp.flatpakref
+```
+
+Updates kommen dann mit `flatpak update` oder in Discover und GNOME Software. Die Laufzeit kommt von Flathub, flatpak
+richtet diese Quelle ein, falls sie fehlt. Jede Release trägt außerdem eine `.flatpak`-Datei. Wer sie installiert,
+bekommt dasselbe Repository für Updates. Auf Flathub ist Schnapp nicht.
+
+In der Sandbox darf Schnapp nur nach `~/Bilder/schnapp` schreiben, in den voreingestellten Bibliotheksordner. Einen
+anderen Ordner vorher freigeben, etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
 
 ## Erste Schritte
 
@@ -225,7 +239,7 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 ## Stand
 
 Version 0.14.0 lässt Ordner und Dateinamen der Aufnahmen wählen, mit Platzhaltern für Datum, Uhrzeit, einen Zähler,
-den Monitor und unter KDE Fenstertitel und Programm, und ist für die Flatpak-Sandbox vorbereitet; das Paket auf Flathub folgt. Version 0.13.0 nahm erstmals nicht nur
+den Monitor und unter KDE Fenstertitel und Programm, und ist für die Flatpak-Sandbox vorbereitet. Version 0.13.0 nahm erstmals nicht nur
 unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
 Hyprland sind in Testmaschinen erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
 erlaubt, und sagte klar, wenn dort etwas nicht geht (`[capture] backend`), und `nix develop` richtete alles für die
@@ -240,7 +254,8 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt), auf Flathub und in nixpkgs.
+- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt) und in nixpkgs, dazu ein Flatpak aus dem
+  eigenen Repository mit der nächsten Release.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.
 
 ## Aus dem Quelltext bauen

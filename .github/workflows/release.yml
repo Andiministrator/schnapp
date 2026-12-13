@@ -96,6 +96,20 @@ jobs:
           packaging/vendor-archiv.sh . "$ANHANG/schnapp-$v-vendor.tar.gz"
           (cd "$ANHANG" && sha256sum -- * > SHA256SUMS && cat SHA256SUMS)
           if [ -n "$TAG" ]; then cp -- "docs/releases/$TAG.md" "$NOTIZEN/notizen.md"; else echo "Probelauf $v" > "$NOTIZEN/notizen.md"; fi
+      # Manifest mit Version, Quellarchiv des Commits und Vendor-Archiv für den Job flatpak (ADR-0082); dort fehlt Go.
+      - name: Flatpak-Quellen vorbereiten
+        env:
+          QUELLEN: ${{ runner.temp }}/flatpak-quellen
+        run: |
+          if [ -n "$TAG" ]; then v="${TAG#v}"; else v="$(packaging/version.sh)"; fi
+          ARBEITSORDNER="$RUNNER_TEMP" packaging/flatpak/flatpak.sh vorbereiten "$v" "$QUELLEN"
+          echo "$v" > "$QUELLEN/version"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpak-quellen
+          path: ${{ runner.temp }}/flatpak-quellen
+          if-no-files-found: error
+          retention-days: 1
       # Im Probelauf die Abfrage aus veroeffentlichen lesend fahren (gleiche Zeile, nur Lesen), damit sie vor dem Tag
       # einmal gelaufen ist (Verify S16 V-2). Der Job hat nur contents: read.
       - name: Abfrage vorhandener Releases proben
@@ -119,8 +133,45 @@ jobs:
           # Im Probelauf nur einen Tag (Pakete mit Version +git…, nur für Angemeldete abrufbar; Verify S16 V-4)
           retention-days: ${{ env.TAG != '' && 7 || 1 }}
 
-  veroeffentlichen:
+  # Flatpak-Datei für die Release (ADR-0082 Punkt 2): Bau im Container von Flathub (flatpak-builder, Runtime 26.08),
+  # dann build-bundle mit Adresse und Schlüssel des eigenen Repos. Bei einem Tag ist der öffentliche Schlüssel Pflicht.
+  flatpak:
     needs: bauen
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    env:
+      SCHLUESSEL_PFLICHT: ${{ github.ref_type == 'tag' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flatpak-quellen
+          path: flatpak-quellen
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@79327416609af08178ad73b352877e51450790b3 # v6.8
+        with:
+          manifest-path: flatpak-quellen/io.github.andiministrator.Schnapp.yml
+          branch: stable
+          build-bundle: false
+          upload-artifact: false
+          repo-dir: repo
+          # Kein Zwischenspeicher: jeder Bau beginnt frisch (Quellen und Version ändern sich mit jedem Commit).
+          cache: false
+      - name: Flatpak-Datei bündeln
+        run: packaging/flatpak/flatpak.sh buendeln "$(cat flatpak-quellen/version)" repo flatpak-aus
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpak
+          path: flatpak-aus
+          if-no-files-found: error
+          retention-days: ${{ github.ref_type == 'tag' && 7 || 1 }}
+
+  veroeffentlichen:
+    needs: [bauen, flatpak]
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     # Bis zu 45 min Warten auf den Testlauf desselben Commits, dazu der Entwurf
@@ -137,6 +188,23 @@ jobs:
         with:
           name: release
           path: ${{ runner.temp }}/release
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: flatpak
+          path: ${{ runner.temp }}/flatpak
+      # Die .flatpak-Datei gehört zu den Anhängen; SHA256SUMS danach über alle Anhänge neu (ADR-0082 Punkt 2).
+      - name: Flatpak-Datei aufnehmen
+        env:
+          ANHANG: ${{ runner.temp }}/release/anhang
+          FLATPAK: ${{ runner.temp }}/flatpak
+        run: |
+          treffer=( "$FLATPAK"/schnapp-"${TAG#v}"-x86_64.flatpak )
+          [ -f "${treffer[0]}" ] || { echo "::error::keine Flatpak-Datei zu $TAG"; exit 1; }
+          cp -- "${treffer[0]}" "$ANHANG/"
+          # Summen erst außerhalb schreiben, dann ersetzen (kein rm; die neue Datei steht nicht in ihrer eigenen Liste).
+          (cd "$ANHANG" && find . -maxdepth 1 -type f ! -name SHA256SUMS -printf '%f\n' | LC_ALL=C sort \
+            | xargs -d '\n' sha256sum -- > "$RUNNER_TEMP/SHA256SUMS")
+          mv -- "$RUNNER_TEMP/SHA256SUMS" "$ANHANG/SHA256SUMS" && cat -- "$ANHANG/SHA256SUMS"
       # Nur nach grünem Testlauf desselben Commits (F-1607): Der Workflow test läuft beim Push nach main und beim Push
       # des Tags. Ein grüner Lauf genügt. Ist keiner fertig, wird bis zu 45 min gewartet; ist jeder fertige Lauf rot
       # und keiner mehr unterwegs, endet der Job ohne Entwurf. Ein erneuter Versuch (Re-run) setzt denselben Lauf zurück auf „läuft“.

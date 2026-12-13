@@ -153,7 +153,21 @@ For other distributions there is an AppImage (x86_64, glibc 2.34 or newer, Wayla
 come from the system. Under KDE Plasma 6.7 and older the AppImage cannot take screenshots (KWin binds the permission to
 the path of an installed program); use a package or `install.sh` there.
 
-Flatpak is planned.
+### Flatpak
+
+Starting with the next release, Schnapp comes as a Flatpak from its own repository (x86_64, Wayland desktop). Install
+it with updates:
+
+```sh
+flatpak install https://andiministrator.github.io/schnapp/schnapp.flatpakref
+```
+
+Updates then come with `flatpak update` or in Discover and GNOME Software. The runtime comes from Flathub, and flatpak
+adds that remote if it is missing. Each release also carries a `.flatpak` file. Installing it sets up the same
+repository for updates. Schnapp is not on Flathub.
+
+In the sandbox Schnapp can write only to `~/Pictures/schnapp`, the default library folder. To use another folder,
+share it first, for example `flatpak override --user --filesystem=~/Documents io.github.andiministrator.Schnapp`.
 
 ## Getting started
 
@@ -214,7 +228,7 @@ are written in German.
 ## Status
 
 Version 0.14.0 lets you choose the folder and the file names of captures, with placeholders for date, time, a counter,
-the monitor and, under KDE, the window title and program, and it is ready for the Flatpak sandbox; the Flathub package follows. Version 0.13.0 took
+the monitor and, under KDE, the window title and program, and it is ready for the Flatpak sandbox. Version 0.13.0 took
 screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway, Hyprland, labwc, niri,
 Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland were tried in test machines. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
 not possible there (`[capture] backend`), and `nix develop` set up everything for development. Version 0.11.0 before it captured long pages by scrolling, gave images a title, author, copyright and description that
@@ -227,7 +241,8 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again), on Flathub and in nixpkgs.
+- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again) and in nixpkgs, and a Flatpak from
+  its own repository with the next release.
 - A stamp collection with search and your own stamps.
 
 ## Building from source

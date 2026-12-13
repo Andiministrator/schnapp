@@ -72,6 +72,6 @@ CLAUDE.local.md
 # Claude-Memory im Projektordner: privat, nie versionieren (öffentliches Repo)
 /memory/
 
-# Flathub-Manifest (Karte #514): schreibt Andi selbst, nicht KI-unterstützt (Flathub-Regel). Eigenes git-Repo, später
-# das Repo flathub/<App-ID>; flatpak-builder legt dort .flatpak-builder/ und den Bauordner an.
+# Andis Flathub-Manifest (Karte #514, Flathub am 13.12.2026 verworfen, ADR-0082): eigenes git-Repo, seine Sache;
+# flatpak-builder legt dort .flatpak-builder/ und den Bauordner an. Das Manifest des eigenen Repos liegt in packaging/flatpak/.
 /flathub/

@@ -47,7 +47,7 @@ Tabu nicht: Dort liegen keine Schlüssel und keine Daten des Maintainers.
 6. **Nicht enthalten:**
    - keine Signatur der eigenen Anhänge (dafür bräuchte es einen Schlüssel im Runner, das wäre ein eigenes ADR),
    - keine zsync-Aktualisierungsangabe im AppImage,
-   - kein Flatpak-Bundle (Flathub-Einreichung macht Andi, #134),
+   - kein Flatpak-Bundle (Flathub-Einreichung macht Andi, #134; überholt, siehe Nachtrag 4),
    - kein AUR-Upload.
 
    Ein Probelauf mit Test-Tag braucht Andis Freigabe. Der erste echte Lauf ist der Tag v0.10.0. *Überholt durch
@@ -127,3 +127,14 @@ Websuche nicht. Die Vertrauenswurzel bleibt deshalb wie oben der Quellbaum des P
      Klon.
    - `freigabe-pruefen.sh`: die Kommentar-, CRLF- und Doppelfälle, fehlende Notizen, Commit nicht auf `main`.
    Gegenprobe: Mit dem alten Skript scheitern vier der Fälle.
+
+## Nachtrag 4 (13.12.2026, Karte #596): Flatpak-Datei und eigenes Repo
+
+Punkt 6 „kein Flatpak-Bundle“ ist überholt (ADR-0082). Der Job `flatpak` baut nach `bauen` im Container
+`ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08` aus den Quellen, die `bauen` vorbereitet
+(`packaging/flatpak/flatpak.sh vorbereiten`: Manifest, `git archive`, Vendor-Archiv), eine
+`schnapp-X.Y.Z-x86_64.flatpak`. `veroeffentlichen` wartet auf beide Jobs, nimmt die Datei in die Anhänge und bildet
+`SHA256SUMS` neu. Bei einem Tag ist der öffentliche Repo-Schlüssel `packaging/flatpak/schnapp-flatpak.gpg` Pflicht
+(`SCHLUESSEL_PFLICHT=1`), im Probelauf entsteht ohne ihn eine Datei ohne Update-Quelle. Signiert wird nicht hier,
+sondern erst im Workflow `flatpak-repo` beim Veröffentlichen (ADR-0082 Punkt 3); dieser Workflow hat als einziger
+den privaten Schlüssel (Secret `FLATPAK_GPG_PRIVATE_KEY`). Die eigenen Anhänge bleiben unsigniert (Punkt 6).

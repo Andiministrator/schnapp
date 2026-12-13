@@ -177,9 +177,9 @@ func TestPaketstand(t *testing.T) {
 		}
 	}
 
-	// AppStream-Metainfo (Flathub, Karte #514; Kritik Abschluss S19 D-2, F-1679): Der oberste <release> nennt basis, mit
-	// Datum JJJJ-MM-TT. Im Freigabe-Commit kommt also die neue Version oben dazu; vergessen, scheiterte der Flathub-Bau
-	// des Tags an einer Version ohne Eintrag.
+	// AppStream-Metainfo (Flatpak, ADR-0082, früher Flathub-Karte #514; Kritik Abschluss S19 D-2, F-1679): Der oberste <release> nennt basis, mit
+	// Datum JJJJ-MM-TT. Im Freigabe-Commit kommt also die neue Version oben dazu; vergessen, zeigten Software-Zentren
+	// für das Flatpak des Tags eine Version ohne Eintrag.
 	meta := lies(t, "data/io.github.andiministrator.Schnapp.metainfo.xml")
 	if m := regexp.MustCompile(`<release version="([^"]*)" date="([^"]*)"`).FindStringSubmatch(meta); m == nil {
 		t.Errorf("Metainfo ohne <release version=… date=…>")

@@ -84,7 +84,7 @@ Vor dem Tag-Vorschlag: `README.md`, `README.de.md` und `docs/architektur.md` (Ze
 getaggt (v0.2.0 und v0.3.0 tragen im getaggten Baum noch die README der Vorversion). Prüfung:
 `git show vX.Y.Z:README.md | grep -c 'Version X.Y.Z'` → 1.
 Im selben Commit bekommt `data/io.github.andiministrator.Schnapp.metainfo.xml` oben einen Eintrag
-`<release version="X.Y.Z" date="JJJJ-MM-TT">` mit kurzer Beschreibung (Flathub, Karte #514; `TestPaketstand` prüft
+`<release version="X.Y.Z" date="JJJJ-MM-TT">` mit kurzer Beschreibung (Flatpak und Software-Zentren, ADR-0082; `TestPaketstand` prüft
 Version gegen `basis`, F-1679). Im selben Commit setzt `flake.nix` `basis = "X.Y.Z"` und `freigabe = true` (ADR-0070 Punkt 4); Prüfung
 `git show vX.Y.Z:flake.nix | grep -c -E '^\s*(basis = "X.Y.Z"|freigabe = true);'` → 2 (ohne Anker zählt die Kommentarzeile darüber mit: 3, so bei v0.10.0 und v0.11.0). Im ersten Commit nach dem Tag
 `freigabe = false`, sonst nennt jeder spätere Bau die Tag-Version. Der CI-Job `nix` muss für den Tag-Kandidaten grün sein.

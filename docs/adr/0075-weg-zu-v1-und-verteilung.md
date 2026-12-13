@@ -205,3 +205,9 @@ Entschieden von Claude („arbeite selbstständig“), nach dem Vorbild der Flak
 4. **Prüfung:** `scripts/paketstand` hält `go_min` gleich der `toolchain`, Archivname und Summe gleich dem AppImage-Bau und
    verbietet eine Mindestfassung an `BuildRequires: golang`. `packaging/copr/pruefen.sh` überspringt kein Ziel mehr und
    zeigt je Ziel die Zeile `go version` aus dem Bau. Release 0.13.0-2 trägt die Änderung; Andi stößt danach einen Bau an.
+
+## Nachtrag 8 (13.12.2026, Karten #514 und #596): Flathub verworfen, eigenes Flatpak-Repo
+
+Punkt 3 (Flathub) entfällt. Andi hat die Einreichung am 13.12.2026 nach dem Prüfbau abgebrochen (Manifest und alle
+Texte ohne KI-Hilfe, Video in der PR-Vorlage, kurze Entwicklungsgeschichte). An ihre Stelle tritt ADR-0082: eine
+`.flatpak`-Datei an jeder Release und ein signiertes Flatpak-Repo auf GitHub Pages, beides von Claude gepflegt.

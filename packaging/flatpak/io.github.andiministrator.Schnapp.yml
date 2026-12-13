@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Flatpak-Manifest für das eigene Repo (ADR-0082), nicht für Flathub. Vorlage: packaging/flatpak/flatpak.sh
+# vorbereiten setzt @VERSION@ ein und legt quelle.tar.gz (git archive des Commits) und vendor.tar.gz
+# (packaging/vendor-archiv.sh) daneben. Gebaut wird ohne Netz, die Go-Module kommen aus vendor/.
+id: io.github.andiministrator.Schnapp
+branch: stable
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+command: schnapp
+finish-args:
+  # Nur Wayland (ADR-0007); Gio wird mit nox11 gebaut.
+  - --socket=wayland
+  - --device=dri
+  # Aufnahme ohne Dialog unter KDE (ADR-0007, ScreenShot2/3) und Farbwähler.
+  - --talk-name=org.kde.KWin
+  - --talk-name=org.freedesktop.Notifications
+  - --talk-name=org.freedesktop.FileManager1
+  # Bibliothek <Bilderordner>/schnapp (ADR-0016); weitere Ordner per flatpak override (docs/flatpak-hinweise.md).
+  - --filesystem=xdg-pictures/schnapp:create
+build-options:
+  append-path: /usr/lib/sdk/golang/bin
+  env:
+    GOFLAGS: -mod=vendor -trimpath
+    GOPROXY: 'off'
+    GOTOOLCHAIN: local
+modules:
+  - name: schnapp
+    buildsystem: simple
+    sources:
+      - type: archive
+        path: quelle.tar.gz
+        strip-components: 1
+      - type: archive
+        path: vendor.tar.gz
+        strip-components: 0
+    build-commands:
+      - go build -tags novulkan,nox11 -ldflags "-X main.version=@VERSION@" -o /app/bin/schnapp ./cmd/schnapp
+      - cd ocr && CGO_ENABLED=0 go build -ldflags "-X main.version=@VERSION@" -o /app/bin/schnapp-ocr .
+      - install -Dm644 data/schnapp.desktop /app/share/applications/schnapp.desktop
+      - install -Dm644 brand/logo/svg/schnapp-symbol-dunkel.svg /app/share/icons/hicolor/scalable/apps/schnapp.svg
+      - install -Dm644 data/io.github.andiministrator.Schnapp.metainfo.xml
+        /app/share/metainfo/io.github.andiministrator.Schnapp.metainfo.xml
+      # LICENSE legt flatpak-builder selbst nach share/licenses/<App-ID>/schnapp/, aber erst nach diesen Befehlen.
+      - mkdir -p /app/share/licenses/io.github.andiministrator.Schnapp
+      - cp -R THIRD-PARTY-LICENSES /app/share/licenses/io.github.andiministrator.Schnapp/THIRD-PARTY-LICENSES
+      - cp -R ocr/THIRD-PARTY-LICENSES /app/share/licenses/io.github.andiministrator.Schnapp/schnapp-ocr
+rename-desktop-file: schnapp.desktop
+rename-icon: schnapp
