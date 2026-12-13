@@ -163,7 +163,7 @@ Berechtigung an den Pfad eines installierten Programms); dort ein Paket oder `in
 
 ### Flatpak
 
-Ab der nächsten Release gibt es Schnapp als Flatpak aus einem eigenen Repository (x86_64, Wayland-Desktop). Mit
+Seit Version 0.14.1 gibt es Schnapp als Flatpak aus einem eigenen Repository (x86_64, Wayland-Desktop). Mit
 Updates installieren:
 
 ```sh
@@ -238,7 +238,7 @@ Architekturentscheidungen (`docs/adr/`), QA-Checklisten, Befunde, Recherchen (`k
 
 ## Stand
 
-Version 0.14.0 lässt Ordner und Dateinamen der Aufnahmen wählen, mit Platzhaltern für Datum, Uhrzeit, einen Zähler,
+Version 0.14.1 kommt als Flatpak aus einem eigenen Repository, mit Updates. Version 0.14.0 lässt Ordner und Dateinamen der Aufnahmen wählen, mit Platzhaltern für Datum, Uhrzeit, einen Zähler,
 den Monitor und unter KDE Fenstertitel und Programm, und ist für die Flatpak-Sandbox vorbereitet. Version 0.13.0 nahm erstmals nicht nur
 unter KDE Plasma auf. Unter GNOME und anderen Desktops nutzt sie das Desktop-Portal. Unter Sway, Hyprland, labwc, niri, Wayfire und COSMIC nutzt sie deren Wayland-Protokolle. GNOME und
 Hyprland sind in Testmaschinen erprobt. Version 0.12.0 prüfte, wie der Desktop Bildschirmfotos
@@ -254,8 +254,7 @@ Umrandungen; das Werkzeug Bereich mit jeder Form; Bildgröße, Rand, Rahmen und 
 Aufnahmen kopieren, Aufnahmen in andere Programme ziehen und die Einstellungen exportieren und importieren.
 
 Geplant:
-- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt) und in nixpkgs, dazu ein Flatpak aus dem
-  eigenen Repository mit der nächsten Release.
+- Pakete: Schnapp im AUR (sobald das AUR wieder neue Konten annimmt) und in nixpkgs.
 - Eine Stempelsammlung mit Suche und eigenen Stempeln.
 
 ## Aus dem Quelltext bauen

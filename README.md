@@ -155,7 +155,7 @@ the path of an installed program); use a package or `install.sh` there.
 
 ### Flatpak
 
-Starting with the next release, Schnapp comes as a Flatpak from its own repository (x86_64, Wayland desktop). Install
+Since version 0.14.1, Schnapp comes as a Flatpak from its own repository (x86_64, Wayland desktop). Install
 it with updates:
 
 ```sh
@@ -227,7 +227,7 @@ are written in German.
 
 ## Status
 
-Version 0.14.0 lets you choose the folder and the file names of captures, with placeholders for date, time, a counter,
+Version 0.14.1 comes as a Flatpak from its own repository, with updates. Version 0.14.0 lets you choose the folder and the file names of captures, with placeholders for date, time, a counter,
 the monitor and, under KDE, the window title and program, and it is ready for the Flatpak sandbox. Version 0.13.0 took
 screenshots beyond KDE Plasma. On GNOME and other desktops it uses the desktop portal. On Sway, Hyprland, labwc, niri,
 Wayfire and COSMIC it uses their Wayland protocols. GNOME and Hyprland were tried in test machines. Version 0.12.0 checked how the desktop lets it take screenshots and said clearly when something is
@@ -241,8 +241,7 @@ tool with any shape; image size, margin, border and print; copying annotations b
 into other programs, and exporting and importing the settings.
 
 Planned:
-- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again) and in nixpkgs, and a Flatpak from
-  its own repository with the next release.
+- Packages: Schnapp in the AUR (as soon as the AUR accepts new accounts again) and in nixpkgs.
 - A stamp collection with search and your own stamps.
 
 ## Building from source

@@ -55,6 +55,15 @@
   </screenshots>
 
   <releases>
+    <release version="0.14.1" date="2026-12-13">
+      <description>
+        <ul>
+          <li>Flatpak from its own repository, with updates</li>
+          <li>Windows and notifications in the Flatpak carry the app ID</li>
+          <li>Clearer message when the trash portal does not answer in time</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.14.0" date="2026-12-13">
       <description>
         <ul>
