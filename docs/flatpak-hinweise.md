@@ -97,14 +97,18 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
 10. **AppStream:** Software-Zentren brauchen eine Metainfo-Datei (`<App-ID>.metainfo.xml`) mit Beschreibung, Screenshots und
    Versionen: `data/io.github.andiministrator.Schnapp.metainfo.xml` (Inhalt von Andi, Release-Einträge von Claude).
 11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; die README sagt es.
-12. **Zwischenablage unter KDE (F-1826, nicht gemessen):** KWin bietet Clients im Sandkasten kein
-   `ext_data_control_manager_v1` an. Dann bleibt Kopiertes vermutlich nur, solange der Editor offen ist (wie unter
-   GNOME), und Einfügen eines Bilds über data-control scheitert. Echtprobe steht aus.
+12. **Zwischenablage unter KDE (F-1826, gemessen 14.12.2026):** Im Flatpak aus dem eigenen Repo (v0.14.1, Plasma)
+   bleibt ein mit Strg+C kopiertes Bild nach dem Schließen des Editors erhalten und lässt sich in einem anderen
+   Programm einfügen. Die Annahme, KWin verweigere dem Sandkasten data-control, trifft dort nicht zu.
 13. **MCP mit `confirm` (F-1823, nicht gemessen):** Die Prozessbindung scheitert im Flatpak (ADR-0030 Nachtrag 5,
-   Grenze); mit `confirm` nimmt `schnapp mcp` dort nicht auf.
+   Grenze); mit `confirm` nimmt `schnapp mcp` dort nicht auf. Vorher greift F-1846 (gemessen 14.12.2026): `schnapp mcp`
+   liest die Einwilligung aus `~/.config/schnapp/settings.ini` im echten Heimverzeichnis, und dieser Ordner ist im
+   Sandkasten nicht freigegeben. Jede Aufnahme endet mit „Capturing is not allowed“, auch wenn die Datei `capture = yes`
+   trägt; die Meldung nennt die Datei, ohne zu sagen, dass das Flatpak sie nicht sieht.
 14. **Fensterkennung:** `xdg_toplevel.app_id` ist im Flatpak die App-ID aus `/.flatpak-info` (nicht `FLATPAK_ID` aus der
-   Umgebung), ebenso Symbol und `desktop-entry` der Hinweise (ADR-0017 Nachträge 11 und 12, F-1825, F-1832, F-1835). Ob
-   Taskleiste und Hinweise damit das Symbol zeigen, ist nicht gemessen (#600).
+   Umgebung), ebenso Symbol und `desktop-entry` der Hinweise (ADR-0017 Nachträge 11 und 12, F-1825, F-1832, F-1835). Gemessen
+   14.12.2026 (Plasma, v0.14.1): Taskleiste und Hinweise zeigen das Schnapp-Symbol, Anheften startet Schnapp, die
+   Benachrichtigungseinstellungen führen Schnapp mit Symbol.
 
 **Prüfbau wie bei Flathub (12.12.2026, Andis Manifest an v0.13.0):** Bauen mit
 `flatpak run --filesystem="$PWD" --command=flathub-build org.flatpak.Builder --install <Manifest>` (setzt
