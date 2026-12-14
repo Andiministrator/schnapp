@@ -116,7 +116,7 @@ Tag, sobald die Release veröffentlicht ist (ohne Anmeldung listet die API keine
 SHA). Grün heißt: Entwurf mit Pre-release-Kennzeichen und sieben Anhängen (deb, rpm, Arch, AppImage, `schnapp-X.Y.Z-x86_64.flatpak`, Vendor-Archiv `schnapp-X.Y.Z-vendor.tar.gz`, `SHA256SUMS`; seit v0.14.1, ADR-0082) liegt
 auf der Release-Seite; veröffentlichen klickt Andi. Danach muss der Workflow `flatpak-repo` zum Tag grün sein, und
 `curl -s -o /dev/null -w '%{http_code}' https://andiministrator.github.io/schnapp/schnapp.flatpakref` liefert 200;
-`flatpak remote-ls https://andiministrator.github.io/schnapp/flatpak/` zeigt die neue Fassung (`docs/betrieb.md`, Abschnitt Flatpak). Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
+die neue Fassung ist im Repo: `FLATPAK_USER_DIR=$PWD/tmp/flatpak/probe flatpak --user remote-add --if-not-exists probe https://andiministrator.github.io/schnapp/schnapp.flatpakrepo`, dann mit derselben Variable `flatpak --user remote-info probe io.github.andiministrator.Schnapp` zeigt „Built from <Freigabe-SHA>“ (`remote-ls` mit bloßer URL kennt flatpak nicht, F-1849) (`docs/betrieb.md`, Abschnitt Flatpak). Rot: Annotationen lesen, einen liegengebliebenen Entwurf löscht
 Andi, dann den Lauf neu starten — den Tag nie verschieben.
 
 ## Vorgezogener Code ohne Aufrufer (`[K]` P0/P1, F-1614)

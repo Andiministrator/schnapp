@@ -239,7 +239,7 @@ baut `packaging/flatpak/flatpak.sh lokal` dasselbe (ohne Signatur).
 **Vor Ablauf (drei Jahre):** Gültigkeit verlängern (`gpg --quick-set-expire "$FPR" 3y`), Schritt 3 und 4 wiederholen.
 
 **Je Tag:** nichts von Hand. Nach dem Veröffentlichen prüft Claude, ob `flatpak-repo` grün ist und
-`flatpak remote-ls https://andiministrator.github.io/schnapp/flatpak/` die neue Fassung zeigt. Schlägt der Lauf fehl,
+eine abgetrennte Abfrage die neue Fassung zeigt: `FLATPAK_USER_DIR=$PWD/tmp/flatpak/probe flatpak --user remote-add --if-not-exists probe https://andiministrator.github.io/schnapp/schnapp.flatpakrepo`, dann mit derselben Variable `flatpak --user remote-info probe io.github.andiministrator.Schnapp` zeigt „Built from <Freigabe-SHA>“ (`remote-ls` mit bloßer URL kennt flatpak nicht, F-1849). Schlägt der Lauf fehl,
 startet man ihn nach der Behebung von Hand (*Actions → flatpak-repo → Run workflow*, Tag angeben).
 
 ## CachyOS (Paketwunsch, ADR-0075 Nachtrag 5 Punkt 5)

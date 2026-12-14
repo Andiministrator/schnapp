@@ -64,10 +64,11 @@ braucht (Freigaben aus `/.flatpak-info`, Papierkorb über das Portal, ADR-0016 N
 3. **Secret an der Umgebung (F-1822, ändert Punkt 4).** `FLATPAK_GPG_PRIVATE_KEY` gehört als Secret an die Umgebung
    `github-pages` (lässt nur `main` und Tags `v*` zu), der Job `repo` nennt die Umgebung; der gpg-agent wird nach dem
    Signieren beendet. Andi hat das Secret am 13.12.2026 an die Umgebung verlegt und das Repo-Secret gelöscht
-   (`docs/betrieb.md` Schritt 4). Der Nachweis am ersten Lauf von `flatpak-repo` steht aus (Karte #602).
+   (`docs/betrieb.md` Schritt 4). Nachgewiesen am ersten Lauf von `flatpak-repo` zu v0.14.1 (13.12.2026, grün, Karte #602).
 4. **Go-Fassung im Bau (F-1824).** `packaging/flatpak/go-fassung-pruefen.sh` bricht den Bau ab, wenn das Go der
    SDK-Erweiterung älter ist als die `toolchain` aus `go.mod` und `ocr/go.mod` (13.12.: Erweiterung 26.08 mit 1.27.5).
 5. **Fensterkennung (F-1825).** Im Flatpak ist `xdg_toplevel.app_id` die App-ID aus `/.flatpak-info`, ebenso Symbol und
    `desktop-entry` der Hinweise (ADR-0017 Nachträge 11 und 12).
-6. **Offen, im Backlog:** MCP-Bestätigung im Flatpak (F-1823, ADR-0030), Zwischenablage im Flatpak unter KDE (F-1826),
-   Verlängerung des Schlüssels und Schutz vor älterem Tag (F-1827), Vendor-Archiv nur einmal (F-1831).
+6. **Offen, im Backlog:** Agenten-Einwilligung im Flatpak unlesbar (F-1846, Karte #604, Weg: `~/.config/schnapp` nur
+   lesend freigeben), danach MCP-Bestätigung im Flatpak (F-1823, ADR-0030), Verlängerung des Schlüssels und Schutz vor älterem Tag (F-1827), Vendor-Archiv nur einmal (F-1831). Zwischenablage unter KDE im Flatpak gemessen
+   14.12.2026: Kopiertes bleibt nach dem Schließen (F-1826, `docs/flatpak-hinweise.md` Punkt 12).

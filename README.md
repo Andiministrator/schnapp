@@ -169,6 +169,9 @@ It gets no updates; install from the `.flatpakref` for those. Schnapp is not on 
 In the sandbox Schnapp can write only to `~/Pictures/schnapp`, the default library folder. To use another folder,
 share it first, for example `flatpak override --user --filesystem=~/Documents io.github.andiministrator.Schnapp`.
 
+The agent interface (`schnapp mcp`) does not work in the Flatpak yet. The sandbox cannot read the agent settings, so
+every call that needs consent is refused. Use a package for agents until this is fixed.
+
 ## Getting started
 
 1. Press **Print** (or run `schnapp`). The screen freezes; drag over the part you want. **Esc** cancels.

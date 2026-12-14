@@ -177,6 +177,9 @@ Repository. Sie bekommt keine Updates, dafür über die `.flatpakref` installier
 In der Sandbox darf Schnapp nur nach `~/Bilder/schnapp` schreiben, in den voreingestellten Bibliotheksordner. Einen
 anderen Ordner vorher freigeben, etwa `flatpak override --user --filesystem=~/Dokumente io.github.andiministrator.Schnapp`.
 
+Die Schnittstelle für Agenten (`schnapp mcp`) geht im Flatpak noch nicht. Die Sandbox kann die Einstellungen für
+Agenten nicht lesen, darum wird jeder Aufruf abgelehnt, der eine Einwilligung braucht. Für Agenten bis dahin ein Paket nehmen.
+
 ## Erste Schritte
 
 1. **Druck** drücken (oder `schnapp` aufrufen). Der Bildschirm friert ein; über den gewünschten Teil ziehen. **Esc**

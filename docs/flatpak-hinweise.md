@@ -99,7 +99,9 @@ Gemessen am 12.12. im Flatpak-Bau: `flatpak override` erscheint in `/.flatpak-in
 11. **Offenlegung:** Code, Doku und Paketierung sind überwiegend KI-geschrieben; die README sagt es.
 12. **Zwischenablage unter KDE (F-1826, gemessen 14.12.2026):** Im Flatpak aus dem eigenen Repo (v0.14.1, Plasma)
    bleibt ein mit Strg+C kopiertes Bild nach dem Schließen des Editors erhalten und lässt sich in einem anderen
-   Programm einfügen. Die Annahme, KWin verweigere dem Sandkasten data-control, trifft dort nicht zu.
+   Programm einfügen. Über welches Protokoll der Halter das schafft, ist nicht gemessen (keine `SCHNAPP_DEBUG`-Zeile);
+   die gelesene KWin-Quelle (`restrictedInterfaces`) ließe etwas anderes erwarten. Ebenso ungemessen: ein Bild aus einem
+   anderen Programm im Flatpak-Editor einfügen (Karte #600, F-1850).
 13. **MCP mit `confirm` (F-1823, nicht gemessen):** Die Prozessbindung scheitert im Flatpak (ADR-0030 Nachtrag 5,
    Grenze); mit `confirm` nimmt `schnapp mcp` dort nicht auf. Vorher greift F-1846 (gemessen 14.12.2026): `schnapp mcp`
    liest die Einwilligung aus `~/.config/schnapp/settings.ini` im echten Heimverzeichnis, und dieser Ordner ist im

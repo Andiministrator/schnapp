@@ -2993,3 +2993,27 @@ Stand: 2026-12-13 (laufend ergänzt, zuletzt 12.12. spät: fremder Text im Datei
   im Bau nur genutzt, wenn das Distro-Go zu alt ist, hält den Bau offline und entfällt von selbst.
 - **`until ! pgrep -f MUSTER` findet sich selbst**: Die Warteschleife trägt das Muster in der eigenen Befehlszeile und
   endet nie. Auf das Ende eines eigenen Hintergrundlaufs wartet man über dessen Benachrichtigung, nicht über pgrep.
+
+## 13./14.12.2026 — Abschluss Sprint 22, v0.14.1, Echtproben im Flatpak (F-1835 bis F-1853)
+
+- **Umgebungsvariablen sind bei `schnapp mcp` keine Vertrauensquelle, auch `FLATPAK_ID` nicht** (F-1835): Die Umgebung
+  setzt der Agenten-Client, eine `.mcp.json` aus einem fremden Repo genügt. Was der Sandkasten ist, steht in
+  `/.flatpak-info` (legt flatpak schreibgeschützt an); daraus liest `internal/appid` die App-ID. Wer im Code
+  `os.Getenv` für etwas Sichtbares oder Sicherheitsrelevantes nimmt, fragt zuerst, wer die Umgebung setzt.
+- **Zwei Kopien derselben Auswahl driften** (F-1838): Eine Paketvariable in einem kleinen gemeinsamen Paket, die Tests
+  setzen und zurücksetzen dürfen, macht die Verdrahtung prüfbar (`setzeKennung`, `TestHinweisNenntKennung`).
+- **Ein Test der Hilfsfunktion hält den Fix nicht** (F-1836, F-1837): Erst die Gegenprobe an genau den Fix-Zeilen zeigt,
+  ob ein Test den Aufrufer prüft. Ein Test, der `x == x` vergleicht, weil `init` beide gleich setzt, prüft nichts.
+- **Nacharbeit an Produktdateien bricht Mutanten-Muster still** (F-1841): Vor jedem Push mit geänderten Produktdateien
+  `cd scripts/mutanten && go run . -wurzel ../.. -trocken -bau -seit origin/main`; der nächste CI-Lauf wäre sonst rot.
+- **Nach einem Push auch den Probelauf `release` abfragen, wenn der Commit dessen `paths` berührt** (F-1847): Der Lauf zu
+  4bcb5566 (nur Paketdateien) war rot (flatpak-builder, `xvfb-run` Exit 139), abgefragt war nur `test`.
+- **Im Flatpak ist das echte `~/.config` unsichtbar** (F-1846): Was der Code aus dem Heim der Benutzerdatenbank liest
+  (Einwilligung der Agenten), sieht der Sandkasten nicht, solange das Manifest es nicht freigibt. Eine Meldung, die auf
+  eine solche Datei verweist, führt im Flatpak ins Leere.
+- **Echtprobe belegt, was gemessen ist, nicht die Erklärung** (F-1850): „Das Bild bleibt nach dem Schließen“ ist
+  gemessen; „KWin gibt dem Sandkasten data-control“ ist ein Schluss, solange keine `SCHNAPP_DEBUG`-Zeile das Protokoll
+  zeigt.
+- **`flatpak remote-ls <URL>` gibt es nicht** (F-1849): Abfragen eines Repos gehen über einen eingerichteten Remote, für
+  Proben abgetrennt: `FLATPAK_USER_DIR=$PWD/tmp/flatpak/probe flatpak --user remote-add … .flatpakrepo`, dann
+  `remote-info`; Andis Installation bleibt unberührt.

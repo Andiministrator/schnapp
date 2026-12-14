@@ -269,6 +269,9 @@ folder. A new `output` file gets mode 0600, a new `target` follows the umask. If
 determined, `output` and `export` are refused. This differs from `--output` and `--export` on the command line, which
 replace an existing file.
 
+In the Flatpak the sandbox cannot see `~/.config/schnapp/settings.ini` yet, so every call that needs consent is refused
+there. Use a package for agents for now.
+
 Consent lives only in `settings.ini` under the user's real home directory (`~/.config/schnapp/settings.ini`, home taken
 from the user database). The server ignores `HOME` and `XDG_*` from its environment — the agent's client sets that
 environment — and takes the settings, the library and the last area from the real home directory instead; if the

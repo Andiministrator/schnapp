@@ -58,3 +58,17 @@ Entscheidung: ADR-0016 Nachtrag 16 Punkte 8 bis 12.
   `XDG_DATA_HOME`, weil der Papierkorb des Testrechners 0755 hat).
 - Nicht gemessen: `host` auf Fedora Atomic (`/var/home`). Die GNOME-VM ist ein normales Fedora (Cloud-Abbild), kein
   Atomic; zurückgestellt (Andi 12.12.), eine Messung bräuchte eine Silverblue-VM.
+
+## Gemessen (Echtprobe 14.12.2026, Flatpak v0.14.1 aus dem eigenen Repo, Plasma, Karte #600)
+
+- Zwischenablage: ein mit Strg+C kopiertes Bild bleibt nach dem Schließen des Editors und lässt sich in einem anderen
+  Programm einfügen. Über welches Protokoll, ist nicht gemessen; die KWin-Quelle (`restrictedInterfaces`) ließe anderes
+  erwarten (F-1826 widerlegt, F-1850). Einfügen eines Bilds in den Flatpak-Editor: nicht gemessen.
+- Taskleiste und Hinweise zeigen das Schnapp-Symbol, Anheften startet Schnapp; die Kennung kommt aus `/.flatpak-info`
+  (`internal/appid`, ADR-0017 Nachtrag 12).
+- `schnapp mcp` im Flatpak (`flatpak run --command=schnapp io.github.andiministrator.Schnapp mcp`): `capture_screen` endet
+  mit „Capturing is not allowed“, weil `~/.config/schnapp/settings.ini` im Sandkasten fehlt (F-1846, Weg: nur lesend
+  freigeben, Karte #604).
+- Repo-Abfrage ohne Andis Installation: `FLATPAK_USER_DIR=$PWD/tmp/flatpak/probe flatpak --user remote-add
+  --if-not-exists probe https://andiministrator.github.io/schnapp/schnapp.flatpakrepo`, dann `flatpak --user remote-info
+  probe io.github.andiministrator.Schnapp` („Built from <SHA>“).
